@@ -226,10 +226,21 @@ final class SettingsSearchTests: XCTestCase {
         window.orderBack(nil)
         defer { window.close() }
 
-        func switches(in view: NSView?) -> [NSSwitch] {
-            guard let view else { return [] }
-            let own = (view as? NSSwitch).map { [$0] } ?? []
-            return own + view.subviews.flatMap { switches(in: $0) }
+        // The switches are drawn, so they are asked for the way a screen reader does.
+        NSApplication.shared.finishLaunching()
+        window.title = "Settings search"
+        func value(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
+            var value: CFTypeRef?
+            return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
+        }
+        func switches(in element: AXUIElement) -> [AXUIElement] {
+            let children = value(element, kAXChildrenAttribute) as? [AXUIElement] ?? []
+            let own = value(element, kAXRoleAttribute) as? String == kAXCheckBoxRole ? [element] : []
+            return own + children.flatMap { switches(in: $0) }
+        }
+        func switches() -> [AXUIElement] {
+            let windows = value(AXUIElementCreateApplication(getpid()), kAXWindowsAttribute) as? [AXUIElement] ?? []
+            return windows.filter { value($0, kAXTitleAttribute) as? String == window.title }.flatMap { switches(in: $0) }
         }
 
         func waitUntil(_ condition: @MainActor () -> Bool, _ what: String) async throws {
@@ -241,7 +252,7 @@ final class SettingsSearchTests: XCTestCase {
         }
 
         // Whole page initially has multiple switches.
-        try await waitUntil({ switches(in: window.contentView).count > 1 }, "full Settings switches")
+        try await waitUntil({ switches().count > 1 }, "full Settings switches")
 
         // Command F on Settings focuses its search field.
         model.openSearch()
@@ -250,17 +261,17 @@ final class SettingsSearchTests: XCTestCase {
 
         // Typing filters down to the single matching row ("Add a space after each dictation").
         field.insertText("trailing space", replacementRange: NSRange(location: 0, length: 0))
-        try await waitUntil({ switches(in: window.contentView).count == 1 }, "filtered single switch")
+        try await waitUntil({ switches().count == 1 }, "filtered single switch")
 
         let before = state.appendsTrailingSpace
-        let matchSwitch = try XCTUnwrap(switches(in: window.contentView).first)
-        matchSwitch.performClick(nil)
+        let match = try XCTUnwrap(switches().first)
+        XCTAssertEqual(AXUIElementPerformAction(match, kAXPressAction as CFString), .success)
         try await waitUntil({ state.appendsTrailingSpace == !before }, "setting toggle in search results")
         XCTAssertEqual(state.appendsTrailingSpace, !before)
 
         // Emptying the search field restores the whole page.
         field.insertText("", replacementRange: NSRange(location: 0, length: field.string.utf16.count))
-        try await waitUntil({ switches(in: window.contentView).count > 1 }, "restored Settings page")
+        try await waitUntil({ switches().count > 1 }, "restored Settings page")
     }
 
     // MARK: - The search and a shortcut that waits for keys

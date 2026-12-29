@@ -4,6 +4,131 @@ import SwiftUI
 // The one sign of a take, in its three states. The grass moves only while Ramble listens, because
 // there it shows the voice. Writing is three dots, and a pause is a pause.
 
+/// The grass of a take, every blade whole. Loud voices bend it far beyond the field, and it stands
+/// on the lower edge of its drawing, so it gets room at its sides and is lifted to the middle.
+struct GrassSign: View {
+    let motion: ReedMotion
+    var field = DictationOverlaySize.normal.reeds
+    let ink: Color
+    let level: @MainActor () -> Double
+
+    var body: some View {
+        ReedsView(motion: motion, phase: .listening, ink: ink, sides: field.sides, zoom: field.zoom, level: level)
+            .frame(width: field.width, height: field.size.height)
+            .offset(y: -field.lift)
+    }
+}
+
+/// What happens in a take, as one line that keeps its width: getting ready, listening and writing
+/// change in place. Only a pause and a take with the key let go need more, for the key that goes
+/// on and the one that finishes.
+struct TakeLine: View {
+    let content: OverlayContent
+    /// The dictation key.
+    let key: String
+    let isKeyDown: Bool
+    let motion: ReedMotion
+    let level: @MainActor () -> Double
+
+    /// Between a sign and its word.
+    private static let gap: CGFloat = 12
+    /// The room beside the grass is free most of the time, so half of it counts as this gap.
+    private static let overlap: CGFloat = 8
+    private static let fade = Animation.easeOut(duration: Bauspiel.Motion.Seconds.crossFade)
+
+    var body: some View {
+        ZStack {
+            room.hidden()
+            switch content.reeds {
+            case .listening: listens.transition(.opacity)
+            case .writing: writes.transition(.opacity)
+            case .paused: pauses.transition(.opacity)
+            case .resting: EmptyView()
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(minWidth: DictationOverlaySize.normal.leastWidth, minHeight: Bauspiel.Size.capsuleHeight)
+        .animation(Self.fade, value: content.reeds)
+        .animation(Self.fade, value: content.title)
+        .accessibilityHidden(true)
+    }
+
+    /// As wide as the longest of the three in this language.
+    private var room: some View {
+        let grass = DictationOverlaySize.normal.reeds.width - Self.overlap * 2
+        return ZStack {
+            HStack(spacing: Self.gap) {
+                Color.clear.frame(width: grass, height: 1)
+                word(L10n.tr("Listening"))
+            }
+            HStack(spacing: Self.gap) {
+                Color.clear.frame(width: WritingDots.size.width, height: 1)
+                ZStack {
+                    word(L10n.mac("Writing"))
+                    word(L10n.tr("Getting ready"))
+                }
+            }
+        }
+    }
+
+    /// The way out stands beside the grass in place of the word: who let go of the key knows that
+    /// Ramble listens, and not how it ends.
+    private var listens: some View {
+        HStack(spacing: Self.gap) {
+            GrassSign(
+                motion: motion, ink: content.hearsYou ? Bauspiel.Palette.live : Bauspiel.Palette.ink, level: level
+            )
+            .padding(.horizontal, -Self.overlap)
+            if content.showsKeyCap {
+                if let time = content.elapsedTimer { clock(time) }
+                KeyHint(sentence: L10n.mac("%@ to finish"), key: key, isPressed: isKeyDown)
+            } else {
+                // A long take shows its time where the word was.
+                ZStack(alignment: .leading) {
+                    word(content.title ?? L10n.tr("Listening"))
+                        .opacity(content.title == nil || content.elapsedTimer != nil ? 0 : 1)
+                    if let time = content.elapsedTimer { clock(time) }
+                }
+            }
+        }
+    }
+
+    /// The word comes later than the dots, and its room is there from the start.
+    private var writes: some View {
+        HStack(spacing: Self.gap) {
+            WritingDots()
+                .frame(width: WritingDots.size.width, height: WritingDots.size.height)
+            word(content.title ?? L10n.mac("Writing"))
+                .opacity(content.title == nil ? 0 : 1)
+        }
+    }
+
+    private var pauses: some View {
+        HStack(spacing: Self.gap) {
+            PauseBars()
+            word(content.title ?? L10n.tr("Paused"))
+            if let resumeKey = content.resumeKey {
+                KeyHint(sentence: L10n.mac("%@ to go on"), key: resumeKey)
+            }
+        }
+    }
+
+    private func word(_ text: String) -> some View {
+        LabelText(text, role: Bauspiel.Typography.labelCompact)
+            .foregroundStyle(Bauspiel.Palette.ink)
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    private func clock(_ time: String) -> some View {
+        Text(verbatim: time)
+            .bauspiel(Bauspiel.Typography.timer)
+            .foregroundStyle(Bauspiel.Palette.ink)
+            .lineLimit(1)
+            .fixedSize()
+    }
+}
+
 /// "Listening", on a page where the small window isn't: the same picture as in it.
 struct ListeningSign: View {
     /// The microphone is open, which is the one thing that is red.
@@ -13,22 +138,16 @@ struct ListeningSign: View {
     @State private var reeds = ReedMotion(size: .capsule, seed: 3)
 
     var body: some View {
-        // Drawn with an inner edge, the continuous one has a stroke too many at each end.
-        let outline = Capsule(style: .circular)
-        HStack(spacing: 12) {
-            ReedsView(
-                motion: reeds, phase: .listening, ink: isHearing ? Bauspiel.Palette.live : Bauspiel.Palette.ink,
-                level: level
-            )
-            .frame(width: ReedsView.small.width, height: ReedsView.small.height)
+        HStack(spacing: 4) {
+            GrassSign(motion: reeds, ink: isHearing ? Bauspiel.Palette.live : Bauspiel.Palette.ink, level: level)
             LabelText(L10n.tr("Listening"), role: Bauspiel.Typography.labelCompact)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .fixedSize()
         }
-        .padding(.horizontal, 16)
+        .padding(.leading, 8)
+        .padding(.trailing, 18)
         .frame(height: Bauspiel.Size.capsuleHeight)
-        .background(Bauspiel.Palette.raised, in: outline)
-        .overlay { outline.strokeBorder(Bauspiel.Palette.divider, lineWidth: 1) }
+        .glassBlock()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L10n.tr("Listening"))
     }

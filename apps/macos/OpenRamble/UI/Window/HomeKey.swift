@@ -70,8 +70,8 @@ struct KeyWord: View {
     }
 }
 
-/// How the key looks: a little smaller than the words round it, with a rim that
-/// is how far it goes down.
+/// How the key looks: a little smaller than the words round it, flat, with one fine edge. It sinks
+/// a little while the real key is down.
 struct KeyFace: View {
     let name: String
     /// Of the sentence it stands in.
@@ -79,8 +79,8 @@ struct KeyFace: View {
     let isDown: Bool
     let isHovered: Bool
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.colorSchemeContrast) private var contrast
 
-    private static let rim: CGFloat = 2.5
     /// A key of its letters: high enough for the tail of a g.
     private static let height: CGFloat = 1.36
     private static func letters(_ size: CGFloat) -> CGFloat { size * 0.86 }
@@ -101,12 +101,10 @@ struct KeyFace: View {
             .fixedSize()
             .padding(.horizontal, letters * 0.42)
             .frame(minWidth: letters * Self.height)
-            .frame(height: letters * Self.height - Self.rim)
+            .frame(height: letters * Self.height)
             .background(face, in: shape)
-            .overlay { shape.strokeBorder(Bauspiel.Palette.edge, lineWidth: 1.5) }
-            .background { shape.fill(Bauspiel.Palette.edge).offset(y: travels ? 0 : Self.rim) }
-            .offset(y: travels ? Self.rim : 0)
-            .padding(.bottom, Self.rim)
+            .overlay { shape.strokeBorder(KeyCap.edge(contrast), lineWidth: 1) }
+            .offset(y: travels ? Bauspiel.Motion.flatTravel : 0)
             .animation(isDown ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: isDown)
             .animation(Bauspiel.Motion.quick, value: isHovered)
     }

@@ -89,9 +89,8 @@ final class MenuRenderingTests: XCTestCase {
         }
         XCTAssertFalse(shown.contains { $0.title == "Copy" }, "no verb row: Option-click copies")
 
-        // Recording, each with its chord in the column and not in its name.
+        // Recording, with its chord in the column and not in its name.
         XCTAssertTrue(shown.contains(Row(title: "Record", shortcut: "⌃⌘R")), "\(shown)")
-        XCTAssertTrue(shown.contains(Row(title: "Record the screen…", shortcut: "⌃⇧⌘R")), "\(shown)")
 
         // No key opens the window from another app, so none is printed. ⌘Q is
         // the one every Mac menu prints.
@@ -104,8 +103,8 @@ final class MenuRenderingTests: XCTestCase {
         XCTAssertEqual(all.filter(\.isAlternate), [])
     }
 
-    /// Grey until there is something to copy. Under "Record the screen…",
-    /// without a key of its own, and a click puts the words on the clipboard.
+    /// Grey until there is something to copy. The first row, without a key of
+    /// its own, and a click puts the words on the clipboard.
     func testTheLastDictationCanBeCopied() async throws {
         guard #available(macOS 14.4, *) else { throw XCTSkip("needs a menu built from SwiftUI") }
         // Without an application no menu item sends its action.
@@ -121,7 +120,7 @@ final class MenuRenderingTests: XCTestCase {
 
         let before = menu()
         let place = try XCTUnwrap(before.items.firstIndex { $0.title == "Copy last dictation" })
-        XCTAssertEqual(before.items[place - 1].title, "Record the screen…")
+        XCTAssertEqual(before.items[place + 1].title, "Record")
         XCTAssertFalse(before.items[place].isEnabled)
 
         try await dictate("Words worth having twice.", state)
@@ -140,13 +139,11 @@ final class MenuRenderingTests: XCTestCase {
         try harness.installModelMarker()
         let state = harness.makeState()
         await state.refreshModelState()
+        func record() throws -> Row { try XCTUnwrap(rows(state).first { !$0.isAlternate && $0.title == "Record" }) }
         state.recordingShortcut = nil
-        state.screenRecordingShortcut = KeyCombination(keyCode: 0x69, modifiers: []) // F13
-
-        let shown = rows(state).filter { !$0.isAlternate }
-        XCTAssertTrue(shown.contains(Row(title: "Record", shortcut: "")), "\(shown)")
-        let screen = try XCTUnwrap(shown.first { $0.title == "Record the screen…" })
-        XCTAssertFalse(screen.shortcut.isEmpty, "a bare function key is printed too")
+        XCTAssertEqual(try record().shortcut, "")
+        state.recordingShortcut = KeyCombination(keyCode: 0x69, modifiers: []) // F13
+        XCTAssertFalse(try record().shortcut.isEmpty, "a bare function key is printed too")
     }
 
     /// Hovering the microphone must reveal the device list directly, not a second
