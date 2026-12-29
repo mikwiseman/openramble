@@ -735,11 +735,12 @@ struct HoldAndSpeak: View {
     }
 
     private static func hold(_ how: How) -> Sentence {
-        Sentence(switch how {
+        let words = switch how {
         case .speak: L10n.mac("Hold %@ and speak.")
         case .whisper: L10n.mac("Hold %@ and whisper.")
         case .read: L10n.mac("Hold %@ and read aloud.")
-        })
+        }
+        return Sentence(words)
     }
 
     var body: some View {
