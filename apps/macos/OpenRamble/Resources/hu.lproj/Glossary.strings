@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "A „Pontosabb orosz” ekkor egy másik beszédmodellt használ: TheWhisper";
 "Whisper in other languages" = "Suttogás más nyelveken";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "A „Pontosabb angol” ekkor az olasz, német, francia és spanyol suttogást is érti. Előbb adja hozzá a suttogását";
-"Dictate without a sound" = "Diktálás hang nélkül";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Mozgassa az ajkait, mintha angolul beszélne, de hang nélkül. A Ramble kitalálja a szavakat, Ön pedig kattint, ha jók. Kell hozzá a „Szájról olvasás”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "A másik választható orosz modell a TheWhisper large-v3-turbo © TheStage AI, CC BY 4.0 licenc alatt, amely a Whisper © OpenAI (MIT) modellből készült. Kisebbre vettük.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "A választható szájról olvasó modell a FLARE © Jing-Xuan Zhang és mások, MIT licenc alatt. Kisebbre vettük.";
 "Leave out other people’s whispers" = "Mások suttogásának kihagyása";

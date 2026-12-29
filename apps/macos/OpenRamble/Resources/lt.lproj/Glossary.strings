@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "Tada „Tikslesnė rusų kalba“ naudoja kitą kalbos modelį, TheWhisper";
 "Whisper in other languages" = "Šnabždesys kitomis kalbomis";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "Tada „Tikslesnė anglų kalba“ supranta ir šnabždesį italų, vokiečių, prancūzų ir ispanų kalbomis. Pirmiausia pridėkite savo šnabždesį";
-"Dictate without a sound" = "Diktuoti be garso";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Judinkite lūpas angliškai, be garso. Ramble spėja žodžius, o jūs spustelite, jei jie teisingi. Turi būti įjungta „Skaityti iš lūpų“";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Kitas pasirenkamas rusų kalbos modelis yra TheWhisper large-v3-turbo © TheStage AI, licencija CC BY 4.0, sukurtas iš Whisper © OpenAI (MIT). Mes jį sumažinome.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Pasirenkamas skaitymo iš lūpų modelis yra FLARE © Jing-Xuan Zhang ir kiti, licencija MIT. Mes jį sumažinome.";
 "Leave out other people’s whispers" = "Neužrašyti kitų žmonių šnabždesio";

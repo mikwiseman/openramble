@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "“Russu aktar preċiż” imbagħad juża mudell tad-diskors ieħor, TheWhisper";
 "Whisper in other languages" = "Għid bil-baxx b’lingwi oħra";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "“Ingliż aktar preċiż” imbagħad jifhem ukoll it-tpespis bit-Taljan, bil-Ġermaniż, bil-Franċiż u bl-Ispanjol. L-ewwel żid it-tpespis tiegħek";
-"Dictate without a sound" = "Iddetta mingħajr ħoss";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Ċaqlaq xufftejk bl-Ingliż, mingħajr ħoss. Ramble jipprova jaqta’ x’għidt, u inti tikklikkja jekk ikun tajjeb. Jeħtieġ “Aqra xufftejja”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Il-mudell Russu l-ieħor mhux obbligatorju huwa TheWhisper large-v3-turbo © TheStage AI, liċenzjat taħt CC BY 4.0, magħmul minn Whisper © OpenAI (MIT). Għamilnieh iżgħar.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Il-mudell mhux obbligatorju għall-qari tax-xufftejn huwa FLARE © Jing-Xuan Zhang u oħrajn, liċenzjat taħt MIT. Għamilnieh iżgħar.";
 "Leave out other people’s whispers" = "Ħalli barra t-tpespis ta’ ħaddieħor";

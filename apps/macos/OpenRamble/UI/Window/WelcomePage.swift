@@ -445,7 +445,7 @@ struct WelcomeTryItView: View {
         }
         return WelcomeTrialRules.whyNothingCame(
             dare, notice: missed, hasTried: hasTried, why: whyEmpty, obstacle: state.lipsObstacle,
-            isSoundless: state.isTrying(.onlyLips)
+            isSoundless: true
         ) ?? localTrial.miss?.text
     }
 
@@ -457,7 +457,7 @@ struct WelcomeTryItView: View {
                 mode: mode,
                 hasSentence: hasSentence,
                 lips: signs?.lips,
-                isSoundless: state.isTrying(.onlyLips),
+                isSoundless: true,
                 missed: whyNothingCame,
                 dictationState: dictationState,
                 isHandsFree: state.isHandsFreeActive,

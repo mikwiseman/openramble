@@ -3491,7 +3491,7 @@ public final class AppState {
             }
             controller.lipReading = { [weak self] in self?.lipReadingSource() }
             controller.isReadFromTheScreen = { [weak self] in self?.isReadingLines == true && self?.isPractice($0) == true }
-            controller.readsLipsWithoutASound = { [weak self] in self?.isTrying(.onlyLips) == true }
+            controller.readsLipsWithoutASound = { true }
             if let threeMicProvider {
                 controller.signsOfOneMicrophone = { samples in
                     await Task.detached(priority: .userInitiated) { threeMicProvider.signs(ofOneMicrophone: samples) }.value

@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "„Täpsem vene keel“ kasutab siis teist kõnemudelit, mille nimi on TheWhisper";
 "Whisper in other languages" = "Sosistamine teistes keeltes";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "„Täpsem inglise keel“ mõistab siis ka itaalia-, saksa-, prantsus- ja hispaaniakeelset sosinat. Lisage esmalt oma sosin";
-"Dictate without a sound" = "Dikteeri hääletult";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Liigutage huuli inglise keeles, ilma hääleta. Ramble pakub sõnad ja teie klõpsate, kui need on õiged. Vajab valikut „Loe huultelt“";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Teine valikuline vene keele mudel on TheWhisper large-v3-turbo © TheStage AI, litsents CC BY 4.0, loodud mudelist Whisper © OpenAI (MIT). Tegime selle väiksemaks.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Valikuline huultelt lugemise mudel on FLARE © Jing-Xuan Zhang jt, litsents MIT. Tegime selle väiksemaks.";
 "Leave out other people’s whispers" = "Jäta teiste sosin välja";

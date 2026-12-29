@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "«Ruso más preciso» pasa a usar otro modelo de voz, TheWhisper";
 "Whisper in other languages" = "Susurrar en otros idiomas";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "«Inglés más preciso» pasa a entender también susurros en italiano, alemán, francés y español. Primero añade tu susurro";
-"Dictate without a sound" = "Dictar sin sonido";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Mueve los labios en inglés, sin sonido. Ramble adivina las palabras y tú haces clic si son correctas. Necesita «Leer mis labios»";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "El otro modelo opcional de ruso es TheWhisper large-v3-turbo © TheStage AI, con licencia CC BY 4.0, creado a partir de Whisper © OpenAI (MIT). Lo hicimos más pequeño.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "El modelo opcional de lectura de labios es FLARE © Jing-Xuan Zhang y otros, con licencia MIT. Lo hicimos más pequeño.";
 "Leave out other people’s whispers" = "Dejar fuera los susurros de los demás";
