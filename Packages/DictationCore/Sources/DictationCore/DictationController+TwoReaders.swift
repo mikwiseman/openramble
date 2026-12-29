@@ -76,7 +76,7 @@ extension DictationController {
         if look == nil, let unasked, route != .blank || follow == nil { return unasked }
         if !isGuess { begins() }
         look?.isAsked()
-        let asked = ContinuousClock.now, limit = source.limit(samples.count)
+        let asked = ContinuousClock.now, limit = source.limit(samples.count), limitEnds = scope.clock.now + limit
         let camera = ReadyLatch<Bool>()
         let looking = look.map { look in
             Task(priority: .userInitiated) {
@@ -138,10 +138,18 @@ extension DictationController {
            let other = await anotherTongue(in: samples, of: recognized, by: source, scope: scope, until: asked + limit) {
             return keeping(other).map { .text($0, waited: asked.duration(to: .now)) } ?? .first
         }
-        let second = await scope.inTime(upTo: limit - asked.duration(to: .now)) { await sure(samples) }
+        let hearing = Task(priority: .userInitiated) { await sure(samples) }
+        defer { hearing.cancel() }
+        var second = await scope.inTime(upTo: scope.clock.now.duration(to: limitEnds)) { await hearing.value }
+        var hadTime = scope.clock.now < limitEnds
+        if second == nil, !hadTime, !isGuess, let left = look?.left(), camera.currentValue != false {
+            // Without its words nobody asks the lips.
+            let more = LipPatience.forTheEnglishModel(ordinary: .zero, left: left)
+            second = await scope.inTime(upTo: more) { await hearing.value }
+            hadTime = second != nil
+        }
         // Who had no time for it now isn't asked the same a second time.
         guard let second else {
-            let hadTime = asked.duration(to: .now) < limit
             if !hadTime { look?.cameTooLate() }
             if let unasked { return unasked }
             return hadTime ? .notAsked : .first
@@ -154,8 +162,12 @@ extension DictationController {
         if let looking, var look, let listeners = source.lipListeners {
             look.sawNobody = { camera.currentValue == false }
             let isAlone = signs.isAlone
-            let ordinary = limit - asked.duration(to: .now)
-            let wait = LipPatience.wait(ordinary: ordinary, left: look.left(), isAlone: isAlone, isProven: isProven)
+            let ordinary = max(.zero, limit - asked.duration(to: .now))
+            let ears = LipTeam.words(recognized.text)
+            let earsAgree = !ears.isEmpty && ears == LipTeam.words(second.map(\.text).joined(separator: " "))
+            let wait = LipPatience.wait(
+                ordinary: ordinary, left: look.left(), isAlone: isAlone, isProven: isProven, earsAgree: earsAgree
+            )
             let lipsEnd = wait > ordinary ? scope.clock.now + wait - LipPatience.toChoose : nil
             let heard = ReadyLatch<LipListeners.Said>(), areAsked = ReadyLatch<Bool>()
             let seen = LipLook(mouth: look.mouth, read: { [look] in
@@ -174,7 +186,9 @@ extension DictationController {
                     isAlone: isAlone, isProven: isProven, look: seen, in: samples
                 )
             }
-            if decided?.lips == nil, areAsked.currentValue == true, camera.currentValue != false, look.isWanted,
+            // Where nobody would have waited, they weren't too late.
+            if decided?.lips == nil, !(isAlone && isProven && earsAgree),
+               areAsked.currentValue == true, camera.currentValue != false, look.isWanted,
                began.duration(to: scope.clock.now) >= (lipsEnd == nil ? wait : wait - LipPatience.toChoose) {
                 look.cameTooLate()
             }

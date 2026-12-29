@@ -461,15 +461,16 @@ final class TwiceReadTests: XCTestCase {
     }
 
     /// Beside others, or while nothing shows yet whose whisper it is, the lips may take longer
-    /// than the second one. Alone, for a proven voice, they may not.
+    /// than the second one. Alone, for a proven voice that both ears heard the same, they may not.
     func testHowLongTheLipsAreWaitedFor() {
-        func wait(_ left: Duration?, alone: Bool, proven: Bool) -> Duration {
-            LipPatience.wait(ordinary: .milliseconds(600), left: left, isAlone: alone, isProven: proven)
+        func wait(_ left: Duration?, alone: Bool, proven: Bool, agree: Bool = true) -> Duration {
+            LipPatience.wait(ordinary: .milliseconds(600), left: left, isAlone: alone, isProven: proven, earsAgree: agree)
         }
         XCTAssertEqual(wait(.seconds(2), alone: false, proven: true), .seconds(2))
         XCTAssertEqual(wait(.seconds(2), alone: false, proven: false), .seconds(2))
         XCTAssertEqual(wait(.seconds(2), alone: true, proven: false), .seconds(2), "it spares a click")
         XCTAssertEqual(wait(.seconds(2), alone: true, proven: true), .milliseconds(600))
+        XCTAssertEqual(wait(.seconds(2), alone: true, proven: true, agree: false), .seconds(2), "a soft whisper")
         XCTAssertEqual(wait(nil, alone: false, proven: false), .milliseconds(600), "no camera")
         XCTAssertEqual(wait(.milliseconds(200), alone: false, proven: true), .milliseconds(600), "never shorter than ever")
         XCTAssertLessThanOrEqual(LipPatience.longest, .milliseconds(2_500))
@@ -553,6 +554,62 @@ final class TwiceReadTests: XCTestCase {
                 expectsEnglish: true, scope: scope, look: look, begins: {}
             )
             guard case .text("call him in march", _, false, nil) = read else { return XCTFail("\(isScoring), \(first): \(read)") }
+        }
+    }
+
+    /// On a Mac that is short of memory the English model is read from the disk again and
+    /// needs longer than its 600 seconds. The lips know the sentence, and nobody asks them
+    /// without its words.
+    func testTheEnglishModelMayTakeAsLongAsTheLips() async throws {
+        for (sees, hasLips) in [(true, true), (false, true), (true, false)] {
+            let clock = HandClock(), isLate = ReadyLatch<Bool>()
+            var source = source(hears: nil, likeness: 0.4)
+            source.limit = { _ in .seconds(600) }
+            source.sureEnglish = { _ in
+                try? await clock.sleep(until: clock.start + .seconds(900), tolerance: nil)
+                return "send the new file".split(separator: " ").map { .init(text: String($0), certainty: 0.9, start: 0, end: 1) }
+            }
+            let quick = look("send the blue files", isKnown: true)
+            let look = LipLook(
+                mouth: quick.mouth, read: { sees ? await quick.read() : nil }, left: { .seconds(2_000) },
+                cameTooLate: { isLate.resolve(true) }
+            )
+            let reading = Task { [whisper, source, first = take("mend the blue file")] in
+                try await DictationController.readTwice(
+                    XCTUnwrap(AimSigns(whisper)), recognized: first, samples: [Float](repeating: 0.1, count: 32_000), by: source,
+                    expectsEnglish: true, scope: TakeScope(id: .init(), clock: clock), look: hasLips ? look : nil, begins: {}
+                )
+            }
+            await clock.hasSleeper(until: clock.start + .seconds(600))
+            try await Task.sleep(for: .milliseconds(100))
+            clock.advance(to: clock.start + .seconds(600))
+            if sees, hasLips {
+                await clock.hasSleeper(until: clock.start + .seconds(2_600) - LipPatience.toChoose * 2)
+                clock.advance(to: clock.start + .seconds(900))
+                guard case .text(_, _, _, .some) = try await reading.value else { return XCTFail("the lips had no say") }
+                XCTAssertNil(isLate.currentValue)
+            } else {
+                let read = try await reading.value
+                XCTAssertEqual(read, .first, "nobody waits longer without a face")
+            }
+        }
+    }
+
+    /// Both ears heard the same, and nobody else is there. The lips could only vouch, so nobody
+    /// waits for them, and nobody says that the Mac was too busy.
+    func testLipsThatNobodyWaitsForAreNotTooLate() async throws {
+        var source = source(hears: "Send the new file.", likeness: 0.4)
+        source.limit = { _ in .milliseconds(300) }
+        for (first, isLate) in [("send the new file", false), ("mend the new file", true)] {
+            let late = ReadyLatch<Bool>(), began = ContinuousClock.now
+            let slow = LipLook(mouth: KnownMouth(), read: {
+                try? await Task.sleep(for: .seconds(30))
+                return nil
+            }, left: { .milliseconds(1_200) - began.duration(to: .now) }, cameTooLate: { late.resolve(true) })
+            guard case .text("Send the new file.", _, false, nil) = try await read(first, source, slow, signs: [0, 1, 0, 0, 0, 0])
+            else { return XCTFail("\(first)") }
+            XCTAssertEqual(late.currentValue == true, isLate, first)
+            if !isLate { XCTAssertLessThan(began.duration(to: .now), .milliseconds(800)) }
         }
     }
 

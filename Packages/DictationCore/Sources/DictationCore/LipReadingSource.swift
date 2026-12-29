@@ -420,6 +420,7 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
         self.sound = sound
         self.camera = camera
         forwarder = Task(priority: .userInitiated) {
+            await source.joiner.wake()
             guard let take = await camera.value, await sound.isWorthLooking(), !Task.isCancelled else { return }
             let joiner = source.joiner
             await joiner.beginTake(session: sessionID, gridStart: startTimestamp)
