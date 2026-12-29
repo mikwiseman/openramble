@@ -14,6 +14,10 @@ final class VoicePackManifestTests: XCTestCase {
         let cleaner = try XCTUnwrap(all[.cleaner])
         XCTAssertEqual(cleaner.files.map(\.path), ["wesep-cleaner-8bit.bin"])
         XCTAssertEqual(VoiceBundleSummary.megabytes(cleaner.totalByteCount), 31)
+        // The one file that was measured. Any other is another cleaner.
+        XCTAssertEqual(cleaner.files[0].byteCount, 31_445_576)
+        XCTAssertEqual(cleaner.files[0].sha256, "00a84eae73e0c593208a0053f87f0d1855523b51dd943e214de84c593ed527b1")
+        XCTAssertEqual(cleaner.repository, "mikwiseman/openramble-voice-cleaner")
 
         let english = try XCTUnwrap(all[.englishHelper])
         XCTAssertEqual(
@@ -25,8 +29,8 @@ final class VoicePackManifestTests: XCTestCase {
         XCTAssertEqual(VoiceBundleSummary.megabytes(english.totalByteCount), 995)
 
         let russian = try XCTUnwrap(all[.russianHelper])
-        XCTAssertEqual(russian.files.map(\.path), ["second-ear-Q8_0.gguf"])
-        XCTAssertEqual(VoiceBundleSummary.megabytes(russian.totalByteCount), 855)
+        XCTAssertEqual(russian.files.map(\.path), ["second-ear-Q8_0.gguf", OreLeadingEar.lesson])
+        XCTAssertEqual(VoiceBundleSummary.megabytes(russian.totalByteCount), 867)
 
         let lips = try XCTUnwrap(all[.lips])
         XCTAssertEqual(
@@ -38,7 +42,7 @@ final class VoicePackManifestTests: XCTestCase {
 
     func testPlaceholderManifestsAreClearlyMarkedAndNeverProduceDownloadURLs() throws {
         let all = try VoicePackManifests.allBundled()
-        for item in VoiceBundleItem.allCases {
+        for item in VoiceBundleItem.allCases where !VoicePackManifests.published.contains(item) {
             let manifest = try XCTUnwrap(all[item])
             XCTAssertTrue(manifest.isPlaceholder, "\(item) should declare isPlaceholder")
             XCTAssertTrue(manifest.hasPlaceholderAddress, "\(item) should report placeholder address")
@@ -50,13 +54,42 @@ final class VoicePackManifestTests: XCTestCase {
         }
     }
 
+    /// The models of the two languages are what people can download, each from one
+    /// exact revision and with a second address. It fails until the files are
+    /// uploaded and their revisions stand in the manifests.
+    func testThePublishedModelsHaveTheirAddresses() throws {
+        XCTAssertEqual(VoicePackManifests.published, [.englishHelper, .russianHelper])
+        try VoicePackManifests.requireReleaseAddresses()
+        let all = try VoicePackManifests.allBundled()
+        for item in VoicePackManifests.published {
+            let manifest = try XCTUnwrap(all[item])
+            for file in manifest.files {
+                XCTAssertEqual(manifest.downloadURLs(for: file).map(\.host), ["huggingface.co", "github.com"], file.path)
+            }
+        }
+    }
+
+    /// An item nobody meant to offer must keep its placeholder.
+    func testAnUnpublishedItemWithAnAddressFailsTheRelease() throws {
+        let offered: Set<VoiceBundleItem> = [.cleaner, .englishHelper, .russianHelper]
+        var manifests = try VoicePackManifests.allBundled()
+        for item in offered { manifests[item] = Self.publishedManifest(for: item) }
+        try VoicePackManifests.validateForRelease(manifests, published: offered)
+        manifests[.lips] = Self.publishedManifest(for: .lips)
+        XCTAssertThrowsError(try VoicePackManifests.validateForRelease(manifests, published: offered)) { error in
+            XCTAssertEqual(error as? VoicePackManifests.ReleaseValidationError, .offeredTooEarly([.lips]))
+        }
+    }
+
     /// A release without real public addresses and SHA-256 checksums must fail.
     func testReleaseValidationFailsWhileAnyManifestCarriesPlaceholder() throws {
-        let bundled = try VoicePackManifests.allBundled()
-        XCTAssertThrowsError(try VoicePackManifests.validateForRelease(bundled)) { error in
+        let everything = Set(VoiceBundleItem.allCases)
+        var bundled = try VoicePackManifests.allBundled()
+        for item in everything where item != .lips { bundled[item] = Self.publishedManifest(for: item) }
+        XCTAssertThrowsError(try VoicePackManifests.validateForRelease(bundled, published: everything)) { error in
             XCTAssertEqual(
                 error as? VoicePackManifests.ReleaseValidationError,
-                .placeholderManifests(VoiceBundleItem.allCases)
+                .placeholderManifests([.lips])
             )
         }
 
@@ -67,7 +100,7 @@ final class VoicePackManifestTests: XCTestCase {
             let real = Self.publishedManifest(for: item)
             sneaky[item] = real
         }
-        try VoicePackManifests.validateForRelease(sneaky)
+        try VoicePackManifests.validateForRelease(sneaky, published: everything)
 
         // Turning a single checksum back to all-zeros fails validation.
         let badCleaner = ModelManifest(
@@ -81,23 +114,12 @@ final class VoicePackManifestTests: XCTestCase {
             isPlaceholder: false
         )
         sneaky[.cleaner] = badCleaner
-        XCTAssertThrowsError(try VoicePackManifests.validateForRelease(sneaky)) { error in
+        XCTAssertThrowsError(try VoicePackManifests.validateForRelease(sneaky, published: everything)) { error in
             XCTAssertEqual(
                 error as? VoicePackManifests.ReleaseValidationError,
                 .placeholderManifests([.cleaner])
             )
         }
-    }
-
-    /// Release builds (`!DEBUG`) refuse to pass tests until every bundled
-    /// voice-pack manifest carries real public addresses and checksums.
-    func testReleaseBuildRequiresRealAddressesInBundledManifests() throws {
-        #if !DEBUG
-        try VoicePackManifests.requireReleaseAddresses()
-        #else
-        // In Debug before publication, verify the exact gate exists and rejects placeholders.
-        XCTAssertThrowsError(try VoicePackManifests.requireReleaseAddresses())
-        #endif
     }
 
     func testProductionDownloadPolicyAlwaysRejectsLoopbackHTTP() {
@@ -147,7 +169,10 @@ final class VoicePackManifestTests: XCTestCase {
                 runtimeVersion: "ore 1.0",
                 quantization: "Q8_0",
                 license: "MIT",
-                files: [.init(path: "second-ear-Q8_0.gguf", byteCount: 854_955_648, sha256: sha)]
+                files: [
+                    .init(path: "second-ear-Q8_0.gguf", byteCount: 854_955_648, sha256: sha),
+                    .init(path: OreLeadingEar.lesson, byteCount: 11_858_112, sha256: sha),
+                ]
             )
         case .lips:
             return ModelManifest(

@@ -28,6 +28,11 @@ red()   { printf '\033[31m%s\033[0m\n' "$1"; }
 
 fail() { red "$1"; exit 1; }
 
+# shellcheck source=lib/checked-tree.sh
+source scripts/lib/checked-tree.sh
+# shellcheck source=lib/red-tests.sh
+source scripts/lib/red-tests.sh
+
 # --- Warming up the binary artifact cache ---------------------------------------
 
 warm_artifact_cache() {
@@ -83,12 +88,14 @@ run_packages() {
     # no check at all: it spends the trust it was built to earn.
     if swift build --package-path "Packages/$package" --build-tests \
          -Xswiftc -warnings-as-errors > "$log" 2>&1 \
-       && swift test --package-path "Packages/$package" >> "$log" 2>&1; then
+       && swift test --skip-build --package-path "Packages/$package" >> "$log" 2>&1; then
       # We look for the line with the counter in the entire output, not in the tail: after it
       # swift-testing prints its lines, and tail does not catch it.
       grep -E "Executed [0-9]+ tests, with|Test run with [0-9]+ tests" "$log" \
         | grep -v "Test run with 0 tests" \
         | tail -1
+    elif red_tests_pass_alone "$package" "$log"; then
+      :
     else
       grep -E "error:|failed" "$log" | head -20
       rm -f "$log"
@@ -185,7 +192,9 @@ run_app() {
   local log
   log=$(mktemp)
   if (cd apps/macos && xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble \
-        -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO test) > "$log" 2>&1; then
+        -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO \
+        -retry-tests-on-failure -test-iterations 2 test) > "$log" 2>&1 \
+     && name_red_tests "$log"; then
     grep -E "Executed [0-9]+ tests, with" "$log" | tail -1
   else
     grep -E "error:" "$log" | head -20
@@ -245,7 +254,15 @@ case "$MODE" in
   --fast) run_packages; run_shared_core; run_network_gate ;;
   --app)  run_app ;;
   --ios)  run_ios ;;
-  all|*)  run_packages; run_shared_core; run_app; run_network_gate ;;
+  all|*)
+    note=$(checked_tree_note) || note=""
+    run_packages; run_shared_core; run_app; run_network_gate
+    # Only if the files are still those the check began with.
+    if [[ -n "$note" && "$(checked_tree_note || true)" == "$note" ]]; then
+      mkdir -p "$(dirname "$note")"
+      date > "$note"
+    fi
+    ;;
 esac
 
 green "

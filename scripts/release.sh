@@ -83,7 +83,8 @@ assert_release_source_unchanged() {
 # green. Running the same suites here, on the machine about to build the
 # artifact, is the same evidence and arrives in minutes.
 #
-# VERIFY=local runs them now, VERIFY=ci waits for the run on this exact SHA,
+# VERIFY=local runs them now, unless the same files passed them on this Mac in
+# the last day. VERIFY=ci waits for the run on this exact SHA,
 # and the default tries CI and falls back to running them — so a slow or
 # unreachable server can never block a release.
 VERIFY="${VERIFY:-auto}"
@@ -121,10 +122,27 @@ ci_is_green() {
   return 0
 }
 
+# shellcheck source=lib/checked-tree.sh
+source scripts/lib/checked-tree.sh
+
+# The complete check runs every test below, with the models as well.
+TESTED_HERE=0
+
+verify_here() {
+  local note
+  TESTED_HERE=1
+  note=$(checked_tree_note) || note=""
+  if [[ -n "$note" && -n "$(find "$note" -mtime -1 2>/dev/null)" ]]; then
+    echo "→ These files passed the complete check here: $(cat "$note")"
+    return 0
+  fi
+  echo "→ Verifying this commit here"
+  ./scripts/check.sh || fail "The checks did not pass; nothing was released."
+}
+
 case "$VERIFY" in
   local)
-    echo "→ Verifying this commit here"
-    ./scripts/check.sh || fail "The checks did not pass; nothing was released."
+    verify_here
     ;;
   ci)
     ci_is_green || fail "No green CI on SHA $HEAD_SHA for the jobs covering this artifact."
@@ -135,7 +153,7 @@ case "$VERIFY" in
       echo "→ CI: the jobs covering this artifact are green"
     else
       echo "→ CI is not green yet or is unreachable; verifying here instead"
-      ./scripts/check.sh || fail "The checks did not pass; nothing was released."
+      verify_here
     fi
     ;;
   *)
@@ -333,14 +351,18 @@ run_quietly() {
   rm -f "$output"
 }
 
-run_quietly "DictationCore tests" swift test --package-path Packages/DictationCore
-run_quietly "LocalASR tests" swift test --package-path Packages/LocalASR
-run_quietly "VoiceLessons tests" swift test --package-path Packages/VoiceLessons
-XCODEGEN=$(./scripts/pinned-xcodegen.sh)
-(cd apps/macos && "$XCODEGEN" generate >/dev/null)
-run_quietly "application tests" xcodebuild -project apps/macos/OpenRamble.xcodeproj \
-  -scheme OpenRamble -destination 'platform=macOS,arch=arm64' \
-  CODE_SIGNING_ALLOWED=NO test
+if [[ "$TESTED_HERE" == "1" ]]; then
+  echo "  all of them passed in the complete check of these files"
+else
+  run_quietly "DictationCore tests" swift test --package-path Packages/DictationCore
+  run_quietly "LocalASR tests" swift test --package-path Packages/LocalASR
+  run_quietly "VoiceLessons tests" swift test --package-path Packages/VoiceLessons
+  XCODEGEN=$(./scripts/pinned-xcodegen.sh)
+  (cd apps/macos && "$XCODEGEN" generate >/dev/null)
+  run_quietly "application tests" xcodebuild -project apps/macos/OpenRamble.xcodeproj \
+    -scheme OpenRamble -destination 'platform=macOS,arch=arm64' \
+    CODE_SIGNING_ALLOWED=NO test
+fi
 
 echo "→ Checking runtime without a network"
 # The sandboxed recognition proof runs on the packaged CLI in

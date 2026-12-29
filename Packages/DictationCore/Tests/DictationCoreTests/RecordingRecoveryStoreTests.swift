@@ -1075,11 +1075,12 @@ final class RecordingRecoveryStoreTests: XCTestCase {
             transcribe: { _ in throw CancellationError() },
             inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(), recordingRecovery: fresh
         )
-        controller.deleteTakesLeftForRecovery()
-        let deadline = Date().addingTimeInterval(1)
-        while Date() < deadline, [raw, partial].contains(where: { FileManager.default.fileExists(atPath: $0.path) }) {
-            try await Task.sleep(for: .milliseconds(5))
-        }
+        // All three go in one sweep. The raw ones can be gone while the moved one is
+        // still there, and Ramble doesn't end in the middle here.
+        var swept: Bool?
+        controller.deleteTakesLeftForRecovery { swept = $0 }
+        try await until("the sweep") { swept != nil }
+        for file in [raw, partial] { XCTAssertFalse(FileManager.default.fileExists(atPath: file.path)) }
         let restarted = RecordingRecoveryStore(directory: recovered)
         let result = try await restarted.importAbandoned(from: takes)
         XCTAssertEqual(result.recordings, [])

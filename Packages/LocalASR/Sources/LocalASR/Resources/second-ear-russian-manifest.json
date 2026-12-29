@@ -1,16 +1,24 @@
 {
   "modelID": "second-ear-russian-gigaam-q8",
-  "repository": "PLACEHOLDER/openramble-second-ear-russian",
-  "revision": "0000000000000000000000000000000000000000",
+  "repository": "mikwiseman/openramble-second-ear-russian",
+  "revision": "0588078e4c8dbca172ba049d647f6e1862db843d",
   "runtimeVersion": "ore 1.0",
   "quantization": "Q8_0",
   "license": "MIT",
-  "isPlaceholder": true,
   "files": [
     {
       "path": "second-ear-Q8_0.gguf",
       "byteCount": 854955648,
       "sha256": "50c27e144f7e4b5e8911da9f1a6f7c281ffab7be9f8a5969d5cef380a0853092"
+    },
+    {
+      "path": "lesson.orearlk",
+      "byteCount": 11858112,
+      "sha256": "eaf76558a2615d0bc60918cc0fb252ab6eaf52805339791a109a90f52567c4eb"
     }
-  ]
+  ],
+  "mirror": {
+    "repository": "mikwiseman/openramble",
+    "releaseTag": "models-50c27e14"
+  }
 }

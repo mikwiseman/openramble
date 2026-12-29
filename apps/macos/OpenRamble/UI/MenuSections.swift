@@ -18,6 +18,9 @@ enum MenuRow: Hashable {
     case recordingLine
     case startRecording
     case startScreenRecording
+    /// The last dictation, on the clipboard. It went with the short menu of
+    /// 0.65, and it was missed: words are often needed a second time.
+    case copyLast
     case microphonePicker
     /// Whether only the owner's words are written. One click, beside the
     /// microphone, because both answer what this Mac is listening to.
@@ -50,10 +53,11 @@ enum MenuRow: Hashable {
 ///   recovery-storage fault, when safe cleanup cannot be persisted, the row
 ///   stays until that is resolved: hiding voice data would break the privacy
 ///   promise.
-/// - At rest the menu is six rows: what can be started, what is being listened
-///   to, and the way into the window or out of the app. Settings and everything
-///   that was said are in the window, one click further.
-/// - A row above those six is something that needs the person: words that
+/// - At rest the menu is seven rows: what can be started, the last dictation to
+///   copy, what is being listened to, and the way into the window or out of the
+///   app. Settings and everything else that was said are in the window, one
+///   click further.
+/// - A row above those seven is something that needs the person: words that
 ///   could not land, an unfinished dictation, kept audio, setup, a new voice.
 ///   It goes when it is dealt with. Settings has a row only then too, while
 ///   setup is not done, and it opens at what is missing.
@@ -112,7 +116,8 @@ enum MenuSections {
             if !isDictationReady {
                 sections.append([.setupHints, .finishSetup, .settings])
             }
-            // Words that landed are in the window. Only words that did not are here.
+            // Words that landed are in the window, and the last ones can be
+            // copied below. Only words that did not land have this row.
             if let take = take ?? (wordsAreWaiting && takes > 0 ? 0 : nil) {
                 sections.append([.take(take)])
             }
@@ -120,7 +125,7 @@ enum MenuSections {
                 sections.append([.revealRecoveredRecordings])
             }
             if recordingState == .idle {
-                sections.append([.startRecording, .startScreenRecording])
+                sections.append([.startRecording, .startScreenRecording, .copyLast])
                 sections.append([.microphonePicker] + (canTellVoicesApart ? [.onlyMyVoice] : []))
             }
         }

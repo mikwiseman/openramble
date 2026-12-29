@@ -48,6 +48,9 @@ public enum VoiceOfferKind: String, Codable, Sendable, Equatable, CaseIterable {
     /// A voice is taught, no whispered sample exists yet, and the take sounded
     /// whispered.
     case whisper
+    /// Somebody whispered English, a second model writes it, and Ramble doesn't
+    /// know their whisper. Said once, whether or not a voice is taught.
+    case firstWhisper
 }
 
 /// Pure acoustic and speaker-count gates deciding whether a finished take
@@ -193,27 +196,32 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
 
     public var voice: Counter
     public var whisper: Counter
+    public var firstWhisper: Counter
 
-    public init(voice: Counter = Counter(), whisper: Counter = Counter()) {
+    public init(voice: Counter = Counter(), whisper: Counter = Counter(), firstWhisper: Counter = Counter()) {
         self.voice = voice
         self.whisper = whisper
+        self.firstWhisper = firstWhisper
     }
 
     private enum CodingKeys: String, CodingKey {
         case voice
         case whisper
+        case firstWhisper
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         voice = try container.decodeIfPresent(Counter.self, forKey: .voice) ?? Counter()
         whisper = try container.decodeIfPresent(Counter.self, forKey: .whisper) ?? Counter()
+        firstWhisper = try container.decodeIfPresent(Counter.self, forKey: .firstWhisper) ?? Counter()
     }
 
     public func counter(for kind: VoiceOfferKind) -> Counter {
         switch kind {
         case .voice: voice
         case .whisper: whisper
+        case .firstWhisper: firstWhisper
         }
     }
 
@@ -225,7 +233,7 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
 
     /// Most recent timestamp any voice/whisper offer was shown.
     public var lastShownAt: Date? {
-        [voice.lastShownAt, whisper.lastShownAt].compactMap { $0 }.max()
+        [voice.lastShownAt, whisper.lastShownAt, firstWhisper.lastShownAt].compactMap { $0 }.max()
     }
 
     public mutating func recordShown(_ kind: VoiceOfferKind, at now: Date) {
@@ -236,6 +244,9 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
         case .whisper:
             whisper.shownCount += 1
             whisper.lastShownAt = now
+        case .firstWhisper:
+            firstWhisper.shownCount += 1
+            firstWhisper.lastShownAt = now
         }
     }
 
@@ -245,6 +256,8 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
             voice.notNowCount += 1
         case .whisper:
             whisper.notNowCount += 1
+        case .firstWhisper:
+            firstWhisper.notNowCount += 1
         }
     }
 }
@@ -256,9 +269,11 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
 /// - Voice offer: another voice was clearly heard and no voice is taught yet.
 /// - Whisper offer: the take sounded whispered, a voice is taught, and no
 ///   whispered sample exists yet.
+/// - First whisper: whoever has the English model and whispers English hears once
+///   that Ramble can learn it. A taught whisper is followed more closely.
 /// - At most once a day (`minimumInterval = 86_400` s), measured via the
 ///   explicit `now` clock parameter.
-/// - At most three times in all per offer kind.
+/// - At most three times in all per offer kind, the first whisper once.
 /// - Never again after "Not now" twice for that offer kind.
 /// - Never over a full-screen talk, while something records, or while the
 ///   small window is busy with another notice.
@@ -267,6 +282,17 @@ public enum VoiceOfferPolicy {
     public static let minimumInterval: TimeInterval = 86_400
     /// Lifetime display cap per offer kind.
     public static let maxTotalOffers = 3
+
+    public static func maxTotalOffers(of kind: VoiceOfferKind) -> Int { kind == .firstWhisper ? 1 : maxTotalOffers }
+
+    /// Whether a whisper would be worth a word at all, before any sound is looked at.
+    /// `writesEnglish`: a second model wrote this take, and it was English. With a
+    /// taught voice and "Everyone" chosen the lesson would change nothing.
+    public static func mayOfferFirstWhisper(
+        canTellVoices: Bool, hasTaughtVoice: Bool, hasWhisperedSample: Bool, isOnlyMe: Bool, writesEnglish: Bool
+    ) -> Bool {
+        canTellVoices && writesEnglish && !hasWhisperedSample && (!hasTaughtVoice || isOnlyMe)
+    }
     /// Number of explicit "Not now" clicks after which that offer never returns.
     public static let maxNotNowDismissals = 2
 
@@ -279,6 +305,8 @@ public enum VoiceOfferPolicy {
         public var isOverFullScreenTalk: Bool
         public var isRecording: Bool
         public var isOverlayBusy: Bool
+        /// The take passed `mayOfferFirstWhisper`.
+        public var isFirstWhisper: Bool
 
         public init(
             canTellVoices: Bool,
@@ -288,7 +316,8 @@ public enum VoiceOfferPolicy {
             soundsWhispered: Bool,
             isOverFullScreenTalk: Bool,
             isRecording: Bool,
-            isOverlayBusy: Bool = false
+            isOverlayBusy: Bool = false,
+            isFirstWhisper: Bool = false
         ) {
             self.canTellVoices = canTellVoices
             self.hasTaughtVoice = hasTaughtVoice
@@ -298,6 +327,7 @@ public enum VoiceOfferPolicy {
             self.isOverFullScreenTalk = isOverFullScreenTalk
             self.isRecording = isRecording
             self.isOverlayBusy = isOverlayBusy
+            self.isFirstWhisper = isFirstWhisper
         }
     }
 
@@ -342,7 +372,7 @@ public enum VoiceOfferPolicy {
         if counter.notNowCount >= maxNotNowDismissals {
             return .dismissedTwice
         }
-        if counter.shownCount >= maxTotalOffers {
+        if counter.shownCount >= maxTotalOffers(of: kind) {
             return .maxOffersReached
         }
         if let lastShown = state.lastShownAt, now.timeIntervalSince(lastShown) < minimumInterval {
@@ -361,6 +391,9 @@ public enum VoiceOfferPolicy {
         guard !context.isRecording else { return .suppress(.recording) }
         guard !context.isOverFullScreenTalk else { return .suppress(.fullScreenTalk) }
         guard !context.isOverlayBusy else { return .suppress(.overlayBusy) }
+        if context.isFirstWhisper, context.soundsWhispered, !context.hasWhisperedSample {
+            return canOffer(.firstWhisper, state: state, now: now).map(Decision.suppress) ?? .offer(.firstWhisper)
+        }
         guard let kind = eligibleKind(
             canTellVoices: context.canTellVoices,
             hasTaughtVoice: context.hasTaughtVoice,
@@ -371,7 +404,7 @@ public enum VoiceOfferPolicy {
         switch kind {
         case .voice:
             guard context.anotherVoiceHeard else { return .suppress(.noSignal) }
-        case .whisper:
+        case .whisper, .firstWhisper:
             guard context.soundsWhispered else { return .suppress(.noSignal) }
         }
         if let suppression = canOffer(kind, state: state, now: now) {
@@ -395,7 +428,7 @@ public enum VoiceOfferPolicy {
     }
 }
 
-/// Visible offer sentences. The whisper message is localized in all 26
+/// Visible offer sentences. The whisper messages are localized in all 26
 /// languages via `Localizable.strings`; the voice offer stays unchanged.
 public enum VoiceOfferCopy {
     public static func message(
@@ -412,6 +445,8 @@ public enum VoiceOfferCopy {
                 "Ramble doesn’t know your whisper yet. Your recording is in History.",
                 language: language
             )
+        case (.firstWhisper, _):
+            return L10n.tr("Whispering? Ramble makes fewer mistakes once it knows your whisper.", language: language)
         }
     }
 }

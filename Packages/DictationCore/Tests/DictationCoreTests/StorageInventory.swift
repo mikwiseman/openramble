@@ -530,6 +530,7 @@ public enum StorageInventory {
             DefaultsEntry(name: "seenVoiceUpgradeModelID", match: .exact("seenVoiceUpgradeModelID"), what: "Last dismissed model upgrade notice ID", deletedBy: [.preferences]),
             DefaultsEntry(name: "quieterSound", match: .exact("quieterSound"), what: "Turn sound down while I talk switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "checksWordsTwice", match: .exact("checksWordsTwice"), what: "Second-ear word check switch", deletedBy: [.preferences]),
+            DefaultsEntry(name: "modelsOnTheirWay", match: .exact("modelsOnTheirWay"), what: "Languages whose better model was switched on and hasn't arrived", deletedBy: [.preferences]),
             DefaultsEntry(name: "autoPauseMedia", match: .exact("autoPauseMedia"), what: "Auto-pause media switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "targetAppLockEnabled", match: .exact("targetAppLockEnabled"), what: "Target app lock switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "translateTargetLanguage", match: .exact("translateTargetLanguage"), what: "Translation target language", deletedBy: [.preferences]),

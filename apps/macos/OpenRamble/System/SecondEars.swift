@@ -202,10 +202,10 @@ final class SecondEars {
 
     func state(of language: SecondEar.Language) -> ModelState { states[language] ?? .notInstalled }
 
-    /// Whether Ramble can download it. Placeholder manifests have no public
-    /// address yet and return `false`.
+    /// Whether Ramble can download it here. Placeholder manifests have no public
+    /// address yet and return `false`, and so does a Mac without room for it.
     func canDownload(_ language: SecondEar.Language) -> Bool {
-        guard stores[language] != nil else { return false }
+        guard stores[language] != nil, SecondEarModel.isPossible(memory: memory) else { return false }
         return models.first { $0.language == language }?.canDownload ?? false
     }
 

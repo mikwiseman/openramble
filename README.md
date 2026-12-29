@@ -15,6 +15,8 @@
 
 The first start downloads the speech model once: 894 MB on a computer, 489 MB on a phone. After that Ramble works without the internet. The app is called Ramble, and its website is [ramble.is](https://ramble.is/). The project and its files are called OpenRamble.
 
+**Want new features before everybody else?** On a Mac with Apple silicon you can [try new things early](https://mikwiseman.github.io/openramble/early/).
+
 [Noisy rooms](#noisy-rooms) · [Whispers](#whispers) · [What it does](#what-it-does) · [Privacy](#privacy) · [The engine](#the-engine) · [Build from source](#build-from-source) · [Help and bugs](#help-and-bugs)
 
 ## Noisy rooms
@@ -76,11 +78,13 @@ An [automatic check](scripts/check-network-surface.sh) fails the build if any ot
 | OpenRamble Voice 5.1 `Q4_plus_heads` (iPhone, Android, browser) | 489 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
 | Speaker model (Mac, iPhone) | 14 MB | MIT / CC BY 4.0 | Hugging Face (`FluidInference/speaker-diarization-coreml`) |
 | Speaker model (Windows, Linux, Android) | 7 MB | CC BY 4.0 | Hugging Face (`FluidInference/speaker-diarization-coreml`) |
+| Optional English model (Mac with Apple silicon and 16 GB of memory) | 995 MB | Apache 2.0 | Hugging Face (`mikwiseman/openramble-second-ear-english`), GitHub Releases fallback |
+| Optional Russian model (Mac with Apple silicon and 16 GB of memory) | 867 MB | MIT | Hugging Face (`mikwiseman/openramble-second-ear-russian`), GitHub Releases fallback |
 | Optional Hebrew model (Mac) | 741 MB | CC BY 4.0 | Hugging Face (`vladkens/parakeet-tdt-0.6b-v3-he-gguf`) |
 
 ### Not in this version
 
-The source code includes optional helper models (sound cleaner, English and Russian helpers), lip reading, and "Learn my voice", which are not published in 0.71. The app hides and does not offer them, and uses the camera only for screen recordings with a camera bubble.
+The source code also includes a sound cleaner, lip reading and "Learn my voice", which are not published in 0.72. The app hides and does not offer them, and uses the camera only for screen recordings with a camera bubble.
 
 ### Camera and microphone
 
@@ -94,11 +98,13 @@ The source code includes optional helper models (sound cleaner, English and Russ
 
 **Voice Lock.** Teaching Voice Lock saves numeric voice measurements, lesson loudness, and your microphone identifier in `voice-lock-profile.json` (a few kilobytes, mode `0600`, left out of backups). Adding a whispered sample (or keeping an earlier second-language sample) stores another voice vector in that same file. **Remove whisper** or **Remove other language** removes an extra sample; **Forget my voice** removes everything learned from your voice (spoken and whispered): `voice-lock-profile.json`, `usual-voices.json`, `voice-offer-state.json`, and `three-mic-direction.orr1`. Voices you named in recordings stay until you forget them by name.
 
+**Extra models.** The optional English and Russian models come only when you switch them on, and they run on your Mac: no sound and no words leave it. Switching a language's model off deletes it. If Ramble quits before a download is done, the download starts again the next time.
+
 **Built-in three-microphone direction (`three-mic-direction.orr1`).** When optional three-microphone joining is switched on for an eligible Apple silicon MacBook with Voice Lock active, verified quiet solo built-in dictations update a 1,025-bin relative transfer function vector in `three-mic-direction.orr1` (about 51 KB, mode `0600`, left out of backups). It holds only relative phase/gain transfer ratios and inter-take variance across the three built-in capsules — never audio, words, or a voiceprint — and is removed by both **Forget my voice** and **Delete all** (and cleared when you teach a replacement voice).
 
 **Usual voice likenesses (`usual-voices.json`).** While Voice Lock is on, Ramble keeps up to nineteen numbers per microphone in `usual-voices.json` (mode `0600`, left out of backups, migrated once from earlier app settings): how much your voice resembled your sample in your last nine dictations, how loud you spoke in the last nine that were surely yours, and how far that microphone was turned up. Joined audio from several microphones cannot teach loudness. No sound, words or voice print are in them, and **Forget my voice** deletes them.
 
-**Voice and whisper offers (`voice-offer-state.json`).** Ramble can check for another speaker on this Mac and offer a voice lesson while **Everyone here** is selected. The check does not enroll a voice. To avoid repeated prompts, Ramble keeps offer counts and last-shown dates in `voice-offer-state.json` (mode `0600`, left out of backups, migrated once from earlier app settings; capped at once a day, three times per offer, and stopped after "Not now" twice). No sound, words or voice print are kept, and both **Forget my voice** and **Delete all** remove it.
+**Voice and whisper offers (`voice-offer-state.json`).** Ramble can check for another speaker on this Mac and offer a voice lesson while **Everyone here** is selected. The check does not enroll a voice. To avoid repeated prompts, Ramble keeps offer counts and last-shown dates in `voice-offer-state.json` (mode `0600`, left out of backups, migrated once from earlier app settings; capped at once a day, three times per offer, once when it first notices you whispering with the English model on, and stopped after "Not now" twice). No sound, words or voice print are kept, and both **Forget my voice** and **Delete all** remove it.
 
 **Support journal, volume recovery, deletion retry and game position.** A local technical journal (`SupportLogs/events-YYYY-MM-DD.jsonl`, up to 7 days and 5 MB, readable only by you and left out of backups) records timings and numeric error codes — never words or audio — and clears when you turn off **Keep a problem log on this Mac**. While **Turn sound down while I talk** lowers speakers, `volume.json` (`0600`, left out of backups) holds the prior volume until sound returns (or next launch after a crash). If a file cannot be deleted, Ramble tells you, notes that exact file (its place, number, dates and size, nothing of what is in it) in `pending-deletions.json` (`0600`, left out of backups) and tries again at the next launch. If the file has changed by then, Ramble deletes nothing and asks you to delete it again. Playing "Reed aloud" saves only the next story number in settings (`voiceGameNextStory`, cleared by **Delete all**), with no audio or words kept.
 

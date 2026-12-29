@@ -596,6 +596,7 @@
 "Show Ramble in" = "Zobrazovat Ramble";
 "Show support folder" = "Zobrazit složku podpory";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Řeč se rozpoznává na tomto Macu. Ramble se připojuje k internetu jen kvůli aktualizacím a ke stažení řečových modelů, doplňkových modelů nebo souborů pro lekce, o které požádáte. Pokud přidáte další zařízení, synchronizuje se pouze v místní síti.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Řeč se rozpoznává na tomto Macu. Ramble se připojuje k internetu jen kvůli aktualizacím a ke stažení řečových a doplňkových modelů, o které požádáte. Pokud přidáte další zařízení, synchronizuje se pouze v místní síti.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Řeč se rozpoznává na tomto Macu. Ramble se připojuje k internetu jen kvůli aktualizacím a ke stažení řečových modelů, o které požádáte. Pokud přidáte další zařízení, synchronizuje se pouze v místní síti.";
 "Speech model installation failed" = "Instalace modelu se nezdařila";
 "Speech model installation failed. %@" = "Instalace modelu se nezdařila. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Váš hlas je uložený. Šepot můžete přidat později v Nastavení.";
 "Your whisper isn’t taught yet." = "Váš šepot ještě není naučený.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble váš šepot ještě nezná. Vaše nahrávka je v Historii.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šeptáte? Jakmile Ramble pozná váš šepot, dělá méně chyb.";
 
 /* DraftHoldRule */
 "Held for review" = "Podrženo ke kontrole";

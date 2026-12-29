@@ -155,7 +155,13 @@ public enum VoicePackManifests {
         case missingItems([VoiceBundleItem])
         case placeholderManifests([VoiceBundleItem])
         case unreachableFile(item: VoiceBundleItem, path: String)
+        /// It has an address, but no version was meant to offer it yet.
+        case offeredTooEarly([VoiceBundleItem])
     }
+
+    /// What people can download in this version. Every other item keeps its
+    /// placeholder, and the app names it nowhere.
+    public static let published: Set<VoiceBundleItem> = [.englishHelper, .russianHelper]
 
     public static func bundled(for item: VoiceBundleItem) throws -> ModelManifest {
         switch item {
@@ -182,11 +188,11 @@ public enum VoicePackManifests {
         VoiceBundleItem.allCases.filter { manifests[$0]?.hasPlaceholderAddress == true }
     }
 
-    /// Validates that every voice-pack manifest carries real published
-    /// addresses and SHA-256 checksums approved by `ModelDownloadPolicy`.
-    /// Fails a release if any placeholder remains.
+    /// Validates that every published item carries a real address and SHA-256
+    /// checksums approved by `ModelDownloadPolicy`, and that nothing else does.
     public static func validateForRelease(
         _ manifests: [VoiceBundleItem: ModelManifest],
+        published: Set<VoiceBundleItem> = VoicePackManifests.published,
         policy: ModelDownloadPolicy = ModelDownloadPolicy()
     ) throws {
         let missing = VoiceBundleItem.allCases.filter { manifests[$0] == nil }
@@ -194,10 +200,15 @@ public enum VoicePackManifests {
             throw ReleaseValidationError.missingItems(missing)
         }
         let placeholders = placeholderItems(in: manifests)
-        if !placeholders.isEmpty {
-            throw ReleaseValidationError.placeholderManifests(placeholders)
+        let lacking = placeholders.filter(published.contains)
+        if !lacking.isEmpty {
+            throw ReleaseValidationError.placeholderManifests(lacking)
         }
-        for item in VoiceBundleItem.allCases {
+        let early = VoiceBundleItem.allCases.filter { !published.contains($0) && !placeholders.contains($0) }
+        if !early.isEmpty {
+            throw ReleaseValidationError.offeredTooEarly(early)
+        }
+        for item in VoiceBundleItem.allCases where published.contains(item) {
             guard let manifest = manifests[item] else { continue }
             for file in manifest.files {
                 let urls = manifest.downloadURLs(for: file)

@@ -85,13 +85,17 @@ final class LocalizationResourceTests: XCTestCase {
         // Where nobody can have the extra models yet, the lead leaves them out.
         let withoutExtras = "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only."
         XCTAssertEqual(english[withoutExtras], withoutExtras)
+        // Extra models can be had, but "Learn my voice" is not in this copy.
+        let withoutLessons = "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only."
+        XCTAssertEqual(english[withoutLessons], withoutLessons)
         for language in AppLanguage.allCases where language != .english {
-            for lead in [current, withoutExtras] {
+            for lead in [current, withoutExtras, withoutLessons] {
                 let translated = try XCTUnwrap(try catalog(language)[lead], "\(language): missing privacy lead")
                 XCTAssertFalse(translated.isEmpty, "\(language)")
                 XCTAssertNotEqual(translated, lead, "\(language): privacy lead still English")
             }
-            XCTAssertNotEqual(try catalog(language)[current], try catalog(language)[withoutExtras], "\(language)")
+            let words = try catalog(language)
+            XCTAssertEqual(Set([current, withoutExtras, withoutLessons].compactMap { words[$0] }).count, 3, "\(language): two leads say the same")
         }
     }
 

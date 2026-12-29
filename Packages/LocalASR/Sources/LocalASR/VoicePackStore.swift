@@ -31,6 +31,10 @@ public struct VoicePackSnapshot: Sendable, Equatable {
     public let removalFailure: String?
     public let batchFailure: String?
     public let batchFailureError: ModelStoreError?
+    /// What the latest download was for. Its progress and its failure are theirs.
+    public let batchItems: [VoiceBundleItem]
+    /// What was removed last.
+    public let removedItems: [VoiceBundleItem]
 
     public init(
         states: [VoiceBundleItem: VoiceBundleItemState] = [:],
@@ -40,7 +44,9 @@ public struct VoicePackSnapshot: Sendable, Equatable {
         isDeleting: Bool = false,
         removalFailure: String? = nil,
         batchFailure: String? = nil,
-        batchFailureError: ModelStoreError? = nil
+        batchFailureError: ModelStoreError? = nil,
+        batchItems: [VoiceBundleItem] = [],
+        removedItems: [VoiceBundleItem] = []
     ) {
         self.states = states
         self.byteCounts = byteCounts
@@ -50,6 +56,35 @@ public struct VoicePackSnapshot: Sendable, Equatable {
         self.removalFailure = removalFailure
         self.batchFailure = batchFailure
         self.batchFailureError = batchFailureError
+        self.batchItems = batchItems
+        self.removedItems = removedItems
+    }
+
+    /// What it says about `items` alone.
+    public func only(_ items: Set<VoiceBundleItem>) -> VoicePackSnapshot {
+        let isTheirBatch = !items.isDisjoint(with: batchItems), isTheirRemoval = !items.isDisjoint(with: removedItems)
+        return VoicePackSnapshot(
+            states: states.filter { items.contains($0.key) },
+            byteCounts: byteCounts.filter { items.contains($0.key) },
+            canDownload: canDownload.filter { items.contains($0.key) },
+            activeBatchProgress: isTheirBatch ? activeBatchProgress : nil,
+            isDeleting: isTheirRemoval && isDeleting,
+            removalFailure: isTheirRemoval ? removalFailure : nil,
+            batchFailure: isTheirBatch ? batchFailure : nil,
+            batchFailureError: isTheirBatch ? batchFailureError : nil,
+            batchItems: isTheirBatch ? batchItems : [],
+            removedItems: isTheirRemoval ? removedItems : []
+        )
+    }
+
+    /// The same while `items` wait for their turn.
+    public func waiting(for items: [VoiceBundleItem]) -> VoicePackSnapshot {
+        let bytes = items.filter { states[$0]?.isReady != true }.reduce(Int64(0)) { $0 + (byteCounts[$1] ?? 0) }
+        return VoicePackSnapshot(
+            states: states, byteCounts: byteCounts, canDownload: canDownload,
+            activeBatchProgress: .init(activeItem: nil, receivedBytes: 0, totalBytes: bytes, isVerifying: false),
+            batchItems: items
+        )
     }
 
     /// Evaluates one `VoiceBundleSummary` for `plan` against this snapshot.
@@ -104,12 +139,26 @@ public actor VoicePackStore {
     private let fileManager: FileManager
     private let cleanerOwnerFileURL: URL?
     private let freeSpaceBytes: (@Sendable (URL) -> Int64?)?
+    private let downloader: any ModelDownloading
     private let allowSourceOverride: Bool
+    private let isAppleSilicon: Bool
+    private let hasRoomForLanguageHelpers: Bool
+
+    /// What this copy was built for, which is what the recognizer runs on.
+    public static var runsOnAppleSilicon: Bool {
+        #if arch(arm64)
+        true
+        #else
+        false
+        #endif
+    }
 
     private var itemStates: [VoiceBundleItem: VoiceBundleItemState] = [:]
     private var readyDirectories: [VoiceBundleItem: URL] = [:]
     private var activeBatchProgress: VoicePackBatchProgress?
     private var isDeleting = false
+    private var batchItems: [VoiceBundleItem] = []
+    private var removedItems: [VoiceBundleItem] = []
     private var removalFailure: String?
     private var failedRemovalItems: Set<VoiceBundleItem> = []
     private var batchFailure: String?
@@ -124,7 +173,8 @@ public actor VoicePackStore {
         downloader: ModelDownloading = URLSessionModelDownloader(),
         verifier: ModelVerifier = ModelVerifier(),
         retryDelay: Duration = .seconds(2),
-        cleanerOwnerFileURL: URL? = nil
+        cleanerOwnerFileURL: URL? = nil,
+        memory: UInt64 = ProcessInfo.processInfo.physicalMemory
     ) {
         self.init(
             modelsRoot: modelsRoot,
@@ -134,7 +184,8 @@ public actor VoicePackStore {
             retryDelay: retryDelay,
             cleanerOwnerFileURL: cleanerOwnerFileURL,
             sourceURLs: nil,
-            freeSpaceBytes: nil
+            freeSpaceBytes: nil,
+            memory: memory
         )
     }
 
@@ -147,6 +198,8 @@ public actor VoicePackStore {
         cleanerOwnerFileURL: URL? = nil,
         sourceURLs: (@Sendable (VoiceBundleItem, ModelManifest.File) -> [URL])? = nil,
         freeSpaceBytes: (@Sendable (URL) -> Int64?)? = nil,
+        isAppleSilicon: Bool = VoicePackStore.runsOnAppleSilicon,
+        memory: UInt64 = ProcessInfo.processInfo.physicalMemory,
         fileManager: @Sendable () -> FileManager = { FileManager() }
     ) {
         let resolvedManifests = manifests ?? (try? VoicePackManifests.allBundled()) ?? [:]
@@ -155,7 +208,10 @@ public actor VoicePackStore {
         self.fileManager = fileManager()
         self.cleanerOwnerFileURL = cleanerOwnerFileURL
         self.freeSpaceBytes = freeSpaceBytes
+        self.downloader = downloader
         self.allowSourceOverride = sourceURLs != nil
+        self.isAppleSilicon = isAppleSilicon
+        self.hasRoomForLanguageHelpers = memory >= SecondEarModel.leastMemory
 
         var stores: [VoiceBundleItem: ModelStore] = [:]
         var layouts: [VoiceBundleItem: ModelInstallLayout] = [:]
@@ -213,7 +269,9 @@ public actor VoicePackStore {
         for item in VoiceBundleItem.allCases {
             if let manifest = manifests[item] {
                 byteCounts[item] = manifest.totalByteCount
-                canDownload[item] = !manifest.hasPlaceholderAddress || allowSourceOverride
+                canDownload[item] = (!manifest.hasPlaceholderAddress || allowSourceOverride)
+                    && (isAppleSilicon || !item.requiresAppleSilicon)
+                    && (hasRoomForLanguageHelpers || !item.requiresLanguageHelperHardware)
             } else {
                 byteCounts[item] = 0
                 canDownload[item] = false
@@ -227,7 +285,9 @@ public actor VoicePackStore {
             isDeleting: isDeleting,
             removalFailure: removalFailure,
             batchFailure: batchFailure,
-            batchFailureError: batchFailureError
+            batchFailureError: batchFailureError,
+            batchItems: batchItems,
+            removedItems: removedItems
         )
     }
 
@@ -251,6 +311,16 @@ public actor VoicePackStore {
             removalFailure = nil
             failedRemovalItems = []
         }
+        emit()
+        return makeSnapshot()
+    }
+
+    /// The engine could not use an installed item that counts as whole. Every
+    /// byte is read again, and a damaged one needs a repair from then on.
+    public func readEveryByte(of item: VoiceBundleItem) async -> VoicePackSnapshot {
+        guard activeTask == nil || !batchItems.contains(item), let store = stores[item] else { return makeSnapshot() }
+        await store.readEveryByte()
+        await refreshItem(item)
         emit()
         return makeSnapshot()
     }
@@ -283,39 +353,41 @@ public actor VoicePackStore {
             batchFailure = nil
             batchFailureError = nil
         }
-        for item in VoiceBundleItem.allCases {
-            guard let store = stores[item], let layout = layouts[item] else {
+        for item in VoiceBundleItem.allCases { await refreshItem(item) }
+    }
+
+    private func refreshItem(_ item: VoiceBundleItem) async {
+        guard let store = stores[item], let layout = layouts[item] else {
+            itemStates[item] = .notInstalled
+            readyDirectories[item] = nil
+            return
+        }
+        let modelState = await store.refreshState()
+        switch modelState {
+        case .ready:
+            itemStates[item] = .ready(isManagedDownload: true)
+            readyDirectories[item] = layout.engineDirectory
+        case let .repairRequired(detail):
+            readyDirectories[item] = nil
+            itemStates[item] = .repairRequired(detail)
+        case let .downloading(received, total):
+            readyDirectories[item] = nil
+            itemStates[item] = .downloading(receivedBytes: received, totalBytes: total)
+        case .verifying:
+            readyDirectories[item] = nil
+            itemStates[item] = .verifying
+        case .deleting:
+            readyDirectories[item] = nil
+            itemStates[item] = .deleting
+        case let .failed(error):
+            readyDirectories[item] = nil
+            itemStates[item] = .failed(Self.describe(error))
+        case .notInstalled:
+            readyDirectories[item] = nil
+            if verifiedManualFile(for: item) != nil {
+                itemStates[item] = .ready(isManagedDownload: false)
+            } else {
                 itemStates[item] = .notInstalled
-                readyDirectories[item] = nil
-                continue
-            }
-            let modelState = await store.refreshState()
-            switch modelState {
-            case .ready:
-                itemStates[item] = .ready(isManagedDownload: true)
-                readyDirectories[item] = layout.engineDirectory
-            case let .repairRequired(detail):
-                readyDirectories[item] = nil
-                itemStates[item] = .repairRequired(detail)
-            case let .downloading(received, total):
-                readyDirectories[item] = nil
-                itemStates[item] = .downloading(receivedBytes: received, totalBytes: total)
-            case .verifying:
-                readyDirectories[item] = nil
-                itemStates[item] = .verifying
-            case .deleting:
-                readyDirectories[item] = nil
-                itemStates[item] = .deleting
-            case let .failed(error):
-                readyDirectories[item] = nil
-                itemStates[item] = .failed(Self.describe(error))
-            case .notInstalled:
-                readyDirectories[item] = nil
-                if verifiedManualFile(for: item) != nil {
-                    itemStates[item] = .ready(isManagedDownload: false)
-                } else {
-                    itemStates[item] = .notInstalled
-                }
             }
         }
     }
@@ -334,6 +406,7 @@ public actor VoicePackStore {
         }
 
         let ordered = Self.deduplicated(requestedItems)
+        batchItems = ordered
         let task = Task<VoicePackInstallOutcome, Never> {
             await performInstall(ordered)
         }
@@ -377,6 +450,7 @@ public actor VoicePackStore {
 
         let totalBytes = pending.reduce(Int64(0)) { $0 + (manifests[$1]?.totalByteCount ?? 0) }
         let requiredBytes = VoiceBundleSummary.preflightRequiredBytes(for: totalBytes)
+        downloader.removeAbandoned()
         if let available = availableDiskSpaceBytes(), available <= requiredBytes {
             let err = ModelStoreError.notEnoughDiskSpace(requiredBytes: requiredBytes, availableBytes: available)
             batchFailure = Self.describe(err)
@@ -528,23 +602,30 @@ public actor VoicePackStore {
     // MARK: - Removal
 
     /// Removes managed downloads for `items`. Never deletes manually placed files.
+    /// A download of something else goes on.
     @discardableResult
     public func remove(_ items: [VoiceBundleItem]) async -> VoicePackSnapshot {
-        await cancelInstall()
-        if let activeTask {
-            _ = await activeTask.value
+        let deduped = Self.deduplicated(items)
+        let othersAreLoading = activeTask != nil && Set(deduped).isDisjoint(with: batchItems)
+        if !othersAreLoading {
+            await cancelInstall()
+            if let activeTask {
+                _ = await activeTask.value
+            }
         }
 
         isDeleting = true
+        removedItems = deduped
         var failure: String?
         var failedItems: Set<VoiceBundleItem> = []
         removalFailure = nil
         failedRemovalItems = []
-        batchFailure = nil
-        batchFailureError = nil
+        if !othersAreLoading {
+            batchFailure = nil
+            batchFailureError = nil
+        }
         emit()
 
-        let deduped = Self.deduplicated(items)
         for item in deduped {
             guard let store = stores[item] else { continue }
             guard hasManagedDirectory(for: item) else { continue }
@@ -563,7 +644,11 @@ public actor VoicePackStore {
             try? VoiceCleanerOwnerStore(fileURL: cleanerOwnerFileURL).clear()
         }
 
-        await refreshUnlocked(clearBatchFailure: true)
+        if othersAreLoading {
+            for item in deduped { await refreshItem(item) }
+        } else {
+            await refreshUnlocked(clearBatchFailure: true)
+        }
         removalFailure = failure
         failedRemovalItems = failedItems
         isDeleting = false

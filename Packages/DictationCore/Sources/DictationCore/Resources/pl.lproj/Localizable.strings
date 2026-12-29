@@ -596,6 +596,7 @@
 "Show Ramble in" = "Pokazuj Ramble";
 "Show support folder" = "Pokaż folder pomocniczy";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Mowa jest rozpoznawana na tym Macu. Ramble łączy się z internetem tylko w celu aktualizacji oraz pobrania modeli mowy, dodatkowych modeli lub plików lekcji, o które poprosisz. Jeśli dodasz inne urządzenie, synchronizuje się ono wyłącznie w Twojej sieci lokalnej.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Mowa jest rozpoznawana na tym Macu. Ramble łączy się z internetem tylko w celu aktualizacji oraz pobrania modeli mowy i dodatkowych modeli, o które poprosisz. Jeśli dodasz inne urządzenie, synchronizuje się ono wyłącznie w Twojej sieci lokalnej.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Mowa jest rozpoznawana na tym Macu. Ramble łączy się z internetem tylko w celu aktualizacji oraz pobrania modeli mowy, o które poprosisz. Jeśli dodasz inne urządzenie, synchronizuje się ono wyłącznie w Twojej sieci lokalnej.";
 "Speech model installation failed" = "Instalacja modelu nie powiodła się";
 "Speech model installation failed. %@" = "Instalacja modelu nie powiodła się. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Twój głos został zapisany. Swój szept możesz dodać później w Ustawieniach.";
 "Your whisper isn’t taught yet." = "Twój szept nie jest jeszcze nauczony.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble nie zna jeszcze Twojego szeptu. Twoje nagranie jest w Historii.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Szepczesz? Ramble robi mniej błędów, gdy zna Twój szept.";
 
 /* DraftHoldRule */
 "Held for review" = "Wstrzymano do sprawdzenia";

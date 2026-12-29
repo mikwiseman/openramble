@@ -596,6 +596,7 @@
 "Show Ramble in" = "Show Ramble in";
 "Show support folder" = "Show support folder";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only." = "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models, extra models, or lesson files you ask for. If you add another device, it syncs over your local network only.";
+"Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only." = "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models and extra models you ask for. If you add another device, it syncs over your local network only.";
 "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only." = "Speech is recognized on this Mac. Ramble goes online only for updates and to download speech models you ask for. If you add another device, it syncs over your local network only.";
 "Speech model installation failed" = "Speech model installation failed";
 "Speech model installation failed. %@" = "Speech model installation failed. %@";
@@ -854,6 +855,7 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Your voice is saved. You can add your whisper later in Settings.";
 "Your whisper isn’t taught yet." = "Your whisper isn’t taught yet.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble doesn’t know your whisper yet. Your recording is in History.";
+"Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Whispering? Ramble makes fewer mistakes once it knows your whisper.";
 
 /* DraftHoldRule */
 "Held for review" = "Held for review";
