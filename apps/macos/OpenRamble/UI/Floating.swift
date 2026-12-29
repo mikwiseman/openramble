@@ -58,7 +58,13 @@ private struct Floats<Outline: InsettableShape>: ViewModifier {
             // turns light over something white.
             content
                 .background {
-                    if isOnGlass { paperWithEdge(paper ?? Bauspiel.Palette.raised) } else { outline.fill(paper ?? .clear) }
+                    if isOnGlass {
+                        paperWithEdge(paper ?? Bauspiel.Palette.raised)
+                            // In the dark no shade lifts it, so it is as light as the glass beside it.
+                            .overlay { if scheme == .dark { outline.fill(Bauspiel.Palette.wellHi) } }
+                    } else {
+                        outline.fill(paper ?? .clear)
+                    }
                 }
                 // One modifier for both, so that what is held down stays the same view on its way
                 // from the list to the page.
