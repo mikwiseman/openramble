@@ -1693,8 +1693,8 @@ public final class DictationController {
         finalizationTask = task
         state = .transcribing
         guard isCurrent(session), state == .transcribing, !cancellationRequested else { return }
-        // The next press is the next take, not another stop of this one.
-        isHandsFreeActive = false
+        // A later take may already be recording hands-free when this one gets its turn.
+        if !isNextTakeOpen { isHandsFreeActive = false }
         guard isCurrent(session), state == .transcribing, !cancellationRequested else { return }
         recordedLength = elapsedSeconds()
         presentOverlay(.transcribing, elapsed: recordedLength, session: session)
@@ -6577,7 +6577,7 @@ public final class DictationController {
         deferredStopRequested = false
         cancellationRequested = false
         isHandsFree = false
-        isHandsFreeActive = false
+        if !isNextTakeOpen { isHandsFreeActive = false }
         targetApplication = nil
         recordingStartedAt = nil
         activeRecordingURL = nil
@@ -6625,7 +6625,7 @@ public final class DictationController {
         )
         lastAdmission = take.session
         nextTakes.append(take)
-        if handsFree { isHandsFreeActive = true }
+        isHandsFreeActive = handsFree
         guard state == .inserting else {
             openNextMicrophone()
             tellPanel(.preparing, elapsed: 0, session: take.session)
@@ -6746,6 +6746,7 @@ public final class DictationController {
             nextTakes[index].cleaner?.cancel()
             nextTakes[index].cleaner = nil
             tellPanel(.transcribing, elapsed: nextTakes[index].length, session: session)
+            isHandsFreeActive = false
             stopHearing(session)
             letTheWordsLand()
         }
@@ -6851,8 +6852,6 @@ public final class DictationController {
             releasedAt = stopped.released
         }
         state = .preparing
-        guard isCurrent(take.session), state == .preparing, !cancellationRequested else { return }
-        isHandsFreeActive = take.isHandsFree && take.stopped == nil
         guard isCurrent(take.session), state == .preparing, !cancellationRequested else { return }
 
         if case let .open(url, since) = take.microphone {

@@ -746,7 +746,30 @@ final class NextTakeTests: XCTestCase {
         try await until("all words") { controller.state == .idle }
         XCTAssertEqual(inserter.pasted, ["First. > Letter", "Second. > Letter"])
         XCTAssertFalse(controller.isHandsFreeActive)
-        XCTAssertEqual(isHandsFree.last, false)
+        XCTAssertEqual(isHandsFree, [true, false], "Handover did not start a new recording")
+    }
+
+    func testHandsFreeStaysOnWhileTwoEarlierTakesAreWritten() async throws {
+        let controller = makeController()
+        try await sayTheFirst(controller)
+        press(controller)
+        try await until("the second microphone") { await capture.opened.count == 2 }
+        release(controller)
+        try await until("the second microphone to close") { await capture.closed.count == 2 }
+
+        press(controller)
+        inserter.setHeld(false)
+        controller.promoteToHandsFree()
+        try await until("the third microphone") { await capture.opened.count == 3 }
+        await recognizer.letWrite(1)
+        try await until("the second take") { await recognizer.asked == [1, 2] }
+        XCTAssertTrue(controller.isHandsFreeActive)
+        controller.stopHandsFree()
+        try await until("the third microphone to close") { await capture.closed.count == 3 }
+        await recognizer.letWrite(2)
+        await recognizer.letWrite(3)
+        try await until("all three takes") { controller.state == .idle }
+        XCTAssertEqual(inserter.pasted.count, 3)
     }
 
     func testAHandsFreeTakeEndsWhileTheLastOneIsWritten() async throws {

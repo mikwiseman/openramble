@@ -374,6 +374,64 @@ final class AppStateNextTakeTests: XCTestCase {
         try await until("both") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
     }
 
+    func testSilenceEndsHandsFreeWhileThePreviousPausedTakeIsBeingWritten() async throws {
+        let state = try await startHandsFree(on: TestSpeakers())
+        state.handsFreeEnd = .two
+        XCTAssertTrue(state.handleHandsFreeSpacebar())
+        harness.monitor.onSingleTapWhileHandsFree?()
+        try await until("the first microphone to close") { await harness.capture.stopCount == 1 }
+        try await pressAgain()
+        try await until("the second microphone to hear") { state.microphoneHears }
+        harness.monitor.onDoubleTap?()
+        XCTAssertEqual(state.dictationState, .transcribing)
+
+        let start = ContinuousClock.now
+        state.registerInputLevel(0.3, at: start)
+        state.registerInputLevel(0, at: start + .seconds(1))
+        state.registerInputLevel(0, at: start + .seconds(3))
+        XCTAssertFalse(state.microphoneHears)
+        XCTAssertFalse(state.isHandsFreeActive)
+        try await until("both takes") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+    }
+
+    func testTheQuietBeforeHandoverCountsTowardsTheSamePause() async throws {
+        await harness.inserter.holdInsertions()
+        let state = try await firstTakeIsBeingWritten()
+        state.handsFreeEnd = .five
+        try await until("the first paste") { state.dictationState == .inserting }
+        try await pressAgain()
+        try await until("the second microphone to hear") { state.microphoneHears }
+        harness.monitor.onDoubleTap?()
+        XCTAssertEqual(state.dictationState, .inserting)
+
+        let start = ContinuousClock.now
+        state.registerInputLevel(0.3, at: start)
+        let quiet = start + .milliseconds(100)
+        state.registerInputLevel(0, at: quiet)
+        await harness.inserter.releaseInsertions()
+        try await until("handover") { state.dictationState == .listening }
+        state.registerInputLevel(0, at: quiet + .milliseconds(4_999))
+        XCTAssertTrue(state.microphoneHears)
+        state.registerInputLevel(0, at: quiet + .seconds(5))
+        XCTAssertFalse(state.microphoneHears)
+        try await until("both takes") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+    }
+
+    func testLevelsBeforeTheMicrophoneWakesCannotStartTheSilenceTimer() async throws {
+        await harness.capture.holdWake()
+        let state = try await startHandsFree(on: TestSpeakers())
+        state.handsFreeEnd = .two
+        let start = ContinuousClock.now
+        state.registerInputLevel(0.3, at: start)
+        await harness.capture.releaseWake()
+        try await until("the microphone to hear") { state.microphoneHears }
+        state.registerInputLevel(0, at: start + .seconds(1))
+        state.registerInputLevel(0, at: start + .seconds(3))
+        XCTAssertTrue(state.isHandsFreeActive)
+        harness.monitor.onSingleTapWhileHandsFree?()
+        try await until("the take") { state.dictationState == .idle }
+    }
+
     /// The release never comes on a Mac that sleeps, and the microphone must
     /// not stay on.
     func testSleepEndsTheTakeThatIsBeingSaid() async throws {

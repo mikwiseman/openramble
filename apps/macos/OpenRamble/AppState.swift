@@ -3328,6 +3328,7 @@ public final class AppState {
             }
             controller.onMicrophoneStopped = { [weak self] in
                 self?.microphoneHears = false
+                self?.resetSilenceTimer()
                 self?.quieterSoundController.dictationEnded()
             }
             controller.secondEar = { [weak self] in self?.secondEarSource() }
@@ -3473,7 +3474,6 @@ public final class AppState {
                     self?.clearRepoContext()
                     self?.clearLockedOriginTarget()
                     self?.mediaPlaybackController.handleDictationEnded()
-                    self?.spacebarPauseInterceptor.setActive(false)
                     self?.continuingHistoryEntryID = nil
                     self?.continuingSessionID = nil
                     if let requestID = self?.activeListenRequestID {
@@ -3575,7 +3575,12 @@ public final class AppState {
                 // The monitor needs to know the mode: in it, a single press means
                 // “stop”, not “start a new dictation”.
                 self?.hotkeyMonitor.isHandsFreeActive = active
-                self?.resetSilenceTimer()
+                if active {
+                    self?.resetSilenceTimer()
+                } else {
+                    // The next microphone can open while the paused take is being written.
+                    self?.isRamblePaused = false
+                }
                 self?.isHandsFreeActive = active
                 self?.spacebarPauseInterceptor.setActive(active)
                 // The panel shows a lock: the key is up and the microphone is
@@ -11197,10 +11202,8 @@ public final class AppState {
     func registerInputLevel(_ peak: Float, at now: ContinuousClock.Instant = .now) {
         (overlay as? RecordingFeedbackPresenting)?.updateInputLevel(peak)
 
-        // Only hands-free, and only while actually listening (not paused). A held key
-        // means the person has not finished; a paused ramble is deliberately waiting
-        // for Spacebar resume and must not be ended by silence.
-        guard stopsOnSilence, isHandsFreeActive, !isRamblePaused, dictationState == .listening else {
+        // The microphone may already hear the next take while the last one is being written.
+        guard stopsOnSilence, isHandsFreeActive, microphoneHears, !isRamblePaused else {
             silence.reset()
             return
         }
