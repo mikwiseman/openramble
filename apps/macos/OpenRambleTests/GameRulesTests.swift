@@ -908,7 +908,7 @@ final class GamePageWiringTests: XCTestCase {
         GameDoorMenuProbe.rows = nil
         GameDoorMenuProbe.captured = nil
         let voiceMenu = try XCTUnwrap(menuButton(Setting.voice.title))
-        XCTAssertEqual(AXUIElementPerformAction(voiceMenu.element, kAXPressAction as CFString), .success)
+        try open(voiceMenu)
         try await wait("Settings voice menu rows") { GameDoorMenuProbe.rows != nil }
         let eligibleRows = try XCTUnwrap(GameDoorMenuProbe.rows)
         let teachIndex = try XCTUnwrap(eligibleRows.firstIndex(of: L10n.mac("Teach again…")))
@@ -927,7 +927,7 @@ final class GamePageWiringTests: XCTestCase {
         GameDoorMenuProbe.rows = nil
         GameDoorMenuProbe.captured = nil
         let germanVoiceMenu = try XCTUnwrap(menuButton(Setting.voice.title))
-        XCTAssertEqual(AXUIElementPerformAction(germanVoiceMenu.element, kAXPressAction as CFString), .success)
+        try open(germanVoiceMenu)
         try await wait("German voice menu rows") { GameDoorMenuProbe.rows != nil }
         let germanRows = try XCTUnwrap(GameDoorMenuProbe.rows)
         XCTAssertFalse(germanRows.contains("Out-read a goose"))
@@ -1008,6 +1008,18 @@ final class GamePageWiringTests: XCTestCase {
 
     private func menuButton(_ name: String) -> Found? {
         found().first { $0.role == kAXMenuButtonRole && $0.name == name }
+    }
+
+    /// macOS 27 offers "press" for a menu in a button style of our own, macOS 26 only "show menu".
+    /// There a press says that it worked, and no menu opens.
+    private func open(_ menu: Found, file: StaticString = #filePath, line: UInt = #line) throws {
+        var names: CFArray?
+        AXUIElementCopyActionNames(menu.element, &names)
+        let offered = names as? [String] ?? []
+        let action = try XCTUnwrap(
+            [kAXPressAction, kAXShowMenuAction].first(where: offered.contains), "nothing opens \(menu.name)", file: file, line: line
+        )
+        XCTAssertEqual(AXUIElementPerformAction(menu.element, action as CFString), .success, menu.name, file: file, line: line)
     }
 
     private func staticText(containing snippet: String) -> Found? {
