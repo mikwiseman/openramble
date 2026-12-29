@@ -59,12 +59,25 @@ The same 396 practice takes, everything in the files the app runs, in plain C on
 
 347 of 396 takes have the very same words, 152 of 4,904 words differ, and no more of them are wrong. Silent takes stay empty in the seat.
 
+On a Mac Studio (M5 Max, 64 GB, macOS 27.3.1), one more reading that follows the voice, middle of five in milliseconds:
+
+| seconds of sound | voice only, graphics chip | with the lips | with the lips, processor alone |
+|---|---:|---:|---:|
+| 3 | 52 | 50 | 2,163 |
+| 5 | 69 | 70 | 3,581 |
+| 10 | 145 | 148 | 7,245 |
+| 20 | 303 | 300 | 15,404 |
+
+The lips cost nothing beside the voice. What the seat costs is the reading itself, and only in whispers where the two English readings disagree: 85 of 368
+here, 51 of them beside louder colleagues. Chip and processor wrote the same words, 12 of 12. The whole program held 1.1 to 1.2 GB, of which the
+English model's file is 1.0. A processor alone is too slow for it.
+
 - The lip reader has to be the one it learned with, without a personal lesson worn. The file carries its mark (`ore_lips_model_mark`).
 - It learned on pieces of 1 to 20 seconds and was counted up to 12.
 
 ## Not known
 
-Seconds and memory on a Mac, and whether the graphics chip writes the same as the processor there. Real whispers at a desk: every room here is computed.
+Seconds on a smaller Mac than the one above. Real whispers at a desk: every room here is computed.
 Talking aloud beside colleagues. Any language but English.
 
 ## The programs
