@@ -882,16 +882,6 @@ public struct VoiceLockGate: Sendable, Equatable {
     public static let defaultWhisperVoicingWall = 60.0
     /// With less than this nothing is whispered, or too far from the microphone.
     public static let defaultMinWhisperBreathRiseDB = 4.0
-    /// From the second try on a whisper counts by one sign alone: with little voice
-    /// in it, or this far under the spoken mark, farther than ordinary speech gets.
-    public static let defaultSoftUnderSpokenDB = 8.0
-    /// From the second try on. An empty room can come near this, but what is taken for a
-    /// whisper still has to be the person's voice.
-    public static let defaultMinSecondTryBreathRiseDB = 3.0
-    public static let defaultMinSecondTryRMSDBFS: Double = -70.0
-    /// The likeness to the spoken mark from the second try on. A soft whisper beside a fan
-    /// is less like it than one in silence, a room without anybody far less.
-    public static let defaultMinSecondTryAnchorConsistency: Float = 0.20
     /// Same-person floor comparing a second-language spoken chunk against the
     /// primary spoken anchor (matches explicit user-confirmed voiced floor).
     public static let defaultMinOtherLanguageAnchorConsistency: Float = defaultMinAnchorManualConsistency
@@ -1053,31 +1043,14 @@ public struct VoiceLockGate: Sendable, Equatable {
         return signs.voicingRatio < min(Self.defaultWhisperVoicingWall, own ?? .infinity)
     }
 
-    /// Whether a piece is soft or breathy beside the person's ordinary speech. A whisper
-    /// with some voice in it is, and one beside a fan or music, whose sound counts as voice.
-    /// Somebody who speaks as usual is neither.
-    func isSoftOrBreathy(_ signs: VoiceLockWhisperSigns, besides spoken: VoiceLockProfile) -> Bool {
-        guard signs.voiceBandDBFS.isFinite, signs.voicingRatio.isFinite,
-              let anchor = spoken.mark(in: .anchorClean) ?? spoken.effectivePrototypes.first else {
-            return false
-        }
-        if anchor.rmsDBFS - signs.voiceBandDBFS >= Self.defaultSoftUnderSpokenDB { return true }
-        guard let own = spoken.spokenVoicingRatio else { return false }
-        return signs.voicingRatio < own * Self.defaultWhisperShareOfSpokenVoicing
-    }
-
     /// Diagnoses why a sample cannot be added to an optional extra mark
     /// (`.whispered` or `.otherLanguage`), or returns `nil` when acceptable.
     /// `signs` are needed for a whisper only: without them nothing is one.
-    /// `again`: a whisper of this lesson was refused before. The person has been told how
-    /// to whisper by then, so what comes is the best there is, and only a voice as usual,
-    /// an empty room or somebody else still counts for nothing.
     public func diagnoseExtraMarkCandidate(
         mode: VoiceLockExtraMark,
         stats: VoiceLockAudioStats,
         signs: VoiceLockWhisperSigns?,
-        anchorProfile: VoiceLockProfile,
-        again: Bool = false
+        anchorProfile: VoiceLockProfile
     ) -> VoiceLockEnrollmentRejection? {
         switch mode {
         case .otherLanguage:
@@ -1086,19 +1059,14 @@ public struct VoiceLockGate: Sendable, Equatable {
             guard stats.voicedSeconds.isFinite, stats.voicedSeconds >= minEnrollmentVoicedSeconds else {
                 return .tooShort
             }
-            guard stats.rmsDBFS.isFinite, stats.rmsDBFS >= (
-                again ? Self.defaultMinSecondTryRMSDBFS : Self.defaultMinWhisperEnrollmentRMSDBFS
-            ) else {
+            guard stats.rmsDBFS.isFinite, stats.rmsDBFS >= Self.defaultMinWhisperEnrollmentRMSDBFS else {
                 return .tooQuiet
             }
             guard let signs else { return .notAWhisper }
-            guard signs.breathRiseDB >= (
-                again ? Self.defaultMinSecondTryBreathRiseDB : Self.defaultMinWhisperBreathRiseDB
-            ) else {
+            guard signs.breathRiseDB >= Self.defaultMinWhisperBreathRiseDB else {
                 return .tooQuiet
             }
-            if isWhispered(signs, besides: anchorProfile) { return nil }
-            return again && isSoftOrBreathy(signs, besides: anchorProfile) ? nil : .notAWhisper
+            return isWhispered(signs, besides: anchorProfile) ? nil : .notAWhisper
         }
     }
 
@@ -1107,7 +1075,6 @@ public struct VoiceLockGate: Sendable, Equatable {
     /// Once `requiredSeconds` (12 s for `.whispered`, 10 s for `.otherLanguage`)
     /// is reached, returns the updated profile with the new mark installed;
     /// otherwise `completedProfile` is `nil` and `anchorProfile` remains untouched.
-    /// `again`: a whisper of this lesson was refused before.
     public func enrollExtraMarkChecked(
         mode: VoiceLockExtraMark,
         anchorProfile: VoiceLockProfile,
@@ -1115,7 +1082,6 @@ public struct VoiceLockGate: Sendable, Equatable {
         embedding: [Float],
         stats: VoiceLockAudioStats,
         signs: VoiceLockWhisperSigns?,
-        again: Bool = false,
         requiredSeconds: Double? = nil,
         now: Date = Date()
     ) -> Result<(pending: VoiceLockPendingMark, completedProfile: VoiceLockProfile?), VoiceLockEnrollmentRejection> {
@@ -1126,7 +1092,7 @@ public struct VoiceLockGate: Sendable, Equatable {
             return .failure(.tooShort)
         }
         if let reason = diagnoseExtraMarkCandidate(
-            mode: mode, stats: stats, signs: signs, anchorProfile: anchorProfile, again: again
+            mode: mode, stats: stats, signs: signs, anchorProfile: anchorProfile
         ) {
             return .failure(reason)
         }
@@ -1137,11 +1103,9 @@ public struct VoiceLockGate: Sendable, Equatable {
             return .failure(.tooQuiet)
         }
 
-        let anchorFloor: Float = switch mode {
-        case .whispered:
-            again ? Self.defaultMinSecondTryAnchorConsistency : Self.defaultMinWhisperAnchorConsistency
-        case .otherLanguage: Self.defaultMinOtherLanguageAnchorConsistency
-        }
+        let anchorFloor: Float = mode == .whispered
+            ? Self.defaultMinWhisperAnchorConsistency
+            : Self.defaultMinOtherLanguageAnchorConsistency
         let anchorSim = SpeakerClustering.cosineSimilarity(normAnchor, normalized)
         guard anchorSim.isFinite, anchorSim >= anchorFloor else {
             return .failure(.anotherVoice)

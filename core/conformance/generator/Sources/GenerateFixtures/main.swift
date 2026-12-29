@@ -469,8 +469,6 @@ struct VoiceLockMarksCorpus: Codable {
         let signs: Signs?
         let cosAnchor: Double
         let axis: Int
-        /// A whisper of this lesson was refused before.
-        let again: Bool?
     }
     struct EnrollmentCase: Codable {
         let name: String
@@ -646,7 +644,6 @@ if FileManager.default.fileExists(atPath: marksCorpusURL.path) {
                 signs: chunk.signs.map {
                     .init(voiceBandDBFS: $0.voiceBandDBFS, voicingRatio: $0.voicingRatio, breathRiseDB: $0.breathRiseDB)
                 } ?? .init(stats),
-                again: chunk.again ?? false,
                 now: baseDate.addingTimeInterval(60)
             ) {
             case let .success(step):
