@@ -1,0 +1,34 @@
+name: sound engine crash
+# Presses the key a few thousand times on hosted Macs with two pretended microphones. Only this branch runs it.
+on:
+  push:
+    branches: ["claude/project-thread-am0hqn"]
+    paths: ["research/sound-engine-crash-2026-12/**", ".github/workflows/sound-engine-crash.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: sound-engine-crash-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  presses:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+        mode: ["off", "keep", "lane"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Two pretended microphones
+        run: |
+          brew install --cask blackhole-2ch blackhole-16ch 2>&1 | tail -n 3
+          sudo killall coreaudiod; sleep 5
+          system_profiler SPAudioDataType | head -n 40
+      - name: Press
+        run: bash research/sound-engine-crash-2026-12/presses.sh ${{ matrix.mode }}
+      - name: Crash reports
+        if: always()
+        run: |
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | head -n 40
+          python3 research/sound-engine-crash-2026-12/stacks.py ~/Library/Logs/DiagnosticReports
