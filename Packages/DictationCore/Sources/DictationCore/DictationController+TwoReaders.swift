@@ -198,11 +198,12 @@ extension DictationController {
             if let unasked { return unasked }
             return hadTime ? .notAsked : .first
         }
-        if isGuess {
+        // Two or three words spoken aloud may be in another language, whatever was dictated last.
+        if isGuess || mayBeLost && firstWords > 0 && !isEnglish {
             guard TwoReaders.isSureOfEnglish(second),
                   source.language(of: second.map(\.text).joined(separator: " ")) == .english else { return .notAsked }
-            begins()
         }
+        if isGuess { begins() }
         if let looking, var look, let listeners = source.lipListeners {
             let isAlone = signs.isAlone, heard = ReadyLatch<LipListeners.Said>(), areAsked = ReadyLatch<Bool>()
             // Without a face it is as without a camera: beside others the reading that follows the

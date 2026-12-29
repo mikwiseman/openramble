@@ -124,6 +124,14 @@ final class SeenSpeakingTests: XCTestCase {
         }
     }
 
+    /// Spoken aloud and well heard, after a dictation in English. The lip reader knows no other language.
+    func testAFewWordsInAnotherLanguageStay() async throws {
+        for heard in ["merci beaucoup", "bis morgen"] {
+            let read = try await read(heard: heard, lips: theirs, free: "mercy book", own: "mercy book", likeness: 0.2, english: false)
+            XCTAssertEqual(read, .notAsked, heard)
+        }
+    }
+
     /// Two short words are found in any mouth, and without a film there is nothing to compare.
     func testTooLittleIsNoSentence() async throws {
         for lips in [nil, "you know"] {
