@@ -30,7 +30,14 @@ public enum BlankWhisper {
     /// and nobody talks beside them. Then it goes in without a question, also where nobody knows whose it is.
     /// Beside people who talk most of those words are theirs, so there it waits for a click.
     static func isTheOnlyOne(_ signs: VoiceLockWhisperSigns, aim: AimSigns?) -> Bool {
-        aim?.soundsWhispered == true && (isOne(signs) || isTheHumOfTheRoom(signs))
+        aim?.soundsWhispered == true && (isOne(signs) || isTheHumOfTheRoom(signs) && !isACrowd(signs, aim: aim))
+    }
+
+    /// Whether the pitch that looks like the room's own is that of people. Four or eight who talk at once leave no more
+    /// quiet between their words than a fan does, and only the network hears that the whisper has company.
+    static func isACrowd(_ signs: VoiceLockWhisperSigns, aim: AimSigns?) -> Bool {
+        guard let aim, isTheHumOfTheRoom(signs) else { return false }
+        return aim.whisperBeside >= aim.whisperAlone
     }
 
     /// Whether somebody talked in a take without words, whom Voice Lock then refused. Without

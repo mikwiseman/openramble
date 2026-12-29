@@ -2534,7 +2534,7 @@ public final class DictationController {
             var isBesideAVoice = lockCouldNotCheck && hadWords && !isSoft
             if leftOutByLock, !lockCouldNotCheck, let heard, !heard.isEmpty {
                 let signs = await Task.detached(priority: .userInitiated) { BlankWhisper.signs(of: heard) }.value
-                isBesideAVoice = !isSoft && BlankWhisper.isAVoice(signs)
+                isBesideAVoice = !isSoft && (BlankWhisper.isAVoice(signs) || BlankWhisper.isACrowd(signs, aim: recording.aimSigns))
                 if !isTap, !isRead, interruption == nil, let run = await wordsOfABlankWhisper(
                     heard, signs: signs, aim: recording.aimSigns, target: target, session: session
                 ) {

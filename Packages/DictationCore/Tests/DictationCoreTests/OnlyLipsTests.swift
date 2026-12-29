@@ -577,10 +577,12 @@ final class OnlyLipsTests: XCTestCase {
     /// The person whispers while a film talks louder. The model without Voice Lock hears the film, and is certain. A
     /// mouth that moves says only that somebody whispered, not that these words are theirs.
     func testAWhisperLetsNoLouderVoiceIn() async throws {
-        func dictated(_ film: Film, heard words: String, unlocked: String? = nil) async throws -> [String] {
+        func dictated(
+            _ film: Film, heard words: String, unlocked: String? = nil, in sound: [Float] = BlankWhisperTests.sound(breath: 0.01, voice: 0.05)
+        ) async throws -> [String] {
             let ear = words.split(separator: " ").map { TwoReaders.Word(text: String($0), certainty: 0.9, start: 0, end: 1) }
             return try await dictate(
-                film, samples: BlankWhisperTests.sound(breath: 0.01, voice: 0.05), signs: [0.8, 0, 0.1, 0, 0.1, -3], english: ear,
+                film, samples: sound, signs: [0.8, 0, 0.1, 0, 0.1, -3], english: ear,
                 unlocked: unlocked
             ).words
         }
@@ -594,6 +596,9 @@ final class OnlyLipsTests: XCTestCase {
         XCTAssertEqual(theirs, [Self.guess])
         let sure = try await dictated(Film(), heard: film)
         XCTAssertEqual(sure, [Self.guess])
+        // Many who talk at once look like a fan, and the network hears them.
+        let crowd = try await dictated(Film(sureness: -0.6), heard: film, in: BlankWhisperTests.inTheHum(BlankWhisperTests.sound(breath: 0.01, voice: 0), hum: 0.01))
+        XCTAssertEqual(crowd, [Self.guess])
     }
 
     func testAMicrophoneThatCutOutIsSaidHereToo() async throws {
