@@ -124,12 +124,16 @@ struct WindowShape: Equatable {
     let isNarrow: Bool
     /// The list is beside the page or over it.
     let showsList: Bool
+    /// Between the sheet and the edge of the window. A page that never has the list beside
+    /// it is the window itself: a sheet on another ground looked like a second frame.
+    let margin: CGFloat
 
     /// `isListHidden` is what the person chose with the button at the top, and
     /// `nil` until they do: then the width decides.
     init(width: CGFloat, isListHidden: Bool?, page: WindowPage = .home) {
         isNarrow = width < Self.narrow
         showsList = !page.isAlone && !(isListHidden ?? isNarrow)
+        margin = page.isAlone ? 0 : WindowSize.margin
     }
 
     /// The list has a place of its own.

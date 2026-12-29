@@ -91,7 +91,7 @@ Spoken addresses are written as addresses: "john dot smith at example dot com" b
 
 ## Only me
 
-Turn on **Only me** when others talk around you: Ramble then leaves out most of what they say. Choose **Everyone** when their words belong in the text, too. On a Mac you find it on Home, in the menu bar and beside "Listening" while you speak. You can also hold the key and say "Ramble, only me" or "Ramble, everyone". The same places have **Read my lips**, and there you say "Ramble, read my lips" or "Ramble, lips off". **Only me** isn’t perfect. It can miss some of your words or let in someone else’s, especially while you pause. The saved sound can still have other voices in it.
+Turn on **Only me** when others talk around you: Ramble then leaves out most of what they say. Choose **Everyone** when their words belong in the text, too. On a Mac you find it on Home, in the menu bar, and under the small window when you point at it while you speak. You can also hold the key and say "Ramble, only me" or "Ramble, everyone". The same places have **Read my lips**, and there you say "Ramble, read my lips" or "Ramble, lips off". **Only me** isn’t perfect. It can miss some of your words or let in someone else’s, especially while you pause. The saved sound can still have other voices in it.
 
 Until December 2026 this was called Voice Lock.
 
@@ -129,8 +129,8 @@ On Windows and Linux, use **Only me** in the menu or **Who Ramble listens to** i
 
 ## History and your numbers
 
-- **The line of a dictation** (new in 0.67). Beside each dictation in the list stands a small row of reeds: a tall one where you were loud, a stub where you paused. While you listen, the reeds bend where the sound is. On a computer and on Android, open the dictation and press on its line to play from there. A dictation without its sound has no line.
-- **Your numbers.** On the Mac, Windows and Linux they stand on Home. On a phone the word count beside the title of History opens them. Move along the field to read each day.
+- **The line of a dictation** (new in 0.67). A dictation shows how it was said: a tall stroke where you were loud, a short one where you paused. On the Mac the line stands on the page of the dictation, elsewhere also beside each dictation in the list. On a computer and on Android, open the dictation and press on its line to play from there. A dictation without its sound has no line.
+- **Your numbers.** On the Mac, Windows and Linux they stand on Home. On a phone the word count beside the title of History opens them. On the Mac, press the number for each day.
 - **Your year as a picture** (new in 0.67). At the end of your numbers: one reed for every day, a line for every month, and a red sun on your best day. It says how much you said and in which months, and nothing of what you said. On a phone, Share gives it away. On the Mac, **Save picture** opens a Save dialog; on Windows and Linux it puts the picture into Downloads.
 
 ## Command-line tool (`openramble`)

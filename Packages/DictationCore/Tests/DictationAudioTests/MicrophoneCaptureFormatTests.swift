@@ -1810,7 +1810,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         try lateWriter.open()
         let lateDisk = RecordingDiskState(writer: lateWriter) { _ in }
         let lateSink = FrameSink()
-        let lateEnqueue = lateSink.start { lateDisk.append($0) }
+        let lateEnqueue = lateSink.start { await lateDisk.append($0) }
         let latePipeline = RecordingDiskPipeline(
             writer: lateWriter,
             disk: lateDisk,
@@ -1829,7 +1829,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         try completeWriter.open()
         let completeDisk = RecordingDiskState(writer: completeWriter) { _ in }
         let completeSink = FrameSink()
-        let completeEnqueue = completeSink.start { completeDisk.append($0) }
+        let completeEnqueue = completeSink.start { await completeDisk.append($0) }
         let completePipeline = RecordingDiskPipeline(
             writer: completeWriter,
             disk: completeDisk,
@@ -1863,7 +1863,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         let disk = RecordingDiskState(writer: writer) { _ in }
         let sink = FrameSink()
         defer { sink.cancel() }
-        let enqueue = sink.start { disk.append($0) }
+        let enqueue = sink.start { await disk.append($0) }
         let attached = attachment.attach(RecordingDiskPipeline(
             writer: writer, disk: disk, sink: sink, enqueue: enqueue
         ))
@@ -1908,7 +1908,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         defer { sink.cancel() }
         let written = DispatchSemaphore(value: 0)
         let enqueue = sink.start {
-            disk.append($0)
+            await disk.append($0)
             written.signal()
         }
         let attachment = RecordingDiskAttachment {}
@@ -1981,7 +1981,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         let disk = RecordingDiskState(writer: writer) { _ in failures.increment() }
         let sink = FrameSink()
         let enqueue = sink.start {
-            disk.append($0)
+            await disk.append($0)
             written.signal()
         }
         let attachment = RecordingDiskAttachment {}
@@ -2033,7 +2033,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         try writer.open()
         let disk = RecordingDiskState(writer: writer) { _ in }
         let sink = FrameSink()
-        let enqueue = sink.start { disk.append($0) }
+        let enqueue = sink.start { await disk.append($0) }
         let attachment = RecordingDiskAttachment {}
         XCTAssertTrue(
             attachment.attach(
@@ -2096,7 +2096,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         try writer.open()
         let disk = RecordingDiskState(writer: writer) { _ in }
         let sink = FrameSink()
-        let enqueue = sink.start { disk.append($0) }
+        let enqueue = sink.start { await disk.append($0) }
         let attachment = RecordingDiskAttachment {}
         XCTAssertTrue(
             attachment.attach(
@@ -2218,7 +2218,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
             }
         }
         disk.memoryDidOverflow()
-        let blockedOldWrite = Task.detached { disk.append([0.1]) }
+        let blockedOldWrite = Task.detached { await disk.append([0.1]) }
         XCTAssertEqual(entered.wait(timeout: .now() + 1), .success)
 
         await receiver.activate(id: newID, url: newURL)
@@ -2413,7 +2413,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         let disk = RecordingDiskState(writer: writer) { _ in }
         disk.queueOverflowed()
         let sink = FrameSink()
-        _ = sink.start { disk.append($0) }
+        _ = sink.start { await disk.append($0) }
         let recording = finalizeCapturedRecording(
             url: url,
             writer: writer,
@@ -2481,7 +2481,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
             )
             let disk = RecordingDiskState(writer: writer) { _ in }
             let sink = FrameSink()
-            let enqueue = sink.start { disk.append($0) }
+            let enqueue = sink.start { await disk.append($0) }
             enqueue([0.1])
             let recording = finalizeCapturedRecording(
                 url: writer.fileURL,
@@ -2526,7 +2526,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         try writer.open()
         let disk = RecordingDiskState(writer: writer) { _ in }
         let sink = FrameSink()
-        _ = sink.start { disk.append($0) }
+        _ = sink.start { await disk.append($0) }
         let recording = finalizeCapturedRecording(
             url: url,
             writer: writer,
@@ -2854,7 +2854,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         try firstWriter.append([0.1, 0.2])
         let firstDisk = RecordingDiskState(writer: firstWriter) { _ in }
         let firstSink = FrameSink()
-        _ = firstSink.start { firstDisk.append($0) }
+        _ = firstSink.start { await firstDisk.append($0) }
         let first = finalizeCapturedRecording(
             url: firstURL,
             writer: firstWriter,
@@ -2878,7 +2878,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         try secondWriter.append([0.3, 0.4])
         let secondDisk = RecordingDiskState(writer: secondWriter) { _ in }
         let secondSink = FrameSink()
-        _ = secondSink.start { secondDisk.append($0) }
+        _ = secondSink.start { await secondDisk.append($0) }
         let second = finalizeCapturedRecording(
             url: secondURL,
             writer: secondWriter,
@@ -2962,13 +2962,13 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         )
         try firstWriter.open()
         let firstDisk = RecordingDiskState(writer: firstWriter) { _ in }
-        let blockedWrite = Task.detached { firstDisk.append([0.1, 0.2]) }
+        let blockedWrite = Task.detached { await firstDisk.append([0.1, 0.2]) }
         XCTAssertEqual(entered.wait(timeout: .now() + 2), .success)
 
         let secondWriter = WAVWriter(url: directory.appending(path: "second.wav"))
         try secondWriter.open()
         let secondDisk = RecordingDiskState(writer: secondWriter) { _ in }
-        secondDisk.append([0.3, 0.4])
+        await secondDisk.append([0.3, 0.4])
 
         XCTAssertNotNil(secondDisk.recordedFailure)
         XCTAssertEqual(secondWriter.duration, 0)
@@ -3003,7 +3003,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         try firstWriter.open()
         let firstDisk = RecordingDiskState(writer: firstWriter) { _ in }
         let firstSink = FrameSink()
-        _ = firstSink.start { firstDisk.append($0) }
+        _ = firstSink.start { await firstDisk.append($0) }
         let first = finalizeCapturedRecording(
             url: firstURL,
             writer: firstWriter,
@@ -3020,7 +3020,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         try secondWriter.open()
         let secondDisk = RecordingDiskState(writer: secondWriter) { _ in }
         let secondSink = FrameSink()
-        _ = secondSink.start { secondDisk.append($0) }
+        _ = secondSink.start { await secondDisk.append($0) }
         let second = finalizeCapturedRecording(
             url: secondURL,
             writer: secondWriter,
@@ -3031,15 +3031,15 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         )
 
         // The first seal is held until release below, so a second seal that
-        // waited for the slot would hang past any deadline. Two seconds only
-        // keeps a loaded machine from reading a prompt failure as a hang.
+        // waited for the slot without an end would hang past any deadline. It
+        // waits a second (`RecordingGate`); the rest is for a loaded machine.
         do {
-            _ = try await withTranscriptionDeadline(.seconds(2)) {
+            _ = try await withTranscriptionDeadline(.seconds(6)) {
                 try await second.readableURL()
             }
             XCTFail("the second seal should fail while the one storage slot is occupied")
         } catch is TranscriptionTimeout {
-            XCTFail("the second seal must fail promptly, not consume the UI deadline")
+            XCTFail("the second seal must fail by itself, not consume the UI deadline")
         } catch {
             // Expected storage-busy failure.
         }

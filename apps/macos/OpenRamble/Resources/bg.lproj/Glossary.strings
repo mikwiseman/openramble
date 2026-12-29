@@ -5,6 +5,7 @@
 "Writing" = "Пиша";
 "Ready. Hold %@ and speak." = "Готово. Задръжте %@ и говорете.";
 "Listening. Press %@ to finish." = "Слушам. Натиснете %@, за да приключите.";
+"Paused. Press %@ to finish." = "На пауза. Натиснете %@, за да приключите.";
 "only your microphone" = "само микрофонът ви";
 "not your microphone" = "микрофонът ви не се записва";
 "no sound coming in" = "няма звук";
@@ -522,7 +523,7 @@
 "Say hello." = "Кажете „здравей“.";
 "The grass bends when Ramble hears you." = "Тревата се навежда, когато Ramble ви чува.";
 "Ramble hears you." = "Ramble ви чува.";
-"The red dot means the microphone is on." = "Червената точка показва, че микрофонът е включен.";
+"Red means the microphone is on." = "Червеният цвят показва, че микрофонът е включен.";
 "Next" = "Напред";
 "Skip setup" = "Пропусни настройката";
 "Let Ramble type for you." = "Нека Ramble пише вместо вас.";
@@ -546,7 +547,7 @@
 "Turn it up" = "Усили";
 "Too quiet to hear. Your microphone is at %@." = "Твърде тихо, не се чува. Микрофонът ви е на %@.";
 "Hold %@ and speak, or whisper." = "Задръжте %@ и говорете или шепнете.";
-"The camera is on only while you hold the key, and no picture is saved." = "Камерата работи само докато държите клавиша и не се запазва нито една снимка.";
+"The camera is on only while you dictate, and no picture is saved." = "Камерата работи само докато диктувате и не се запазва нито една снимка.";
 "One download, %@." = "Едно изтегляне, %@.";
 "This also turns on “%@”." = "Така се включва и „%@“.";
 "Whispering works. This download makes it better in English." = "Вече можете да шепнете. С това изтегляне на английски ще е още по-добре.";
@@ -561,13 +562,11 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble изгуби лицето ви от поглед. Стойте неподвижно и опитайте отново.";
 "That was too long for lip reading. Try a shorter sentence." = "Това беше твърде дълго за четене по устните. Опитайте с по-кратко изречение.";
 "Lip reading works only in English. Try again in English." = "Четенето по устните работи само на английски. Опитайте отново на английски.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "За четене по устните са нужни микрофонът на самия MacBook и кратко изречение.";
 "That was too quiet. Try again, closer to the Mac." = "Беше твърде тихо. Опитайте отново, по-близо до Mac.";
 "That didn’t sound like you. Try again, a little louder." = "Това не звучеше като вас. Опитайте отново, малко по-силно.";
 "Whisper softly in English and look at the camera." = "Шепнете тихо на английски и гледайте в камерата.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble гледа и устните ви, за да разбира по-добре шепота ви, когато други говорят.";
 "An experiment." = "Експеримент.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Шепнете тихо и гледайте в камерата. През това време този Mac пуска за проба разговор на двама души.";
 "Whisper this" = "Прошепнете това";
 "Whisper this in English" = "Прошепнете това на английски";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Само устните още не стигат. Шепнете малко по-силно.";
@@ -599,7 +598,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble не чу никакви думи. Опитайте отново, малко по-силно.";
 "English whispers come out best with “%@”." = "Шепотът на английски излиза най-добре с „%@“.";
 "Aim the microphones at me" = "Насочване на микрофоните към мен";
-"When you whisper, your MacBook hears more of you and less of the room" = "Когато шепнете, MacBook чува повече вас и по-малко стаята";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Когато диктувате отново до минута, MacBook чува повече вас и по-малко стаята";
 "Without a sound it works only sometimes." = "Без звук се получава само понякога.";
 "“%@” is on." = "„%@“ е включено.";
 "“%@” is off." = "„%@“ е изключено.";
@@ -609,7 +608,8 @@
 "Ramble, read my lips" = "Ramble, чети по устните";
 "Ramble, lips off" = "Ramble, изключи устните";
 "Leaves out most of what others say." = "Пропуска повечето от това, което казват другите.";
-"Meanwhile this Mac plays two people talking, as a test." = "През това време този Mac пуска за проба разговор на двама души.";
 "To turn it off, say “%@”." = "За да го изключите, кажете „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble не е сигурен, че бяхте вие. Щракнете върху „%@“ в Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Ако го поставите, Ramble ще научи и шепота ви.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble научава как се движат устните ви. Пази само числа и само на този Mac.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Може ли Ramble да научи как се движат устните ви? Пази само числа и само на този Mac.";

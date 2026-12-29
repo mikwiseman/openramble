@@ -1,4 +1,6 @@
+import AppKit
 import DictationCore
+import SwiftUI
 import XCTest
 
 /// The walk around Ramble: what comes next, and what the wind does to a line.
@@ -187,6 +189,30 @@ final class AroundRulesTests: XCTestCase {
         let line = WindLine(heard: "The release is on monday, I mean, tuesday.", written: "The release is on Tuesday.")
         XCTAssertEqual(line.words.filter { $0.fate == .goes }.map(\.text), ["monday,", "I", "mean,"])
         XCTAssertEqual(line.after, "The release is on Tuesday.")
+    }
+
+    /// The page in Hebrew plays an English sentence, and an English page a Hebrew one.
+    @MainActor
+    func testTheWordsRunTheirOwnWay() throws {
+        XCTAssertFalse(WindLine(heard: "This is my voice.", written: "This is my voice.").runsRightToLeft)
+        XCTAssertTrue(WindLine(heard: "זה הקול שלי.", written: "זה הקול שלי.").runsRightToLeft)
+        XCTAssertFalse(WindLine(heard: "two flat whites", written: "").runsRightToLeft, "all of it goes")
+        XCTAssertTrue(WindLine(heard: "", written: "זה הקול שלי.").runsRightToLeft, "all of it comes")
+
+        /// Where in the picture there is ink, column by column.
+        func ink(_ line: WindLine, in direction: LayoutDirection) throws -> [Bool] {
+            let words = WindWords(line: line, isBlown: false).frame(width: 300).background(.white)
+                .environment(\.layoutDirection, direction).environment(\.colorScheme, .light)
+            let image = NSBitmapImageRep(cgImage: try XCTUnwrap(ImageRenderer(content: words).cgImage))
+            return (0..<image.pixelsWide).map { x in
+                (0..<image.pixelsHigh).contains { (image.colorAt(x: x, y: $0)?.brightnessComponent ?? 1) < 0.5 }
+            }
+        }
+        for words in ["Meet me by the river.", "זה הקול שלי ביום רגיל."] {
+            let line = WindLine(heard: words, written: words), one = try ink(line, in: .leftToRight)
+            XCTAssertTrue(one.contains(true), words)
+            XCTAssertEqual(one, try ink(line, in: .rightToLeft), words)
+        }
     }
 
     func testTheEndIsAlwaysWhatIsWritten() {

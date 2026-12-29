@@ -1,10 +1,14 @@
 import AppKit
 import Carbon.HIToolbox
+import DictationCore
 import Foundation
 
 /// Active-only CGEventTap installed ONLY while hands-free dictation is live, so
 /// pressing Spacebar pauses/resumes without inserting a stray space character into
 /// the user's focused document. Torn down immediately when hands-free ends.
+///
+/// Which Space that is and which one somebody types, `PauseKey` decides. Of all other keys
+/// only their moment counts, and whether they write anything. None is kept.
 @MainActor
 public protocol SpacebarPauseIntercepting: AnyObject {
     var onSpacebar: (() -> Bool)? { get set }
@@ -18,22 +22,21 @@ public final class NoOpSpacebarPauseInterceptor: SpacebarPauseIntercepting {
     public func setActive(_ active: Bool) {}
 }
 
-/// One press of Space is one answer, however long the key stays down: its
-/// repeats would pause and go on many times a second.
-struct HeldSpacebar {
-    private var wasTaken = false
-
-    /// Whether the event belongs to the pause and stays out of the document.
-    mutating func takes(isRepeat: Bool, ask: () -> Bool) -> Bool {
-        if !isRepeat { wasTaken = ask() }
-        return wasTaken
-    }
-}
-
 @MainActor
 public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
     public var onSpacebar: (() -> Bool)?
-    private var space = HeldSpacebar()
+    private var pauseKey = PauseKey()
+    /// When the last Space was taken, and from which program.
+    private var taken: (at: TimeInterval, app: pid_t?)?
+    /// Keys that this app presses are nobody's typing, like the ⌘V that brings the words of the
+    /// take before. A test presses them itself.
+    var minds: (_ press: PressedKey) -> Bool = { !$0.isOurs }
+    /// The program in front, and how long ago somebody clicked: a click can have put the cursor
+    /// into another window.
+    var front: () -> (app: pid_t?, sinceClick: TimeInterval) = {
+        (NSWorkspace.shared.frontmostApplication?.processIdentifier,
+         CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown))
+    }
 
     nonisolated(unsafe) private var eventTap: CFMachPort?
     nonisolated(unsafe) private var runLoopSource: CFRunLoopSource?
@@ -54,9 +57,10 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
 
     private func startIfNeeded() {
         guard eventTap == nil, AXIsProcessTrusted() else { return }
+        (pauseKey, taken) = (PauseKey(), nil)
         let mask = CGEventMask(1 << CGEventType.keyDown.rawValue)
         let ref = Unmanaged.passUnretained(self)
-        let callback: CGEventTapCallBack = { _, type, event, userInfo in
+        let callback: CGEventTapCallBack = { proxy, type, event, userInfo in
             guard let userInfo else { return Unmanaged.passUnretained(event) }
             let interceptor = Unmanaged<SystemSpacebarPauseInterceptor>.fromOpaque(userInfo).takeUnretainedValue()
             if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
@@ -68,15 +72,20 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
                 return Unmanaged.passUnretained(event)
             }
             guard type == .keyDown else { return Unmanaged.passUnretained(event) }
-            let keyCode = UInt16(event.getIntegerValueField(.keyboardEventKeycode))
-            guard keyCode == UInt16(kVK_Space) else { return Unmanaged.passUnretained(event) }
-            let flags = event.flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift])
-            guard flags.isEmpty else { return Unmanaged.passUnretained(event) }
-            let isRepeat = event.getIntegerValueField(.keyboardEventAutorepeat) != 0
-            let consumed = MainActor.assumeIsolated {
-                interceptor.space.takes(isRepeat: isRepeat) { interceptor.onSpacebar?() ?? false }
+            let press = PressedKey(event)
+            switch MainActor.assumeIsolated({ interceptor.hears(press) }) {
+            case .passes: break
+            case .isTaken: return nil
+            case let .passesBehind(spaces):
+                // macOS puts what an event tap posts in front of the event that it hands on,
+                // however fast somebody types (`CGEventTapPostEvent`).
+                for index in 0..<spaces * 2 {
+                    let space = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Space), keyDown: index.isMultiple(of: 2))
+                    space?.flags = []
+                    space?.tapPostEvent(proxy)
+                }
             }
-            return consumed ? nil : Unmanaged.passUnretained(event)
+            return Unmanaged.passUnretained(event)
         }
 
         guard let tap = CGEvent.tapCreate(
@@ -96,6 +105,24 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
         self.runLoopSource = source
     }
 
+    /// What becomes of a key while a hands-free dictation runs.
+    func hears(_ press: PressedKey, at now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> PauseKey.Verdict {
+        guard minds(press) else { return .passes }
+        let space = taken
+        var key = pauseKey
+        let verdict = key.hears(press.key, at: now, isInTheSamePlace: {
+            let front = front()
+            return space.map { front.app == $0.app && front.sinceClick > now - $0.at } ?? false
+        }, toggle: { onSpacebar?() ?? false })
+        pauseKey = key
+        switch verdict {
+        case .passes, .passesBehind: taken = nil
+        case .isTaken where press.key == .space(isRepeat: true): break
+        case .isTaken: taken = (now, front().app)
+        }
+        return verdict
+    }
+
     nonisolated public func stop() {
         if let tap = eventTap {
             CGEvent.tapEnable(tap: tap, enable: false)
@@ -106,5 +133,34 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
         }
         eventTap = nil
         runLoopSource = nil
+    }
+}
+
+/// What a hands-free dictation has to know of a key: whether it is Space, and whether it writes
+/// anything. Never what.
+struct PressedKey: Sendable, Equatable {
+    var key: PauseKey.Key
+    var isOurs = false
+
+    init(_ key: PauseKey.Key) { self.key = key }
+
+    init(_ event: CGEvent) {
+        isOurs = event.getIntegerValueField(.eventSourceUnixProcessID) == Int64(getpid())
+        let held = event.flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift])
+        if event.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Space) {
+            // ⌥Space opens many a program and ⇧Space scrolls up, right after a pause, too.
+            key = held.isEmpty ? .space(isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0) : .other
+            return
+        }
+        guard held.isDisjoint(with: [.maskCommand, .maskControl]) else {
+            key = .other
+            return
+        }
+        var length = 0, unit: UniChar = 0
+        event.keyboardGetUnicodeString(maxStringLength: 1, actualStringLength: &length, unicodeString: &unit)
+        // An accent that waits for its letter has no sign yet. Arrows and the F keys have one that
+        // nobody can write.
+        let writes = length == 0 || unit >= 0x20 && unit != 0x7F && !(0xF700...0xF8FF).contains(unit)
+        key = writes ? .writes : .other
     }
 }

@@ -245,6 +245,7 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         state?.mediaPlaybackController.setEnabled(false)
         state?.quieterSoundController.appQuits()
         state?.lessons?.quit()
+        state?.everydayLips?.quit()
         state?.forgetWhatStaysUntilQuit()
         state?.diagnostics.record(.appTerminating)
         state?.diagnostics.flush()
@@ -344,6 +345,7 @@ private struct MenuBarMark: View {
     var body: some View {
         MenuBarLabel(
             state: state.menuBarState,
+            isPaused: state.isRamblePaused,
             isDictationReady: state.isDictationReady,
             wordsAreWaiting: state.waitingWords != nil,
             setupNeedsAttention: MenuBarStatus.setupNeedsUserAction(

@@ -73,7 +73,7 @@ final class FullDiskCopyTests: XCTestCase {
         try writer.append(samples)
         let disk = RecordingDiskState(writer: writer) { _ in }
         let sink = FrameSink()
-        _ = sink.start { disk.append($0) }
+        _ = sink.start { await disk.append($0) }
         let take = finalizeCapturedRecording(
             url: original, writer: writer, disk: disk, sink: sink,
             frozen: FrozenPCM(samples: samples, totalSamples: samples.count, firstFrameAt: .now),

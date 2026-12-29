@@ -469,8 +469,12 @@ final class AppStateIdleTests: XCTestCase {
             state.dictationState == .idle && state.history.first.flatMap { state.historyAudioURL(for: $0) } != nil
         }
         XCTAssertEqual(state.history.first?.isUnfinished, true)
-        XCTAssertEqual(state.lastNotice?.message.contains("Recording stopped unexpectedly."), true)
-        XCTAssertEqual(state.lastNotice?.message.contains("disconnected"), false)
+        // On a busy Mac a second notice says where the sound is.
+        try await waitFor("the reason is said") {
+            await self.overlay.notices.contains { $0.message.contains("Recording stopped unexpectedly.") }
+        }
+        let blames = await overlay.notices.contains { $0.message.contains("disconnected") }
+        XCTAssertFalse(blames)
     }
 
     /// After disconnect, recognition does not start on the trimmed audio, and

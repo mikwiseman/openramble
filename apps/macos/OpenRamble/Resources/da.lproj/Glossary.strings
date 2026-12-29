@@ -5,6 +5,7 @@
 "Writing" = "Skriver ned";
 "Ready. Hold %@ and speak." = "Klar. Hold %@ nede, og tal.";
 "Listening. Press %@ to finish." = "Lytter. Tryk på %@ for at afslutte.";
+"Paused. Press %@ to finish." = "På pause. Tryk på %@ for at afslutte.";
 "only your microphone" = "kun din mikrofon";
 "not your microphone" = "uden din mikrofon";
 "no sound coming in" = "der kommer ingen lyd";
@@ -522,7 +523,7 @@
 "Say hello." = "Sig hej.";
 "The grass bends when Ramble hears you." = "Græsset bøjer sig, når Ramble hører dig.";
 "Ramble hears you." = "Ramble hører dig.";
-"The red dot means the microphone is on." = "Den røde prik betyder, at mikrofonen er tændt.";
+"Red means the microphone is on." = "Rød betyder, at mikrofonen er tændt.";
 "Next" = "Næste";
 "Skip setup" = "Spring opsætning over";
 "Let Ramble type for you." = "Lad Ramble skrive for dig.";
@@ -546,7 +547,7 @@
 "Turn it up" = "Skru op";
 "Too quiet to hear. Your microphone is at %@." = "For stille til at høre. Din mikrofon står på %@.";
 "Hold %@ and speak, or whisper." = "Hold %@ nede, og tal eller hvisk.";
-"The camera is on only while you hold the key, and no picture is saved." = "Kameraet er kun tændt, mens du holder tasten nede, og intet billede gemmes.";
+"The camera is on only while you dictate, and no picture is saved." = "Kameraet er kun tændt, mens du dikterer, og intet billede gemmes.";
 "One download, %@." = "Én download, %@.";
 "This also turns on “%@”." = "Det slår også »%@« til.";
 "Whispering works. This download makes it better in English." = "Du kan allerede hviske. Med denne overførsel bliver det bedre på engelsk.";
@@ -561,13 +562,11 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble kunne ikke længere se dit ansigt. Sid stille, og prøv igen.";
 "That was too long for lip reading. Try a shorter sentence." = "Det var for langt til læbeaflæsning. Prøv en kortere sætning.";
 "Lip reading works only in English. Try again in English." = "Læbeaflæsning virker kun på engelsk. Prøv igen på engelsk.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Læbeaflæsning kræver MacBooks egen mikrofon og en kort sætning.";
 "That was too quiet. Try again, closer to the Mac." = "Det var for lavt. Prøv igen, tættere på din Mac.";
 "That didn’t sound like you. Try again, a little louder." = "Det lød ikke som dig. Prøv igen, lidt højere.";
 "Whisper softly in English and look at the camera." = "Hvisk stille på engelsk, og kig på kameraet.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble ser også på dine læber for bedre at forstå din hvisken, når andre taler.";
 "An experiment." = "Et eksperiment.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Hvisk stille, og kig på kameraet. Som en test afspiller denne Mac imens to personer, der taler.";
 "Whisper this" = "Hvisk dette";
 "Whisper this in English" = "Hvisk dette på engelsk";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Læberne alene er ikke nok endnu. Hvisk lidt højere.";
@@ -599,7 +598,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble opfangede ingen ord. Prøv igen, lidt højere.";
 "English whispers come out best with “%@”." = "Engelsk hvisken bliver bedst med »%@«.";
 "Aim the microphones at me" = "Ret mikrofonerne mod mig";
-"When you whisper, your MacBook hears more of you and less of the room" = "Når du hvisker, hører din MacBook mere af dig og mindre af rummet";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Når du dikterer igen inden for et minut, hører din MacBook mere af dig og mindre af rummet";
 "Without a sound it works only sometimes." = "Uden lyd virker det kun nogle gange.";
 "“%@” is on." = "»%@« er slået til.";
 "“%@” is off." = "»%@« er slået fra.";
@@ -609,7 +608,8 @@
 "Ramble, read my lips" = "Ramble, læs mine læber";
 "Ramble, lips off" = "Ramble, slå læber fra";
 "Leaves out most of what others say." = "Udelader det meste af det, andre siger.";
-"Meanwhile this Mac plays two people talking, as a test." = "Som en test afspiller denne Mac imens to personer, der taler.";
 "To turn it off, say “%@”." = "Slå det fra ved at sige »%@«.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble er ikke sikker på, at det var dig. Klik i stedet på »%@« i Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Hvis du indsætter det, lærer Ramble også din hvisken.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble lærer, hvordan dine læber bevæger sig. Den gemmer kun tal, kun på denne Mac.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Må Ramble lære, hvordan dine læber bevæger sig? Den gemmer kun tal, kun på denne Mac.";

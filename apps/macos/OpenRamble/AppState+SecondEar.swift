@@ -209,6 +209,10 @@ extension AppState {
                     await self?.voice(in: samples).flatMap { SpeakerConditioning($0) }
                 }
                 source.lipListeners = lipListeners(following: source.followingEnglish)
+            } else if let clear = followingAWhisper(isClear: true), let louder = followingAWhisper(isClear: false) {
+                source.followingAWhisper = { english, samples, signs in
+                    await (LastWhisper.isClear(signs) ? clear : louder)(english, samples)
+                }
             }
         }
         if let limit = secondEars.limit { source.limit = { _ in limit } }
@@ -248,6 +252,42 @@ extension AppState {
             return known
         }
         return await prepareSpeakerConditioningForCurrentTake(samples: samples).map(LeadingEarSource.Voice.init)
+    }
+
+    /// Somebody has whispered here whose voice Ramble was never taught: it leads the English
+    /// model through their next whisper (`LastWhisper`).
+    func rememberWhisper(_ samples: [Float]) async {
+        guard !isVoiceLockActive, diarizationModelState.isReady, let folder = diarizationModelDirectory else { return }
+        let voiceOf: @Sendable ([Float]) async -> [Float]? = voiceOfSound ?? { [speakerDiarizer] samples in
+            await speakerDiarizer.voiceEmbedding(samples: samples, modelDirectory: folder)
+        }
+        let forgotten = timesWhisperForgotten
+        let stats = await Task.detached(priority: .utility) { WhisperFromTake.heard(in: samples) }.value
+        guard WhisperFromTake.isAPiece(stats), let voice = await voiceOf(samples),
+              timesWhisperForgotten == forgotten else { return }
+        lastWhisper.heard(voice, stats: stats)
+    }
+
+    func forgetLastWhisper() {
+        timesWhisperForgotten += 1
+        lastWhisper = LastWhisper()
+    }
+
+    private func followingAWhisper(
+        isClear: Bool
+    ) -> (@Sendable (_ english: String, _ samples: [Float]) async -> String?)? {
+        secondEars.englishFollowing { [weak self] samples in await self?.whisperer(in: samples, isClear: isClear) }
+    }
+
+    /// Where whoever whispered last speaks in `samples`, or anybody who whispers
+    /// (`LastWhisper.leader`).
+    func whisperer(in samples: [Float], isClear: Bool) async -> SpeakerConditioning? {
+        guard let voice = lastWhisper.leader(isClear: isClear), diarizationModelState.isReady,
+              let folder = diarizationModelDirectory else { return nil }
+        let whisperer = VoiceLockProfile(
+            embedding: voice, enrolledSeconds: WhisperFromTake.shortest, sampleCount: 1, enrolledDeviceUID: nil
+        )
+        return await speakerDiarizer.speakerConditioning(samples: samples, profile: whisperer, modelDirectory: folder)
     }
 
     /// Numbers only: never what was said, nor what became of it.

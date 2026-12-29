@@ -455,12 +455,12 @@ final class OverlayContentTests: XCTestCase {
         XCTAssertEqual(content(.listening, elapsed: 3_600.0).elapsedTimer, "1:00:00")
         XCTAssertEqual(content(.listening, elapsed: 3_725.0).elapsedTimer, "1:02:05")
 
-        // Hands-free and transcribing long takes keep the timer visible
+        // Hands-free takes have the clock, too. Once Ramble writes, nobody needs it.
         XCTAssertEqual(
             content(.listening, elapsed: 612, handsFreeFinishKey: "Right Command").elapsedTimer,
             "10:12"
         )
-        XCTAssertEqual(content(.transcribing, elapsed: 612, hasLingered: true).elapsedTimer, "10:12")
+        XCTAssertNil(content(.transcribing, elapsed: 612, hasLingered: true).elapsedTimer)
         XCTAssertNil(content(.transcribing, elapsed: 612, isWaitingForEngine: true).elapsedTimer)
         XCTAssertNil(content(.preparing, elapsed: 20).elapsedTimer)
     }

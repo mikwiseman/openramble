@@ -96,7 +96,7 @@ struct OverlayContent: Equatable {
     /// Nobody speaks: the window shows itself, because its size or its place
     /// was just changed.
     var isSample = false
-    /// What is switched on, beside "Listening". A click turns it.
+    /// The switches this person has, on or off. The block shows them while the pointer rests on it.
     var switches: [SwitchMark] = []
     /// Button title on an actionable notice card (e.g. "Transcribe again"), or `nil`.
     var noticeActionTitle: String? = nil
@@ -378,7 +378,6 @@ struct OverlayContent: Equatable {
         case .transcribing:
             let preview = livePreview?.trimmingCharacters(in: .whitespacesAndNewlines)
             let visiblePreview = (preview?.isEmpty == false) ? preview : nil
-            let timer = formattedElapsedTimer(elapsed)
             // The words are safe either way, and the distinction is the
             // difference between a panel that is working and a panel that is
             // waiting. A model that has to be loaded costs seconds, and on a
@@ -401,8 +400,8 @@ struct OverlayContent: Equatable {
                 mark: hasLingered ? .working : .closed,
                 accessibilityLabel: L10n.tr("Listening stopped, writing"),
                 voice: hasLingered ? .speech(L10n.tr("Writing it down"), urgent: false) : nil,
-                livePreview: visiblePreview,
-                elapsedTimer: timer
+                // No clock: how long somebody spoke is no news once Ramble writes.
+                livePreview: visiblePreview
             )
 
         case .inserting:

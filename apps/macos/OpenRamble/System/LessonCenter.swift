@@ -408,6 +408,8 @@ final class LessonCenter {
                     let monitor = Task { for await state in states { fetched[index].state = state } }
                     if latest.requiresRepair { await store.repair() } else { await store.install() }
                     monitor.cancel()
+                    // What the store said before is still under way, and would replace its last word.
+                    await monitor.value
                 }
                 fetched[index].state = await store.currentState()
                 guard fetched[index].state.isReady else { break }

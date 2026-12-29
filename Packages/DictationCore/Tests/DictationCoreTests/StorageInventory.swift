@@ -260,6 +260,24 @@ public enum StorageInventory {
                 backup: .excluded
             ),
 
+            // What dictations gave for a lesson of the lips
+            FileEntry(
+                name: "Models/PersonalLips/dictations",
+                match: .exact("Models/PersonalLips/dictations"),
+                what: "Private folder for the dictations that teach the lips",
+                deletedBy: [.forgetLips, .deleteAll],
+                mode: 0o700,
+                backup: .excluded
+            ),
+            FileEntry(
+                name: "Models/PersonalLips/dictations/<UUID>.eyes",
+                match: .regex(#"^Models/PersonalLips/dictations/[0-9A-F-]{36}\.eyes$"#),
+                what: "The lip reader's numbers for one dictation, the newest 15 minutes, gone with the dictation",
+                deletedBy: [.forgetLips, .deleteAll, .automatic],
+                mode: 0o600,
+                backup: .excluded
+            ),
+
             // Dictation history (intentionally backed up like documents)
             FileEntry(
                 name: "History",
@@ -622,11 +640,14 @@ public enum StorageInventory {
             DefaultsEntry(name: "sendItPolicy", match: .exact("sendItPolicy"), what: "Apps allowed for Send it command", deletedBy: [.preferences]),
             DefaultsEntry(name: "momentFlagShortcut", match: .exact("momentFlagShortcut"), what: "Flag moment shortcut", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipReadingEnabled", match: .exact("lipReadingEnabled"), what: "Read my lips switch", deletedBy: [.preferences]),
+            DefaultsEntry(name: "lipsWereAskedFor", match: .exact("lipsWereAskedFor"), what: "Whether that switch was turned on by a click, yes or no", deletedBy: [.preferences]),
             DefaultsEntry(name: "knowsYourMouth", match: .exact("knowsYourMouth"), what: "Whether the mouth in front of the camera proved to be the person's, yes or no", deletedBy: [.forgetLips, .deleteAll, .forgetMyVoice]),
             DefaultsEntry(name: "passedOverWhisperReading", match: .exact("passedOverWhisperReading"), what: "Whether the whispered lines were left, yes or no", deletedBy: [.preferences]),
+            DefaultsEntry(name: "lipsLearnFromDictations", match: .exact("lipsLearnFromDictations"), what: "Whether Ramble may learn the person's lips, yes or no", deletedBy: [.forgetLips, .deleteAll]),
+            DefaultsEntry(name: "lastLipLesson", match: .exact("lastLipLesson"), what: "When the last lesson of the lips ended, and how many minutes it was short of", deletedBy: [.forgetLips, .deleteAll]),
             DefaultsEntry(name: "teachesLips", match: .exact("teachesLips"), what: "Hidden switch that shows Let Ramble learn my lips", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipLessons", match: .exact("lipLessons"), what: "How many lessons of the lips were kept, a number", deletedBy: [.preferences]),
-            DefaultsEntry(name: "whispersLately", match: .exact("whispersLately"), what: "Whether the last dictations were whispered, for the three microphones", deletedBy: [.preferences]),
+            DefaultsEntry(name: "whispersLately", match: .exact("whispersLately"), what: "A yes or no of 0.77 and before about whispers, not read any more", deletedBy: [.preferences]),
             DefaultsEntry(name: "learnsYourLipsEnabled", match: .exact("learnsYourLipsEnabled"), what: "Learn my lips switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "markAnchoredVoiceLockEnabled", match: .exact("markAnchoredVoiceLockEnabled"), what: "Hidden mark-anchored Voice Lock switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipReadingModelPath", match: .exact("lipReadingModelPath"), what: "Developer lip model path override", deletedBy: [.preferences]),

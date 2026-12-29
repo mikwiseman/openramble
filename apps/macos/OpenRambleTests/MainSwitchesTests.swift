@@ -167,6 +167,32 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertEqual(written, [])
     }
 
+    /// Lips that rest come back with "Only me", and the camera with them. That is for the person
+    /// to say, not for a colleague.
+    func testOnlyMeThatBringsTheCameraBackNeedsTheirVoice() async throws {
+        harness.lipReadingBuildEnabled = true
+        harness.activeInputDeviceUIDOverride = { _ in "mic" }
+        let state = try await makeState()
+        XCTAssertNil(state.turn(.onlyMe, on: true))
+        state.readsMyLips = true
+        XCTAssertNil(state.turn(.onlyMe, on: false))
+        XCTAssertTrue(state.lipsRest)
+
+        try speaks(0.1, to: state)
+        try await say("Ramble, only me.", to: state)
+        XCTAssertFalse(state.isOn(.onlyMe))
+        XCTAssertNil(state.lipReadingSource())
+        let written = await harness.inserter.insertedTexts
+        XCTAssertEqual(written.count, 1, "it is dictation like any other")
+
+        try speaks(0.6, to: state)
+        try await say("Ramble, only me.", to: state)
+        XCTAssertTrue(state.isOn(.onlyMe))
+        XCTAssertTrue(state.isOn(.lips))
+        let still = await harness.inserter.insertedTexts
+        XCTAssertEqual(still.count, 1)
+    }
+
     /// What waits for a click, because it doesn't sound like them, turns nothing either.
     func testASentenceThatWaitsForAClickTurnsNothing() async throws {
         harness.defaults.set(true, forKey: "otherVoiceWaits")
@@ -255,28 +281,24 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertTrue(state.isOn(.lips))
     }
 
-    /// The lips are asked only about a whisper that the three microphones heard, and those wait
-    /// for a habit otherwise. Where the lips may see, already the first whisper has them.
-    func testWhereTheLipsMaySeeTheThreeMicrophonesComeAtOnce() async throws {
-        harness.lipReadingBuildEnabled = true
-        let state = try await makeState(), microphones = OreThreeMicProvider(isEnabled: { false })
+    /// The lesson learns how the microphone hears them. After a dictation it would get three of them.
+    func testALessonHearsOneMicrophone() async throws {
+        let state = try await makeState(), microphones = OreThreeMicProvider(isEnabled: { true })
         state.threeMicProvider = microphones
         state.voiceLockEnabled = true
-        XCTAssertTrue(state.isVoiceLockActive)
-        XCTAssertFalse(microphones.readsLips, "nobody pays for lips that are off")
-        state.readsMyLips = true
-        XCTAssertTrue(microphones.readsLips)
-        state.voiceLockEnabled = false
-        XCTAssertFalse(microphones.readsLips, "they rest")
-        state.voiceLockEnabled = true
-        XCTAssertTrue(microphones.readsLips)
-
-        // The app starts with them on.
-        let next = OreThreeMicProvider(isEnabled: { false })
-        state.threeMicProvider = next
-        XCTAssertTrue(next.readsLips)
-        state.turnOffLips()
-        XCTAssertFalse(next.readsLips)
+        XCTAssertTrue(microphones.isEnabled())
+        XCTAssertTrue(microphones.wantsThreeMicrophones())
+        state.readingLesson = try ReadingLesson(XCTUnwrap(OneReading(known: nil)), knowsMouth: false, surroundings: .init(
+            voice: { _ in nil }, microphone: { nil }, measured: { voice, _ in voice }, keepVoice: { _, _ in true },
+            keepWhisper: { _ in true }, lips: { _, _ in nil }, meetMouth: {}
+        ))
+        state.tellMicrophonesOfTheVoice()
+        XCTAssertFalse(microphones.wantsThreeMicrophones())
+        XCTAssertFalse(microphones.knowsVoice)
+        state.leaveReading()
+        state.tellMicrophonesOfTheVoice()
+        XCTAssertTrue(microphones.wantsThreeMicrophones())
+        XCTAssertTrue(microphones.isEnabled())
     }
 
     /// The camera was turned on for a voice that Ramble knows. Without that voice it is off, and
@@ -292,6 +314,54 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertFalse(state.isOn(.lips))
         XCTAssertFalse(state.readsMyLips)
         XCTAssertNil(state.lipReadingSource())
+    }
+
+    /// Up to 0.76 the switch stayed on when the voice was deleted. Whoever teaches a voice later
+    /// has asked for no camera by that.
+    func testANewVoiceDoesNotOpenTheCameraByItself() async throws {
+        harness.lipReadingBuildEnabled = true
+        let voice = VoiceLockProfile(embedding: Self.voice, enrolledSeconds: 15, sampleCount: 1, enrolledDeviceUID: "mic")
+        let left = try await makeState(knowsVoice: false)
+        left.readsMyLips = true
+        XCTAssertTrue(left.saveVoice(voice))
+        XCTAssertFalse(left.readsMyLips)
+        // A voice that is taught again is the same person, and what is on stays on.
+        left.readsMyLips = true
+        XCTAssertTrue(left.saveVoice(voice))
+        XCTAssertTrue(left.readsMyLips)
+    }
+
+    /// Who turns the lips on first and teaches the voice after it wants both.
+    func testLipsThatWereJustAskedForStayOnWithTheNewVoice() async throws {
+        harness.lipReadingBuildEnabled = true
+        let state = try await makeState(knowsVoice: false)
+        _ = state.turnOnLips()
+        XCTAssertTrue(state.readsMyLips)
+        // Ramble is opened again while their files are still on the way.
+        let again = harness.makeState()
+        XCTAssertTrue(again.readsMyLips)
+        XCTAssertTrue(again.saveVoice(VoiceLockProfile(
+            embedding: Self.voice, enrolledSeconds: 15, sampleCount: 1, enrolledDeviceUID: "mic"
+        )))
+        XCTAssertTrue(again.readsMyLips)
+        // Turned off by a click, the wish is over, too.
+        XCTAssertNil(again.turn(.lips, on: false))
+        XCTAssertFalse(again.lipsWereAskedFor)
+    }
+
+    /// The switch was left on when the voice was deleted: macOS isn't asked for a camera at the start.
+    func testLipsLeftOnWithoutAVoiceAreOffAfterTheStart() async throws {
+        harness.lipReadingBuildEnabled = true
+        harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        let left = try await makeState(knowsVoice: false)
+        XCTAssertFalse(left.readsMyLips)
+        XCTAssertFalse(left.isLipReadingSwitchActive)
+        XCTAssertTrue(left.saveVoice(VoiceLockProfile(
+            embedding: Self.voice, enrolledSeconds: 15, sampleCount: 1, enrolledDeviceUID: "mic"
+        )))
+        // Beside a voice that is known they stay as they were left, however they came on.
+        harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        XCTAssertTrue(harness.makeState().readsMyLips)
     }
 
     // MARK: In the menu
@@ -363,107 +433,56 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertEqual(overlay.shownTake.switches, [])
     }
 
-    /// A sign without a word says its name in the first three takes, and no more.
-    func testAMarkSaysItsNameInTheFirstTakes() async throws {
-        let state = try await makeState()
-        let voice = try XCTUnwrap(SpeakerConditioning(ownerEmbedding: Self.voice))
-        state.personInSound = { _ in voice }
-        await harness.capture.setBufferedSamples(MadeUpVoice.samples(seconds: 5, seed: 7))
-        XCTAssertNil(state.turn(.onlyMe, on: true))
+    /// The small window says "Listening" and the time. The switches come, with their names, when
+    /// the pointer rests on it, and it lets every click through except right on one of them.
+    func testTheSwitchesComeWithThePointerAndTakeAClick() async throws {
         let model = overlay.shownTake
-        // The state is known a moment before the window is there.
-        model.introductionTimes = (.milliseconds(100), .seconds(60))
-        for take in 1...AppState.introductions + 1 {
-            harness.monitor.onPress?()
-            try await waitUntil { state.dictationState == .listening && !model.content.switches.isEmpty }
-            if take <= AppState.introductions {
-                try await waitUntil { model.introducedSwitch == .onlyMe }
-                XCTAssertEqual(model.namedSwitch, .onlyMe)
-            } else {
-                try await Task.sleep(for: .milliseconds(100))
-                XCTAssertNil(model.introducedSwitch, "they know it by now")
-            }
-            XCTAssertEqual(
-                harness.defaults.integer(forKey: AppState.introducedKey(.onlyMe)), min(take, AppState.introductions)
-            )
-            harness.monitor.onRelease?()
-            try await waitUntil { state.dictationState == .idle }
-            XCTAssertNil(model.introducedSwitch, "it goes with the microphone")
-        }
-    }
-
-    /// The name alone would say that it is on, and the pointer knows better what is asked for.
-    func testAMarkThatIsOffDoesNotSayItsName() async throws {
-        let model = overlay.shownTake, on = MainSwitch.allCases.map { SwitchMark(one: $0, isOn: true) }
-        model.introductionTimes = (.zero, .seconds(60))
-        let shown = MutableCount()
-        await overlay.present(.listening, elapsed: 0)
-        overlay.showSwitches([SwitchMark(one: .onlyMe, isOn: false)])
-        overlay.introduce(.onlyMe) { shown.value += 1 }
-        try await Task.sleep(for: .milliseconds(100))
-        XCTAssertNil(model.introducedSwitch)
-        XCTAssertEqual(shown.value, 0)
-
-        overlay.showSwitches([])
-        overlay.showSwitches(on)
-        overlay.introduce(.onlyMe) { shown.value += 1 }
-        try await waitUntil { model.introducedSwitch == .onlyMe }
-        overlay.introduce(.lips) { shown.value += 1 }
-        XCTAssertEqual(model.namedSwitch, .onlyMe, "one in each take")
-        model.pointedSwitch = .lips
-        XCTAssertEqual(model.namedSwitch, .lips)
-        model.pointedSwitch = nil
-
-        overlay.showSwitches([SwitchMark(one: .onlyMe, isOn: false), on[1]])
-        XCTAssertNil(model.namedSwitch)
-        overlay.showSwitches(on)
-        XCTAssertNil(model.namedSwitch)
-        XCTAssertEqual(shown.value, 1)
-
-        overlay.showSwitches([])
-        model.introductionTimes = (.zero, .milliseconds(10))
-        overlay.showSwitches(on)
-        overlay.introduce(.lips) { shown.value += 1 }
-        try await waitUntil { shown.value == 2 && model.introducedSwitch == nil }
-    }
-
-    /// The window lets every click through to the app below, except right on a mark.
-    func testTheWindowTakesAClickOnlyOnAMark() async throws {
+        model.rest = .zero
         await overlay.present(.listening, elapsed: 0)
         overlay.showSwitches([SwitchMark(one: .onlyMe, isOn: false), SwitchMark(one: .lips, isOn: false)])
         let panel = try XCTUnwrap(overlay.activePanel)
         panel.contentView?.layoutSubtreeIfNeeded()
-        try await waitUntil { panel.contentView?.layoutSubtreeIfNeeded(); return self.place(of: .lips, in: panel) != nil }
+        XCTAssertFalse(model.showsSwitches)
         XCTAssertTrue(panel.ignoresMouseEvents)
+        let alone = panel.contentView?.fittingSize ?? .zero
+
+        overlay.pointerMoved(to: CGPoint(x: panel.frame.midX, y: panel.frame.midY))
+        XCTAssertNil(model.pointedSwitch, "a click on \"Listening\" is for the app below")
+        XCTAssertTrue(panel.ignoresMouseEvents)
+        try await waitUntil {
+            panel.contentView?.layoutSubtreeIfNeeded()
+            return model.showsSwitches && self.place(of: .lips, in: panel) != nil
+        }
+        let both = panel.contentView?.fittingSize ?? .zero
+        XCTAssertEqual(both.height, alone.height + Bauspiel.Size.capsuleHeight + 6, accuracy: 1, "a row of their own")
 
         for one in MainSwitch.allCases {
             let place = try XCTUnwrap(place(of: one, in: panel), "\(one)")
             overlay.pointerMoved(to: place)
-            XCTAssertEqual(overlay.shownTake.pointedSwitch, one)
+            XCTAssertEqual(model.pointedSwitch, one)
             XCTAssertFalse(panel.ignoresMouseEvents)
         }
-        overlay.pointerMoved(to: CGPoint(x: panel.frame.minX + 20, y: panel.frame.midY))
-        XCTAssertNil(overlay.shownTake.pointedSwitch, "on the reeds")
+        overlay.pointerMoved(to: CGPoint(x: panel.frame.maxX + 40, y: panel.frame.minY - 40))
+        XCTAssertFalse(model.showsSwitches)
+        XCTAssertNil(model.pointedSwitch)
         XCTAssertTrue(panel.ignoresMouseEvents)
 
-        let last = try XCTUnwrap(place(of: .lips, in: panel))
-        overlay.pointerMoved(to: last)
+        overlay.pointerMoved(to: CGPoint(x: panel.frame.midX, y: panel.frame.midY))
         overlay.showSwitches([])
-        XCTAssertTrue(panel.ignoresMouseEvents, "the microphone has closed")
+        XCTAssertFalse(model.showsSwitches, "the microphone has closed")
+        XCTAssertTrue(panel.ignoresMouseEvents)
     }
 
-    /// A name that comes under the pointer moves no mark away from it.
-    func testTheNamesMoveNothing() async throws {
-        await overlay.present(.listening, elapsed: 0)
-        overlay.showSwitches([SwitchMark(one: .onlyMe, isOn: true), SwitchMark(one: .lips, isOn: true)])
-        let panel = try XCTUnwrap(overlay.activePanel)
-        try await waitUntil { panel.contentView?.layoutSubtreeIfNeeded(); return self.place(of: .lips, in: panel) != nil }
-        let size = panel.contentView?.fittingSize
-        for one in [MainSwitch.onlyMe, .lips, nil] {
-            overlay.shownTake.pointedSwitch = one
-            panel.contentView?.layoutSubtreeIfNeeded()
-            XCTAssertEqual(panel.contentView?.fittingSize, size, "\(String(describing: one))")
-        }
+    /// Who only passes on the way to another app finds nothing in the way.
+    func testAPointerThatPassesBringsNoSwitches() async throws {
+        let model = OverlayModel(announcer: FakeAnnouncer())
+        model.rest = .milliseconds(30)
+        model.show(.listening, elapsed: 0)
+        model.showSwitches([SwitchMark(one: .onlyMe, isOn: true)])
+        model.setPointed(true)
+        model.setPointed(false)
+        try await Task.sleep(for: .milliseconds(90))
+        XCTAssertFalse(model.showsSwitches)
     }
 
     func testTheMarksStandOnlyBesideListening() {
@@ -528,28 +547,6 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertNil(overlay.shownTake.voiceOffer, "one “Not now” is an answer")
     }
 
-    // MARK: The marks as drawn
-
-    func testAMarkStaysInItsPlace() {
-        let rect = CGRect(origin: .zero, size: SwitchGlyph.size)
-        for one in MainSwitch.allCases {
-            for part in [SwitchStrokes.Part.own, .others] {
-                for on in stride(from: 0.0, through: 1, by: 0.25) {
-                    let drawn = SwitchStrokes(one: one, part: part, on: on).path(in: rect).boundingRect
-                    guard !drawn.isNull, !drawn.isEmpty else { continue }
-                    XCTAssertTrue(rect.contains(drawn), "\(one) \(part) \(on): \(drawn)")
-                }
-            }
-        }
-        func tall(_ part: SwitchStrokes.Part, _ on: Double) -> CGFloat {
-            SwitchStrokes(one: .onlyMe, part: part, on: on).path(in: rect).boundingRect.height
-        }
-        XCTAssertGreaterThan(tall(.own, 1), 3 * tall(.others, 1), "one stands and the others lie down")
-        XCTAssertGreaterThan(tall(.others, 0), 0.7 * tall(.own, 0), "nobody stands out")
-        let shut = SwitchStrokes(one: .lips, part: .own, on: 0).path(in: rect).boundingRect.height
-        XCTAssertGreaterThan(SwitchStrokes(one: .lips, part: .own, on: 1).path(in: rect).boundingRect.height, shut + 3)
-    }
-
     // MARK: Helpers
 
     private static let voice = [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension)
@@ -591,10 +588,13 @@ final class MainSwitchesTests: XCTestCase {
     /// The middle of a mark on the screen, found as the pointer finds it.
     private func place(of one: MainSwitch, in panel: NSPanel) -> CGPoint? {
         let size = panel.frame.size
-        let row = stride(from: 0, to: size.width, by: 2)
-            .filter { self.overlay.shownTake.switchMark(at: CGPoint(x: $0, y: size.height / 2)) == one }
-        guard let first = row.first, let last = row.last else { return nil }
-        return CGPoint(x: panel.frame.minX + (first + last) / 2, y: panel.frame.midY)
+        for y in stride(from: 0, to: size.height, by: 4) {
+            let row = stride(from: 0, to: size.width, by: 2)
+                .filter { self.overlay.shownTake.switchMark(at: CGPoint(x: $0, y: y)) == one }
+            guard let first = row.first, let last = row.last else { continue }
+            return CGPoint(x: panel.frame.minX + (first + last) / 2, y: panel.frame.maxY - y - 8)
+        }
+        return nil
     }
 
     private func waitUntil(

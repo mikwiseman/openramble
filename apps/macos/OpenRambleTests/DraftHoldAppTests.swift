@@ -280,6 +280,22 @@ final class DraftHoldAppTests: XCTestCase {
     private static let whisperVoiceprint: [Float] = (0..<VoiceLockGate.embeddingDimension).map { $0 == 0 ? 0.6 : $0 == 5 ? 0.8 : 0 }
     private static let colleaguesVoiceprint: [Float] = (0..<VoiceLockGate.embeddingDimension).map { $0 == 5 ? 1 : 0 }
 
+    /// Somebody who taught no voice whispers: that voice leads the next whisper, stands in no
+    /// lesson, and goes with "Delete my voice". Whoever is known is led by their own.
+    func testAWhisperLeadsTheNextOneWhereNoVoiceIsTaught() async throws {
+        let state = try await enrolledState()
+        state.voiceOfSound = { [voice = Self.whisperVoiceprint] _ in voice }
+        await state.rememberWhisper(Self.whisperNoise(seconds: 6))
+        XCTAssertNil(state.lastWhisper.voice, "their lesson knows more")
+
+        state.voiceLockEnabled = false
+        await state.rememberWhisper(Self.whisperNoise(seconds: 6))
+        XCTAssertEqual(state.lastWhisper.voice, Self.whisperVoiceprint)
+        XCTAssertFalse(state.hasWhisperedVoiceMark)
+        state.forgetLastWhisper()
+        XCTAssertNil(state.lastWhisper.voice)
+    }
+
     /// The click that puts a waiting whisper in teaches it, and nothing more is asked: the
     /// whisper stands where the lesson would have put it. It is taken away in the same place,
     /// and all of the voice with "Delete my voice".

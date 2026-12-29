@@ -355,6 +355,7 @@ final class SecondEars {
                 }
                 if latest.isReady || latest.requiresRepair { await store.repair() } else { await store.install() }
                 monitor.cancel()
+                await monitor.value
             }
             // The store's own last word: a look at the disk after a failure
             // would erase the reason before anyone could read it.

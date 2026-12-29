@@ -675,19 +675,28 @@ final class AppStateTests: XCTestCase {
 
     /// The menu bar's red and the panel's red dot are one promise: speak, the
     /// microphone hears you.
+    /// Also when macOS lets it begin late, as right after a dictation with three microphones.
     func testTheMenuBarTurnsRedOnceTheMicrophoneHears() async throws {
         try installModelMarker()
         let state = makeState()
         await state.refreshModelState()
+        await capture.holdStarts()
         await capture.holdWake()
 
         monitor.onPress?()
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertEqual(state.menuBarState, .preparing)
+        var shown = await harness.overlay.presentedStates
+        XCTAssertFalse(shown.contains(.listening))
+        await capture.releaseStarts()
         for _ in 0..<500 where state.dictationState != .listening {
             await Task.yield()
             try await Task.sleep(for: .milliseconds(2))
         }
         XCTAssertEqual(state.dictationState, .listening)
         XCTAssertEqual(state.menuBarState, .preparing)
+        shown = await harness.overlay.presentedStates
+        XCTAssertFalse(shown.contains(.listening))
 
         await capture.releaseWake()
         for _ in 0..<500 where state.menuBarState != .listening {

@@ -481,17 +481,21 @@ struct ReadsMyLipsRow: View {
 
     var body: some View {
         let problem = state.problem(of: .forgetLips)
-        let forgetsSums = state.learnsYourLipsSummary.hasAnyStoredSums && !state.showsLearnMyLipsSetting
+        let forgetsSums = state.canForgetLips
         let help = state.lipsHelp
         SettingRow(
             title: Setting.readsMyLips.title,
             hint: problem ?? help.words(refusal: state.lipsCameraRefusal)
-                ?? ReadsMyLipsCopy.hint(isSoundless: state.isTrying(.onlyLips))
+                ?? ReadsMyLipsCopy.hint(isSoundless: state.isTrying(.onlyLips), learns: state.canLearnLipsFromDictations && state.lipsMayLearn == true)
         ) {
             if case let .fetching(download) = help {
                 RowProgress(name: Setting.readsMyLips.title, fraction: download.fraction, label: download.label)
             }
             LipsButton(state: state, window: window, help: help)
+            // Whoever once said no is asked again.
+            if state.canLearnLipsFromDictations, state.lipsMayLearn == false, state.isOn(.lips) {
+                Button(Setting.learnMyLips.title) { state.lipsMayLearn = nil }.buttonStyle(.pill)
+            }
             if forgetsSums || state.knowsYourMouth {
                 Button(L10n.tr("Delete")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }
                     .buttonStyle(.pill)

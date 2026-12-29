@@ -24,6 +24,7 @@ final class AtRestTests: XCTestCase {
         // Somebody who had switched all of it on.
         EarlyAccess(isOn: true, choices: Self.wanted).save(in: harness.defaults)
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
         harness.defaults.set(true, forKey: AppState.knowsYourMouthKey)
         let reader = harness.root.appending(path: "reader.gguf")
         try Data("reader".utf8).write(to: reader)

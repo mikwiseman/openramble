@@ -2,6 +2,13 @@ import DictationCore
 import Foundation
 import Observation
 
+/// The page that the lines are read into.
+@MainActor
+protocol ReadingPad: AnyObject {
+    /// What is dictated now goes in there.
+    var isEditorFocused: Bool { get }
+}
+
 /// Six short lines, held and read like any dictation, and then Ramble knows the person's voice,
 /// their whisper and, where the lip reader is here already, their mouth (`OneReading`).
 ///

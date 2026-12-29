@@ -1,8 +1,8 @@
 # Lessons for the lip reader
 
 Ramble's lip reader knows many faces and not yours. A lesson teaches it one mouth: yours, from your own dictations, on your own Mac.
-This page says what a lesson takes, what comes out, and what the app has to do before anybody can switch it on. The app can give a first one
-at a sitting, sixteen lines read aloud, but offers it to nobody yet (below). Learning from everyday dictations isn't built.
+This page says what a lesson takes, what comes out, and how the app can give one: at a sitting, sixteen lines read
+aloud, which it offers to nobody yet (below).
 
 What it brought to ten people who had chosen nothing, and everything that didn't help: [research/lip-lessons-2026-12](../research/lip-lessons-2026-12/README.md).
 
@@ -80,18 +80,29 @@ one comes. Sixteen lines make a lesson, about two and a half minutes. Then the h
 - `defaults write is.waiwai.dictation teachesLips -bool true` shows the button beside "Try it" for the lips. Nobody else has it. The
   helper's exam refuses a lesson with the wrong lips, but it can't see that somebody else read everything. So the voice decides which lines teach.
 
-## Before anybody can switch it on
+## From everyday dictations
 
-- Its own explicit yes, off until then. The yes to reading lips isn't a yes to learning from them.
-- One press deletes the numbers of the eyes, `Models/PersonalLips` and the yes. **Delete all** does so too. A lesson may be running: end the helper,
-  wait until it is gone, then delete. (The helper doesn't make the folder again once it is gone, but it could be in the middle of its last step.)
-- README and docs/privacy.md say today that Ramble keeps nothing about a face. That sentence has to go in the same change, and this has to come:
+No version does this yet (`AppState.learnsLipsFromDictations`): nobody is asked, and nothing is kept. It waits until a real Mac has shown that it
+learns. README and docs/privacy.md get their paragraphs back with it.
 
-  > **Learn my lips.** Only if you switch it on, Ramble keeps what its lip reader made of your face while you dictated: a row of numbers for each
-  > moment, for the newest 15 minutes, never a picture. When your Mac is idle it learns your mouth from them. The numbers and what was learned stay
-  > on this Mac, out of backups, readable only for you. **Forget** beside the switch deletes both at once.
+There is no switch for it. The question before **Read my lips** says that Ramble learns how the lips move, and whoever turned them on without it is
+asked once on Home (`AppState.lipsMayLearn`). A no stays a no, and **Learn my lips** in Settings asks again. Without a yes nothing is kept.
+`EverydayLips` does the rest:
 
+1. A dictation teaches only if it went in for its voice, Voice Lock could compare that voice, it was written for the ears' own words
+   (`FinishedTake.mayTeachLips`) and the mouth was in the picture for nine tenths of it (`LipLessonFilm`).
+2. The voice doesn't say whose face it was. So the reader looks once more, with the film and with nothing to see, and only where the film makes
+   the heard words clearly likelier the numbers stay (`LipWitness`).
+3. They lie in `Models/PersonalLips/dictations` (`LipLessonShelf`), the newest 15 minutes, and go with their dictation.
+4. A lesson comes with 3 minutes, and again with 3 new ones, once a day at most: Mac on power, nobody at it for ten minutes, half a gigabyte free
+   (`LipLessonNight`). It stands still while somebody dictates and ends when the power goes.
+5. **Delete** beside **Read my lips** and **Delete all** end it and take the numbers, what was learned and the yes. **Delete my voice** leaves them, as it
+   leaves what was learned of the voice, but nothing new is learned before Ramble knows the mouth again.
+
+## What isn't known yet
+
+- With the ear beside it a taught reader brought nothing for words spoken aloud and did no harm. For whispers nobody has counted it. Its use is
+  lips without a sound.
 - The lesson at one sitting starts at once (0.9 GB), also where the Mac is short of memory. A voice lesson stands still meanwhile, but keeps its
   4 GB.
-- Better words of a taught reader have to be counted together with the ear, too, not only alone: a surer reader could outvote a right ear.
 - `ORMINE` in the engine and `LipSums` belong to another reader, the one behind today's **Learn my lips** row. Both can't stand under the same name.

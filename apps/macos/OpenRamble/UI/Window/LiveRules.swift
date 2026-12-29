@@ -196,15 +196,9 @@ enum LiveDelay: Equatable {
     }
 }
 
-// MARK: - The field and its sun
+// MARK: - Where the words stand
 
 enum LiveField {
-    /// How tall the field is on a sheet. In a low window it gives way, so three
-    /// lines of words always have room; a warning needs more.
-    static func height(in sheet: CGFloat, hasTrouble: Bool) -> CGFloat {
-        min(WindowSize.live, max(160, sheet - (hasTrouble ? 404 : 264)))
-    }
-
     /// From one line of the words to the next.
     static let line: CGFloat = 43.5
     /// Over the first line that is whole. Its capitals begin ten points lower,
@@ -214,7 +208,7 @@ enum LiveField {
     /// Under the newest line.
     static let end: CGFloat = 15
 
-    /// What stays free above the reeds, so that whole lines are in sight and
+    /// What stays free under the words, so that whole lines are in sight and
     /// the one that goes away at the top is under the fade. `height` is all the
     /// room of the words.
     static func rest(under height: CGFloat) -> CGFloat {
@@ -222,31 +216,9 @@ enum LiveField {
         return lines < line ? 0 : lines.truncatingRemainder(dividingBy: line)
     }
 
-    static func phase(_ meeting: AppState.MeetingState) -> ReedField.Phase {
-        switch meeting {
-        case .recording: .listening
-        case .paused: .paused
-        case .stopping: .writing
-        // The microphone is not open yet, or not any more.
-        case .starting, .idle: .resting
-        }
-    }
-
-    /// A film of the screen may have no microphone. Then there is no red.
-    static func hasSun(_ recording: MeetingRecordingMetadata?) -> Bool {
+    /// A film of the screen may have no microphone. Then nothing is red.
+    static func hasMicrophone(_ recording: MeetingRecordingMetadata?) -> Bool {
         guard let recording, recording.captureKind == .screen else { return true }
         return recording.screenOptions?.microphoneEnabled ?? true
-    }
-}
-
-/// Where the reeds draw their sun, so that a button can lie exactly over it.
-/// The numbers are those of `ReedField.drawSun`, and a test compares the two.
-struct SunPlace: Equatable {
-    let center: CGPoint
-    let diameter: CGFloat
-
-    init(in field: CGSize) {
-        center = CGPoint(x: field.width * 0.5, y: field.height * 0.4)
-        diameter = min(field.width * 0.8, field.height) * 0.145 * 2
     }
 }

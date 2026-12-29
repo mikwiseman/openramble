@@ -200,7 +200,7 @@ private actor SlowWriterCapture: AudioCapturing {
         try writer.open()
         let disk = RecordingDiskState(writer: writer) { _ in }
         let sink = FrameSink()
-        let enqueue = sink.start { disk.append($0) }
+        let enqueue = sink.start { await disk.append($0) }
         let attachment = RecordingDiskAttachment {}
         _ = attachment.attach(RecordingDiskPipeline(writer: writer, disk: disk, sink: sink, enqueue: enqueue))
         let pcm = RecordingPCMBuffer(maximumSamples: 5 * 60 * 16_000)

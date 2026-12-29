@@ -266,6 +266,43 @@ final class ScreenReaderTests: XCTestCase {
         }
     }
 
+    /// macOS may need most of a second for the microphone. "Listening" asks the person to
+    /// speak, so the page waits for the microphone, as the panel and the menu bar do.
+    func testWelcomeSaysListeningOnceTheMicrophoneHears() async throws {
+        try harness.installModelMarker()
+        harness.targetOverride = TargetApplication(
+            bundleIdentifier: Bundle.main.bundleIdentifier,
+            processIdentifier: ProcessInfo.processInfo.processIdentifier,
+            localizedName: "Ramble"
+        )
+        let state = harness.makeState()
+        await state.refreshModelState()
+        let model = WindowModel()
+        model.go(to: .welcome)
+        model.welcomeStage = .tryIt
+        let host = showFront(WelcomePage(state: state, window: model))
+        try await wait("scratchpad editor focused") { host.firstResponder is NSTextView }
+        let listening = L10n.tr("Listening"), hint = L10n.mac("Let go when you are done. Escape cancels it.")
+
+        await harness.capture.holdStarts()
+        await harness.capture.holdWake()
+        harness.monitor.onPress?()
+        try await wait("the page knows of the press") { self.axStrings().contains(hint) }
+        XCTAssertEqual(state.dictationState, .preparing)
+        XCTAssertFalse(axStrings().contains(listening), "the microphone isn't even open")
+
+        await harness.capture.releaseStarts()
+        try await wait("the microphone is open") { state.dictationState == .listening }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertFalse(axStrings().contains(listening), "it is open and hears nothing yet")
+
+        await harness.capture.releaseWake()
+        try await wait("the page says it") { self.axStrings().contains(listening) }
+        XCTAssertEqual(state.menuBarState, .listening)
+        harness.monitor.onRelease?()
+        try await wait("the take is over") { state.dictationState == .idle }
+    }
+
     /// A late activation notification correcting the destination to Notes within
     /// 250 ms must stop live preview words from appearing in Welcome.
     func testWelcomeScratchpadHidesLivePreviewAfterLateActivationToOtherApp() async throws {
@@ -381,6 +418,11 @@ final class ScreenReaderTests: XCTestCase {
     /// the reeds, where nobody saw it and no click reached it.
     func testTheWayOutAnswersUnderEveryRowInEveryWindow() async throws {
         let own = [NSSize(width: 1_180, height: 760), NSSize(width: 1_200, height: 800), NSSize(width: 620, height: 560)]
+        // First, because a window that closes with everything ready ends the first run.
+        let (state, skipped) = try await clickTheWayOut(L10n.tr("Skip"), languages: ["en", "ru"], size: own[2])
+        try await wait("Skip in the smallest window") { skipped.page == .home }
+        XCTAssertTrue(state.hasCompletedOnboarding)
+        window?.close()
         for languages in [["en"], ["en", "ru"]] {
             for size in own {
                 let (_, model) = try await clickTheWayOut(L10n.mac("Try it"), languages: languages, size: size)
@@ -388,9 +430,6 @@ final class ScreenReaderTests: XCTestCase {
                 window?.close()
             }
         }
-        let (state, model) = try await clickTheWayOut(L10n.tr("Skip"), languages: ["en", "ru"], size: own[2])
-        try await wait("Skip in the smallest window") { model.page == .home }
-        XCTAssertTrue(state.hasCompletedOnboarding)
     }
 
     /// The walk around Ramble has its buttons in one place, in front of the
@@ -686,23 +725,22 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertFalse(axStrings().contains("The key is under the mat."), "nobody asked to see these")
     }
 
-    /// The next table talks while the key is held. What the lips changed is told
+    /// Nothing comes out of this Mac while the lips are tried. What they changed is told
     /// as it was, and a sentence they had no part in says so, too.
-    func testTheLipsAreTriedBesideTheNextTable() async throws {
+    func testTheLipsAreTriedInSilence() async throws {
         let table = NextTable()
         let (state, model, host) = try await tryOut(.lips, saying: "Meet me by the liver after seven.", table: table)
-        try await wait("one line about the two who talk") {
-            self.axStrings().contains { $0.contains("this Mac plays two people talking") }
-        }
-        XCTAssertTrue(state.hasNextTable)
-        XCTAssertFalse(table.isTalking)
+        try await wait("what to do") { self.axStrings().contains(ReadsMyLipsCopy.howToTry()) }
+        try await wait("and what to say") { self.axStrings().contains(WelcomeTrialRules.sampleForTheLips) }
         NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
         try await Task.sleep(for: .milliseconds(100))
 
         harness.monitor.onPress?()
-        try await wait("the next table talks") { state.dictationState == .listening && table.isTalking }
+        try await wait("the key is held") { state.dictationState == .listening }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertFalse(table.isWatched || table.isTalking, "a voice out of the Mac frightened who tried it")
         harness.monitor.onRelease?()
-        try await wait("and is quiet again") { state.dictationState == .idle && !table.isTalking }
+        try await wait("and let go") { state.dictationState == .idle }
         try await wait("nobody whispered") {
             self.axStrings().contains(L10n.mac("That was your normal voice, not a whisper. Try again, softer."))
         }
@@ -717,8 +755,8 @@ final class ScreenReaderTests: XCTestCase {
         }
         try await wait("and the word is there") { self.axStrings().contains("Meet me by the river after seven.") }
         try await click(L10n.tr("Done"), in: host)
-        try await wait("back in Settings") { model.page == .settings && !state.hasNextTable }
-        XCTAssertNil(state.padSigns)
+        // The page takes its signs along a moment after Settings is there.
+        try await wait("back in Settings, and nothing is left of it") { model.page == .settings && state.padSigns == nil }
         XCTAssertFalse(table.isWatched)
     }
 
@@ -759,6 +797,7 @@ final class ScreenReaderTests: XCTestCase {
     private func clickTheWayOut(
         _ name: String, languages: [String] = [], size: NSSize = NSSize(width: 1_200, height: 800)
     ) async throws -> (AppState, WindowModel) {
+        harness.defaults.set(false, forKey: AppState.onboardingCompletedKey)
         harness.permissions.microphoneGranted = true
         harness.permissions.accessibilityGranted = true
         try harness.installModelMarker()

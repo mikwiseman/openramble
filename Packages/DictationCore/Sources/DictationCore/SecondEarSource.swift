@@ -52,6 +52,9 @@ public struct SecondEarSource: Sendable {
     /// beside others (`LipTeam.heardBesideOthers`). `english` is what it heard without that,
     /// a help to read faster. Nil where it knows no voices.
     public var followingEnglish: (@Sendable (_ english: String, _ samples: [Float]) async -> String?)?
+    /// The same for somebody who taught Ramble no voice. It follows a whisper then
+    /// (`LastWhisper`), and `signs` say how loud the others were.
+    public var followingAWhisper: (@Sendable (_ english: String, _ samples: [Float], _ signs: AimSigns) async -> String?)?
     /// Who weighs the sentences of such a take where the camera saw the person speak
     /// (`LipTeam`). Nil where the person didn't switch that on.
     public var lipListeners: LipListeners?

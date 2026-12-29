@@ -629,9 +629,8 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     private var directionStore: OreThreeMicDirectionStore?
     private var voiceIsKnown = false
     private var whisperIsKnown = false
-    private var lipsAreRead = false
-    private var habit: WhisperHabit
-    private let onHabit: @Sendable (Bool) -> Void
+    private var isOneEnough = false
+    private var onAimedWhisper: (@Sendable ([Float]) -> Void)?
     private var activeRawDiscard: (session: DictationSessionID, discard: @Sendable () -> Void)?
     private let liveMarkRouter = ThreeMicLiveMarkRouter()
 
@@ -641,12 +640,8 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
         directionStore: OreThreeMicDirectionStore? = nil,
         isWhisperOwnerEnabled: @escaping @Sendable () -> Bool = { false },
         aimsAtMe: @escaping @Sendable () -> Bool = { false },
-        keepers: OreKeeperLoader = OreKeeperLoader(),
-        whispersLately: Bool = false,
-        onHabit: @escaping @Sendable (Bool) -> Void = { _ in }
+        keepers: OreKeeperLoader = OreKeeperLoader()
     ) {
-        habit = WhisperHabit(isWhispering: whispersLately)
-        self.onHabit = onHabit
         enabledCheck = isEnabled
         aimCheck = aimsAtMe
         self.keepers = keepers
@@ -680,11 +675,10 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
         set { lock.withLock { whisperIsKnown = newValue } }
     }
 
-    /// The camera reads lips in the next dictation. They are asked only about a whisper that the
-    /// three heard, so nobody waits for a habit: already the first one counts.
-    public var readsLips: Bool {
-        get { lock.withLock { lipsAreRead } }
-        set { lock.withLock { lipsAreRead = newValue } }
+    /// A lesson hears one microphone, whatever was dictated before it.
+    public var hearsOneMicrophone: Bool {
+        get { lock.withLock { isOneEnough } }
+        set { lock.withLock { isOneEnough = newValue } }
     }
 
     public func isEnabled() -> Bool { aims() || (enabledCheck() && knowsVoice) }
@@ -693,32 +687,27 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     /// the laptop, so it needs no taught voice.
     public func aims() -> Bool { aimCheck() && keepers.loaded != nil }
 
-    /// The network aims whispers. Nobody else needs it, and everybody else would pay for it with
-    /// a later start.
-    public func wantsThreeMicrophones() -> Bool { !aims() || lock.withLock { lipsAreRead || habit.isWhispering } }
-
-    /// So much of a take tells whether it is whispered, and more would only cost power.
-    static let telling = 10 * 16_000
+    /// Every take, however it is spoken. One microphone can't tell a whisper beside louder people,
+    /// which is where the three are worth most.
+    public func wantsThreeMicrophones() -> Bool { !hearsOneMicrophone }
 
     public func heard(_ samples: [Float], signs: [AimSigns]) {
-        guard aimCheck(), WhisperHabit.learns(from: Double(samples.count) / 16_000),
-              let keeper = keepers.loaded else { return }
-        if !signs.isEmpty { return change { $0.heard(signs) } }
-        let one = Array(samples.prefix(Self.telling))
-        guard let signs = keeper.aim([one, one, one])?.signs else { return }
-        change { $0.heard([signs], fromOneMicrophone: true) }
+        // Of a take in pieces the first one speaks for its own seconds only.
+        guard aimCheck(), let first = signs.first, LastWhisper.mayLearn(from: first),
+              let onWhisper = lock.withLock({ isOneEnough ? nil : onAimedWhisper }) else { return }
+        onWhisper(Array(samples.prefix(Int(LastWhisper.longest) * 16_000)))
     }
 
-    /// Ramble has just asked the person to whisper.
-    public func expectWhisper() { change { $0.expect() } }
+    /// What the network says of a take that one microphone heard, for the lips. Nil where it is
+    /// switched off or isn't loaded.
+    public func signs(ofOneMicrophone samples: [Float]) -> AimSigns? {
+        guard aimCheck() else { return nil }
+        return keepers.loaded?.aim([samples, samples, samples])?.signs
+    }
 
-    private func change(_ note: (inout WhisperHabit) -> Void) {
-        let new = lock.withLock { () -> Bool? in
-            let old = habit.isWhispering
-            note(&habit)
-            return habit.isWhispering == old ? nil : habit.isWhispering
-        }
-        if let new { onHabit(new) }
+    /// Who wants to hear the beginning of every whisper that teaches whose it is (`LastWhisper`).
+    public func setWhisperListener(_ listener: (@Sendable ([Float]) -> Void)?) {
+        lock.withLock { onAimedWhisper = listener }
     }
 
     /// Has the network ready before the first take that wants it.

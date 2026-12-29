@@ -2,7 +2,7 @@ import CoreText
 import DictationCore
 import SwiftUI
 
-/// The two small pictures on Home, made of the strokes that Ramble draws everywhere:
+/// The two small pictures on Home, made of upright strokes as a sound is drawn:
 /// three voices, of which only one stays, and a mouth that says something.
 enum ReedPicture: Equatable {
     case voices
@@ -12,8 +12,6 @@ enum ReedPicture: Equatable {
 
     struct Stroke: Equatable {
         let from: CGPoint
-        /// Where a reed bends. A stroke of the mouth is straight.
-        var bend: CGPoint?
         let to: CGPoint
     }
 
@@ -52,22 +50,19 @@ enum ReedPicture: Equatable {
         let count = Int((size.width - 48) / gap)
         let left = (size.width - CGFloat(count - 1) * gap) / 2
         // The person sits in the middle.
-        return [(0.27, 3.0), (0.63, 0), (0.93, 6)].map { place, voice in
+        return [(0.15, 3.0), (0.5, 0), (0.85, 6)].map { place, voice in
             let isOwn = voice == 0
             let on = moment.on
             let most = isOwn ? mix(0.2, 0.36, on) : 0.2 * mix(1, 0.06, on)
             var row = Row(ink: isOwn ? mix(0.75, 1, on) : mix(0.75, 0.22, on))
             for index in 0..<count {
-                // A voice goes along the row as the wind does.
+                // A voice goes along the row.
                 let late = Double(index) * 0.045
                 let still = loudness(rest.voices - late, voice)
                 let loud = mix(still, loudness(rest.voices + moment.time - late, voice), moment.life)
                 let tall = 3 + size.height * CGFloat(most * loud)
                 let x = left + CGFloat(index) * gap, y = size.height * place
-                row.strokes.append(Stroke(
-                    from: CGPoint(x: x, y: y), bend: CGPoint(x: x, y: y - tall * 0.6),
-                    to: CGPoint(x: x + tall * 0.35, y: y - tall)
-                ))
+                row.strokes.append(Stroke(from: CGPoint(x: x, y: y + tall / 2), to: CGPoint(x: x, y: y - tall / 2)))
             }
             return row
         }
@@ -196,19 +191,21 @@ struct PictureClock: Equatable {
 struct ReedPictureDrawing: ReedDrawing {
     let picture: ReedPicture
     let moment: ReedPicture.Moment
+    /// Of the picture as it is drawn on Home.
     let size: CGSize
+    /// Above 1 the same picture is seen from closer, with thicker strokes.
+    var zoom: CGFloat = 1
 
     func draw(in context: CGContext, paint: ReedField.Paint) {
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.scaleBy(x: zoom, y: zoom)
         context.setLineWidth(ReedPicture.width)
         context.setLineCap(.round)
         for row in picture.rows(in: size, moment) {
             for stroke in row.strokes {
                 context.move(to: stroke.from)
-                if let bend = stroke.bend {
-                    context.addQuadCurve(to: stroke.to, control: bend)
-                } else {
-                    context.addLine(to: stroke.to)
-                }
+                context.addLine(to: stroke.to)
             }
             context.setStrokeColor(paint.ink.faded(to: row.ink))
             context.strokePath()
@@ -250,7 +247,7 @@ private final class LipWordsType: @unchecked Sendable {
     let font = OnestCascade.ctFont(Bauspiel.Typography.labelFace, size: WindowType.textStrong.size)
 }
 
-private extension CGColor {
+extension CGColor {
     func faded(to share: Double) -> CGColor { copy(alpha: alpha * CGFloat(share)) ?? self }
 }
 
@@ -261,12 +258,14 @@ struct ReedPictureView: View {
     let picture: ReedPicture
     let isOn: Bool
     let isHovered: Bool
+    let zoom: CGFloat
     @State private var clock: PictureClock
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.layoutDirection) private var direction
 
-    init(_ picture: ReedPicture, isOn: Bool, isHovered: Bool) {
+    init(_ picture: ReedPicture, isOn: Bool, isHovered: Bool, zoom: CGFloat = 1) {
         self.picture = picture
+        self.zoom = zoom
         self.isOn = isOn
         self.isHovered = isHovered
         _clock = State(initialValue: PictureClock(isOn: isOn))
@@ -275,11 +274,11 @@ struct ReedPictureView: View {
     var body: some View {
         FieldSurface(ink: Bauspiel.Palette.ink) { [clock, still] in
             !still && clock.isAwake(at: .now) ? 30 : 0
-        } picture: { [picture, isOn, clock, still] width, height, _ in
+        } picture: { [picture, isOn, clock, still, zoom] width, height, _ in
             ReedPictureDrawing(
                 picture: picture,
                 moment: still ? ReedPicture.Moment(on: isOn ? 1 : 0) : clock.moment(at: .now),
-                size: CGSize(width: width, height: height)
+                size: CGSize(width: width / zoom, height: height / zoom), zoom: zoom
             )
         }
         // The words of the lips are English, and written from the left.

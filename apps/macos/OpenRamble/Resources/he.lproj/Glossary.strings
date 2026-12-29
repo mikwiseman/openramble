@@ -5,6 +5,7 @@
 "Writing" = "כותב";
 "Ready. Hold %@ and speak." = "מוכן. מחזיקים את %@ ומדברים.";
 "Listening. Press %@ to finish." = "מקשיב. לסיום לוחצים על %@.";
+"Paused. Press %@ to finish." = "מושהה. לסיום לוחצים על %@.";
 "only your microphone" = "רק המיקרופון שלך";
 "not your microphone" = "המיקרופון שלך לא מוקלט";
 "no sound coming in" = "לא מגיע שמע";
@@ -522,7 +523,7 @@
 "Say hello." = "אמרו שלום.";
 "The grass bends when Ramble hears you." = "הדשא מתכופף כש-Ramble שומע אותך.";
 "Ramble hears you." = "‏Ramble שומע אותך.";
-"The red dot means the microphone is on." = "הנקודה האדומה אומרת שהמיקרופון פועל.";
+"Red means the microphone is on." = "אדום אומר שהמיקרופון פועל.";
 "Next" = "הלאה";
 "Skip setup" = "דילוג על ההגדרה";
 "Let Ramble type for you." = "תנו ל‑Ramble להקליד בשבילכם.";
@@ -546,7 +547,7 @@
 "Turn it up" = "להגביר";
 "Too quiet to hear. Your microphone is at %@." = "שקט מדי, לא שומעים. המיקרופון שלכם על %@.";
 "Hold %@ and speak, or whisper." = "מחזיקים את %@ ומדברים, או לוחשים.";
-"The camera is on only while you hold the key, and no picture is saved." = "המצלמה פועלת רק כל עוד המקש לחוץ, ושום תמונה לא נשמרת.";
+"The camera is on only while you dictate, and no picture is saved." = "המצלמה פועלת רק בזמן הכתבה, ושום תמונה לא נשמרת.";
 "One download, %@." = "הורדה אחת, %@.";
 "This also turns on “%@”." = "זה מפעיל גם את ״%@״.";
 "Whispering works. This download makes it better in English." = "אפשר כבר ללחוש. עם ההורדה הזאת זה יעבוד טוב יותר באנגלית.";
@@ -561,13 +562,11 @@
 "Ramble lost sight of your face. Hold still and try again." = "‏Ramble הפסיק לראות את הפנים שלך. כדאי לא לזוז ולנסות שוב.";
 "That was too long for lip reading. Try a shorter sentence." = "זה היה ארוך מדי לקריאת שפתיים. כדאי לנסות משפט קצר יותר.";
 "Lip reading works only in English. Try again in English." = "קריאת שפתיים עובדת רק באנגלית. כדאי לנסות שוב באנגלית.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "לקריאת שפתיים צריך את המיקרופון של ה-MacBook עצמו ומשפט קצר.";
 "That was too quiet. Try again, closer to the Mac." = "זה היה שקט מדי. כדאי לנסות שוב, קרוב יותר ל-Mac.";
 "That didn’t sound like you. Try again, a little louder." = "זה לא נשמע כמוך. כדאי לנסות שוב, קצת יותר חזק.";
 "Whisper softly in English and look at the camera." = "לחשו בשקט באנגלית והסתכלו למצלמה.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "‏Ramble מסתכל גם על השפתיים שלך, כדי להבין טוב יותר את הלחישה שלך כשאחרים מדברים.";
 "An experiment." = "ניסוי.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "לוחשים בשקט ומסתכלים למצלמה. בינתיים, לניסיון, ה-Mac הזה משמיע שני אנשים מדברים.";
 "Whisper this" = "לחשו את זה";
 "Whisper this in English" = "לחשו את זה באנגלית";
 "Lips alone aren’t enough yet. Whisper a little louder." = "שפתיים לבד עדיין לא מספיקות. לחשו קצת יותר חזק.";
@@ -599,7 +598,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "‏Ramble לא קלט אף מילה. כדאי לנסות שוב, קצת יותר חזק.";
 "English whispers come out best with “%@”." = "לחישות באנגלית נכתבות הכי טוב עם ״%@״.";
 "Aim the microphones at me" = "לכוון את המיקרופונים אליי";
-"When you whisper, your MacBook hears more of you and less of the room" = "כשאתם לוחשים, ה-MacBook שומע יותר אתכם ופחות את החדר";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "כשאתם מכתיבים שוב בתוך דקה, ה-MacBook שומע יותר אתכם ופחות את החדר";
 "Without a sound it works only sometimes." = "בלי קול זה מצליח רק לפעמים.";
 "“%@” is on." = "האפשרות ״%@״ פועלת.";
 "“%@” is off." = "האפשרות ״%@״ כבויה.";
@@ -609,7 +608,8 @@
 "Ramble, read my lips" = "Ramble, קריאת שפתיים";
 "Ramble, lips off" = "Ramble, בלי שפתיים";
 "Leaves out most of what others say." = "מסנן את רוב מה שאחרים אומרים.";
-"Meanwhile this Mac plays two people talking, as a test." = "בינתיים, לניסיון, ה-Mac הזה משמיע שני אנשים מדברים.";
 "To turn it off, say “%@”." = "לכיבוי אומרים ״%@״.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble לא בטוח שזה היה הקול שלכם. אפשר ללחוץ על ״%@״ ב־Ramble.";
 "If you paste it, Ramble also learns your whisper." = "אם תדביקו את זה, Ramble ילמד גם את הלחישה שלכם.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "‏Ramble לומד איך השפתיים שלך זזות. הוא שומר רק מספרים, ורק ב-Mac הזה.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "האם Ramble יכול ללמוד איך השפתיים שלך זזות? הוא שומר רק מספרים, ורק ב-Mac הזה.";

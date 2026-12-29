@@ -5,6 +5,7 @@
 "Writing" = "Zapisuję";
 "Ready. Hold %@ and speak." = "Gotowe. Przytrzymaj %@ i mów.";
 "Listening. Press %@ to finish." = "Słucham. Naciśnij %@, aby zakończyć.";
+"Paused. Press %@ to finish." = "Wstrzymano. Naciśnij %@, aby zakończyć.";
 "only your microphone" = "tylko Twój mikrofon";
 "not your microphone" = "bez Twojego mikrofonu";
 "no sound coming in" = "nie dociera dźwięk";
@@ -522,7 +523,7 @@
 "Say hello." = "Powiedz cześć.";
 "The grass bends when Ramble hears you." = "Trawa się ugina, gdy Ramble Cię słyszy.";
 "Ramble hears you." = "Ramble Cię słyszy.";
-"The red dot means the microphone is on." = "Czerwona kropka oznacza, że mikrofon jest włączony.";
+"Red means the microphone is on." = "Czerwony kolor oznacza, że mikrofon jest włączony.";
 "Next" = "Dalej";
 "Skip setup" = "Pomiń konfigurację";
 "Let Ramble type for you." = "Niech Ramble pisze za Ciebie.";
@@ -546,7 +547,7 @@
 "Turn it up" = "Zwiększ";
 "Too quiet to hear. Your microphone is at %@." = "Za cicho, nic nie słychać. Mikrofon jest ustawiony na %@.";
 "Hold %@ and speak, or whisper." = "Przytrzymaj %@ i mów albo szepcz.";
-"The camera is on only while you hold the key, and no picture is saved." = "Kamera działa tylko, gdy trzymasz klawisz, i żaden obraz nie jest zapisywany.";
+"The camera is on only while you dictate, and no picture is saved." = "Kamera działa tylko, gdy dyktujesz, i żaden obraz nie jest zapisywany.";
 "One download, %@." = "Jedno pobranie, %@.";
 "This also turns on “%@”." = "To włącza też „%@”.";
 "Whispering works. This download makes it better in English." = "Możesz już szeptać. Z tym pobraniem po angielsku będzie działać jeszcze lepiej.";
@@ -561,13 +562,11 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble stracił z oczu Twoją twarz. Nie ruszaj się i spróbuj jeszcze raz.";
 "That was too long for lip reading. Try a shorter sentence." = "To było za długie, by czytać z ruchu warg. Spróbuj krótszego zdania.";
 "Lip reading works only in English. Try again in English." = "Czytanie z ruchu warg działa tylko po angielsku. Spróbuj jeszcze raz, po angielsku.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Czytanie z ruchu warg wymaga wbudowanego mikrofonu MacBooka i krótkiego zdania.";
 "That was too quiet. Try again, closer to the Mac." = "Było za cicho. Spróbuj jeszcze raz, bliżej Maca.";
 "That didn’t sound like you. Try again, a little louder." = "To nie brzmiało jak Ty. Spróbuj jeszcze raz, trochę głośniej.";
 "Whisper softly in English and look at the camera." = "Szepcz cicho po angielsku i patrz w kamerę.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble patrzy też na Twoje wargi, aby lepiej rozumieć Twój szept, gdy inni mówią.";
 "An experiment." = "Eksperyment.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Szepcz cicho i patrz w kamerę. Na próbę ten Mac odtworzy w tym czasie rozmowę dwóch osób.";
 "Whisper this" = "Wyszepcz to";
 "Whisper this in English" = "Wyszepcz to po angielsku";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Same wargi jeszcze nie wystarczą. Szepcz trochę głośniej.";
@@ -599,7 +598,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nie wychwycił żadnych słów. Spróbuj jeszcze raz, trochę głośniej.";
 "English whispers come out best with “%@”." = "Szept po angielsku wychodzi najlepiej z „%@”.";
 "Aim the microphones at me" = "Skieruj mikrofony na mnie";
-"When you whisper, your MacBook hears more of you and less of the room" = "Gdy szepczesz, MacBook słyszy Cię głośniej, a pokój ciszej";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Gdy w ciągu minuty dyktujesz ponownie, MacBook słyszy Cię głośniej, a pokój ciszej";
 "Without a sound it works only sometimes." = "Bez dźwięku udaje się to tylko czasami.";
 "“%@” is on." = "„%@” jest włączone.";
 "“%@” is off." = "„%@” jest wyłączone.";
@@ -609,7 +608,8 @@
 "Ramble, read my lips" = "Ramble, czytaj z ruchu warg";
 "Ramble, lips off" = "Ramble, wyłącz czytanie z warg";
 "Leaves out most of what others say." = "Pomija większość tego, co mówią inni.";
-"Meanwhile this Mac plays two people talking, as a test." = "Na próbę ten Mac odtworzy w tym czasie rozmowę dwóch osób.";
 "To turn it off, say “%@”." = "Aby wyłączyć, powiedz „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nie ma pewności, czy to był Twój głos. Kliknij „%@” w Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Jeśli to wkleisz, Ramble nauczy się też Twojego szeptu.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble uczy się, jak poruszają się Twoje wargi. Zachowuje tylko liczby i tylko na tym Macu.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Czy Ramble może się uczyć, jak poruszają się Twoje wargi? Zachowuje tylko liczby i tylko na tym Macu.";

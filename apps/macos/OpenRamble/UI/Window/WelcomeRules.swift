@@ -117,18 +117,6 @@ struct WelcomeModel: Equatable {
             acts = status.actions
         }
     }
-
-    /// How much of the field has grown. Bare ground would look broken, so it
-    /// begins at a quarter. It grows in steps: every new height plants the
-    /// field again.
-    static func growth(_ state: ModelState) -> CGFloat {
-        let share: Double = switch state {
-        case .ready, .verifying: 1
-        case .downloading: state.progress ?? 0
-        case .notInstalled, .repairRequired, .failed, .deleting: 0
-        }
-        return 0.25 + 0.75 * CGFloat((share * 50).rounded(.down) / 50)
-    }
 }
 
 /// The voice, which is offered and never needed: the minute in which the speech
@@ -213,7 +201,7 @@ enum WelcomeDare: Equatable, Sendable {
     case speak
     /// The same, only quietly.
     case whisper
-    /// A whisper while two people talk, with the camera on.
+    /// A whisper with the camera on.
     case lips
     /// This one, aloud. What was heard isn't shown: the next line stands there at once.
     case line(String, lead: String, isWhispered: Bool = false)
@@ -362,7 +350,7 @@ enum WelcomeTrialRules {
         case .moved: L10n.mac("Ramble lost sight of your face. Hold still and try again.")
         case .tooLong: L10n.mac("That was too long for lip reading. Try a shorter sentence.")
         case .notEnglish: L10n.mac("Lip reading works only in English. Try again in English.")
-        case .notAimed: L10n.mac("Lip reading needs the MacBook’s own microphone and a short sentence.")
+        case .notAimed: tooQuiet
         case .tooBusy: ReadsMyLipsCopy.tooBusy()
         case .noReader: ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.lipReader))
         case .noEnglishModel: ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.englishHelper))
@@ -393,7 +381,6 @@ enum WelcomeTrialRules {
         if notice == nil, why == nil { return L10n.mac("Nothing to write yet. Hold the key while you speak.") }
         if dare == .lips {
             switch obstacle {
-            // The two who talk out of this Mac may have been heard instead.
             case nil, .noSound, .aloud, .notEnglish: return ReadsMyLipsCopy.louder(isSoundless: isSoundless)
             default: return withoutLips(obstacle)
             }
@@ -493,18 +480,10 @@ struct WelcomeTrialTake: Equatable, Sendable {
 /// Where the parts of the page stand in a sheet of this height.
 struct WelcomePlace: Equatable {
     let top: CGFloat
-    let foot: CGFloat
-    /// The full height of the reeds. Their tips reach up behind the way out,
-    /// which stays in front of them.
-    let field: CGFloat
 
-    /// `moreRows`: how many stand under the first three. The reeds make room
-    /// for them.
+    /// `moreRows`: how many stand under the first three.
     init(sheet: CGFloat, moreRows: Int = 0) {
-        let more = CGFloat(moreRows) * 74
         // Clear of the language in the corner.
-        top = min(104, max(84, sheet - 640 - more))
-        foot = min(220, max(48, sheet - 524 - more))
-        field = foot * 300 / 220
+        top = min(104, max(84, sheet - 640 - CGFloat(moreRows) * 74))
     }
 }

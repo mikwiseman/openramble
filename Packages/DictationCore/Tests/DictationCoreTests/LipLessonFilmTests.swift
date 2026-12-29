@@ -122,4 +122,27 @@ final class LipLessonFilmTests: XCTestCase {
         XCTAssertNil(none)
         XCTAssertTrue(kept.films.isEmpty)
     }
+
+    /// Ramble learns lips by itself only from what is surely the person's.
+    func testADictationTeachesOnlyInTheOwnersVoice() {
+        func take(
+            _ text: String = "Words that went in.", heard: String = "words that went in", seconds: Double? = 4, isWhole: Bool = true, leftOut: Bool = false, unsure: Bool = false,
+            refused: Bool = false, isLate: Bool = false, isOther: Bool = false, held: DraftHoldReason? = nil
+        ) -> FinishedTake {
+            FinishedTake(
+                session: DictationSessionID(), text: text, audio: URL(filePath: "/dev/null"), hasWholeAudio: isWhole, target: nil,
+                leftOutByLock: leftOut, lockCouldNotCheck: unsure, voiceWasRefused: refused, microphone: nil,
+                words: heard.split(separator: " ").enumerated().map { WordTimestamp(text: String($1), start: Double($0), end: Double($0) + 1) },
+                duration: seconds, isLate: isLate, isOtherVoice: isOther, holdReason: held
+            )
+        }
+        XCTAssertTrue(take().mayTeachLips)
+        XCTAssertTrue(take(seconds: 12).mayTeachLips)
+        for no in [
+            take(" "), take(seconds: nil), take(seconds: 12.1), take(isWhole: false), take(leftOut: true), take(unsure: true),
+            take(refused: true), take(isLate: true), take(isOther: true), take(held: .onlyLips),
+            // The lips or the second one chose another sentence, or nobody knows what was heard.
+            take(heard: "birds sat with him"), take(heard: ""),
+        ] { XCTAssertFalse(no.mayTeachLips) }
+    }
 }

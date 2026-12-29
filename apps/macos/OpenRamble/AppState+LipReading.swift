@@ -72,13 +72,15 @@ extension AppState {
         LipsQuestion(
             bytes: voicePack.download(of: missingLipsModels).total,
             asksForCamera: LipsCamera(screenCameraPermission, isDictating: false) == .ask,
-            isOnlyMe: isVoiceLockActive, first: .init(lipsNeedFirst, knowsVoice: knowsVoice)
+            isOnlyMe: isVoiceLockActive, first: .init(lipsNeedFirst, knowsVoice: knowsVoice),
+            willLearn: canLearnLipsFromDictations && lipsMayLearn == nil
         )
     }
 
     /// The person wants their lips read, and everything that this needs comes along.
     /// - Returns: Where they go first, as in `lipsNeedFirst`.
     func turnOnLips() -> WindowRequest? {
+        lipsWereAskedFor = true
         readsMyLips = true
         // Also where the switch was on already, and something beside it was off.
         switchOnWhatTheLipsNeed()
@@ -94,6 +96,30 @@ extension AppState {
         if fetchesEnglishForLips, voicePack.readyFiles[.englishHelper] == nil { voicePack.switchOff(.english) }
         fetchesEnglishForLips = false
         fetchedForLips = []
+        lipsWereAskedFor = false
+    }
+
+    static let lipsWereAskedForKey = "lipsWereAskedFor"
+
+    /// Somebody turned them on here, with or without a voice that Ramble knows. A switch that is
+    /// only left on from before is no word for a voice that is new (`saveVoice`). Kept, because
+    /// their download can take longer than Ramble stays open.
+    var lipsWereAskedFor: Bool {
+        get { defaults.bool(forKey: Self.lipsWereAskedForKey) }
+        set {
+            if newValue { defaults.set(true, forKey: Self.lipsWereAskedForKey) } else { defaults.removeObject(forKey: Self.lipsWereAskedForKey) }
+        }
+    }
+
+    /// Up to 0.76 the switch of the lips outlived the voice that was deleted. Without a voice
+    /// they are off before anything looks at them, or macOS would ask for a camera that nobody
+    /// uses. A file that can't be read may hold a voice.
+    static func switchOffLipsLeftOn(in environment: AppEnvironment) {
+        let defaults = environment.defaults
+        guard environment.lipReadingBuildEnabled, defaults.bool(forKey: lipReadingEnabledKey), !defaults.bool(forKey: lipsWereAskedForKey),
+              let support = try? environment.paths.support(),
+              !FileManager.default.fileExists(atPath: support.appending(path: "voice-lock-profile.json").path) else { return }
+        defaults.set(false, forKey: lipReadingEnabledKey)
     }
 
     func fetchLipsModels() {
@@ -117,6 +143,7 @@ extension AppState {
         facts.needsOnlyMe = !isVoiceLockActive
         facts.wasLate = lipsWereLate
         facts.isReady = lipsAreReady
+        facts.asksToLearn = asksToLearnLips
         facts.missing = missingLips
         return LipsHelp(facts)
     }
@@ -384,7 +411,7 @@ extension AppState {
     /// camera busy, voice model without `.orhint`, or missing `.eyes` file).
     /// Reuses the single `LipCameraCapture` instance — never builds a second camera path.
     func eyesTakeSource() -> EyesTakeSource? {
-        guard isLipReadingSwitchActive, let transcriber else { return nil }
+        guard isLipReadingSwitchActive, cameraMayOpen, let transcriber else { return nil }
         let config = eyesHintsConfiguration()
         guard EyesHintsPolicy.shouldOpenCamera(config) == .capture,
               let shippedPath = LipReadingPolicy.LocalModelPath(config.eyesModelPath) else {
@@ -531,11 +558,13 @@ extension AppState {
     /// whenever lip reading must not capture (switch off, Release build, Eyes
     /// already active for this take, or missing/invalid developer model path).
     func lipReadingSource() -> LipReadingSource? {
-        // The lips take part only in a whisper that the MacBook aims at. While it doesn't,
-        // the row says so, and then the camera stays shut, too.
-        // A line that is read from the screen only shows whose mouth it is (`ReadingLesson`).
-        let isRead = isReadingForLips
-        guard isLipReadingSwitchActive, isRead || !isReadingLines && lipsMaySee && isTrying(.aimAtMe) else { return nil }
+        // The lips take part only in a whisper, and the aiming network says which take is one, also with one
+        // microphone. While it is off, the row says so, and then the camera stays shut, too.
+        // A line that is read from the screen only shows whose mouth it is (`ReadingLesson`). What
+        // is said into another app while its page is open is none.
+        let isRead = isReadingForLips && readingPad?.isEditorFocused == true
+        guard isLipReadingSwitchActive, cameraMayOpen,
+              isRead || !isReadingLines && lipsMaySee && isTrying(.aimAtMe) else { return nil }
         // Never run the legacy post-hoc lip reader when Eyes is active for the take.
         if EyesHintsPolicy.shouldOpenCamera(eyesHintsConfiguration()) == .capture { return nil }
         let config = lipReadingConfiguration()
@@ -853,9 +882,10 @@ extension AppState {
         // wrote its cache leaves a piece there that no list of names knows.
         lipLesson?.leave()
         lipLesson = nil
+        if lipsMayLearn == true { lipsMayLearn = nil }
         let lesson = [personalLips?.root].compactMap(\.self)
         let isDone = (try? paths.lipSums()).map {
-            delete(files: [], folders: [$0] + lesson, keys: [], for: .forgetLips)
+            delete(files: [], folders: [$0] + lesson, keys: [EverydayLips.lastKey], for: .forgetLips)
         } ?? false
         if !isDone {
             // Nothing may go on from what is still there.
@@ -884,7 +914,7 @@ extension AppState {
         learnsYourLipsSummary = LearnLipsSummary(
             learnedSeconds: base.learnedSeconds,
             isPersonalMapInUse: base.isPersonalMapInUse && mayPersonalizeLips && lipLearningConfiguration().isActive,
-            hasAnyStoredSums: base.hasAnyStoredSums || anyOnDisk || personalLips?.isThere == true
+            hasAnyStoredSums: base.hasAnyStoredSums || anyOnDisk || personalLips?.isThere == true || (everydayLips?.minutes ?? 0) > 0
         )
     }
 

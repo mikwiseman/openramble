@@ -105,7 +105,7 @@ final class AroundPageTests: XCTestCase {
         let why = [LipsTold.without(nil)] + LipsReport.Obstacle.allCases.map { .without($0) }
         let told: [LipsTold?] = [nil, .brought, .tookAway, .nothing] + why
         XCTAssertEqual(Set(told.map { lead(.lips, true, $0) }).count, told.count)
-        XCTAssertTrue(lead(.lips, false).contains("two people"), "nobody wonders who talks there")
+        XCTAssertEqual(lead(.lips, false), ReadsMyLipsCopy.howToTry())
         XCTAssertEqual(lead(.lips, false, .brought), lead(.lips, false), "the next try begins")
 
         XCTAssertTrue(WelcomeTrialRules.isDone(.whisper, lips: nil))
@@ -256,74 +256,36 @@ final class AroundPageTests: XCTestCase {
         XCTAssertTrue(state.history.isEmpty)
     }
 
-    // MARK: The field
+    // MARK: The page
 
-    func testTheNextTableTalksOnlyWhileTheKeyIsHeld() throws {
-        let harness = try AppHarness()
-        defer { harness.tearDown() }
-        let state = harness.makeState(), table = NextTable(), neighbour = AroundNeighbour()
-        state.makeGameOutput = { table }
-        neighbour.talk()
-        XCTAssertFalse(neighbour.isTalking, "nobody sits there")
-        neighbour.sitDown(beside: state)
-        XCTAssertTrue(state.hasNextTable)
-        XCTAssertTrue(table.isWatched)
-        XCTAssertFalse(table.isTalking)
-        neighbour.talk()
-        XCTAssertTrue(table.isTalking)
-        XCTAssertEqual(table.guests, [.neighbours])
-        XCTAssertLessThan(table.volume, 0.14, "softer than where the game begins")
-        neighbour.hush()
-        XCTAssertFalse(table.isTalking)
-        XCTAssertEqual(table.volume, 0)
-        neighbour.talk()
-        table.changeRoute()
-        XCTAssertFalse(neighbour.isTalking, "other speakers may be much louder")
-        neighbour.leave(state)
-        XCTAssertFalse(state.hasNextTable)
-        XCTAssertFalse(table.isWatched)
-    }
-
-    func testTheFieldLeavesRoomForTheWords() {
-        for (isNarrow, isUnderAPicture) in [(true, false), (false, false), (false, true)] {
-            var last: CGFloat = 0
-            for height in stride(from: CGFloat(560), through: 1_400, by: 4) {
-                let field = AroundStage.height(in: height, isNarrow: isNarrow, isUnderAPicture: isUnderAPicture)
-                XCTAssertGreaterThanOrEqual(field, 80)
-                XCTAssertLessThanOrEqual(field, 300)
-                XCTAssertGreaterThanOrEqual(field, last, "a taller window has no lower field")
-                XCTAssertLessThanOrEqual(field - last, last == 0 ? 300 : 8, "and none of them jumps")
-                last = field
-            }
+    /// The walk and "Try it" are the window itself, without a second edge around them.
+    func testTheWalkFillsTheWindow() {
+        for width: CGFloat in [620, 1_200] {
+            XCTAssertEqual(WindowShape(width: width, isListHidden: nil, page: .welcome).margin, 0)
+            XCTAssertEqual(WindowShape(width: width, isListHidden: nil, page: .home).margin, WindowSize.margin)
         }
-        // The smallest window, less its margins: two lines of a title, two
-        // under it and the pad take 480 with the header and the buttons.
-        XCTAssertLessThanOrEqual(AroundStage.height(in: 596, isNarrow: true), 86)
-        // A window of 1,280 by 800: the mouth stands over the words there, and the pad under
-        // them ended in the reeds.
-        XCTAssertLessThanOrEqual(AroundStage.height(in: 784, isNarrow: false, isUnderAPicture: true), 170)
     }
 
-    func testAGustRisesAtOnceAndLiesDown() {
-        XCTAssertEqual(AroundGust.level(after: -1), 0)
-        XCTAssertEqual(AroundGust.level(after: 0.15), 1, accuracy: 0.001)
-        XCTAssertLessThan(AroundGust.level(after: 1.2), AroundGust.level(after: 0.4))
-        XCTAssertEqual(AroundGust.level(after: 1.4), 0)
-        let gust = AroundGust()
-        XCTAssertEqual(gust.level, 0)
-        gust.blow()
-        XCTAssertGreaterThanOrEqual(gust.level, 0)
+    /// With the mouth over it, everything to try the lips stands in a window of 1,280 by 800.
+    func testTheMouthIsLargeAndKeepsItsShape() throws {
+        func half(_ size: CGSize) throws -> CGFloat {
+            let row = try XCTUnwrap(ReedPicture.mouthAlone.rows(in: size, ReedPicture.Moment(on: 1)).first)
+            return ((row.strokes.map(\.from.x).max() ?? 0) - (row.strokes.map(\.from.x).min() ?? 0)) / 2
+        }
+        let zoom = AroundStage.mouthZoom, stage = AroundStage.mouth
+        let near = try half(CGSize(width: stage.width / zoom, height: stage.height / zoom)) * zoom
+        XCTAssertGreaterThan(near, try half(CGSize(width: 220, height: 100)) * 1.3)
+        XCTAssertLessThan(near * 2, stage.width)
     }
 }
 
-/// The next table without a sound. No speaker of this Mac is opened.
+/// What a game plays, without a sound. No speaker of this Mac is opened.
 final class NextTable: GameNoiseOutput, @unchecked Sendable {
     private struct Table {
         var isWatched = false
         var isTalking = false
         var guests: [FfiGuest] = []
         var volume = 0.0
-        var route: (@MainActor @Sendable () -> Void)?
     }
 
     private let lock = NSLock()
@@ -333,12 +295,6 @@ final class NextTable: GameNoiseOutput, @unchecked Sendable {
     var guests: [FfiGuest] { lock.withLock { table.guests } }
     var volume: Double { lock.withLock { table.volume } }
 
-    @MainActor
-    func changeRoute() {
-        let route = lock.withLock { table.route }
-        route?()
-    }
-
     func observeOutput(_ visible: Bool) {
         lock.withLock {
             table.isWatched = visible
@@ -346,7 +302,7 @@ final class NextTable: GameNoiseOutput, @unchecked Sendable {
         }
     }
 
-    func watchRoute(_ change: @escaping @MainActor @Sendable () -> Void) { lock.withLock { table.route = change } }
+    func watchRoute(_: @escaping @MainActor @Sendable () -> Void) {}
     func start(language _: AppLanguage) { lock.withLock { table.isTalking = true } }
     func setGuests(_ shares: [FfiGuestShare], seconds _: Double) { lock.withLock { table.guests = shares.map(\.guest) } }
     func setVolume(_ volume: Double, seconds _: Double) { lock.withLock { table.volume = volume } }

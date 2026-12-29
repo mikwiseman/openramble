@@ -5,6 +5,7 @@
 "Writing" = "Scriu";
 "Ready. Hold %@ and speak." = "Gata. Țineți apăsat %@ și vorbiți.";
 "Listening. Press %@ to finish." = "Ascult. Apăsați %@ pentru a încheia.";
+"Paused. Press %@ to finish." = "În pauză. Apăsați %@ pentru a încheia.";
 "only your microphone" = "doar microfonul dvs.";
 "not your microphone" = "fără microfonul dvs.";
 "no sound coming in" = "nu vine sunet";
@@ -522,7 +523,7 @@
 "Say hello." = "Spuneți salut.";
 "The grass bends when Ramble hears you." = "Iarba se apleacă atunci când Ramble vă aude.";
 "Ramble hears you." = "Ramble vă aude.";
-"The red dot means the microphone is on." = "Punctul roșu arată că microfonul este pornit.";
+"Red means the microphone is on." = "Roșu înseamnă că microfonul este pornit.";
 "Next" = "Înainte";
 "Skip setup" = "Omiteți configurarea";
 "Let Ramble type for you." = "Lăsați Ramble să scrie pentru dvs.";
@@ -546,7 +547,7 @@
 "Turn it up" = "Mărește nivelul";
 "Too quiet to hear. Your microphone is at %@." = "Prea încet, nu se aude. Microfonul este la %@.";
 "Hold %@ and speak, or whisper." = "Țineți apăsat %@ și vorbiți sau șoptiți.";
-"The camera is on only while you hold the key, and no picture is saved." = "Camera este pornită doar cât țineți tasta apăsată și nicio imagine nu este salvată.";
+"The camera is on only while you dictate, and no picture is saved." = "Camera este pornită doar cât dictați și nicio imagine nu este salvată.";
 "One download, %@." = "O singură descărcare, %@.";
 "This also turns on “%@”." = "Astfel se activează și „%@”.";
 "Whispering works. This download makes it better in English." = "Puteți șopti deja. Cu această descărcare, în engleză va merge și mai bine.";
@@ -561,13 +562,11 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble nu v-a mai văzut fața. Nu vă mișcați și încercați din nou.";
 "That was too long for lip reading. Try a shorter sentence." = "A fost prea lung pentru citirea pe buze. Încercați o propoziție mai scurtă.";
 "Lip reading works only in English. Try again in English." = "Citirea pe buze funcționează doar în engleză. Încercați din nou în engleză.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Citirea pe buze are nevoie de microfonul propriu al MacBook-ului și de o propoziție scurtă.";
 "That was too quiet. Try again, closer to the Mac." = "A fost prea încet. Încercați din nou, mai aproape de Mac.";
 "That didn’t sound like you. Try again, a little louder." = "Nu a sunat ca vocea dvs. Încercați din nou, puțin mai tare.";
 "Whisper softly in English and look at the camera." = "Șoptiți încet în engleză și priviți spre cameră.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble se uită și la buzele dvs., ca să vă înțeleagă mai bine șoapta când vorbesc alții.";
 "An experiment." = "Un experiment.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Șoptiți încet și priviți spre cameră. Între timp, acest Mac redă, ca test, doi oameni care vorbesc.";
 "Whisper this" = "Șoptiți asta";
 "Whisper this in English" = "Șoptiți asta în engleză";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Doar buzele nu ajung încă. Șoptiți puțin mai tare.";
@@ -599,7 +598,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nu a auzit niciun cuvânt. Încercați din nou, puțin mai tare.";
 "English whispers come out best with “%@”." = "Șoaptele în engleză ies cel mai bine cu „%@”.";
 "Aim the microphones at me" = "Îndreaptă microfoanele spre mine";
-"When you whisper, your MacBook hears more of you and less of the room" = "Când șoptiți, MacBook vă aude mai bine pe dvs. și mai puțin încăperea";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Când dictați din nou în mai puțin de un minut, MacBook vă aude mai bine pe dvs. și mai puțin încăperea";
 "Without a sound it works only sometimes." = "Fără sunet, merge doar uneori.";
 "“%@” is on." = "„%@” este activat.";
 "“%@” is off." = "„%@” este dezactivat.";
@@ -609,7 +608,8 @@
 "Ramble, read my lips" = "Ramble, citește pe buze";
 "Ramble, lips off" = "Ramble, fără buze";
 "Leaves out most of what others say." = "Omite cea mai mare parte din ce spun alții.";
-"Meanwhile this Mac plays two people talking, as a test." = "Între timp, acest Mac redă, ca test, doi oameni care vorbesc.";
 "To turn it off, say “%@”." = "Pentru dezactivare, spuneți „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nu este sigur că ați fost dvs. Faceți clic pe „%@” în Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Dacă o lipiți, Ramble vă învață și șoapta.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble învață cum se mișcă buzele dvs. Păstrează doar numere și doar pe acest Mac.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Poate Ramble să învețe cum se mișcă buzele dvs.? Păstrează doar numere și doar pe acest Mac.";

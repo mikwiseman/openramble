@@ -5,6 +5,7 @@
 "Writing" = "Kirjoitetaan";
 "Ready. Hold %@ and speak." = "Valmis. Pidä %@ painettuna ja puhu.";
 "Listening. Press %@ to finish." = "Kuunnellaan. Lopeta painamalla näppäintä %@.";
+"Paused. Press %@ to finish." = "Keskeytetty. Lopeta painamalla näppäintä %@.";
 "only your microphone" = "vain mikrofonisi";
 "not your microphone" = "ei mikrofoniasi";
 "no sound coming in" = "ääntä ei tule";
@@ -522,7 +523,7 @@
 "Say hello." = "Sano hei.";
 "The grass bends when Ramble hears you." = "Ruoho taipuu, kun Ramble kuulee sinut.";
 "Ramble hears you." = "Ramble kuulee sinut.";
-"The red dot means the microphone is on." = "Punainen piste kertoo, että mikrofoni on päällä.";
+"Red means the microphone is on." = "Punainen väri kertoo, että mikrofoni on päällä.";
 "Next" = "Seuraava";
 "Skip setup" = "Ohita käyttöönotto";
 "Let Ramble type for you." = "Anna Ramblen kirjoittaa puolestasi.";
@@ -546,7 +547,7 @@
 "Turn it up" = "Nosta tasoa";
 "Too quiet to hear. Your microphone is at %@." = "Liian hiljaista kuulla. Mikrofonisi on tasolla %@.";
 "Hold %@ and speak, or whisper." = "Pidä %@ painettuna ja puhu tai kuiskaa.";
-"The camera is on only while you hold the key, and no picture is saved." = "Kamera on päällä vain, kun pidät näppäintä painettuna, eikä yhtään kuvaa tallenneta.";
+"The camera is on only while you dictate, and no picture is saved." = "Kamera on päällä vain, kun sanelet, eikä yhtään kuvaa tallenneta.";
 "One download, %@." = "Yksi lataus, %@.";
 "This also turns on “%@”." = "Tämä laittaa päälle myös valinnan ”%@”.";
 "Whispering works. This download makes it better in English." = "Voit jo kuiskata. Tämän latauksen jälkeen se toimii englanniksi vielä paremmin.";
@@ -561,13 +562,11 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble kadotti kasvosi näkyvistä. Pysy paikallasi ja yritä uudelleen.";
 "That was too long for lip reading. Try a shorter sentence." = "Se oli liian pitkä huuliltalukuun. Kokeile lyhyempää lausetta.";
 "Lip reading works only in English. Try again in English." = "Huuliltaluku toimii vain englanniksi. Yritä uudelleen englanniksi.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Huuliltalukuun tarvitaan MacBookin oma mikrofoni ja lyhyt lause.";
 "That was too quiet. Try again, closer to the Mac." = "Se oli liian hiljaista. Yritä uudelleen, lähempänä Macia.";
 "That didn’t sound like you. Try again, a little louder." = "Se ei kuulostanut sinulta. Yritä uudelleen, hieman kovempaa.";
 "Whisper softly in English and look at the camera." = "Kuiskaa hiljaa englanniksi ja katso kameraan.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble katsoo myös huuliasi, jotta se ymmärtää kuiskauksesi paremmin, kun muut puhuvat.";
 "An experiment." = "Kokeilu.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Kuiskaa hiljaa ja katso kameraan. Testiksi tämä Mac toistaa samalla kahden ihmisen puhetta.";
 "Whisper this" = "Kuiskaa tämä";
 "Whisper this in English" = "Kuiskaa tämä englanniksi";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Pelkät huulet eivät vielä riitä. Kuiskaa hieman kovempaa.";
@@ -599,7 +598,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ei saanut sanoista selvää. Yritä uudelleen, hieman kovempaa.";
 "English whispers come out best with “%@”." = "Englanninkielinen kuiskaus onnistuu parhaiten valinnalla ”%@”.";
 "Aim the microphones at me" = "Suuntaa mikrofonit minuun";
-"When you whisper, your MacBook hears more of you and less of the room" = "Kun kuiskaat, MacBook kuulee sinua enemmän ja huonetta vähemmän";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Kun sanelet uudelleen minuutin sisällä, MacBook kuulee sinua enemmän ja huonetta vähemmän";
 "Without a sound it works only sometimes." = "Ilman ääntä se onnistuu vain joskus.";
 "“%@” is on." = "”%@” on päällä.";
 "“%@” is off." = "”%@” on pois päältä.";
@@ -609,7 +608,8 @@
 "Ramble, read my lips" = "Ramble, lue huuliltani";
 "Ramble, lips off" = "Ramble, huulet pois";
 "Leaves out most of what others say." = "Jättää pois suurimman osan muiden puheesta.";
-"Meanwhile this Mac plays two people talking, as a test." = "Testiksi tämä Mac toistaa samalla kahden ihmisen puhetta.";
 "To turn it off, say “%@”." = "Laita se pois päältä sanomalla ”%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble ei ole varma, olitko se sinä. Napsauta sen sijaan Ramblessa ”%@”.";
 "If you paste it, Ramble also learns your whisper." = "Jos sijoitat sen, Ramble oppii myös kuiskauksesi.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble oppii, miten huulesi liikkuvat. Se säilyttää vain lukuja ja vain tällä Macilla.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Saako Ramble oppia, miten huulesi liikkuvat? Se säilyttää vain lukuja ja vain tällä Macilla.";

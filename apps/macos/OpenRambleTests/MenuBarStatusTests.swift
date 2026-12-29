@@ -66,6 +66,23 @@ final class MenuBarStatusTests: XCTestCase {
         XCTAssertEqual(MenuBarStatus.picture(state: .transcribing, needsAttention: true), .writing)
     }
 
+    /// Up to 0.77 the menu bar said "Listening" for as long as a hands-free dictation waited.
+    func testAPausedDictationDoesNotSayListening() {
+        XCTAssertEqual(MenuBarStatus.picture(state: .listening, isPaused: true), .turningOn, "the open ring")
+        XCTAssertEqual(MenuBarStatus.accessibilityLabel(state: .listening, isPaused: true, isDictationReady: true), "Ramble: paused")
+        XCTAssertEqual(
+            MenuBarStatus.statusLine(
+                state: .listening, isDictationReady: true, isHandsFreeActive: true, isPaused: true, hotkeyTitle: "Right Command"
+            ),
+            "Paused. Press Right Command to finish."
+        )
+        // A meeting goes on being recorded meanwhile.
+        XCTAssertEqual(MenuBarStatus.picture(state: .listening, isPaused: true, isRecordingMeeting: true), .recording)
+        // Its words are being written: the pause is over.
+        XCTAssertEqual(MenuBarStatus.picture(state: .transcribing, isPaused: true), .writing)
+        XCTAssertEqual(MenuBarStatus.accessibilityLabel(state: .transcribing, isPaused: true, isDictationReady: true), "Ramble: writing")
+    }
+
     func testAPausedRecordingDoesNotClaimToBeCapturingOneSide() {
         XCTAssertEqual(
             MenuBarStatus.recordingLine(isPaused: true, duration: 724, isDegraded: true, microphoneMissing: true),

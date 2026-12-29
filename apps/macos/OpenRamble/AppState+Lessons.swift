@@ -11,7 +11,10 @@ extension AppState: LessonHost {
     /// With "Never" what was said stays until Ramble quits, and teaches nothing.
     var keepsDictations: Bool { historyRetention != .never }
 
-    var needsTheMac: Bool {
+    var needsTheMac: Bool { isInUse || everydayLips?.isLearning == true }
+
+    /// By the person, and not by a lesson that nobody waits for.
+    var isInUse: Bool {
         isRecognitionInProgress || isPlayingBack || importActivity.transcribing != nil
             || diarizingRecordingID != nil || isTeachingVoiceLock || isTeachingLips
     }

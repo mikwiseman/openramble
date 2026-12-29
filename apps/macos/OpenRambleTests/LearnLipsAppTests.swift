@@ -136,6 +136,7 @@ final class LearnLipsAppTests: XCTestCase {
 
         // Camera switch ON (with no explicit learn-lips preference) -> stays OFF until turned on!
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
         let stateOn = harness.makeState()
         XCTAssertFalse(stateOn.learnsYourLipsEnabled)
         XCTAssertFalse(stateOn.showsLearnMyLipsSetting, "without the file to learn with it would do nothing")
@@ -179,6 +180,7 @@ final class LearnLipsAppTests: XCTestCase {
     func testCameraTimingRespectsSeparateLearningConsentAndVoiceLock() throws {
         harness.lipReadingBuildEnabled = true
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
         let state = harness.makeState()
         let clock = Clock()
         state.voiceLockProfiles = ["mic": VoiceLockProfile(
@@ -209,6 +211,7 @@ final class LearnLipsAppTests: XCTestCase {
     private func checkOutstandingLesson(_ change: (AppState) -> Void) async throws {
         harness.lipReadingBuildEnabled = true
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
         let state = harness.makeState()
         await state.refreshModelState()
         state.voiceLockProfiles = ["mic": VoiceLockProfile(
@@ -519,6 +522,7 @@ final class LearnLipsAppTests: XCTestCase {
         harness.lipReadingBuildEnabled = true
         let formPath = try writeStubFormFile()
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
         harness.defaults.set(true, forKey: AppState.learnsYourLipsKey)
         harness.defaults.set(formPath, forKey: AppState.lipLearningFormPathKey)
 
@@ -622,6 +626,7 @@ final class LearnLipsAppTests: XCTestCase {
         harness.lipReadingBuildEnabled = true
         harness.makeLipCameraOverride = { Camera(isTheMacsOwn: isTheMacsOwn) }
         harness.defaults.set(isOn, forKey: AppState.lipReadingEnabledKey)
+        harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
         harness.defaults.set(shared, forKey: AppState.eyesModelPathKey)
         if personal { harness.defaults.set(true, forKey: AppState.learnsYourLipsKey) }
         let state = harness.makeState()

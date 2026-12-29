@@ -5,6 +5,7 @@
 "Writing" = "Γράφω";
 "Ready. Hold %@ and speak." = "Έτοιμο. Κρατήστε πατημένο το %@ και μιλήστε.";
 "Listening. Press %@ to finish." = "Ακούω. Πατήστε το %@ για ολοκλήρωση.";
+"Paused. Press %@ to finish." = "Σε παύση. Πατήστε το %@ για ολοκλήρωση.";
 "only your microphone" = "μόνο το μικρόφωνό σας";
 "not your microphone" = "χωρίς το μικρόφωνό σας";
 "no sound coming in" = "δεν έρχεται ήχος";
@@ -522,7 +523,7 @@
 "Say hello." = "Πείτε γεια.";
 "The grass bends when Ramble hears you." = "Το γρασίδι λυγίζει όταν σας ακούει το Ramble.";
 "Ramble hears you." = "Το Ramble σας ακούει.";
-"The red dot means the microphone is on." = "Η κόκκινη κουκκίδα σημαίνει ότι το μικρόφωνο είναι ανοιχτό.";
+"Red means the microphone is on." = "Το κόκκινο σημαίνει ότι το μικρόφωνο είναι ανοιχτό.";
 "Next" = "Επόμενο";
 "Skip setup" = "Παράλειψη ρύθμισης";
 "Let Ramble type for you." = "Αφήστε το Ramble να γράφει για εσάς.";
@@ -546,7 +547,7 @@
 "Turn it up" = "Ανέβασμα";
 "Too quiet to hear. Your microphone is at %@." = "Πολύ σιγά, δεν ακούγεται. Το μικρόφωνο είναι στο %@.";
 "Hold %@ and speak, or whisper." = "Κρατήστε το %@ και μιλήστε ή ψιθυρίστε.";
-"The camera is on only while you hold the key, and no picture is saved." = "Η κάμερα είναι ανοιχτή μόνο όσο κρατάτε το πλήκτρο και καμία εικόνα δεν αποθηκεύεται.";
+"The camera is on only while you dictate, and no picture is saved." = "Η κάμερα είναι ανοιχτή μόνο όσο υπαγορεύετε και καμία εικόνα δεν αποθηκεύεται.";
 "One download, %@." = "Μία λήψη, %@.";
 "This also turns on “%@”." = "Μαζί ενεργοποιείται και το «%@».";
 "Whispering works. This download makes it better in English." = "Μπορείτε ήδη να ψιθυρίζετε. Με αυτή τη λήψη θα είναι ακόμη καλύτερα στα αγγλικά.";
@@ -561,13 +562,11 @@
 "Ramble lost sight of your face. Hold still and try again." = "Το Ramble έχασε το πρόσωπό σας. Μην κουνηθείτε και δοκιμάστε ξανά.";
 "That was too long for lip reading. Try a shorter sentence." = "Ήταν πολύ μεγάλο για ανάγνωση χειλιών. Δοκιμάστε μια πιο σύντομη πρόταση.";
 "Lip reading works only in English. Try again in English." = "Η ανάγνωση χειλιών λειτουργεί μόνο στα αγγλικά. Δοκιμάστε ξανά στα αγγλικά.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Η ανάγνωση χειλιών χρειάζεται το μικρόφωνο του ίδιου του MacBook και μια σύντομη πρόταση.";
 "That was too quiet. Try again, closer to the Mac." = "Ήταν πολύ σιγά. Δοκιμάστε ξανά, πιο κοντά στο Mac.";
 "That didn’t sound like you. Try again, a little louder." = "Δεν ακούστηκε σαν εσάς. Δοκιμάστε ξανά, λίγο πιο δυνατά.";
 "Whisper softly in English and look at the camera." = "Ψιθυρίστε σιγά στα αγγλικά και κοιτάξτε την κάμερα.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Το Ramble κοιτάζει και τα χείλη σας, για να καταλαβαίνει καλύτερα τον ψίθυρό σας όταν μιλούν άλλοι.";
 "An experiment." = "Ένα πείραμα.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Ψιθυρίστε σιγά και κοιτάξτε την κάμερα. Στο μεταξύ, για δοκιμή, αυτό το Mac παίζει δύο ανθρώπους που μιλούν.";
 "Whisper this" = "Ψιθυρίστε αυτό";
 "Whisper this in English" = "Ψιθυρίστε αυτό στα αγγλικά";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Τα χείλη μόνα τους δεν αρκούν ακόμη. Ψιθυρίστε λίγο πιο δυνατά.";
@@ -599,7 +598,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Το Ramble δεν έπιασε καμία λέξη. Δοκιμάστε ξανά, λίγο πιο δυνατά.";
 "English whispers come out best with “%@”." = "Οι ψίθυροι στα αγγλικά βγαίνουν καλύτερα με το «%@».";
 "Aim the microphones at me" = "Στρέψε τα μικρόφωνα σε μένα";
-"When you whisper, your MacBook hears more of you and less of the room" = "Όταν ψιθυρίζετε, το MacBook ακούει περισσότερο εσάς και λιγότερο τον χώρο";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Όταν υπαγορεύετε ξανά μέσα σε ένα λεπτό, το MacBook ακούει περισσότερο εσάς και λιγότερο τον χώρο";
 "Without a sound it works only sometimes." = "Χωρίς ήχο λειτουργεί μόνο μερικές φορές.";
 "“%@” is on." = "Το «%@» είναι ενεργό.";
 "“%@” is off." = "Το «%@» είναι ανενεργό.";
@@ -609,7 +608,8 @@
 "Ramble, read my lips" = "Ramble, διάβασε τα χείλη μου";
 "Ramble, lips off" = "Ramble, χωρίς χείλη";
 "Leaves out most of what others say." = "Αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι.";
-"Meanwhile this Mac plays two people talking, as a test." = "Στο μεταξύ, για δοκιμή, αυτό το Mac παίζει δύο ανθρώπους που μιλούν.";
 "To turn it off, say “%@”." = "Για απενεργοποίηση πείτε «%@».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Το Ramble δεν είναι σίγουρο ότι ήσασταν εσείς. Κάντε κλικ στο «%@» στο Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Αν το επικολλήσετε, το Ramble μαθαίνει και τον ψίθυρό σας.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Το Ramble μαθαίνει πώς κινούνται τα χείλη σας. Κρατά μόνο αριθμούς, μόνο σε αυτό το Mac.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Μπορεί το Ramble να μάθει πώς κινούνται τα χείλη σας; Κρατά μόνο αριθμούς, μόνο σε αυτό το Mac.";

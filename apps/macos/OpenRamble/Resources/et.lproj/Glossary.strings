@@ -5,6 +5,7 @@
 "Writing" = "Kirjutan";
 "Ready. Hold %@ and speak." = "Valmis. Hoidke all klahvi %@ ja rääkige.";
 "Listening. Press %@ to finish." = "Kuulan. Lõpetamiseks vajutage klahvi %@.";
+"Paused. Press %@ to finish." = "Pausil. Lõpetamiseks vajutage klahvi %@.";
 "only your microphone" = "ainult teie mikrofon";
 "not your microphone" = "teie mikrofoni ei salvestata";
 "no sound coming in" = "heli ei tule";
@@ -522,7 +523,7 @@
 "Say hello." = "Öelge tere.";
 "The grass bends when Ramble hears you." = "Rohi paindub, kui Ramble teid kuuleb.";
 "Ramble hears you." = "Ramble kuuleb teid.";
-"The red dot means the microphone is on." = "Punane täpp näitab, et mikrofon on sees.";
+"Red means the microphone is on." = "Punane värv näitab, et mikrofon on sees.";
 "Next" = "Edasi";
 "Skip setup" = "Jäta seadistamine vahele";
 "Let Ramble type for you." = "Laske Ramble'il enda eest kirjutada.";
@@ -546,7 +547,7 @@
 "Turn it up" = "Keera juurde";
 "Too quiet to hear. Your microphone is at %@." = "Liiga vaikne, ei ole kuulda. Mikrofon on tasemel %@.";
 "Hold %@ and speak, or whisper." = "Hoidke klahvi %@ all ja rääkige või sosistage.";
-"The camera is on only while you hold the key, and no picture is saved." = "Kaamera töötab ainult seni, kuni klahvi all hoiate, ja ühtki pilti ei salvestata.";
+"The camera is on only while you dictate, and no picture is saved." = "Kaamera töötab ainult dikteerimise ajal ja ühtki pilti ei salvestata.";
 "One download, %@." = "Üks allalaadimine, %@.";
 "This also turns on “%@”." = "See lülitab sisse ka valiku „%@“.";
 "Whispering works. This download makes it better in English." = "Sosistada saab juba praegu. Pärast seda allalaadimist läheb see inglise keeles veel paremini.";
@@ -561,13 +562,11 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble kaotas teie näo silmist. Püsige paigal ja proovige uuesti.";
 "That was too long for lip reading. Try a shorter sentence." = "See oli huultelt lugemiseks liiga pikk. Proovige lühemat lauset.";
 "Lip reading works only in English. Try again in English." = "Huultelt lugemine töötab ainult inglise keeles. Proovige uuesti inglise keeles.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Huultelt lugemiseks on vaja MacBooki enda mikrofoni ja lühikest lauset.";
 "That was too quiet. Try again, closer to the Mac." = "See oli liiga vaikne. Proovige uuesti, Macile lähemal.";
 "That didn’t sound like you. Try again, a little louder." = "See ei kõlanud teie moodi. Proovige uuesti, veidi valjemini.";
 "Whisper softly in English and look at the camera." = "Sosistage vaikselt inglise keeles ja vaadake kaamerasse.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble vaatab ka teie huuli, et teie sosinast paremini aru saada, kui teised räägivad.";
 "An experiment." = "Katsetus.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Sosistage vaikselt ja vaadake kaamerasse. Samal ajal mängib see Mac prooviks kahe inimese juttu.";
 "Whisper this" = "Sosistage seda";
 "Whisper this in English" = "Sosistage seda inglise keeles";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Ainult huultest veel ei piisa. Sosistage veidi valjemini.";
@@ -599,7 +598,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ei saanud sõnadest aru. Proovige uuesti, veidi valjemini.";
 "English whispers come out best with “%@”." = "Ingliskeelne sosin õnnestub kõige paremini valikuga „%@“.";
 "Aim the microphones at me" = "Suuna mikrofonid minu poole";
-"When you whisper, your MacBook hears more of you and less of the room" = "Kui sosistate, kuuleb MacBook teid rohkem ja ruumi vähem";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Kui dikteerite minuti jooksul uuesti, kuuleb MacBook teid rohkem ja ruumi vähem";
 "Without a sound it works only sometimes." = "Ilma hääleta õnnestub see ainult vahel.";
 "“%@” is on." = "„%@“ on sees.";
 "“%@” is off." = "„%@“ on väljas.";
@@ -609,7 +608,8 @@
 "Ramble, read my lips" = "Ramble, loe huultelt";
 "Ramble, lips off" = "Ramble, ilma huulteta";
 "Leaves out most of what others say." = "Jätab välja suurema osa teiste jutust.";
-"Meanwhile this Mac plays two people talking, as a test." = "Samal ajal mängib see Mac prooviks kahe inimese juttu.";
 "To turn it off, say “%@”." = "Väljalülitamiseks öelge „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble pole kindel, et see olite teie. Klõpsake selle asemel Ramble’is „%@“.";
 "If you paste it, Ramble also learns your whisper." = "Kui selle kleebite, õpib Ramble ka teie sosinat.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble õpib, kuidas teie huuled liiguvad. Alles jäävad ainult arvud ja ainult selles Macis.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Kas Ramble tohib õppida, kuidas teie huuled liiguvad? Alles jäävad ainult arvud ja ainult selles Macis.";

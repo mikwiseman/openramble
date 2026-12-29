@@ -1365,28 +1365,6 @@ final class RecordingPCMBuffer: @unchecked Sendable {
 
 /// Disk health is independent from recognizer-ready PCM. A full or stalled
 /// disk is fatal only after the bounded memory copy is unavailable too.
-private final class RecordingDiskWriteGate: @unchecked Sendable {
-    static let shared = RecordingDiskWriteGate()
-
-    private let lock = NSLock()
-    private var isOccupied = false
-
-    func tryAcquire() -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        guard !isOccupied else { return false }
-        isOccupied = true
-        return true
-    }
-
-    func release() {
-        lock.lock()
-        precondition(isOccupied)
-        isOccupied = false
-        lock.unlock()
-    }
-}
-
 final class RecordingDiskState: @unchecked Sendable {
     private let lock = NSLock()
     private let writer: WAVWriter
@@ -1403,17 +1381,15 @@ final class RecordingDiskState: @unchecked Sendable {
         self.onUnrecoverableFailure = onUnrecoverableFailure
     }
 
-    func append(_ samples: [Float]) {
-        lock.lock()
-        let canWrite = failure == nil
-        lock.unlock()
+    func append(_ samples: [Float]) async {
+        let canWrite = lock.withLock { failure == nil }
         guard canWrite else { return }
 
-        guard RecordingDiskWriteGate.shared.tryAcquire() else {
+        guard await RecordingGate.writing.enter() else {
             markFailed(.writeFailed("another audio disk write is still in progress"))
             return
         }
-        defer { RecordingDiskWriteGate.shared.release() }
+        defer { RecordingGate.writing.leave() }
 
         do {
             try writer.append(samples)
@@ -2392,13 +2368,13 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                 guard disposition?.isDeleted != true else {
                     throw CancellationError()
                 }
-                guard RecordingDiskWriteGate.shared.tryAcquire() else {
+                guard await RecordingGate.writing.enter() else {
                     throw AudioCaptureError.writeFailed(
                         "another audio disk write is still in progress"
                     )
                 }
                 guard let closeReservation = RecordingWriterCloseContainment.shared.reserve() else {
-                    RecordingDiskWriteGate.shared.release()
+                    RecordingGate.writing.leave()
                     throw AudioCaptureError.writeFailed(
                         "recording writer cleanup is still in progress"
                     )
@@ -2408,7 +2384,7 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                 // snapshot. If deletion won the lock, stop before touching disk.
                 guard disposition?.registerForRebuild([partialURL, finalURL]) != false else {
                     RecordingWriterCloseContainment.shared.release(closeReservation)
-                    RecordingDiskWriteGate.shared.release()
+                    RecordingGate.writing.leave()
                     throw CancellationError()
                 }
                 let writer = writerFactory(partialURL, sampleRate)
@@ -2441,7 +2417,7 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                     // which launch recovery can repair.
                     try FileManager.default.moveItem(at: partialURL, to: finalURL)
                 } catch {
-                    RecordingDiskWriteGate.shared.release()
+                    RecordingGate.writing.leave()
                     // A full disk can refuse the header or the rename when all
                     // the sound is already down. A copy that holds more of the
                     // take than its own file stays, and automatic recovery
@@ -2459,20 +2435,21 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                     managedWriter.scheduleAbandon()
                     throw error
                 }
-                RecordingDiskWriteGate.shared.release()
+                RecordingGate.writing.leave()
                 guard disposition?.isDeleted != true else {
                     managedWriter.scheduleAbandon(deleteURL: finalURL)
                     throw CancellationError()
                 }
 
-                guard RecordingDurabilityGate.shared.tryAcquire() else {
+                // Whoever wants this copy waits for it, and it can be read already.
+                guard RecordingGate.settling.tryEnter() else {
                     // The header and payload are already readable. Do not
                     // launch a second non-cancellable fsync behind a stalled
                     // one; close this descriptor and return the recovery copy.
                     managedWriter.scheduleAbandon()
                     return finalURL
                 }
-                defer { RecordingDurabilityGate.shared.release() }
+                defer { RecordingGate.settling.leave() }
                 do {
                     try managedWriter.synchronizeAndClose()
                     if disposition?.isDeleted == true {
@@ -3892,31 +3869,6 @@ private func abandonRecordingWriter(
     Task.detached(priority: .utility) { writer.abandonForRecovery() }
 }
 
-/// At most one non-cancellable kernel fsync may be outstanding process-wide.
-/// If storage wedges, later recordings close their already-readable WAVs
-/// instead of accumulating one stuck task and descriptor per dictation.
-private final class RecordingDurabilityGate: @unchecked Sendable {
-    static let shared = RecordingDurabilityGate()
-
-    private let lock = NSLock()
-    private var isOccupied = false
-
-    func tryAcquire() -> Bool {
-        lock.lock()
-        defer { lock.unlock() }
-        guard !isOccupied else { return false }
-        isOccupied = true
-        return true
-    }
-
-    func release() {
-        lock.lock()
-        precondition(isOccupied)
-        isOccupied = false
-        lock.unlock()
-    }
-}
-
 /// Run blocking file work off Swift's cooperative pool.
 ///
 /// `synchronizeAndClose` reaches `fsync(2)`, a non-cancellable kernel call that
@@ -3972,11 +3924,11 @@ func finalizeCapturedRecording(
             abandonRecordingWriter(writer, managedWriter: managedWriter)
             throw failure
         }
-        guard RecordingDiskWriteGate.shared.tryAcquire() else {
+        guard await RecordingGate.writing.enter() else {
             abandonRecordingWriter(writer, managedWriter: managedWriter)
             throw AudioCaptureError.writeFailed("another audio disk write is still in progress")
         }
-        defer { RecordingDiskWriteGate.shared.release() }
+        defer { RecordingGate.writing.leave() }
         do {
             // Left on this task deliberately. Moving it to the disk queue
             // deadlocked the capture tests: the seal runs while the disk write
@@ -3996,14 +3948,15 @@ func finalizeCapturedRecording(
     }
     let durable = Task.detached(priority: .utility) {
         let finishedURL = try await readable.value
-        guard RecordingDurabilityGate.shared.tryAcquire() else {
+        // A short wait: this take holds one of two files until then, and nobody's words need it.
+        guard await RecordingGate.settling.enter(within: .milliseconds(250)) else {
             // The final header is already readable. Close promptly, retain the
             // recovery file, and report that physical durability was not
             // proven instead of starting an unbounded fsync backlog.
             abandonRecordingWriter(writer, managedWriter: managedWriter)
             throw AudioCaptureError.writeFailed("recording durability is busy")
         }
-        defer { RecordingDurabilityGate.shared.release() }
+        defer { RecordingGate.settling.leave() }
         // `fsync` waits on the disk; it does that on a thread of its own.
         try await onRecordingDisk {
             if let managedWriter {
@@ -4419,7 +4372,7 @@ public actor MicrophoneCapture: AudioCapturing {
     /// Opens the microphone for one take, at the key-down and never earlier.
     private let openInput: CaptureInputOpener
     private let calledOff = CalledOffStarts()
-    /// Goes through the finished takes one after the other (`noteHowTheySpoke`).
+    /// Goes through the finished takes one after the other (`noteWhoWasAimedAt`).
     private var learning: Task<Void, Never>?
     private static let longestWaitToLearn: Duration = .seconds(60)
     /// Optional live microphone feed published by an active `MeetingCapture`.
@@ -5294,7 +5247,7 @@ public actor MicrophoneCapture: AudioCapturing {
                 let sink = FrameSink()
                 let enqueue = sink.start(
                     onOverflow: { disk.queueOverflowed() },
-                    consume: { disk.append($0) }
+                    consume: { await disk.append($0) }
                 )
                 let pipeline = RecordingDiskPipeline(
                     managedWriter: managedWriter,
@@ -5331,7 +5284,7 @@ public actor MicrophoneCapture: AudioCapturing {
                         preferredDevice: preferred,
                         isFeatureEnabled: enabled,
                         hasSharedFeed: hasShared,
-                        isWhisperer: provider.wantsThreeMicrophones(),
+                        wantsThree: provider.wantsThreeMicrophones(),
                         resolvePreferredDevice: resolvePreferred
                     )
                 }
@@ -6479,17 +6432,16 @@ public actor MicrophoneCapture: AudioCapturing {
         }
 
         context.freezeRecoveryLease.release()
-        noteHowTheySpoke(in: recording, by: context.disposition)
+        noteWhoWasAimedAt(in: recording, by: context.disposition)
         return recording
     }
 
-    /// Whether this take was whispered decides about the microphones of the next one. Takes
-    /// count in the order in which they were said, and one that the person threw away doesn't.
-    private func noteHowTheySpoke(in recording: CapturedRecording, by take: RecordingDisposition) {
-        guard let provider = threeMicProvider, provider.isEnabled(), recording.microphone?.kind == .builtIn,
-              let samples = recording.samples else { return }
+    /// A take that was aimed can say something about the next one (`LastWhisper`). Takes count in
+    /// the order in which they were said, and one that the person threw away doesn't.
+    private func noteWhoWasAimedAt(in recording: CapturedRecording, by take: RecordingDisposition) {
         let signs = recording.aimSigns.map { [$0] } ?? recording.pieceSigns.map { $0.signs }
-        let isReal = openThreeMicInput == nil
+        guard !signs.isEmpty, let provider = threeMicProvider, provider.isEnabled(),
+              let samples = recording.firstPiece else { return }
         let before = learning
         learning = Task.detached(priority: .utility) {
             await before?.value
@@ -6499,19 +6451,20 @@ public actor MicrophoneCapture: AudioCapturing {
             // Still not written: Esc can take it back, so it doesn't count.
             guard !take.isInWork, !take.isDeleted else { return }
             provider.heard(samples, signs: signs)
-            // Aiming may have been switched off while the words were written.
-            if isReal, provider.isEnabled() { MicrophoneOwner.shared.want(provider.wantsThreeMicrophones()) }
         }
     }
 
-    /// The next take is expected to be a whisper: what asks macOS for the three microphones
-    /// is made now. Nobody hears it.
-    /// - Parameter forTheNext: Ramble has just asked for one, so they are there when it comes.
-    public static func getThreeMicrophonesReady(forTheNext: Bool = false) {
-        MicrophoneOwner.shared.want(true, next: forTheNext ? ThreeMicCaptureInput.usualMicrophone() : nil)
+    /// Aiming is on: what asks macOS for the three microphones is made now, and nobody hears it.
+    /// macOS is asked when the next take ends.
+    public static func wantThreeMicrophones() { MicrophoneOwner.shared.want(true) }
+
+    /// Ramble has just asked for a whisper, so they are there when it comes.
+    /// - Parameter device: the microphone that was chosen in Ramble. Nil: whichever the Mac has.
+    public static func getThreeMicrophonesReady(on device: AudioDeviceID?) {
+        MicrophoneOwner.shared.want(true, next: ThreeMicCaptureInput.usualMicrophone(device))
     }
 
-    /// Aiming was switched off.
+    /// Aiming was switched off, or a lesson has begun.
     public static func stopWantingThreeMicrophones() { MicrophoneOwner.shared.want(false) }
 
     /// The screen was locked, or the Mac goes to sleep.

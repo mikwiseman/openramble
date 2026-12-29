@@ -13,7 +13,6 @@ struct WindWords: View {
     @State private var hasFlown: Bool
     @State private var isClosed: Bool
     @Environment(\.accessibilityReduceMotion) private var still
-    @Environment(\.layoutDirection) private var direction
 
     init(line: WindLine, isBlown: Bool, role: WindowType.Role = WindowType.words, marksNew: Bool = false) {
         self.line = line
@@ -51,11 +50,12 @@ struct WindWords: View {
                     .frame(minHeight: role.lineHeight)
                     .modifier(TakenByTheWind(
                         isAway: hasFlown && part.word.fate == .goes, turn: part.turn,
-                        still: still, isMirrored: direction == .rightToLeft
+                        still: still, isMirrored: line.runsRightToLeft
                     ))
                     .transition(.opacity)
             }
         }
+        .environment(\.layoutDirection, line.runsRightToLeft ? .rightToLeft : .leftToRight)
         .task(id: isBlown) { await blow() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: isBlown ? line.after : line.before))

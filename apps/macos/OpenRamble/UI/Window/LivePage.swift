@@ -1,28 +1,24 @@
 import DictationCore
 import SwiftUI
 
-/// The recording that runs now: which sounds it hears, the words as they come,
-/// and at the foot the voice as wind in the reeds. The sun over them is the
-/// recording light, and a press on it stops the recording.
+/// The recording that runs now: that it listens, to which sounds, and the words
+/// as they come. The Record button beside it has the time, Pause and Stop.
 struct LivePage: View {
     var state: AppState
     let window: WindowModel
     @State private var troubles: [LiveTrouble] = []
+    @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        GeometryReader { place in
-            let foot = LiveField.height(in: place.size.height, hasTrouble: !troubles.isEmpty)
-            PageWithFoot(foot: foot) {
-                VStack(alignment: .leading, spacing: 0) {
-                    LiveHeader(state: state, troubles: troubles)
-                    LiveWordsColumn(state: state)
-                    LiveDelayLine(state: state)
-                }
-            } bottom: {
-                LiveReeds(state: state, hasSun: LiveField.hasSun(state.liveRecording))
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            LiveHeader(state: state, troubles: troubles)
+            LiveWordsColumn(state: state)
+            LiveDelayLine(state: state)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // Clear of the Record button.
+        .padding(.bottom, max(24, shape.lift))
         .animation(still ? nil : Bauspiel.Motion.move, value: troubles.isEmpty)
         .background { TroubleWatch(state: state, troubles: $troubles) }
     }
@@ -51,7 +47,17 @@ private struct LiveHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            LiveSoundLine(state: state)
+            HStack(spacing: 14) {
+                if state.meetingState == .recording, LiveField.hasMicrophone(state.liveRecording) {
+                    // Everybody who talks moves it: you and the others.
+                    ListeningSign(isHearing: true) { [state] in
+                        ReedField.loudness(peak: max(state.liveLevels.microphone, state.liveLevels.system))
+                    }
+                }
+                LiveSoundLine(state: state)
+            }
+            // The words stay where they are in a pause.
+            .frame(minHeight: Bauspiel.Size.capsuleHeight)
             ForEach(troubles) { TroubleBlock(state: state, trouble: $0) }
         }
         .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
@@ -251,78 +257,5 @@ private struct LiveDelayLine: View {
             isDictating: state.dictationState != .idle,
             backlog: state.transcriptBacklogSeconds
         )
-    }
-}
-
-// MARK: - The voice
-
-private struct LiveReeds: View {
-    var state: AppState
-    let hasSun: Bool
-
-    var body: some View {
-        // A field with a sun and one without are two different fields.
-        LiveReedField(state: state, hasSun: hasSun).id(hasSun)
-    }
-}
-
-private struct LiveReedField: View {
-    var state: AppState
-    let hasSun: Bool
-    @State private var reeds: ReedMotion
-
-    init(state: AppState, hasSun: Bool) {
-        self.state = state
-        self.hasSun = hasSun
-        _reeds = State(initialValue: ReedMotion(size: .stage, hears: hasSun))
-    }
-
-    var body: some View {
-        // The wind is everybody who talks: you and the others. The field asks
-        // for it with every picture, so nothing here is made again for a voice.
-        ReedsView(motion: reeds, phase: LiveField.phase(state.meetingState)) { [state] in
-            ReedField.loudness(peak: max(state.liveLevels.microphone, state.liveLevels.system))
-        }
-        .overlay {
-            if hasSun, state.meetingState == .recording {
-                GeometryReader { field in
-                    SunButton(place: SunPlace(in: field.size)) { state.stopRecording() }
-                }
-            }
-        }
-    }
-}
-
-/// Lies over the sun that the field draws. It has no face of its own.
-private struct SunButton: View {
-    let place: SunPlace
-    let act: () -> Void
-
-    var body: some View {
-        Button(action: act) { Color.clear }
-            .buttonStyle(SunButtonStyle())
-            .frame(width: place.diameter, height: place.diameter)
-            .spot(.sun)
-            .help(L10n.tr("Stop"))
-            .accessibilityLabel(L10n.tr("Stop recording"))
-            .accessibilityHint(L10n.tr("Ends the recording and keeps it"))
-            .position(place.center)
-    }
-}
-
-private struct SunButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { Face(configuration: configuration) }
-
-    private struct Face: View {
-        let configuration: Configuration
-        @Environment(\.isFocused) private var isFocused
-
-        var body: some View {
-            configuration.label
-                .background(Color.black.opacity(configuration.isPressed ? 0.12 : 0), in: .circle)
-                .contentShape(.circle)
-                .modifier(FocusRing(shape: .circle, isShown: isFocused))
-                .animation(Bauspiel.Motion.quick, value: configuration.isPressed)
-        }
     }
 }

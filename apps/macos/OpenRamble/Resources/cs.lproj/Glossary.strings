@@ -5,6 +5,7 @@
 "Writing" = "Zapisuji";
 "Ready. Hold %@ and speak." = "Připraveno. Podržte %@ a mluvte.";
 "Listening. Press %@ to finish." = "Poslouchám. Pro ukončení stiskněte %@.";
+"Paused. Press %@ to finish." = "Pozastaveno. Pro ukončení stiskněte %@.";
 "only your microphone" = "jen váš mikrofon";
 "not your microphone" = "bez vašeho mikrofonu";
 "no sound coming in" = "nepřichází žádný zvuk";
@@ -522,7 +523,7 @@
 "Say hello." = "Řekněte ahoj.";
 "The grass bends when Ramble hears you." = "Tráva se ohne, když vás Ramble slyší.";
 "Ramble hears you." = "Ramble vás slyší.";
-"The red dot means the microphone is on." = "Červená tečka znamená, že je mikrofon zapnutý.";
+"Red means the microphone is on." = "Červená znamená, že je mikrofon zapnutý.";
 "Next" = "Další";
 "Skip setup" = "Přeskočit nastavení";
 "Let Ramble type for you." = "Nechte Ramble psát za vás.";
@@ -546,7 +547,7 @@
 "Turn it up" = "Zesílit";
 "Too quiet to hear. Your microphone is at %@." = "Moc potichu, není slyšet. Mikrofon je na %@.";
 "Hold %@ and speak, or whisper." = "Podržte %@ a mluvte, nebo šeptejte.";
-"The camera is on only while you hold the key, and no picture is saved." = "Kamera běží, jen když držíte klávesu, a žádný obrázek se neukládá.";
+"The camera is on only while you dictate, and no picture is saved." = "Kamera běží, jen když diktujete, a žádný obrázek se neukládá.";
 "One download, %@." = "Jedno stažení, %@.";
 "This also turns on “%@”." = "Zapne se tím i „%@“.";
 "Whispering works. This download makes it better in English." = "Šeptat můžete už teď. Po tomto stažení to bude v angličtině ještě lepší.";
@@ -561,13 +562,11 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble ztratil z dohledu váš obličej. Nehýbejte se a zkuste to znovu.";
 "That was too long for lip reading. Try a shorter sentence." = "Na odezírání ze rtů to bylo moc dlouhé. Zkuste kratší větu.";
 "Lip reading works only in English. Try again in English." = "Odezírání ze rtů funguje jen v angličtině. Zkuste to znovu, anglicky.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "K odezírání ze rtů je potřeba vestavěný mikrofon MacBooku a krátká věta.";
 "That was too quiet. Try again, closer to the Mac." = "Bylo to moc tiché. Zkuste to znovu, blíž k Macu.";
 "That didn’t sound like you. Try again, a little louder." = "Neznělo to jako vy. Zkuste to znovu, trochu hlasitěji.";
 "Whisper softly in English and look at the camera." = "Šeptejte tiše anglicky a dívejte se do kamery.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble se dívá i na vaše rty, aby lépe rozuměl vašemu šepotu, když mluví ostatní.";
 "An experiment." = "Experiment.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Šeptejte tiše a dívejte se do kamery. Na zkoušku přitom tento Mac přehraje rozhovor dvou lidí.";
 "Whisper this" = "Zašeptejte";
 "Whisper this in English" = "Zašeptejte anglicky";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Samotné rty zatím nestačí. Šeptejte trochu hlasitěji.";
@@ -599,7 +598,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nezachytil žádná slova. Zkuste to znovu, trochu hlasitěji.";
 "English whispers come out best with “%@”." = "Anglický šepot vychází nejlépe s volbou „%@“.";
 "Aim the microphones at me" = "Namířit mikrofony na mě";
-"When you whisper, your MacBook hears more of you and less of the room" = "Když šeptáte, MacBook slyší víc vás a míň místnost";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Když do minuty diktujete znovu, MacBook slyší víc vás a míň místnost";
 "Without a sound it works only sometimes." = "Bez hlasu to funguje jen někdy.";
 "“%@” is on." = "„%@“ je zapnuto.";
 "“%@” is off." = "„%@“ je vypnuto.";
@@ -609,7 +608,8 @@
 "Ramble, read my lips" = "Ramble, odezírej ze rtů";
 "Ramble, lips off" = "Ramble, přestaň odezírat";
 "Leaves out most of what others say." = "Vynechává většinu toho, co říkají ostatní.";
-"Meanwhile this Mac plays two people talking, as a test." = "Na zkoušku přitom tento Mac přehraje rozhovor dvou lidí.";
 "To turn it off, say “%@”." = "Vypnete to slovy „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble si není jistý, že jste to byli vy. Klikněte raději na „%@“ v Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Když to vložíte, Ramble se naučí i váš šepot.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble se učí, jak se pohybují vaše rty. Ukládá jen čísla a jen na tomto Macu.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Smí se Ramble učit, jak se pohybují vaše rty? Ukládá jen čísla a jen na tomto Macu.";

@@ -187,6 +187,19 @@ final class OverlayModelTests: XCTestCase {
         XCTAssertEqual(announcer.cues, 1)
     }
 
+    /// Right after a dictation the microphone can come 0.9 s late. Until it hears, neither the red
+    /// sign nor the tone may ask anybody to speak.
+    func testNothingAsksToSpeakBeforeTheMicrophoneHears() {
+        for elapsed in [0, 0.5, 0.9] {
+            model.show(.preparing, elapsed: elapsed)
+            XCTAssertEqual(model.content.mark, .starting)
+            XCTAssertEqual(announcer.cues, 0)
+        }
+        model.show(.listening, elapsed: 0)
+        XCTAssertEqual(model.content.mark, .recording)
+        XCTAssertEqual(announcer.cues, 1)
+    }
+
     /// The counter ticks twice per second; the tone belongs to the take.
     func testScenario011() {
         model.show(.listening, elapsed: 0)
@@ -406,9 +419,9 @@ final class OverlayModelTests: XCTestCase {
         XCTAssertEqual(announcer.messages, ["Waiting for the speech model to load"])
     }
 
-    /// The reeds lie down and the clock freezes at release: that is what says
+    /// The reeds go and three dots stand there at release: that is what says
     /// the microphone closed.
-    func testTheReedsLieDownAndTheClockFreezesAtRelease() {
+    func testTheReedsMakeRoomForTheDotsAtRelease() {
         model.show(.listening, elapsed: 4)
         model.updateInputLevel(0.5)
         XCTAssertEqual(model.content.reeds, .listening)
@@ -445,7 +458,7 @@ final class OverlayModelTests: XCTestCase {
         XCTAssertNotNil(model.reeds.field)
     }
 
-    func testPausedTheReedsStandPaleAndHearNothing() {
+    func testPausedNobodyIsHeard() {
         model.show(.listening, elapsed: 3)
         model.updateInputLevel(0.5)
         model.setRamblePaused(true)
@@ -457,6 +470,19 @@ final class OverlayModelTests: XCTestCase {
         model.setRamblePaused(false)
         XCTAssertEqual(model.content.reeds, .listening)
         XCTAssertTrue(model.content.hearsYou)
+    }
+
+    /// Every still picture of the dots looks whole, and without motion they only stand.
+    func testNoDotOfWritingIsEverMissing() {
+        for time in stride(from: 0.0, to: 2.4, by: 0.05) {
+            let dots = DotsDrawing(size: WritingDots.size, dot: 6, time: time)
+            for index in 0..<3 {
+                XCTAssertGreaterThanOrEqual(dots.ink(of: index), DotsDrawing.palest - 0.001)
+                XCTAssertLessThanOrEqual(dots.ink(of: index), 1.001)
+            }
+        }
+        let still = DotsDrawing(size: WritingDots.size, dot: 6, time: nil)
+        XCTAssertEqual((0..<3).map { still.ink(of: $0) }, [1, 1, 1])
     }
 
     private func grow() {

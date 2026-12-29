@@ -5,6 +5,7 @@
 "Writing" = "Zapisujem";
 "Ready. Hold %@ and speak." = "Spremno. Držite %@ i govorite.";
 "Listening. Press %@ to finish." = "Slušam. Pritisnite %@ za kraj.";
+"Paused. Press %@ to finish." = "Pauzirano. Pritisnite %@ za kraj.";
 "only your microphone" = "samo vaš mikrofon";
 "not your microphone" = "bez vašeg mikrofona";
 "no sound coming in" = "nema zvuka";
@@ -522,7 +523,7 @@
 "Say hello." = "Recite bok.";
 "The grass bends when Ramble hears you." = "Trava se savija kad vas Ramble čuje.";
 "Ramble hears you." = "Ramble vas čuje.";
-"The red dot means the microphone is on." = "Crvena točka znači da je mikrofon uključen.";
+"Red means the microphone is on." = "Crvena boja znači da je mikrofon uključen.";
 "Next" = "Dalje";
 "Skip setup" = "Preskoči postavljanje";
 "Let Ramble type for you." = "Neka Ramble tipka umjesto vas.";
@@ -546,7 +547,7 @@
 "Turn it up" = "Pojačaj";
 "Too quiet to hear. Your microphone is at %@." = "Pretiho, ne čuje se. Mikrofon je na %@.";
 "Hold %@ and speak, or whisper." = "Držite %@ i govorite ili šapćite.";
-"The camera is on only while you hold the key, and no picture is saved." = "Kamera je uključena samo dok držite tipku i nijedna se slika ne sprema.";
+"The camera is on only while you dictate, and no picture is saved." = "Kamera je uključena samo dok diktirate i nijedna se slika ne sprema.";
 "One download, %@." = "Jedno preuzimanje, %@.";
 "This also turns on “%@”." = "Time se uključuje i „%@”.";
 "Whispering works. This download makes it better in English." = "Šaptati možete već sada. Uz ovo preuzimanje na engleskom će biti još bolje.";
@@ -561,13 +562,11 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble je izgubio vaše lice iz vida. Mirujte i pokušajte ponovno.";
 "That was too long for lip reading. Try a shorter sentence." = "To je bilo predugo za čitanje s usana. Pokušajte s kraćom rečenicom.";
 "Lip reading works only in English. Try again in English." = "Čitanje s usana radi samo na engleskom. Pokušajte ponovno na engleskom.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Za čitanje s usana potrebni su mikrofon samog MacBooka i kratka rečenica.";
 "That was too quiet. Try again, closer to the Mac." = "To je bilo pretiho. Pokušajte ponovno, bliže Macu.";
 "That didn’t sound like you. Try again, a little louder." = "To nije zvučalo kao vi. Pokušajte ponovno, malo glasnije.";
 "Whisper softly in English and look at the camera." = "Šapćite tiho na engleskom i gledajte u kameru.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble gleda i vaše usne kako bi bolje razumio vaš šapat dok drugi govore.";
 "An experiment." = "Eksperiment.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Šapćite tiho i gledajte u kameru. Za to vrijeme ovaj Mac, kao probu, pušta razgovor dvoje ljudi.";
 "Whisper this" = "Šapnite ovo";
 "Whisper this in English" = "Šapnite ovo na engleskom";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Same usne još nisu dovoljne. Šapćite malo glasnije.";
@@ -599,7 +598,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nije čuo nijednu riječ. Pokušajte ponovno, malo glasnije.";
 "English whispers come out best with “%@”." = "Šapat na engleskom najbolje uspijeva s opcijom „%@”.";
 "Aim the microphones at me" = "Usmjeri mikrofone prema meni";
-"When you whisper, your MacBook hears more of you and less of the room" = "Kad šapćete, MacBook više čuje vas, a manje prostoriju";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Kad ponovno diktirate unutar minute, MacBook više čuje vas, a manje prostoriju";
 "Without a sound it works only sometimes." = "Bez zvuka uspijeva samo ponekad.";
 "“%@” is on." = "„%@” je uključeno.";
 "“%@” is off." = "„%@” je isključeno.";
@@ -609,7 +608,8 @@
 "Ramble, read my lips" = "Ramble, čitaj s usana";
 "Ramble, lips off" = "Ramble, isključi usne";
 "Leaves out most of what others say." = "Izostavlja većinu onoga što drugi govore.";
-"Meanwhile this Mac plays two people talking, as a test." = "Za to vrijeme ovaj Mac, kao probu, pušta razgovor dvoje ljudi.";
 "To turn it off, say “%@”." = "Za isključivanje recite „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nije siguran da ste to bili vi. Umjesto toga kliknite „%@” u Rambleu.";
 "If you paste it, Ramble also learns your whisper." = "Ako to zalijepite, Ramble će naučiti i vaš šapat.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble uči kako se miču vaše usne. Čuva samo brojeve i samo na ovom Macu.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Smije li Ramble učiti kako se miču vaše usne? Čuva samo brojeve i samo na ovom Macu.";

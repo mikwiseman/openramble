@@ -5,6 +5,7 @@
 "Writing" = "Schrijft";
 "Ready. Hold %@ and speak." = "Klaar. Houd %@ ingedrukt en praat.";
 "Listening. Press %@ to finish." = "Luistert. Druk op %@ om af te ronden.";
+"Paused. Press %@ to finish." = "Gepauzeerd. Druk op %@ om af te ronden.";
 "only your microphone" = "alleen je microfoon";
 "not your microphone" = "zonder je microfoon";
 "no sound coming in" = "er komt geen geluid binnen";
@@ -522,7 +523,7 @@
 "Say hello." = "Zeg hallo.";
 "The grass bends when Ramble hears you." = "Het gras buigt als Ramble je hoort.";
 "Ramble hears you." = "Ramble hoort je.";
-"The red dot means the microphone is on." = "De rode stip betekent dat de microfoon aanstaat.";
+"Red means the microphone is on." = "Rood betekent dat de microfoon aanstaat.";
 "Next" = "Volgende";
 "Skip setup" = "Sla configuratie over";
 "Let Ramble type for you." = "Laat Ramble voor je typen.";
@@ -546,7 +547,7 @@
 "Turn it up" = "Zet hem hoger";
 "Too quiet to hear. Your microphone is at %@." = "Te zacht om te horen. Je microfoon staat op %@.";
 "Hold %@ and speak, or whisper." = "Houd %@ ingedrukt en praat, of fluister.";
-"The camera is on only while you hold the key, and no picture is saved." = "De camera staat alleen aan zolang je de toets ingedrukt houdt, en er wordt geen beeld bewaard.";
+"The camera is on only while you dictate, and no picture is saved." = "De camera staat alleen aan zolang je dicteert, en er wordt geen beeld bewaard.";
 "One download, %@." = "Eén download, %@.";
 "This also turns on “%@”." = "Dit zet ook “%@” aan.";
 "Whispering works. This download makes it better in English." = "Fluisteren werkt al. Met deze download gaat het in het Engels nog beter.";
@@ -561,13 +562,11 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble zag je gezicht niet meer. Zit stil en probeer het opnieuw.";
 "That was too long for lip reading. Try a shorter sentence." = "Dat was te lang om te liplezen. Probeer een kortere zin.";
 "Lip reading works only in English. Try again in English." = "Liplezen werkt alleen in het Engels. Probeer het opnieuw in het Engels.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Voor liplezen zijn de microfoon van de MacBook zelf en een korte zin nodig.";
 "That was too quiet. Try again, closer to the Mac." = "Dat was te zacht. Probeer het opnieuw, dichter bij de Mac.";
 "That didn’t sound like you. Try again, a little louder." = "Dat klonk niet als jij. Probeer het opnieuw, iets harder.";
 "Whisper softly in English and look at the camera." = "Fluister zachtjes in het Engels en kijk in de camera.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble kijkt ook naar je lippen, om je gefluister beter te verstaan als anderen praten.";
 "An experiment." = "Een experiment.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Fluister zachtjes en kijk in de camera. Als test laat deze Mac intussen twee pratende mensen horen.";
 "Whisper this" = "Fluister dit";
 "Whisper this in English" = "Fluister dit in het Engels";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Alleen lippen is nog niet genoeg. Fluister iets harder.";
@@ -599,7 +598,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble heeft geen woorden verstaan. Probeer het opnieuw, iets harder.";
 "English whispers come out best with “%@”." = "Engels gefluister lukt het best met ‘%@’.";
 "Aim the microphones at me" = "Microfoons op mij richten";
-"When you whisper, your MacBook hears more of you and less of the room" = "Als je fluistert, hoort je MacBook meer van jou en minder van de kamer";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Als je binnen een minuut weer dicteert, hoort je MacBook meer van jou en minder van de kamer";
 "Without a sound it works only sometimes." = "Zonder geluid lukt het maar soms.";
 "“%@” is on." = "“%@” staat aan.";
 "“%@” is off." = "“%@” staat uit.";
@@ -609,7 +608,8 @@
 "Ramble, read my lips" = "Ramble, lees mijn lippen";
 "Ramble, lips off" = "Ramble, liplezen uit";
 "Leaves out most of what others say." = "Laat het meeste weg van wat anderen zeggen.";
-"Meanwhile this Mac plays two people talking, as a test." = "Als test laat deze Mac intussen twee pratende mensen horen.";
 "To turn it off, say “%@”." = "Uitzetten? Zeg “%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble weet niet zeker of jij het was. Klik in Ramble op “%@”.";
 "If you paste it, Ramble also learns your whisper." = "Als je het plakt, leert Ramble ook je fluisterstem.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble leert hoe je lippen bewegen. Het bewaart alleen getallen, alleen op deze Mac.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Mag Ramble leren hoe je lippen bewegen? Het bewaart alleen getallen, alleen op deze Mac.";

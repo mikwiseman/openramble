@@ -44,6 +44,23 @@ final class ReedMotionTests: XCTestCase {
         XCTAssertLessThan(try XCTUnwrap(motion.field).grown, 0.1)
     }
 
+    /// The sun says "speak". Pressed right after a dictation, the key can be down for 0.9 s before the
+    /// microphone hears.
+    func testTheSunComesUpOnlyOnceTheMicrophoneHears() throws {
+        for still in [false, true] {
+            let motion = ReedMotion(size: .stage)
+            motion.turn(to: .paused)
+            for picture in 0..<60 {
+                motion.move(width: 600, height: 200, at: Double(picture) / 60, still: still)
+                XCTAssertNil(motion.field?.sunNow, "picture \(picture)")
+            }
+            XCTAssertEqual(motion.field?.grown, 1, "the reeds are there")
+            motion.turn(to: .listening)
+            for picture in 60..<180 { motion.move(width: 600, height: 200, at: Double(picture) / 60, still: still) }
+            XCTAssertEqual(motion.field?.sunNow?.up, 1)
+        }
+    }
+
     func testTheVoiceBendsTheReedsAndTheyLieDownWhenItEnds() throws {
         let motion = ReedMotion(size: .capsule)
         motion.turn(to: .listening)

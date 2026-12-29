@@ -87,9 +87,10 @@ extension AppState {
     /// they are off and the camera stays shut, and they come back with "Only me".
     var lipsRest: Bool { knowsVoice && !voiceLockEnabled }
 
-    /// The lips' camera opens for two things only: a dictation in which Ramble follows this one voice, and the
-    /// lines of a lesson that is read right now. The switch alone, without a voice that was taught, opens nothing.
-    var lipsMaySee: Bool { isReadingForLips || (lipsMaySeeForTests ?? isVoiceLockActive) }
+    /// The lips' camera opens for two things only: a dictation in which Ramble follows this one voice, and a
+    /// line that is read into the page of the lesson (`lipReadingSource`). The switch alone, without a voice that
+    /// was taught, opens nothing.
+    var lipsMaySee: Bool { lipsMaySeeForTests ?? isVoiceLockActive }
 
     /// Turns one of them.
     /// - Returns: Where the person has to go before it can be on, or nil where it is done.
@@ -131,8 +132,10 @@ extension AppState {
         return ForRamble(
             what: spoken,
             isByThePerson: { [weak self] samples in
-                if spoken.onlyProtects { return true }
-                return await self?.isSurelyThePerson(in: samples) ?? false
+                guard let self else { return false }
+                // With "Only me" the lips that rest come back, and with them the camera.
+                if spoken.onlyProtects, !(spoken == .onlyMe && lipsRest && readsMyLips) { return true }
+                return await isSurelyThePerson(in: samples)
             },
             carryOut: { [weak self] in
                 guard let self else { return false }
@@ -250,30 +253,10 @@ extension AppState {
         }
         let known = switchesInTheWindow ?? readySwitches
         switchesInTheWindow = known
-        let shown = self.marks(of: known)
-        marks.showSwitches(shown)
-        introduceAMark(of: shown, in: marks)
+        marks.showSwitches(self.marks(of: known))
     }
 
-    /// So many dictations a mark says what it is. Then the person knows it, or points at it.
-    static let introductions = 3
-
-    static func introducedKey(_ one: MainSwitch) -> String { "introducedMark.\(one)" }
-
-    /// Beside "Listening" stands a sign without a word, and nobody has seen it before. One in
-    /// each dictation, so that there is time to read.
-    private func introduceAMark(of shown: [SwitchMark], in marks: any SwitchMarksPresenting) {
-        let new = shown.first {
-            $0.isOn && defaults.integer(forKey: Self.introducedKey($0.one)) < Self.introductions
-        }
-        guard let key = new.map({ Self.introducedKey($0.one) }), let one = new?.one else { return }
-        marks.introduce(one) { [weak self] in
-            guard let self else { return }
-            defaults.set(defaults.integer(forKey: key) + 1, forKey: key)
-        }
-    }
-
-    /// A click on a mark. The take that runs is written the new way already, and the camera
+    /// A click on one of them. The take that runs is written the new way already, and the camera
     /// opens for the next one.
     func turnFromTheWindow(_ one: MainSwitch) {
         if let first = turnFromAfar(one, on: !isOn(one)) { requestedPlace = first }

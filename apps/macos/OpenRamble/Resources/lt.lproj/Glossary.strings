@@ -5,6 +5,7 @@
 "Writing" = "Užrašau";
 "Ready. Hold %@ and speak." = "Paruošta. Laikykite klavišą %@ ir kalbėkite.";
 "Listening. Press %@ to finish." = "Klausausi. Paspauskite klavišą %@, kad baigtumėte.";
+"Paused. Press %@ to finish." = "Pristabdyta. Paspauskite klavišą %@, kad baigtumėte.";
 "only your microphone" = "tik jūsų mikrofonas";
 "not your microphone" = "be jūsų mikrofono";
 "no sound coming in" = "garso nėra";
@@ -522,7 +523,7 @@
 "Say hello." = "Pasakykite „labas“.";
 "The grass bends when Ramble hears you." = "Žolė linksta, kai Ramble jus girdi.";
 "Ramble hears you." = "Ramble jus girdi.";
-"The red dot means the microphone is on." = "Raudonas taškas rodo, kad mikrofonas įjungtas.";
+"Red means the microphone is on." = "Raudona spalva rodo, kad mikrofonas įjungtas.";
 "Next" = "Toliau";
 "Skip setup" = "Praleisti sąranką";
 "Let Ramble type for you." = "Tegul Ramble rašo už jus.";
@@ -546,7 +547,7 @@
 "Turn it up" = "Pagarsinti";
 "Too quiet to hear. Your microphone is at %@." = "Per tylu, nesigirdi. Mikrofono lygis yra %@.";
 "Hold %@ and speak, or whisper." = "Laikykite klavišą %@ ir kalbėkite arba šnabždėkite.";
-"The camera is on only while you hold the key, and no picture is saved." = "Kamera įjungta tik tol, kol laikote klavišą, ir joks vaizdas neišsaugomas.";
+"The camera is on only while you dictate, and no picture is saved." = "Kamera įjungta tik tol, kol diktuojate, ir joks vaizdas neišsaugomas.";
 "One download, %@." = "Vienas atsisiuntimas, %@.";
 "This also turns on “%@”." = "Tai įjungia ir „%@“.";
 "Whispering works. This download makes it better in English." = "Šnabždėti galite jau dabar. Atsisiuntus šį failą, angliškai veiks dar geriau.";
@@ -561,13 +562,11 @@
 "Ramble lost sight of your face. Hold still and try again." = "Ramble pametė jūsų veidą iš akių. Nejudėkite ir bandykite dar kartą.";
 "That was too long for lip reading. Try a shorter sentence." = "Skaitymui iš lūpų tai buvo per ilgu. Pabandykite trumpesnį sakinį.";
 "Lip reading works only in English. Try again in English." = "Skaitymas iš lūpų veikia tik angliškai. Bandykite dar kartą angliškai.";
-"Lip reading needs the MacBook’s own microphone and a short sentence." = "Skaitymui iš lūpų reikia paties MacBook mikrofono ir trumpo sakinio.";
 "That was too quiet. Try again, closer to the Mac." = "Buvo per tylu. Bandykite dar kartą, arčiau Mac.";
 "That didn’t sound like you. Try again, a little louder." = "Tai neskambėjo kaip jūs. Bandykite dar kartą, truputį garsiau.";
 "Whisper softly in English and look at the camera." = "Tyliai šnabždėkite angliškai ir žiūrėkite į kamerą.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble žiūri ir į jūsų lūpas, kad geriau suprastų jūsų šnabždesį, kai kalba kiti.";
 "An experiment." = "Eksperimentas.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Šnabždėkite tyliai ir žiūrėkite į kamerą. Tuo metu šis Mac bandymui leidžia dviejų žmonių pokalbį.";
 "Whisper this" = "Sušnabždėkite tai";
 "Whisper this in English" = "Sušnabždėkite tai angliškai";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Vien lūpų dar nepakanka. Šnabždėkite truputį garsiau.";
@@ -599,7 +598,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble neišgirdo žodžių. Bandykite dar kartą, truputį garsiau.";
 "English whispers come out best with “%@”." = "Angliškas šnabždesys geriausiai pavyksta su „%@“.";
 "Aim the microphones at me" = "Nukreipti mikrofonus į mane";
-"When you whisper, your MacBook hears more of you and less of the room" = "Kai šnabždate, „MacBook“ geriau girdi jus ir mažiau kambarį";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Kai per minutę vėl diktuojate, „MacBook“ geriau girdi jus ir mažiau kambarį";
 "Without a sound it works only sometimes." = "Be garso pavyksta tik kartais.";
 "“%@” is on." = "„%@“ įjungta.";
 "“%@” is off." = "„%@“ išjungta.";
@@ -609,7 +608,8 @@
 "Ramble, read my lips" = "Ramble, skaityk iš lūpų";
 "Ramble, lips off" = "Ramble, be lūpų";
 "Leaves out most of what others say." = "Neužrašo didžiosios dalies to, ką sako kiti.";
-"Meanwhile this Mac plays two people talking, as a test." = "Tuo metu šis Mac bandymui leidžia dviejų žmonių pokalbį.";
 "To turn it off, say “%@”." = "Kad išjungtumėte, pasakykite „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nėra tikras, kad tai buvote jūs. Spustelėkite „%@“ Ramble programoje.";
 "If you paste it, Ramble also learns your whisper." = "Jei įklijuosite, Ramble išmoks ir jūsų šnabždesį.";
+"Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "„Ramble“ mokosi, kaip juda jūsų lūpos. Saugomi tik skaičiai ir tik šiame „Mac“.";
+"May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Ar „Ramble“ gali mokytis, kaip juda jūsų lūpos? Saugomi tik skaičiai ir tik šiame „Mac“.";

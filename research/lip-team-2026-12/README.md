@@ -197,6 +197,70 @@ Tried and dropped: the English model as the judge, by how much likelier it finds
 other people. After 11 people it seemed to take half of the wrong words away. With all 29, chosen on one half of them and counted on
 the other, the shown sentences got worse, 25.0 wrong of 100 against 17.6 without it.
 
+## Whispers up to 30 seconds
+
+Until 0.77 the lips had a say in a whisper of up to 12 seconds, because the reader sees a film as one piece. Now a longer film is cut where the
+person was quiet, into stretches of 11 seconds at most (`LipStretches`), and each stretch chooses its own sentence among the same four listeners.
+Cut there the lips alone read as well as they read short films, 39.4 wrong words of 100 against 41.1.
+
+With several stretches two mistakes showed that a single sentence hides, and the rule has an answer to each (`LipTeam`, `rule.py`):
+
+- The free English sentence is off the table where neither the Lock's sentence nor the one that follows the voice resembles it (more than half of the
+  letters differ). There it was mostly the colleague's.
+- Lips that go round in circles, half of their words or more said again, are off.
+
+What the ears would have taken stays unless another sentence is clearly better (0.25). A film that misses 0.3 s or more of the sound can't take words
+away: a chosen sentence that is only a part of what was heard doesn't win.
+
+| Wrong words of 100, a known mouth | loud colleagues | softer | alone |
+|---|---:|---:|---:|
+| 23 people, whispers of 13 to 28 s, the ears | 22.6 | 10.3 | |
+| the same, with the lips | 12.4 | 9.6 | |
+| 29 people, 303 whispers of up to 12 s, the ears | 18.8 | 5.4 | 2.3 |
+| the same, the older rule with the lips | 10.2 | 5.9 | 1.4 |
+| the same, the rule of now | 10.3 | 4.7 | 1.4 |
+
+The numbers of the rule were chosen on these very people, so new people have to show whether it holds.
+
+## One microphone
+
+A MacBook aims three microphones. AirPods, a USB microphone or a MacBook with its lid closed bring one, and Ramble neither knew there that somebody
+whispered nor asked a second reader or the lips. The small network that aims can also be given the one sound three times. Then it can't aim, but it
+still hears a whisper: at 0.1 of its sign instead of 0.5 for 83 of 101 whispers alone in the room, 86 beside softer colleagues and 60 beside loud
+ones, and for none of 107 ordinary voices. What it says about "nobody" isn't believed there: it said so in 5 or 6 of 101 takes of somebody who
+whispered. Only a take with the lips' camera is asked (`signsOfOneMicrophone`), so nobody else waits for it.
+
+Wrong words of 100 with one microphone, the same practice people, computed rooms, "Only me" on and a known mouth. Every whisper counts, noticed or not:
+
+| | loud colleagues | softer | alone |
+|---|---:|---:|---:|
+| whispers | 100 | 98 | 99 |
+| Voice 5.1 alone, as up to 0.77 | 71.3 | 33.7 | 15.3 |
+| noticed ones get two readings and the lips | 47.5 | 22.2 | 9.3 |
+| and the others the lips, as below | 37.0 | | |
+
+Among the noticed ones alone it is 61.5 to 24.8, 27.6 to 14.3 and 10.9 to 3.0.
+
+### Whispers that nobody noticed
+
+41 of the 100 whispers beside loud colleagues weren't noticed. Voice Lock left nothing there, or what a colleague said: 88 wrong of 100, while the lips
+alone have 43. So the lips get a say without a noticed whisper too (`SeenSpeaking`), if all of this is true:
+
+- others are in the room, and nobody would call the voice surely the person's (likeness under 0.3);
+- the mouth is known to be the person's, and what it said has less than half of its letters in common with what was heard;
+- the lips are sure (-0.40 or better, three words), or the second reading or the one that follows the voice says the same as they do;
+- the sentence that wins agrees with the lips. Else everything stays as it was.
+
+36 of those 41 were read: 88.4 wrong of 100 before, 52.3 with it. 17 changed, none for the worse. With -0.32 instead of -0.40 it is 60.8. The same
+door helps somebody who speaks aloud beside others with one microphone: 10 people, 112 takes a room, 34.6 to 19.6 beside louder colleagues, 13.1 to 8.1
+beside loud ones. Whoever listens to colleagues has a still mouth, and nothing was written in 40 of 40 such takes; the surest of those lips said -0.79.
+A sentence in a take of which Voice Lock heard no word still waits for one click.
+
+A person who has words already waits at most 1.5 s for their lips. And a Mac that was too slow for the last film isn't asked for a longer one
+(`LipPace`), so a long whisper on an older Mac waits no longer than before.
+
+All limits here were chosen on these very people.
+
 ## What it doesn't show
 
 - The rooms are computed and the whispers acted for films. A real room and a real camera are still to come.

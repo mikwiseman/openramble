@@ -15,10 +15,12 @@ protocol VoiceProcessingRequest: AnyObject {
 ///
 /// So there is one rule: the three are on only while a take aims with them, or while nobody
 /// of ours listens. Asking takes macOS most of a second, so nobody asks at a press: the first
-/// word would be lost. Ramble asks when a take of somebody who whispers is over, while its
-/// words are written, and the next one within a minute finds them at once. A take that finds
-/// none has the ordinary microphone and begins as fast as ever. They stay not a moment longer
-/// than until somebody wants the ordinary one: a take, a recording, a lesson, another program.
+/// word would be lost. Ramble asks when a take is over, while its words are written, whatever
+/// was said in it, and the next one within a minute finds them at once. A take that finds none
+/// has the ordinary microphone and begins as fast as ever. Nothing else asks: no recording that
+/// ends, no lesson, no switch in Settings.
+/// They stay not a moment longer than until somebody wants the ordinary one: a take, a
+/// recording, a lesson, another program.
 ///
 /// Whoever sits down waits for a change that is under way, but not for ever. macOS runs on
 /// a lane of its own here, and where it holds something up the ordinary microphone goes on
@@ -64,15 +66,17 @@ final class MicrophoneOwner: @unchecked Sendable {
     /// After a take that came out with a hole, or no three channels. The second time it
     /// is over until the app starts again: nobody may lose words to it.
     static let rest: Duration = .seconds(3_600)
-    /// The longest a whisper waits for a change that is under way: what macOS brings after the
-    /// take has begun to listen costs it more words than a late start.
+    /// The longest a take that wants the three waits for a change that is under way: what macOS
+    /// brings after it has begun to listen costs it more words than a late start.
     static let limit: Duration = .milliseconds(1_500)
-    /// The longest anybody else waits, who never asked for the three: for macOS to finish
-    /// giving them back.
+    /// The longest anybody else waits: for macOS to finish giving them back.
     static let ordinaryLimit: Duration = .milliseconds(400)
+    /// A take as short as this is often a slip of the finger, and the real press comes right
+    /// behind it. So macOS is asked a moment later, and that press doesn't stand behind it.
+    static let slip: Duration = .milliseconds(1_500)
 
     private let lane = DispatchQueue(label: "is.waiwai.dictation.microphone-owner", qos: .userInteractive)
-    private let patience: Duration, keep: Duration, moment: Duration, limit: Duration, ordinaryLimit: Duration
+    private let patience: Duration, keep: Duration, moment: Duration, limit: Duration, ordinaryLimit: Duration, slip: Duration
     private let now: @Sendable () -> ContinuousClock.Instant
     /// Making what asks is the slow part, and nobody hears it: so it is made before a press.
     private let makeReady: @Sendable (Bool) -> Void
@@ -103,21 +107,20 @@ final class MicrophoneOwner: @unchecked Sendable {
     init(
         patience: Duration = MicrophoneOwner.patience, keep: Duration = MicrophoneOwner.keep, moment: Duration = .seconds(1),
         limit: Duration = MicrophoneOwner.limit, ordinaryLimit: Duration = MicrophoneOwner.ordinaryLimit,
-        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now },
+        slip: Duration = MicrophoneOwner.slip, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now },
         makeReady: @escaping @Sendable (Bool) -> Void = { _ in }
     ) {
         (self.patience, self.keep, self.moment, self.now) = (patience, keep, moment, now)
-        (self.limit, self.ordinaryLimit, self.makeReady) = (limit, ordinaryLimit, makeReady)
+        (self.limit, self.ordinaryLimit, self.slip, self.makeReady) = (limit, ordinaryLimit, slip, makeReady)
     }
 
     // MARK: - Sitting down
 
     /// Before a take opens its microphone. A seat: it has the three until it leaves. Without
     /// one the take has the ordinary microphone, and sits down for that. Nobody asks macOS here.
-    /// - Parameter isWhisper: the person whispers, so it is worth waiting for them where they
-    ///   are on their way.
-    func aim(_ microphone: Microphone, isWhisper: Bool) -> Seat? {
-        let press = Press(), limit = isWhisper ? limit : ordinaryLimit
+    /// - Parameter wantsThree: it is worth waiting for them where they are on their way.
+    func aim(_ microphone: Microphone, wantsThree: Bool) -> Seat? {
+        let press = Press(), limit = wantsThree ? limit : ordinaryLimit
         guard !isStuck(for: limit) else { return nil }
         lane.async { [self] in
             guard !press.isGone else { return }
@@ -153,15 +156,18 @@ final class MicrophoneOwner: @unchecked Sendable {
         }
         let isQuiet = press.wait(isStuck(for: limit) ? .zero : limit)
         if isQuiet == nil { news.withLock { unseen += 1 } }
+        let begins = now()
         return Seat(isQuiet: isQuiet ?? false) { [self] in
+            let isSlip = now() - begins < slip
             lane.async { [self] in
                 ordinary -= 1
-                afterATake { [self] in getReady() }
+                // Nor after a lesson, which may be over a moment later.
+                if !isRecording, isWanted { afterATake(isSlip: isSlip) { [self] in getReady() } }
             }
         }
     }
 
-    /// Asks for the next whisper, while nobody of ours listens.
+    /// Asks for the next take, while nobody of ours listens.
     private func getReady() {
         guard isWanted, !isAway, mayTry, request == nil, aiming + ordinary == 0, let known, known.isFree(),
               news.withLock({ unseen <= 0 }) else { return }
@@ -183,9 +189,9 @@ final class MicrophoneOwner: @unchecked Sendable {
 
     /// Our own microphone needs a moment until it counts as stopped, on a busy Mac a longer
     /// one. Whoever sits down meanwhile ends it.
-    private func afterATake(_ look: @escaping @Sendable () -> Void) {
-        look()
-        for wait in [moment / 4, moment] {
+    private func afterATake(isSlip: Bool, _ look: @escaping @Sendable () -> Void) {
+        if !isSlip { look() }
+        for wait in isSlip ? [moment, moment * 2] : [moment / 4, moment] {
             lane.asyncAfter(deadline: .now() + wait / .seconds(1)) { [self, turn] in
                 if turn == self.turn { look() }
             }
@@ -209,19 +215,18 @@ final class MicrophoneOwner: @unchecked Sendable {
 
     // MARK: - Giving back
 
-    /// Whether the next take is expected to want the three.
+    /// Whether takes are to have the three from now on: macOS is asked when the next one ends.
     /// - Parameter next: Ramble has just asked for a whisper, so macOS is asked for this
     ///   microphone now.
     func want(_ wanted: Bool, next: Microphone? = nil) {
         lane.async { [self] in
-            let isNew = wanted && !isWanted
             isWanted = wanted
             if wanted, !mayTry { return }
             makeReady(wanted)
             if !wanted, aiming == 0 { close() }
-            if let next { (known, isAway) = (next, false) }
-            // The take that showed how they speak is over already.
-            if isNew || next != nil { getReady() }
+            guard let next else { return }
+            (known, isAway) = (next, false)
+            getReady()
         }
     }
 
