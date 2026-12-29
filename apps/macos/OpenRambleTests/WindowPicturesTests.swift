@@ -89,7 +89,7 @@ final class WindowPicturesTests: XCTestCase {
             for (index, group) in SettingsGroup.allCases.enumerated() {
                 try await see("settings-\(index + 1)", on: stage) { $0.openSettings(group) }
             }
-            for setting in [Setting.windowSize, .updates, .credits] {
+            for setting in [Setting.windowSize, .aiApps, .credits] {
                 try await see("settings-at-\(setting.rawValue)", on: stage) { $0.open(.setting(setting)) }
             }
             try await see("screen", on: stage) { $0.go(to: .recordScreen) }
@@ -1000,6 +1000,11 @@ final class WindowPicturesTests: XCTestCase {
                 for (index, group) in SettingsGroup.allCases.enumerated() where index == 0 || look.isNarrow {
                     try await see("settings-\(index + 1)" + mark, on: stage) { $0.openSettings(group) }
                 }
+                guard look.isNarrow else { continue }
+                for setting in [Setting.appearance, .aiApps, .credits] {
+                    try await see("settings-at-\(setting.rawValue)" + mark, on: stage) { $0.open(.setting(setting)) }
+                }
+                try await see("dictionary" + mark, on: stage) { $0.go(to: .dictionary) }
             }
         }
     }

@@ -171,7 +171,7 @@ final class VoiceCleanerAppTests: XCTestCase {
         XCTAssertFalse(state.cleanerNeedsLesson, "an unknown voice is taught first")
     }
 
-    /// The line is in the row of "Only me", and its button beside it. With a folder in
+    /// The line is in the row "My voice", and its button beside it. With a folder in
     /// RAMBLE_WINDOW_PICTURES a picture of it is kept.
     func testTheRowOfTheVoiceShowsTheMissingLesson() async throws {
         let language = L10n.shared.language

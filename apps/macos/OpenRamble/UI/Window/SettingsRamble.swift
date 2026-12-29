@@ -208,7 +208,9 @@ struct CommandLineRow: View {
     @State private var asksToRemove = false
 
     var body: some View {
-        SettingRow(title: Setting.commandLine.title, hint: problem ?? link.map { _ in CommandLineChoice.installed.title() }) {
+        SettingRow(title: Setting.commandLine.title, hint: problem ?? (link == nil
+            ? L10n.mac("Search your dictations, and turn sound files into text")
+            : CommandLineChoice.installed.title())) {
             if link == nil {
                 Button(CommandLineChoice.install.title(), action: install).buttonStyle(.pill)
             } else {

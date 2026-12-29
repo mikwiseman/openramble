@@ -453,7 +453,8 @@ struct SettingRow<Control: View>: View {
         }
         .environment(\.pillsLieFlat, true)
         .environment(\.isInSettingRow, true)
-        .padding(.vertical, 8)
+        // Two lines need more air round them than one.
+        .padding(.vertical, hint == nil ? 8 : 12)
         .frame(minHeight: WindowSize.settingRow)
         .overlay(alignment: .bottom) { Hairline() }
     }
@@ -523,7 +524,8 @@ struct PageScroll<Content: View>: View {
         ScrollView {
             VStack(alignment: .leading, spacing: spacing, content: content)
                 .frame(maxWidth: width - shape.side * 2, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                // One middle for every page, and for what floats over it.
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, shape.side)
                 .padding(.top, shape.top)
                 .padding(.bottom, 32 + shape.lift)

@@ -56,9 +56,7 @@ struct KeepRow: View {
     private var hint: String? {
         if state.historyRetention == .never { return recoveryHint }
         guard state.isVoiceLockActive, state.diarizationModelState.isReady else { return nil }
-        return L10n.mac(
-            "“%@” leaves out most of what others say. The saved sound can still have their voices.", HearsChoice.onlyMe.title()
-        )
+        return L10n.mac("The saved sound can still have other voices in it.")
     }
 
     /// An earlier version let the person keep a number of dictations. It still

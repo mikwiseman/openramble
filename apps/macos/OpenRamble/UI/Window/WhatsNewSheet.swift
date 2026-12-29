@@ -362,7 +362,7 @@ struct WhatsNewSheet: View {
                 }
 
             case .failed:
-                Text(L10n.tr("Ramble can’t tell your voice from others now. Look at “Only me” in Settings."))
+                Text(L10n.tr("Ramble can’t tell your voice from others now. Look at “My voice” in Settings."))
                     .written(WindowType.small, Bauspiel.Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 FlowRow(spacing: 8, lineSpacing: 8) {

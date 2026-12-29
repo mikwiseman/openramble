@@ -2600,7 +2600,7 @@ public final class DictationController {
             let unheard = isSoft
                 ? Unheard.tooQuiet : voiceWasRefused ? .refused : .other
             let why = lockCouldNotCheck
-                ? L10n.tr("Ramble can’t tell your voice from others now. Look at “Only me” in Settings.")
+                ? L10n.tr("Ramble can’t tell your voice from others now. Look at “My voice” in Settings.")
                 : L10n.tr("Nothing was recognized, so nothing was inserted.")
             func noticeFor(
                 _ source: Result<(url: URL, rebuiltFromPCM: Bool), any Error>,
