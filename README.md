@@ -40,7 +40,7 @@ The other models are Whisper large-v3-turbo in English and Parakeet TDT 0.6B v3 
 Hold the same key and whisper. There is nothing to switch on.
 
 - **In English** Ramble offers a better model after your first whisper, once: 995 MB, on a Mac with Apple silicon and 16 GB of memory. It is Cohere Transcribe 2.0, which we taught whispered speech. Your text then comes a moment later.
-- **While others talk,** turn on **Only me**. A MacBook with Apple silicon then aims its microphones at you.
+- **While others talk,** try **Whisper beside people** in Settings → General, together with **Only me**. A MacBook with Apple silicon then aims its microphones at you, but it can miss your first word.
 - **Read my lips** on Home is an experiment, only for English, and off until you turn it on. No picture is saved.
 
 Whispers got better only in English so far. We tested them beside other people with recordings and computed rooms, not in a real office, and haven't published a number yet.
