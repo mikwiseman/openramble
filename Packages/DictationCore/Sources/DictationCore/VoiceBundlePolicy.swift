@@ -17,6 +17,8 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
     case otherRussianHelper
     /// Camera lip-reading hints, adaptation form, and sync weights (~12 MB).
     case lips
+    /// What "Also read my lips" reads a whisper with: FLARE (`lips.gguf`, ~430 MB).
+    case lipReader
 
     public var id: Self { self }
 
@@ -25,7 +27,7 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
         switch self {
         case .englishHelper: .english
         case .russianHelper, .otherRussianHelper: .russian
-        case .cleaner, .lips: nil
+        case .cleaner, .lips, .lipReader: nil
         }
     }
 
@@ -37,9 +39,10 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
         }
     }
 
-    /// Whether this item needs Apple silicon with at least 16 GB of memory.
+    /// Whether this item needs Apple silicon with at least 16 GB of memory. The
+    /// lip reader only takes part beside the English model.
     public var requiresLanguageHelperHardware: Bool {
-        language != nil
+        language != nil || self == .lipReader
     }
 
     /// Whether an Intel Mac is not offered this item. There the sound cleaner
@@ -51,7 +54,7 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
 
     /// Whether this item is only wanted when the person turns on the camera row.
     public var requiresCameraChoice: Bool {
-        self == .lips
+        self == .lips || self == .lipReader
     }
 }
 
@@ -103,7 +106,7 @@ public struct VoiceBundlePlan: Sendable, Equatable {
             items.append(.cleaner)
         }
         if readsMyLips {
-            items.append(.lips)
+            items.append(.lipReader)
         }
         self.wanted = items
     }

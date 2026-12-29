@@ -409,6 +409,70 @@ final class LearnLipsAppTests: XCTestCase {
         XCTAssertTrue(state.checksWordsTwice, "each has a switch of its own")
     }
 
+    /// The switch alone loads nothing. After the press the lips have what they need, and
+    /// after Remove there is no reader and no camera any more.
+    func testADownloadedLipReaderWorksLikeOnePutThereByHand() async throws {
+        #if !arch(arm64)
+        throw XCTSkip("The lips need Apple silicon")
+        #endif
+        harness.lipReadingBuildEnabled = true
+        harness.defaults.set(false, forKey: "checksWordsTwice")
+        let state = harness.makeState()
+        let models = try AppPaths(root: harness.root).models()
+        let reader = Data("lips".utf8)
+        state.voicePack.isMacBook = true
+        state.voicePack.open(VoicePackStore(
+            modelsRoot: models,
+            manifests: [.lipReader: ModelManifest(
+                modelID: "lip-reader-test", repository: "example/lips", revision: String(repeating: "a", count: 40),
+                runtimeVersion: "test", quantization: "test", license: "MIT",
+                files: [.init(
+                    path: "lips.gguf", byteCount: Int64(reader.count),
+                    sha256: SHA256.hash(data: reader).map { String(format: "%02x", $0) }.joined()
+                )]
+            )],
+            downloader: OneFile(data: reader, folder: harness.root), retryDelay: .zero, memory: 16 << 30
+        ))
+        await state.voicePack.refresh()
+        XCTAssertTrue(state.showsReadsMyLipsSetting)
+        XCTAssertNil(state.lipReaderDownload, "off until somebody switches it on")
+
+        state.readsMyLips = true
+        XCTAssertEqual(state.lipReaderDownload?.action, .download(megabytes: 1))
+        XCTAssertFalse(state.checksWordsTwice)
+        XCTAssertNil(state.lipReadingSource())
+
+        state.voicePack.perform(.download(megabytes: 1))
+        for _ in 0..<1000 where !state.checksWordsTwice { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(state.checksWordsTwice)
+        XCTAssertNil(state.lipReaderDownload)
+        let path = try XCTUnwrap(state.lipReadingSource()?.config.developerModelPath)
+        XCTAssertTrue(path.hasSuffix("/engine/lips.gguf"), path)
+        XCTAssertEqual(
+            PersonalLips(beside: try XCTUnwrap(LipReadingPolicy.LocalModelPath(path))).root.path,
+            models.appending(path: "PersonalLips").path
+        )
+
+        for _ in 0..<1000 where !state.voicePack.asked.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        state.voicePack.removeInstalled()
+        for _ in 0..<1000 where state.voicePack.readyFiles[.lipReader] != nil { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: path))
+        XCTAssertNil(state.lipReadingSource())
+    }
+
+    /// Hands over the same bytes whatever is asked for.
+    private struct OneFile: ModelDownloading {
+        let data: Data
+        let folder: URL
+        func download(
+            from url: URL, expectedBytes: Int64, onProgress: @escaping @Sendable (Int64) -> Void
+        ) async throws -> URL {
+            let file = folder.appending(path: "download-\(UUID().uuidString)")
+            try data.write(to: file)
+            return file
+        }
+    }
+
     func testForgetAndDeleteAllClearLipLearningSumsAndStatus() throws {
         harness.lipReadingBuildEnabled = true
         let formPath = try writeStubFormFile()

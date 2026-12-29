@@ -158,6 +158,9 @@ extension AppState {
         voicePack.onExtraModelsRemoved = { [weak self] in
             self?.clearVoiceCleanerOwner()
         }
+        voicePack.onLipReader = { [weak self] isHere in
+            if isHere { self?.switchOnWhatTheLipsNeed() } else { self?.restLipJoiner() }
+        }
         voicePack.onFilesChanged = { [weak self] lipsChanged in
             guard let self else { return }
             await secondEars.refresh()

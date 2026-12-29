@@ -31,10 +31,11 @@ public struct PersonalLips: Sendable, Equatable {
 
     public let root: URL
 
-    /// - Parameter reader: `Models/LipReader/lips.gguf`.
+    /// - Parameter reader: `Models/LipReader/lips.gguf`, or `Models/<model>/<revision>/engine/lips.gguf` where Ramble downloaded it.
     public init(beside reader: LipReadingPolicy.LocalModelPath) {
-        root = URL(filePath: reader.path, directoryHint: .notDirectory).deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "PersonalLips", directoryHint: .isDirectory)
+        let folder = URL(filePath: reader.path, directoryHint: .notDirectory).deletingLastPathComponent()
+        let own = folder.lastPathComponent == "engine" ? folder.deletingLastPathComponent().deletingLastPathComponent() : folder
+        root = own.deletingLastPathComponent().appending(path: "PersonalLips", directoryHint: .isDirectory)
     }
 
     /// The part in use. Cheap enough to be asked at every dictation.

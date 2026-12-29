@@ -494,6 +494,7 @@
 "Whisper in other languages" = "Flüstern in anderen Sprachen";
 "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "„Genaueres Englisch“ hört dann auch Flüstern auf Italienisch, Deutsch, Französisch und Spanisch. Bring Ramble zuerst dein Flüstern bei";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Das andere optionale russische Modell ist TheWhisper large-v3-turbo © TheStage AI, lizenziert unter CC BY 4.0, entstanden aus Whisper © OpenAI (MIT). Wir haben es verkleinert.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Der optionale Lippenleser ist FLARE © Jing-Xuan Zhang und andere, lizenziert unter MIT. Wir haben ihn verkleinert.";
 "Whisper beside people" = "Flüstern neben anderen";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "Das MacBook richtet seine drei Mikrofone auf dich. Hilft am meisten, wenn du flüsterst und andere reden";
 "Tell my whisper from others" = "Mein Flüstern von fremdem unterscheiden";

@@ -39,12 +39,20 @@ extension AppState {
     /// Never accepts URLs or relative paths (`LipReadingPolicy.LocalModelPath`).
     public static let lipReadingModelPathKey = "lipReadingModelPath"
 
-    /// The lip reader's own folder beside the other models. It comes and goes with this
-    /// one file: whoever deletes it has neither the row nor the camera any more.
-    static let lipReaderFile = "LipReader/lips.gguf"
+    /// Where somebody puts the lip reader by hand. It comes and goes with this one file:
+    /// whoever deletes it there, or in Settings where Ramble downloaded it, has no camera any more.
+    static let lipReaderFile = VoicePackStore.lipReaderFile
 
     private var installedLipReader: String? {
         paths.installedModel(at: Self.lipReaderFile)
+            ?? voicePack.readyFiles[.lipReader].flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0.path : nil }
+    }
+
+    /// The download that the switch waits for, so that its own row has the button.
+    var lipReaderDownload: VoicePackRowPlan? {
+        let summary = voicePack.summary
+        guard readsMyLips, installedLipReader == nil, summary.showsQuietRow, summary.wanted.contains(.lipReader) else { return nil }
+        return VoicePackRowPlan(summary)
     }
 
     /// Local absolute developer path to the "Eyes" `.eyes` model file
@@ -119,8 +127,8 @@ extension AppState {
             if secondEars.englishJudge == nil { return ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.englishHelper)) }
             return lipsWereLate ? ReadsMyLipsCopy.tooBusy() : nil
         }
-        let lips = VoicePackRowPlan.itemName(.lips)
-        if voicePack.summary.missingItems.contains(.lips) { return ReadsMyLipsCopy.missing(lips) }
+        let lips = VoicePackRowPlan.itemName(.lipReader)
+        if voicePack.summary.missingItems.contains(.lipReader) { return ReadsMyLipsCopy.missing(lips) }
         guard secondEars.lacksEnglishEyes else { return nil }
         return ReadsMyLipsCopy.missing("\(lips) (\(VoicePackRowPlan.itemName(.englishHelper)))")
     }
@@ -139,8 +147,8 @@ extension AppState {
     var showsReadsMyLipsSetting: Bool {
         guard lipReadingBuildEnabled else { return false }
         let ownFile = defaults.string(forKey: Self.eyesModelPathKey)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return readsMyLips || knowsYourMouth || voicePack.canHave(.lips) || installedLipReader != nil || ownFile?.isEmpty == false
-            || transcriber?.resolvedEyesModelPath != nil
+        return readsMyLips || knowsYourMouth || voicePack.canHave(.lips) || voicePack.canHave(.lipReader)
+            || installedLipReader != nil || ownFile?.isEmpty == false || transcriber?.resolvedEyesModelPath != nil
     }
 
     /// Whether Settings shows the separate "Learn my lips" row directly under

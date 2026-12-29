@@ -9,6 +9,7 @@ final class VoiceBundlePolicyTests: XCTestCase {
         .russianHelper: 854_955_648, // 855 MB
         .otherRussianHelper: 886_385_216,
         .lips: 12_000_000,
+        .lipReader: 429_905_088,
     ]
 
     private let allDownloadable: [VoiceBundleItem: Bool] = [
@@ -17,6 +18,7 @@ final class VoiceBundlePolicyTests: XCTestCase {
         .russianHelper: true,
         .otherRussianHelper: true,
         .lips: true,
+        .lipReader: true,
     ]
 
     // MARK: - Plan selection by choices and spoken languages
@@ -41,18 +43,23 @@ final class VoiceBundlePolicyTests: XCTestCase {
         XCTAssertEqual(VoiceBundleItem.otherRussianHelper.language, .russian)
     }
 
-    func testCameraRowAddsLipsOnlyWhenTurnedOn() {
+    func testCameraRowAddsTheLipReaderOnlyWhenTurnedOn() {
         let withCamera = VoiceBundlePlan(
             onlyMyVoice: true,
             readsMyLips: true
         )
-        XCTAssertEqual(withCamera.wanted, [.cleaner, .lips])
+        XCTAssertEqual(withCamera.wanted, [.cleaner, .lipReader])
 
         let cameraAlone = VoiceBundlePlan(
             onlyMyVoice: false,
             readsMyLips: true
         )
-        XCTAssertEqual(cameraAlone.wanted, [.lips])
+        XCTAssertEqual(cameraAlone.wanted, [.lipReader])
+        XCTAssertTrue(VoiceBundleItem.lipReader.requiresCameraChoice)
+        XCTAssertNil(VoiceBundleItem.lipReader.language)
+        XCTAssertTrue(
+            VoiceBundleItem.lipReader.requiresLanguageHelperHardware, "it only takes part beside the English model"
+        )
     }
 
     // MARK: - Old settings keep their meaning
@@ -88,7 +95,7 @@ final class VoiceBundlePolicyTests: XCTestCase {
             settings: optedOut,
             knowsVoice: true
         )
-        XCTAssertEqual(planFromOptOut.wanted, [.lips])
+        XCTAssertEqual(planFromOptOut.wanted, [.lipReader])
 
         let cameraOnDefaultLearn = VoiceLegacySettings(storedLipReadingEnabled: true)
         XCTAssertTrue(cameraOnDefaultLearn.readsMyLips)
@@ -115,9 +122,9 @@ final class VoiceBundlePolicyTests: XCTestCase {
             byteCounts: sizes,
             canDownload: allDownloadable
         )
-        XCTAssertEqual(summary.missingItems, [.cleaner, .lips])
-        XCTAssertEqual(summary.missingMegabytes, 43)
-        XCTAssertEqual(summary.phase, .missing(megabytes: 43, canDownload: true))
+        XCTAssertEqual(summary.missingItems, [.cleaner, .lipReader])
+        XCTAssertEqual(summary.missingMegabytes, 461)
+        XCTAssertEqual(summary.phase, .missing(megabytes: 461, canDownload: true))
         XCTAssertTrue(summary.showsQuietRow)
         XCTAssertTrue(summary.canDownloadMissing)
     }
@@ -129,7 +136,7 @@ final class VoiceBundlePolicyTests: XCTestCase {
         )
         let states: [VoiceBundleItem: VoiceBundleItemState] = [
             .cleaner: .ready(isManagedDownload: true),
-            .lips: .notInstalled,
+            .lipReader: .notInstalled,
         ]
         let summary = VoiceBundleSummary.evaluate(
             plan: plan,
@@ -137,9 +144,9 @@ final class VoiceBundlePolicyTests: XCTestCase {
             byteCounts: sizes,
             canDownload: allDownloadable
         )
-        XCTAssertEqual(summary.missingItems, [.lips])
-        XCTAssertEqual(summary.missingMegabytes, 12)
-        XCTAssertEqual(summary.phase, .missing(megabytes: 12, canDownload: true))
+        XCTAssertEqual(summary.missingItems, [.lipReader])
+        XCTAssertEqual(summary.missingMegabytes, 430)
+        XCTAssertEqual(summary.phase, .missing(megabytes: 430, canDownload: true))
         XCTAssertEqual(summary.removableItems, [.cleaner])
         XCTAssertEqual(summary.removableMegabytes, 31)
     }
@@ -199,10 +206,12 @@ final class VoiceBundlePolicyTests: XCTestCase {
         let on = VoiceBundlePlan(
             onlyMyVoice: true, readsMyLips: true
         )
-        XCTAssertEqual(on.obtainable(states: [:], canDownload: [:]).wanted, [.lips])
-        XCTAssertFalse(VoiceBundleItem.lips.isObtainable(states: [:], canDownload: [:]))
-        XCTAssertTrue(VoiceBundleItem.lips.isObtainable(states: [.lips: .ready(isManagedDownload: false)], canDownload: [:]))
-        XCTAssertTrue(VoiceBundleItem.lips.isObtainable(states: [:], canDownload: [.lips: true]))
+        XCTAssertEqual(on.obtainable(states: [:], canDownload: [:]).wanted, [.lipReader])
+        XCTAssertFalse(VoiceBundleItem.lipReader.isObtainable(states: [:], canDownload: [:]))
+        XCTAssertTrue(
+            VoiceBundleItem.lipReader.isObtainable(states: [.lipReader: .ready(isManagedDownload: false)], canDownload: [:])
+        )
+        XCTAssertTrue(VoiceBundleItem.lipReader.isObtainable(states: [:], canDownload: [.lipReader: true]))
     }
 
     func testReadyHidesQuietRowAndExposesRemovableFiles() {

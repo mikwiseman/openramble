@@ -494,6 +494,7 @@
 "Whisper in other languages" = "Čuksti citās valodās";
 "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "„Precīzāka angļu valoda” tad dzird arī čukstus itāļu, vācu, franču un spāņu valodā. Vispirms iemāciet Ramble savus čukstus";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Otrs izvēles krievu valodas modelis ir TheWhisper large-v3-turbo © TheStage AI, licence CC BY 4.0, veidots no Whisper © OpenAI (MIT). Mēs to padarījām mazāku.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Izvēles modelis lasīšanai no lūpām ir FLARE © Jing-Xuan Zhang un citi, licence MIT. Mēs to padarījām mazāku.";
 "Whisper beside people" = "Čuksti blakus citiem";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook pavērš savus trīs mikrofonus pret jums. Visvairāk palīdz, kad jūs čukstat, bet citi runā";
 "Tell my whisper from others" = "Atšķirt manus čukstus no citu";
