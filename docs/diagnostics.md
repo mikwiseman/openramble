@@ -81,10 +81,13 @@ before, no words, audio, frames, or device names can enter the journal.
 
 After 0.75.0, a dictation with the camera also writes `dictationLips`: whether
 the camera opened (`cameraOpen`), how much of the time it saw a face
-(`facePercent`), and what became of the lips (`result`): `had-a-say`,
-`asked-no-say`, `too-late`, `another-language`, `no-english-model`,
-`spoken-aloud`, `nobody-spoke`, `not-aimed` (a long take, or not the MacBook's own
-microphones) or `not-asked`.
+(`facePercent`), how many pictures came in a second (`picturesPerSecond`), and what
+became of the lips (`result`): `had-a-say`, `asked-no-say`, `too-late`,
+`another-language`, `no-english-model`, `spoken-aloud`, `nobody-spoke`, `not-aimed`
+(a long take, or not the MacBook's own microphones) or `not-asked`. Where they were
+asked and had nothing to say, `result` is the reason: `no-pictures`, `no-face` (not
+there for half of the words), `several-faces`, `face-jumped`, `too-long`,
+`reader-not-open` or `no-answer`.
 
 After 0.75.0, two events say why whispering didn't work, in `whisper`:
 `takeLeftBlank`, a take in which Voice Lock heard none of the person's words, and

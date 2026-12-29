@@ -1857,6 +1857,8 @@ public final class AppState {
     var fetchedForLips: [VoiceBundleItem] = []
     /// Nobody had asked for the better English before.
     @ObservationIgnored var fetchesEnglishForLips = false
+    /// What became of the lips in the last dictation with the camera (`lipsObstacle`).
+    var lastLips: LipsReport?
     /// A test has no model that could read lips.
     var lipsAreReadyForTests: Bool?
 
@@ -3334,6 +3336,7 @@ public final class AppState {
             }
             controller.onLipsReport = { [weak self] report in
                 engineLog.notice("\(report.line, privacy: .public)")
+                self?.lastLips = report
                 self?.diagnostics.record(report)
             }
             controller.onSecondEar = { engineLog.notice("\(AppState.secondEarLine($0), privacy: .public)") }

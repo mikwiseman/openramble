@@ -43,6 +43,8 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
     private var open: Open?
     private var pressure: DispatchSourceMemoryPressure?
     private var isShortOfMemory = false
+    /// The Mac wants its memory back, and the take that is being read may still end.
+    private var closesAfterTake = false
 
     /// Root token expected by Fairseq's FLARE Transformer decoder (`</s>`).
     private static let decoderStartToken = 2
@@ -70,7 +72,7 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         let source = DispatchSource.makeMemoryPressureSource(eventMask: .all, queue: queue)
         source.setEventHandler { [weak self, weak source] in
             guard let self, let event = source?.data else { return }
-            self.handleMemoryPressure(event)
+            self.memoryPressure(event)
         }
         source.activate()
         self.pressure = source
@@ -153,6 +155,8 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
             state.activeStop = nil
             state.clearDecodeCache()
             ore_lips_trim(state.session)
+            if closesAfterTake { open = nil }
+            closesAfterTake = false
         }
     }
 
@@ -640,9 +644,12 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         return open
     }
 
-    private func handleMemoryPressure(_ event: DispatchSource.MemoryPressureEvent) {
+    /// The system asks for memory back, as it does whenever something big is built. The take
+    /// that is being read keeps the reader until it is over, unless the Mac is at its limit.
+    func memoryPressure(_ event: DispatchSource.MemoryPressureEvent) {
         isShortOfMemory = event.contains(.critical)
-        if !event.contains(.normal) {
+        closesAfterTake = event.contains(.warning) && takeState.isBusy
+        if !event.contains(.normal), !closesAfterTake || isShortOfMemory {
             takeState.cancelActive()
             open = nil
         }
@@ -903,6 +910,8 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
                 return generation
             }
         }
+
+        var isBusy: Bool { lock.withLock { take != nil } }
 
         func isCurrent(_ gen: UInt64) -> Bool {
             lock.withLock { generation == gen }
