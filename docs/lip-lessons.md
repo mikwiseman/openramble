@@ -52,10 +52,16 @@ Nothing else is needed to read with it. `OreLipsReader` looks beside its own fol
 names is worn from the next dictation on, and as soon as it is gone Ramble reads as everybody does. A part that is broken or belongs to another
 reader is refused.
 
+The helper keeps one part, the one that `lips.json` names, and deletes older ones. A part is never written over: an engine may have it open, and a
+file that changes under it changes what it reads or ends the app. A new part gets a folder of its own, by renaming.
+
+A dictation that is deleted while a lesson runs stops that lesson from keeping anything (`dictation-gone`); the next one goes without it.
+
 ## Before anybody can switch it on
 
 - Its own explicit yes, off until then. The yes to reading lips isn't a yes to learning from them.
-- One press deletes the numbers of the eyes, `Models/PersonalLips` and the yes. **Delete all** does so too.
+- One press deletes the numbers of the eyes, `Models/PersonalLips` and the yes. **Delete all** does so too. A lesson may be running: end the helper,
+  wait until it is gone, then delete. (The helper doesn't make the folder again once it is gone, but it could be in the middle of its last step.)
 - README and docs/privacy.md say today that Ramble keeps nothing about a face. That sentence has to go in the same change, and this has to come:
 
   > **Learn my lips.** Only if you switch it on, Ramble keeps what its lip reader made of your face while you dictated: a row of numbers for each

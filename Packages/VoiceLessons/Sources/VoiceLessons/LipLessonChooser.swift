@@ -11,7 +11,7 @@ public enum LipLessonChooser {
     /// as much, 15 half as much again. More was not tried.
     public static let least = 2.0, most = 15.0
     /// The exam has to hold so many sentences.
-    static let leastTests = 4
+    public static let leastTests = 4
     /// A piece is 2 to 12 seconds long, as in the lessons that were measured.
     static let shortest = 50, longest = 300
     /// So many pictures without a word are a pause.

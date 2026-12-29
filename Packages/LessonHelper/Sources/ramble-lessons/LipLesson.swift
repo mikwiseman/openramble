@@ -33,20 +33,33 @@ struct LipLesson {
         }
         guard let chosen else { return .tooLittle(minutes: minutes, needed: LipLessonChooser.needed(minutes)) }
 
-        let film = { (piece: LipLessonChooser.Piece) in films[piece.take]!.numbers(piece.pictures) }
-        let (part, tests, taught) = try learn(chosen.lessons, chosen.tests, film)
-        guard !tests.isEmpty else { return .tooLittle(minutes: minutes, needed: LipLessonChooser.needed(minutes)) }
-
+        // Before it learns, and never again after: if the person forgets their lips meanwhile, this folder is gone and stays gone.
         try personal.open()
         defer { personal.discard() }
+        let film = { (piece: LipLessonChooser.Piece) in films[piece.take]!.numbers(piece.pictures) }
+        let (part, tests, taught) = try learn(chosen.lessons, chosen.tests, film)
+        guard tests.count >= LipLessonChooser.leastTests else { return .tooLittle(minutes: minutes, needed: LipLessonChooser.needed(minutes)) }
+
+        let used = Set((chosen.lessons + chosen.tests).map { job.takes[$0.take].eyes })
+        try check(used)
         do { try part.file(for: ear.mark).write(to: personal.candidate) } catch { throw LessonError.broken("personal-folder") }
         let sums = try exam(tests, film, ear, new: LipEar.Part(personal.candidate, for: ear))
         let result = LipLessonResult(
             taught: taught, tested: tests.reduce(0) { $0 + $1.piece.seconds } / 60, plain: sums.plain, before: sums.before, after: sums.after)
         guard result.stays else { return .notBetter(result) }
+        try check(used)
         try personal.keep(base: LipPart.name(of: ear.mark))
+        personal.deleteOthers()
         return .better(result)
     }
+
+    /// A dictation that the person deleted while it taught may leave nothing behind. The next lesson goes without it.
+    private func check(_ used: Set<String>) throws {
+        guard used.allSatisfy(FileManager.default.fileExists(atPath:)) else { throw LessonError.broken("dictation-gone") }
+    }
+
+    /// A price that is no number stays none, and `LipLessonResult.stays` says no to it.
+    static func counted(_ price: Double) -> Double { price.isNaN ? price : min(worst, price) }
 
     private typealias Test = (piece: LipLessonChooser.Piece, pieces: [Int])
 
@@ -71,7 +84,7 @@ struct LipLesson {
         let current = try job.current.map { try LipEar.Part(URL(fileURLWithPath: $0), for: ear) }
         var (plain, before, after) = (0.0, 0.0, 0.0)
         for (index, test) in tests.enumerated() {
-            let film = film(test.piece), price = { min(Self.worst, try ear.price(film, test.pieces, with: $0)) }
+            let film = film(test.piece), price = { Self.counted(try ear.price(film, test.pieces, with: $0)) }
             let shipped = try price(nil)
             (plain, before, after) = (plain + shipped, before + (try current.map(price) ?? shipped), after + (try price(new)))
             tell(.working(share: Self.learning + (1 - Self.learning) * Double(index + 1) / Double(tests.count)))

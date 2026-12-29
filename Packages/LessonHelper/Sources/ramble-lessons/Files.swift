@@ -65,7 +65,7 @@ struct PersonalFolder {
     static func voice(_ path: String) -> PersonalFolder { PersonalFolder(root: URL(fileURLWithPath: path, isDirectory: true)) }
     static func lips(_ path: String) -> PersonalFolder { PersonalFolder(root: URL(fileURLWithPath: path, isDirectory: true), name: "lips") }
 
-    private struct Note: Encodable {
+    private struct Note: Codable {
         let base, sha256: String
         let byteCount: Int64
     }
@@ -85,20 +85,43 @@ struct PersonalFolder {
     func discard() { try? FileManager.default.removeItem(at: unfinished) }
 
     /// The candidate becomes the version in use. The note is written last and in one step, so there is always one whole version.
+    /// A file that is there already is never written again, because an engine may read it at this moment.
+    /// If the folder was deleted since `open`, the person wants nothing kept, and it isn't made again.
     func keep(base: String) throws {
         do {
-            _ = try PersonalFilePrivacy.ensurePrivateDirectory(at: root)
+            guard FileManager.default.fileExists(atPath: candidate.path) else { throw LessonError.broken("personal-keep") }
             _ = try PersonalFilePrivacy.hardenPrivateFile(at: candidate)
             let file = try SpeechModelFile(candidate), sum = Self.sum(of: file.bytes)
-            let folder = root.appendingPathComponent(String(sum.prefix(12)), isDirectory: true)
-            if FileManager.default.fileExists(atPath: folder.path) { try FileManager.default.removeItem(at: folder) }
-            try FileManager.default.moveItem(at: unfinished, to: folder)
-            _ = try PersonalFilePrivacy.ensurePrivateDirectory(at: folder)
-            _ = try PersonalFilePrivacy.hardenPrivateFile(at: folder.appendingPathComponent(candidate.lastPathComponent))
-            let note = root.appendingPathComponent(name + ".json")
-            let data = try JSONEncoder().encode(Note(base: base, sha256: sum, byteCount: Int64(file.bytes.count)))
-            try PersonalFilePrivacy.writeOutOfBackup(data, to: note)
+            let folder = version(sum), weights = folder.appendingPathComponent(candidate.lastPathComponent)
+            let isHere = (try? SpeechModelFile(weights)).map { Self.sum(of: $0.bytes) == sum } ?? false
+            if isHere {
+                discard()
+            } else {
+                if FileManager.default.fileExists(atPath: folder.path) { try FileManager.default.removeItem(at: folder) }
+                try FileManager.default.moveItem(at: unfinished, to: folder)
+            }
+            do {
+                _ = try PersonalFilePrivacy.ensurePrivateDirectory(at: folder)
+                _ = try PersonalFilePrivacy.hardenPrivateFile(at: weights)
+                let data = try JSONEncoder().encode(Note(base: base, sha256: sum, byteCount: Int64(file.bytes.count)))
+                try PersonalFilePrivacy.writeOutOfBackup(data, to: root.appendingPathComponent(name + ".json"))
+            } catch {
+                // Nobody would ever delete weights that no note names.
+                if !isHere { try? FileManager.default.removeItem(at: folder) }
+                throw error
+            }
         } catch { throw LessonError.broken("personal-keep") }
+    }
+
+    private func version(_ sum: String) -> URL { root.appendingPathComponent(String(sum.prefix(12)), isDirectory: true) }
+
+    /// Deletes every version but the one in the note. An engine that still reads an older one goes on with it: a deleted file stays whole while it is open.
+    func deleteOthers() {
+        guard let data = FileManager.default.contents(atPath: root.appendingPathComponent(name + ".json").path),
+              let note = try? JSONDecoder().decode(Note.self, from: data),
+              let all = try? FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return }
+        let isVersion = { (file: URL) in file.lastPathComponent.count == 12 && file.lastPathComponent.allSatisfy { $0.isASCII && $0.isHexDigit } }
+        for old in all where isVersion(old) && old.lastPathComponent != String(note.sha256.prefix(12)) { try? FileManager.default.removeItem(at: old) }
     }
 
     private static func sum(of bytes: UnsafeRawBufferPointer) -> String {

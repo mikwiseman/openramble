@@ -1,9 +1,9 @@
 import Foundation
 import ORE
 import Testing
-import VoiceLessons
 
 @testable import LessonNet
+@testable import VoiceLessons
 @testable import ramble_lessons
 
 /// A whole lesson of the lips on a tiny reader, from the files that wait for it to a part in its place, or to nothing.
@@ -110,6 +110,73 @@ struct WholeLipLessonTests {
             try eyes.data.dropLast(2).write(to: URL(fileURLWithPath: job.takes[3].eyes))
             #expect(abs(try minutes() - 0.6 * whole) < 1e-6)
             #expect(!FileManager.default.fileExists(atPath: personal.path))
+        }
+    }
+
+    /// Runs a lesson that learns at once and does `then` as soon as this share of it is done.
+    private func lesson(_ job: LipLessonJob, at share: Double, _ then: @escaping () -> Void) throws -> LipLessonOutcome {
+        var isDone = false
+        var lesson = LipLesson(job: job) {
+            guard case let .working(now) = $0, now >= share, !isDone else { return }
+            isDone = true
+            then()
+        }
+        (lesson.recipe.passes, lesson.recipe.fewest, lesson.recipe.pictures, lesson.recipe.rate, lesson.recipe.unlikely) = (0, 6, 60, 2e-2, 99)
+        return try lesson.run()
+    }
+
+    /// Whoever forgets a mouth deletes its folder. A lesson that still learns has everything it needs in memory, and may not write it down again.
+    @Test(arguments: [0.4, 0.95]) func whatWasForgottenMeanwhileStaysForgotten(share: Double) throws {
+        try withTakes(12) { job, _ in
+            #expect(throws: LessonError.self) { try lesson(job, at: share) { try? FileManager.default.removeItem(at: personal) } }
+            #expect(!FileManager.default.fileExists(atPath: personal.path))
+        }
+    }
+
+    @Test(arguments: [0.4, 0.95]) func aDictationThatWasDeletedMeanwhileLeavesNoTrace(share: Double) throws {
+        try withTakes(12) { job, _ in
+            let gone = job.takes[5].eyes
+            #expect(throws: LessonError.broken("dictation-gone")) { try lesson(job, at: share) { try? FileManager.default.removeItem(atPath: gone) } }
+            let left = try names(personal)
+            #expect(left == [])
+        }
+    }
+
+    /// Four sentences were promised to the exam, but words that the reader has no pieces for can't be asked.
+    @Test func anExamOfOneSentenceIsNone() throws {
+        try withTakes(12) { job, mark in
+            // Sentences that only test get a word that this reader can't cut, all but one of them.
+            var spared = false
+            job.takes = try job.takes.map { take in
+                let eyes = try EyeNumbers(Data(contentsOf: URL(fileURLWithPath: take.eyes))), start = LipLessonChooser.pieces(
+                    take: 0, said: take.said, times: eyes.words, pictures: eyes.pictures)
+                var said = take.said.split(separator: " ").map(String.init)
+                for piece in start where LipLessonChooser.onlyTests(id: take.id, from: piece.pictures.lowerBound) {
+                    guard spared else { spared = true; continue }
+                    let word = eyes.words.firstIndex { $0.lowerBound >= piece.pictures.lowerBound }!
+                    said[word] = "zebra"
+                }
+                return LipLessonTake(id: take.id, date: take.date, eyes: take.eyes, said: said.joined(separator: " "))
+            }
+            guard case .tooLittle = try quick(job, rate: 1e-4) else { return #expect(Bool(false), "one sentence decided") }
+            let left = try names(personal)
+            #expect(left == [])
+        }
+    }
+
+    @Test func aPriceThatIsNoNumberIsNotTakenForABadOne() {
+        #expect(LipLesson.counted(0.5) == 0.5 && LipLesson.counted(7) == 6 && LipLesson.counted(.infinity) == 6 && LipLesson.counted(.nan).isNaN)
+    }
+
+    @Test func onlyTheNewestPartStays() throws {
+        try withTakes(12) { job, _ in
+            guard case .better = try lesson(job, at: 2, {}) else { return #expect(Bool(false), "it learned nothing") }
+            let first = try names(personal)
+            // Another choice of dictations, so another part.
+            job.takes.removeFirst()
+            guard case .better = try lesson(job, at: 2, {}) else { return #expect(Bool(false), "it learned nothing") }
+            let second = try names(personal)
+            #expect(first.count == 2 && second.count == 2 && first != second)
         }
     }
 }
