@@ -115,10 +115,28 @@ Both against one's own alone: 1.5 fewer (0.8 to 2.3), 9 of 10 better. That one's
 With 15 minutes of one's own, five people: 24.8, shared 21.2, own 19.6, both 18.7. One minute on top of the shared lesson is no sure gain:
 25.4 to 24.8 (from 0.8 more to 2.2 fewer).
 
+## With the ear beside it
+
+A reader taught by its own person is surer of itself everywhere, and in a dictation spoken aloud the ear is mostly right. Does the surer reader
+outvote it? The ten counting people again, other films than their lessons', 336 takes and 40 in which they say nothing. Computed MacBook rooms, one
+microphone, the app's own code, `LipTeam` with a face it doesn't know. Limits written before, opened once on 29 December.
+
+Wrong words of 100:
+
+| | no camera | today's reader | taught, 2 minutes | taught, 5 minutes | a stranger's 2 minutes |
+|---|---:|---:|---:|---:|---:|
+| colleagues beside them, 224 takes | 23.9 | 16.2 | 15.9 | 16.2 | 17.1 |
+| nobody else, 112 takes | 5.6 | 4.2 | 4.1 | 4.2 | 4.3 |
+| the lips alone, same takes | | 26.8 | 25.4 | 24.1 | 28.0 |
+
+No harm and no help: 2 minutes against today's reader 0.3 fewer (1.7 more to 2.0 fewer), 4 people better, 5 worse. Of 60 takes that the ear had right to
+the last word the taught reader broke 1. Strangers' words in 7 of 40 silent takes with every reader and without a camera. So the lesson may be worn for
+everything, and what it's good for is lips without a sound. A stranger's lesson costs 0.9 of 100 (0.1 to 2.3), so whose lips teach has to be sure.
+
 ## Not known
 
 Whether a lesson from ordinary speech helps the same person's whispers. A shared one didn't. A laptop's camera from below: these films were made
-to be watched. Anything but English. Whether a lesson still helps once ear and lips decide together.
+to be watched. Anything but English. Whispers with ear and lips together: no free film shows one person who both talks and whispers.
 
 ## The programs
 
