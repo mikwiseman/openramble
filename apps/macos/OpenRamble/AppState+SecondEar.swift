@@ -273,12 +273,11 @@ extension AppState {
         lastWhisper = LastWhisper()
     }
 
-    /// Where the last whisperer speaks in `samples`. Nil where nobody has whispered enough yet.
+    /// Where somebody whispers in `samples`: whoever did last, or anybody (`LastWhisper.leader`).
     func lastWhisperer(in samples: [Float]) async -> SpeakerConditioning? {
-        guard let voice = lastWhisper.voice, diarizationModelState.isReady,
-              let folder = diarizationModelDirectory else { return nil }
+        guard diarizationModelState.isReady, let folder = diarizationModelDirectory else { return nil }
         let whisperer = VoiceLockProfile(
-            embedding: voice, enrolledSeconds: WhisperFromTake.shortest, sampleCount: 1, enrolledDeviceUID: nil
+            embedding: lastWhisper.leader, enrolledSeconds: WhisperFromTake.shortest, sampleCount: 1, enrolledDeviceUID: nil
         )
         return await speakerDiarizer.speakerConditioning(samples: samples, profile: whisperer, modelDirectory: folder)
     }

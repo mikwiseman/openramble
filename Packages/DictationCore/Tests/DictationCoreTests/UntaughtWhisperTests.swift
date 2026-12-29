@@ -100,7 +100,7 @@ final class UntaughtWhisperTests: XCTestCase {
     }
 
     /// The voice that leads can be found in a part of the whisper only, or be a colleague's.
-    /// Fewer than half of the words are no better reading, they are a loss.
+    /// Of a short sentence fewer than half of the words are no better reading, they are a loss.
     func testTheLastWhisperSwallowsNoHalfASentence() async throws {
         for following in ["today.", "file today."] {
             for first in ["send the blue file today", ""] {
@@ -109,6 +109,14 @@ final class UntaughtWhisperTests: XCTestCase {
                 XCTAssertEqual(take.finished.map(\.holdReason), [nil])
             }
         }
+    }
+
+    /// A soft voice beside three colleagues: the free reading is four parts of theirs and one of
+    /// the person's. So a whole sentence counts, however much the others said.
+    func testASoftWhisperStandsAgainstALoudRoom() async throws {
+        let room = "did you see the game last night no I was at the office"
+        let led = try await dictate(besideOthers, first: "", second: room + " send her the file today", following: "Send her the file today.")
+        XCTAssertEqual(led.typed, ["Send her the file today."])
     }
 
     func testWhatIsNoEnglishWhisperGoesOnAsEver() async throws {

@@ -4,15 +4,17 @@ import Foundation
 ///
 /// Beside loud colleagues the English model writes down whoever it hears. Where it knows one
 /// voice it follows that one, and the aimed microphones say whether somebody whispered right
-/// here. So the last whisper leads it through the next, and nobody has to teach anything.
+/// here. So the last whisper leads it through the next, and before the first one there is
+/// what all whispers have in common (`AverageWhisper`). Nobody has to teach anything.
 ///
 /// It only leads, and only from a whisper in which the person was the loudest here. A reading
-/// that it made much shorter doesn't count (`LipTeam.heardBesideOthers`), so no half a sentence
-/// is lost to it, and nothing waits for a click. It is a row of numbers in memory: never
-/// written down, and gone when Ramble quits.
+/// that it made much shorter doesn't count (`LipTeam.heardFromSomebodyNew`), and nothing waits
+/// for a click. It is a row of numbers in memory: never written down, and gone when Ramble quits.
 public struct LastWhisper: Sendable, Equatable {
     /// Nil until enough was whispered.
     public private(set) var voice: [Float]?
+    /// Whom the English model follows through the next whisper.
+    public var leader: [Float] { voice ?? AverageWhisper.voice }
     /// Whispers too short to lead, as one (`WhisperFromTake.shortest`).
     private var short: Piece?
 

@@ -65,7 +65,7 @@ extension DictationController {
     /// `isProven`: the voice alone has shown that it is the person's whisper.
     /// `isUntaught`: Ramble doesn't know the person's voice. The microphones were aimed at them
     /// all the same, so the second one reads their whisper there, and nobody asks whose it is.
-    /// Beside others it follows the voice of their last whisper, once there is one (`LastWhisper`).
+    /// Beside others it follows the voice of their last whisper (`LastWhisper`).
     ///
     /// Without `expectsEnglish` the last dictation was in another language. A whisper of which
     /// the first one heard next to nothing is read all the same, but only what the second one
@@ -149,10 +149,10 @@ extension DictationController {
                   let own = await scope.inTime(upTo: left, { await follow(english, samples) }) else { return nil }
             let isPossible = EnglishEyesRule.says(own, seconds: Double(samples.count) / 16_000)
             // Without a taught voice the first one wrote down whoever it heard and has no say.
-            // Then the free reading is what may not lose half of its words.
-            let chosen = switch LipTeam.heardBesideOthers(
-                locked: isUntaught ? english : locked, english: english, following: isPossible ? own : ""
-            ) {
+            let heard = isPossible ? own : ""
+            let chosen = switch isUntaught
+                ? LipTeam.heardFromSomebodyNew(free: english, following: heard)
+                : LipTeam.heardBesideOthers(locked: locked, english: english, following: heard) {
             case .english: says(english)
             case .following: says(own)
             case .locked, .lips: nil as TwiceRead?

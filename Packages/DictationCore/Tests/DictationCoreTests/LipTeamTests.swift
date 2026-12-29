@@ -72,6 +72,19 @@ final class LipTeamTests: XCTestCase {
         XCTAssertFalse(LipTeam.isNearly("tovi", "tovi peka davo luma"))
     }
 
+    /// Nobody taught a voice: the free reading has everybody in it who was heard.
+    func testWhoWritesBesideOthersForSomebodyNew() {
+        let heard = { LipTeam.heardFromSomebodyNew(free: $0, following: $1) }
+        let own = "tovi peka davo lumo keri", colleague = " nalu veko bivo ranu sipa"
+        XCTAssertEqual(heard("Tovi peka davo luma keri.", own), .english, "one word of five")
+        XCTAssertEqual(heard(own + colleague, own), .following)
+        XCTAssertEqual(heard(own + colleague + colleague + colleague, own), .following, "three colleagues")
+        XCTAssertEqual(heard(own + colleague + colleague + colleague + colleague, own), .locked, "hardly anything is left")
+        XCTAssertEqual(heard("tovi peka davo lumo keri", "tovi peka"), .locked, "a short sentence would lose three words")
+        XCTAssertEqual(heard("tovi peka davo nalu", "sipa bivo"), .following)
+        XCTAssertEqual(heard(own, ""), .locked)
+    }
+
     /// Nobody could say how likely a sentence is, so it costs as much as a bad one.
     func testWhereNobodyCanTellNothingBreaks() {
         let mute = LipTeam.Sentence("tovi peka", lips: [], english: [])

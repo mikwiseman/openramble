@@ -10,6 +10,18 @@ final class LastWhisperTests: XCTestCase {
         VoiceLockAudioStats(rmsDBFS: -40, voicingRatio: 0.1, spectralFlatness: 0.3, voicedSeconds: seconds)
     }
 
+    /// The very first whisper follows what all whispers have in common.
+    func testBeforeAnybodyWhisperedTheAverageLeads() {
+        var last = LastWhisper()
+        XCTAssertEqual(last.leader, AverageWhisper.voice)
+        XCTAssertEqual(AverageWhisper.voice.count, VoiceLockGate.embeddingDimension)
+        XCTAssertEqual(AverageWhisper.voice.map { $0 * $0 }.reduce(0, +), 1, accuracy: 1e-5)
+        last.heard(voice(1), stats: stats(2))
+        XCTAssertEqual(last.leader, AverageWhisper.voice, "two seconds are too few")
+        last.heard(voice(1), stats: stats(6))
+        XCTAssertEqual(last.leader, voice(1))
+    }
+
     func testTheLastLongWhisperLeads() {
         var last = LastWhisper()
         XCTAssertNil(last.voice)
