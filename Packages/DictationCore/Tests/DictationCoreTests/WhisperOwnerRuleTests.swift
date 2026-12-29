@@ -861,6 +861,47 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(out.typed, ["Send the blue file"])
     }
 
+    /// The words go in without the lips where the Mac has no time for them, and that is told:
+    /// nobody could know otherwise. A press of the key or an empty chair is no lack of time.
+    func testLipsThatComeTooLateAreTold() async throws {
+        enum When: CaseIterable { case inTime, lateLips, lateEnglish, emptyChair }
+        for when in When.allCases {
+            let said = "send the blue file", over = ReadyLatch<Bool>()
+            var ear = Self.withLips(second: "sun the few flies", own: said)
+            ear.limit = { _ in .milliseconds(200) }
+            if when == .lateEnglish { ear.sureEnglish = { _ in
+                _ = await over.wait(upTo: .seconds(4))
+                return nil
+            } }
+            var told: [Bool] = []
+            let film: any LipPieceJoining = switch when {
+            case .lateLips: WhisperFilm(reading: { _ = await over.wait(upTo: .seconds(4)) })
+            case .emptyChair: NobodyThere()
+            case .inTime, .lateEnglish: WhisperFilm()
+            }
+            let out = try await runTake(
+                samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([1, 0, 0, 0, 0, 0]),
+                transcribeSamples: { _ in
+                    ASRResult(text: said, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear,
+                configure: { controller in
+                    Self.lookAtOneFace(controller, says: said, joiner: film)
+                    controller.onLips = { told.append($0) }
+                }
+            )
+            over.resolve(true)
+            XCTAssertEqual(told, when == .emptyChair ? [] : [when == .inTime], "\(when)")
+            XCTAssertEqual(out.typed.count, 1, "\(when)")
+        }
+    }
+
+    private struct NobodyThere: LipPieceJoining {
+        var isReady: Bool { true }
+        func joinPiece(_ request: LipPieceJoinRequest) async throws -> LipPieceJoinResult? { nil }
+        func look(_ request: LipLookRequest) async -> LipReading? { nil }
+    }
+
     /// Losing the only proof while a rewrite is running must hold the spoken
     /// instruction, never replace the selection or offer the rewrite as dictation.
     func testForgetWhileEditingTheSelection() async throws {

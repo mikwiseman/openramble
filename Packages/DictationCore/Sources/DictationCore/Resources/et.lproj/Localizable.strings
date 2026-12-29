@@ -780,6 +780,7 @@
 "Also read my lips" = "Loe ka huultelt";
 "Camera pictures stay in memory on this Mac and are never saved." = "Kaamerapildid jäävad selle Maci mällu ja neid ei salvestata kunagi.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble jälgib Maci ees olevat suud, kelle oma see ka poleks.";
+"Your last whisper was written without your lips. This Mac was too busy." = "Teie viimane sosin kirjutati üles ilma huulteta. See Mac oli liiga hõivatud.";
 "Extra models" = "Lisamudelid";
 "Missing: %@" = "Puudu: %@";
 "sound cleaner" = "helipuhastus";

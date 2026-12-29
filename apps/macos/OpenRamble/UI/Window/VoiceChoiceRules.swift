@@ -26,6 +26,11 @@ enum ReadsMyLipsCopy {
 
     static var hint: String { "\(privacyNote)\n\(whoseMouth())" }
 
+    /// Nothing is lost then, only nobody would know why a whisper was heard worse.
+    static func tooBusy(language: AppLanguage? = nil) -> String {
+        L10n.mac("Your last whisper was written without your lips. This Mac was too busy.", language: language)
+    }
+
     static func missing(_ name: String) -> String {
         "\(L10n.mac("Missing: %@", name)). \(L10n.tr("Dictation keeps working without it."))"
     }

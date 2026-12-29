@@ -100,8 +100,10 @@ extension DictationController {
         let second = await scope.inTime(upTo: limit) { await sure(samples) }
         // Who had no time for it now isn't asked the same a second time.
         guard let second else {
+            let hadTime = asked.duration(to: .now) < limit
+            if !hadTime { look?.cameTooLate() }
             if let unasked { return unasked }
-            return asked.duration(to: .now) < limit ? .notAsked : .first
+            return hadTime ? .notAsked : .first
         }
         if let looking, var look, let listeners = source.lipListeners {
             look.sawNobody = { camera.currentValue == false }
@@ -109,8 +111,9 @@ extension DictationController {
             let ordinary = limit - asked.duration(to: .now)
             let wait = LipPatience.wait(ordinary: ordinary, left: look.left(), isAlone: isAlone, isProven: isProven)
             let lipsEnd = wait > ordinary ? scope.clock.now + wait - LipPatience.toChoose : nil
-            let heard = ReadyLatch<LipListeners.Said>()
+            let heard = ReadyLatch<LipListeners.Said>(), areAsked = ReadyLatch<Bool>()
             let seen = LipLook(mouth: look.mouth, read: { [look] in
+                areAsked.resolve(true)
                 let reading = if let lipsEnd {
                     await scope.inTime(upTo: scope.clock.now.duration(to: lipsEnd)) { await looking.value }
                 } else {
@@ -118,11 +121,16 @@ extension DictationController {
                 }
                 return !Task.isCancelled && look.isWanted ? reading : nil
             }, sawNobody: look.sawNobody, hasHeard: { heard.resolve($0) })
+            let began = scope.clock.now
             let decided = await look.decide(in: scope, upTo: ordinary, orWhileSeen: wait) {
                 await listeners.sentence(
                     first: recognized.text, second: second.map(\.text).joined(separator: " "),
                     isAlone: isAlone, isProven: isProven, look: seen, in: samples
                 )
+            }
+            if decided?.lips == nil, areAsked.currentValue == true, camera.currentValue != false, look.isWanted,
+               began.duration(to: scope.clock.now) >= (lipsEnd == nil ? wait : wait - LipPatience.toChoose) {
+                look.cameTooLate()
             }
             // The next dictation is said, or the camera is off: the ears had their say already.
             if let said = decided ?? heard.currentValue, let words = keeping(said.text) {

@@ -602,6 +602,8 @@ public final class DictationController {
     /// take. `nil`, or returning it, leaves a take exactly as it was.
     public var secondEar: (@MainActor () -> SecondEarSource?)?
     public var onSecondEar: (@MainActor (SecondEarReport) -> Void)?
+    /// Whether the lips of a whisper had their say, or the Mac had no time for them.
+    public var onLips: (@MainActor (_ inTime: Bool) -> Void)?
     /// How far the input of the microphone that just opened is turned up, in dB. The
     /// system may be slow to answer, so it is asked early, and no take waits for it.
     public var inputLevel: (@MainActor () async -> Double?)?
@@ -3844,7 +3846,9 @@ public final class DictationController {
         if let signs = recording.aimSigns, !suppressedByVoiceLock, recognized.usedSpeakerConditioning,
            effectiveText == recognized.text, eyes(for: session) == nil,
            let samples = bufferedSamples, let source = self.helper {
-            let look = primaryIntact ? lookAtLips(of: samples, for: session) : nil
+            var look = primaryIntact ? lookAtLips(of: samples, for: session) : nil
+            let lipsAreLate = ReadyLatch<Bool>()
+            look?.cameTooLate = { lipsAreLate.resolve(true) }
             let voiceSays = whisperOwnerOutcome(
                 whisperOwnerState, acceptedFromCamera: false, isVoiceLockActive: true,
                 cleanerOwnerValid: cleaner(for: session)?.isOwnerValid != false, draftHold: nil, scope: scope
@@ -3865,6 +3869,7 @@ public final class DictationController {
                 return
             }
             isReadTwice = read != .notAsked
+            if lipsAreLate.currentValue == true { onLips?(false) }
             switch read {
             case .notAsked, .first: break
             case .nobody: heardNobody = true
@@ -3876,6 +3881,7 @@ public final class DictationController {
                 byMouth = mouth
                 if let look, let seen = lips?.evidence { aboutMouth = (look.mouth, seen, voiceSays == .pasteFromClearest) }
                 lipSentence = lips.map { (with: text, without: $0.without) }
+                if lips != nil { onLips?(true) }
                 (recoveredText, effectiveText, effectiveWords) = (text, text, [])
                 onSecondEar?(SecondEarReport(
                     language: .english, audio: .seconds(Double(samples.count) / 16_000),

@@ -1795,6 +1795,7 @@ public final class AppState {
         didSet {
             guard oldValue != readsMyLips else { return }
             defaults.set(readsMyLips, forKey: Self.lipReadingEnabledKey)
+            lipsWereLate = false
             let effectiveLearn = LearnLipsPolicy.effectiveSwitchValue(
                 cameraSwitchOn: readsMyLips && lipReadingBuildEnabled,
                 userPreference: defaults.object(forKey: Self.learnsYourLipsKey) as? Bool
@@ -1812,6 +1813,9 @@ public final class AppState {
             askForLipsCamera()
         }
     }
+
+    /// The last whisper went in without the lips, because the Mac had no time for them.
+    var lipsWereLate = false
 
     /// Whether the mouth in front of the camera has proven to be the person's, so that it
     /// may say words nobody heard (`KnownMouth`). This yes or no is all that is kept of it.
@@ -3275,6 +3279,10 @@ public final class AppState {
             }
             controller.secondEar = { [weak self] in self?.secondEarSource() }
             controller.onConfirmedLanguage = { [weak self] in self?.secondEars.last = $0 }
+            controller.onLips = { [weak self] inTime in
+                engineLog.notice("lips in time=\(inTime ? "yes" : "no", privacy: .public)")
+                self?.lipsWereLate = !inTime
+            }
             controller.onSecondEar = { engineLog.notice("\(AppState.secondEarLine($0), privacy: .public)") }
             controller.inputLevel = { [weak self] in await AppState.inputLevel(of: self?.preferredInputDeviceID) }
             controller.ownLoudness = { [weak self] in self?.ownLoudness(on: $0, level: $1) }

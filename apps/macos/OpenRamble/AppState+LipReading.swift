@@ -105,13 +105,19 @@ extension AppState {
         return screenCameraPermission == .restricted ? .cameraRestricted : .cameraPermission
     }
 
-    /// What the row says when a file for it is missing: everything goes on
-    /// without the lips then, and nobody would know why.
+    /// The lips of a whisper only count beside a voice that Ramble knows and follows.
+    var lipsNeedVoiceLock: Bool {
+        isLipReadingSwitchActive && installedLipReader != nil && !isVoiceLockActive
+    }
+
+    /// What the row says when a file for it is missing, or the last whisper had to go in
+    /// without them: everything goes on without the lips then, and nobody would know why.
     var missingLips: String? {
         guard isLipReadingSwitchActive else { return nil }
         guard installedLipReader == nil else {
-            if !voiceLockEnabled { return ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")) }
-            return secondEars.englishJudge == nil ? ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.englishHelper)) : nil
+            if lipsNeedVoiceLock { return ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")) }
+            if secondEars.englishJudge == nil { return ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.englishHelper)) }
+            return lipsWereLate ? ReadsMyLipsCopy.tooBusy() : nil
         }
         let lips = VoicePackRowPlan.itemName(.lips)
         if voicePack.summary.missingItems.contains(.lips) { return ReadsMyLipsCopy.missing(lips) }

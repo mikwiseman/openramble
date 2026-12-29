@@ -28,8 +28,25 @@ final class AroundRulesTests: XCTestCase {
         walk.goOn(facts, toTheLesson: true)
         XCTAssertEqual(walk.scene, .lesson)
         facts.knowsYourVoice = true
+        var early = walk
+        early.goOn(facts)
+        XCTAssertEqual(early.scene, .cafe, "Done was pressed before the café was mixed")
+        facts.heardTheCafe = true
         walk.goOn(facts)
         XCTAssertEqual(walk.scene, .whisper, "the lesson showed the café already")
+    }
+
+    /// Whoever passed the lesson over can still have it where the lips ask for a voice.
+    func testTheLipsLeadIntoTheLesson() {
+        var facts = ready
+        facts.readsLips = true
+        var walk = AroundWalk()
+        while walk.scene != .lips { walk.goOn(facts, past: walk.scene == .onlyYou ? [.cafe] : []) }
+        walk.goOn(facts, toTheLesson: true)
+        XCTAssertEqual(walk.scene, .lesson)
+        (facts.knowsYourVoice, facts.heardTheCafe) = (true, true)
+        walk.goOn(facts)
+        XCTAssertEqual(walk.scene, .done)
     }
 
     func testAVoiceThatIsKnownGoesToTheCafe() {
