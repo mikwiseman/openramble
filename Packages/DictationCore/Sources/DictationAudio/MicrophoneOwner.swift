@@ -175,7 +175,10 @@ final class MicrophoneOwner: @unchecked Sendable {
             }
             stopWatching = known.watch { [weak self] in self?.somebodyCameOrWent() }
         }
-        if request != nil { close(after: keep) }
+        guard request != nil else { return }
+        close(after: keep)
+        // A call may have begun while macOS was being asked.
+        makeWay()
     }
 
     /// Our own microphone needs a moment until it counts as stopped, on a busy Mac a longer
