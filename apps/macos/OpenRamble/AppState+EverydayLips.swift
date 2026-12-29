@@ -73,7 +73,7 @@ extension AppState {
         night.isBusy = isInUse || lessons?.lesson != nil
         // Switched off, the lips keep what they know, and nothing new is learned.
         let sinceDictation = lastDictationDate.map { max(0, Date().timeIntervalSince($0)) } ?? .infinity
-        night.sinceDictation = isLipReadingSwitchActive ? sinceDictation : 0
+        night.sinceDictation = isOn(.lips) ? sinceDictation : 0
         return night
     }
 }
