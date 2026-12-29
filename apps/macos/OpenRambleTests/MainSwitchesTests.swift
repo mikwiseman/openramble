@@ -149,6 +149,24 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertEqual(overlay.shownTake.outcome, .switched(SwitchMark(one: .onlyMe, isOn: false), hint: nil))
     }
 
+    /// Beside loud people two words say little about whose voice it is, and there "only me" is
+    /// needed most. It protects them, whoever says it, and so does a camera that shuts.
+    func testWhatProtectsThemNeedsNoProof() async throws {
+        harness.lipReadingBuildEnabled = true
+        harness.activeInputDeviceUIDOverride = { _ in "mic" }
+        let state = try await makeState()
+        state.personInSound = { _ in nil }
+        try await say("Ramble, only me.", to: state)
+        XCTAssertTrue(state.isOn(.onlyMe))
+        state.readsMyLips = true
+        state.cleanerLikenessOfSound = { _, _ in 0.62 }
+        try speaks(0.1, to: state)
+        try await say("Ramble, lips off.", to: state)
+        XCTAssertFalse(state.readsMyLips)
+        let written = await harness.inserter.insertedTexts
+        XCTAssertEqual(written, [])
+    }
+
     /// What waits for a click, because it doesn't sound like them, turns nothing either.
     func testASentenceThatWaitsForAClickTurnsNothing() async throws {
         harness.defaults.set(true, forKey: "otherVoiceWaits")

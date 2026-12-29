@@ -130,7 +130,10 @@ extension AppState {
         let one = MainSwitch(spoken), wasOnlyMe = isOn(.onlyMe), way = Way()
         return ForRamble(
             what: spoken,
-            isByThePerson: { [weak self] samples in await self?.isSurelyThePerson(in: samples) ?? false },
+            isByThePerson: { [weak self] samples in
+                if spoken.onlyProtects { return true }
+                return await self?.isSurelyThePerson(in: samples) ?? false
+            },
             carryOut: { [weak self] in
                 guard let self else { return false }
                 // Lips that only rest are turned off for good when somebody says so. And whoever asks for what
@@ -169,8 +172,8 @@ extension AppState {
         requestedPlace = place
     }
 
-    /// Whether it was the person who said it. A colleague's two words beside somebody who holds
-    /// the key would turn "Only me" off. Whoever taught no voice can't be told from others, and
+    /// Whether it was the person who said it. A colleague's "Ramble, everyone" beside somebody who
+    /// holds the key would turn "Only me" off. Whoever taught no voice can't be told from others, and
     /// then nothing turns anyway: the lesson comes first.
     private func isSurelyThePerson(in samples: [Float]) async -> Bool {
         guard knowsVoice else { return true }
@@ -276,4 +279,11 @@ extension AppState {
         if let first = turnFromAfar(one, on: !isOn(one)) { requestedPlace = first }
         switchesMayDiffer()
     }
+}
+
+private extension SpokenSwitch {
+    /// It writes less of others, or shuts the camera, so it does no harm whoever says it. Beside
+    /// loud people Ramble often can't tell from two words who said them, and there "only me" is
+    /// needed most.
+    var onlyProtects: Bool { self == .onlyMe || self == .lipsOff }
 }
