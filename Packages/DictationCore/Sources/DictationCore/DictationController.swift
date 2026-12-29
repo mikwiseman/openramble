@@ -4006,8 +4006,8 @@ public final class DictationController {
         let draftHold = draftHoldSource?(currentTake?.microphone ?? voiceReading?.microphone, voiceReading?.level)
         // Voice Lock heard none of the person's words. What the English model heard there while it
         // followed their voice, or a mouth that is only known, waits for a click, unless the
-        // judge knows the whisper: in 9 of 19 such whispers more than half of the words were
-        // wrong, and it also follows a colleague while the person is silent.
+        // judge knows the whisper and its sound has words: in 9 of 19 such whispers more than half
+        // of the words were wrong, and it also follows a colleague while the person is silent.
         let onlySecondHeard = isReadTwice && recoveredText != nil && !EmptyTakeFallback.hasSpokenContent(recognized.text)
         var othersOnlyDetected = onlySecondHeard && !byMouth
         var whisperModeDetected = recovery != nil || recording.aimSigns?.isWhisper == true
@@ -4891,7 +4891,8 @@ public final class DictationController {
         }
         guard await confirmReturn() else { return }
         var processed = run.output
-        if processed.text.isEmpty, whisperOwnerState?.usedClearest == true,
+        // Whoever took their words back gets no sentence in their place that Voice Lock didn't hear.
+        if processed.text.isEmpty, whisperOwnerState?.usedClearest == true, !othersOnlyDetected,
            let fallbackText = whisperOwnerState?.fallbackText,
            EmptyTakeFallback.hasSpokenContent(fallbackText) {
             effectiveText = fallbackText
@@ -5537,7 +5538,10 @@ public final class DictationController {
             scope: scope
         ) {
         case .pasteFromClearest:
-            return whisperOwnerState?.heardNobody == true ? .unverifiedWhisper : nil
+            // The judge can be wrong. A sentence that waits for a click goes in for its yes only
+            // where words were heard in the sound it calls the person's, and those are the text then.
+            return whisperOwnerState?.heardNobody == true
+                || (othersOnlyDetected && whisperOwnerState?.usedClearest != true) ? .unverifiedWhisper : nil
         case .holdUnverifiedWhisper:
             return .unverifiedWhisper
         case .today:
