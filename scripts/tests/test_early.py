@@ -471,8 +471,12 @@ class TheWay(unittest.TestCase):
         self.assertEqual([file.name for file in (folder / early.NOT_PUBLIC).glob("*.bin")], ["whisper-owner.bin"])
         self.assertFalse(recognizer.exists())
 
+        # Somebody else's worktree whose folder is gone may be all that holds a commit.
+        self.git("worktree", "add", "--quiet", "--detach", str(self.place / "theirs"))
+        early.shutil.rmtree(self.place / "theirs")
         self.assertEqual(made_there("--from-nothing", "--try"), [str(folder / "scripts/early.py"), "--try"])
         self.assertFalse(compiled.exists())
+        self.assertIn(str(self.place / "theirs"), self.git("worktree", "list"))
 
     def test_the_second_waits_for_the_first_also_when_that_goes_on_in_the_folder(self):
         load = ("import importlib.util, os, sys, pathlib\n"

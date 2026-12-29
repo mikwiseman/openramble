@@ -361,8 +361,9 @@ def lay_out(sha: str, from_nothing: bool) -> None:
     kept = subprocess.run(["git", "-C", str(FOLDER), "rev-parse", "--show-toplevel"], capture_output=True, text=True)
     if from_nothing or kept.returncode or Path(kept.stdout.strip()).resolve() != FOLDER.resolve():
         shutil.rmtree(FOLDER, ignore_errors=True)
-        said("git", "worktree", "prune")
-        said("git", "worktree", "add", "--quiet", "--detach", str(FOLDER), sha)
+        # By force, because git still knows the folder that is gone. Never `git worktree prune`:
+        # it forgets every other missing worktree too, and with it commits that no branch holds.
+        said("git", "worktree", "add", "--quiet", "--force", "--detach", str(FOLDER), sha)
     said("git", "fetch", "--quiet", "origin", cwd=FOLDER)
     said("git", "checkout", "--quiet", "--force", "--detach", sha, cwd=FOLDER)
     said("git", "clean", "-qfd", cwd=FOLDER)
