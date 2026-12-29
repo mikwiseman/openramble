@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "Dan m’għadux f’Ramble.";
 
 /* MenuContent */
-"Only my voice" = "Leħni biss";
 "Bookmark this moment" = "Żid marka f’dan il-mument";
 "Quit" = "Oħroġ";
 
@@ -549,10 +548,10 @@
 "Turn it up" = "Għollih";
 "Too quiet to hear. Your microphone is at %@." = "Baxx wisq biex jinstema’. Il-mikrofonu tiegħek qiegħed fuq %@.";
 "Hold %@ and speak, or whisper." = "Żomm %@ u tkellem, jew pespes.";
-"Helps keep other voices out." = "Jgħin biex iżomm vuċijiet oħra barra.";
 "The camera is on only while you hold the key, and no picture is saved." = "Il-kamera tkun mixgħula biss waqt li żżomm it-tasta, u l-ebda stampa ma tiġi ssejvjata.";
 "One download, %@." = "Tniżżila waħda, %@.";
 "This also turns on “%@”." = "Dan jixgħel ukoll “%@”.";
+"Whispering works. With this download it gets better." = "Diġà tista’ tpespes. B’dan it-tniżżil jaħdem aħjar.";
 "First read a few lines aloud, so that Ramble knows you." = "L-ewwel aqra ftit linji b’leħen għoli, biex Ramble isir jafek.";
 "Works together with “%@”." = "Jaħdem flimkien ma’ “%@”.";
 "Get it" = "Niżżel";
@@ -589,6 +588,14 @@
 "That didn’t work." = "Dan ma rnexxiex.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Xejn ma nbidel. Erġa’ pprova eqreb tal-Mac u f’dawl tajjeb.";
 "Nothing has changed." = "Xejn ma nbidel.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "L-ewwel aqra sitt linji qosra bl-Ingliż, tlieta minnhom bit-tpespis, biex Ramble isir jafek.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "L-ewwel fesfes tliet linji qosra bl-Ingliż, biex Ramble isir jaf it-tpespis tiegħek.";
+"In your usual voice." = "Bil-leħen tas-soltu.";
+"As quietly as you would beside a colleague." = "Baxx daqskemm titkellem ħdejn kollega.";
+"It’s too loud here. Once more, closer to the Mac." = "Hawn hemm wisq storbju. Darb’oħra, eqreb lejn il-Mac.";
+"Ramble knows you now." = "Issa Ramble jafek.";
+"You can whisper now, also while others talk." = "Issa tista’ tfesfes, anke waqt li ħaddieħor jitkellem.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Xejn ma nbidel. Erġa’ pprova eqreb tal-Mac, f’post aktar kwiet.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble ma setax jaqra dan minn xufftejk. Erġa’ pprova, ftit iktar ċar.";
 "Nothing to write yet. Hold the key while you speak." = "Għad m’hemm xejn x’jinkiteb. Żomm it-tasto waqt li titkellem.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ma qabad l-ebda kelma. Erġa’ pprova, ftit ogħla.";
@@ -596,4 +603,12 @@
 "Aim the microphones at me" = "Immira l-mikrofoni lejja";
 "Your MacBook hears more of you and less of the room" = "Il-MacBook jisma’ aktar lilek u inqas lill-kamra";
 "Without a sound it works only sometimes." = "Mingħajr ħoss jaħdem biss xi drabi.";
+"“%@” is on." = "“%@” huwa mixgħul.";
+"“%@” is off." = "“%@” huwa mitfi.";
+"You can also say “%@”." = "Tista’ tgħid ukoll “%@”.";
+"Ramble, only me" = "Ramble, jien biss";
+"Ramble, everyone" = "Ramble, kulħadd";
+"Ramble, read my lips" = "Ramble, aqra xufftejja";
+"Ramble, lips off" = "Ramble, itfi x-xufftejn";
+"Leaves out most of what others say." = "Iħalli barra l-biċċa l-kbira ta’ dak li jgħidu l-oħrajn.";
 "Meanwhile this Mac plays two people talking, as a test." = "Sadanittant, bħala prova, dan il-Mac idoqq żewġ persuni jitkellmu.";

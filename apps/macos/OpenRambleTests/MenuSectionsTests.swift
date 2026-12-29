@@ -36,13 +36,13 @@ final class MenuSectionsTests: XCTestCase {
             // Words that wait are the last take, by definition.
             takes: max(takes, waiting ? 1 : 0),
             recordingState: recording,
-            canTellVoicesApart: true,
+            switches: [.onlyMe],
             pendingRecoveryDrafts: unfinished
         )
     }
 
     private static let start: [MenuRow] = [.startRecording, .startScreenRecording, .copyLast]
-    private static let heard: [MenuRow] = [.microphonePicker, .onlyMyVoice]
+    private static let heard: [MenuRow] = [.microphonePicker, .turn(.onlyMe)]
     private static let places: [MenuRow] = [.openRamble, .quit]
 
     func testAtRestTheMenuIsSevenRows() {
@@ -217,7 +217,7 @@ final class MenuSectionsTests: XCTestCase {
         let allowed: Set<MenuRow> = [
             .statusLine, .stopAndInsert, .cancelDictation, .setupHints, .finishSetup,
             .take(0), .revealRecoveredRecordings,
-            .startRecording, .startScreenRecording, .copyLast, .microphonePicker, .onlyMyVoice, .openRamble,
+            .startRecording, .startScreenRecording, .copyLast, .microphonePicker, .turn(.onlyMe), .openRamble,
             .settings, .quit,
         ]
         XCTAssertTrue(everything.isSubset(of: allowed))

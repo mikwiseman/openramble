@@ -272,7 +272,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .whoIsHeard, .voice:
             return [
-                L10n.mac("Only my voice", language: language),
+                HearsChoice.onlyMe.title(language: language),
                 L10n.mac("only you", language: language),
                 L10n.mac("everyone", language: language),
                 L10n.mac("Optional. Leaves out most of what others say.", language: language),

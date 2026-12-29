@@ -860,4 +860,6 @@
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble er ikke sikker på, at det var dig. Ikke indsat.";
+"Someone else was talking. Ramble can leave out most of that." = "En anden talte. Ramble kan udelade det meste af det.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "En anden talte. Tilføj din stemme, så udelader Ramble det meste af det, andre siger.";
 "Only a guess from your lips. Not pasted." = "Kun et gæt ud fra dine læber. Ikke indsat.";

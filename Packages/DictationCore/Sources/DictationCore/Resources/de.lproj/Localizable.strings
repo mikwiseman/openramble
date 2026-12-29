@@ -860,4 +860,6 @@
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble ist nicht sicher, ob du das warst. Nicht eingesetzt.";
+"Someone else was talking. Ramble can leave out most of that." = "Jemand anders hat geredet. Ramble kann das meiste davon weglassen.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Jemand anders hat geredet. Füge deine Stimme hinzu, dann lässt Ramble das meiste weg, was andere sagen.";
 "Only a guess from your lips. Not pasted." = "Nur von deinen Lippen geraten. Nicht eingesetzt.";

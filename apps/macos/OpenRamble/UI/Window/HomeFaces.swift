@@ -94,18 +94,52 @@ struct OneDownload: Equatable {
 /// What the first click on "Read my lips" says before anything happens: the camera,
 /// how much comes, and what "Only me" has to do with it. Each only where it is so.
 struct LipsQuestion: Equatable {
+    /// What the person does before it helps.
+    enum First: Equatable {
+        case nothing
+        /// The page of the voice, in their own language.
+        case voice
+        /// `ReadingLesson`: the voice, the whisper and the mouth.
+        case sixLines
+        /// The same, and the voice is known.
+        case threeWhispers
+
+        init(_ request: WindowRequest?, knowsVoice: Bool) {
+            self = switch request {
+            case nil: .nothing
+            case .tryIt(.reading): knowsVoice ? .threeWhispers : .sixLines
+            default: .voice
+            }
+        }
+
+        fileprivate func words(isOnlyMe: Bool, _ language: AppLanguage?) -> String? {
+            switch self {
+            case .voice: L10n.mac("First read a few lines aloud, so that Ramble knows you.", language: language)
+            case .sixLines:
+                L10n.mac("First read six short lines in English, three of them whispered, so that Ramble knows you.", language: language)
+            case .threeWhispers:
+                L10n.mac("First whisper three short lines in English, so that Ramble knows your whisper.", language: language)
+            case .nothing:
+                isOnlyMe ? nil : LipsQuestion.alsoOnlyMe(language: language)
+            }
+        }
+    }
+
     let words: String
 
-    init?(bytes: Int64, asksForCamera: Bool, isOnlyMe: Bool, knowsVoice: Bool, language: AppLanguage? = nil) {
-        guard bytes > 0 || asksForCamera || !isOnlyMe else { return nil }
+    /// The whole of what happens to "Only me", said on its own where that is all that is new.
+    static func alsoOnlyMe(language: AppLanguage? = nil) -> String {
+        L10n.mac("This also turns on “%@”.", HearsChoice.onlyMe.title(language: language), language: language)
+    }
+
+    init?(bytes: Int64, asksForCamera: Bool, isOnlyMe: Bool, first: First, language: AppLanguage? = nil) {
+        guard bytes > 0 || asksForCamera || first != .nothing else { return nil }
         let size = bytes.formatted(.byteCount(style: .file).locale((language ?? L10n.shared.language).locale))
         words = [
             ReadsMyLipsCopy.whatFor(language: language),
             L10n.mac("The camera is on only while you hold the key, and no picture is saved.", language: language),
             bytes > 0 ? L10n.mac("One download, %@.", size, language: language) : nil,
-            isOnlyMe ? nil : knowsVoice
-                ? L10n.mac("This also turns on “%@”.", HearsChoice.onlyMe.title(language: language), language: language)
-                : L10n.mac("First read a few lines aloud, so that Ramble knows you.", language: language),
+            first.words(isOnlyMe: isOnlyMe, language),
         ].compactMap(\.self).joined(separator: " ")
     }
 }
@@ -135,8 +169,8 @@ struct HomeFacesView: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        let hasOnlyMe = state.isDiarizationModelAvailable || state.voiceLockEnabled
-        let hasLips = state.showsReadsMyLipsSetting
+        let hasOnlyMe = state.has(.onlyMe)
+        let hasLips = state.has(.lips)
         let help = hasLips ? state.lipsHelp : .nothing
         let picture = HomeFaces.picture(
             in: sheet, hasCard: hasCard, hasMore: window.asksAboutLips || help != .nothing
@@ -167,37 +201,39 @@ struct HomeFacesView: View {
     private func onlyMe(_ picture: CGFloat?) -> some View {
         FaceCard(
             title: HearsChoice.onlyMe.title(),
-            line: L10n.mac("Helps keep other voices out."),
+            line: L10n.mac("Leaves out most of what others say."),
+            say: say(.onlyMe),
             picture: .voices, tall: picture,
-            isOn: state.isVoiceLockActive, isAlive: state.isVoiceLockActive
-        ) { isOn in
-            // A voice that nobody has taught yet is taught first.
-            if state.writeOnlyMe(isOn) { window.go(to: .teachVoice) }
-        } foot: { EmptyView() }
+            isOn: state.isOn(.onlyMe), isAlive: state.isOn(.onlyMe)
+        ) { turn(.onlyMe, on: $0) } foot: { EmptyView() }
     }
 
     private func lips(_ picture: CGFloat?, _ help: LipsHelp) -> some View {
         FaceCard(
             title: ReadsMyLipsCopy.title,
             line: ReadsMyLipsCopy.how(isSoundless: state.isTrying(.onlyLips)),
+            say: say(.lips),
             picture: .mouth, tall: picture,
-            isOn: state.readsMyLips || window.asksAboutLips, isAlive: state.readsMyLips && help.letsThemBeRead
-        ) { isOn in
-            if !isOn {
-                window.asksAboutLips = false
-                state.turnOffLips()
-            } else if state.lipsQuestion == nil {
-                turnOnLips()
-            } else {
-                window.asksAboutLips = true
-            }
-        } foot: {
+            isOn: state.isOn(.lips) || window.asksAboutLips, isAlive: state.isOn(.lips) && help.letsThemBeRead
+        ) { turn(.lips, on: $0) } foot: {
             LipsFoot(state: state, window: window, help: help, turnOn: turnOnLips)
         }
     }
 
+    /// A voice that nobody has taught yet is taught first, and before the camera opens and
+    /// anything is downloaded, the lips say so.
+    private func turn(_ one: MainSwitch, on: Bool) {
+        if one == .lips { window.asksAboutLips = false }
+        if let first = state.turn(one, on: on) { window.carryOut(first) }
+    }
+
     private func turnOnLips() {
-        if state.turnOnLips() { window.go(to: .teachVoice) }
+        if let first = state.turnOnLips() { window.carryOut(first) }
+    }
+
+    /// Once it takes no more than a word, that word stands there.
+    private func say(_ one: MainSwitch) -> String? {
+        state.turnsAtOnce(one) ? one.alsoSay(turnsOn: !state.isOn(one)) : nil
     }
 }
 
@@ -205,6 +241,7 @@ struct HomeFacesView: View {
 private struct FaceCard<Foot: View>: View {
     let title: String
     let line: String
+    let say: String?
     let picture: ReedPicture
     let tall: CGFloat?
     let isOn: Bool
@@ -234,6 +271,12 @@ private struct FaceCard<Foot: View>: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 2)
                 .accessibilityHidden(true)
+            if let say {
+                Text(say)
+                    .written(WindowType.small, Bauspiel.Palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+            }
             foot()
         }
         .padding(EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 14))
@@ -272,13 +315,19 @@ struct LipsFoot: View {
             Text(words).written(WindowType.small).fixedSize(horizontal: false, vertical: true)
         }
         switch help {
-        case let .fetching(download): progress(download)
+        case let .fetching(download): DownloadBar(name: ReadsMyLipsCopy.title, download: download)
         case .onlyMe: Button(L10n.tr("Turn on"), action: turnOn).buttonStyle(.pill)
         default: LipsButton(state: state, window: window, help: help)
         }
     }
 
-    private func progress(_ download: OneDownload) -> some View {
+}
+
+private struct DownloadBar: View {
+    let name: String
+    let download: OneDownload
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             ProgressView(value: download.fraction)
                 .progressViewStyle(.linear)
@@ -286,8 +335,35 @@ struct LipsFoot: View {
             Text(download.label).written(WindowType.small, Bauspiel.Palette.secondary).monospacedDigit()
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(ReadsMyLipsCopy.title)
+        .accessibilityLabel(name)
         .accessibilityValue(download.label)
+    }
+}
+
+/// Under Home's sentence while the better English comes. Whispering has no switch, so this is
+/// the one place that says what the download is for, and it goes when it is here.
+struct WhispersGetBetter: View {
+    var state: AppState
+
+    var body: some View {
+        if let download = state.whisperGetsBetter {
+            let words = download.isOnItsWay ? L10n.mac("Whispering works. With this download it gets better.") : download.problem
+            VStack(alignment: .leading, spacing: 8) {
+                if let words {
+                    Text(words)
+                        .written(WindowType.text, Bauspiel.Palette.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if download.isOnItsWay {
+                    DownloadBar(name: words ?? "", download: download)
+                } else {
+                    Button(L10n.tr("Try again")) { state.switchOnModel(for: .english) }.buttonStyle(.pill)
+                }
+            }
+            .frame(maxWidth: HomeFaces.widest, alignment: .leading)
+            .padding(.top, 20)
+            .saysAloud(download.isOnItsWay ? nil : download.problem)
+        }
     }
 }
 
@@ -321,7 +397,7 @@ struct LipsButton: View {
             Button(L10n.tr("Try again"), action: state.fetchLipsModels).buttonStyle(.pill)
         case let .download(megabytes):
             Button(L10n.mac("Download · %@ MB", String(megabytes)), action: state.fetchLipsModels).buttonStyle(.pill)
-        case .onlyMe: VoiceForTheLips(state: state) { window.go(to: .teachVoice) }
+        case .onlyMe: VoiceForTheLips(state: state) { window.carryOut($0) }
         case .ready: TryItButton(state: state, window: window, scene: .lips)
         case .nothing, .fetching, .tooBusy, .other: EmptyView()
         }

@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "Det finns inte längre i Ramble.";
 
 /* MenuContent */
-"Only my voice" = "Bara min röst";
 "Bookmark this moment" = "Sätt ett bokmärke här";
 "Quit" = "Avsluta";
 
@@ -549,10 +548,10 @@
 "Turn it up" = "Höj den";
 "Too quiet to hear. Your microphone is at %@." = "För tyst för att höra. Din mikrofon står på %@.";
 "Hold %@ and speak, or whisper." = "Håll ned %@ och prata, eller viska.";
-"Helps keep other voices out." = "Hjälper till att hålla andra röster utanför.";
 "The camera is on only while you hold the key, and no picture is saved." = "Kameran är bara på medan du håller ned tangenten, och ingen bild sparas.";
 "One download, %@." = "En hämtning, %@.";
 "This also turns on “%@”." = "Det här slår också på ”%@”.";
+"Whispering works. With this download it gets better." = "Det går redan att viska. Med den här hämtningen blir det bättre.";
 "First read a few lines aloud, so that Ramble knows you." = "Läs först några rader högt, så att Ramble känner dig.";
 "Works together with “%@”." = "Fungerar tillsammans med ”%@”.";
 "Get it" = "Hämta";
@@ -589,6 +588,14 @@
 "That didn’t work." = "Det gick inte.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Inget har ändrats. Försök igen närmare Mac-datorn och i bra ljus.";
 "Nothing has changed." = "Inget har ändrats.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Läs först sex korta rader på engelska, tre av dem viskande, så att Ramble känner dig.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Viska först tre korta rader på engelska, så att Ramble känner din viskning.";
+"In your usual voice." = "Med din vanliga röst.";
+"As quietly as you would beside a colleague." = "Så tyst som du skulle göra bredvid en kollega.";
+"It’s too loud here. Once more, closer to the Mac." = "Det är för högljutt här. En gång till, närmare din Mac.";
+"Ramble knows you now." = "Nu känner Ramble dig.";
+"You can whisper now, also while others talk." = "Nu kan du viska, även när andra pratar.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Inget har ändrats. Försök igen närmare Mac-datorn, på en lugnare plats.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble kunde inte läsa det på dina läppar. Försök igen, lite tydligare.";
 "Nothing to write yet. Hold the key while you speak." = "Inget att skriva än. Håll ned tangenten medan du pratar.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble uppfattade inga ord. Försök igen, lite högre.";
@@ -596,4 +603,12 @@
 "Aim the microphones at me" = "Rikta mikrofonerna mot mig";
 "Your MacBook hears more of you and less of the room" = "Din MacBook hör mer av dig och mindre av rummet";
 "Without a sound it works only sometimes." = "Utan ljud fungerar det bara ibland.";
+"“%@” is on." = "”%@” är på.";
+"“%@” is off." = "”%@” är av.";
+"You can also say “%@”." = "Du kan också säga ”%@”.";
+"Ramble, only me" = "Ramble, bara jag";
+"Ramble, everyone" = "Ramble, lyssna på alla";
+"Ramble, read my lips" = "Ramble, läs mina läppar";
+"Ramble, lips off" = "Ramble, läppar av";
+"Leaves out most of what others say." = "Utelämnar det mesta som andra säger.";
 "Meanwhile this Mac plays two people talking, as a test." = "Som ett test spelar den här Macen samtidigt upp två personer som pratar.";

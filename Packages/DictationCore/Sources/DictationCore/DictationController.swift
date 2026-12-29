@@ -430,6 +430,9 @@ public struct FinishedTake: Sendable {
     /// The aimed sound of a whisper that waits for a click: once the person has put it in,
     /// they may let Ramble learn their whisper from it (`WhisperFromTake`).
     public let heldWhisper: [Float]?
+    /// The take's sound at 16 kHz, for a take that is read from the screen (`OneReading`). Nil for
+    /// every other one.
+    public let sound: [Float]?
 
     public init(
         session: DictationSessionID,
@@ -447,7 +450,8 @@ public struct FinishedTake: Sendable {
         isLate: Bool,
         isOtherVoice: Bool = false,
         holdReason: DraftHoldReason? = nil,
-        heldWhisper: [Float]? = nil
+        heldWhisper: [Float]? = nil,
+        sound: [Float]? = nil
     ) {
         self.session = session
         self.text = text
@@ -465,6 +469,7 @@ public struct FinishedTake: Sendable {
         self.isOtherVoice = isOtherVoice || holdReason != nil
         self.holdReason = holdReason
         self.heldWhisper = heldWhisper
+        self.sound = sound
     }
 }
 
@@ -580,6 +585,10 @@ public final class DictationController {
     /// when set so a host can distinguish a late background file handover from
     /// the currently active foreground session.
     public var onFinishedTake: (@MainActor (FinishedTake) -> Bool)?
+    /// Whether a take is a line that the person reads from the screen, to teach Ramble their voice
+    /// (`OneReading`). `onFinishedTake` gets its sound, too, and its words never wait for a click:
+    /// whose they are the lesson finds out.
+    public var isReadFromTheScreen: (@MainActor (DictationSessionID) -> Bool)?
     /// A finished take whose words were written, for the numbers about whispers
     /// and lips. Called after `onFinishedTake`, so its row in the library is
     /// there. The words and the sound are only lent for counting.
@@ -732,6 +741,11 @@ public final class DictationController {
     /// Whether a take is only tried out, on a page of the app that says by itself how it
     /// went. Nothing of it is in History, so no message about it may say so.
     public var isOnlyTried: (@MainActor (DictationSessionID) -> Bool)?
+
+    /// Asked with the words of a take before they are written: what to carry out once it is
+    /// over, where the person spoke to Ramble itself ("Ramble, only me."). Nothing of such a
+    /// take is written or kept. Asked again where a second reading brought other words.
+    public var isForRamble: (@MainActor (_ text: String, _ session: DictationSessionID) -> (@MainActor () -> Void)?)?
 
     /// Called when the recognizer goes over to a take that was said while the one
     /// before it was written: before its first piece, and once for each. Every
@@ -2340,9 +2354,10 @@ public final class DictationController {
         // A short word said softly is no room, and it is kept as every longer take is.
         let isQuiet = SilentTakePolicy.isQuiet(heard)
         let isRoom = isTouch && !leftOutByLock && isQuiet && !SilentTakePolicy.standsOut(heard)
+        let isRead = isReadFromTheScreen?(session) == true
         /// The person moved their lips and nobody was heard. Their guess waits for a click.
         func waitsWithoutASound() async -> Bool {
-            guard interruption == nil, !short, !isTouch, let text = await wordsWithoutASound(
+            guard interruption == nil, !short, !isTouch, !isRead, let text = await wordsWithoutASound(
                 lasting: recording.duration, target: target, session: session
             ) else { return false }
             await holdWordsWithoutASound(text, recording: recording, target: target, session: session)
@@ -2378,7 +2393,7 @@ public final class DictationController {
             var voiceWasRefused = leftOutByLock && !lockCouldNotCheck && hadWords, isOnlyTheRoom = false
             if leftOutByLock, !lockCouldNotCheck, let heard, !heard.isEmpty {
                 let signs = await Task.detached(priority: .userInitiated) { BlankWhisper.signs(of: heard) }.value
-                if !isTap, interruption == nil, let text = await wordsOfABlankWhisper(
+                if !isTap, !isRead, interruption == nil, let text = await wordsOfABlankWhisper(
                     heard, signs: signs, aim: recording.aimSigns, target: target, session: session
                 ) {
                     return await holdBlankWhisper(text, heard, recording: recording, target: target, session: session)
@@ -2469,9 +2484,12 @@ public final class DictationController {
                     return isTap ? nil : explainSilence?(nil, .other)
                 }
                 let usual = usualNotice(source, kept: kept)
-                guard kept, !isTap, !lockCouldNotCheck, usual?.readAgainSession == nil else { return usual }
+                // A microphone that stood low is the better answer to a voice that wasn't heard.
+                guard kept, !isTap, !lockCouldNotCheck,
+                      usual?.readAgainSession == nil || usual?.message == refusal else { return usual }
                 return explainSilence?(usual, isOnlyTheRoom && sawTheFace(in: session) || lipsWereUnclear(in: session) ? .onlyLips : .other) ?? usual
             }
+            let refusal = L10n.tr("Your voice wasn’t heard. The recording is in Ramble.")
             func usualNotice(
                 _ source: Result<(url: URL, rebuiltFromPCM: Bool), any Error>,
                 kept: Bool
@@ -2495,12 +2513,14 @@ public final class DictationController {
                 if kept, leftOutByLock, !lockCouldNotCheck {
                     // With History off the app says it, with how long the recording stays.
                     if isTap || (voiceWasRefused && historyOff) { return nil }
-                    // Often it was somebody else, so this is said without a sound.
+                    // Often it was somebody else, so this is said without a sound. Now and then
+                    // Voice Lock doesn't know its own person, and one click reads it without the Lock.
                     if voiceWasRefused {
                         return DictationNotice(
                             kind: .info,
-                            message: L10n.tr("Your voice wasn’t heard. The recording is in Ramble."),
-                            wordsDidNotLand: false
+                            message: refusal,
+                            wordsDidNotLand: false,
+                            readAgainSession: session
                         )
                     }
                 }
@@ -2617,6 +2637,10 @@ public final class DictationController {
         return max(recording.duration, recordedLength) >= least
     }
 
+    private func sound(of recording: CapturedRecording, for session: DictationSessionID) -> [Float]? {
+        isReadFromTheScreen?(session) == true && !isRunningTakeDeleted ? recording.samples : nil
+    }
+
     /// Hand a take with no words to History, and say whether History kept it.
     ///
     /// With no words the file is all there is, so History must get it whole:
@@ -2688,7 +2712,8 @@ public final class DictationController {
             wasTooQuiet: wasTooQuiet,
             microphone: microphone,
             words: [],
-            isLate: isLate
+            isLate: isLate,
+            sound: sound(of: recording, for: session)
         )
         guard handOverFinishedTake(finished) == true else {
             // Left where automatic recovery looks. A copy rebuilt from the
@@ -4031,6 +4056,26 @@ public final class DictationController {
         }
         guard await filterWords() else { return }
 
+        /// Whether the person spoke to Ramble itself, and the take has ended here. What they
+        /// asked for is done once this take is over: it may change Voice Lock, which the take
+        /// was still read with, and it says so in the small window, which the take leaves first.
+        func wasForRamble() async -> Bool {
+            guard !suppressedByVoiceLock, transformBeforeInsert == nil, isOnlyTried?(session) != true,
+                  shouldContinue(session), !isRunningTakeDeleted,
+                  let carryOut = isForRamble?(effectiveText, session) else { return false }
+            writing?.cancel()
+            endEyes(for: session)
+            endLips(for: session)
+            endCleaner(for: session)
+            await discard(recording.url, session: session)
+            let stands = shouldContinue(session)
+            await finishWithoutInsertion(session: session)
+            if stands { carryOut() }
+            return true
+        }
+        // At once, before anybody reads the take a second time.
+        if await wasForRamble() { return }
+
         let refused = RefusedSound(refusedPiece.get())
         let door = SecondReadingDoor(refused)
         let lostWordsRefused = filteredOutRanges.reduce(refused) { $0.adding($1) }
@@ -5282,6 +5327,9 @@ public final class DictationController {
         }
         guard await endIfNothingIsLeft() else { return }
 
+        // Only a second reading writes many a whisper.
+        if await wasForRamble() { return }
+
         // The lips, where the hidden switch is on, check the text that came out
         // of the second ear (or Voice 5.1 if the second ear was late or absent)
         // in the time that is left before `due`. Words that the voice filter
@@ -5885,6 +5933,7 @@ public final class DictationController {
         cachedAudioSummary: DraftHoldAudioSummary? = nil,
         in scope: TakeScope
     ) async -> DraftHoldReason? {
+        guard isReadFromTheScreen?(scope.id) != true else { return nil }
         switch whisperOwnerOutcome(
             whisperOwnerState,
             acceptedFromCamera: acceptedFromCamera,
@@ -6019,7 +6068,8 @@ public final class DictationController {
                 isOtherVoice: isOtherVoice,
                 holdReason: holdReason,
                 heldWhisper: holdReason == .unverifiedWhisper && !isRunningTakeDeleted
-                    ? blankWhisper ?? (recording.aimSigns?.isWhisper == true ? recording.samples : nil) : nil
+                    ? blankWhisper ?? (recording.aimSigns?.isWhisper == true ? recording.samples : nil) : nil,
+                sound: sound(of: recording, for: session)
             ))
         }
         let deletedBeforeCleanup = recording.disposition.state == .deleteRequested

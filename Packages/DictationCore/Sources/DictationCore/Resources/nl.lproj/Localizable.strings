@@ -860,4 +860,6 @@
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble weet niet zeker of jij het was. Niet geplakt.";
+"Someone else was talking. Ramble can leave out most of that." = "Er praatte iemand anders. Ramble kan het meeste daarvan weglaten.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Er praatte iemand anders. Voeg je stem toe, dan laat Ramble het meeste weg van wat anderen zeggen.";
 "Only a guess from your lips. Not pasted." = "Alleen geraden van je lippen. Niet geplakt.";

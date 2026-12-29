@@ -860,4 +860,6 @@
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble är inte säker på att det var du. Inte inklistrad.";
+"Someone else was talking. Ramble can leave out most of that." = "Någon annan pratade. Ramble kan utelämna det mesta av det.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Någon annan pratade. Lägg till din röst, så utelämnar Ramble det mesta som andra säger.";
 "Only a guess from your lips. Not pasted." = "Bara en gissning från dina läppar. Inte inklistrad.";

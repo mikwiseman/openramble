@@ -860,4 +860,6 @@
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble nėra tikras, kad tai buvote jūs. Neįklijuota.";
+"Someone else was talking. Ramble can leave out most of that." = "Kalbėjo kažkas kitas. Ramble gali neužrašyti didžiosios dalies jo žodžių.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Kalbėjo kažkas kitas. Pridėkite savo balsą, ir Ramble neužrašys didžiosios dalies to, ką sako kiti.";
 "Only a guess from your lips. Not pasted." = "Tik spėjimas iš jūsų lūpų. Neįklijuota.";

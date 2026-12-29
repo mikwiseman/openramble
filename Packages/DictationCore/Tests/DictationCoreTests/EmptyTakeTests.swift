@@ -141,8 +141,9 @@ final class EmptyTakeTests: XCTestCase {
     }
 
     /// The lock can miss its own person, so the sound is never thrown away.
-    /// Nothing is typed or offered: most often it was somebody else. The person
-    /// is told, and "Your voice wasn't heard" only where there was a voice.
+    /// Nothing is typed: most often it was somebody else. The person is told, and
+    /// "Your voice wasn't heard" only where there was a voice. One click then reads it
+    /// without the lock, because now and then it was the person.
     func testATakeTheLockLeftEmptyKeepsItsSoundInHistoryAndSaysWhy() async throws {
         let room = BlankWhisperTests.sound(breath: 0, voice: 0)
         let takes: [(sound: [Float], refused: Bool, says: String)] = [
@@ -168,6 +169,7 @@ final class EmptyTakeTests: XCTestCase {
             XCTAssertEqual(notices.last?.message, take.says)
             XCTAssertEqual(notices.last?.kind, .info)
             XCTAssertEqual(notices.last?.wordsDidNotLand, !take.refused, "somebody else's voice makes no sound")
+            XCTAssertEqual(notices.last?.readAgainSession != nil, take.refused, take.says)
         }
     }
 
@@ -227,6 +229,7 @@ final class EmptyTakeTests: XCTestCase {
             XCTAssertEqual(
                 notices.last?.message, "Your voice wasn’t heard. The recording is in Ramble.", "word filter: \(wordFilter)"
             )
+            XCTAssertNotNil(notices.last?.readAgainSession, "it may have been the person after all")
         }
     }
 

@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "Non è più in Ramble.";
 
 /* MenuContent */
-"Only my voice" = "Solo la mia voce";
 "Bookmark this moment" = "Aggiungi un segnalibro qui";
 "Quit" = "Esci";
 
@@ -549,10 +548,10 @@
 "Turn it up" = "Alzalo";
 "Too quiet to hear. Your microphone is at %@." = "Troppo piano per sentirti. Il tuo microfono è al %@.";
 "Hold %@ and speak, or whisper." = "Tieni premuto %@ e parla, o sussurra.";
-"Helps keep other voices out." = "Aiuta a lasciare fuori le altre voci.";
 "The camera is on only while you hold the key, and no picture is saved." = "La fotocamera è accesa solo mentre tieni premuto il tasto e nessuna immagine viene salvata.";
 "One download, %@." = "Un solo download, %@.";
 "This also turns on “%@”." = "Così si attiva anche “%@”.";
+"Whispering works. With this download it gets better." = "Sussurrare funziona già. Con questo download va ancora meglio.";
 "First read a few lines aloud, so that Ramble knows you." = "Prima leggi qualche riga ad alta voce, così Ramble ti conosce.";
 "Works together with “%@”." = "Funziona insieme a “%@”.";
 "Get it" = "Scarica";
@@ -589,6 +588,14 @@
 "That didn’t work." = "Non ha funzionato.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Non è cambiato nulla. Riprova più vicino al Mac, con una buona luce.";
 "Nothing has changed." = "Non è cambiato nulla.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Prima leggi sei brevi righe in inglese, tre sussurrate, così Ramble ti conosce.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Prima sussurra tre brevi righe in inglese, così Ramble conosce il tuo sussurro.";
+"In your usual voice." = "Con la tua voce di sempre.";
+"As quietly as you would beside a colleague." = "Piano come faresti accanto a un collega.";
+"It’s too loud here. Once more, closer to the Mac." = "Qui c’è troppo rumore. Ancora una volta, più vicino al Mac.";
+"Ramble knows you now." = "Ora Ramble ti conosce.";
+"You can whisper now, also while others talk." = "Ora puoi sussurrare, anche mentre altri parlano.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Non è cambiato nulla. Riprova più vicino al Mac, in un posto più tranquillo.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble non è riuscito a leggerlo dalle tue labbra. Riprova, articolando un po’ meglio.";
 "Nothing to write yet. Hold the key while you speak." = "Ancora niente da scrivere. Tieni premuto il tasto mentre parli.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble non ha capito nessuna parola. Riprova, un po’ più forte.";
@@ -596,4 +603,12 @@
 "Aim the microphones at me" = "Punta i microfoni verso di me";
 "Your MacBook hears more of you and less of the room" = "Il MacBook sente di più te e meno la stanza";
 "Without a sound it works only sometimes." = "Senza suono funziona solo a volte.";
+"“%@” is on." = "“%@” è attivo.";
+"“%@” is off." = "“%@” è disattivato.";
+"You can also say “%@”." = "Puoi anche dire “%@”.";
+"Ramble, only me" = "Ramble, solo io";
+"Ramble, everyone" = "Ramble, ascolta tutti";
+"Ramble, read my lips" = "Ramble, leggi le mie labbra";
+"Ramble, lips off" = "Ramble, basta labbra";
+"Leaves out most of what others say." = "Esclude la maggior parte di quello che dicono gli altri.";
 "Meanwhile this Mac plays two people talking, as a test." = "Intanto, per la prova, questo Mac riproduce due persone che parlano.";

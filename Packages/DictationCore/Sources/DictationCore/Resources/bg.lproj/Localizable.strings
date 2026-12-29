@@ -860,4 +860,6 @@
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble не е сигурен, че бяхте вие. Не е поставено.";
+"Someone else was talking. Ramble can leave out most of that." = "Говореше и някой друг. Ramble може да пропусне повечето от думите му.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Говореше и някой друг. Добавете гласа си и Ramble ще пропуска повечето от това, което казват другите.";
 "Only a guess from your lips. Not pasted." = "Само предположение по устните ви. Не е поставено.";

@@ -27,7 +27,7 @@ final class AroundRulesTests: XCTestCase {
     // MARK: Only to try something
 
     func testOneThingIsTriedAndNothingElse() {
-        for scene in [AroundScene.whisper, .lips, .teachLips] {
+        for scene in [AroundScene.whisper, .lips, .reading, .teachLips] {
             var walk = AroundWalk(trying: scene)
             XCTAssertTrue(walk.isTrial)
             XCTAssertEqual(walk.scene, scene)
@@ -38,6 +38,40 @@ final class AroundRulesTests: XCTestCase {
         XCTAssertFalse(AroundWalk().isTrial)
         XCTAssertFalse(AroundWalk(at: .key).isLast(ready))
         XCTAssertTrue(AroundWalk(at: .whisper).isLast(ready))
+    }
+
+    // MARK: The better English
+
+    /// It comes last, for somebody who speaks English on a Mac that can have it.
+    func testTheBetterEnglishIsOfferedAtTheEnd() {
+        var facts = ready
+        facts.canGetEnglish = true
+        XCTAssertEqual(walk(facts), [.hello, .say, .key, .whisper, .over], "Ramble speaks another language with them")
+        facts.isInEnglish = true
+        XCTAssertEqual(walk(facts), [.hello, .say, .key, .whisper, .better, .over])
+        XCTAssertFalse(AroundWalk(at: .whisper).isLast(facts), "“Next”, not “Done”")
+        XCTAssertEqual(AroundWalk(at: .better).steps(facts).of, AroundWalk(at: .whisper).steps(facts).of, "it is no step")
+        facts.canGetEnglish = false
+        XCTAssertEqual(walk(facts), [.hello, .say, .key, .whisper, .over])
+        XCTAssertTrue(AroundWalk(trying: .whisper).isLast(facts))
+    }
+
+    /// What somebody says on the way counts more than the language of the buttons.
+    func testWhatWasSaidTellsWhoSpeaksEnglish() {
+        var facts = ready
+        facts.canGetEnglish = true
+        func next(after heard: [SecondEar.Language?], isInEnglish: Bool) -> AroundScene {
+            facts.isInEnglish = isInEnglish
+            var walk = AroundWalk(at: .whisper)
+            for language in heard { walk.hear(language) }
+            walk.goOn(facts)
+            return walk.scene
+        }
+        XCTAssertEqual(next(after: [.russian], isInEnglish: true), .over)
+        XCTAssertEqual(next(after: [.english], isInEnglish: false), .better)
+        XCTAssertEqual(next(after: [.english, .russian], isInEnglish: false), .better, "they speak both")
+        XCTAssertEqual(next(after: [.russian, .english], isInEnglish: false), .better)
+        XCTAssertEqual(next(after: [nil], isInEnglish: true), .better, "too short to tell")
     }
 
     func testWhatNeedsTheModelComesOnceTheModelIsThere() {

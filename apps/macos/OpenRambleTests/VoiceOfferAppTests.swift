@@ -151,7 +151,7 @@ final class VoiceOfferAppTests: XCTestCase {
         let enVoice = VoiceOffer(kind: .voice, language: .english)
         XCTAssertEqual(
             enVoice.message,
-            "Someone else was talking. Teach Ramble your voice, and it writes only you."
+            "Someone else was talking. Add your voice, and Ramble leaves out most of what others say."
         )
         XCTAssertEqual(enVoice.actionTitle, "Add my voice…")
         XCTAssertEqual(enVoice.dismissTitle, "Not now")
@@ -159,7 +159,7 @@ final class VoiceOfferAppTests: XCTestCase {
         let ruVoice = VoiceOffer(kind: .voice, language: .russian)
         XCTAssertEqual(
             ruVoice.message,
-            "Рядом говорил кто-то ещё. Научите Ramble своему голосу, и он запишет только вас."
+            "Рядом говорил кто-то ещё. Добавьте свой голос, и Ramble не будет записывать большую часть чужих слов."
         )
         XCTAssertEqual(ruVoice.actionTitle, L10n.mac("Add my voice…", language: .russian))
         XCTAssertEqual(ruVoice.dismissTitle, L10n.tr("Not now", language: .russian))

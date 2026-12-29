@@ -40,8 +40,10 @@ struct AroundPage: View {
             ear.close()
             neighbour.leave(state)
             if scene == .teachLips { state.leaveLipLesson() }
+            if scene == .reading { state.leaveReading() }
         }
         .onChange(of: window.welcomeTrialText) { _, words in
+            window.around.hear(SecondEar.language(of: words, isEnglish: SecondEars.isEnglish))
             guard scene == .whisper || scene == .lips, WelcomeTrialRules.hasFirstSentence(words) else { return }
             state.markWhatsNewSeen()
         }
@@ -111,6 +113,8 @@ struct AroundPage: View {
         // Who came to try just this has found what Home offers. Who only walks past hasn't.
         if window.around.isTrial { state.markWhatsNewSeen() }
         if scene == .teachLips { state.beginLipLesson() } else { state.leaveLipLesson() }
+        if scene == .reading { state.beginReading() } else { state.leaveReading() }
+        if scene == .better { state.noteEnglishWasOffered() }
         listen()
     }
 
@@ -177,13 +181,15 @@ struct AroundPage: View {
                 } else if scene == .teachLips, let lesson = state.lipLesson, lesson.stage == .reading {
                     // One for every line that counts.
                     StoryReeds(lines: AroundStage.reeds(standing: lesson.sitting.done), of: LipSitting.enough)
+                } else if scene == .reading, let reading = state.readingLesson?.reading {
+                    StoryReeds(lines: AroundStage.reeds(standing: reading.done), of: reading.all)
                 }
                 HStack(spacing: 12) {
                     // Waiting has a row of its own for it.
                     if scene != .wait { AroundDownload(state: state) }
                     Spacer(minLength: 0)
                     // To try one thing has its way back under the field.
-                    if !window.around.isTrial {
+                    if !window.around.isTrial, scene != .better {
                         Button(isAgain ? L10n.tr("Done") : L10n.mac("Skip setup"), action: leave)
                             .buttonStyle(.pill(.quiet))
                             // Where a sentence is spoken, Escape takes it back.
@@ -260,7 +266,9 @@ private struct AroundWords: View {
             case .wait: wait
             case .key: key
             case .whisper: whisper
+            case .better: better
             case .lips: lips
+            case .reading: reading
             case .teachLips: teachLips
             case .over: EmptyView()
             }
@@ -317,12 +325,24 @@ private struct AroundWords: View {
     /// The usual key, and that is all there is to it.
     @ViewBuilder
     private var whisper: some View {
+        holdToWhisper
+        pad(.whisper)
+    }
+
+    @ViewBuilder
+    private var holdToWhisper: some View {
         hold(.whisper)
             .watches(microphones, of: state)
         if microphones.isLow, let level = microphones.level {
             LowMicrophone(microphones: microphones, level: level)
         }
-        pad(.whisper)
+    }
+
+    /// The same words as in the small window after somebody's first whisper.
+    @ViewBuilder
+    private var better: some View {
+        title(VoiceOfferCopy.message(for: .betterEnglish))
+        lead(L10n.mac("One download, %@.", "\(state.voicePack.megabytes(for: .english)) MB"))
     }
 
     @ViewBuilder
@@ -340,7 +360,26 @@ private struct AroundWords: View {
             TypingStep(state: state)
         } else {
             LipsFoot(state: state, window: window, help: state.lipsHelp) {
-                if state.turnOnLips() { window.go(to: .teachVoice) }
+                if let first = state.turnOnLips() { window.carryOut(first) }
+            }
+        }
+    }
+
+    /// Three lines aloud and three whispered, and then Ramble knows who whispers here.
+    @ViewBuilder
+    private var reading: some View {
+        if let lesson = state.readingLesson, let line = lesson.reading.line, lesson.stage == .reading {
+            if lesson.reading.way == .whispered { holdToWhisper } else { hold(.read) }
+            pad(.line(line, lead: ReadingCopy.lead(lesson.reading, looks: state.isReadingForLips)))
+        } else if state.readingLesson != nil || state.lipsNeedFirst != .tryIt(.reading) {
+            let end = state.readingEnd
+            title(ReadingCopy.title(end))
+            lead(ReadingCopy.lead(end, knowsVoice: state.knowsVoice))
+            // A download goes on, or macOS has to allow the camera, or it can be tried now.
+            if end == .done {
+                LipsFoot(state: state, window: window, help: state.lipsHelp) {
+                    if let first = state.turnOnLips() { window.carryOut(first) }
+                }
             }
         }
     }
@@ -459,13 +498,27 @@ private struct AroundButtons: View {
         case .typing: skip()
         case .wait: quiet(L10n.tr("Not now"), leave)
         case .key, .whisper: key
+        case .better: better
         case .lips:
             if scene.hasPad(state) { key } else { skip() }
             if state.mayTeachLips, !isTaken {
                 soft(L10n.mac("Let Ramble learn my lips")) { window.carryOut(.tryIt(.teachLips)) }
             }
+        case .reading: reading
         case .teachLips: teachLips
         case .over: EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var reading: some View {
+        if state.isReadingLines {
+            skip()
+        } else if state.readingEnd == .done {
+            main(L10n.tr("Done"), goOn)
+        } else {
+            main(L10n.tr("Try again"), state.beginReadingAgain)
+            skip()
         }
     }
 
@@ -478,6 +531,21 @@ private struct AroundButtons: View {
             if state.mayTeachLips { main(L10n.tr("Try again")) { state.beginLipLessonAgain() } }
             skip()
         }
+    }
+
+    /// Return went from page to page until here, so it must not begin a download.
+    @ViewBuilder
+    private var better: some View {
+        Button(VoiceOffer.actionTitle(for: .betterEnglish)) {
+            state.switchOnModel(for: .english)
+            goOn()
+        }
+        .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
+        quiet(L10n.tr("Not now")) {
+            state.dismissVoiceOfferAsNotNow(.betterEnglish)
+            goOn()
+        }
+        .keyboardShortcut(.cancelAction)
     }
 
     private var onwards: String { window.around.isLast(state.aroundFacts) ? L10n.tr("Done") : L10n.mac("Next") }
@@ -564,8 +632,9 @@ extension AroundScene {
         switch self {
         case .key, .whisper: true
         case .lips: state.mayTryLips
+        case .reading: state.isReadingLines
         case .teachLips: state.lipLesson?.stage == .reading
-        case .hello, .say, .typing, .wait, .over: false
+        case .hello, .say, .typing, .wait, .better, .over: false
         }
     }
 }
@@ -727,8 +796,20 @@ final class AroundNeighbour {
 extension AppState {
     var aroundFacts: AroundFacts {
         AroundFacts(
-            hearsYou: microphoneGranted, typesForYou: accessibilityGranted, knowsTheWords: modelState.isReady
+            hearsYou: microphoneGranted, typesForYou: accessibilityGranted, knowsTheWords: modelState.isReady,
+            canGetEnglish: mayOfferEnglish, isInEnglish: L10n.shared.language == .english
         )
+    }
+
+    private var mayOfferEnglish: Bool {
+        !secondEars.readyLanguages.contains(.english) && voicePack.canHave(.englishHelper)
+            && voicePack.model(for: .english) == .off
+            && VoiceOfferPolicy.canOffer(.betterEnglish, state: voiceOfferState, now: voiceOfferClock()) == nil
+    }
+
+    /// Offered in the first steps counts like offered after a dictation.
+    func noteEnglishWasOffered() {
+        voiceOfferState.recordShown(.betterEnglish, at: voiceOfferClock())
     }
 }
 

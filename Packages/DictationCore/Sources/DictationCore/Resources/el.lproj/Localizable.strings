@@ -860,4 +860,6 @@
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Το Ramble δεν είναι σίγουρο ότι ήσασταν εσείς. Δεν επικολλήθηκε.";
+"Someone else was talking. Ramble can leave out most of that." = "Μιλούσε κάποιος άλλος. Το Ramble μπορεί να αφήσει έξω τα περισσότερα από όσα είπε.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Μιλούσε κάποιος άλλος. Προσθέστε τη φωνή σας και το Ramble θα αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι.";
 "Only a guess from your lips. Not pasted." = "Μόνο μια εικασία από τα χείλη σας. Δεν επικολλήθηκε.";

@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "Этого больше нет в Ramble.";
 
 /* MenuContent */
-"Only my voice" = "Только мой голос";
 "Bookmark this moment" = "Поставить закладку";
 "Quit" = "Завершить";
 
@@ -549,10 +548,10 @@
 "Turn it up" = "Прибавить";
 "Too quiet to hear. Your microphone is at %@." = "Слишком тихо, не слышно. Микрофон стоит на %@.";
 "Hold %@ and speak, or whisper." = "Держите %@ и говорите или шепчите.";
-"Helps keep other voices out." = "Помогает не пускать чужие голоса.";
 "The camera is on only while you hold the key, and no picture is saved." = "Камера включена, только пока вы держите клавишу, и ни один кадр не сохраняется.";
 "One download, %@." = "Одна загрузка, %@.";
 "This also turns on “%@”." = "Вместе с этим включится «%@».";
+"Whispering works. With this download it gets better." = "Шептать уже можно. С этой загрузкой будет ещё лучше.";
 "First read a few lines aloud, so that Ramble knows you." = "Сначала прочитайте вслух несколько строк, чтобы Ramble вас узнавал.";
 "Works together with “%@”." = "Работает вместе с «%@».";
 "Get it" = "Скачать";
@@ -589,6 +588,14 @@
 "That didn’t work." = "Не получилось.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Ничего не изменилось. Попробуйте ещё раз, ближе к Mac и при хорошем свете.";
 "Nothing has changed." = "Ничего не изменилось.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Сначала прочитайте шесть коротких строк по-английски, три из них шёпотом, чтобы Ramble вас узнавал.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Сначала прочитайте шёпотом три короткие строки по-английски, чтобы Ramble узнавал ваш шёпот.";
+"In your usual voice." = "Обычным голосом.";
+"As quietly as you would beside a colleague." = "Так тихо, будто рядом сидит коллега.";
+"It’s too loud here. Once more, closer to the Mac." = "Здесь слишком шумно. Ещё раз, ближе к Mac.";
+"Ramble knows you now." = "Теперь Ramble вас знает.";
+"You can whisper now, also while others talk." = "Теперь можно говорить шёпотом, даже когда рядом разговаривают.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Ничего не изменилось. Попробуйте ещё раз, ближе к Mac и в более тихом месте.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble не смог прочитать это по губам. Попробуйте ещё раз, чуть отчётливее.";
 "Nothing to write yet. Hold the key while you speak." = "Пока нечего записать. Держите клавишу, пока говорите.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble не разобрал слов. Попробуйте ещё раз, чуть громче.";
@@ -596,4 +603,12 @@
 "Aim the microphones at me" = "Направлять микрофоны на меня";
 "Your MacBook hears more of you and less of the room" = "MacBook слышит вас громче, а комнату тише";
 "Without a sound it works only sometimes." = "Без звука получается лишь иногда.";
+"“%@” is on." = "«%@» включено.";
+"“%@” is off." = "«%@» выключено.";
+"You can also say “%@”." = "Можно сказать и голосом: «%@».";
+"Ramble, only me" = "Ramble, только я";
+"Ramble, everyone" = "Ramble, слушай всех";
+"Ramble, read my lips" = "Ramble, читай по губам";
+"Ramble, lips off" = "Ramble, выключи губы";
+"Leaves out most of what others say." = "Не записывает большую часть того, что говорят другие.";
 "Meanwhile this Mac plays two people talking, as a test." = "А этот Mac для проверки включит разговор двух людей.";

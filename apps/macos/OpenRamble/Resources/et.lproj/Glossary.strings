@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "Seda ei ole enam Ramble'is.";
 
 /* MenuContent */
-"Only my voice" = "Ainult minu hääl";
 "Bookmark this moment" = "Lisa siia järjehoidja";
 "Quit" = "Sulge Ramble";
 
@@ -549,10 +548,10 @@
 "Turn it up" = "Keera juurde";
 "Too quiet to hear. Your microphone is at %@." = "Liiga vaikne, ei ole kuulda. Mikrofon on tasemel %@.";
 "Hold %@ and speak, or whisper." = "Hoidke klahvi %@ all ja rääkige või sosistage.";
-"Helps keep other voices out." = "Aitab teised hääled välja jätta.";
 "The camera is on only while you hold the key, and no picture is saved." = "Kaamera töötab ainult seni, kuni klahvi all hoiate, ja ühtki pilti ei salvestata.";
 "One download, %@." = "Üks allalaadimine, %@.";
 "This also turns on “%@”." = "See lülitab sisse ka valiku „%@“.";
+"Whispering works. With this download it gets better." = "Sosistada saab juba praegu. Pärast seda allalaadimist läheb veel paremini.";
 "First read a few lines aloud, so that Ramble knows you." = "Lugege esmalt mõni rida ette, et Ramble teid tunneks.";
 "Works together with “%@”." = "Töötab koos valikuga „%@“.";
 "Get it" = "Laadi alla";
@@ -589,6 +588,14 @@
 "That didn’t work." = "See ei õnnestunud.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Midagi ei muutunud. Proovige uuesti Macile lähemal ja heas valguses.";
 "Nothing has changed." = "Midagi ei muutunud.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Lugege esmalt inglise keeles ette kuus lühikest rida, neist kolm sosinal, et Ramble teid tunneks.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Sosistage esmalt kolm lühikest rida inglise keeles, et Ramble teie sosinat tunneks.";
+"In your usual voice." = "Oma tavalise häälega.";
+"As quietly as you would beside a colleague." = "Nii vaikselt nagu kolleegi kõrval.";
+"It’s too loud here. Once more, closer to the Mac." = "Siin on liiga lärmakas. Veel kord, Macile lähemal.";
+"Ramble knows you now." = "Ramble tunneb teid nüüd.";
+"You can whisper now, also while others talk." = "Nüüd võite sosistada ka siis, kui teised räägivad.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Midagi ei muutunud. Proovige uuesti Macile lähemal, vaiksemas kohas.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble ei suutnud seda teie huultelt lugeda. Proovige uuesti, veidi selgemalt.";
 "Nothing to write yet. Hold the key while you speak." = "Veel pole midagi kirjutada. Hoidke klahvi all, kuni räägite.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ei saanud sõnadest aru. Proovige uuesti, veidi valjemini.";
@@ -596,4 +603,12 @@
 "Aim the microphones at me" = "Suuna mikrofonid minu poole";
 "Your MacBook hears more of you and less of the room" = "MacBook kuuleb teid rohkem ja ruumi vähem";
 "Without a sound it works only sometimes." = "Ilma hääleta õnnestub see ainult vahel.";
+"“%@” is on." = "„%@“ on sees.";
+"“%@” is off." = "„%@“ on väljas.";
+"You can also say “%@”." = "Võite öelda ka „%@“.";
+"Ramble, only me" = "Ramble, ainult mina";
+"Ramble, everyone" = "Ramble, kuula kõiki";
+"Ramble, read my lips" = "Ramble, loe huultelt";
+"Ramble, lips off" = "Ramble, ilma huulteta";
+"Leaves out most of what others say." = "Jätab välja suurema osa teiste jutust.";
 "Meanwhile this Mac plays two people talking, as a test." = "Samal ajal mängib see Mac prooviks kahe inimese juttu.";

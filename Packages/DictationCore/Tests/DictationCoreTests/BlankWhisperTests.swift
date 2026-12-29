@@ -159,6 +159,26 @@ final class BlankWhisperTests: XCTestCase {
         XCTAssertEqual(kept.heldWhisper, whisper, "Ramble can learn it after the click")
     }
 
+    /// A line that is read from the screen brings its sound (`OneReading`), and Voice Lock doesn't
+    /// make anybody click for it: it is there to teach the Lock.
+    @MainActor
+    func testALineThatIsReadBringsItsSoundAndWaitsForNobody() async throws {
+        let whisper = Self.sound(breath: 0.01, voice: 0), asked = MeasurementBox<DictationSessionID>()
+        let line = try await take(whisper) {
+            $0.isReadFromTheScreen = {
+                asked.set($0)
+                return true
+            }
+        }
+        XCTAssertEqual(line.finished.map(\.sound), [whisper])
+        XCTAssertEqual(line.finished.map(\.session), [asked.get()])
+        XCTAssertEqual(line.finished.map(\.isOtherVoice), [false])
+        XCTAssertEqual(line.asked, 0)
+        let other = try await take(whisper)
+        XCTAssertEqual(other.finished.map(\.sound), [nil])
+        XCTAssertEqual(other.finished.map(\.isOtherVoice), [true])
+    }
+
     /// The same beside people, whose voices are in the sound as well.
     @MainActor
     func testAWhisperBesidePeopleWaitsWhereTheMicrophonesHeardIt() async throws {

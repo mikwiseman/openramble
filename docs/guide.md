@@ -91,7 +91,7 @@ Spoken addresses are written as addresses: "john dot smith at example dot com" b
 
 ## Only me
 
-Turn on **Only me** when others talk around you: Ramble then leaves out most of what they say. Choose **Everyone** when their words belong in the text, too. It isn’t perfect. It can miss some of your words or let in someone else’s, especially while you pause. The saved sound can still have other voices in it.
+Turn on **Only me** when others talk around you: Ramble then leaves out most of what they say. Choose **Everyone** when their words belong in the text, too. On a Mac you find it on Home, in the menu bar and beside "Listening" while you speak. You can also hold the key and say "Ramble, only me" or "Ramble, everyone". The same places have **Read my lips**, and there you say "Ramble, read my lips" or "Ramble, lips off". **Only me** isn’t perfect. It can miss some of your words or let in someone else’s, especially while you pause. The saved sound can still have other voices in it.
 
 Until December 2026 this was called Voice Lock.
 

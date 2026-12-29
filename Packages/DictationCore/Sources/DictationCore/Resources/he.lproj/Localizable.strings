@@ -860,4 +860,6 @@
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble לא בטוח שזה היה הקול שלכם. לא הודבק.";
+"Someone else was talking. Ramble can leave out most of that." = "מישהו אחר דיבר. ‏Ramble יכול לסנן את רוב מה שהוא אמר.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "מישהו אחר דיבר. כדאי להוסיף את הקול שלך, ואז Ramble יסנן את רוב מה שאחרים אומרים.";
 "Only a guess from your lips. Not pasted." = "רק ניחוש לפי השפתיים שלך. לא הודבק.";

@@ -860,4 +860,6 @@
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble si není jistý, že jste to byli vy. Nevloženo.";
+"Someone else was talking. Ramble can leave out most of that." = "Mluvil i někdo jiný. Ramble může většinu jeho slov vynechat.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Mluvil i někdo jiný. Přidejte svůj hlas a Ramble bude vynechávat většinu toho, co říkají ostatní.";
 "Only a guess from your lips. Not pasted." = "Jen odhad z vašich rtů. Nevloženo.";

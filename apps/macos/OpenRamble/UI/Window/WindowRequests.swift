@@ -12,6 +12,8 @@ enum WindowRequest: Equatable {
     case whatsNew
     /// One moment of the walk around Ramble, to try it, and back again.
     case tryIt(AroundScene)
+    /// Home, with what "Read my lips" says before it goes on.
+    case askAboutLips
     case page(WindowPage)
     case settings(SettingsGroup)
     case setting(Setting)
@@ -45,7 +47,7 @@ extension WindowModel {
     func carryOut(_ request: WindowRequest, from visit: WindowVisit? = nil) {
         switch request {
         case .asItIs, .recordButton, .voiceControl, .whatsNew: break
-        case .page, .settings, .setting, .tryIt: putListAway()
+        case .page, .settings, .setting, .tryIt, .askAboutLips: putListAway()
         }
         switch request {
         case .asItIs: break
@@ -55,6 +57,9 @@ extension WindowModel {
             go(to: .welcome)
             around = AroundWalk(trying: scene)
             welcomeStage = .around
+        case .askAboutLips:
+            go(to: .home)
+            asksAboutLips = true
         case .page(.recordScreen): askForTheScreen(from: visit)
         case .page(.welcome): walkAround()
         case let .page(page): go(to: page)

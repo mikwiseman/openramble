@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "Tega ni več v Ramblu.";
 
 /* MenuContent */
-"Only my voice" = "Samo moj glas";
 "Bookmark this moment" = "Dodaj zaznamek tukaj";
 "Quit" = "Končaj Ramble";
 
@@ -549,10 +548,10 @@
 "Turn it up" = "Povečaj raven";
 "Too quiet to hear. Your microphone is at %@." = "Pretiho, ni slišati. Mikrofon je na %@.";
 "Hold %@ and speak, or whisper." = "Držite %@ in govorite ali šepetajte.";
-"Helps keep other voices out." = "Pomaga, da drugi glasovi ostanejo zunaj.";
 "The camera is on only while you hold the key, and no picture is saved." = "Kamera je vklopljena le, dokler držite tipko, in nobena slika se ne shrani.";
 "One download, %@." = "En prenos, %@.";
 "This also turns on “%@”." = "S tem se vklopi tudi »%@«.";
+"Whispering works. With this download it gets better." = "Šepetate lahko že zdaj. S tem prenosom bo še bolje.";
 "First read a few lines aloud, so that Ramble knows you." = "Najprej na glas preberite nekaj vrstic, da vas bo Ramble poznal.";
 "Works together with “%@”." = "Deluje skupaj z možnostjo »%@«.";
 "Get it" = "Prenesi";
@@ -589,6 +588,14 @@
 "That didn’t work." = "Ni uspelo.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Nič se ni spremenilo. Poskusite znova bližje Macu in pri dobri svetlobi.";
 "Nothing has changed." = "Nič se ni spremenilo.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Najprej preberite šest kratkih vrstic v angleščini, tri od njih šepetaje, da vas bo Ramble poznal.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Najprej zašepetajte tri kratke vrstice v angleščini, da bo Ramble poznal vaš šepet.";
+"In your usual voice." = "S svojim običajnim glasom.";
+"As quietly as you would beside a colleague." = "Tako tiho kot ob sodelavcu.";
+"It’s too loud here. Once more, closer to the Mac." = "Tukaj je preveč hrupa. Še enkrat, bližje Macu.";
+"Ramble knows you now." = "Ramble vas zdaj pozna.";
+"You can whisper now, also while others talk." = "Zdaj lahko šepetate, tudi ko drugi govorijo.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Nič se ni spremenilo. Poskusite znova bližje Macu, na tišjem mestu.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble tega ni mogel prebrati z vaših ustnic. Poskusite znova, malo razločneje.";
 "Nothing to write yet. Hold the key while you speak." = "Še ni kaj zapisati. Držite tipko, medtem ko govorite.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ni slišal nobene besede. Poskusite znova, malo glasneje.";
@@ -596,4 +603,12 @@
 "Aim the microphones at me" = "Usmeri mikrofone vame";
 "Your MacBook hears more of you and less of the room" = "MacBook bolj sliši vas in manj prostor";
 "Without a sound it works only sometimes." = "Brez zvoka uspe le včasih.";
+"“%@” is on." = "»%@« je vklopljeno.";
+"“%@” is off." = "»%@« je izklopljeno.";
+"You can also say “%@”." = "Lahko tudi rečete »%@«.";
+"Ramble, only me" = "Ramble, samo jaz";
+"Ramble, everyone" = "Ramble, poslušaj vse";
+"Ramble, read my lips" = "Ramble, beri z ustnic";
+"Ramble, lips off" = "Ramble, izklopi ustnice";
+"Leaves out most of what others say." = "Izpusti večino tega, kar govorijo drugi.";
 "Meanwhile this Mac plays two people talking, as a test." = "Ta Mac medtem za preizkus predvaja pogovor dveh ljudi.";

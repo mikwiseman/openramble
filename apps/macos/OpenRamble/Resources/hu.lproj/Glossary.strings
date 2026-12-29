@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "Ez már nincs meg a Ramble-ben.";
 
 /* MenuContent */
-"Only my voice" = "Csak az én hangom";
 "Bookmark this moment" = "Könyvjelző ehhez a pillanathoz";
 "Quit" = "Kilépés";
 
@@ -549,10 +548,10 @@
 "Turn it up" = "Feljebb";
 "Too quiet to hear. Your microphone is at %@." = "Túl halk, nem hallani. A mikrofon szintje %@.";
 "Hold %@ and speak, or whisper." = "Tartsa nyomva: %@, és beszéljen vagy suttogjon.";
-"Helps keep other voices out." = "Segít kizárni a többi hangot.";
 "The camera is on only while you hold the key, and no picture is saved." = "A kamera csak addig működik, amíg nyomva tartja a billentyűt, és egyetlen képet sem ment.";
 "One download, %@." = "Egy letöltés, %@.";
 "This also turns on “%@”." = "Ezzel a „%@” is bekapcsol.";
+"Whispering works. With this download it gets better." = "Már most is suttoghat. Ezzel a letöltéssel még jobb lesz.";
 "First read a few lines aloud, so that Ramble knows you." = "Előbb olvasson fel néhány sort, hogy a Ramble megismerje.";
 "Works together with “%@”." = "A „%@” beállítással együtt működik.";
 "Get it" = "Letöltés";
@@ -589,6 +588,14 @@
 "That didn’t work." = "Ez nem sikerült.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Semmi sem változott. Próbálja újra a Machez közelebb, jó fényben.";
 "Nothing has changed." = "Semmi sem változott.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Előbb olvasson fel hat rövid sort angolul, hármat közülük suttogva, hogy a Ramble megismerje.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Előbb suttogjon el három rövid sort angolul, hogy a Ramble megismerje a suttogását.";
+"In your usual voice." = "A megszokott hangján.";
+"As quietly as you would beside a colleague." = "Olyan halkan, mintha egy kolléga ülne Ön mellett.";
+"It’s too loud here. Once more, closer to the Mac." = "Túl nagy itt a zaj. Még egyszer, közelebb a Machez.";
+"Ramble knows you now." = "A Ramble már ismeri Önt.";
+"You can whisper now, also while others talk." = "Most már suttoghat, akkor is, ha mások beszélnek.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Semmi sem változott. Próbálja újra a Machez közelebb, csendesebb helyen.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "A Ramble ezt nem tudta leolvasni az ajkairól. Próbálja újra, kicsit érthetőbben.";
 "Nothing to write yet. Hold the key while you speak." = "Még nincs mit leírni. Tartsa lenyomva a billentyűt, amíg beszél.";
 "Ramble didn’t catch any words. Try again, a little louder." = "A Ramble egy szót sem értett. Próbálja újra, kicsit hangosabban.";
@@ -596,4 +603,12 @@
 "Aim the microphones at me" = "Mikrofonok felém irányítása";
 "Your MacBook hears more of you and less of the room" = "A MacBook jobban hallja Önt, és kevésbé a szobát";
 "Without a sound it works only sometimes." = "Hang nélkül csak néha sikerül.";
+"“%@” is on." = "A „%@” be van kapcsolva.";
+"“%@” is off." = "A „%@” ki van kapcsolva.";
+"You can also say “%@”." = "Ezt is mondhatja: „%@”.";
+"Ramble, only me" = "Ramble, csak én";
+"Ramble, everyone" = "Ramble, mindenki";
+"Ramble, read my lips" = "Ramble, olvass a számról";
+"Ramble, lips off" = "Ramble, szájról olvasás ki";
+"Leaves out most of what others say." = "Kihagyja mások szavainak nagy részét.";
 "Meanwhile this Mac plays two people talking, as a test." = "Közben ez a Mac próbaképpen két ember beszélgetését játssza le.";

@@ -860,4 +860,6 @@
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble pole kindel, et see olite teie. Ei kleebitud.";
+"Someone else was talking. Ramble can leave out most of that." = "Keegi teine rääkis. Ramble saab suurema osa sellest välja jätta.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Keegi teine rääkis. Lisage oma hääl ja Ramble jätab välja suurema osa teiste jutust.";
 "Only a guess from your lips. Not pasted." = "Ainult oletus teie huulte järgi. Ei kleebitud.";

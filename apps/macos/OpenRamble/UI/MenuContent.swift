@@ -137,8 +137,8 @@ struct MenuContent: View {
         case .microphonePicker:
             MicrophoneMenu(state: state)
 
-        case .onlyMyVoice:
-            Toggle(L10n.mac("Only my voice"), isOn: writesOnlyMe)
+        case let .turn(one):
+            Toggle(one.title(), isOn: isOn(one))
 
         case .recoverDrafts:
             Button(L10n.tr("Restore an unfinished dictation")) {
@@ -182,14 +182,13 @@ struct MenuContent: View {
         .setup(microphoneGranted: state.microphoneGranted, accessibilityGranted: state.accessibilityGranted)
     }
 
-    /// The tick is there only when it is true. Ticked before Ramble knows the
-    /// voice, it opens the page that teaches it.
-    private var writesOnlyMe: Binding<Bool> {
+    /// The tick is there only when it is true. Where something comes first, a
+    /// voice to teach or a camera to allow, the window opens at it.
+    private func isOn(_ one: MainSwitch) -> Binding<Bool> {
         Binding {
-            state.isVoiceLockActive
-        } set: { onlyMe in
-            guard state.writeOnlyMe(onlyMe) else { return }
-            show(.page(.teachVoice))
+            state.isOn(one)
+        } set: { on in
+            if let first = state.turnFromTheMenu(one, on: on) { show(first) }
         }
     }
 
@@ -333,7 +332,7 @@ extension MenuSections {
             take: state.menuTake,
             recordingState: state.meetingState,
             hasVoiceUpgrade: state.voiceUpgradeMenuCue != nil,
-            canTellVoicesApart: state.isDiarizationModelAvailable,
+            switches: MainSwitch.allCases.filter { state.has($0) },
             pendingRecoveryDrafts: state.pendingRecoveryDrafts.count
         )
     }

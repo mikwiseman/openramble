@@ -650,6 +650,64 @@ final class VoiceOfferPolicyTests: XCTestCase {
         }
     }
 
+    // MARK: - "Only me"
+
+    private func everybody(_ change: (inout VoiceOfferPolicy.Context) -> Void = { _ in }) -> VoiceOfferPolicy.Context {
+        var context = VoiceOfferPolicy.Context(
+            canTellVoices: true, hasTaughtVoice: true, hasWhisperedSample: true, anotherVoiceHeard: true,
+            soundsWhispered: false, isOverFullScreenTalk: false, isRecording: false, isOnlyMe: false
+        )
+        change(&context)
+        return context
+    }
+
+    /// Whoever writes everybody and has somebody talking beside them may want the switch.
+    func testOnlyMeIsOfferedWhereAnotherVoiceWasHeardAndEverybodyIsWritten() {
+        let state = VoiceOfferState()
+        func decide(_ change: (inout VoiceOfferPolicy.Context) -> Void = { _ in }) -> VoiceOfferPolicy.Decision {
+            VoiceOfferPolicy.decide(context: everybody(change), state: state, now: baseTime)
+        }
+        XCTAssertEqual(decide(), .offer(.onlyMe))
+        XCTAssertEqual(decide { $0.hasWhisperedSample = false }, .offer(.onlyMe), "a voice beside them says nothing of whispers")
+        XCTAssertEqual(decide { $0.isOnlyMe = true }, .suppress(.alreadyTaught), "it is on")
+        XCTAssertEqual(decide { $0.hasTaughtVoice = false }, .offer(.voice), "the voice comes first")
+        XCTAssertEqual(decide { $0.anotherVoiceHeard = false }, .suppress(.alreadyTaught))
+        XCTAssertEqual(decide { $0.isOverFullScreenTalk = true }, .suppress(.fullScreenTalk))
+        XCTAssertEqual(decide { $0.isOverlayBusy = true }, .suppress(.overlayBusy))
+    }
+
+    func testNotNowIsAnAnswerAboutOnlyMe() {
+        var state = VoiceOfferState()
+        state.recordShown(.onlyMe, at: baseTime)
+        XCTAssertEqual(
+            VoiceOfferPolicy.decide(context: everybody(), state: state, now: baseTime + 3_600), .suppress(.rateLimitedToday)
+        )
+        XCTAssertEqual(VoiceOfferPolicy.decide(context: everybody(), state: state, now: baseTime + 86_400), .offer(.onlyMe))
+        state.recordNotNow(.onlyMe)
+        XCTAssertEqual(
+            VoiceOfferPolicy.decide(context: everybody(), state: state, now: baseTime + 86_400), .suppress(.dismissedTwice)
+        )
+    }
+
+    /// They have just said that they want everybody.
+    func testWhoTurnedOnlyMeOffIsNotAskedOnThatDay() {
+        var state = VoiceOfferState()
+        state.recordTurnedOff(at: baseTime)
+        XCTAssertEqual(
+            VoiceOfferPolicy.decide(context: everybody(), state: state, now: baseTime + 60), .suppress(.rateLimitedToday)
+        )
+        XCTAssertEqual(state.onlyMe.shownCount, 0)
+        XCTAssertEqual(VoiceOfferPolicy.decide(context: everybody(), state: state, now: baseTime + 86_400), .offer(.onlyMe))
+    }
+
+    /// Settings of an older version don't know it yet.
+    func testOlderSettingsKeepWhatTheyCounted() throws {
+        let old = #"{"voice":{"shownCount":2,"notNowCount":1}}"#
+        let state = try JSONDecoder().decode(VoiceOfferState.self, from: Data(old.utf8))
+        XCTAssertEqual(state.voice.shownCount, 2)
+        XCTAssertEqual(state.onlyMe, .init())
+    }
+
     func testAClearWhisperCountsAtOnce() {
         var heard = WhispersHeard()
         XCTAssertTrue(heard.isWhisper(.clear, at: baseTime))
@@ -786,6 +844,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
         state.recordShown(.firstWhisper, at: baseTime.addingTimeInterval(2 * 86_400))
         state.recordShown(.betterEnglish, at: baseTime.addingTimeInterval(3 * 86_400))
         state.recordShown(.betterRussian, at: baseTime.addingTimeInterval(4 * 86_400))
+        state.recordShown(.onlyMe, at: baseTime.addingTimeInterval(5 * 86_400))
 
         let data = try JSONEncoder().encode(state)
         let decoded = try JSONDecoder().decode(VoiceOfferState.self, from: data)
@@ -794,7 +853,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
         let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
         // For each offer: how often it was shown, how often it was turned down,
         // and when it was shown last. README's privacy part says the same.
-        XCTAssertEqual(Set(raw.keys), ["voice", "whisper", "firstWhisper", "betterEnglish", "betterRussian"])
+        XCTAssertEqual(Set(raw.keys), ["voice", "whisper", "onlyMe", "firstWhisper", "betterEnglish", "betterRussian"])
         for (offer, said) in raw {
             let counted = try XCTUnwrap(said as? [String: Any], offer)
             XCTAssertEqual(Set(counted.keys), ["shownCount", "notNowCount", "lastShownAt"], offer)
@@ -806,18 +865,26 @@ final class VoiceOfferPolicyTests: XCTestCase {
     func testCopyMatchesJobSpecificationInEnglishAndRussian() {
         XCTAssertEqual(
             VoiceOfferCopy.message(for: .voice, language: .english),
-            "Someone else was talking. Teach Ramble your voice, and it writes only you."
+            "Someone else was talking. Add your voice, and Ramble leaves out most of what others say."
         )
         XCTAssertEqual(
             VoiceOfferCopy.message(for: .voice, language: .russian),
-            "Рядом говорил кто-то ещё. Научите Ramble своему голосу, и он запишет только вас."
+            "Рядом говорил кто-то ещё. Добавьте свой голос, и Ramble не будет записывать большую часть чужих слов."
         )
         XCTAssertFalse(VoiceOfferCopy.message(for: .whisper, language: .english).isEmpty)
         XCTAssertFalse(VoiceOfferCopy.message(for: .whisper, language: .russian).isEmpty)
         let english = VoiceOfferCopy.message(for: .firstWhisper, language: .english)
         XCTAssertEqual(english, "Whispering? Ramble makes fewer mistakes once it knows your whisper.")
-        for language in AppLanguage.allCases where language != .english {
-            XCTAssertNotEqual(VoiceOfferCopy.message(for: .firstWhisper, language: language), english, "\(language)")
+        XCTAssertEqual(
+            VoiceOfferCopy.message(for: .onlyMe, language: .english), "Someone else was talking. Ramble can leave out most of that."
+        )
+        for kind in VoiceOfferKind.allCases {
+            for language in AppLanguage.allCases where language != .english {
+                XCTAssertNotEqual(
+                    VoiceOfferCopy.message(for: kind, language: language),
+                    VoiceOfferCopy.message(for: kind, language: .english), "\(kind) \(language)"
+                )
+            }
         }
     }
 

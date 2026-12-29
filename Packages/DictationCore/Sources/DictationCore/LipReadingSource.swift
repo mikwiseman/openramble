@@ -65,6 +65,9 @@ public final class LipTakeCoordinator: @unchecked Sendable {
         }
     }
 
+    /// The person read a line from the screen, and the lips said that line.
+    public func meetMouth() { mouth.meet() }
+
     /// Whether the mouth is known for good.
     public var remembersMouth: Bool { mouth.isRemembered }
 

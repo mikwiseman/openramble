@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "Programoje Ramble to nebėra.";
 
 /* MenuContent */
-"Only my voice" = "Tik mano balsas";
 "Bookmark this moment" = "Pridėti čia žymę";
 "Quit" = "Išeiti";
 
@@ -549,10 +548,10 @@
 "Turn it up" = "Pagarsinti";
 "Too quiet to hear. Your microphone is at %@." = "Per tylu, nesigirdi. Mikrofono lygis yra %@.";
 "Hold %@ and speak, or whisper." = "Laikykite klavišą %@ ir kalbėkite arba šnabždėkite.";
-"Helps keep other voices out." = "Padeda neįsileisti kitų balsų.";
 "The camera is on only while you hold the key, and no picture is saved." = "Kamera įjungta tik tol, kol laikote klavišą, ir joks vaizdas neišsaugomas.";
 "One download, %@." = "Vienas atsisiuntimas, %@.";
 "This also turns on “%@”." = "Tai įjungia ir „%@“.";
+"Whispering works. With this download it gets better." = "Šnabždėti galite jau dabar. Atsisiuntus šį failą, veiks dar geriau.";
 "First read a few lines aloud, so that Ramble knows you." = "Pirmiausia garsiai perskaitykite kelias eilutes, kad Ramble jus pažintų.";
 "Works together with “%@”." = "Veikia kartu su „%@“.";
 "Get it" = "Atsisiųsti";
@@ -589,6 +588,14 @@
 "That didn’t work." = "Nepavyko.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Niekas nepasikeitė. Pabandykite dar kartą arčiau „Mac“ ir geroje šviesoje.";
 "Nothing has changed." = "Niekas nepasikeitė.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Pirmiausia perskaitykite šešias trumpas eilutes angliškai, tris iš jų pašnibždomis, kad „Ramble“ jus pažintų.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Pirmiausia pašnibždomis perskaitykite tris trumpas eilutes angliškai, kad „Ramble“ pažintų jūsų šnabždesį.";
+"In your usual voice." = "Savo įprastu balsu.";
+"As quietly as you would beside a colleague." = "Taip tyliai, kaip šalia kolegos.";
+"It’s too loud here. Once more, closer to the Mac." = "Čia per triukšminga. Dar kartą, arčiau „Mac“.";
+"Ramble knows you now." = "Dabar „Ramble“ jus pažįsta.";
+"You can whisper now, also while others talk." = "Dabar galite šnabždėti, net kai kiti kalba.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Niekas nepasikeitė. Pabandykite dar kartą arčiau „Mac“, tylesnėje vietoje.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble nepavyko to perskaityti iš jūsų lūpų. Bandykite dar kartą, šiek tiek aiškiau.";
 "Nothing to write yet. Hold the key while you speak." = "Dar nėra ko užrašyti. Laikykite klavišą, kol kalbate.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble neišgirdo žodžių. Bandykite dar kartą, truputį garsiau.";
@@ -596,4 +603,12 @@
 "Aim the microphones at me" = "Nukreipti mikrofonus į mane";
 "Your MacBook hears more of you and less of the room" = "„MacBook“ geriau girdi jus ir mažiau kambarį";
 "Without a sound it works only sometimes." = "Be garso pavyksta tik kartais.";
+"“%@” is on." = "„%@“ įjungta.";
+"“%@” is off." = "„%@“ išjungta.";
+"You can also say “%@”." = "Taip pat galite pasakyti „%@“.";
+"Ramble, only me" = "Ramble, tik aš";
+"Ramble, everyone" = "Ramble, klausyk visų";
+"Ramble, read my lips" = "Ramble, skaityk iš lūpų";
+"Ramble, lips off" = "Ramble, be lūpų";
+"Leaves out most of what others say." = "Neužrašo didžiosios dalies to, ką sako kiti.";
 "Meanwhile this Mac plays two people talking, as a test." = "Tuo metu šis Mac bandymui leidžia dviejų žmonių pokalbį.";

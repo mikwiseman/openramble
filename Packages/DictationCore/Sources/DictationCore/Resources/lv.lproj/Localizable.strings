@@ -860,4 +860,6 @@
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble nav drošs, ka tas bijāt jūs. Nav ielīmēts.";
+"Someone else was talking. Ramble can leave out most of that." = "Runāja kāds cits. Ramble var nepierakstīt lielāko daļu no tā.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Runāja kāds cits. Pievienojiet savu balsi, un Ramble nepierakstīs lielāko daļu no tā, ko saka citi.";
 "Only a guess from your lips. Not pasted." = "Tikai minējums pēc jūsu lūpām. Nav ielīmēts.";

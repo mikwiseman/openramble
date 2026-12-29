@@ -496,9 +496,9 @@ struct ReadsMyLipsRow: View {
                 Button(L10n.tr("Delete")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }
                     .buttonStyle(.pill)
             }
-            // Off stops a download that is only for them.
+            // The same switch as on Home, where its question is.
             Toggle(Setting.readsMyLips.title, isOn: Binding(
-                get: { state.readsMyLips }, set: { if $0 { state.readsMyLips = true } else { state.turnOffLips() } }
+                get: { state.isOn(.lips) }, set: { if let first = state.turn(.lips, on: $0) { window.carryOut(first) } }
             ))
                 .toggleStyle(BlockSwitchStyle())
                 .labelsHidden()

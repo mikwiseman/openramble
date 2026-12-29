@@ -72,18 +72,19 @@ extension AppState {
         LipsQuestion(
             bytes: voicePack.download(of: missingLipsModels).total,
             asksForCamera: LipsCamera(screenCameraPermission, isDictating: false) == .ask,
-            isOnlyMe: isVoiceLockActive, knowsVoice: knowsVoice
+            isOnlyMe: isVoiceLockActive, first: .init(lipsNeedFirst, knowsVoice: knowsVoice)
         )
     }
 
     /// The person wants their lips read, and everything that this needs comes along.
-    /// - Returns: Whether Ramble has to learn their voice first.
-    func turnOnLips() -> Bool {
+    /// - Returns: Where they go first, as in `lipsNeedFirst`.
+    func turnOnLips() -> WindowRequest? {
         readsMyLips = true
         // Also where the switch was on already, and something beside it was off.
         switchOnWhatTheLipsNeed()
         fetchLipsModels()
-        return !isVoiceLockActive && writeOnlyMe(true)
+        if !isVoiceLockActive { _ = writeOnlyMe(true) }
+        return lipsNeedFirst
     }
 
     /// What is on its way only for the lips stops. What is here stays.
@@ -108,7 +109,7 @@ extension AppState {
     /// What the card of the lips says under its name.
     var lipsHelp: LipsHelp {
         var facts = LipsHelp.Facts()
-        facts.isOn = isLipReadingSwitchActive
+        facts.isOn = isLipReadingSwitchActive && !lipsRest
         guard facts.isOn else { return .nothing }
         facts.isCameraRefused = lacksLipsCamera
         // Both files are one bar, also when the first of them is here already.
@@ -531,7 +532,9 @@ extension AppState {
     func lipReadingSource() -> LipReadingSource? {
         // The lips take part only in a whisper that the MacBook aims at. While it doesn't,
         // the row says so, and then the camera stays shut, too.
-        guard isLipReadingSwitchActive, isTrying(.aimAtMe) else { return nil }
+        // A line that is read from the screen only shows whose mouth it is (`ReadingLesson`).
+        let isRead = isReadingForLips
+        guard isLipReadingSwitchActive, isRead || !isReadingLines && !lipsRest && isTrying(.aimAtMe) else { return nil }
         // Never run the legacy post-hoc lip reader when Eyes is active for the take.
         if EyesHintsPolicy.shouldOpenCamera(eyesHintsConfiguration()) == .capture { return nil }
         let config = lipReadingConfiguration()
@@ -543,8 +546,8 @@ extension AppState {
         let camera = lessonCamera(resolvedLipCamera(for: .legacyLipReader))
         let offsetTracker = resolvedCameraOffsetTracker()
         let cameraClockOffset = currentCameraClockOffsetSeconds(using: offsetTracker)
-        let joiner = resolvedLipJoiner(for: modelPath)
-        let voiceMatcher = resolvedLipVoiceMatcher(for: modelPath)
+        let joiner = isRead ? UnavailableLipPieceJoiner() : resolvedLipJoiner(for: modelPath)
+        let voiceMatcher = isRead ? nil : resolvedLipVoiceMatcher(for: modelPath)
         let coordinator = resolvedLipTakeCoordinator()
         let currentKeyboard = keyboardLanguages().current
         let noFaceVoiceProvider: (@Sendable ([Float], Int) async -> LipVoiceMatchGate.VoiceLikeness?)?
@@ -656,7 +659,7 @@ extension AppState {
         return camera
     }
 
-    private func resolvedLipJoiner(for modelPath: LipReadingPolicy.LocalModelPath) -> any LipPieceJoining {
+    func resolvedLipJoiner(for modelPath: LipReadingPolicy.LocalModelPath) -> any LipPieceJoining {
         if let cached = lipJoinerStorage, cached.path == modelPath.path {
             return cached.joiner
         }

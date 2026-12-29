@@ -860,4 +860,6 @@
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble не уверен, что это были вы. Не вставлено.";
+"Someone else was talking. Ramble can leave out most of that." = "Рядом говорил кто-то ещё. Ramble может не записывать большую часть чужих слов.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Рядом говорил кто-то ещё. Добавьте свой голос, и Ramble не будет записывать большую часть чужих слов.";
 "Only a guess from your lips. Not pasted." = "Это только догадка по губам. Не вставлено.";

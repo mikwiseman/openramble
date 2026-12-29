@@ -860,4 +860,6 @@
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble ei ole varma, olitko se sinä. Ei sijoitettu.";
+"Someone else was talking. Ramble can leave out most of that." = "Joku muu puhui. Ramble voi jättää suurimman osan siitä pois.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Joku muu puhui. Lisää äänesi, niin Ramble jättää pois suurimman osan muiden puheesta.";
 "Only a guess from your lips. Not pasted." = "Pelkkä arvaus huuliltasi. Ei sijoitettu.";

@@ -992,6 +992,7 @@ public final class AppState {
         if onlyMe && (!diarizationModelState.isReady || !knowsVoice) {
             return true
         }
+        if !onlyMe, voiceLockEnabled { voiceOfferState.recordTurnedOff(at: voiceOfferClock()) }
         voiceLockEnabled = onlyMe
         return false
     }
@@ -1710,6 +1711,11 @@ public final class AppState {
             } else {
                 gameRunner?.leave()
                 invalidateVoiceLockEnrollment()
+                // The lips rest with it, also in the middle of a sentence.
+                if readsMyLips {
+                    cancelLipCameraCapture()
+                    restLipJoiner()
+                }
             }
             tellMicrophonesOfTheVoice()
             voicePack.updatePlan()
@@ -2446,6 +2452,8 @@ public final class AppState {
     @ObservationIgnored var lipLearnCoordinatorStorage: LearnLipsCoordinator?
     /// "Let Ramble learn my lips", from its first line until the page has told how it ended.
     var lipLesson: LipLesson?
+    /// The six lines after which Ramble knows the person, until their page is left.
+    var readingLesson: ReadingLesson?
     @ObservationIgnored var lipSyncScorerStorage: (path: String, scorer: OreLipSyncScorer)?
     @ObservationIgnored var cameraOffsetTrackerStorage: (path: String, tracker: any CameraOffsetTracking)?
     @ObservationIgnored var lipLearningPrepTask: Task<Void, Never>?
@@ -3366,6 +3374,7 @@ public final class AppState {
             }
             controller.secondEar = { [weak self] in self?.secondEarSource() }
             controller.knowsVoice = { [weak self] in self?.isVoiceLockActive ?? true }
+            controller.isForRamble = { [weak self] in self?.whatWasAsked(in: $0, of: $1) }
             controller.onConfirmedLanguage = { [weak self] in self?.secondEars.last = $0 }
             controller.onLips = { [weak self] inTime in
                 self?.lipsWereLate = !inTime
@@ -3425,6 +3434,7 @@ public final class AppState {
                 }
             }
             controller.lipReading = { [weak self] in self?.lipReadingSource() }
+            controller.isReadFromTheScreen = { [weak self] in self?.isReadingLines == true && self?.isPractice($0) == true }
             controller.readsLipsWithoutASound = { [weak self] in self?.isTrying(.onlyLips) == true }
             controller.encoderHints = { [weak self] in self?.eyesTakeSource() }
             controller.voiceCleaner = { [weak self] in self?.voiceCleanerSource() }
@@ -3470,6 +3480,7 @@ public final class AppState {
                 }
                 self?.currentDictationSession = state == .idle ? nil : self?.controller?.currentSessionID
                 self?.dictationState = state
+                self?.showSwitchMarks()
                 self?.flushNoticeAfterSession(state)
                 // A take that ended without saying anything leaves nothing
                 // for the next one to say.
@@ -3724,11 +3735,12 @@ public final class AppState {
 
                 // One that is only tried teaches as well as any other, but not the one beside
                 // the two people whom the Mac plays for the lips.
-                if let whisper = finished.heldWhisper, !self.isPadAsking {
+                if let whisper = finished.heldWhisper, !self.isPadAsking, !self.isReadingLines {
                     self.keepWhisperToLearn(whisper, of: finished.session, on: microphone)
                 }
                 if self.isPractice(finished.session) {
                     self.lipLesson?.heard(finished, isTheirs: !lockCouldNotCompare)
+                    self.readingLesson?.heard(finished)
                     return true
                 }
 
@@ -6543,6 +6555,7 @@ public final class AppState {
         noticeActionPresenter?.onLouderMicrophone = { [weak self] in
             Task { await self?.turnUpMicrophone() }
         }
+        (overlay as? any SwitchMarksPresenting)?.onSwitchMark = { [weak self] in self?.turnFromTheWindow($0) }
         voiceOfferPresenter?.onVoiceOfferAction = { [weak self] kind in
             self?.openVoiceOffer(kind)
         }
@@ -10586,7 +10599,8 @@ public final class AppState {
         let readyProfiles = voiceLockProfiles.values.filter {
             $0.isReady(requiredSeconds: voiceLockGate.requiredEnrolledSeconds)
         }
-        let hasVoice = voiceLockEnabled && diarizationModelState.isReady
+        // A lesson hears one microphone as it is, also where the voice is known (`ReadingLesson`).
+        let hasVoice = voiceLockEnabled && !isReadingLines && diarizationModelState.isReady
             && diarizationModelDirectory != nil && !readyProfiles.isEmpty
         threeMicProvider?.knowsVoice = hasVoice
         threeMicProvider?.prepareToAim()

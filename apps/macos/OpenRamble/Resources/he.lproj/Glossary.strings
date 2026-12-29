@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "זה כבר לא נמצא ב-Ramble.";
 
 /* MenuContent */
-"Only my voice" = "רק הקול שלי";
 "Bookmark this moment" = "הוספת סימנייה לרגע הזה";
 "Quit" = "יציאה";
 
@@ -549,10 +548,10 @@
 "Turn it up" = "להגביר";
 "Too quiet to hear. Your microphone is at %@." = "שקט מדי, לא שומעים. המיקרופון שלכם על %@.";
 "Hold %@ and speak, or whisper." = "מחזיקים את %@ ומדברים, או לוחשים.";
-"Helps keep other voices out." = "עוזר להשאיר קולות אחרים בחוץ.";
 "The camera is on only while you hold the key, and no picture is saved." = "המצלמה פועלת רק כל עוד המקש לחוץ, ושום תמונה לא נשמרת.";
 "One download, %@." = "הורדה אחת, %@.";
 "This also turns on “%@”." = "זה מפעיל גם את ״%@״.";
+"Whispering works. With this download it gets better." = "אפשר כבר ללחוש. עם ההורדה הזאת זה יעבוד טוב יותר.";
 "First read a few lines aloud, so that Ramble knows you." = "קודם קוראים כמה שורות בקול, כדי ש-Ramble יכיר אתכם.";
 "Works together with “%@”." = "עובד יחד עם ״%@״.";
 "Get it" = "להורדה";
@@ -589,6 +588,14 @@
 "That didn’t work." = "זה לא הצליח.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "שום דבר לא השתנה. נסו שוב קרוב יותר ל-Mac ובתאורה טובה.";
 "Nothing has changed." = "שום דבר לא השתנה.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "קודם קוראים שש שורות קצרות באנגלית, שלוש מהן בלחש, כדי ש-Ramble יכיר אתכם.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "קודם לוחשים שלוש שורות קצרות באנגלית, כדי ש-Ramble יכיר את הלחישה שלכם.";
+"In your usual voice." = "בקול הרגיל שלכם.";
+"As quietly as you would beside a colleague." = "בשקט, כמו ליד קולגה.";
+"It’s too loud here. Once more, closer to the Mac." = "רועש כאן מדי. עוד פעם, קרוב יותר ל-Mac.";
+"Ramble knows you now." = "Ramble מכיר אתכם עכשיו.";
+"You can whisper now, also while others talk." = "עכשיו אפשר ללחוש, גם כשאחרים מדברים.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "שום דבר לא השתנה. נסו שוב קרוב יותר ל-Mac, במקום שקט יותר.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "‏Ramble לא הצליח לקרוא את זה מהשפתיים שלך. כדאי לנסות שוב, קצת יותר ברור.";
 "Nothing to write yet. Hold the key while you speak." = "עדיין אין מה לכתוב. החזיקו את המקש כל עוד אתם מדברים.";
 "Ramble didn’t catch any words. Try again, a little louder." = "‏Ramble לא קלט אף מילה. כדאי לנסות שוב, קצת יותר חזק.";
@@ -596,4 +603,12 @@
 "Aim the microphones at me" = "לכוון את המיקרופונים אליי";
 "Your MacBook hears more of you and less of the room" = "ה-MacBook שומע יותר אתכם ופחות את החדר";
 "Without a sound it works only sometimes." = "בלי קול זה מצליח רק לפעמים.";
+"“%@” is on." = "האפשרות ״%@״ פועלת.";
+"“%@” is off." = "האפשרות ״%@״ כבויה.";
+"You can also say “%@”." = "אפשר גם לומר ״%@״.";
+"Ramble, only me" = "Ramble, רק אני";
+"Ramble, everyone" = "Ramble, כולם";
+"Ramble, read my lips" = "Ramble, קריאת שפתיים";
+"Ramble, lips off" = "Ramble, בלי שפתיים";
+"Leaves out most of what others say." = "מסנן את רוב מה שאחרים אומרים.";
 "Meanwhile this Mac plays two people talking, as a test." = "בינתיים, לניסיון, ה-Mac הזה משמיע שני אנשים מדברים.";
