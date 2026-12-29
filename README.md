@@ -37,9 +37,13 @@ The other models are Whisper large-v3-turbo in English and Parakeet TDT 0.6B v3 
 
 ## Whispers
 
-On a Mac with Apple silicon and 16 GB of memory, switch on **More accurate English** in Settings → General. It downloads a second speech model once, 995 MB. That is Cohere Transcribe 2.0, which we taught whispered speech, and it runs on your Mac like everything else. Your text then comes a moment later.
+Hold the same key and whisper. There is nothing to switch on.
 
-Teach Ramble your voice and your whisper in Settings → Dictation → My voice, and it follows you more closely. Whispers got better only in English so far, and we haven't published a number for them yet.
+- **In English** Ramble offers a better model after your first whisper, once: 995 MB, on a Mac with Apple silicon and 16 GB of memory. It is Cohere Transcribe 2.0, which we taught whispered speech. Your text then comes a moment later.
+- **While others talk,** try **Whisper beside people** in Settings → General, together with **Only me**. A MacBook with Apple silicon then aims its microphones at you, but it can miss your first word.
+- **Read my lips** on Home is an experiment, only for English, and off until you turn it on. No picture is saved.
+
+Whispers got better only in English so far. We tested them beside other people with recordings and computed rooms, not in a real office, and haven't published a number yet.
 
 ## What it does
 
@@ -82,7 +86,7 @@ An [automatic check](scripts/check-network-surface.sh) fails the build if any ot
 | Optional Russian model (Mac with Apple silicon and 16 GB of memory) | 867 MB | MIT | Hugging Face (`mikwiseman/openramble-second-ear-russian`), GitHub Releases fallback |
 | Another Russian model, an experiment in early versions (Mac with Apple silicon and 16 GB of memory) | 886 MB | CC BY 4.0 | Hugging Face (`mikwiseman/openramble-second-ear-russian-thewhisper`), GitHub Releases fallback |
 | Optional Hebrew model (Mac) | 741 MB | CC BY 4.0 | Hugging Face (`vladkens/parakeet-tdt-0.6b-v3-he-gguf`) |
-| Optional lip reader FLARE (MacBook with Apple silicon and 16 GB of memory) | 430 MB | MIT | Hugging Face (`mikwiseman/openramble-lip-reader`), GitHub Releases fallback |
+| Lip reader FLARE, an experiment (MacBook with Apple silicon and 16 GB of memory) | 430 MB | MIT | Hugging Face (`mikwiseman/openramble-lip-reader`), GitHub Releases fallback |
 
 ### Not in this version
 
