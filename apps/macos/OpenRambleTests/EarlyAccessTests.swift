@@ -38,7 +38,7 @@ final class EarlyAccessTests: XCTestCase {
 
     func testTheSwitchLastsAndOpensTheChannel() {
         EarlyAccess(isOn: true, choices: ["bold": true]).save(in: harness.defaults)
-        let early = EarlyAccess.atLaunch(in: harness.defaults, build: "154", isOffered: true)
+        let early = EarlyAccess.atLaunch(in: harness.defaults, build: "154", isOffered: true, atRest: [])
 
         XCTAssertEqual(early, EarlyAccess(isOn: true, choices: ["bold": true]))
         XCTAssertEqual(early.channels, ["early"], "the name in docs/appcast.xml")
