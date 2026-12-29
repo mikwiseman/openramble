@@ -129,7 +129,7 @@ for the check.
     announcement after a minute; the recording must continue and file as
     degraded rather than stop.
 15b. Join a Zoom, Meet, Teams or FaceTime call, then start a recording. Confirm
-    the reeds at the foot of the page move when you speak and that the finished
+    no warning stands over the words while you speak and that the finished
     file has your voice on the left. If another app has exclusive microphone
     access, confirm the warning says your microphone isn't being captured, the
     menu line says "not your microphone", and the filed recording carries that

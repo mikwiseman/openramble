@@ -17,7 +17,7 @@ struct RecordPlace: Equatable {
     }
 
     /// Wide enough for a word on each of its three buttons.
-    static let dockWidth: CGFloat = 460
+    static let dockWidth: CGFloat = 480
 
     let spot: Spot
     let size: CGSize

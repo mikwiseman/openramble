@@ -29,6 +29,7 @@ extension RecordingPlayer {
     }
 }
 
+/// The voice, as the first part of a dock. It takes all the room that the buttons after it leave.
 struct DockVoice: View {
     let player: RecordingPlayer
     /// `nil` until the page knows what there is to hear.
@@ -39,13 +40,15 @@ struct DockVoice: View {
     @State private var trouble: VoiceTrouble?
 
     var body: some View {
+        // Until this sound is asked for, the player still speaks of the one before.
+        let why = voice == nil ? nil : trouble
         HStack(spacing: 8) {
-            if trouble != .gone { PlayButton(player: player) }
-            if let trouble {
-                Text(trouble.title)
-                    .written(WindowType.small, trouble == .silent ? Bauspiel.Palette.danger : Bauspiel.Palette.secondary)
-                    .lineLimit(1)
-                    .padding(.leading, trouble == .gone ? 12 : 0)
+            if why != .gone { PlayButton(player: player) }
+            if let why {
+                Text(why.title)
+                    .written(WindowType.small, why == .silent ? Bauspiel.Palette.danger : Bauspiel.Palette.secondary)
+                    .lineLimit(2)
+                    .padding(.leading, why == .gone ? 12 : 0)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else if let voice {
                 VoiceLine(player: player, voice: voice, moments: moments, removeMoment: removeMoment)
