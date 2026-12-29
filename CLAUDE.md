@@ -107,8 +107,8 @@ the public privacy description in `README.md` if this boundary ever changes.
 
 - `Packages/DictationCore` contains platform-independent dictation logic and
   protocols for system boundaries (and its macOS `DictationAudio` target owns
-  Core Audio HAL capture, including opt-in three-microphone capture in
-  `ThreeMicCaptureInput.swift`, off by default).
+  Core Audio HAL capture, including three-microphone capture in
+  `ThreeMicCaptureInput.swift`, with which a MacBook aims at the person).
 - `Packages/LocalASR` depends on `DictationCore` and owns model installation
   (including `VoicePackStore.swift` for optional Mac Extra models) and native
   engine bridges. Engine imports stay confined to `Packages/LocalASR` (`ORE`

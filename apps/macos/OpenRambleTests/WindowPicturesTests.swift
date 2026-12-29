@@ -618,7 +618,6 @@ final class WindowPicturesTests: XCTestCase {
             let world = try await makeWorld(.ordinary)
             let state = world.state
             state.voicePack.isMacBook = true
-            state.early.isOn = true
             await state.voicePack.refresh()
             state.dismissWhatsNewCard()
             let stage = try await show(world, look)

@@ -615,12 +615,12 @@ struct EarlyRow: View {
                 SwitchRow(
                     title: title, hint: state.early.hint(rows: rows), isOn: state.binding(\.early.isOn)
                 )
+                ForEach(rows.filter { state.early.isOn || $0.isForEverybody }) { experiment in
+                    SwitchRow(
+                        title: experiment.title(nil), hint: experiment.sentence(nil), isOn: isTrying(experiment)
+                    )
+                }
                 if state.early.isOn {
-                    ForEach(rows) { experiment in
-                        SwitchRow(
-                            title: experiment.title(nil), hint: experiment.sentence(nil), isOn: isTrying(experiment)
-                        )
-                    }
                     SettingRow(
                         title: L10n.mac("What worked, what didn’t?"),
                         hint: L10n.mac("You write it and send it yourself. Ramble sends nothing")
