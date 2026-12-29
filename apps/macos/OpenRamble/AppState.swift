@@ -2451,7 +2451,7 @@ public final class AppState {
     @ObservationIgnored var microphoneLevelDriver: any MicrophoneLevelDriving
     /// How far the microphone was turned up in the take that is running or just ended.
     @ObservationIgnored var takeLevel: MicrophoneLevel?
-    @ObservationIgnored var openSoundInputSettings: () -> Void = Permissions.openSoundInputSettings
+    @ObservationIgnored var openSoundInputSettings: @MainActor () -> Void = Permissions.openSoundInputSettings
     /// History could not keep the take (or its recording) now ending. Said
     /// inside the take's one notice, by `takeEndingNotice`.
     @ObservationIgnored private var takeSaveNotice: TakeSaveNotice?
