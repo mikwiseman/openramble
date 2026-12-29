@@ -254,8 +254,10 @@ public struct LipListeners: Sendable {
         let chosen = seen.indices.map { index -> String in
             let said = split.indices.map { LipTeam.Sentence(split[$0][index], lips: looked[index][$0], english: likely[$0][index]) }
             let following = said.dropFirst(3).first
-            // Beside others, where nothing followed the voice, the first one is the person's.
-            let ears = isAlone ? said[0].text
+            // Beside others, where nothing followed the voice, the first one is the person's. Alone, too, where the
+            // English model heard less than half of it: it stops early now and then.
+            let isCutShort = 2 * LipTeam.words(said[0].text).count < LipTeam.words(said[1].text).count
+            let ears = isAlone ? said[isCutShort ? 1 : 0].text
                 : following.map { Self.heardBesideOthers(said[1].text, said[0].text, $0.text) } ?? said[1].text
             // Only the ears had this one.
             guard !said[2].text.isEmpty else { return ears }

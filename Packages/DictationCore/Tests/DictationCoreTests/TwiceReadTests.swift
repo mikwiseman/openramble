@@ -452,6 +452,16 @@ final class TwiceReadTests: XCTestCase {
         XCTAssertEqual(LipTeam.words(text), LipTeam.words("call him in march and send the file bring the green cup"))
     }
 
+    /// Alone in the room somebody turns away for the end, and the English model stops there.
+    func testWhereNobodySawTheMouthTheEnglishModelLosesNoWords() async throws {
+        let all = "call him in march but do not tell him yet"
+        let read = try await read(
+            all, source(hears: "call him in march", likeness: 0.4, following: "call him in march"),
+            longLook(["call him in march", ""]), signs: [0, 1, 0, 0, 0, 0], samples: 224_000
+        )
+        XCTAssertEqual(LipTeam.words(read.words(orFirst: all) ?? ""), LipTeam.words(all))
+    }
+
     /// Beside a loud colleague only the reading that follows the voice has the person, and the lips
     /// know better what it has wrong.
     func testTheLipsWriteAStretchOfALongWhisper() async throws {
