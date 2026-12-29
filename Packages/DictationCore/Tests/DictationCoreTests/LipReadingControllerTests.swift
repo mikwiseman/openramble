@@ -1372,6 +1372,22 @@ final class LipReadingControllerTests: XCTestCase {
         XCTAssertEqual(cancelled, true)
     }
 
+    /// Whoever wants to read the film after the camera was switched off comes too late: nobody
+    /// would take the pictures out of the reader any more.
+    func testAFilmIsNotReadAfterItsTakeIsOver() async {
+        for isReadBefore in [false, true] {
+            let joiner = ScriptedLipJoiner()
+            let source = LipReadingSource(config: readyConfig, camera: ScriptedLipCamera(mode: .noFace), joiner: joiner)
+            let take = DictationSessionID()
+            let handle = LipTakeCaptureHandle(sessionID: take, source: source, sound: LipLiveSound(acoustics: source.acoustics))
+            _ = await handle.finish(audioEndTimestamp: source.nowSeconds())
+            if isReadBefore { XCTAssertTrue(handle.filmMayBeRead()) }
+            handle.cancel()
+            XCTAssertFalse(handle.filmMayBeRead())
+            if isReadBefore { await waitUntil { joiner.cancelledSessions == [take] } }
+        }
+    }
+
     func testCameraThatNeverAnswersCostsNoMoreThanTheDeadline() async {
         let camera = ScriptedLipCamera(mode: .stuck)
         let take = makeBatTake(camera: camera, deadline: .milliseconds(150))

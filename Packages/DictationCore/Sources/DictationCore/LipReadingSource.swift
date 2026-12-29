@@ -25,7 +25,8 @@ public final class LipTakeCoordinator: @unchecked Sendable {
     private let lock = NSLock()
     private var nextNumber: UInt64 = 0
     private var latestNumber: UInt64 = 0
-    private var cancelledThrough: UInt64 = 0
+    /// One by one: a take that is dropped says nothing about the one before it.
+    private var cancelled: Set<UInt64> = []
     private var inFlight: InFlight?
     private var practice: DictationSessionID?
 
@@ -84,9 +85,9 @@ public final class LipTakeCoordinator: @unchecked Sendable {
     public func cancelTake(takeNumber: UInt64) {
         guard takeNumber > 0 else { return }
         let matching: InFlight? = lock.withLock {
-            if takeNumber > cancelledThrough {
-                cancelledThrough = takeNumber
-            }
+            cancelled.insert(takeNumber)
+            // Nobody holds a take that was over a hundred takes ago.
+            if cancelled.count > 100, let oldest = cancelled.min() { cancelled.remove(oldest) }
             guard let current = inFlight, current.takeNumber == takeNumber else {
                 return nil
             }
@@ -101,14 +102,14 @@ public final class LipTakeCoordinator: @unchecked Sendable {
     public func isCurrent(takeNumber: UInt64) -> Bool {
         lock.withLock {
             takeNumber > 0
-                && takeNumber > cancelledThrough
                 && takeNumber == latestNumber
+                && !cancelled.contains(takeNumber)
         }
     }
 
     /// Whether the camera or the take itself was called off. A newer take isn't that.
     fileprivate func isCancelled(takeNumber: UInt64) -> Bool {
-        lock.withLock { takeNumber <= cancelledThrough }
+        lock.withLock { cancelled.contains(takeNumber) }
     }
 
     /// Registers an active resolution flight for `takeNumber`. Returns `false`
@@ -120,7 +121,7 @@ public final class LipTakeCoordinator: @unchecked Sendable {
         supersede: @escaping @Sendable () -> Void
     ) -> Bool {
         let (accepted, staleOlder): (Bool, InFlight?) = lock.withLock {
-            guard takeNumber > 0, takeNumber > cancelledThrough else {
+            guard takeNumber > 0, !cancelled.contains(takeNumber) else {
                 return (false, nil)
             }
             if latestNumber > takeNumber, !outlastsPress {
@@ -436,7 +437,14 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
     }
 
     /// The reader is given the whole film now, after the key came up (`LipReadingCoordinator.look`).
-    func filmIsRead() { lock.withLock { wasFilmRead = true } }
+    /// `false` when the take is over: nobody would free those pictures any more.
+    func filmMayBeRead() -> Bool {
+        lock.withLock {
+            guard phase != .cancelled else { return false }
+            wasFilmRead = true
+            return true
+        }
+    }
 
     /// The take is over: stops the camera if it still runs, and frees what the reader has
     /// of it. It may be through with a film that nobody asks about any more: nothing else

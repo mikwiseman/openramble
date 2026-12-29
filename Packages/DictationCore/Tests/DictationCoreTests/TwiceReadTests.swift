@@ -375,15 +375,18 @@ final class TwiceReadTests: XCTestCase {
         }
         let source = source(hears: "send the new file", likeness: 0.4)
         let chosen = try await read("send the blue file", source, look("send the blue files"))
-        XCTAssertEqual(lips(chosen), LipsSaid(without: "send the new file", proof: .forGood))
+        XCTAssertEqual(lips(chosen)?.without, "send the new file")
+        XCTAssertEqual(lips(chosen)?.evidence?.proof(typed: "Send the blue file"), .forGood)
+        XCTAssertNil(lips(chosen)?.evidence?.proof(typed: "Call me"), "other words went in")
         let agreed = try await read("send the new file", source, look("send a new file"))
-        XCTAssertEqual(lips(agreed), LipsSaid(without: "send the new file", proof: .forGood), "nothing to change")
+        XCTAssertEqual(lips(agreed)?.without, "send the new file", "nothing to change")
+        XCTAssertEqual(lips(agreed)?.evidence?.proof(typed: "Send the new file"), .forGood)
         let unseen = try await read("send the blue file", source, look(nil))
         XCTAssertNil(lips(unseen))
         // Beside a loud colleague nobody else heard the person.
         let own = self.source(hears: "so I told him", likeness: 0.1, following: "")
         let known = try await read("", own, look("call him in march", isKnown: true))
-        if case .text = known { XCTAssertEqual(lips(known), LipsSaid(without: "")) }
+        if case .text = known { XCTAssertEqual(lips(known)?.without, "") }
         XCTAssertEqual(TwiceRead.first.words(orFirst: "as heard"), "as heard")
         XCTAssertNil(TwiceRead.notAsked.words(orFirst: ""), "there are other ways back from silence")
     }

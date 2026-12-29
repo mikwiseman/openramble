@@ -225,7 +225,7 @@ private struct LipTake {
         guard let pictures, let released else { return nil }
         let end = released + LipPatience.longest
         return { [source, session, handle] in
-            handle.filmIsRead()
+            guard handle.filmMayBeRead() else { return nil }
             return await LipReadingCoordinator.look(
                 at: { await pictures.value }, whispered: samples, usedVoiceLock: true, source: source, sessionID: session, until: end
             )
@@ -3839,8 +3839,8 @@ public final class DictationController {
         var isReadTwice = false, heardNobody = false, staysBlank = false, byMouth = false
         /// The sentence that the lips had a say in, and the one without them.
         var lipSentence: (with: String, without: String?)?
-        /// What the take shows about whose mouth it is, and whether the judge knew the voice.
-        var aboutMouth: (mouth: KnownMouth, proof: KnownMouth.Proof, isJudged: Bool)?
+        /// What may show whose mouth it is, and whether the judge knew the voice.
+        var aboutMouth: (mouth: KnownMouth, evidence: KnownMouth.Evidence, isJudged: Bool)?
         if let signs = recording.aimSigns, !suppressedByVoiceLock, recognized.usedSpeakerConditioning,
            effectiveText == recognized.text, eyes(for: session) == nil,
            let samples = bufferedSamples, let source = self.helper {
@@ -3852,8 +3852,7 @@ public final class DictationController {
             let read = await Self.readTwice(
                 signs, recognized: recognized, samples: samples, by: source,
                 mayRead: primaryIntact, expectsEnglish: scope.expectsEnglish, scope: scope,
-                look: primaryIntact ? lookAtLips(of: samples, for: session) : nil,
-                isProven: voiceSays != .holdUnverifiedWhisper
+                look: look, isProven: voiceSays != .holdUnverifiedWhisper
             ) { [writing, earlyReadings] in
                 writing?.cancel()
                 earlyReadings?.cancel()
@@ -3875,7 +3874,7 @@ public final class DictationController {
                 // a camera switched off before the words go in takes it back: what was heard
                 // without them would need the same questions all over again.
                 byMouth = mouth
-                if let look, let proof = lips?.proof { aboutMouth = (look.mouth, proof, voiceSays == .pasteFromClearest) }
+                if let look, let seen = lips?.evidence { aboutMouth = (look.mouth, seen, voiceSays == .pasteFromClearest) }
                 lipSentence = lips.map { (with: text, without: $0.without) }
                 (recoveredText, effectiveText, effectiveWords) = (text, text, [])
                 onSecondEar?(SecondEarReport(
@@ -5201,9 +5200,6 @@ public final class DictationController {
             return true
         }
         guard await holdAnotherVoice() else { return }
-        // The words go in for the voice alone, so the lips that said the same are the person's.
-        // Where only the mouth spared the click, it can't vouch for itself.
-        if let aboutMouth, aboutMouth.isJudged || !fromEyes, !transformed, !cameraOff { aboutMouth.mouth.accept(aboutMouth.proof) }
 
         func insertTheWords() async {
             // While that wait lasts, a press begins the next take as in recognition,
@@ -5422,6 +5418,14 @@ public final class DictationController {
                 ))
             }
             guard case let .ended(notice) = outcome else { return }
+            // The only place where a mouth is learned. The words are in for the voice alone, so
+            // the lips that said just these are the person's. Where only the mouth spared the
+            // click, it can't vouch for itself.
+            if let aboutMouth, aboutMouth.isJudged || !acceptedFromCamera, !transformed, !cameraOff,
+               !wordsDidNotLand, shouldContinue(session), !isRunningTakeDeleted,
+               let proof = aboutMouth.evidence.proof(typed: finalOutput.text) {
+                aboutMouth.mouth.accept(proof)
+            }
             // Publish waiting words right before the final notice so a Delete all
             // crossing the archive wait cannot suppress the memory-only block.
             if let text = notice?.recoverableText {
@@ -6357,10 +6361,11 @@ public final class DictationController {
     /// The key went down while the last take is still written. The microphone
     /// opens now, and everything else waits until that take is over.
     private func beginNextTake(handsFree: Bool, target: TargetApplication?) {
-        // The person goes on. Whatever the lips or Eyes second reading could
-        // still add to the last take isn't worth making the next one wait: it
-        // keeps today's text.
-        endLips()
+        // The person goes on. Whatever Eyes second reading could still add to the
+        // last take isn't worth making the next one wait: it keeps today's text.
+        // So do words spoken aloud, whose lips end as soon as the next camera opens.
+        // A whisper goes on being read, because its lips may be all there is to it,
+        // and nobody waits for it before the next key comes up.
         endEyes()
         let take = NextTake(
             take: TakeScope(expectsEnglish: expectsEnglish, clock: takeClock),
@@ -6454,6 +6459,7 @@ public final class DictationController {
         if let previous = self.releasedAt,
            ContinuousClock.now - previous >= .seconds(DictationDurationPolicy.minimum) {
             currentTake?.endOptionalWaits()
+            endLips()
         }
         nextTakes[index].live?.stop()
         nextTakes[index].lips?.keyIsUp()
@@ -6702,7 +6708,7 @@ public final class DictationController {
     private func lookAhead(
         at recording: CapturedRecording, by helper: SecondEarSource?, in scope: TakeScope, releasedAt: ContinuousClock.Instant
     ) -> Bool {
-        guard let signs = recording.aimSigns, signs.isWhisper, signs.nobody < 0.5, scope.expectsEnglish,
+        guard let signs = recording.aimSigns, signs.isWhisper, !signs.isNobody(firstWords: 1), scope.expectsEnglish,
               let samples = recording.samples, samples.count <= SecondEarSource.longestTake,
               (recording.lostAudio ?? .zero) <= .zero, eyes(for: scope.id) == nil,
               helper?.sureEnglish != nil, helper?.lipListeners != nil,

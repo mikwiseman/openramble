@@ -51,7 +51,9 @@ private let mostLivePictures = Int(LipReadingPolicy.longestTakeSeconds * LipCrop
 /// side by side, then `slots` and `choose`.
 ///
 /// - The newest take has the reader. It stops the work of an older one at once,
-///   and an older or cancelled take is refused from then on.
+///   and an older or cancelled take is refused from then on. Only a finished whisper
+///   that is being read (`look`) keeps it while the next take is still said, even if that
+///   one is dropped: the next one's pictures are read when its key is up.
 /// - Pictures are read while the key is held. The finished take goes on from
 ///   there when the reader was given exactly the pictures the take turned out
 ///   to have; otherwise the reader starts again from the first one.
@@ -67,6 +69,8 @@ public final class OreLipPieceJoiner<
     private let lock = NSLock()
     /// The newest take. Its `live` is only touched under `lock`.
     private var turn: LipTurn?
+    /// The last take that was over before it got the reader.
+    private var dropped: DictationSessionID?
     private var readerBusy = false
 
     public init(reader: Reader, ear: Ear) {
@@ -110,14 +114,14 @@ public final class OreLipPieceJoiner<
     }
 
     public func beginTake(session: DictationSessionID, gridStart: Double) async {
-        guard let turn = admit(session) else { return }
+        guard let turn = admit(session, isStillSaid: true) else { return }
         lock.withLock {
             if turn.live == nil { turn.live = LiveLipPictures(grid: LipPictureGrid(start: gridStart)) }
         }
     }
 
     public func feedCut(_ cut: LipCutFrame, session: DictationSessionID) async {
-        guard let turn = admit(session) else { return }
+        guard let turn = admit(session, isStillSaid: true) else { return }
         let step = lock.withLock { turn.live?.add(cut) ?? .wait }
         switch step {
         case .wait:
@@ -186,6 +190,7 @@ public final class OreLipPieceJoiner<
         let end = ContinuousClock.now.advanced(by: request.deadline)
         guard request.deadline > .zero, request.crops.isValid, !Task.isCancelled,
               let turn = admit(request.sessionID) else { return nil }
+        lock.withLock { turn.isAsked = true }
         return await withTaskCancellationHandler {
             let seen = await look(at: request.crops, turn: turn, until: end)
             guard !turn.isStopped, let best = seen.first(where: { !$0.text.allSatisfy(\.isWhitespace) }) else { return nil }
@@ -224,12 +229,14 @@ public final class OreLipPieceJoiner<
 
     // MARK: - Whose turn it is
 
-    /// Nil for a take that was cancelled or that a newer one has followed.
-    private func admit(_ take: DictationSessionID) -> LipTurn? {
+    /// Nil for a take that was cancelled or that a newer one has followed, and for one that
+    /// is still said while the last one is being read.
+    private func admit(_ take: DictationSessionID, isStillSaid: Bool = false) -> LipTurn? {
         lock.withLock {
+            if take == dropped { return nil }
             if let turn {
                 if turn.take == take { return turn.isStopped ? nil : turn }
-                if take < turn.take { return nil }
+                if take < turn.take || isStillSaid && turn.isBeingRead { return nil }
                 turn.stop()
                 turn.live = nil
                 reader.cancel(turn.take)
@@ -241,13 +248,18 @@ public final class OreLipPieceJoiner<
     }
 
     private func end(_ take: DictationSessionID) {
-        lock.withLock {
+        let mayHaveTheReader = lock.withLock {
+            if let turn, turn.take < take, turn.isBeingRead {
+                dropped = take
+                return false
+            }
             if turn.map({ $0.take < take }) ?? true { turn = LipTurn(take: take) }
-            guard let turn, turn.take == take else { return }
+            guard let turn, turn.take == take else { return true }
             turn.stop()
             turn.live = nil
+            return true
         }
-        reader.cancel(take)
+        if mayHaveTheReader { reader.cancel(take) }
     }
 
     // MARK: - The two halves
@@ -307,6 +319,9 @@ private final class LipTurn: @unchecked Sendable {
     /// What the reader was given while the key was held. Only under the lock of
     /// the joiner; nil when that can't be gone on with.
     var live: LiveLipPictures?
+    /// Its key is up, and somebody waits for what the lips say. Only under that lock, too.
+    var isAsked = false
+    var isBeingRead: Bool { isAsked && !isStopped }
     private let lock = NSLock()
     private var stopped = false
 

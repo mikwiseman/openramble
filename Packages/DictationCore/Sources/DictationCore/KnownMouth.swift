@@ -35,6 +35,25 @@ final class KnownMouth: @unchecked Sendable {
     /// What a take shows about whose mouth it is. It counts once the voice was accepted.
     enum Proof: Sendable, Equatable { case forAWhile, forGood }
 
+    /// What was heard and seen of a take. What it shows is known only when its words are in.
+    struct Evidence: Sendable, Equatable {
+        let lips: String, locked: String, english: String
+        /// What the English model heard of the person's voice alone.
+        let following: String?
+        let likeness: Double
+
+        /// What the take shows if its voice turned out to be the person's and `typed` went in.
+        /// Nil where the lips said too little, or anything else than those words, or where the
+        /// voice is too unlike theirs.
+        func proof(typed: String) -> Proof? {
+            guard LipTeam.letters(lips).count >= fewestLetters, likeness >= isOwner,
+                  LipTeam.agreement(lips, typed) >= agrees else { return nil }
+            let saysTheLocks = LipTeam.agreement(lips, locked) >= agrees
+            if saysTheLocks, LipTeam.agreement(locked, english) >= earsAgree { return .forGood }
+            return saysTheLocks || LipTeam.agreement(lips, following ?? "") >= agrees ? .forAWhile : nil
+        }
+    }
+
     private let lock = NSLock()
     /// When it last said what the Lock let through, and when that was a take of the person's.
     private var proven: ContinuousClock.Instant?
@@ -122,16 +141,7 @@ final class KnownMouth: @unchecked Sendable {
         }
     }
 
-    /// What this take would show if its voice turns out to be the person's. Nil where the
-    /// lips said too little, or something else, or the voice is too unlike theirs.
-    static func proof(lips: String, locked: String, english: String, following: String?, likeness: Double) -> Proof? {
-        guard LipTeam.letters(lips).count >= fewestLetters, likeness >= isOwner else { return nil }
-        let saysTheLocks = LipTeam.agreement(lips, locked) >= agrees
-        if saysTheLocks, LipTeam.agreement(locked, english) >= earsAgree { return .forGood }
-        return saysTheLocks || LipTeam.agreement(lips, following ?? "") >= agrees ? .forAWhile : nil
-    }
-
-    /// The take was the person's: its words were typed for the voice alone, without a click.
+    /// The take was the person's: its words are in, for the voice alone, without a click.
     func accept(_ proof: Proof, now: ContinuousClock.Instant = .now) {
         lock.withLock {
             guard !isForgotten else { return }

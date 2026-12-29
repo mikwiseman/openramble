@@ -77,7 +77,7 @@ final class KnownMouthTests: XCTestCase {
     private func sure(_ mouth: KnownMouth, _ lips: String, isAccepted: Bool = true, after seconds: Int = 0) -> Bool {
         let locked = "send the new files today", english = "send the new file today", now = start + .seconds(seconds)
         let counts = mouth.mayCount(lips: lips, locked: locked, english: english, likeness: 0.4, now: now)
-        let proof = KnownMouth.proof(lips: lips, locked: locked, english: english, following: nil, likeness: 0.4)
+        let proof = KnownMouth.Evidence(lips: lips, locked: locked, english: english, following: nil, likeness: 0.4).proof(typed: locked)
         if let proof, isAccepted { mouth.accept(proof, now: now) }
         return counts
     }
@@ -85,8 +85,12 @@ final class KnownMouthTests: XCTestCase {
     /// What a take shows. The voice has to be a little like the person's, and the lips have to
     /// say more than a word that fits by chance.
     func testWhatATakeShowsAboutTheMouth() {
-        func proof(_ lips: String, _ locked: String, _ english: String, _ following: String? = nil, _ likeness: Double = 0.4) -> KnownMouth.Proof? {
-            KnownMouth.proof(lips: lips, locked: locked, english: english, following: following, likeness: likeness)
+        func proof(
+            _ lips: String, _ locked: String, _ english: String, _ following: String? = nil, _ likeness: Double = 0.4,
+            typed: String? = nil
+        ) -> KnownMouth.Proof? {
+            KnownMouth.Evidence(lips: lips, locked: locked, english: english, following: following, likeness: likeness)
+                .proof(typed: typed ?? lips)
         }
         let said = "tovi peka davo luma"
         XCTAssertEqual(proof(said, said, said), .forGood)
@@ -96,6 +100,7 @@ final class KnownMouthTests: XCTestCase {
         XCTAssertNil(proof(said, said, said, said, 0.24), "somebody else's voice")
         XCTAssertNil(proof("nalu veko bivo", said, said))
         XCTAssertNil(proof("tovi", "tovi", "tovi"))
+        XCTAssertNil(proof(said, said, said, typed: "Nalu veko bivo."), "other words went in")
     }
 
     /// Agreeing makes nobody the person. A take of theirs does, for a while.
