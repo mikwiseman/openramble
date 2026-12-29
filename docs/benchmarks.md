@@ -1,6 +1,6 @@
 # Our tests
 
-We gave Ramble and seven other open speech models the same recordings, and counted the wrong words. **When somebody talks over you, Ramble still hears you:** it gets four times fewer words wrong than the best of the seven. In a loud café and in a quiet room others are better, and you find that here, too.
+We gave Ramble and seven other open speech models the same recordings, and counted the wrong words. **When somebody talks over you, Ramble still hears you:** it gets four times fewer words wrong than the best of the seven. When you dictate in a loud café or in a quiet room others are better, and you find that here, too.
 
 [Where Ramble is ahead](#where-ramble-is-ahead) · [Where it's level](#where-its-level) · [Where others are better](#where-others-are-better) · [Speed](#speed) · [How we test](#how-we-test) · [Measure it yourself](#measure-it-yourself)
 
@@ -43,9 +43,22 @@ These recordings, called LibriCSS, were made in a real meeting room. The voices 
 
 A third fewer: 4.96 against 7.55. Three others read this test, and the best of them is Cohere Transcribe 2.
 
+### You say nothing in a loud café
+
+Four people around you talk at once. You wait, and none of their words is for your text, so the right text is an empty one.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/numbers/silent-cafe-night.svg">
+  <img alt="Ramble writes 3 words a minute of the other people, the best of seven others writes 84." src="images/numbers/silent-cafe.svg" width="100%">
+</picture>
+
+25 times fewer. The best of the seven is Parakeet TDT 0.6B v3. When you dictate in Russian, it's 3 words a minute for Ramble, and 36 for the best of eight others, Whisper large-v3.
+
+This needs **Only me**. Without it, Ramble writes about 40 words a minute here. Our own older speech model, Voice 3, was as good without it: 3 words a minute.
+
 ### You say nothing, and somebody near you talks
 
-The right text is an empty one.
+Again, the right text is an empty one.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/silent-night.svg">
@@ -66,7 +79,7 @@ The difference is so small here that it could be chance.
 
 ## Where others are better
 
-### In a loud café
+### You dictate in a loud café
 
 You speak, with four people talking behind you and the noise of a café. We added them by computer.
 

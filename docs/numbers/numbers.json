@@ -23,6 +23,16 @@
       "drawn": true, "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "RR-LibriCSS-Overlap",
       "ramble": 4.96, "other": 7.55, "who": "Cohere Transcribe 2", "others": 3
     },
+    "silent-cafe": {
+      "drawn": true, "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "CR-Pause-EN",
+      "ramble": 3.37, "other": 84.03, "who": "Parakeet TDT 0.6B v3", "others": 7, "unit": "words a minute",
+      "other-from": "research/crowded-rooms-2026-12/results/rivals-9-sealed-matrix.md"
+    },
+    "silent-cafe-russian": {
+      "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "CR-Pause-RU",
+      "ramble": 3.13, "other": 36.20, "who": "Whisper large-v3", "others": 8, "unit": "words a minute",
+      "other-from": "research/crowded-rooms-2026-12/results/rivals-9-sealed-matrix.md"
+    },
     "silent": {
       "drawn": true, "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "CR-Bystander-EN",
       "ramble": 22.58, "other": 153.34, "who": "Parakeet TDT 0.6B v3", "others": 7, "unit": "words a minute",

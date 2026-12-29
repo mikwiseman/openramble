@@ -28,10 +28,12 @@ We gave Ramble and seven other open speech models the same recordings, and count
 
 | Their words in your text, each minute | Ramble | Best of the others |
 |:---|---:|---:|
+| **You say nothing in a loud café**<br>25 times fewer | **3** | 84 |
+| **The same, when you dictate in Russian**<br>11 times fewer | **3** | 36 |
 | **You say nothing, and somebody near you talks**<br>Almost 7 times fewer | **23** | 153 |
-| **The same in Russian**<br>7 times fewer | **12** | 86 |
+| **The same, when both of you speak Russian**<br>7 times fewer | **12** | 86 |
 
-**Where others are better:** in a loud café Cohere Transcribe gets 8 words of 100 wrong, and Ramble 12. In a quiet room it's 2.0 and 2.6. We're working on both.
+**Where others are better:** when you dictate in a loud café, Cohere Transcribe gets 8 words of 100 wrong, and Ramble 12. In a quiet room it's 2.0 and 2.6. We're working on both.
 
 <sub>December 2026, 500 recordings for each test, people speaking aloud. We mixed the voices ourselves; in the meeting room they came from loudspeakers, and three of the others took part. In Russian there were eight. Ramble had heard a short sample of each voice before, which none of them can use. CocktailASR-1 can, but wasn't in these tests: in a smaller one it made fewer mistakes than Ramble, and it needs 17 GB of memory. We tested open speech models, not apps.</sub>
 
