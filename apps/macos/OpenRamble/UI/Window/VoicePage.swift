@@ -88,10 +88,17 @@ struct VoicePage: View {
         }
     }
 
-    /// The field gives way in a low window, so the line and its buttons always
-    /// have room.
+    /// The field gives way in a low window, so the line, its buttons and what stands
+    /// under them always have room.
     private func foot(in sheet: CGFloat) -> CGFloat {
-        visit == nil ? min(380, max(140, sheet - 364)) : min(380, max(72, sheet - 530))
+        guard visit == nil else { return min(380, max(72, sheet - 530)) }
+        return VoiceStage.field(
+            in: sheet, showsLowMicrophone: showsMicrophone && microphones.isLow, showsLevel: showsLevel
+        )
+    }
+
+    private var showsLevel: Bool {
+        showsMicrophone && step == .extra(.whispered) && microphones.level?.canBeSet == true
     }
 
     @ViewBuilder
@@ -114,7 +121,7 @@ struct VoicePage: View {
         if showsMicrophone, let level = microphones.level {
             VStack(alignment: .leading, spacing: 10) {
                 if microphones.isLow { LowMicrophone(microphones: microphones, level: level) }
-                if step == .extra(.whispered), level.canBeSet {
+                if showsLevel {
                     MicrophoneLevelSlider(microphones: microphones, level: level)
                 }
             }

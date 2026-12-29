@@ -121,15 +121,18 @@ struct AroundPage: View {
     private var stagePage: some View {
         GeometryReader { place in
             let height = place.size.height
+            let isCompact = height < 700 || shape.isNarrow
             VStack(spacing: 0) {
-                PageWithFoot(foot: AroundStage.height(in: height, isNarrow: shape.isNarrow), reachesUp: true) {
+                PageWithFoot(foot: AroundStage.height(
+                    in: height, isNarrow: shape.isNarrow, isUnderAPicture: scene == .lips && !isCompact
+                ), reachesUp: true) {
                     VStack(spacing: 0) {
                         header
                         ScrollView {
                             ZStack(alignment: .topLeading) {
                                 AroundWords(
                                     state: state, window: window, isAgain: isAgain, ear: ear,
-                                    localTrial: localTrial, isCompact: height < 700 || shape.isNarrow,
+                                    localTrial: localTrial, isCompact: isCompact,
                                     isWhispering: neighbour.isTalking, blow: gust.blow
                                 )
                                 .id(scene)
@@ -524,10 +527,11 @@ extension AroundScene {
 
 enum AroundStage {
     /// One height through the whole walk, so the field stays the same field. In
-    /// the smallest window the words need the place more than the reeds do.
-    static func height(in sheet: CGFloat, isNarrow: Bool) -> CGFloat {
+    /// the smallest window the words need the place more than the reeds do. The lips are
+    /// tried on a page of their own, and there the mouth over the words needs it as well.
+    static func height(in sheet: CGFloat, isNarrow: Bool, isUnderAPicture: Bool = false) -> CGFloat {
         let wanted = isNarrow ? min(240, max(130, sheet * 0.30)) : min(300, max(160, sheet * 0.34))
-        let room = sheet - 480 - max(0, 640 - sheet) * 0.75
+        let room = sheet - (isUnderAPicture ? 620 : 480) - max(0, 640 - sheet) * 0.75
         return max(80, min(wanted, room))
     }
 

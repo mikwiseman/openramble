@@ -29,6 +29,15 @@ enum LipsHelp: Equatable {
         }
     }
 
+    /// Whether the button of the lips also fetches the better English. Then no other row
+    /// offers the same download beside it.
+    var bringsTheEnglish: Bool {
+        switch self {
+        case .download, .fetching, .failed: true
+        case .nothing, .camera, .onlyMe, .tooBusy, .ready, .other: false
+        }
+    }
+
     struct Facts: Equatable {
         var isOn = true
         var isCameraRefused = false

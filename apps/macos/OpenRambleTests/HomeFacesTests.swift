@@ -27,6 +27,7 @@ final class HomeFacesTests: XCTestCase {
     func testTheCardOfTheLipsNamesOneThingAtATime() {
         var facts = LipsHelp.Facts(isOn: false, isCameraRefused: true, needsOnlyMe: true, isReady: true, missing: "a file")
         XCTAssertEqual(LipsHelp(facts), .nothing, "switched off, nothing is asked of anybody")
+        XCTAssertFalse(LipsHelp(facts).bringsTheEnglish, "whoever only whispers still finds the download")
         facts.isOn = true
         XCTAssertEqual(LipsHelp(facts), .camera, "no file helps a camera that may not look")
         facts.isCameraRefused = false
@@ -34,10 +35,13 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertEqual(LipsHelp(facts), .fetching(facts.download))
         facts.download.isOnItsWay = false
         XCTAssertEqual(LipsHelp(facts), .failed("No internet"))
+        XCTAssertTrue(LipsHelp(facts).bringsTheEnglish)
         facts.download.problem = nil
         XCTAssertEqual(LipsHelp(facts), .download(megabytes: 1))
+        XCTAssertTrue(LipsHelp(facts).bringsTheEnglish, "one button for one file")
         facts.download.missing = 0
         XCTAssertEqual(LipsHelp(facts), .onlyMe)
+        XCTAssertFalse(LipsHelp(facts).bringsTheEnglish)
         facts.needsOnlyMe = false
         facts.wasLate = true
         XCTAssertEqual(LipsHelp(facts), .tooBusy)

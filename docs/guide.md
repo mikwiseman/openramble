@@ -101,7 +101,7 @@ Use **Only my voice** in the menu when you want to dictate alone in a noisy room
 
 Opening **My voice** won’t teach Ramble from your previous dictations. A voice profile stays on this Mac. Teaching a known voice again preserves your choice of whom to include. Under **My voice** in Settings, open **Ramble knows it** and choose **Forget my voice…** to remove the profile.
 
-Choose **Help → What’s New in Ramble** to hear Voice Lock keep your voice beside a stranger in a café. After a lesson, Ramble can also play what you read mixed with café noise and another voice. That comparison stays in memory until you leave the page. The **Reed aloud** game (**Out-read a goose**) is a separate option once Ramble knows your voice.
+Choose **Help → What’s New in Ramble** to hear Voice Lock keep your voice beside a stranger in a café. After a lesson, Ramble can also play what you read mixed with café noise and another voice. That comparison stays in memory until you leave the page. **A reading game** is a separate option once Ramble knows your voice.
 
 ### If nothing appears on your Mac
 

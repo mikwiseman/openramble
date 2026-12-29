@@ -440,7 +440,7 @@ struct WhisperRow: View {
                     english.map { _ in L10n.mac("English whispers come out best with “%@”.", SecondEarWords.title(for: [.english])) },
                 ].compactMap(\.self).joined(separator: "\n")
             ) {
-                if let english {
+                if let english, !state.lipsHelp.bringsTheEnglish {
                     Button(L10n.mac("Download · %@ MB", String(english))) { state.switchOnModel(for: .english) }
                         .buttonStyle(.pill)
                 }

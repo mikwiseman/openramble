@@ -101,6 +101,13 @@ enum VoiceStage: Equatable {
     case stopped(Advice)
     case taught
 
+    /// How high the reeds stand under the line. A microphone that is turned down has two
+    /// rows of its own between the buttons and the small print, and the reeds give them up.
+    static func field(in sheet: CGFloat, showsLowMicrophone: Bool, showsLevel: Bool) -> CGFloat {
+        let rows: CGFloat = (showsLowMicrophone ? 56 : 0) + (showsLevel ? 28 : 0)
+        return min(380, max(rows > 0 ? 100 : 140, sheet - 364 - rows))
+    }
+
     /// What the person can do so that it goes on.
     enum Advice: Equatable {
         case tooQuiet, tooNoisy, anotherVoice, notAWhisper, whisperTooFar, silence
