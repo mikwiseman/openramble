@@ -222,7 +222,9 @@ struct WelcomeTryItView: View {
             || localTrial.phase == .listening
     }
     /// The red dot asks the person to speak, so it waits for the microphone, as the panel does.
-    private var saysListening: Bool { isListening && (state.microphoneHears || localTrial.phase == .listening) }
+    private var saysListening: Bool {
+        isListening && (state.microphoneHears && !state.isRamblePaused || localTrial.phase == .listening)
+    }
     private var isWriting: Bool {
         (isTrialDictating && (state.dictationState == .transcribing || state.dictationState == .inserting))
             || localTrial.phase == .transcribing
@@ -499,6 +501,10 @@ struct WelcomeTryItView: View {
                     .accessibilityHidden(true)
                 Text(L10n.tr("Listening"))
                     .written(WindowType.smallStrong)
+            } else if isListening {
+                // Paused, or the microphone isn't there yet: nobody is asked to speak now.
+                Text(state.isRamblePaused ? L10n.tr("Paused") : L10n.tr("Turning on the microphone"))
+                    .written(WindowType.smallStrong, Bauspiel.Palette.secondary)
             } else if isWriting {
                 WritingSign()
                 Text(L10n.mac("Writing"))
@@ -703,7 +709,7 @@ struct WelcomeTryItView: View {
     }
 
     private var reedPhase: ReedField.Phase {
-        if isListening { return saysListening && !state.isRamblePaused ? .listening : .paused }
+        if isListening { return saysListening ? .listening : .paused }
         if isWriting { return .writing }
         return .paused
     }
