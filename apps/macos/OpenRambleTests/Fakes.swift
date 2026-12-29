@@ -397,6 +397,9 @@ actor FakeCapture: AudioCapturing {
     /// The person has said this so far.
     func hear(_ samples: [Float]) { liveSink?(.look(samples: samples, baseOffset: 0)) }
 
+    /// The person has paused after this, and it is recognized while they go on.
+    func commit(_ samples: [Float]) { liveSink?(.commit(samples)) }
+
     func startSpeculative(_ samples: [Float]) {
         liveSink?(.startSpeculative(samples: samples, baseOffset: 0))
     }

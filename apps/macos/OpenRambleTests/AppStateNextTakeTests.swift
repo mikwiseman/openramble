@@ -408,6 +408,36 @@ final class AppStateNextTakeTests: XCTestCase {
         XCTAssertFalse(isRecording)
     }
 
+    /// The second take has its first words when Escape comes.
+    private func escapeAfterTheFirstWordsOfTheSecondTake() async throws -> AppState {
+        let recognizer = ReadinessControlledRecognizer()
+        await recognizer.setSamplesText("Second take")
+        harness.recognizer = recognizer
+        let state = try await firstTakeIsBeingWritten()
+        try await pressAgain()
+        await harness.capture.commit([Float](repeating: 0.1, count: 32_000))
+        try await until("the words of the second") { state.controller?.waitingTakeDraft != nil }
+        harness.monitor.onEscape?()
+        try await until("the first") { state.dictationState == .idle }
+        let inserted = await harness.inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Ping test"])
+        return state
+    }
+
+    /// Pressed by accident, Escape takes back the second take, and its words can
+    /// be had again like those of any other take.
+    func testEscapeKeepsTheWordsOfTheSecondTakeAsADraft() async throws {
+        let state = try await escapeAfterTheFirstWordsOfTheSecondTake()
+        XCTAssertEqual(state.pendingRecoveryDrafts.map(\.partialTranscript), ["Second take"])
+        XCTAssertEqual(state.pendingRecoveryDrafts.map(\.status), [.canceledRecoverable])
+    }
+
+    func testWithoutHistoryEscapeKeepsNoWordsOfTheSecondTake() async throws {
+        harness.defaults.set("never", forKey: "historyRetention")
+        let state = try await escapeAfterTheFirstWordsOfTheSecondTake()
+        XCTAssertEqual(state.crashRecoveryDraftStore?.loadAll().count, 0)
+    }
+
     func testADoubleTapListensHandsFree() async throws {
         let state = try await firstTakeIsBeingWritten()
         try await pressAgain()

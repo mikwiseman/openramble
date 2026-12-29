@@ -6467,7 +6467,12 @@ public final class AppState {
         else { return }
         // The take that is taken back is the one said last, and what is kept of
         // the running one stays while it goes on.
-        if !isTakeWaiting { recordCanceledRambleDraftIfNeeded() }
+        if !isTakeWaiting {
+            recordCanceledRambleDraftIfNeeded()
+        } else if mayWriteHistory, let draft = controller?.waitingTakeDraft {
+            try? crashRecoveryDraftStore?.saveCheckpoint(draft)
+            reloadPendingRecoveryDrafts()
+        }
         controller?.cancel()
         notify(
             DictationNotice(

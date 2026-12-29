@@ -462,6 +462,30 @@ final class NextTakeTests: XCTestCase {
         XCTAssertEqual(inserter.pasted.count, 2)
     }
 
+    /// The words of the second take so far are its own: Escape can save them, and
+    /// whoever follows the running take gets them once its turn comes.
+    func testTheWordsOfTheNextTakeSoFarAreNotLost() async throws {
+        let controller = makeController()
+        var previews: [String] = []
+        controller.onLivePreviewChange = { if let text = $0 { previews.append(text) } }
+        try await sayTheFirst(controller)
+        press(controller, in: "Chat")
+        try await until("the second microphone") { await capture.opened.count == 2 }
+        await capture.hear(.commit(Array(repeating: 2, count: 32_000)))
+        XCTAssertNil(controller.waitingTakeDraft)
+
+        await recognizer.letWrite(2)
+        await recognizer.letWrite(1)
+        try await until("the words of the second") { controller.waitingTakeDraft != nil }
+        XCTAssertEqual(controller.waitingTakeDraft?.partialTranscript, "Second.")
+        XCTAssertEqual(controller.waitingTakeDraft?.targetBundleIdentifier, "Chat")
+        XCTAssertEqual(previews, [], "the first one is still the running take")
+        release(controller)
+        try await until("all words") { controller.state == .idle }
+        XCTAssertEqual(previews, ["Second."])
+        XCTAssertNil(controller.waitingTakeDraft)
+    }
+
     // MARK: - Taking the second one back
 
     func testEscapeTakesBackTheTakeThatWasSaidLast() async throws {

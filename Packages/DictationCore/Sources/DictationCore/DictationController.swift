@@ -356,6 +356,8 @@ private struct NextTake {
     var isHandsFree: Bool
     var microphone = Microphone.taken
     var stream: StreamedSegmentRecognizer?
+    /// What the recognizer made of it so far.
+    var words: String?
     var live: LiveWords?
     var early: EarlyReadings<String>?
     var lips: LipTake?
@@ -760,6 +762,23 @@ public final class DictationController {
 
     /// Whether a take waits until the running one is written.
     public var isTakeWaiting: Bool { !nextTakes.isEmpty }
+
+    /// The words so far of the take that Escape takes back while another one is
+    /// written. Nil without any, and where they were deleted.
+    public var waitingTakeDraft: CrashRecoveryDraft? {
+        guard let take = nextTakes.last, !take.disposition.isDeleted,
+              let words = take.words, case let .open(_, since) = take.microphone else { return nil }
+        let date = now()
+        return CrashRecoveryDraft(
+            id: take.session.rawValue,
+            startedAt: since,
+            lastCheckpointAt: date,
+            activeSpeechDuration: take.isOpen ? date.timeIntervalSince(since) : take.length,
+            partialTranscript: words,
+            targetBundleIdentifier: take.target?.bundleIdentifier,
+            status: .canceledRecoverable
+        )
+    }
 
     /// Whether the last of them is still being said.
     public var isNextTakeOpen: Bool { nextTakes.last?.isOpen == true }
@@ -1346,7 +1365,12 @@ public final class DictationController {
                 transcribe: turn == nil && english == nil && recorded == nil ? transcribe : inTurn,
                 onPartialText: { [weak self] partial in
                     Task { @MainActor [weak self] in
-                        guard let self, take.isAlive, self.isCurrent(session),
+                        guard let self, take.isAlive else { return }
+                        if let index = self.nextTakes.firstIndex(where: { $0.session == session }) {
+                            self.nextTakes[index].words = partial
+                            return
+                        }
+                        guard self.isCurrent(session),
                               self.state == .listening || self.state == .transcribing,
                               !self.cancellationRequested
                         else { return }
@@ -6990,6 +7014,9 @@ public final class DictationController {
 
         if case let .open(url, since) = take.microphone {
             microphoneOpened(session: take.session, url: url, at: since)
+            if let words = take.words, isCurrent(take.session), !cancellationRequested {
+                onLivePreviewChange?(words)
+            }
         } else {
             armMicrophoneStartWatchdog(
                 session: take.session,
