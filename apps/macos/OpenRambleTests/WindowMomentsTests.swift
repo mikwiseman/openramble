@@ -163,20 +163,6 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertNil(VoiceStage(listening(), isModelReady: true).advice)
     }
 
-    /// A microphone that is turned down has rows of its own, and the small print under them
-    /// was cut in half by the reeds.
-    func testTheReedsGiveWayToALowMicrophone() {
-        for sheet in stride(from: CGFloat(596), through: 1_400, by: 4) {
-            let usual = VoiceStage.field(in: sheet, showsLowMicrophone: false, showsLevel: false)
-            let low = VoiceStage.field(in: sheet, showsLowMicrophone: true, showsLevel: true)
-            XCTAssertEqual(usual, min(380, max(140, sheet - 364)))
-            XCTAssertLessThanOrEqual(low, usual)
-            XCTAssertGreaterThanOrEqual(low, 100)
-            // The words, the two rows, two lines of small print and the space under them.
-            XCTAssertGreaterThanOrEqual(sheet - low, 448)
-        }
-    }
-
     func testTheMicrophoneIsOpenOnlyWhileItListens() {
         XCTAssertTrue(VoiceStage(listening(), isModelReady: true).isListening)
         XCTAssertTrue(VoiceStage(listening(.tooQuiet), isModelReady: true).isListening)

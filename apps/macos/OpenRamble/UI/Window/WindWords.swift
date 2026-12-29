@@ -155,7 +155,7 @@ struct CafeWords: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: 760, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .task {
             guard !line.isCalm, !line.before.isEmpty else { return }
             try? await Task.sleep(for: .seconds(Self.look))
