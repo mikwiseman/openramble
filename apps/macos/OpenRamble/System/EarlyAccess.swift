@@ -26,12 +26,19 @@ struct Experiment: Identifiable, Sendable {
     var isForEverybody = false
 
     /// The small network aims the MacBook's three microphones at the person
-    /// (`OreKeeper`), and an English whisper is read twice (`TwoReaders`).
+    /// (`OreKeeper`), and an English whisper is read twice (`TwoReaders`). Everybody can
+    /// have it, but it waits for them: until the ordinary microphone listens from the press
+    /// on, the first sound comes up to a second after it.
     static let aimAtMe = Experiment(
         id: "aimAtMe",
         title: { L10n.mac("Whisper beside people", language: $0) },
-        sentence: { L10n.mac("The MacBook aims its three microphones at you. Helps most when you whisper and others talk", language: $0) },
-        startsOn: true,
+        sentence: {
+            L10n.mac(
+                "The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost",
+                language: $0
+            )
+        },
+        startsOn: false,
         isForEverybody: true
     )
 

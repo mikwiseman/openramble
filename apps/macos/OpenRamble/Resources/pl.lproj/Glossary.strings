@@ -481,7 +481,7 @@
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Drugi opcjonalny model rosyjski to TheWhisper large-v3-turbo © TheStage AI, licencja CC BY 4.0, utworzony z modelu Whisper © OpenAI (MIT). Zmniejszyliśmy go.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Opcjonalny model do czytania z ruchu warg to FLARE © Jing-Xuan Zhang i inni, licencja MIT. Zmniejszyliśmy go.";
 "Whisper beside people" = "Szept wśród ludzi";
-"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook kieruje swoje trzy mikrofony na Ciebie. Pomaga najbardziej, gdy szepczesz, a inni mówią";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost" = "MacBook kieruje swoje trzy mikrofony na Ciebie. Pomaga najbardziej, gdy szepczesz, a inni mówią. Pierwsza sekunda może przepaść";
 "Tell my whisper from others" = "Odróżnianie mojego szeptu od cudzego";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble uczy się, gdzie siedzisz przy MacBooku. Najpierw naucz go swojego głosu i szeptu";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Opcjonalnie. Mniej błędów, także gdy szepczesz. Tekst pojawia się chwilę później.";

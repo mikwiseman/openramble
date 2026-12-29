@@ -760,7 +760,6 @@
 "Ramble knows your whisper too." = "A Ramble a suttogását is ismeri.";
 "Ramble still heard your voice. Whisper with breath only." = "A Ramble még hallotta a hangját. Suttogjon csak levegővel, hang nélkül.";
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "A Ramble jobban megkülönbözteti a suttogást, ha előbb még egyszer hangosan olvas fel. Körülbelül 15 másodpercig tart.";
-"Ramble writes whispers best with a second speech model. It isn’t on this Mac." = "A Ramble egy második beszédmodellel írja le a legjobban a suttogást. Ez nincs ezen a Macen.";
 "Read aloud first" = "Előbb hangos felolvasás";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Olvasson fel a másik nyelvén úgy, ahogy általában beszél. Körülbelül 10 másodpercig tart.";
 "Read it in your other language" = "Felolvasás a másik nyelven";

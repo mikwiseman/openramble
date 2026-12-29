@@ -400,8 +400,7 @@ final class LearnLipsAppTests: XCTestCase {
         state.readsMyLips = true
         XCTAssertTrue(state.checksWordsTwice)
         XCTAssertFalse(state.early.isOn, "nobody gets early versions without being asked")
-        XCTAssertEqual(state.isTrying(.aimAtMe), EarlyAccess.isOffered, "whispering has no switch")
-        XCTAssertEqual(state.early.choices, [:])
+        XCTAssertEqual(state.isTrying(.aimAtMe), EarlyAccess.isOffered, "the lips can't do without it")
         // Somebody turned it off by hand, and wants their lips read now.
         state.readsMyLips = false
         state.early.choices[Experiment.aimAtMe.id] = false

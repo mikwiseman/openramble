@@ -760,7 +760,6 @@
 "Ramble knows your whisper too." = "Ramble tuntee myös kuiskauksesi.";
 "Ramble still heard your voice. Whisper with breath only." = "Ramble kuuli yhä äänesi. Kuiskaa ilman ääntä, pelkällä hengityksellä.";
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble erottaa kuiskauksen paremmin, jos luet ensin vielä kerran ääneen. Tämä kestää noin 15 sekuntia.";
-"Ramble writes whispers best with a second speech model. It isn’t on this Mac." = "Ramble kirjoittaa kuiskaukset parhaiten toisella puhemallilla. Sitä ei ole tällä Macilla.";
 "Read aloud first" = "Lue ensin ääneen";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Lue toisella kielelläsi niin kuin tavallisesti puhut. Tämä kestää noin 10 sekuntia.";
 "Read it in your other language" = "Lue toisella kielelläsi";
