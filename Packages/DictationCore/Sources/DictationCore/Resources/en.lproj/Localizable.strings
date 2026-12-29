@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Only your microphone is being recorded";
 "Only your microphone was recorded. The others in this call weren’t." = "Only your microphone was recorded. The others in this call weren’t.";
 "Open System Settings" = "Open System Settings";
-"Opens screen recording choices" = "Opens screen recording choices";
 "Opens the folder with the saved sound" = "Opens the folder with the saved sound";
 "Others" = "Others";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0.";
@@ -735,8 +734,8 @@
 "I talk, Ramble types, and the room stays out of it." = "I talk, Ramble types, and the room stays out of it.";
 "This is my voice on an ordinary day, at an ordinary pace." = "This is my voice on an ordinary day, at an ordinary pace.";
 "When someone else speaks, leave their words where they are." = "When someone else speaks, leave their words where they are.";
-" (Settings → General → Show support folder)." = " (Settings → General → Show support folder).";
-"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble can’t tell your voice from others now. Look at “My voice” in Settings.";
+" (Settings → Advanced → Show support folder)." = " (Settings → Advanced → Show support folder).";
+"Ramble can’t tell your voice from others now. Look at “Only me” in Settings." = "Ramble can’t tell your voice from others now. Look at “Only me” in Settings.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nothing was recognized. The recording stays only until you quit Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nothing was recognized. The recording is in Ramble.";
 "Too quiet to hear. The recording is in Ramble." = "Too quiet to hear. The recording is in Ramble.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds.";
 "Read aloud first" = "Read aloud first";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Read in your other language, the way you usually talk. It takes about 10 seconds.";
-"Read it in your other language" = "Read it in your other language";
-"Read your other language again" = "Read your other language again";
 "Remove other language" = "Remove other language";
 "Remove whisper" = "Remove whisper";
 "Skip" = "Skip";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Speak in your other language — read anything nearby, or say what you did today.";
 "This is my quiet voice, late at night or close to the screen." = "This is my quiet voice, late at night or close to the screen.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds.";
-"Voice and other language. Kept only on this Mac." = "Voice and other language. Kept only on this Mac.";
-"Voice and whisper. Kept only on this Mac." = "Voice and whisper. Kept only on this Mac.";
-"Voice, whisper and other language. Kept only on this Mac." = "Voice, whisper and other language. Kept only on this Mac.";
 "When I whisper to myself, keep my words and leave the room out." = "When I whisper to myself, keep my words and leave the room out.";
 "Whisper a little closer to the microphone." = "Whisper a little closer to the microphone.";
 "Whisper again" = "Whisper again";

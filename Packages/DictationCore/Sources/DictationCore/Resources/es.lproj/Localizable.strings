@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Solo se está grabando tu micrófono";
 "Only your microphone was recorded. The others in this call weren’t." = "Solo se grabó tu micrófono. A los demás de esta llamada, no.";
 "Open System Settings" = "Abrir Ajustes del Sistema";
-"Opens screen recording choices" = "Abre las opciones de grabación de pantalla";
 "Opens the folder with the saved sound" = "Abre la carpeta con el audio guardado";
 "Others" = "Otros";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, ajustado a partir de Parakeet Ultra © Moondream y Parakeet TDT 0.6B v3 © NVIDIA, con licencia CC BY-SA 4.0.";
@@ -735,8 +734,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Yo hablo, Ramble escribe y el ruido se queda fuera.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Esta es mi voz en un día normal, a un ritmo normal.";
 "When someone else speaks, leave their words where they are." = "Cuando hable otra persona, deja sus palabras donde están.";
-" (Settings → General → Show support folder)." = " (Ajustes → General → Mostrar carpeta de soporte).";
-"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ahora mismo Ramble no distingue tu voz de las demás. Mira «Mi voz» en Ajustes.";
+" (Settings → Advanced → Show support folder)." = " (Ajustes → Avanzado → Mostrar carpeta de soporte).";
+"Ramble can’t tell your voice from others now. Look at “Only me” in Settings." = "Ahora mismo Ramble no distingue tu voz de las demás. Mira «Solo yo» en Ajustes.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "No se reconoció nada. El audio solo se guarda hasta que salgas de Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "No se reconoció nada. El audio está en Ramble.";
 "Too quiet to hear. The recording is in Ramble." = "Demasiado bajo para oírte. El audio está en Ramble.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble distingue mejor un susurro si antes lees en voz alta una vez más. Lleva unos 15 segundos.";
 "Read aloud first" = "Leer primero en voz alta";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Lee en tu otro idioma, tal como hablas normalmente. Lleva unos 10 segundos.";
-"Read it in your other language" = "Leer en tu otro idioma";
-"Read your other language again" = "Leer en tu otro idioma de nuevo";
 "Remove other language" = "Eliminar otro idioma";
 "Remove whisper" = "Eliminar susurro";
 "Skip" = "Omitir";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Habla en tu otro idioma: lee algo que tengas cerca o cuenta qué hiciste hoy.";
 "This is my quiet voice, late at night or close to the screen." = "Esta es mi voz baja, tarde por la noche o cerca de la pantalla.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Para dejar fuera otras voces, Ramble necesita oírte leer una vez más. Se tarda 15 segundos.";
-"Voice and other language. Kept only on this Mac." = "Voz y otro idioma. Guardados solo en este Mac.";
-"Voice and whisper. Kept only on this Mac." = "Voz y susurro. Guardados solo en este Mac.";
-"Voice, whisper and other language. Kept only on this Mac." = "Voz, susurro y otro idioma. Guardados solo en este Mac.";
 "When I whisper to myself, keep my words and leave the room out." = "Cuando susurro para mí, quédate con mis palabras y deja el ruido fuera.";
 "Whisper a little closer to the microphone." = "Susurra un poco más cerca del micrófono.";
 "Whisper again" = "Susurrar de nuevo";

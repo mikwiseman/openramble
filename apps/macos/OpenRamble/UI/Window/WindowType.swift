@@ -12,8 +12,6 @@ enum WindowType {
     static let welcome = Role(face: .text, size: 44, lineHeight: 54, tracking: -0.025, tabular: false)
     /// The name of a page, and of a recording.
     static let title = Role(face: .text, size: 28, lineHeight: 36, tracking: -0.015, tabular: false)
-    /// A number that is looked at.
-    static let number = Role(face: .text, size: 28, lineHeight: 36, tracking: -0.01, tabular: false)
     /// What was said, up to 140 letters, and what is being said now.
     static let words = Role(face: .text, size: 28, lineHeight: 41, tracking: -0.005, tabular: false)
     /// What was said at length, and a recording.
@@ -53,12 +51,6 @@ enum WindowSize {
     static let recordWidth: CGFloat = 264
     /// No page is read wider than this.
     static let page: CGFloat = 860
-    /// The foot of a page, where the voice is: the days on Home, the line of
-    /// what was said, and the field while it is being said.
-    static let days: CGFloat = 300
-    static let line: CGFloat = 152
-    static let live: CGFloat = 480
-    static let sun: CGFloat = 132
 }
 
 extension View {

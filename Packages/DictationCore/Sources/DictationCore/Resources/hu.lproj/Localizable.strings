@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Csak a mikrofonja rögzül";
 "Only your microphone was recorded. The others in this call weren’t." = "Csak a mikrofonja hangja került a felvételre. Ebből a hívásból a többieké nem.";
 "Open System Settings" = "Rendszerbeállítások megnyitása";
-"Opens screen recording choices" = "Megnyitja a képernyőfelvétel beállításait";
 "Opens the folder with the saved sound" = "Megnyitja a mentett hangfelvételek mappáját";
 "Others" = "Mások";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, a Parakeet Ultra © Moondream és a Parakeet TDT 0.6B v3 © NVIDIA alapján finomhangolva, CC BY-SA 4.0 licenc alatt.";
@@ -735,8 +734,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Én beszélek, a Ramble ír, a szoba zaja pedig kimarad.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Ez a hangom egy átlagos napon, átlagos tempóban.";
 "When someone else speaks, leave their words where they are." = "Ha más beszél, hagyd ki a szavait.";
-" (Settings → General → Show support folder)." = " (Beállítások → Általános → Támogatási mappa megjelenítése).";
-"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "A Ramble most nem tudja elkülöníteni a hangját. Nézze meg a Beállítások „A hangom” részét.";
+" (Settings → Advanced → Show support folder)." = " (Beállítások → Haladó → Támogatási mappa megjelenítése).";
+"Ramble can’t tell your voice from others now. Look at “Only me” in Settings." = "A Ramble most nem tudja elkülöníteni a hangját. Nézze meg a Beállítások „Csak én” részét.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nem sikerült felismerni a beszédet. A felvétel a Ramble bezárásakor törlődik.";
 "Nothing was recognized. The recording is in Ramble." = "Semmit sem sikerült felismerni. A felvétel a Ramble-ben van.";
 "Too quiet to hear. The recording is in Ramble." = "Túl halk, nem hallani. A felvétel a Ramble-ben van.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "A Ramble jobban megkülönbözteti a suttogást, ha előbb még egyszer hangosan olvas fel. Körülbelül 15 másodpercig tart.";
 "Read aloud first" = "Előbb hangos felolvasás";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Olvasson fel a másik nyelvén úgy, ahogy általában beszél. Körülbelül 10 másodpercig tart.";
-"Read it in your other language" = "Felolvasás a másik nyelven";
-"Read your other language again" = "Másik nyelv újbóli felolvasása";
 "Remove other language" = "Másik nyelv eltávolítása";
 "Remove whisper" = "Suttogás eltávolítása";
 "Skip" = "Kihagyás";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Beszéljen a másik nyelvén: olvasson fel bármit a közeléből, vagy mondja el, mit csinált ma.";
 "This is my quiet voice, late at night or close to the screen." = "Ez a halk hangom, késő éjjel vagy közel a képernyőhöz.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Hogy mások hangját kihagyja, a Ramble-nek hallania kell, ahogy még egyszer felolvas. 15 másodperc az egész.";
-"Voice and other language. Kept only on this Mac." = "Hang és másik nyelv. Csak ezen a Macen marad.";
-"Voice and whisper. Kept only on this Mac." = "Hang és suttogás. Csak ezen a Macen marad.";
-"Voice, whisper and other language. Kept only on this Mac." = "Hang, suttogás és másik nyelv. Csak ezen a Macen marad.";
 "When I whisper to myself, keep my words and leave the room out." = "Ha magam elé suttogok, tartsd meg a szavaimat, a szoba zaját pedig hagyd ki.";
 "Whisper a little closer to the microphone." = "Suttogjon kicsit közelebb a mikrofonhoz.";
 "Whisper again" = "Suttogás újra";

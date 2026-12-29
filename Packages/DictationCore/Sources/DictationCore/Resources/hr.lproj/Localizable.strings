@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Snima se samo vaš mikrofon";
 "Only your microphone was recorded. The others in this call weren’t." = "Snimljen je samo vaš mikrofon. Sugovornici u ovom pozivu nisu.";
 "Open System Settings" = "Otvori Postavke sustava";
-"Opens screen recording choices" = "Otvara mogućnosti snimanja zaslona";
 "Opens the folder with the saved sound" = "Otvara mapu sa spremljenim zvukom";
 "Others" = "Sugovornici";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, dorađen na temelju modela Parakeet Ultra © Moondream i Parakeet TDT 0.6B v3 © NVIDIA, licenca CC BY-SA 4.0.";
@@ -735,8 +734,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Ja govorim, Ramble piše, a buka sobe ostaje po strani.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Ovo je moj glas u običan dan, u običnom tempu.";
 "When someone else speaks, leave their words where they are." = "Kad govori netko drugi, ostavi njegove riječi tamo gdje jesu.";
-" (Settings → General → Show support folder)." = " (Postavke → Općenito → Prikaži mapu podrške).";
-"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble sada ne može razlikovati vaš glas od drugih. Pogledajte „Moj glas” u Postavkama.";
+" (Settings → Advanced → Show support folder)." = " (Postavke → Napredno → Prikaži mapu podrške).";
+"Ramble can’t tell your voice from others now. Look at “Only me” in Settings." = "Ramble sada ne može razlikovati vaš glas od drugih. Pogledajte „Samo ja” u Postavkama.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Ništa nije prepoznato. Snimka će nestati kad zatvorite Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Ništa nije prepoznato. Snimka je u Rambleu.";
 "Too quiet to hear. The recording is in Ramble." = "Pretiho, ne čuje se. Snimka je u Rambleu.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble bolje razlikuje šapat ako prvo još jednom čitate naglas. Traje oko 15 sekundi.";
 "Read aloud first" = "Prvo čitaj naglas";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Čitajte na svom drugom jeziku, onako kako inače govorite. Traje oko 10 sekundi.";
-"Read it in your other language" = "Čitaj na drugom jeziku";
-"Read your other language again" = "Čitaj na drugom jeziku ponovno";
 "Remove other language" = "Ukloni drugi jezik";
 "Remove whisper" = "Ukloni šapat";
 "Skip" = "Preskoči";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Govorite na svom drugom jeziku: pročitajte bilo što u blizini ili recite što ste danas radili.";
 "This is my quiet voice, late at night or close to the screen." = "Ovo je moj tihi glas, kasno noću ili blizu zaslona.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Da bi izostavio tuđe glasove, Ramble treba još jednom čuti kako čitate. Traje 15 sekundi.";
-"Voice and other language. Kept only on this Mac." = "Glas i drugi jezik. Čuvaju se samo na ovom Macu.";
-"Voice and whisper. Kept only on this Mac." = "Glas i šapat. Čuvaju se samo na ovom Macu.";
-"Voice, whisper and other language. Kept only on this Mac." = "Glas, šapat i drugi jezik. Čuvaju se samo na ovom Macu.";
 "When I whisper to myself, keep my words and leave the room out." = "Kad šapćem za sebe, sačuvaj moje riječi, a buku sobe ostavi po strani.";
 "Whisper a little closer to the microphone." = "Šapćite malo bliže mikrofonu.";
 "Whisper again" = "Šapći ponovno";

@@ -2298,7 +2298,7 @@ public final class DictationController {
                     : isUnfinishedListed
                         ? L10n.tr(" The recording is in Ramble, where you can transcribe it again.")
                         : L10n.tr(" The recording is kept on this Mac for a few days")
-                            + L10n.tr(" (Settings → General → Show support folder).")
+                            + L10n.tr(" (Settings → Advanced → Show support folder).")
             )
         } catch {
             let disposition = recording.disposition
@@ -2518,7 +2518,7 @@ public final class DictationController {
                 recording.disposition.requestDelete()
             }
             let why = lockCouldNotCheck
-                ? L10n.tr("Ramble can’t tell your voice from others now. Look at “My voice” in Settings.")
+                ? L10n.tr("Ramble can’t tell your voice from others now. Look at “Only me” in Settings.")
                 : L10n.tr("Nothing was recognized, so nothing was inserted.")
             func noticeFor(
                 _ source: Result<(url: URL, rebuiltFromPCM: Bool), any Error>,

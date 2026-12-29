@@ -40,18 +40,9 @@ enum Bauspiel {
         static let ink2 = Color(nsColor: NSPalette.ink2)
         static let ink3 = Color(nsColor: NSPalette.ink3)
         static let onInk = Color(nsColor: NSPalette.onInk)
-        static let playback = Color(nsColor: NSPalette.playback)
         static let live = Color(nsColor: NSPalette.live)
         static let danger = Color(nsColor: NSPalette.danger)
         static let dangerTint = Color(nsColor: NSPalette.dangerTint)
-        static let red = Color(nsColor: NSPalette.red)
-        static let redRim = Color(nsColor: NSPalette.redRim)
-        static let blue = Color(nsColor: NSPalette.blue)
-        static let green = Color(nsColor: NSPalette.green)
-        static let yellow = Color(nsColor: NSPalette.yellow)
-        static let yellowRim = Color(nsColor: NSPalette.yellowRim)
-        static let yellowEdge = Color(nsColor: NSPalette.yellowEdge)
-        static let onYellow = Color(nsColor: NSPalette.onYellow)
         static let keyFace = Color(nsColor: NSPalette.keyFace)
         static let keyEdge = Color(nsColor: NSPalette.keyEdge)
         static let onKeyEdge = Color(nsColor: NSPalette.onKeyEdge)
@@ -59,12 +50,8 @@ enum Bauspiel {
         static let tone = Color(nsColor: NSPalette.tone)
         /// Glow under the record control; decorative only.
         static let aura = Color(nsColor: NSPalette.aura)
-        /// Bright end of the record control and waveform.
-        static let liveHi = Color(nsColor: NSPalette.liveHi)
         /// Upper stop of the glass fill and the ring round the record control.
         static let glassHi = Color(nsColor: NSPalette.glassHi)
-        /// Pressed and selected fill inside glass; fills that sit on glass.
-        static let glassPress = Color(nsColor: NSPalette.glassPress)
     }
 
     /// The same colours as `NSColor`, for drawing outside SwiftUI.
@@ -89,26 +76,15 @@ enum Bauspiel {
         static var ink2: NSColor { swatch(rgb(0x34373D), dark: rgb(0xD7DBE1)) }
         static var ink3: NSColor { swatch(rgb(0x43474F), dark: rgb(0xCACED5)) }
         static var onInk: NSColor { swatch(rgb(0xF9FAFB), dark: rgb(0x121316)) }
-        static var playback: NSColor { swatch(rgb(0x986D2B), dark: rgb(0xE7C788)) }
         static var live: NSColor { swatch(rgb(0xB82A19), dark: rgb(0xFF8171), lightContrast: rgb(0x912014), darkContrast: rgb(0xFFA196)) }
         static var danger: NSColor { swatch(rgb(0x91322C), dark: rgb(0xFDB6AD), lightContrast: rgb(0x741C15), darkContrast: rgb(0xFFCEC6)) }
         static var dangerTint: NSColor { swatch(rgb(0xFDE9E7), dark: rgb(0x36201D)) }
-        static var red: NSColor { swatch(rgb(0xB82A19), dark: rgb(0xFF8171), lightContrast: rgb(0x912014), darkContrast: rgb(0xFFA196)) }
-        static var redRim: NSColor { swatch(rgb(0x912014), dark: rgb(0xFFA196), lightContrast: rgb(0x741C15), darkContrast: rgb(0xFFCEC6)) }
-        static var blue: NSColor { swatch(rgb(0x191A1E), dark: rgb(0xF5F5F6)) }
-        static var green: NSColor { swatch(rgb(0x191A1E), dark: rgb(0xF5F5F6)) }
-        static var yellow: NSColor { swatch(rgb(0x191A1E), dark: rgb(0xF5F5F6)) }
-        static var yellowRim: NSColor { swatch(rgb(0x555A63), dark: rgb(0xBCBFC5)) }
-        static var yellowEdge: NSColor { swatch(rgb(0x191A1E), dark: rgb(0xF5F5F6)) }
-        static var onYellow: NSColor { swatch(rgb(0xF9FAFB), dark: rgb(0x121316)) }
         static var keyFace: NSColor { swatch(rgb(0xF9FAFB), dark: rgb(0x31343A)) }
         static var keyEdge: NSColor { swatch(rgb(0x555A63), dark: rgb(0xA9B0BA)) }
         static var onKeyEdge: NSColor { swatch(rgb(0xFFFFFF), dark: rgb(0x121316)) }
         static var tone: NSColor { swatch(rgb(0xF8F9FB), dark: rgb(0x16181D)) }
         static var aura: NSColor { swatch(rgba(0xCAD1DB, 0.46), dark: rgba(0x59606F, 0.26)) }
-        static var liveHi: NSColor { swatch(rgb(0xFF483C), dark: rgb(0xFF8171)) }
         static var glassHi: NSColor { swatch(rgba(0xFFFFFF, 0.52), dark: rgba(0x4D525B, 0.44)) }
-        static var glassPress: NSColor { swatch(rgba(0x191A1E, 0.075), dark: rgba(0xFFFFFF, 0.12)) }
 
         private static func swatch(
             _ light: NSColor, dark: NSColor, lightContrast: NSColor? = nil, darkContrast: NSColor? = nil

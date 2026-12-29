@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "רק המיקרופון שלך מוקלט";
 "Only your microphone was recorded. The others in this call weren’t." = "רק המיקרופון שלך הוקלט. האחרים בשיחה הזו לא.";
 "Open System Settings" = "פתיחת ״הגדרות המערכת״";
-"Opens screen recording choices" = "פותח את אפשרויות הקלטת המסך";
 "Opens the folder with the saved sound" = "פותח את התיקייה עם השמע השמור";
 "Others" = "אחרים";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, מכוונן על בסיס Parakeet Ultra © Moondream ו-Parakeet TDT 0.6B v3 © NVIDIA, ברישיון CC BY-SA 4.0.";
@@ -735,8 +734,8 @@
 "I talk, Ramble types, and the room stays out of it." = "הדיבור שלי, ההקלדה של Ramble, והרעש בחדר נשאר בחוץ.";
 "This is my voice on an ordinary day, at an ordinary pace." = "זה הקול שלי ביום רגיל, בקצב רגיל.";
 "When someone else speaks, leave their words where they are." = "כשמישהו אחר מדבר, השאר את המילים שלו בצד.";
-" (Settings → General → Show support folder)." = " (הגדרות ← כללי ← הצגת תיקיית התמיכה).";
-"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble לא מצליח כרגע להבחין בין הקול שלך לקולות אחרים. כדאי להציץ ב״הקול שלי״ בהגדרות.";
+" (Settings → Advanced → Show support folder)." = " (הגדרות ← מתקדם ← הצגת תיקיית התמיכה).";
+"Ramble can’t tell your voice from others now. Look at “Only me” in Settings." = "Ramble לא מצליח כרגע להבחין בין הקול שלך לקולות אחרים. כדאי להציץ ב״רק אני״ בהגדרות.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "שום דבר לא זוהה. ההקלטה נשארת רק עד ליציאה מ-Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "שום דבר לא זוהה. ההקלטה נמצאת ב-Ramble.";
 "Too quiet to hear. The recording is in Ramble." = "שקט מדי, לא שומעים. ההקלטה נמצאת ב-Ramble.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble מבחין בלחישה טוב יותר אם קוראים קודם בקול רם פעם נוספת. זה לוקח בערך 15 שניות.";
 "Read aloud first" = "קריאה בקול רם קודם";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "קוראים בשפה האחרת שלך, כמו שבדרך כלל מדברים. זה לוקח בערך 10 שניות.";
-"Read it in your other language" = "קריאה בשפה האחרת שלך";
-"Read your other language again" = "קריאה מחדש בשפה האחרת";
 "Remove other language" = "הסרת השפה האחרת";
 "Remove whisper" = "הסרת הלחישה";
 "Skip" = "דילוג";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "מדברים בשפה האחרת שלך: אפשר לקרוא משהו שנמצא לידך, או לספר איך עבר היום.";
 "This is my quiet voice, late at night or close to the screen." = "זה הקול השקט שלי, מאוחר בלילה או קרוב למסך.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "כדי לסנן קולות אחרים, Ramble צריך לשמוע ממך עוד קריאה אחת בקול. זה לוקח 15 שניות.";
-"Voice and other language. Kept only on this Mac." = "קול ושפה אחרת. נשמרים רק ב-Mac הזה.";
-"Voice and whisper. Kept only on this Mac." = "קול ולחישה. נשמרים רק ב-Mac הזה.";
-"Voice, whisper and other language. Kept only on this Mac." = "קול, לחישה ושפה אחרת. נשמרים רק ב-Mac הזה.";
 "When I whisper to myself, keep my words and leave the room out." = "בלחישה שקטה לעצמי, שמור את המילים שלי והשאר את הרעש בחדר בחוץ.";
 "Whisper a little closer to the microphone." = "יש ללחוש קצת קרוב יותר למיקרופון.";
 "Whisper again" = "לחישה מחדש";

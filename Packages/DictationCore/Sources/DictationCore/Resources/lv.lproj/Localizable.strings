@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Tiek ierakstīts tikai jūsu mikrofons";
 "Only your microphone was recorded. The others in this call weren’t." = "Tika ierakstīts tikai jūsu mikrofons. Sarunbiedri netika ierakstīti.";
 "Open System Settings" = "Atvērt „System Settings”";
-"Opens screen recording choices" = "Atver ekrāna ierakstīšanas iespējas";
 "Opens the folder with the saved sound" = "Atver mapi ar saglabāto skaņu";
 "Others" = "Sarunbiedri";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, pielāgots no Parakeet Ultra © Moondream un Parakeet TDT 0.6B v3 © NVIDIA, licence CC BY-SA 4.0.";
@@ -735,8 +734,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Es runāju, Ramble raksta, un telpas troksnis paliek ārpusē.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Tā ir mana balss parastā dienā, parastā tempā.";
 "When someone else speaks, leave their words where they are." = "Kad runā kāds cits, atstāj viņa vārdus tur, kur tie ir.";
-" (Settings → General → Show support folder)." = " (Iestatījumi → Vispārīgi → Rādīt atbalsta mapi).";
-"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble tagad nevar atšķirt jūsu balsi no citām. Iestatījumos apskatiet „Mana balss”.";
+" (Settings → Advanced → Show support folder)." = " (Iestatījumi → Papildu → Rādīt atbalsta mapi).";
+"Ramble can’t tell your voice from others now. Look at “Only me” in Settings." = "Ramble tagad nevar atšķirt jūsu balsi no citām. Iestatījumos apskatiet „Tikai es”.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nekas netika atpazīts. Ieraksts paliks tikai līdz brīdim, kad iziesiet no Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nekas netika atpazīts. Ieraksts ir lietotnē Ramble.";
 "Too quiet to hear. The recording is in Ramble." = "Pārāk klusu, nevar dzirdēt. Ieraksts ir lietotnē Ramble.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble labāk atšķir čukstus, ja vispirms vēlreiz palasāt skaļi. Tas aizņems apmēram 15 sekundes.";
 "Read aloud first" = "Vispirms lasīt skaļi";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Lasiet savā otrajā valodā tā, kā parasti runājat. Tas aizņems apmēram 10 sekundes.";
-"Read it in your other language" = "Lasīt otrajā valodā";
-"Read your other language again" = "Lasīt otrajā valodā vēlreiz";
 "Remove other language" = "Noņemt otro valodu";
 "Remove whisper" = "Noņemt čukstus";
 "Skip" = "Izlaist";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Runājiet savā otrajā valodā: izlasiet kaut ko tuvumā vai pastāstiet, ko šodien darījāt.";
 "This is my quiet voice, late at night or close to the screen." = "Tā ir mana klusā balss, vēlu naktī vai tuvu ekrānam.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Lai nepierakstītu citu teikto, lietotnei Ramble jādzird, kā jūs vēlreiz lasāt. Tas aizņem 15 sekundes.";
-"Voice and other language. Kept only on this Mac." = "Balss un otra valoda. Glabājas tikai šajā Mac.";
-"Voice and whisper. Kept only on this Mac." = "Balss un čuksti. Glabājas tikai šajā Mac.";
-"Voice, whisper and other language. Kept only on this Mac." = "Balss, čuksti un otra valoda. Glabājas tikai šajā Mac.";
 "When I whisper to myself, keep my words and leave the room out." = "Kad klusi čukstu pie sevis, paturi manus vārdus un atstāj telpas troksni ārpusē.";
 "Whisper a little closer to the microphone." = "Čukstiet nedaudz tuvāk mikrofonam.";
 "Whisper again" = "Čukstēt vēlreiz";

@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Įrašomas tik jūsų mikrofonas";
 "Only your microphone was recorded. The others in this call weren’t." = "Įrašytas tik jūsų mikrofonas. Pašnekovai neįrašyti.";
 "Open System Settings" = "Atidaryti „System Settings“";
-"Opens screen recording choices" = "Atidaro ekrano įrašymo parinktis";
 "Opens the folder with the saved sound" = "Atidaro aplanką su išsaugotu garsu";
 "Others" = "Pašnekovai";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5 sukurtas papildomai apmokius Parakeet Ultra © Moondream ir Parakeet TDT 0.6B v3 © NVIDIA; licencija CC BY-SA 4.0.";
@@ -735,8 +734,8 @@
 "I talk, Ramble types, and the room stays out of it." = "Aš kalbu, Ramble rašo, o kambario triukšmas lieka nuošalyje.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Tai mano balsas paprastą dieną, įprastu tempu.";
 "When someone else speaks, leave their words where they are." = "Kai kalba kas nors kitas, palik jo žodžius ten, kur jie yra.";
-" (Settings → General → Show support folder)." = " (Nustatymai → Bendra → Rodyti duomenų aplanką).";
-"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Dabar Ramble negali atskirti jūsų balso nuo kitų. Nustatymuose žvilgtelėkite į „Mano balsas“.";
+" (Settings → Advanced → Show support folder)." = " (Nustatymai → Išplėstiniai → Rodyti duomenų aplanką).";
+"Ramble can’t tell your voice from others now. Look at “Only me” in Settings." = "Dabar Ramble negali atskirti jūsų balso nuo kitų. Nustatymuose žvilgtelėkite į „Tik aš“.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nieko neatpažinta. Įrašas liks tik tol, kol išeisite iš Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nieko neatpažinta. Įrašą rasite programoje Ramble.";
 "Too quiet to hear. The recording is in Ramble." = "Per tylu, nesigirdi. Įrašą rasite programoje Ramble.";
@@ -759,8 +758,6 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble geriau atskiria šnabždesį, jei pirmiausia dar kartą paskaitysite garsiai. Tai užtruks apie 15 sekundžių.";
 "Read aloud first" = "Pirmiausia skaityti garsiai";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Skaitykite kita savo kalba taip, kaip paprastai kalbate. Tai užtruks apie 10 sekundžių.";
-"Read it in your other language" = "Skaityti kita kalba";
-"Read your other language again" = "Skaityti kita kalba dar kartą";
 "Remove other language" = "Pašalinti kitą kalbą";
 "Remove whisper" = "Pašalinti šnabždesį";
 "Skip" = "Praleisti";
@@ -768,9 +765,6 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Kalbėkite kita savo kalba: paskaitykite ką nors šalia arba papasakokite, ką šiandien veikėte.";
 "This is my quiet voice, late at night or close to the screen." = "Tai mano tylus balsas, vėlai naktį arba arti ekrano.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Kad neužrašytų, ką sako kiti, Ramble turi dar kartą išgirsti, kaip skaitote. Užtruks 15 sekundžių.";
-"Voice and other language. Kept only on this Mac." = "Balsas ir kita kalba. Saugoma tik šiame Mac.";
-"Voice and whisper. Kept only on this Mac." = "Balsas ir šnabždesys. Saugoma tik šiame Mac.";
-"Voice, whisper and other language. Kept only on this Mac." = "Balsas, šnabždesys ir kita kalba. Saugoma tik šiame Mac.";
 "When I whisper to myself, keep my words and leave the room out." = "Kai šnabždu sau, užrašyk mano žodžius be kambario triukšmo.";
 "Whisper a little closer to the microphone." = "Šnabždėkite šiek tiek arčiau mikrofono.";
 "Whisper again" = "Šnabždėti dar kartą";

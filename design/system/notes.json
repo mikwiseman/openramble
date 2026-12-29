@@ -1,12 +1,12 @@
 {
   "$comment": "What each value is for. The values themselves are read from design/tokens.json, controls.css and WindowType.swift. scripts/tests/test_design_system.py holds this list complete.",
   "colour": {
-    "ground": "The window itself. The list and Record stand on it, and the sheet lies on it.",
-    "sheet": "The one page that lies on the ground. Everything that is read stands on it, and it is never see-through.",
-    "raised": "What stands out of the ground: the chosen row, the Record button, a menu.",
-    "well": "A soft pill, a field, a row under the pointer. The same on ground and sheet, because it is see-through.",
-    "well-hi": "The well under the pointer or pressed, and a switch that is off.",
-    "hairline": "One pixel between two rows of Settings, and round a menu.",
+    "ground": "What the list stands on. On the Mac it is mixed into the glass under the list. Elsewhere it is the window itself, and the sheet lies on it.",
+    "sheet": "The page. Everything that is read stands on it, and it is never see-through. On the Mac it goes from edge to edge, elsewhere it lies on the ground.",
+    "raised": "What stands out where there is no glass: on an older Mac whatever floats, and on Windows and Linux the chosen row, the Record button and a menu.",
+    "well": "A soft pill that lies flat, a field, a card on Home, a block of rows, a row under the pointer. The same on ground, sheet and glass, because it is see-through.",
+    "well-hi": "The well under the pointer or pressed, and on the Mac the chosen row and the block on the chosen tab.",
+    "hairline": "One pixel between two rows, on the Mac also between the list and the page, and round what floats without glass.",
     "ink": "Words that are read, the main pill, the reeds, the focus ring. Its opposite is on-ink.",
     "ink-2": "The main pill under the pointer.",
     "ink-3": "The main button of the capsule and the phones while it is pressed.",
@@ -24,7 +24,7 @@
     "soft-3": "Soft, pressed.",
     "divider": "A rule that decorates, and the empty blocks of a progress bar.",
     "grey": "The same paint as secondary, for signs and a download that has stopped.",
-    "key-face": "The top of the drawn key.",
+    "key-face": "The face of the drawn key.",
     "key-edge": "The rim of the drawn key on the phones and in the capsule, and its face when it goes down without moving.",
     "on-key-edge": "The letter of the key while its face is dark.",
     "tone": "The quiet ground under floating controls on the phones.",
@@ -40,10 +40,6 @@
     "brand-tile-end": "The foot of the app's tile.",
     "brand-letter": "The letter on the tile. It is never drawn in another colour on gold.",
     "brand-dot": "The dot of the mark, the dot in Record at rest, and the sun of the picture of a year."
-  },
-  "leftOut": {
-    "$comment": "Old names in design/tokens.json. Red is live, and the others are painted nowhere. They are not for new work.",
-    "names": ["red", "red-rim", "blue", "green", "yellow", "yellow-rim", "yellow-edge", "on-yellow", "live-hi", "glass-press", "playback"]
   },
   "type": {
     "$comment": "The window writes in these. `is` is the name in WindowType.swift, `track` the letter spacing in em there.",
@@ -77,10 +73,10 @@
     "$comment": "`swift` is the name in WindowSize, or `in` the style sheet that says the same.",
     "space": {
       "grid": { "value": "4px", "token": "grid", "for": "Every edge stands on it." },
-      "window-margin": { "value": "8px", "swift": "margin", "in": ["frame.css", "inset: 8px"], "for": "Between the sheet and the edge of the window." },
+      "window-margin": { "value": "8px", "in": ["frame.css", "inset: 8px"], "for": "Between the sheet and the edge of the window, on Windows and Linux. On the Mac there is none." },
       "pill-gap": { "value": "8px", "in": ["controls.css", "gap: 8px;"], "for": "Between two pills, and between the sign and the word in one." },
       "pill-padding": { "value": "16px", "in": ["controls.css", "padding: 6px 16px;"], "for": "From the edge of a pill to its word." },
-      "tabs-gap": { "value": "22px", "in": ["controls.css", "gap: 4px 22px;"], "for": "Between two text tabs." },
+      "tabs-gap": { "value": "22px", "in": ["controls.css", "gap: 4px 22px;"], "for": "Between two text tabs, on Windows and Linux. On the Mac they lie side by side in one piece of glass." },
       "page-side": { "value": "56px", "in": ["frame.css", "--page-side: 56px"], "for": "From the edge of the sheet to the words. 28 in a narrow window." },
       "page-top": { "value": "48px", "in": ["frame.css", "--page-top: 48px"], "for": "Over the first line of a page. 72 where the button of the list stands there." }
     },
@@ -94,19 +90,19 @@
       "setting": { "value": "52px", "swift": "settingRow", "in": ["controls.css", "min-height: 52px"], "for": "A row of Settings, at least." },
       "record-high": { "value": "50px", "swift": "recordHeight", "in": ["frame.css", "height: 50px"], "for": "The Record button." },
       "record-wide": { "value": "264px", "swift": "recordWidth", "in": ["frame.css", "min-width: 264px"], "for": "The Record button at the foot of the list." },
-      "days-high": { "value": "300px", "swift": "days", "in": ["home.css", ", 300px)"], "for": "The days at the foot of Home, at most." }
+      "days-high": { "value": "300px", "in": ["home.css", ", 300px)"], "for": "The days at the foot of Home, at most, on Windows and Linux." }
     },
     "radius": {
-      "sheet-round": { "value": "20px", "swift": "sheetRadius", "in": ["frame.css", "border-radius: 20px"], "for": "The sheet." },
+      "sheet-round": { "value": "20px", "swift": "paneRadius", "in": ["frame.css", "border-radius: 20px"], "for": "The sheet on Windows and Linux. On the Mac whatever floats and holds more than a line, and the cards on Home." },
       "row-round": { "value": "12px", "swift": "rowRadius", "in": ["frame.css", "border-radius: 12px"], "for": "A row, a place and a field." },
       "menu-round": { "value": "16px", "in": ["controls.css", "border-radius: 16px"], "for": "A menu, a question, and what stands over Record." },
       "item-round": { "value": "10px", "in": ["controls.css", "border-radius: 10px"], "for": "An item inside a menu." },
-      "card-round": { "value": "24px", "in": ["home.css", "border-radius: 24px"], "for": "The card of what needs the person." },
+      "card-round": { "value": "24px", "in": ["home.css", "border-radius: 24px"], "for": "The card of what needs the person, on Windows and Linux. On the Mac it has the corners of a pane." },
       "pill-round": { "value": "22px", "in": ["controls.css", "border-radius: 22px"], "for": "A pill: round at both ends." }
     }
   },
   "shadow": {
-    "$comment": "Dark has almost none: there the lighter surface says what is on top.",
+    "$comment": "Those of Windows and Linux. Dark has almost none: there the lighter surface says what is on top. On the Mac glass brings its own, and what floats without glass has the one in Floating.swift.",
     "sheet-shadow": { "in": "frame.css", "light": "0 1px 2px rgba(25, 26, 30, .05), 0 6px 24px rgba(25, 26, 30, .05)", "dark": "none", "for": "The sheet on the ground." },
     "row-shadow": { "in": "frame.css", "light": "0 1px 2px rgba(25, 26, 30, .06), 0 3px 10px rgba(25, 26, 30, .05)", "dark": "none", "for": "The chosen row." },
     "record-shadow": { "in": "frame.css", "light": "0 1px 2px rgba(25, 26, 30, .06), 0 8px 24px rgba(25, 26, 30, .12)", "dark": "0 8px 24px rgba(0, 0, 0, .35)", "for": "Record, which floats over the list. A hairline goes round it." },
