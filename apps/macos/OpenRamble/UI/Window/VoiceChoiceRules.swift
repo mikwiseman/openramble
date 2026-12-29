@@ -135,7 +135,7 @@ enum ReadingCopy {
 
     static func lead(_ end: ReadingLesson.End, knowsVoice: Bool) -> String {
         switch end {
-        case .done: L10n.mac("You can whisper now, even while others talk.")
+        case .done: L10n.mac("You can whisper now.")
         case .notSaved: VoiceStage.Advice.notSaved.text
         case .notHeard, .left:
             knowsVoice
