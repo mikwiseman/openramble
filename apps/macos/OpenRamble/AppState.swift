@@ -609,6 +609,9 @@ public final class AppState {
     /// E-core throttling while a take is active (key-down through paste). Held
     /// only outside `.idle` so idle energy stays untouched.
     @ObservationIgnored private var dictationActivity: NSObjectProtocol?
+    /// Keeps the display on while the screen is recorded: macOS ends the film
+    /// with the picture, and the sound with it.
+    @ObservationIgnored private(set) var filmActivity: NSObjectProtocol?
     /// The activity alone leaves the engine's decode on efficiency cores after
     /// the pause that is a take; the foreground role, held for the same span,
     /// does not. See `TakeTaskRole`.
@@ -1251,6 +1254,15 @@ public final class AppState {
                 diagnostics.record(.recordingActive)
             case .paused: diagnostics.record(.recordingPaused)
             case .stopping: diagnostics.record(.recordingStopping)
+            }
+            if meetingState == .recording, screenRecordingCapture != nil {
+                filmActivity = ProcessInfo.processInfo.beginActivity(
+                    options: [.userInitiated, .idleDisplaySleepDisabled],
+                    reason: "Recording the screen"
+                )
+            } else if let activity = filmActivity {
+                ProcessInfo.processInfo.endActivity(activity)
+                filmActivity = nil
             }
             if meetingState == .recording { announcer.playCue() }
             if meetingState == .paused { announcer.announce(L10n.tr("Recording paused"), urgent: false) }
