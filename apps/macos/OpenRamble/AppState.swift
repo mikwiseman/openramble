@@ -8992,6 +8992,11 @@ public final class AppState {
     /// again. There is no automatic reset upon startup or request.
     public func repairAccessibility() {
         guard !accessibilityGranted, accessibilityState != .repairing else { return }
+        // The repair starts Ramble again, and that would end the recording.
+        guard meetingState == .idle else {
+            notify(DictationNotice(kind: .warning, message: L10n.tr("A recording is already running.")))
+            return
+        }
         accessibilityState = .repairing
         Task {
             do {

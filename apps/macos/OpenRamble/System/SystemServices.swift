@@ -491,7 +491,11 @@ public struct SystemAccessibilityManager: AccessibilityManaging {
             at: Bundle.main.bundleURL,
             configuration: configuration
         )
-        NSApplication.shared.terminate(nil)
+        // Quit can wait for a take to be saved. Called from here, on the main
+        // queue, it would hold the very queue that the saving needs.
+        RunLoop.main.perform {
+            MainActor.assumeIsolated { NSApplication.shared.terminate(nil) }
+        }
     }
 }
 
