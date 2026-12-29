@@ -2,7 +2,7 @@
 
 The recording animation, the same on every platform. Your voice is wind over a field of reeds, and the mark of Ramble is a reed.
 
-**Where it stands.** In one place: the dictation window, while Ramble listens. The grass was everywhere once, at the foot of pages, in progress and behind numbers, and lost its meaning. The rule is in [the book](../system/book/README.md). The Mac follows it from 0.78; the other platforms still show larger fields and follow when each is next worked on. What is said below about a sun, a stage, the welcome and the field of days is for them and for the game.
+**Where it stands.** In one place: the dictation window, while Ramble listens, and as the same small sign on a page that listens by itself. It is not at the foot of pages, not in progress and not behind numbers, because there it would say nothing. The rule is in [the book](../system/book/README.md). The Mac follows it; the other platforms still show larger fields and follow when each is next worked on. What is said below about a sun, a stage, the welcome and the field of days is for them and for the game.
 
 | What happens | What you see |
 | --- | --- |
@@ -10,7 +10,7 @@ The recording animation, the same on every platform. Your voice is wind over a f
 | You speak | The reeds bend, from the first to the last. The louder, the deeper. A reed that leans turns its face to the light, so a gust is a bright wave. |
 | Nobody speaks | The reeds breathe. Noise that never stops, such as a fan, does not bend them. |
 | Pause | The sun goes down and the field turns pale. |
-| Stop | The reeds lie down, first to last, as lines of writing. The words come where the lines were. (On the Mac three plain dots stand there instead, from 0.78.) The lines are quiet, a tenth of the ink, beside a word that says what happens. In the small and the tiny window no word does, so there they have half of it. |
+| Stop | The reeds lie down, first to last, as lines of writing. The words come where the lines were. (On the Mac three plain dots stand there instead.) The lines are quiet, a tenth of the ink, beside a word that says what happens. In the small and the tiny window no word does, so there they have half of it. |
 
 ## Rules
 
@@ -26,7 +26,7 @@ The recording animation, the same on every platform. Your voice is wind over a f
 
 ## The numbers
 
-On the Mac the numbers are plain bars that stand still, from 0.78, and Home has only the total. On the other platforms the page of numbers is still the same field, seen by day: one reed for every day, as tall as the words said that day. A day without words is a short stub, and the best day carries an ear.
+On the Mac the numbers are plain bars that stand still, and Home has only the total. On the other platforms the page of numbers is still the same field, seen by day: one reed for every day, as tall as the words said that day. A day without words is a short stub, and the best day carries an ear.
 
 - The page shows four weeks, then eight, then twelve, as soon as there is something to fill them.
 - The days grow once, in 1.1 seconds, the first one first. Then the field stands still. There is no sun, because no microphone is open.

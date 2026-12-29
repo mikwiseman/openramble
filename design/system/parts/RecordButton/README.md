@@ -4,6 +4,7 @@ Record is always in the same place, at the foot of the list, and it is the only 
 - While it runs, the same button is the clock, with a flag for this moment, pause and Stop. Try it: the clock runs here too.
 - What else can be recorded is behind the small arrow. A new way to record goes there and gets no button of its own.
 - What passes by, such as "Deleted" with Undo, stands right over it.
+- On the Mac it is glass and floats over the list. When the list is away it lies on the page: at the end of a dock, as the dot and one word, or at the foot of a page that has none. On the page of the recording that runs it is the dock.
 
 ## In code
 

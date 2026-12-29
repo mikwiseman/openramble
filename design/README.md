@@ -29,17 +29,19 @@ Onest has no Greek or Hebrew letters, so their face is chosen, never left to cha
 
 ## Movement
 
-The reeds are the one picture that moves, and they move in one place: the dictation window, while Ramble listens, because there they show how loud the microphone hears you. Nothing else is decorated with them. The Mac follows this from 0.78, the other platforms when each is next worked on. The rule is in [system/book/README.md](system/book/README.md), and the drawing and how to change it in [motion/README.md](motion/README.md).
+The reeds are the one picture that moves, and they move in one place: the dictation window, while Ramble listens, because there they show how loud the microphone hears you. Nothing else is decorated with them. The Mac follows this, and the other platforms when each is next worked on. The rule is in [system/book/README.md](system/book/README.md), and the drawing and how to change it in [motion/README.md](motion/README.md).
 
 Everything else moves only to show what happened: a button goes down 1 point, the capsule arrives in 150 ms and is gone in 200. Nothing moves to decorate, and Reduce Motion turns a movement into a short fade.
 
 ## Materials
 
-Floating controls live over translucent material where the platform supports it. Content stays solid, never glass on glass, and dictated text never sits on glass. The small window of a dictation lies over other people's pages, so on the Mac its glass has paper in it (`PaperInGlass`): light and colour come through, words do not. On Windows and Linux it is solid.
+There are two layers. What is read lies on paper: solid, still, and on the Mac from edge to edge. What is pressed floats over it, and is the system's own glass where the platform has it. Glass never lies on glass, and a page of words never stands on it. On the Mac the list at the left and the first run stand on glass that is half paper (`SidebarGround`), and what can be done with a page stands in one bar of glass at its foot (`.dock`). Everything that floats there asks for it in one place, `Floating.swift`.
+
+The small window of a dictation lies over other people's pages, so on the Mac its glass has paper in it (`PaperInGlass`): light and colour come through, words do not. On Windows and Linux it is solid. The rules are in [system/book/README.md](system/book/README.md), "Two layers".
 
 | Platform | Glass control layer | Fallback |
 | --- | --- | --- |
-| macOS 26+, iOS 26+, iPadOS 26+ | System Liquid Glass (`glassEffect`, `.glass`, `.glassProminent`, native toolbars and tab bars) | System Reduce Transparency and OS < 26 use solid `card` / `soft` fills |
+| macOS 26+, iOS 26+, iPadOS 26+ | System Liquid Glass (`glassEffect`, `.glass`, `.glassProminent`, native toolbars and tab bars) | Reduce Transparency, and on the Mac also more contrast, make it solid: `raised` with a fine edge on the Mac, `card` / `soft` on the phone. So do older systems |
 | Android 13+ (API 33+) | 3-tier `Modifier.floatingGlass` with live backdrop blur and edge refraction | API 31–32 blur without refraction; API 29–30, Battery Saver, and high contrast use solid tonal surfaces |
 | Windows 11 | Mica behind the list of the window. Its sheet and the capsule are solid | Solid surfaces when transparency is off, on Battery Saver, when inactive, or when Solid surfaces is enabled |
 | Windows 10, Linux, browser | Solid `page` / `card` / `soft` surfaces | Same solid palette in light and dark |
