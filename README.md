@@ -15,6 +15,8 @@
 
 The first start downloads the speech model once: 894 MB on a computer, 489 MB on a phone. After that Ramble works without the internet. The app is called Ramble, and its website is [ramble.is](https://ramble.is/). The project and its files are called OpenRamble.
 
+**Want new features before everybody else?** On a Mac with Apple silicon you can [try new things early](https://mikwiseman.github.io/openramble/early/).
+
 [Noisy rooms](#noisy-rooms) · [What it does](#what-it-does) · [Privacy](#privacy) · [The engine](#the-engine) · [Build from source](#build-from-source) · [Help and bugs](#help-and-bugs)
 
 ## Noisy rooms
