@@ -15,6 +15,17 @@
       <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.72.0/OpenRamble-0.72.0.dmg" length="64227565" type="application/octet-stream" sparkle:edSignature="9dLdOQGoNLMAkXUOityBZ9fw7JowYwD41nmyAG90AQ2C+HUmBVCJ5VtM7A/I5heg1AhX/1U8jsa75c1QMybIAQ==" />
     </item>
     <item>
+      <title>0.75.1</title>
+      <pubDate>Tue, 29 Dec 2026 12:57:44 +0300</pubDate>
+      <sparkle:version>155.2</sparkle:version>
+      <sparkle:shortVersionString>0.75.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:channel>early</sparkle:channel>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <description>&lt;h2&gt;Ramble 0.75.1&lt;/h2&gt;&lt;p&gt;A small early version, for people who switched on &lt;strong&gt;Try new things early&lt;/strong&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Ramble tells you when your microphone stands too low for a whisper,&lt;/strong&gt; and one click turns it up. The control is in Settings → Dictation, under the microphone. Ramble never moves it without your click.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;New since 0.75: one click teaches Ramble a whisper that waited for you, and &lt;strong&gt;Try it&lt;/strong&gt; in Settings → Dictation lets you try a whisper and your lips.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/early-155.2/OpenRamble-0.75.1.dmg" length="25488488" type="application/octet-stream" sparkle:edSignature="dFJZIYq6vU+d/75DEoPPxfSH6NG8AnpUcVt9fZpxOqQeAkkx1BenJmJsiHW3uq3J9woo/PqnB1RXhupIvycBBQ==" />
+    </item>
+    <item>
       <title>0.75.0</title>
       <pubDate>Tue, 29 Dec 2026 12:08:57 +0300</pubDate>
       <sparkle:version>155.1</sparkle:version>
