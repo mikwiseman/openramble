@@ -2350,6 +2350,10 @@ final class Dictation {
             } else {
                 verdict = .accepted(words.text, words.heard)
             }
+            var refusesAVoice = false
+            if case .refused(nil) = verdict {
+                refusesAVoice = await isAVoice(in: words, audio: midDelivery.workingAudio ?? audio)
+            }
             guard let finalDelivery = deliveries[id], finalDelivery.disposition != .deletedAlone else { return }
             if finalDelivery.disposition == .deletedAll {
                 guard case let .accepted(finalText, _) = verdict else { return }
@@ -2369,12 +2373,13 @@ final class Dictation {
                 if !hadWords {
                     current.state = reason.map { .failed($0) } ?? .silent
                     current.voiceLockDeviceKey = current.voiceLockDeviceKey ?? lockedKey ?? VoiceLockProfileStore.deviceKey(for: recordedDeviceUID)
+                    current.isVoiceRefused = refusesAVoice
                     if current.duration == 0 { current.duration = words.audioDuration }
                     store.update(current)
                     if before.state == .writing, reason == nil { tellWatch(current) }
                     if keepDictations == .never, reason == nil {
                         markShown()
-                        show(.message(String(localized: "Your voice wasn’t heard")), for: 3)
+                        show(.message(current.wordlessTitle), for: 3)
                     }
                 } else {
                     keepWords(of: id, says: reason == nil)
@@ -2568,6 +2573,16 @@ final class Dictation {
             let clean = await Task.detached(priority: .userInitiated) { polish(raw, words: timed) }.value
             return clean.isEmpty ? .refused(nil) : .accepted(clean, kept)
         }
+    }
+
+    /// Whether somebody talked in a take that Voice Lock left without words. What was written
+    /// and refused is somebody's; without a word the sound has to say it.
+    private func isAVoice(in words: Writer.Words, audio: URL) async -> Bool {
+        guard words.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return true }
+        return await Task.detached(priority: .userInitiated) {
+            guard let samples = try? AudioFileReader().samples(from: audio) else { return false }
+            return BlankWhisper.isAVoice(samples)
+        }.value
     }
 
     private func applyProgress(_ update: FileTranscriptionProgress, to id: Take.ID) {
@@ -2911,6 +2926,8 @@ final class Dictation {
                     capture: nil, locked: lockedKey != nil
                 )
             }
+            var refusesAVoice = false
+            if case .refused(nil) = verdict { refusesAVoice = await isAVoice(in: added, audio: voiceAudio) }
             guard let postVoiceDelivery = deliveries[id], postVoiceDelivery.disposition != .deletedAlone else { return }
             if case let .refused(reason?) = verdict {
                 if postVoiceDelivery.disposition == .deletedAll { return }
@@ -2934,12 +2951,13 @@ final class Dictation {
                 // its own, as it would had it not been an addition. If that
                 // cannot be saved, it stays the addition it was.
                 guard var latest = store.take(id), latest.pendingContinuation == take.pendingContinuation else { return }
+                var part = Take(duration: added.audioDuration, state: .silent, audioFileName: partURL.lastPathComponent)
+                part.voiceLockDeviceKey = lockedKey
+                    ?? (isOthers ? VoiceLockProfileStore.deviceKey(for: recordedDeviceUID) : nil)
+                part.isVoiceRefused = refusesAVoice
                 if keepDictations == .never, !isOthers {
                     clearPendingContinuation(for: id, removeFile: true)
                 } else {
-                    var part = Take(duration: added.audioDuration, state: .silent, audioFileName: partURL.lastPathComponent)
-                    part.voiceLockDeviceKey = lockedKey
-                        ?? (isOthers ? VoiceLockProfileStore.deviceKey(for: recordedDeviceUID) : nil)
                     latest.pendingContinuation = nil
                     try store.commitContinuation(latest, separating: part)
                     dismissCrashDraft(id)
@@ -2947,7 +2965,7 @@ final class Dictation {
                 if !isOthers {
                     show(.message(String(localized: "Nothing new heard.")))
                 } else if keepDictations == .never {
-                    show(.message(String(localized: "Your voice wasn’t heard")), for: 3)
+                    show(.message(part.wordlessTitle), for: 3)
                 }
                 card(for: id)?.cancel()
                 return
