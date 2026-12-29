@@ -107,7 +107,8 @@ struct NumbersPage: View {
             HStack(spacing: 16) {
                 name
                 Spacer(minLength: 0)
-                questions(views, chosen: chosen)
+                // The name takes no more than it needs, or the tabs would break into two lines here.
+                questions(views, chosen: chosen).fixedSize()
             }
             VStack(alignment: .leading, spacing: 16) {
                 name
@@ -301,7 +302,7 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     /// A field can become shorter than the place that was read out.
     private var shown: Int? { place.flatMap { field.values.indices.contains($0) && !answer.isEmpty ? $0 : nil } }
     /// The bar in ink, which a screen reader reads: that one, or the one that the sentence speaks of.
-    private var read: Int { shown ?? field.resting ?? last }
+    private var read: Int { shown ?? field.inInk }
     /// What was said there, if it is still here.
     private var target: UUID? {
         field.values.indices.contains(read) ? field.opens(read).flatMap(leadsTo) : nil
@@ -365,7 +366,7 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     }
 
     private var bars: some View {
-        NumbersBars(values: field.values, below: field.below, resting: field.resting, place: $place)
+        NumbersBars(values: field.values, below: field.below, inInk: field.inInk, place: $place)
         .contentShape(.rect)
         .onTapGesture(perform: openRead)
         .focusable(interactions: .activate)
@@ -427,18 +428,20 @@ private struct UnderBars: Layout {
     }
 }
 
-/// The words, and right under them the bars. Those take what is left of the page, up to where a bar
-/// is easily compared with another.
+/// The words, and right under them the bars. Those take what is left of the page, so the line they
+/// stand on has the same place for every question. On a tall page both end where they are still seen
+/// at one look.
 private struct BarsUnderWords: Layout {
     /// What the page has for both.
     let page: CGFloat
 
-    private static let gap: CGFloat = 36, least: CGFloat = 120, most: CGFloat = 240
+    /// `most` is for both together.
+    private static let gap: CGFloat = 36, least: CGFloat = 120, most: CGFloat = 520
 
     private func heights(_ subviews: Subviews, in width: CGFloat?) -> (words: CGFloat, bars: CGFloat) {
         let words = subviews.first?.sizeThatFits(ProposedViewSize(width: width, height: nil)).height ?? 0
         guard subviews.count > 1 else { return (words, 0) }
-        return (words, min(Self.most, max(Self.least, page - words - Self.gap)))
+        return (words, max(Self.least, min(Self.most, page) - words - Self.gap))
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -464,12 +467,13 @@ private struct NumbersBars: View {
     let values: [Int]
     /// A part of each of them, under the line on which they stand.
     let below: [Int]?
-    let resting: Int?
+    let inInk: Int
     @Binding var place: Int?
 
     /// The widest a bar gets, its share of the room it has, the lowest that is seen, and what the
     /// number over the tallest one takes.
-    private static let widest: CGFloat = 18, share: CGFloat = 0.6, least: CGFloat = 3, label: CGFloat = 20
+    private static let widest: CGFloat = 22, share: CGFloat = 0.72, least: CGFloat = 3, label: CGFloat = 20
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         GeometryReader { room in
@@ -477,7 +481,7 @@ private struct NumbersBars: View {
             // How tall one word is, over the line and under it.
             let unit = max(0, room.size.height - Self.label - 1) / (up + down)
             let width = min(Self.widest, max(2, room.size.width / CGFloat(max(1, values.count)) * Self.share))
-            let chosen = place ?? resting ?? values.indices.last
+            let chosen = place ?? inInk
             VStack(spacing: 0) {
                 HStack(alignment: .bottom, spacing: 0) {
                     ForEach(values.indices, id: \.self) { index in
@@ -522,8 +526,13 @@ private struct NumbersBars: View {
             topLeadingRadius: hangs ? 0 : round, bottomLeadingRadius: hangs ? round : 0,
             bottomTrailingRadius: hangs ? round : 0, topTrailingRadius: hangs ? 0 : round, style: .continuous
         )
-        .fill(isChosen ? Bauspiel.Palette.ink : Bauspiel.Palette.edge)
+        .fill(isChosen ? Bauspiel.Palette.ink : others)
         .frame(width: width, height: value > 0 ? max(Self.least, CGFloat(value) * unit) : 0)
+    }
+
+    /// Pale, so that fifty of them are one calm shape and the one in ink is seen at once.
+    private var others: Color {
+        contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.ink.opacity(0.3)
     }
 
     private func point(_ x: CGFloat?, width: CGFloat) {

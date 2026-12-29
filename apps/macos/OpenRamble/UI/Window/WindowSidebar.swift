@@ -34,7 +34,7 @@ struct WindowSidebar: View {
             .padding(.horizontal, 12)
             PlaceRows(window: window)
                 .padding(.horizontal, 12)
-                .padding(.top, 8)
+                .padding(.top, 12)
             if window.scope != .all {
                 FilterPill(title: window.scope.title) { window.scope = .all }
                     .frame(maxWidth: .infinity, alignment: .leading)

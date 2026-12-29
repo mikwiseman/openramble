@@ -96,6 +96,7 @@ final class NumbersPageTests: XCTestCase {
         XCTAssertEqual(answer.field.marks.last, "Today")
         XCTAssertNotEqual(answer.field.marks.first, answer.field.marks.middle)
         XCTAssertEqual(answer.field.resting, answer.field.values.count - 1)
+        XCTAssertEqual(NumbersField(values: [0, 3, 0]).inInk, 1, "before the first word of a day it has no bar")
         XCTAssertTrue(answer.lines[0].hasSuffix(" · 6 ×"), answer.lines[0])
         XCTAssertEqual(NumbersAnswers.times(214), "214 ×")
 
