@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/opening-night.png">
-  <img alt="Ramble. Whisper instead of typing. Free, open source, offline. Somebody at a long desk whispers: i got the job, don't tell anyone yet. Ramble types into a message to Anna: I got the job. Don't tell anyone yet." src="docs/images/opening.png" width="100%">
+  <img alt="Ramble. Whisper instead of typing. Free, open source, offline. In a chat somebody asks: So? How did the interview go? You whisper: i got the job, don't tell anyone yet. Ramble types: I got the job. Don't tell anyone yet." src="docs/images/opening.png" width="100%">
 </picture>
 
 **Ramble types what you say, in any app.** Hold a key, speak or whisper, let go. Your voice never leaves your device, so it works without the internet, too. Free, open source, no account.
