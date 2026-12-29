@@ -1,11 +1,13 @@
 import SwiftUI
 
-// One family. A pill is pressed. An underlined word is changed. A switch is on
-// or off. A row goes somewhere. A text tab shows the same thing another way.
+// One family. A pill is pressed. A word with two arrows, or with a line in a
+// sentence, is changed. A switch is on or off. A row goes somewhere. A tab shows
+// the same thing another way.
 
 // MARK: - A pill is pressed
 
-/// The buttons of the one window.
+/// The buttons of the one window. On the page they float and are glass. Inside something that
+/// floats, and in a row, they lie flat.
 struct PillButtonStyle: ButtonStyle {
     enum Kind {
         /// The one thing this page is for.
@@ -30,8 +32,15 @@ struct PillButtonStyle: ButtonStyle {
         @State private var isHovered = false
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.isFocused) private var isFocused
+        @Environment(\.pillsLieFlat) private var liesFlat
         @Environment(\.accessibilityReduceMotion) private var still
+        @Environment(\.accessibilityReduceTransparency) private var isOpaque
         @Environment(\.colorSchemeContrast) private var contrast
+
+        /// Glass answers the pointer and the press by itself.
+        private var isGlass: Bool {
+            isEnabled && !liesFlat && style.kind != .quiet && Floating.isGlass(isOpaque: isOpaque, contrast: contrast)
+        }
 
         var body: some View {
             let isPressed = configuration.isPressed && isEnabled
@@ -43,14 +52,16 @@ struct PillButtonStyle: ButtonStyle {
                 .frame(minWidth: style.height)
                 .frame(height: style.height)
                 .fixedSize(horizontal: true, vertical: false)
-                .background(fill(isPressed), in: .capsule)
+                .modifier(PillFace(
+                    isGlass: isGlass, tint: style.kind == .ink ? Bauspiel.Palette.ink : nil, fill: fill(isPressed)
+                ))
                 .overlay {
                     if contrast == .increased, style.kind != .ink, isEnabled {
-                        Capsule().strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+                        Capsule(style: .circular).strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
                     }
                 }
                 .modifier(FocusRing(shape: .capsule, isShown: isFocused))
-                .offset(y: isPressed && !still ? Bauspiel.Motion.flatTravel : 0)
+                .offset(y: isPressed && !still && !isGlass ? Bauspiel.Motion.flatTravel : 0)
                 .animation(isPressed ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: isPressed)
                 .animation(Bauspiel.Motion.quick, value: isHovered)
                 .contentShape(.capsule)
@@ -70,6 +81,21 @@ struct PillButtonStyle: ButtonStyle {
             case .ink: isPressed ? Bauspiel.Palette.ink3 : isHovered ? Bauspiel.Palette.ink2 : Bauspiel.Palette.ink
             case .soft: isLit ? Bauspiel.Palette.wellHi : Bauspiel.Palette.well
             case .quiet: isLit ? Bauspiel.Palette.well : .clear
+            }
+        }
+    }
+
+    private struct PillFace: ViewModifier {
+        let isGlass: Bool
+        let tint: Color?
+        let fill: Color
+
+        @ViewBuilder
+        func body(content: Content) -> some View {
+            if isGlass {
+                content.floats(tint: tint, answersPress: true)
+            } else {
+                content.background(fill, in: .capsule)
             }
         }
     }
@@ -144,9 +170,11 @@ struct MoreMenu<Items: View>: View {
     }
 }
 
-// MARK: - An underlined word is changed
+// MARK: - A word is changed
 
-/// A word with a line under it: a click opens what it can be instead.
+/// A word that opens what it can be instead. In a sentence it has a line under it. Everywhere else
+/// it stands in a block of its own with the Mac's own sign for a menu, so that nobody takes it for
+/// a link, or for something that only is so.
 struct ChangeWord<Items: View>: View {
     let value: String
     /// What the word stands for, for a screen reader.
@@ -156,22 +184,49 @@ struct ChangeWord<Items: View>: View {
     @State private var isHovered = false
     @FocusState private var isFocused: Bool
 
+    private var isInSentence: Bool { role.size > 20 }
+
     var body: some View {
         Menu(content: items) {
-            Text(value)
-                .written(role)
-                .underlined(role, isLit: isHovered || isFocused)
-                .contentShape(.rect)
+            if isInSentence {
+                Text(value)
+                    .written(role)
+                    .underlined(role, isLit: isHovered || isFocused)
+                    .contentShape(.rect)
+            } else {
+                MenuWord(value: value, isLit: isHovered)
+            }
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
         .focused($isFocused)
-        .modifier(FocusRing(shape: .rect(cornerRadius: 6), isShown: isFocused))
+        .modifier(FocusRing(shape: .rect(cornerRadius: isInSentence ? 6 : MenuWord.height / 2), isShown: isFocused))
         .onHover { isHovered = $0 }
         .accessibilityLabel(name)
         .accessibilityValue(value)
+    }
+}
+
+/// What is chosen now, and the two arrows that say there is more to choose from.
+struct MenuWord: View {
+    static let height: CGFloat = 30
+
+    let value: String
+    let isLit: Bool
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(value).written(WindowType.button).lineLimit(1)
+            ToolIcon(symbol: "chevron.up.chevron.down", size: 14).foregroundStyle(Bauspiel.Palette.secondary)
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, 8)
+        .frame(height: Self.height)
+        .background(isLit ? Bauspiel.Palette.wellHi : Bauspiel.Palette.well, in: .capsule)
+        .animation(Bauspiel.Motion.quick, value: isLit)
+        .contentShape(.capsule)
     }
 }
 
@@ -208,27 +263,32 @@ extension View {
     }
 }
 
-// MARK: - A text tab shows the same thing another way
+// MARK: - A tab shows the same thing another way
 
+/// A few ways to look at one thing, in one piece of glass. The chosen one has a block that slides
+/// to where it is pressed.
 struct TextTabs<Option: Hashable>: View {
     /// What the tabs choose, for a screen reader.
     let name: String
     let options: [Option]
     let choice: Option
-    var role = WindowType.text
+    var role = WindowType.button
     let title: (Option) -> String
     let choose: (Option) -> Void
-    @Namespace private var line
+    @Namespace private var block
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        FlowRow(spacing: role.size < 14 ? 18 : 22, lineSpacing: 4) {
+        FlowRow(spacing: 2, lineSpacing: 2) {
             ForEach(options, id: \.self) { option in
-                TextTab(title: title(option), role: role, isChosen: option == choice, line: line) {
+                TextTab(title: title(option), role: role, isChosen: option == choice, block: block) {
                     withAnimation(still ? nil : Bauspiel.Motion.slide) { choose(option) }
                 }
             }
         }
+        .padding(3)
+        // As round as one line is high, also where a long language needs two.
+        .floats(in: .rect(cornerRadius: WindowSize.pill / 2, style: .circular))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(name)
     }
@@ -238,7 +298,7 @@ private struct TextTab: View {
     let title: String
     let role: WindowType.Role
     let isChosen: Bool
-    let line: Namespace.ID
+    let block: Namespace.ID
     let act: () -> Void
     @State private var isHovered = false
     @FocusState private var isFocused: Bool
@@ -247,21 +307,22 @@ private struct TextTab: View {
         Button(action: act) {
             Text(title)
                 .bauspiel(role, weight: .medium)
-                .foregroundStyle(isChosen || isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.caption)
+                .foregroundStyle(isChosen || isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
                 .lineLimit(1)
                 .fixedSize()
-                .padding(.vertical, 6)
-                .overlay(alignment: .bottom) {
+                .padding(.horizontal, 14)
+                .frame(height: WindowSize.pill - 6)
+                .background {
                     if isChosen {
-                        Rectangle().fill(Bauspiel.Palette.ink).frame(height: 2)
-                            .matchedGeometryEffect(id: "line", in: line)
+                        Capsule(style: .circular).fill(Bauspiel.Palette.wellHi)
+                            .matchedGeometryEffect(id: "block", in: block)
                     }
                 }
-                .contentShape(.rect)
+                .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .focused($isFocused)
-        .modifier(FocusRing(shape: .rect(cornerRadius: 4), isShown: isFocused))
+        .modifier(FocusRing(shape: .capsule, isShown: isFocused))
         .onHover { isHovered = $0 }
         .animation(Bauspiel.Motion.quick, value: isHovered)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
@@ -359,6 +420,7 @@ struct SettingRow<Control: View>: View {
             .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 14) { control() }
         }
+        .environment(\.pillsLieFlat, true)
         .padding(.vertical, 8)
         .frame(minHeight: WindowSize.settingRow)
         .overlay(alignment: .bottom) { Hairline() }

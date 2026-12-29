@@ -38,9 +38,9 @@ enum WindowType {
 }
 
 enum WindowSize {
-    /// Between the sheet and the edge of the window.
-    static let margin: CGFloat = 8
-    static let sheetRadius: CGFloat = 20
+    /// Round what floats and holds more than a line.
+    static let paneRadius: CGFloat = 20
+    static let paneInset: CGFloat = 8
     /// The strip of the window's own buttons.
     static let bar: CGFloat = 52
     static let row: CGFloat = 36

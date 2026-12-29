@@ -2,8 +2,8 @@ import DictationCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Ramble in one window: everything that was said on the left, and on the sheet
-/// the page that was chosen. Record is always in the same place.
+/// Ramble in one window: everything that was said on the left, on the Mac's own ground for a list,
+/// and beside it the page that was chosen, from edge to edge. What is pressed floats over both.
 struct RambleWindow: View {
     static let windowID = "ramble"
 
@@ -28,8 +28,6 @@ struct RambleWindow: View {
                             .transition(.move(edge: .leading).combined(with: .opacity))
                     }
                     sheet(shape)
-                        .padding(.leading, shape.isListBeside ? 0 : shape.margin)
-                        .padding([.top, .bottom, .trailing], shape.margin)
                 }
 
                 if shape.showsList, shape.isNarrow { listOverThePage }
@@ -37,12 +35,13 @@ struct RambleWindow: View {
                 if window.page.hasRecordButton {
                     RecordPill(state: state, window: window)
                         .frame(width: WindowSize.recordWidth, height: WindowSize.recordHeight)
-                        .padding(shape.showsList ? 12 : 24)
-                        .padding(.bottom, shape.showsList ? 4 : 0)
+                        .padding(12)
+                        .padding(shape.isListBeside || !shape.showsList ? 0 : WindowSize.paneInset)
+                        .padding(.bottom, shape.showsList ? 4 : 12)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: shape.showsList ? .bottomLeading : .bottom)
+                        .environment(\.pillsLieFlat, true)
                 }
             }
-            .overlayPreferenceValue(WindowSpots.self) { FlyingDot(spots: $0, isRecording: state.liveRecording != nil) }
             .environment(\.windowShape, shape)
             .animation(still ? nil : Bauspiel.Motion.move, value: shape)
             .onChange(of: shape.isNarrow) { window.isListHidden = nil }
@@ -64,7 +63,6 @@ struct RambleWindow: View {
         )) {
             GameSystemAudioQuestion(state: state).followingInterfaceLanguage()
         }
-        .background(Bauspiel.Palette.ground)
         .ignoresSafeArea()
         .frame(minWidth: 620, minHeight: 560)
         .tint(Bauspiel.Palette.ink)
@@ -94,8 +92,7 @@ struct RambleWindow: View {
     }
 
     private func sheet(_ shape: WindowShape) -> some View {
-        let radius = shape.margin > 0 ? WindowSize.sheetRadius : 0
-        return page
+        page
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .overlay(alignment: .top) {
                 // Without the list beside it the window's own buttons lie on
@@ -104,12 +101,10 @@ struct RambleWindow: View {
                 if !shape.isListBeside, window.page != .game { SheetFade(edge: .top, height: WindowSize.bar, closed: 0.6) }
             }
             .background(Bauspiel.Palette.sheet)
-            .clipShape(.rect(cornerRadius: radius, style: .continuous))
-            .background {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(Bauspiel.Palette.sheet)
-                    .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
+            .overlay(alignment: .leading) {
+                if shape.isListBeside { Bauspiel.Palette.hairline.frame(width: 1).allowsHitTesting(false) }
             }
+            .clipped()
     }
 
     @ViewBuilder
@@ -172,9 +167,13 @@ struct RambleWindow: View {
                 .accessibilityHidden(true)
             WindowSidebar(state: state, window: window, player: player)
                 .frame(width: WindowShape.listWidth)
-                // The ground has the shadow. On the whole list every row would
-                // cast one of its own.
-                .background { Bauspiel.Palette.ground.shadow(color: .black.opacity(0.18), radius: 24, x: 4) }
+                .clipShape(.rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
+                // Dense enough that a page full of words does not mix with the list.
+                .floats(
+                    in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous),
+                    tint: Bauspiel.Palette.sheet.opacity(0.7)
+                )
+                .padding(WindowSize.paneInset)
                 .transition(.move(edge: .leading))
         }
     }
@@ -210,7 +209,6 @@ private struct GameSystemAudioQuestion: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(20)
         .frame(width: 340)
-        .background(Bauspiel.Palette.sheet)
         .tint(Bauspiel.Palette.ink)
     }
 }
@@ -251,8 +249,8 @@ private struct ListButton: View {
     }
 }
 
-/// What SwiftUI has no word for: the sheet reaches under the strip, and the
-/// ground is the window's own colour, so nothing else shows while it grows.
+/// What SwiftUI has no word for: the page reaches under the strip, and its
+/// paper is the window's own colour, so nothing else shows while it grows.
 private struct WindowFrameStyle: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { Probe() }
     func updateNSView(_ view: NSView, context: Context) {}
@@ -265,7 +263,7 @@ private struct WindowFrameStyle: NSViewRepresentable {
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
             window.titlebarSeparatorStyle = .none
-            window.backgroundColor = Bauspiel.NSPalette.ground
+            window.backgroundColor = Bauspiel.NSPalette.sheet
         }
     }
 }

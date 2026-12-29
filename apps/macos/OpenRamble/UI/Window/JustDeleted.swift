@@ -39,8 +39,8 @@ struct DeletedNote: View {
                 .padding(.leading, 20)
                 .padding(.trailing, 6)
                 .frame(height: 44)
-                .background { Capsule().fill(Bauspiel.Palette.sheet).shadow(color: .black.opacity(0.16), radius: 12, y: 3) }
-                .overlay { Capsule().strokeBorder(Bauspiel.Palette.hairline, lineWidth: 1) }
+                .environment(\.pillsLieFlat, true)
+                .floats()
                 .transition(.opacity)
             }
         }

@@ -13,6 +13,7 @@ struct WindowSidebar: View {
     let player: RecordingPlayer
     @State private var list = ListModel()
     @FocusState private var focus: ListFocus?
+    @Environment(\.windowShape) private var shape
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,7 +50,7 @@ struct WindowSidebar: View {
             .padding(.bottom, 4)
             WindowList(state: state, window: window, player: player, list: list, focus: $focus)
         }
-        .background(Bauspiel.Palette.ground)
+        .background { if shape.isListBeside { SidebarGround() } }
         .modifier(TakesTheKeyboard(window: window, list: list, focus: $focus))
     }
 }
@@ -247,7 +248,7 @@ private struct PlaceRow<Icon: View>: View {
             .foregroundStyle(Bauspiel.Palette.ink)
             .padding(.horizontal, 12)
             .frame(height: WindowSize.row)
-            .background { RaisedGround(isChosen: isChosen, isHovered: isHovered) }
+            .background { RowBlock(isChosen: isChosen, isHovered: isHovered) }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

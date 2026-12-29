@@ -258,14 +258,6 @@ final class AroundPageTests: XCTestCase {
 
     // MARK: The page
 
-    /// The walk and "Try it" are the window itself, without a second edge around them.
-    func testTheWalkFillsTheWindow() {
-        for width: CGFloat in [620, 1_200] {
-            XCTAssertEqual(WindowShape(width: width, isListHidden: nil, page: .welcome).margin, 0)
-            XCTAssertEqual(WindowShape(width: width, isListHidden: nil, page: .home).margin, WindowSize.margin)
-        }
-    }
-
     /// With the mouth over it, everything to try the lips stands in a window of 1,280 by 800.
     func testTheMouthIsLargeAndKeepsItsShape() throws {
         func half(_ size: CGSize) throws -> CGFloat {

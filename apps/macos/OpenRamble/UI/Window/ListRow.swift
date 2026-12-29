@@ -379,25 +379,16 @@ extension WindowModel {
 
 // MARK: - What lies under a row
 
-/// The chosen row lies on a raised ground, the one under the pointer in a well.
-struct RaisedGround: View {
+/// The chosen row lies on a quiet block, the one under the pointer on a fainter one.
+struct RowBlock: View {
     let isChosen: Bool
     let isHovered: Bool
-    /// The table cuts off what leaves its row, so there the shadow is short.
-    var isInTable = false
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: WindowSize.rowRadius, style: .continuous)
-        // On a dark ground a shadow is not seen, and the raised colour says it.
-        let shade = isChosen && scheme == .light ? 1.0 : 0
-        // There a whole well is as light as the chosen row.
-        let well = Bauspiel.Palette.well.opacity(scheme == .dark ? 0.6 : 1)
         shape
-            .fill(isChosen ? Bauspiel.Palette.raised : isHovered ? well : .clear)
-            .shadow(color: .black.opacity((isInTable ? 0.1 : 0.06) * shade), radius: 1, y: isInTable ? 0.5 : 1)
-            .shadow(color: .black.opacity(isInTable ? 0 : 0.05 * shade), radius: 5, y: 3)
+            .fill(isChosen ? Bauspiel.Palette.wellHi : isHovered ? Bauspiel.Palette.well : .clear)
             .overlay {
                 if isChosen, contrast == .increased {
                     shape.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
@@ -414,7 +405,7 @@ struct RowGround: View {
     let list: ListModel
 
     var body: some View {
-        RaisedGround(isChosen: window.page.chosen.contains(id), isHovered: list.hovered == id, isInTable: true)
+        RowBlock(isChosen: window.page.chosen.contains(id), isHovered: list.hovered == id)
             .padding(.horizontal, 12)
             .padding(.vertical, 1.5)
     }
@@ -425,7 +416,7 @@ struct FindGround: View {
     let list: ListModel
 
     var body: some View {
-        RaisedGround(isChosen: false, isHovered: list.hoveredFind == find, isInTable: true)
+        RowBlock(isChosen: false, isHovered: list.hoveredFind == find)
             .padding(.horizontal, 12)
             .padding(.vertical, 1.5)
     }

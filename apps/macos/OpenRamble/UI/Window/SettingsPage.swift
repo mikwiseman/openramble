@@ -38,7 +38,7 @@ struct SettingsPage: View {
     /// The top of the sheet lies under the window's own bar, which takes the
     /// clicks. The page scrolls below it, so that the search and tabs can be
     /// pressed.
-    private static let bar = WindowSize.bar - WindowSize.margin
+    private static let bar = WindowSize.bar
 
     private var isSearching: Bool { !SettingsFinder.isQueryEmpty(query) }
 

@@ -240,8 +240,7 @@ struct WindowList: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Color.clear.frame(height: Self.end).allowsHitTesting(false)
             }
-            .overlay(alignment: .top) { ListStart() }
-            .overlay(alignment: .bottom) { ListEnd() }
+            .mask { ListEdges() }
             // A row that goes away with the list is not told that the pointer
             // left it.
             .onHover { isOver in if !isOver { list.forgetThePointer() } }
@@ -583,37 +582,27 @@ private struct ListHeading: View {
     }
 }
 
-/// The rows go away under the tabs without a hard edge, and before they touch
-/// the line of the chosen tab. At rest nothing stands there.
-private struct ListStart: View {
-    var body: some View {
-        LinearGradient(
-            stops: [
-                .init(color: Bauspiel.Palette.ground, location: 0.5),
-                .init(color: Bauspiel.Palette.ground.opacity(0), location: 1),
-            ],
-            startPoint: .top, endPoint: .bottom
-        )
-        .frame(height: 12)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-/// The rows fade out under the Record button. The ground lies over them: it is
-/// one colour, so this looks like a mask and costs nothing while they scroll.
-private struct ListEnd: View {
+/// The rows go away without a hard edge: at the top before they touch what stands there, and at
+/// the bottom behind the glass of Record, where they are faint already.
+private struct ListEdges: View {
     var body: some View {
         VStack(spacing: 0) {
             LinearGradient(
-                colors: [Bauspiel.Palette.ground.opacity(0), Bauspiel.Palette.ground],
+                stops: [.init(color: .clear, location: 0.3), .init(color: .black, location: 1)],
                 startPoint: .top, endPoint: .bottom
             )
-            .frame(height: 60)
-            Bauspiel.Palette.ground.frame(height: 44)
+            .frame(height: 12)
+            Color.black
+            LinearGradient(
+                stops: [
+                    .init(color: .black, location: 0),
+                    .init(color: .black.opacity(0.35), location: 0.45),
+                    .init(color: .clear, location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            )
+            .frame(height: 84)
         }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 }
 

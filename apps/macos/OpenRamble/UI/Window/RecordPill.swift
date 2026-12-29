@@ -25,7 +25,7 @@ struct RecordPill: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .modifier(PillGround())
+        .floats(answersPress: true)
         .overlay(alignment: .top) {
             VStack(spacing: 8) {
                 DeletedNote(state: state, window: window)
@@ -65,7 +65,6 @@ private struct RecordPress: View {
         let isButton = phase == .idle || phase == .starting
         HStack(spacing: 12) {
             LiveDot(isOn: phase != .paused && phase != .stopping, size: 16)
-                .spot(.record)
             switch phase {
             case .idle:
                 Text(L10n.tr("Record")).written(WindowType.textStrong).lineLimit(1)
@@ -421,7 +420,7 @@ private struct SoundNote: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background { RaisedGround(isChosen: true, isHovered: false) }
+        .floats(in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 }
@@ -456,36 +455,6 @@ private struct SoundQuestion: View {
         .padding(20)
         .frame(width: 320)
         .tint(Bauspiel.Palette.ink)
-    }
-}
-
-// MARK: - What lies under it
-
-/// Glass where macOS has it. Elsewhere, and where glass is hard to see through,
-/// a sheet of paper.
-private struct PillGround: ViewModifier {
-    @Environment(\.accessibilityReduceTransparency) private var isOpaque
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.colorScheme) private var scheme
-
-    func body(content: Content) -> some View {
-        if #available(macOS 26.0, *), !isOpaque, contrast != .increased {
-            content.glassEffect(.regular.interactive(), in: .capsule)
-        } else {
-            let shade = scheme == .light ? 1.0 : 0
-            content.background {
-                Capsule()
-                    .fill(Bauspiel.Palette.raised)
-                    .shadow(color: .black.opacity(0.05 * shade), radius: 1, y: 1)
-                    .shadow(color: .black.opacity(0.06 * shade), radius: 10, y: 6)
-                    .overlay {
-                        Capsule().strokeBorder(
-                            contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.hairline,
-                            lineWidth: Bauspiel.Line.contrastEdge
-                        )
-                    }
-            }
-        }
     }
 }
 
