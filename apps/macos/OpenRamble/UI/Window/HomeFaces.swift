@@ -31,14 +31,6 @@ enum LipsHelp: Equatable {
         }
     }
 
-    /// It asks for a click, so it may not end under the days.
-    var needsTheClick: Bool {
-        switch self {
-        case .camera, .failed, .download, .onlyMe, .mayLearn: true
-        case .nothing, .fetching, .tooBusy, .ready, .other: false
-        }
-    }
-
     /// Whether the button of the lips also fetches the better English. Then no other row
     /// offers the same download beside it.
     var bringsTheEnglish: Bool {
@@ -165,98 +157,87 @@ struct LipsQuestion: Equatable {
     }
 }
 
-/// Which of the two stand on Home, and how tall their pictures are.
+/// The two cards and what they measure.
 enum HomeFaces {
     static let gap: CGFloat = 12
     static let widest: CGFloat = 340
-    static let top: CGFloat = 26
-    static let inside = EdgeInsets(top: 14, leading: 16, bottom: 14, trailing: 14)
+    static let inside: CGFloat = 16
     static let underPicture: CGFloat = 12
+    static let tallest: CGFloat = 124
     /// Lower than this a picture shows nothing.
     static let lowest: CGFloat = 56
+    /// The picture of a card that stands alone is beside its words.
+    static let beside = CGSize(width: 208, height: 84)
 
-    /// In a low window the pictures give way to what needs the person: a card above
-    /// them, and what the lips ask or wait for. They give way to the words, too, which are
-    /// longer in most languages than in English: `above` is how tall the page is over the two,
-    /// and `words` how tall the words of the taller one are, once that is known.
-    static func picture(
-        in sheet: CGFloat, hasCard: Bool, hasMore: Bool = false, above: CGFloat? = nil, words: CGFloat? = nil
-    ) -> CGFloat? {
-        let most: CGFloat
-        switch sheet - (hasCard ? 190 : 0) - (hasMore ? 50 : 0) {
-        case 640...: most = 124
-        case 560...: most = 88
-        default: return nil
+    /// How tall the words of each card are, and the question of the lips. The pictures get what
+    /// these leave.
+    struct Heights: Equatable {
+        var words: [MainSwitch: CGFloat] = [:]
+        var question: CGFloat = 0
+
+        /// The cards without their pictures, and the air over them, or `nil` until it is known.
+        func whole(of shown: [MainSwitch], asks: Bool) -> CGFloat? {
+            let heights = shown.compactMap { words[$0] }
+            guard heights.count == shown.count else { return nil }
+            guard let tallest = heights.max() else { return 0 }
+            let card = shown.count == 1 ? max(HomeFaces.beside.height, tallest) : tallest
+            return HomeLayout.betweenParts + 2 * HomeFaces.inside + card + (asks ? HomeFaces.gap + question : 0)
         }
-        guard let above, let words else { return most }
-        let around = top + inside.top + underPicture + inside.bottom + HomeLayout.end
-        let room = (HomeLayout.room(in: sheet) - above - words - around).rounded(.down)
-        return room < lowest ? nil : min(most, room)
     }
 }
 
 struct HomeFacesView: View {
     var state: AppState
     let window: WindowModel
-    /// How tall the sheet is, and whether a card stands above these two.
-    let sheet: CGSize
-    let hasCard: Bool
-    /// How tall the page is over them, once that is known.
-    let above: CGFloat?
-    /// How tall the words of each are. The pictures get what they leave.
-    @State private var words: [MainSwitch: CGFloat] = [:]
+    /// How tall the pictures are, or `nil` where they have no room.
+    let picture: CGFloat?
+    @Binding var heights: HomeFaces.Heights
+    @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         let hasOnlyMe = state.has(.onlyMe)
         let hasLips = state.has(.lips)
-        let help = hasLips ? state.lipsHelp : .nothing
-        let shown = [hasOnlyMe ? words[.onlyMe] : 0, hasLips ? words[.lips] : 0]
-        let picture = HomeFaces.picture(
-            in: sheet.height, hasCard: hasCard, hasMore: window.asksAboutLips || help != .nothing,
-            above: above, words: shown.contains(nil) ? nil : shown.compactMap(\.self).max()
-        )
-        VStack(alignment: .leading, spacing: HomeFaces.gap) {
+        let isAlone = hasOnlyMe != hasLips
+        VStack(spacing: HomeFaces.gap) {
             HStack(alignment: .top, spacing: HomeFaces.gap) {
-                if hasOnlyMe { onlyMe(picture) }
-                if hasLips { lips(picture, help) }
+                if hasOnlyMe { onlyMe(isAlone: isAlone) }
+                if hasLips { lips(isAlone: isAlone) }
             }
             .fixedSize(horizontal: false, vertical: true)
             .disabled(state.dictationState != .idle)
             if window.asksAboutLips, let question = state.lipsQuestion {
-                LipsAsk(words: question.words, isTight: sheet.width < 700) {
+                LipsAsk(words: question.words, isTight: shape.isNarrow) {
                     window.asksAboutLips = false
                     if question.willLearn { state.lipsMayLearn = true }
                     turnOnLips()
                 } no: {
                     window.asksAboutLips = false
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { heights.question = $0 }
                 .transition(.opacity)
             }
         }
-        .frame(maxWidth: 2 * HomeFaces.widest + HomeFaces.gap, alignment: .leading)
-        .padding(.top, hasOnlyMe || hasLips ? HomeFaces.top : 0)
+        .padding(.top, hasOnlyMe || hasLips ? HomeLayout.betweenParts : 0)
         .animation(still ? nil : Bauspiel.Motion.move, value: window.asksAboutLips)
-        .animation(still ? nil : Bauspiel.Motion.move, value: picture)
     }
 
-    private func onlyMe(_ picture: CGFloat?) -> some View {
+    private func onlyMe(isAlone: Bool) -> some View {
         FaceCard(
             title: HearsChoice.onlyMe.title(),
             line: L10n.mac("Leaves out most of what others say."),
-            say: say(.onlyMe),
-            picture: .voices, tall: picture,
+            picture: .voices, tall: picture, isAlone: isAlone,
             isOn: state.isOn(.onlyMe), isAlive: state.isOn(.onlyMe),
             measured: { measured(.onlyMe, $0) }
         ) { turn(.onlyMe, on: $0) } foot: { EmptyView() }
     }
 
-    private func lips(_ picture: CGFloat?, _ help: LipsHelp) -> some View {
-        FaceCard(
+    private func lips(isAlone: Bool) -> some View {
+        let help = state.lipsHelp
+        return FaceCard(
             title: ReadsMyLipsCopy.title,
-            line: ReadsMyLipsCopy.how(isSoundless: state.isTrying(.onlyLips)),
-            say: say(.lips),
-            picture: .mouth, tall: picture,
+            line: L10n.mac("Uses the camera to understand your whisper in English."),
+            picture: .mouth, tall: picture, isAlone: isAlone,
             isOn: state.isOn(.lips) || window.asksAboutLips, isAlive: state.isOn(.lips) && help.letsThemBeRead,
             measured: { measured(.lips, $0) }
         ) { turn(.lips, on: $0) } foot: {
@@ -275,34 +256,27 @@ struct HomeFacesView: View {
         if let first = state.turnOnLips() { window.carryOut(first) }
     }
 
-    /// Once it takes no more than a word, that word stands there.
-    /// The whole sentence, also on two lines: without its beginning, "Ramble, everyone" under a
-    /// switch that is on reads like the opposite.
-    private func say(_ one: MainSwitch) -> String? {
-        guard state.turnsAtOnce(one) else { return nil }
-        return one.alsoSay(turnsOn: !state.isOn(one))
-    }
-
     /// The page opens with it, so nothing moves.
     private func measured(_ one: MainSwitch, _ height: CGFloat) {
-        guard words[one] != height else { return }
+        guard heights.words[one] != height else { return }
         var atOnce = Transaction()
         atOnce.disablesAnimations = true
-        withTransaction(atOnce) { words[one] = height }
+        withTransaction(atOnce) { heights.words[one] = height }
     }
 }
 
-/// A picture, a name with its switch, and one line. The whole card is the switch.
+/// A picture, a name with its switch, and one line. The whole card is the switch. A card that
+/// stands alone is as wide as the page and lays them side by side.
 private struct FaceCard<Foot: View>: View {
     let title: String
     let line: String
-    let say: String?
     let picture: ReedPicture
     let tall: CGFloat?
+    let isAlone: Bool
     let isOn: Bool
     /// Whether the picture shows what the switch brings.
     let isAlive: Bool
-    /// How tall everything under the picture is.
+    /// How tall everything but the picture is.
     let measured: (CGFloat) -> Void
     let turn: (Bool) -> Void
     @ViewBuilder let foot: () -> Foot
@@ -310,6 +284,20 @@ private struct FaceCard<Foot: View>: View {
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: WindowSize.paneRadius, style: .continuous)
+        VStack(spacing: 0) {
+            if isAlone { row } else { column }
+        }
+        .padding(HomeFaces.inside)
+        .frame(maxWidth: isAlone ? .infinity : HomeFaces.widest, maxHeight: .infinity, alignment: .topLeading)
+        .background(Bauspiel.Palette.well, in: shape)
+        .contentShape(shape)
+        .onTapGesture { if isEnabled { turn(!isOn) } }
+        .onHover { isHovered = $0 }
+        .accessibilityElement(children: .contain)
+    }
+
+    private var column: some View {
         VStack(alignment: .leading, spacing: 0) {
             if let tall {
                 ReedPictureView(picture, isOn: isAlive, isHovered: isHovered)
@@ -318,34 +306,47 @@ private struct FaceCard<Foot: View>: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 8) {
-                    Text(title).written(WindowType.lead).accessibilityHidden(true)
+                    name
                     Spacer(minLength: 0)
-                    Toggle(title, isOn: Binding(get: { isOn }, set: { turn($0) }))
-                        .toggleStyle(BlockSwitchStyle())
-                        .accessibilityHint(line)
+                    control
                 }
-                Text(line)
-                    .written(WindowType.small, Bauspiel.Palette.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 2)
-                    .accessibilityHidden(true)
-                if let say {
-                    Text(say)
-                        .written(WindowType.small, Bauspiel.Palette.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 8)
-                }
+                about.padding(.top, 2)
                 foot()
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured($0) }
         }
-        .padding(HomeFaces.inside)
-        .frame(maxWidth: HomeFaces.widest, maxHeight: .infinity, alignment: .topLeading)
-        .background(Bauspiel.Palette.well, in: .rect(cornerRadius: 24, style: .continuous))
-        .contentShape(.rect(cornerRadius: 24, style: .continuous))
-        .onTapGesture { if isEnabled { turn(!isOn) } }
-        .onHover { isHovered = $0 }
-        .accessibilityElement(children: .contain)
+    }
+
+    private var row: some View {
+        HStack(spacing: 20) {
+            ReedPictureView(picture, isOn: isAlive, isHovered: isHovered, zoom: 0.68)
+                .frame(width: HomeFaces.beside.width, height: HomeFaces.beside.height)
+            VStack(alignment: .leading, spacing: 0) {
+                name
+                about.padding(.top, 2)
+                foot()
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured($0) }
+            control
+        }
+    }
+
+    private var name: some View {
+        Text(title).bauspiel(WindowType.lead, weight: .medium).accessibilityHidden(true)
+    }
+
+    private var about: some View {
+        Text(line)
+            .written(WindowType.small, Bauspiel.Palette.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityHidden(true)
+    }
+
+    private var control: some View {
+        Toggle(title, isOn: Binding(get: { isOn }, set: { turn($0) }))
+            .toggleStyle(BlockSwitchStyle())
+            .accessibilityHint(line)
     }
 }
 
@@ -493,9 +494,9 @@ private struct LipsAsk: View {
             }
             .fixedSize()
         }
-        .padding(EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 16))
+        .padding(HomeFaces.inside)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Bauspiel.Palette.well, in: .rect(cornerRadius: 24, style: .continuous))
+        .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
         .accessibilityElement(children: .contain)
         .onAppear { AccessibilityNotification.Announcement(words).post() }
     }

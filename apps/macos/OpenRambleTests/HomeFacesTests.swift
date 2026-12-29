@@ -124,39 +124,35 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertEqual(LipsQuestion.First(.tryIt(.reading), knowsVoice: true), .threeWhispers)
     }
 
-    func testThePicturesGiveWayInALowWindow() {
-        XCTAssertEqual(HomeFaces.picture(in: 800, hasCard: false), 124)
-        XCTAssertEqual(HomeFaces.picture(in: 600, hasCard: false), 88)
-        XCTAssertNil(HomeFaces.picture(in: 500, hasCard: false))
-        XCTAssertEqual(HomeFaces.picture(in: 800, hasCard: true), 88)
-        XCTAssertNil(HomeFaces.picture(in: 700, hasCard: true))
-        // The smallest window, and one that is 760 by 640.
-        XCTAssertNil(HomeFaces.picture(in: 596, hasCard: false, hasMore: true), "the button is seen instead")
-        XCTAssertEqual(HomeFaces.picture(in: 624, hasCard: false, hasMore: true), 88)
-        XCTAssertEqual(HomeFaces.picture(in: 784, hasCard: false, hasMore: true), 124)
-    }
-
-    /// In Russian and German the two cards ended under the numbers in the smallest window.
-    func testThePicturesLeaveTheWordsTheirRoom() throws {
-        let sheet: CGFloat = 596
-        XCTAssertEqual(HomeFaces.picture(in: sheet, hasCard: false, above: 108, words: 70), 88, "English")
-        let russian = try XCTUnwrap(HomeFaces.picture(in: sheet, hasCard: false, above: 149, words: 86))
-        XCTAssertLessThan(russian, 88)
-        let around = HomeFaces.top + HomeFaces.inside.top + HomeFaces.underPicture + HomeFaces.inside.bottom + HomeLayout.end
-        XCTAssertTrue(HomeLayout.hasRoom(for: 149 + around + russian + 86, in: sheet))
-        XCTAssertNil(HomeFaces.picture(in: sheet, hasCard: false, above: 149, words: 130), "the words are what helps")
-        XCTAssertEqual(HomeFaces.picture(in: 784, hasCard: false, above: 149, words: 110), 124, "there is room for all")
-        for help in [LipsHelp.camera, .failed("No internet."), .download(megabytes: 430), .onlyMe, .mayLearn] {
-            XCTAssertTrue(help.needsTheClick)
+    /// In a low window the pictures give way first and then the numbers. The words, which are longer
+    /// in most languages than in English, never do.
+    func testInALowWindowThePicturesGoBeforeTheNumbersAndTheWordsStay() {
+        func fit(_ room: CGFloat, above: CGFloat = 52, cards: CGFloat = 130, numbers: Bool = true) -> HomeFit {
+            HomeFit(room: room, above: above, cards: cards, hasNumbers: numbers)
         }
-        for help in [LipsHelp.nothing, .fetching(OneDownload()), .tooBusy, .ready] { XCTAssertFalse(help.needsTheClick) }
+        let numbers = HomeLayout.overNumbers + WindowSize.pillLarge
+        let all = 52 + 130 + HomeFaces.underPicture + HomeFaces.tallest + numbers
+        XCTAssertEqual(fit(all).picture, HomeFaces.tallest)
+        XCTAssertTrue(fit(all).showsNumbers)
+        XCTAssertEqual(fit(all - 40).picture, HomeFaces.tallest - 40)
+        XCTAssertNil(fit(all - 80).picture, "it would show nothing")
+        XCTAssertTrue(fit(all - 80).showsNumbers)
+        XCTAssertFalse(fit(52 + 130 + numbers - 1).showsNumbers)
+        XCTAssertEqual(fit(all - numbers, numbers: false).picture, HomeFaces.tallest, "nobody said anything yet")
     }
 
-    /// In a low window the question about the camera ended behind the numbers.
-    func testTheNumbersWaitWhereAQuestionNeedsTheirPlace() {
-        XCTAssertTrue(HomeLayout.hasRoom(for: 440, in: 784))
-        XCTAssertFalse(HomeLayout.hasRoom(for: 469, in: 624))
-        XCTAssertFalse(HomeLayout.hasRoom(for: 440, in: 596))
+    /// The smallest window, with the list away and Record on the page.
+    func testTheSmallestWindowHasRoomForBothPictures() {
+        let shape = WindowShape(width: 620, isListHidden: true)
+        let room = HomeLayout.room(in: 612, top: shape.top, lift: shape.lift)
+        var heights = HomeFaces.Heights()
+        XCTAssertNil(heights.whole(of: [.onlyMe, .lips], asks: false), "it is not measured yet")
+        heights.words = [.onlyMe: 46, .lips: 82]
+        let cards = heights.whole(of: [.onlyMe, .lips], asks: false)
+        // A sentence of two lines, and words of three.
+        let fit = HomeFit(room: room, above: 82, cards: cards, hasNumbers: true)
+        XCTAssertNotNil(fit.picture)
+        XCTAssertTrue(fit.showsNumbers)
     }
 
     // MARK: Learning the lips
