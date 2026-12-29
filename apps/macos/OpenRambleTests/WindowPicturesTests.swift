@@ -633,6 +633,35 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    /// A microphone at 25%: its control in Settings, what Home says after a take in which
+    /// nobody was heard, and the same beside the whisper lesson.
+    func testALowMicrophone() async throws {
+        let looks = [
+            (AppLanguage.english, Look(size: Look.wide, isDark: false)), (.english, Look(size: Look.narrow, isDark: true)),
+            (.russian, Look(size: Look.narrow, isDark: false)), (.german, Look(size: Look.narrow, isDark: false)),
+            (.hebrew, Look(size: Look.wide, isDark: true)),
+        ]
+        for (language, look) in looks {
+            L10n.shared.language = language
+            let world = try await makeWorld(.ordinary)
+            let level = MicrophoneLevel(device: "mic", position: 0.25, decibels: -6, isBuiltIn: true, canBeSet: true)
+            world.state.microphoneLevelDriver = FakeMicrophoneLevel(level)
+            let stage = try await show(world, look)
+            let name = "low-microphone-\(language.rawValue)"
+            try await see("\(name)-settings", on: stage) { $0.openSettings(.dictation, at: .microphone) }
+            try await see("\(name)-lesson", on: stage) {
+                world.state.pendingVoiceLockExtraMark = .whispered
+                $0.go(to: .teachVoice)
+            }
+            stage.change { $0.go(to: .home) }
+            try await stage.settle(for: false)
+            world.state.takeLevel = level
+            let notice = try XCTUnwrap(world.state.explainSilence(nil, isDeadSilent: false))
+            world.state.notify(notice)
+            try await see("\(name)-home", on: stage)
+        }
+    }
+
     func testTryNewThingsEarlyInSettings() async throws {
         for language in [AppLanguage.english, .russian, .hebrew] {
             L10n.shared.language = language

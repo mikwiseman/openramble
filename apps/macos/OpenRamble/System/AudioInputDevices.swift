@@ -200,6 +200,11 @@ public enum AudioInputDevices {
         return uid(of: device)
     }
 
+    /// The microphone a capture built with `id` records from.
+    static func recordingDevice(_ id: AudioDeviceID?) -> AudioDeviceID? { id ?? defaultInputID() }
+
+    static func isBuiltInInput(_ id: AudioDeviceID) -> Bool { transportType(of: id, isInput: true) == .builtIn }
+
     #if arch(arm64) && RAMBLE_THREE_MIC_TRIAL
     static func recordingIsBuiltIn(_ id: AudioDeviceID?) -> Bool {
         guard let device = id ?? defaultInputID() else { return false }

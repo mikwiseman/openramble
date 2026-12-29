@@ -236,7 +236,7 @@ struct OverlayContent: Equatable {
                 // Waiting for the end of someone else's phrase means saying too much
                 //too late for this to be useful.
                 voice: .speech(notice.message, urgent: notice.kind != .info),
-                noticeActionTitle: notice.readAgainSession == nil ? nil : L10n.tr("Read it again")
+                noticeActionTitle: notice.buttonTitle
             )
         }
 

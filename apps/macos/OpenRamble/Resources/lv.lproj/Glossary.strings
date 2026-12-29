@@ -580,3 +580,7 @@
 "Ramble heard a voice and no whisper. Once more, softer." = "Ramble dzirdēja balsi, nevis čukstus. Vēlreiz, klusāk.";
 "Teach my whisper" = "Iemācīt manus čukstus";
 "Whisper, and Ramble writes it." = "Čukstiet, un Ramble pierakstīs.";
+"Microphone level" = "Mikrofona līmenis";
+"Your microphone is at %@. Turn it up, or come closer." = "Mikrofona līmenis ir %@. Palieliniet to vai pienāciet tuvāk.";
+"Turn it up" = "Palielināt";
+"Too quiet to hear. Your microphone is at %@." = "Pārāk klusu, nevar dzirdēt. Mikrofona līmenis ir %@.";
