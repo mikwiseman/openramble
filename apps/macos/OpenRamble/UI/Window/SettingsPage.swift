@@ -7,80 +7,81 @@ struct SettingsPage: View {
     var state: AppState
     let window: WindowModel
     @Environment(\.windowShape) private var shape
-    @Environment(\.layoutDirection) private var direction
-    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         let group = window.settingsGroup
         ZStack(alignment: .topLeading) {
+            // Nothing slides: the word "Settings" is on every page, and it stays where it is.
             SettingsGroupPage(group: group, state: state, window: window)
                 .id(group)
-                .transition(.asymmetric(insertion: arrival(of: group), removal: .opacity))
-            if group != .dictation {
-                WayBack(window: window)
-                    .padding(.leading, SettingsWay.leading(shape))
-                    .padding(.top, shape.top)
-                    .transition(.opacity)
-            }
+                .transition(.opacity)
         }
-        .animation(still ? Bauspiel.Motion.quick : Bauspiel.Motion.move, value: group)
+        .animation(Bauspiel.Motion.quick, value: group)
+        .background {
+            if group != .dictation { keysBack }
+        }
         .onChange(of: group) { _, group in
             // A setting that was asked for says its own name.
             if window.pointedSetting == nil { AccessibilityNotification.Announcement(group.pageTitle).post() }
         }
     }
 
-    /// A page comes from the side that its door or the way back points to.
-    private func arrival(of group: SettingsGroup) -> AnyTransition {
-        guard !still else { return .opacity }
-        let ahead: CGFloat = direction == .leftToRight ? 16 : -16
-        return .offset(x: group == .dictation ? -ahead : ahead).combined(with: .opacity)
+    /// Command [ and Escape lead back from wherever the page was scrolled to. One button has one
+    /// shortcut.
+    private var keysBack: some View {
+        ZStack {
+            Button(L10n.mac("Back"), action: window.leaveSettingsGroup).keyboardShortcut("[", modifiers: .command)
+            // Escape puts the list away first.
+            Button(L10n.mac("Back"), action: window.leaveSettingsGroup)
+                .keyboardShortcut(shape.isNarrow && shape.showsList ? nil : window.key(.cancelAction))
+        }
+        .opacity(0)
+        .allowsHitTesting(false)
+        .focusable(false)
+        .accessibilityHidden(true)
     }
 }
 
-/// Where the way back stands. A wide page has room for it in the margin, so that nothing that
-/// scrolls goes under it.
-private enum SettingsWay {
-    private static let gap: CGFloat = 8
-
-    static func leading(_ shape: WindowShape) -> CGFloat {
-        isInMargin(shape) ? shape.side - gap - WindowSize.pill : shape.side
-    }
-
-    /// What the title leaves free.
-    static func inset(_ shape: WindowShape) -> CGFloat {
-        isInMargin(shape) ? 0 : WindowSize.pill + gap + 4
-    }
-
-    private static func isInMargin(_ shape: WindowShape) -> Bool { shape.side >= WindowSize.pill + 2 * gap }
-}
-
-/// Back to the first page: this button, Command [ or Escape.
-private struct WayBack: View {
+/// The title of the first page, and on an opened page the way to it: "Settings" stands where it
+/// stood and leads back, and the name of the page follows it.
+private struct SettingsTitle: View {
+    let group: SettingsGroup
     let window: WindowModel
-    @Environment(\.windowShape) private var shape
+    @State private var isHovered = false
+    @FocusState private var isFocused: Bool
 
     var body: some View {
-        Button(action: goBack) { ToolIcon(symbol: "chevron.left", size: 18) }
-            .buttonStyle(.pill(.soft, round: true))
-            .keyboardShortcut("[", modifiers: .command)
-            .help(L10n.mac("Back"))
-            .accessibilityLabel(L10n.mac("Back"))
-            .background {
-                // One button has one shortcut.
-                Button(L10n.mac("Back"), action: goBack)
-                    .keyboardShortcut(isUnderTheList ? nil : window.key(.cancelAction))
-                    .opacity(0)
-                    .allowsHitTesting(false)
-                    .focusable(false)
-                    .accessibilityHidden(true)
+        HStack(spacing: 12) {
+            if group == .dictation {
+                PageTitle(group.pageTitle)
+            } else {
+                Button(action: window.leaveSettingsGroup) {
+                    Text(SettingsGroup.dictation.pageTitle)
+                        .written(WindowType.title, isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
+                        .fixedSize()
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .background {
+                    outline.fill(Bauspiel.Palette.well)
+                        .padding(.horizontal, -8)
+                        .opacity(isHovered ? 1 : 0)
+                }
+                .focused($isFocused)
+                .modifier(FocusRing(shape: outline, isShown: isFocused))
+                .onHover { isHovered = $0 }
+                .animation(Bauspiel.Motion.quick, value: isHovered)
+                .help(L10n.mac("Back"))
+                .accessibilityHint(L10n.mac("Back"))
+                ToolIcon(symbol: "chevron.right", size: 18)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
+                PageTitle(group.pageTitle)
             }
+        }
+        .frame(minHeight: WindowSize.pill)
     }
 
-    /// Escape puts the list away first.
-    private var isUnderTheList: Bool { shape.isNarrow && shape.showsList }
-
-    private func goBack() { window.settingsGroup = .dictation }
+    private var outline: RoundedRectangle { RoundedRectangle(cornerRadius: WindowSize.rowRadius, style: .continuous) }
 }
 
 /// One page: its title, its rows in blocks, and on the first one the doors to the others.
@@ -90,7 +91,6 @@ private struct SettingsGroupPage: View {
     let window: WindowModel
     /// The row that a search pointed at.
     @State private var lit: Setting?
-    @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
@@ -130,9 +130,7 @@ private struct SettingsGroupPage: View {
 
     private var head: some View {
         VStack(alignment: .leading, spacing: 12) {
-            PageTitle(group.pageTitle)
-                .frame(minHeight: WindowSize.pill)
-                .padding(.leading, group == .dictation ? 0 : SettingsWay.inset(shape))
+            SettingsTitle(group: group, window: window)
             if group == .privacy {
                 Text(L10n.tr("Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network."))
                     .written(WindowType.text, Bauspiel.Palette.secondary)
@@ -156,15 +154,14 @@ private struct SettingsGroupPage: View {
         try? await Task.sleep(for: .milliseconds(60))
         guard window.pointedSetting == setting else { return }
         window.pointedSetting = nil
-        let row = setting.row
-        guard rows.contains(row) else { return }
+        guard rows.contains(setting) else { return }
         withAnimation(still ? nil : Bauspiel.Motion.move) {
-            proxy.scrollTo(row, anchor: UnitPoint(x: 0.5, y: 0.4))
+            proxy.scrollTo(setting, anchor: UnitPoint(x: 0.5, y: 0.4))
         }
-        lit = row
+        lit = setting
         AccessibilityNotification.Announcement(setting.title).post()
         try? await Task.sleep(for: .milliseconds(1200))
-        if lit == row { lit = nil }
+        if lit == setting { lit = nil }
     }
 }
 
@@ -179,7 +176,8 @@ private struct SettingsRow: View {
         switch setting {
         case .key: KeyRow(state: state)
         case .microphone: MicrophoneRow(state: state)
-        case .whoIsHeard, .voice: VoiceRow(state: state, window: window)
+        case .whoIsHeard: OnlyMeRow(state: state, window: window)
+        case .voice: VoiceRow(state: state, window: window)
         case .readsMyLips: ReadsMyLipsRow(state: state, window: window)
         case .learnMyLips: LearnMyLipsRow(state: state)
         case .liveWords: LiveWordsRow(state: state)

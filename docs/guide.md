@@ -99,15 +99,15 @@ Until December 2026 this was called Voice Lock.
 
 1. Open **Settings** and turn on **Only me**. If Ramble asks for a small download, say yes.
 2. Choose **Start** and read the lines in your usual voice, in a quiet place, until Ramble says that it knows your voice. You can repeat a line. After that **Only me** is on.
-3. Your whisper is optional. Choose **Add my whisper**, then choose **Start** and whisper close to the microphone until Ramble stops listening. Choose **Done** (or **Later**) to skip it and come back to **Only me** in Settings later. If a whisper of yours has to wait for a click, that click adds it, too, once Ramble has heard five seconds of them, and the next ones hardly wait any more. **Remove whisper** takes it back.
+3. Your whisper is optional. Choose **Add my whisper**, then choose **Start** and whisper close to the microphone until Ramble stops listening. Choose **Done** (or **Later**) to skip it and come back to **My voice** in Settings later. If a whisper of yours has to wait for a click, that click adds it, too, once Ramble has heard five seconds of them, and the next ones hardly wait any more. **Remove whisper** takes it back.
 
-What Ramble learns about your voice stays on this Mac. Opening **My voice** takes nothing from your earlier dictations. To delete your voice, open the three dots beside **Only me** in Settings and choose **Delete my voice…**.
+What Ramble learns about your voice stays on this Mac. Opening **My voice** takes nothing from your earlier dictations. To delete your voice, open the three dots beside **My voice** in Settings and choose **Delete my voice…**.
 
 Choose **Help → What’s New in Ramble** to hear how Ramble keeps your voice beside a stranger in a café. After a lesson, Ramble can also play what you read mixed with café noise and another voice. That comparison stays in memory until you leave the page. **A reading game** is a separate option once Ramble knows your voice.
 
 ### If nothing appears on your Mac
 
-When only another person speaks, Ramble may leave the text blank. If Ramble can’t check your voice because a download is missing, the dictation waits. Look at **Only me** in Settings before trying again. With history on, look in the dictation list. With **Keep my dictations → Never**, audio without text can stay until you quit. Unfinished dictations, including failed voice checks, may appear under **Recovered Recordings** in the menu after a restart. Open it to review or delete the files in Finder. See [how long audio stays](privacy.md#on-the-mac).
+When only another person speaks, Ramble may leave the text blank. If Ramble can’t check your voice because a download is missing, the dictation waits. Look at **My voice** in Settings before trying again. With history on, look in the dictation list. With **Keep my dictations → Never**, audio without text can stay until you quit. Unfinished dictations, including failed voice checks, may appear under **Recovered Recordings** in the menu after a restart. Open it to review or delete the files in Finder. See [how long audio stays](privacy.md#on-the-mac).
 
 On Windows and Linux, use **Only me** in the menu or **Who Ramble listens to** in Settings, and read the lines in a quiet place. The café test then shows what Ramble writes when it knows your voice, and when it doesn’t.
 

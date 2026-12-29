@@ -735,7 +735,7 @@
 "This is my voice on an ordinary day, at an ordinary pace." = "To mój głos w zwykły dzień, w zwykłym tempie.";
 "When someone else speaks, leave their words where they are." = "Gdy mówi ktoś inny, zostaw jego słowa tam, gdzie są.";
 " (Settings → Advanced → Show support folder)." = " (Ustawienia → Zaawansowane → Pokaż folder pomocniczy).";
-"Ramble can’t tell your voice from others now. Look at “Only me” in Settings." = "Ramble nie odróżnia Twojego głosu od innych. Sprawdź „Tylko ja” w Ustawieniach.";
+"Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble nie odróżnia Twojego głosu od innych. Sprawdź „Mój głos” w Ustawieniach.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nic nie rozpoznano. Nagranie zniknie, gdy zakończysz Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nic nie rozpoznano. Nagranie jest w Ramble.";
 "Too quiet to hear. The recording is in Ramble." = "Za cicho, nic nie słychać. Nagranie jest w Ramble.";

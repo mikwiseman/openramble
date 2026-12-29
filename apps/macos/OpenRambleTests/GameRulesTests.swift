@@ -891,7 +891,7 @@ final class GamePageWiringTests: XCTestCase {
         try await wait("VoicePage door opens game") { model.page == .game }
         XCTAssertFalse(state.voiceLockEnabled, "starting a game must preserve Everyone")
 
-        // Door 2: Settings -> Only me, the menu of the voice holds Learn again, door, Delete my voice.
+        // Door 2: Settings -> My voice, whose menu holds Learn again, door, Delete my voice.
         // Clicking the door row opens .game without toggling Voice Lock.
         model.openSettings(.dictation)
         state.voiceLockEnabled = false

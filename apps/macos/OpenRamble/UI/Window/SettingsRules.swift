@@ -99,10 +99,10 @@ enum SettingsPlan {
         }
     }
 
-    /// The rows as they stand on the page. A setting that lives on another one's row has none.
+    /// The rows as they stand on the page.
     static func blocks(_ rows: [Setting]) -> [Block] {
         SettingsPart.allCases.compactMap { part in
-            let own = rows.filter { $0.part == part && $0.row == $0 }
+            let own = rows.filter { $0.part == part }
             return own.isEmpty ? nil : Block(id: part, rows: own)
         }
     }

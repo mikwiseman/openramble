@@ -156,7 +156,7 @@ final class AppStateEmptyTakeTests: XCTestCase {
             let inserted = await harness.inserter.insertedTexts
             XCTAssertEqual(inserted, [])
             let said = try XCTUnwrap(state.lastNotice?.message)
-            XCTAssertTrue(said.hasPrefix("Ramble can’t tell your voice from others now. Look at “Only me” in Settings."), said)
+            XCTAssertTrue(said.hasPrefix("Ramble can’t tell your voice from others now. Look at “My voice” in Settings."), said)
             XCTAssertEqual(state.history.map(\.text), retention == .never ? [] : [""])
             if retention == .never {
                 XCTAssertTrue(said.hasSuffix("you’ll find it in the menu under Recovered Recordings."), said)

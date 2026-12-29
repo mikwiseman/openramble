@@ -30,17 +30,16 @@ final class WindowSettingsTests: XCTestCase {
         } else {
             XCTAssertEqual(here, earlier)
         }
-        // Every one has a row, and the voice shares the one with the switch that needs it.
+        // Every one has a row.
         let blocks = groups.flatMap { SettingsPlan.blocks(SettingsPlan.rows(of: $0, hasAudioProcesses: true)) }
-        XCTAssertEqual(blocks.flatMap(\.rows), Setting.allCases.filter { $0 != .voice })
+        XCTAssertEqual(blocks.flatMap(\.rows), Setting.allCases)
         XCTAssertEqual(blocks.map(\.id), SettingsPart.allCases)
-        XCTAssertEqual(Setting.voice.row, .whoIsHeard)
     }
 
     /// What nearly everybody sees first is short.
-    func testTheFirstPageHasNoMoreThanSixRows() {
+    func testTheFirstPageIsShort() {
         let blocks = SettingsPlan.blocks(SettingsPlan.rows(of: .dictation))
-        XCTAssertEqual(blocks.map(\.rows), [[.key, .microphone, .whoIsHeard, .readsMyLips, .language, .login]])
+        XCTAssertEqual(blocks.map(\.rows), [[.key, .microphone, .whoIsHeard, .voice, .readsMyLips, .language, .login]])
     }
 
     @MainActor

@@ -22,7 +22,7 @@ enum ReadsMyLipsCopy {
 
     // What the person does for them. Where nobody hears a sound, the lips are read alone (`OnlyLips`).
 
-    /// On Home's card and in Settings. What it is comes first, then what to do.
+    /// At the switch in Settings. What it is comes first, then what to do.
     static func how(language: AppLanguage? = nil) -> String {
         "\(L10n.mac("An experiment.", language: language)) \(howToTry(language: language))"
     }
@@ -44,10 +44,6 @@ enum ReadsMyLipsCopy {
     /// Nothing was heard, and nothing could be read either.
     static func clearer(language: AppLanguage? = nil) -> String {
         L10n.mac("Ramble couldn’t read that from your lips. Try again, a bit more clearly.", language: language)
-    }
-
-    static func hint(learns: Bool = false) -> String {
-        "\(how())\n\(privacyNote)" + (learns ? " \(Self.learns())" : "")
     }
 
     // Dictations with the camera teach Ramble these lips (`EverydayLips`), once somebody has said yes.

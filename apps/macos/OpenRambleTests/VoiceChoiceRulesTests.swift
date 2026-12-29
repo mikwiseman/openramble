@@ -105,8 +105,8 @@ final class VoiceChoiceRulesTests: XCTestCase {
             "Camera pictures stay in memory on this Mac and are never saved."
         )
         XCTAssertEqual(
-            ReadsMyLipsCopy.hint(),
-            "An experiment. Whisper softly in English and look at the camera. Without a sound it works only sometimes.\nCamera pictures stay in memory on this Mac and are never saved."
+            ReadsMyLipsCopy.how(),
+            "An experiment. Whisper softly in English and look at the camera. Without a sound it works only sometimes."
         )
         XCTAssertTrue(ReadsMyLipsCopy.whatFor().contains("understand your whisper"))
         // Lips alone bring words now and then. It is said as a try and not as a promise.

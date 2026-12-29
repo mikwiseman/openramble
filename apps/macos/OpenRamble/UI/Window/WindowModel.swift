@@ -98,6 +98,9 @@ final class WindowModel {
         place.go(to: .numbers)
     }
 
+    /// Back to the first page of Settings.
+    func leaveSettingsGroup() { settingsGroup = .dictation }
+
     func openSettings(_ group: SettingsGroup, at setting: Setting? = nil) {
         // The page that has the row, wherever the asker thought it was.
         settingsGroup = setting?.group ?? group

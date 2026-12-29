@@ -56,9 +56,7 @@ struct KeepRow: View {
     private var hint: String? {
         if state.historyRetention == .never { return recoveryHint }
         guard state.isVoiceLockActive, state.diarizationModelState.isReady else { return nil }
-        return L10n.mac(
-            "“%@” leaves out most of what others say. The saved sound can still have their voices.", HearsChoice.onlyMe.title()
-        )
+        return L10n.mac("The saved sound can still have other voices in it.")
     }
 
     /// An earlier version let the person keep a number of dictations. It still
@@ -213,7 +211,8 @@ struct PermissionsRow: View {
     private var hint: String {
         guard isAllowed else { return L10n.mac("Something is missing") }
         return switch state.systemAudioPermission {
-        case .notChecked: L10n.mac("macOS asks for the Mac’s sound the first time you record it")
+        case .notChecked:
+            "\(L10n.tr("Allowed")). \(L10n.mac("macOS asks for the Mac’s sound the first time you record it"))"
         case .unsupported: L10n.tr("Recording what you hear needs macOS 14.2 or later. Everything else works.")
         case .declined, .unheard, .working: L10n.tr("Allowed")
         }

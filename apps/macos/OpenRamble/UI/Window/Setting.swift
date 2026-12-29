@@ -13,7 +13,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
     case appearance, presence, liveWords, wordsPlace, windowSize
     case speechModel, hebrew
     case aiApps, commandLine
-    case howItWorks, updates, tryEarly, version, report, problemLog, credits
+    case version, updates, tryEarly, howItWorks, report, problemLog, credits
 
     var id: Self { self }
 
@@ -36,10 +36,6 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
 
     /// The page that has it. `.dictation` is the first page.
     var group: SettingsGroup { part.group }
-
-    /// The setting whose row it is on. What Ramble knows about a voice stands under the switch
-    /// that needs the voice.
-    var row: Setting { self == .voice ? .whoIsHeard : self }
 
     /// Stable key into `DictationCore`'s per-language search tables.
     var searchKey: SettingsSearchKey {
@@ -223,7 +219,6 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .voice:
             [
                 L10n.tr("Voice Lock", language: language),
-                L10n.tr("Add my voice", language: language),
                 L10n.mac("Ramble knows it", language: language),
                 L10n.mac("Read the lines again…", language: language),
             ]
