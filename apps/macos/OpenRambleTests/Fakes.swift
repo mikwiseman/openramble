@@ -1713,6 +1713,7 @@ final class FakeScreenRecordingCapture: ScreenRecordingCapturing {
     private(set) var cameraUpdates: [Bool] = []
     var prepareError: Error?
     var startError: Error?
+    var resumeError: Error?
     var stopError: Error?
     private var directory: URL?
     private var options = ScreenRecordingOptions()
@@ -1739,7 +1740,10 @@ final class FakeScreenRecordingCapture: ScreenRecordingCapturing {
     }
 
     func pause() async throws { pauseCount += 1 }
-    func resume() async throws { resumeCount += 1 }
+    func resume() async throws {
+        resumeCount += 1
+        if let resumeError { throw resumeError }
+    }
 
     func stop() async throws {
         stopCount += 1

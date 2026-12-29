@@ -7479,7 +7479,13 @@ public final class AppState {
             do {
                 try await capture.resume()
                 if self?.liveRecording?.captureKind == .screen, let screen = self?.screenRecordingCapture {
-                    try await screen.resume()
+                    do {
+                        try await screen.resume()
+                    } catch {
+                        // The page goes on saying "Paused", so nothing may listen.
+                        try? await capture.pause()
+                        throw error
+                    }
                 }
                 await MainActor.run {
                     guard let self, self.meetingState == .paused, self.liveRecording?.id == id else { return }
