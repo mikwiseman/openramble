@@ -254,20 +254,17 @@ private struct GameSystemAudioQuestion: View {
 /// the list. It has no title and no ground of its own.
 private struct WindowBar: ViewModifier {
     let window: WindowModel
-    @State private var isNarrow = false
 
     func body(content: Content) -> some View {
         strip(over: content.navigationTitle("Ramble"))
             .toolbarBackground(.hidden, for: .windowToolbar)
             .background(WindowFrameStyle())
-            .onGeometryChange(for: Bool.self) { $0.size.width < WindowShape.narrow } action: { isNarrow = $0 }
+            .onGeometryChange(for: Bool.self) { $0.size.width < WindowShape.narrow } action: { window.isNarrow = $0 }
     }
 
     /// macOS 26 lays glass under whatever stands in the strip, also under nothing. On the list, which
     /// is glass itself, the button lies flat, as in the Mac's own apps.
-    private var isBare: Bool { window.page.isAlone || showsList }
-
-    private var showsList: Bool { !(window.isListHidden ?? isNarrow) }
+    private var isBare: Bool { window.page.isAlone || !(window.isListHidden ?? window.isNarrow) }
 
     @ViewBuilder
     private func strip(over page: some View) -> some View {
@@ -287,7 +284,7 @@ private struct WindowBar: ViewModifier {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             } else {
-                ListButton { window.isListHidden = showsList }
+                ListButton(turn: window.turnTheList)
             }
         }
     }

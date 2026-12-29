@@ -62,6 +62,8 @@ final class WindowModel {
     /// What the person chose with the button at the top; the width decides
     /// until then.
     var isListHidden: Bool?
+    /// What the width of the window says about the list, until somebody chose.
+    var isNarrow = false
     var isChoosingFiles = false
     var isVoiceControlPresented = false
     var isWhatsNewPresented = false
@@ -114,6 +116,11 @@ final class WindowModel {
         go(to: .recordScreen)
         // Asked for twice, it still goes back to where it was at first.
         if self.visit == nil { self.visit = visit }
+    }
+
+    /// The button at the top, and its row in the View menu.
+    func turnTheList() {
+        if !page.isAlone { isListHidden = !(isListHidden ?? isNarrow) }
     }
 
     /// A list that lies over the page goes when a page was asked for. Beside
