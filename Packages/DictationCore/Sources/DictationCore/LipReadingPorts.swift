@@ -676,6 +676,10 @@ public protocol LipPieceJoining: Sendable {
 
     /// What the lips say by themselves. Nil when they couldn't be read in time.
     func look(_ request: LipLookRequest) async -> LipReading?
+
+    /// Whether the reader's file is open. After a `look` that gave nothing it isn't where
+    /// the reader could not be opened.
+    var isOpen: Bool { get async }
 }
 
 extension LipPieceJoining {
@@ -683,6 +687,7 @@ extension LipPieceJoining {
     public func feedCut(_ cut: LipCutFrame, session: DictationSessionID) async {}
     public func cancelTake(session: DictationSessionID) async {}
     public func look(_ request: LipLookRequest) async -> LipReading? { nil }
+    public var isOpen: Bool { true }
 }
 
 /// Read-only view over the ear's single-segment encoder projection and

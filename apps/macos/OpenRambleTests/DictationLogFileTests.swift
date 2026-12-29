@@ -344,12 +344,12 @@ final class DictationLogFileTests: XCTestCase {
 
     func testTheLipsAreNotedWithoutAWordOrAPicture() throws {
         let log = DictationLogFile(directory: root, enabled: true)
-        log.record(LipsReport(isCameraOpen: true, face: 0.824, outcome: .hadASay))
+        log.record(LipsReport(isCameraOpen: true, face: 0.824, pictures: 15, outcome: .hadASay))
         log.record(LipsReport(isCameraOpen: false, face: nil, outcome: .noSay))
         let lines = String(decoding: log.snapshot().data, as: UTF8.self).split(separator: "\n")
         XCTAssertEqual(lines.count, 2)
         XCTAssertTrue(lines[0].contains(#""event":"dictationLips""#))
-        XCTAssertTrue(lines[0].contains(#""lips":{"cameraOpen":true,"facePercent":82,"result":"had-a-say"}"#), String(lines[0]))
+        XCTAssertTrue(lines[0].contains(#""lips":{"cameraOpen":true,"facePercent":82,"picturesPerSecond":15,"result":"had-a-say"}"#), String(lines[0]))
         XCTAssertTrue(lines[1].contains(#""lips":{"cameraOpen":false,"result":"asked-no-say"}"#), String(lines[1]))
     }
 

@@ -229,9 +229,11 @@ private struct LipTake {
         let end = released + LipPatience.longest
         return { [source, session, handle] in
             guard handle.filmMayBeRead() else { return nil }
-            return await LipReadingCoordinator.look(
+            let read = await LipReadingCoordinator.look(
                 at: { await pictures.value }, whispered: samples, usedVoiceLock: true, source: source, sessionID: session, until: end
             )
+            if case let .failure(why) = read { handle.lipsGaveNothing(why) }
+            return try? read.get()
         }
     }
 

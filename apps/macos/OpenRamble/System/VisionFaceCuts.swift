@@ -763,19 +763,30 @@ public struct VisionFaceFinder: Sendable {
         try faces(in: pixelBuffer, orientation: orientation).detections
     }
 
-    /// Count all observations, including a second face with no usable landmarks.
-    func faces(in pixelBuffer: CVPixelBuffer, orientation: CGImagePropertyOrientation) throws -> (count: Int, detections: [FaceDetection]) {
+    /// How large the largest other face is, measured like `face.faceWidth`.
+    /// - Parameter widths: of the boxes around all of them, this one's, too.
+    static func nextSize(beside face: FaceDetection, widths: [Double]) -> Double? {
+        var others = widths
+        if let own = others.firstIndex(of: face.boundingBox.width) { others.remove(at: own) }
+        return others.max().map { $0 * face.faceWidth / max(face.boundingBox.width, 1) }
+    }
+
+    /// The widths of all of them, also of one with no usable landmarks.
+    func faces(in pixelBuffer: CVPixelBuffer, orientation: CGImagePropertyOrientation) throws -> (widths: [Double], detections: [FaceDetection]) {
         let request = VNDetectFaceLandmarksRequest()
         request.constellation = constellation
         let handler = VNImageRequestHandler(cvPixelBuffer: pixelBuffer, orientation: orientation)
         try handler.perform([request])
-        guard let results = request.results, !results.isEmpty else { return (0, []) }
+        guard let results = request.results, !results.isEmpty else { return ([], []) }
         let dims = Self.orientedDimensions(
             width: CVPixelBufferGetWidth(pixelBuffer),
             height: CVPixelBufferGetHeight(pixelBuffer),
             orientation: orientation
         )
-        return (results.count, decodeObservations(results, orientedWidth: dims.width, orientedHeight: dims.height))
+        return (
+            results.map { Double($0.boundingBox.width) * Double(dims.width) },
+            decodeObservations(results, orientedWidth: dims.width, orientedHeight: dims.height)
+        )
     }
 
     public func detectPrimary(in pixelBuffer: CVPixelBuffer, orientation: CGImagePropertyOrientation = .up) throws -> FaceDetection? {
