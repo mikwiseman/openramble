@@ -47,7 +47,7 @@ When you dictate in a loud café, Cohere Transcribe gets 8 words of 100 wrong, a
 
 [**See all our tests**](docs/benchmarks.md) · [Try two voices yourself](research/crowded-rooms-2026-12/DEMO_TWO_VOICES.md)
 
-<sub>Ramble 0.76.0, December 2026, 500 recordings for each test and 200 with Spanish. People speak aloud, and we mixed the other voices in ourselves. Ramble and Xiaomi's model got a short sample of each voice, the others can't use one. The recordings in two languages are joined from different speakers, and neither Apple's nor Xiaomi's model was in that test. We compared the models, not whole apps: Apple's is the one that macOS offers to every app, not the microphone key. Where a company has two models, you see the better one.</sub>
+<sub>Ramble 0.76.0, December 2026, 500 recordings for each test and 200 with Spanish. People speak aloud, and we mixed the other voices in ourselves. There Ramble and Xiaomi's model got a short sample of the voice to follow, the others can't use one. The recordings in two languages are joined from different speakers. Nobody got a sample for them, and neither Apple's nor Xiaomi's model was in that test. We compared the models, not whole apps: Apple's is the one that macOS offers to every app, not the microphone key. Where a company has two models, you see the better one.</sub>
 
 ## And it's fast
 
