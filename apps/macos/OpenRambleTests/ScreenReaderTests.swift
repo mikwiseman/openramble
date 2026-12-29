@@ -519,10 +519,13 @@ final class ScreenReaderTests: XCTestCase {
         harness.monitor.onPress?()
         try await wait("it listens") { state.dictationState == .listening }
         harness.monitor.onRelease?()
+        // The page says it, and no message of its own comes over it.
         try await wait("what happened") {
-            guard state.dictationState == .idle, let notice = state.lastNotice, notice.wordsDidNotLand else { return false }
-            return self.axStrings().contains(WelcomeTrialRules.missed(notice))
+            guard state.dictationState == .idle, let empty = state.emptyTake,
+                  let why = WelcomeTrialRules.whyNothingCame(.speak, hasTried: true, why: empty.why) else { return false }
+            return self.axStrings().contains(why)
         }
+        XCTAssertNotEqual(state.lastNotice?.wordsDidNotLand, true)
         XCTAssertEqual(model.welcomeTrialText, "")
 
         harness.transcription.text = "Hello Ramble."
