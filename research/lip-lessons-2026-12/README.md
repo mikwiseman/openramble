@@ -95,9 +95,10 @@ Wrong words of 100, lips alone, people who neither taught nor chose, read once:
 | ordinary speech, 15 people | 34.9 | 31.8 | 3.1 (1.9 to 4.5) | 14 of 15 |
 | whispers, 35 people | 42.9 | 41.9 | 0.9 (-1.5 to 3.4) | 14 of 35 |
 | of these, nothing before the mouth | 27.0 | 27.7 | -0.7 (-3.6 to 1.6) | |
+| whispers, 71 more people, nothing before the mouth | 32.2 | 31.0 | 1.2, which is 4% (-2% to 8%) | 33 of 71 |
 
 The limit written down before was 10% fewer mistakes in whispers with a free mouth, so this is a miss, and Ramble keeps the reader its makers gave.
-Films of people who talk teach talking. For ordinary speech the gain is real and 9%.
+Films of people who talk teach talking, and they do whispers no harm. For ordinary speech the gain is real and 9%.
 
 Both lessons add up when people talk. The same ten people as in the first table, 5 minutes of their own:
 
