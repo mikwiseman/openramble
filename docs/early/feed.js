@@ -29,12 +29,12 @@ export function versions(list) {
   };
 }
 
-/** "Apple silicon · macOS 14 or newer · 31 MB · 29 December" */
+/** "Apple silicon · macOS 14 or newer · 31 MB · 29 December". A line ends only between two of them. */
 export function facts(version) {
   return [
     version.channel ? "Apple silicon" : "",
     version.system && `macOS ${version.system} or newer`,
     version.bytes > 0 ? `${Math.round(version.bytes / 1e6)} MB` : "",
     Number.isNaN(version.day.getTime()) ? "" : version.day.toLocaleDateString("en-GB", { day: "numeric", month: "long" }),
-  ].filter(Boolean).join(" · ");
+  ].filter(Boolean).map((fact) => fact.replaceAll(" ", "\u00a0")).join(" · ");
 }
