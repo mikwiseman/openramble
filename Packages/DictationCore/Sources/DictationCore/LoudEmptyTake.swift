@@ -19,17 +19,19 @@ public enum LoudEmptyTake {
     ///
     /// Returns `true` only when Voice Lock left the take empty, could check
     /// voices, the recording was kept in History (not temporary-until-quit),
-    /// it was not an accidental short tap, and both cleaned-mix numbers say the
-    /// owner probably spoke.
+    /// it was not an accidental short tap, something stood out from the room, and
+    /// both cleaned-mix numbers say the owner probably spoke. In a room without a
+    /// voice those two are made of noise, and can say so, too.
     public static func shouldShowCard(
         kept: Bool,
         leftOutByLock: Bool,
         lockCouldNotCheck: Bool,
         isTap: Bool,
         historyEndsWithApp: Bool = false,
+        isOnlyTheRoom: Bool = false,
         cleanedMixVoice: LeadingEarSource.Voice?
     ) -> Bool {
-        guard kept, leftOutByLock, !lockCouldNotCheck, !isTap, !historyEndsWithApp,
+        guard kept, leftOutByLock, !lockCouldNotCheck, !isTap, !historyEndsWithApp, !isOnlyTheRoom,
               let voice = cleanedMixVoice else {
             return false
         }
