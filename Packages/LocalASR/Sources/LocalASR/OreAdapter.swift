@@ -265,6 +265,12 @@ public actor OreAdapter: DirectedASREngineAdapting {
             }
         }
 
+        func readAhead() {
+            guard let engine = lock.withLock({ activeEngine }) else { return }
+            // Beside `queue`: a run that comes meanwhile needs the same pages and waits for no others.
+            DispatchQueue.global(qos: .userInitiated).async { ore_model_read_ahead(engine.model) }
+        }
+
         func setEncoderTapLayers(_ layers: [Int32]) {
             let targetEngine: Engine? = lock.withLock {
                 guard encoderTapLayers != layers else { return nil }
@@ -466,6 +472,12 @@ public actor OreAdapter: DirectedASREngineAdapting {
     /// `ore_run` begins. Safe to call from any thread.
     public nonisolated func prewarmGPUImmediately() {
         control.prewarmGPU()
+    }
+
+    /// Brings the open model's file back from the disk where the system dropped it.
+    /// Returns at once.
+    public nonisolated func readAheadImmediately() {
+        control.readAhead()
     }
 
     /// Feeds ordered 16 kHz mono audio chunks into the engine's incremental mel
