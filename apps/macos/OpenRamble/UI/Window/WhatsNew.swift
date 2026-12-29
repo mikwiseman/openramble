@@ -36,7 +36,7 @@ enum WhatsNew {
         case englishModel
         case russianModel
         case cafeVoiceLock
-        case sleepingGooseWhisper
+        case whisper
         case voiceControls
         case voiceNoteVsMeeting
 
@@ -54,7 +54,7 @@ enum WhatsNew {
             switch self {
             case .englishModel: .english
             case .russianModel: .russian
-            case .cafeVoiceLock, .sleepingGooseWhisper, .voiceControls, .voiceNoteVsMeeting: nil
+            case .cafeVoiceLock, .whisper, .voiceControls, .voiceNoteVsMeeting: nil
             }
         }
 
@@ -62,7 +62,7 @@ enum WhatsNew {
             switch self {
             case .englishModel, .russianModel: "text.badge.checkmark"
             case .cafeVoiceLock: "person.wave.2"
-            case .sleepingGooseWhisper: "waveform"
+            case .whisper: "waveform"
             case .voiceControls: "command"
             case .voiceNoteVsMeeting: "record.circle"
             }
@@ -73,7 +73,7 @@ enum WhatsNew {
             case .englishModel: SecondEarWords.title(for: [.english])
             case .russianModel: SecondEarWords.title(for: [.russian])
             case .cafeVoiceLock: L10n.mac("Café Voice Lock", language: language)
-            case .sleepingGooseWhisper: L10n.mac("Sleeping Goose whisper check", language: language)
+            case .whisper: L10n.mac("Whisper", language: language)
             case .voiceControls: L10n.mac("Voice controls", language: language)
             case .voiceNoteVsMeeting where !hasSystemAudio: L10n.tr("Voice note", language: language)
             case .voiceNoteVsMeeting: L10n.mac("Voice note or meeting", language: language)
@@ -90,8 +90,8 @@ enum WhatsNew {
                 SecondEarWords.whatItDoes
             case .cafeVoiceLock:
                 L10n.mac("Hear how Ramble keeps your voice and filters out a stranger talking beside you.", language: language)
-            case .sleepingGooseWhisper:
-                L10n.mac("Read one line aloud, then whisper it, and compare what Ramble hears.", language: language)
+            case .whisper:
+                L10n.mac("Whisper, and Ramble writes it.", language: language)
             case .voiceControls:
                 L10n.mac("Open a local command sheet to jump to settings or switch who Ramble hears.", language: language)
             case .voiceNoteVsMeeting where !hasSystemAudio:
@@ -113,7 +113,7 @@ enum WhatsNew {
             switch self {
             case .voiceControls: "⇧⌘K"
             case .voiceNoteVsMeeting: "⌘N"
-            case .englishModel, .russianModel, .cafeVoiceLock, .sleepingGooseWhisper: nil
+            case .englishModel, .russianModel, .cafeVoiceLock, .whisper: nil
             }
         }
 
@@ -159,9 +159,7 @@ enum WhatsNew {
         if context.canTellVoices, context.language != .hebrew {
             list.append(.cafeVoiceLock)
         }
-        if GameRules.supports(context.language) {
-            list.append(.sleepingGooseWhisper)
-        }
+        list.append(.whisper)
         if VoiceControlSheet.menuTitle(for: context.language) != nil {
             list.append(.voiceControls)
         }
@@ -180,16 +178,16 @@ enum WhatsNew {
 
     /// What the card on Home leads to.
     enum Offer: Equatable, Sendable {
-        /// The whisper on the walk around Ramble, and the lips after it.
+        /// The whisper on the walk around Ramble.
         case tryWhisper
         case sheet
     }
 
     /// One press into the thing itself, where this Mac can do it. The sheet is only for
     /// whoever hasn't seen it, and it stays in the Help menu.
-    static func offer(lastSeen: String?, canWhisper: Bool, features: [Feature]) -> Offer? {
+    static func offer(lastSeen: String?, isReady: Bool, features: [Feature]) -> Offer? {
         guard isOlder(lastSeen) else { return nil }
-        if canWhisper { return .tryWhisper }
+        if isReady { return .tryWhisper }
         return isOlder(lastSeen, than: sheetMilestone) && !features.isEmpty ? .sheet : nil
     }
 
@@ -235,10 +233,8 @@ extension AppState {
     /// What the card on Home offers now, and nil where there is none.
     var whatsNewOffer: WhatsNew.Offer? {
         guard showsWhatsNewCard else { return nil }
-        let facts = aroundFacts
         return WhatsNew.offer(
-            lastSeen: defaults.string(forKey: WhatsNew.key), canWhisper: facts.isReady && facts.canWhisper,
-            features: whatsNewFeatures
+            lastSeen: defaults.string(forKey: WhatsNew.key), isReady: aroundFacts.isReady, features: whatsNewFeatures
         )
     }
 

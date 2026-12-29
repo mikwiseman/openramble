@@ -22,7 +22,7 @@
 "Audio unavailable" = "Audio nav pieejams";
 "Download again · %@ MB" = "Lejupielādēt vēlreiz · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Mācās atpazīt jūsu balsi: %@ no %@ sekundēm.";
-"Think out loud in a loud room." = "Domājiet skaļi trokšņainā telpā.";
+"Think out loud." = "Domājiet skaļi.";
 "Only me" = "Tikai es";
 "Everyone here" = "Visi klātesošie";
 "Appearance" = "Izskats";
@@ -88,7 +88,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Kad viss pateikts, nospiediet taustiņu %@. Escape atceļ diktēšanu.";
 "Let go when you are done. Escape cancels it." = "Kad viss pateikts, atlaidiet. Escape atceļ diktēšanu.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Vārdi nonāk kursora vietā jebkurā lietotnē. Nospiediet divreiz, lai runātu ar brīvām rokām.";
+"Your words land at the cursor, in any app." = "Vārdi nonāk kursora vietā jebkurā lietotnē.";
 
 /* WindowSidebar */
 "Clear search" = "Notīrīt meklēšanu";
@@ -464,8 +464,6 @@
 "Mixing with the café…" = "Sajauc ar kafejnīcas skaņu…";
 "Speak for about 4 seconds so the café mix can run." = "Runājiet apmēram 4 sekundes, lai varētu izveidot kafejnīcas miksu.";
 "Open Voice Lock" = "Atvērt Voice Lock";
-"Sleeping Goose whisper check" = "Čukstu pārbaude";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Izlasiet vienu rindu skaļi, tad čukstus un salīdziniet, ko Ramble dzird.";
 "Voice controls" = "Balss vadība";
 "Open a local command sheet to jump to settings or switch who Ramble hears." = "Atveriet lokālu komandu logu iestatījumiem vai pārslēgšanai, ko Ramble klausās.";
 "Voice note or meeting" = "Balss piezīme vai sapulce";
@@ -533,7 +531,6 @@
 "War and Peace" = "Karš un miers";
 
 /* The first minutes, played: "Show me around" */
-"Let’s go" = "Sākam";
 "Starts one download, %@ MB. No account." = "Sāksies viena lejupielāde, %@ MB. Bez konta.";
 "Say hello." = "Pasakiet „sveiki”.";
 "The reeds bend when Ramble hears you." = "Niedres liecas, kad Ramble jūs dzird.";
@@ -542,23 +539,8 @@
 "Next" = "Tālāk";
 "Finish" = "Pabeigt";
 "Let Ramble type for you." = "Lai Ramble raksta jūsu vietā.";
-"Now change your mind." = "Tagad pārdomājiet.";
-"Say it just like this, in one go." = "Pasakiet tieši tā, vienā elpas vilcienā.";
-"Ramble keeps what you meant." = "Ramble patur to, ko domājāt.";
-"Almost. Once more, in one go." = "Gandrīz. Vēlreiz, vienā elpas vilcienā.";
-"The next table talks too." = "Pie blakus galdiņa arī runā.";
-"Whose words do you want?" = "Kura vārdus jūs vēlaties?";
-"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Palaidīsim otrdien [vai pabaroji kaķi] un parādīsim visiem [divus kapučīno, lūdzu] jauno lapu.";
-"Only your words stay." = "Paliek tikai jūsu vārdi.";
-"That is Voice Lock. It takes 15 seconds to learn your voice." = "Tas ir Voice Lock. Jūsu balsi tas iemācās 15 sekundēs.";
-"That is Voice Lock. Ramble knows your voice already." = "Tas ir Voice Lock. Ramble jau pazīst jūsu balsi.";
-"Teach it my voice" = "Iemācīt Ramble manu balsi";
-"Your voice, in a loud café." = "Jūsu balss skaļā kafejnīcā.";
-"Ramble writes only you." = "Ramble pieraksta tikai jūs.";
 "It can read your lips too." = "Tas prot arī lasīt no lūpām.";
 "The words are on their way." = "Vārdi ir ceļā.";
-"Go and ramble." = "Runājiet droši.";
-"Play it again any time: Help menu, “%@”." = "Atkārtot var jebkurā laikā: izvēlne „Palīdzība”, „%@”.";
 "Show me around" = "Izrādīt visu";
 "Also needed: “%@”, another %@ MB." = "Vajadzīgs arī: „%@”, vēl %@ MB.";
 
@@ -567,9 +549,8 @@
 "Whisper a sentence." = "Pačukstiet teikumu.";
 "Whispering needs no button of its own. You dictate as always." = "Čukstiem nav savas pogas. Diktējiet kā vienmēr.";
 "“Nobody else has to hear this.”" = "“Nevienam citam tas nav jādzird.”";
-"The goose sleeps on. Whisper like this in any app." = "Zoss guļ tālāk. Tā var čukstēt jebkurā lietotnē.";
-"That woke the goose. Once more, softer." = "Tas pamodināja zosi. Vēlreiz, klusāk.";
-"Hold %@ and whisper. The next table talks along." = "Turiet taustiņu %@ un čukstiet. Blakus galdiņš runās līdzi.";
+"Whisper like this in any app." = "Tā var čukstēt jebkurā lietotnē.";
+"While you whisper, this Mac plays two people talking." = "Kamēr čukstat, šis Mac atskaņo divu cilvēku sarunu.";
 "The underlined words came from your lips." = "Pasvītrotie vārdi nolasīti no jūsu lūpām.";
 "Your lips sent some words away." = "Jūsu lūpas aizraidīja dažus vārdus.";
 "Your lips changed nothing this time." = "Šoreiz jūsu lūpas neko nemainīja.";

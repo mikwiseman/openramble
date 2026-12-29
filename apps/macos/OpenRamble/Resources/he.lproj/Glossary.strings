@@ -22,7 +22,7 @@
 "Audio unavailable" = "השמע אינו זמין";
 "Download again · %@ MB" = "הורדה מחדש · %@ מ״ב";
 "Learning your voice: %@ of %@ seconds." = "לומד את הקול שלך: %@ מתוך %@ שניות.";
-"Think out loud in a loud room." = "לחשוב בקול בחדר רועש.";
+"Think out loud." = "לחשוב בקול.";
 "Only me" = "רק אני";
 "Everyone here" = "כל מי שכאן";
 "Appearance" = "מראה";
@@ -88,7 +88,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "בסיום לוחצים על %@. Escape מבטל את ההכתבה.";
 "Let go when you are done. Escape cancels it." = "בסיום משחררים. Escape מבטל את ההכתבה.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "המילים שלך מופיעות במקום הסמן, בכל יישום. לחיצה כפולה מאפשרת לדבר ללא ידיים.";
+"Your words land at the cursor, in any app." = "המילים שלך מופיעות במקום הסמן, בכל יישום.";
 
 /* WindowSidebar */
 "Clear search" = "ניקוי החיפוש";
@@ -464,8 +464,6 @@
 "Mixing with the café…" = "משלב עם רעש בית הקפה…";
 "Speak for about 4 seconds so the café mix can run." = "דברו כ‑4 שניות כדי שאפשר יהיה ליצור את המיקס של בית הקפה.";
 "Open Voice Lock" = "פתיחת Voice Lock";
-"Sleeping Goose whisper check" = "בדיקת לחישה — האווז הישן";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "קראו שורה אחת בקול, אחר כך בלחישה, והשוו מה Ramble שומע.";
 "Voice controls" = "שליטה קולית";
 "Open a local command sheet to jump to settings or switch who Ramble hears." = "חלון פקודות מקומי למעבר להגדרות או לשינוי מי ש‑Ramble שומע.";
 "Voice note or meeting" = "פתק קולי או פגישה";
@@ -533,7 +531,6 @@
 "War and Peace" = "מלחמה ושלום";
 
 /* The first minutes, played: "Show me around" */
-"Let’s go" = "יוצאים לדרך";
 "Starts one download, %@ MB. No account." = "מתחילה הורדה אחת, %@ MB. בלי חשבון.";
 "Say hello." = "אמרו שלום.";
 "The reeds bend when Ramble hears you." = "הקנים מתכופפים כש‑Ramble שומע אתכם.";
@@ -542,23 +539,8 @@
 "Next" = "הלאה";
 "Finish" = "סיום";
 "Let Ramble type for you." = "תנו ל‑Ramble להקליד בשבילכם.";
-"Now change your mind." = "עכשיו שנו את דעתכם.";
-"Say it just like this, in one go." = "אמרו את זה בדיוק כך, בנשימה אחת.";
-"Ramble keeps what you meant." = "Ramble שומר את מה שהתכוונתם אליו.";
-"Almost. Once more, in one go." = "כמעט. עוד פעם, בנשימה אחת.";
-"The next table talks too." = "גם בשולחן ליד מדברים.";
-"Whose words do you want?" = "את המילים של מי אתם רוצים?";
-"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "בואו נשיק ביום שלישי [האכלת את החתול] ונראה לכולם [שני קפה הפוך, בבקשה] את העמוד החדש.";
-"Only your words stay." = "רק המילים שלכם נשארות.";
-"That is Voice Lock. It takes 15 seconds to learn your voice." = "זה Voice Lock. תוך 15 שניות הוא לומד את הקול שלכם.";
-"That is Voice Lock. Ramble knows your voice already." = "זה Voice Lock. Ramble כבר מכיר את הקול שלכם.";
-"Teach it my voice" = "ללמד את Ramble את הקול שלי";
-"Your voice, in a loud café." = "הקול שלכם בבית קפה רועש.";
-"Ramble writes only you." = "Ramble כותב רק אתכם.";
 "It can read your lips too." = "הוא יודע גם לקרוא שפתיים.";
 "The words are on their way." = "המילים בדרך.";
-"Go and ramble." = "ועכשיו פשוט דברו.";
-"Play it again any time: Help menu, “%@”." = "אפשר שוב בכל רגע: תפריט עזרה, ״%@״.";
 "Show me around" = "סיור קצר";
 "Also needed: “%@”, another %@ MB." = "נדרש גם: ״%@״, עוד %@ מ״ב.";
 
@@ -567,9 +549,8 @@
 "Whisper a sentence." = "לחשו משפט.";
 "Whispering needs no button of its own. You dictate as always." = "ללחישה אין כפתור משלה. מכתיבים כרגיל.";
 "“Nobody else has to hear this.”" = "״אף אחד אחר לא צריך לשמוע את זה.״";
-"The goose sleeps on. Whisper like this in any app." = "האווז ממשיך לישון. אפשר ללחוש כך בכל יישום.";
-"That woke the goose. Once more, softer." = "זה העיר את האווז. עוד פעם, בשקט יותר.";
-"Hold %@ and whisper. The next table talks along." = "מחזיקים את %@ ולוחשים. השולחן ליד מדבר במקביל.";
+"Whisper like this in any app." = "אפשר ללחוש כך בכל יישום.";
+"While you whisper, this Mac plays two people talking." = "בזמן שלוחשים, ה-Mac הזה משמיע שני אנשים מדברים.";
 "The underlined words came from your lips." = "המילים עם הקו התחתון נקראו מהשפתיים שלכם.";
 "Your lips sent some words away." = "השפתיים שלכם סילקו כמה מילים.";
 "Your lips changed nothing this time." = "הפעם השפתיים שלכם לא שינו כלום.";

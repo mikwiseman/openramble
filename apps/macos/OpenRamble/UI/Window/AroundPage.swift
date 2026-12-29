@@ -7,9 +7,9 @@ import RambleCore
 import SwiftUI
 
 /// The first minutes with Ramble. Nothing is explained that can be done: the
-/// person says hello and the reeds bend, holds the key, changes their mind, and
-/// sends the next table's words away with the wind. One thing at a time, all of
-/// it on this Mac, and every scene can be passed over.
+/// person says hello and the reeds bend, lets Ramble type, holds the key and
+/// talks, and then whispers. One thing at a time, all of it on this Mac, and
+/// every scene can be passed over.
 ///
 /// Whoever knows Ramble sees the same under "Show me around". The walk itself
 /// writes no setting and forgets nothing.
@@ -24,9 +24,7 @@ struct AroundPage: View {
     /// Behind another app no microphone opens by itself.
     @State private var isInFront = NSApplication.shared.isActive
     @State private var ear = AroundEar()
-    @State private var cafe = WhatsNewCafeDemo()
     @State private var gust = AroundGust()
-    @State private var goose = AroundGoose()
     @State private var neighbour = AroundNeighbour()
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
@@ -39,8 +37,6 @@ struct AroundPage: View {
         .onAppear(perform: arrive)
         .onDisappear {
             ear.close()
-            cafe.stop()
-            goose.fallAsleep()
             neighbour.leave(state)
         }
         .onChange(of: state.accessibilityGranted) { _, isGranted in
@@ -65,20 +61,7 @@ struct AroundPage: View {
     }
 
     private var page: some View {
-        ZStack {
-            if scene == .lesson {
-                VoicePage(state: state, window: window, leave: { goOn() })
-            } else {
-                stagePage
-            }
-        }
-        .onChange(of: scene == .whisper && isListening) { _, isWhispering in
-            if isWhispering {
-                goose.listen { [state, localTrial] in localTrial.loudness(orOf: state) }
-            } else {
-                goose.stopListening()
-            }
-        }
+        stagePage
         // The lips can be ready only later: a download, a voice, a permission.
         .onChange(of: scene == .lips && state.mayTryLips, initial: true) { _, isTheir in
             if isTheir { neighbour.sitDown(beside: state) } else { neighbour.leave(state) }
@@ -97,41 +80,30 @@ struct AroundPage: View {
 
     private func hush() {
         ear.close()
-        if cafe.phase == .listening { cafe.stop() } else { cafe.player.stop() }
         if localTrial.phase == .listening { localTrial.cancel() }
     }
 
     // MARK: - On and on
 
-    private func goOn(toTheLesson: Bool = false, past skipped: Set<AroundScene> = []) {
+    private func goOn() {
         let facts = state.aroundFacts
         var walk = window.around
-        walk.goOn(facts, toTheLesson: toTheLesson, past: skipped)
+        walk.goOn(facts)
         // The next pad is an empty one.
         localTrial.cancel()
         window.welcomeTrialText = ""
-        // Who came only to try something goes back to where they were.
-        if walk.isTrial, walk.scene == .done { return leave() }
+        if walk.scene == .over, walk.isTrial || isAgain || facts.isReady { return leave() }
         withAnimation(still ? nil : Bauspiel.Motion.move) {
             // The list says what is still missing, and has the buttons for it.
-            if walk.scene == .done, !facts.isReady, !isAgain {
-                window.welcomeStage = .setup
-            } else {
-                window.around = walk
-            }
+            if walk.scene == .over { window.welcomeStage = .setup } else { window.around = walk }
         }
     }
 
     private func arrive() {
         if NSApplication.shared.isActive { isInFront = true }
         if scene != .say { ear.close(forgetting: true) }
-        if scene != .cafe { cafe.stop() }
-        if scene != .whisper { goose.fallAsleep() }
-        if scene == .whisper || scene == .lips {
-            // What Home offers is found.
-            state.markWhatsNewSeen()
-        }
-        if scene == .lips { state.askForLipsCamera() }
+        // What Home offers is found.
+        if scene == .whisper || scene == .lips { state.markWhatsNewSeen() }
         listen()
     }
 
@@ -152,10 +124,9 @@ struct AroundPage: View {
                         ScrollView {
                             ZStack(alignment: .topLeading) {
                                 AroundWords(
-                                    state: state, window: window, isAgain: isAgain, ear: ear, cafe: cafe,
-                                    localTrial: localTrial, isGooseAwake: goose.isAwake,
-                                    isCompact: height < 700 || shape.isNarrow, blow: gust.blow,
-                                    teach: { goOn(toTheLesson: true) }
+                                    state: state, window: window, isAgain: isAgain, ear: ear,
+                                    localTrial: localTrial, isCompact: height < 700 || shape.isNarrow,
+                                    isWhispering: neighbour.isTalking, blow: gust.blow
                                 )
                                 .id(scene)
                                 .transition(.asymmetric(insertion: comes, removal: .identity))
@@ -171,7 +142,7 @@ struct AroundPage: View {
                     field
                 }
                 AroundButtons(
-                    state: state, window: window, isAgain: isAgain, ear: ear, cafe: cafe, localTrial: localTrial,
+                    state: state, window: window, isAgain: isAgain, ear: ear, localTrial: localTrial,
                     goOn: goOn, listen: listen, leave: leave
                 )
             }
@@ -198,7 +169,8 @@ struct AroundPage: View {
                     // Waiting has a row of its own for it.
                     if scene != .wait { AroundDownload(state: state) }
                     Spacer(minLength: 0)
-                    if scene != .done {
+                    // To try one thing has its way back under the field.
+                    if !window.around.isTrial {
                         Button(L10n.mac("Finish"), action: leave)
                             .buttonStyle(.pill(.quiet))
                             // Where a sentence is spoken, Escape takes it back.
@@ -215,29 +187,18 @@ struct AroundPage: View {
     }
 
     private var field: some View {
-        let stage = AroundStage(
-            scene, isOnlyMe: window.around.isOnlyMe, share: state.modelState.progress ?? 0,
-            isLoud: scene == .whisper ? goose.isAwake : neighbour.isTalking
-        )
-        return GameField(
-            guests: stage.guests,
-            playing: stage.playing,
-            peeks: stage.peeks,
+        GameField(
+            guests: [], playing: [], peeks: [:],
             // The sun is the recording light, here as everywhere.
             isLive: isListening,
-            wind: { [state, ear, cafe, localTrial] in
-                if ear.isOpen { return ear.loudness }
-                return cafe.phase == .listening ? cafe.loudness : localTrial.loudness(orOf: state)
-            },
-            loud: { [neighbour] _ in
-                neighbour.isTalking ? neighbour.loudness : AroundStage.chatter(at: ProcessInfo.processInfo.systemUptime)
-            },
+            wind: { [state, ear, localTrial] in ear.isOpen ? ear.loudness : localTrial.loudness(orOf: state) },
+            loud: { _ in 0 },
             gust: { [gust] in gust.level }
         )
     }
 
     private var isListening: Bool {
-        ear.isOpen || cafe.phase == .listening || localTrial.phase == .listening
+        ear.isOpen || localTrial.phase == .listening
             || state.dictationState == .preparing || state.dictationState == .listening
     }
 }
@@ -265,20 +226,17 @@ private struct AroundWords: View {
     @Bindable var window: WindowModel
     let isAgain: Bool
     var ear: AroundEar
-    var cafe: WhatsNewCafeDemo
     var localTrial: WelcomeLocalTrial
-    let isGooseAwake: Bool
     let isCompact: Bool
+    /// The key is held beside the two who talk.
+    let isWhispering: Bool
     let blow: () -> Void
-    /// To the lesson of the voice.
-    let teach: () -> Void
 
     @State private var microphones = Microphones()
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
     private var scene: AroundScene { window.around.scene }
-    private var hasSentence: Bool { WelcomeTrialRules.hasFirstSentence(window.welcomeTrialText) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -286,14 +244,11 @@ private struct AroundWords: View {
             case .hello: hello
             case .say: say
             case .typing: typing
-            case .key, .mind: key
-            case .onlyYou: onlyYou
-            case .cafe: inTheCafe
+            case .wait: wait
+            case .key: key
             case .whisper: whisper
             case .lips: lips
-            case .wait: wait
-            case .done: done
-            case .lesson: EmptyView()
+            case .over: EmptyView()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -303,7 +258,7 @@ private struct AroundWords: View {
 
     @ViewBuilder
     private var hello: some View {
-        Text(L10n.mac("Think out loud in a loud room."))
+        Text(L10n.mac("Think out loud."))
             .written(isCompact ? WindowType.sentence : WindowType.welcome)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
@@ -312,8 +267,7 @@ private struct AroundWords: View {
 
     @ViewBuilder
     private var say: some View {
-        let isHeard = ear.isHeard
-        title(isHeard ? L10n.mac("There you are.") : L10n.mac("Say hello."), face: isHeard ? .smiles : .talks)
+        title(ear.isHeard ? L10n.mac("There you are.") : L10n.mac("Say hello."))
         lead(sayLead)
         if ear.isDeaf { ListeningMicrophone(state: state) }
     }
@@ -329,41 +283,28 @@ private struct AroundWords: View {
 
     @ViewBuilder
     private var typing: some View {
-        title(L10n.mac("Let Ramble type for you."), face: .smiles)
+        title(L10n.mac("Let Ramble type for you."))
         TypingStep(state: state)
+    }
+
+    /// Nobody has to stay for it: the download goes on without this page.
+    @ViewBuilder
+    private var wait: some View {
+        title(L10n.mac("The words are on their way."))
+        ModelStep(state: state)
     }
 
     @ViewBuilder
     private var key: some View {
-        cue(hasSentence ? .smiles : .talks) {
-            if scene == .key {
-                HoldAndSpeak(state: state, role: role)
-            } else {
-                heading(L10n.mac("Now change your mind."))
-            }
-        }
-        .onAppear {
-            tell(scene == .key ? HoldAndSpeak.spoken(in: state) : L10n.mac("Now change your mind."))
-        }
-        pad(scene == .key ? .speak : .changeYourMind)
+        hold()
+        pad(.speak)
     }
 
-    private func pad(_ dare: WelcomeDare) -> some View {
-        WelcomeTryItView(
-            state: state, window: window, isAgain: isAgain, localTrial: localTrial,
-            dare: dare, isCompact: isCompact, isGooseAwake: isGooseAwake, blow: blow
-        )
-    }
-
-    /// The usual key, and that is all there is to it. Whoever is too loud wakes
-    /// the goose.
+    /// The usual key, and that is all there is to it.
     @ViewBuilder
     private var whisper: some View {
-        cue(hasSentence && isGooseAwake ? .sighs : .hushes) {
-            HoldAndSpeak(state: state, role: role, isWhispered: true)
-        }
-        .onAppear { tell(HoldAndSpeak.spoken(in: state, isWhispered: true)) }
-        .watches(microphones, of: state)
+        hold(isWhispered: true)
+            .watches(microphones, of: state)
         if microphones.isLow, let level = microphones.level {
             LowMicrophone(microphones: microphones, level: level)
         }
@@ -371,100 +312,48 @@ private struct AroundWords: View {
     }
 
     @ViewBuilder
-    private var onlyYou: some View {
-        let isOnlyMe = window.around.isOnlyMe
-        title(
-            isOnlyMe ? L10n.mac("Only your words stay.") : L10n.mac("The next table talks too."),
-            face: isOnlyMe ? .smiles : .sighs
-        )
-        lead(onlyYouLead)
-        WindWords(
-            line: WindLine(marked: L10n.mac(
-                "Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page."
-            )),
-            isBlown: isOnlyMe,
-            role: isCompact ? WindowType.wordsLong : WindowType.words
-        )
-        WhoseWords(isOnlyMe: isOnlyMe) { onlyMe in
-            if onlyMe, !isOnlyMe { blow() }
-            window.around.isOnlyMe = onlyMe
-        }
-    }
-
-    private var onlyYouLead: String {
-        guard window.around.isOnlyMe else { return L10n.mac("Whose words do you want?") }
-        return state.knowsVoice
-            ? L10n.mac("That is Voice Lock. Ramble knows your voice already.")
-            : L10n.mac("That is Voice Lock. It takes 15 seconds to learn your voice.")
-    }
-
-    @ViewBuilder
-    private var inTheCafe: some View {
-        switch cafe.phase {
-        case let .result(visit):
-            title(L10n.mac("Ramble writes only you."), face: .smiles)
-            CafeWords(visit: visit, blow: blow)
-        case .mixing:
-            title(L10n.mac("Your voice, in a loud café."), face: .smiles)
-            HStack(spacing: 10) {
-                WritingSign()
-                lead(L10n.mac("Mixing with the café…"))
-            }
-        case .idle, .listening, .tooShort, .failed:
-            title(L10n.mac("Your voice, in a loud café."), face: .talks)
-            lead(cafeLead)
-            Text(verbatim: VoiceTeachingStep.spoken.line(at: 0))
-                .written(isCompact ? WindowType.wordsLong : WindowType.words)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var cafeLead: String {
-        switch cafe.phase {
-        case .tooShort: L10n.mac("Speak for about 4 seconds so the café mix can run.")
-        case .failed: L10n.tr("Ramble can’t tell your voice from others now. Look at “My voice” in Settings.")
-        default: L10n.mac("Read this line aloud, then press Stop to hear the café mix.")
-        }
-    }
-
-    @ViewBuilder
     private var lips: some View {
-        title(L10n.mac("It can read your lips too."), face: .hushes)
+        if !isCompact {
+            ReedPictureView(.mouthAlone, isOn: true, isHovered: isWhispering)
+                .frame(width: 220, height: 100)
+                // The mouth stands over the first word.
+                .padding(.leading, -46)
+        }
+        hold(isWhispered: true)
         if AroundScene.lips.hasPad(state) {
             pad(.lips)
+        } else if !state.accessibilityGranted {
+            TypingStep(state: state)
         } else {
-            VoiceCameraChoiceRow(state: state, teach: teach)
-            NextForTheLips(state: state) { window.carryOut(.setting(.tryEarly)) }
+            LipsFoot(state: state, window: window, help: state.lipsHelp) {
+                if state.turnOnLips() { window.go(to: .teachVoice) }
+            }
         }
-    }
-
-    @ViewBuilder
-    private var wait: some View {
-        title(L10n.mac("The words are on their way."), face: .smiles)
-        ModelStep(state: state)
-    }
-
-    @ViewBuilder
-    private var done: some View {
-        title(L10n.mac("Go and ramble."), face: .smiles)
-        HoldAndSpeak(state: state, role: WindowType.wordsLong)
     }
 
     // MARK: Parts
 
     private var role: WindowType.Role { isCompact ? WindowType.sentenceNarrow : WindowType.sentence }
 
-    private func cue(_ face: GameFace, @ViewBuilder words: () -> some View) -> some View {
-        HStack(spacing: 14) {
-            FaceView(face) { [state, ear, localTrial] in
-                ear.isOpen ? ear.loudness : localTrial.loudness(orOf: state)
-            }
-            words()
-        }
+    private func hold(isWhispered: Bool = false) -> some View {
+        HoldAndSpeak(state: state, role: role, isWhispered: isWhispered)
+            .onAppear { tell(HoldAndSpeak.spoken(in: state, isWhispered: isWhispered)) }
     }
 
-    private func title(_ text: String, face: GameFace) -> some View {
-        cue(face) { heading(text) }
+    private func pad(_ dare: WelcomeDare) -> some View {
+        WelcomeTryItView(
+            state: state, window: window, isAgain: isAgain, localTrial: localTrial,
+            dare: dare, isCompact: isCompact, blow: blow
+        )
+    }
+
+    private func title(_ text: String) -> some View {
+        Text(text)
+            .written(role)
+            .fixedSize(horizontal: false, vertical: true)
+            .contentTransition(.opacity)
+            .animation(still ? nil : Bauspiel.Motion.move, value: text)
+            .accessibilityAddTraits(.isHeader)
             .onAppear { tell(text) }
             .onChange(of: text) { _, now in tell(now) }
     }
@@ -473,15 +362,6 @@ private struct AroundWords: View {
     /// be told that something else stands above it.
     private func tell(_ text: String) {
         SystemAccessibilityAnnouncer().announce(text, urgent: false)
-    }
-
-    private func heading(_ text: String) -> some View {
-        Text(text)
-            .written(role)
-            .fixedSize(horizontal: false, vertical: true)
-            .contentTransition(.opacity)
-            .animation(still ? nil : Bauspiel.Motion.move, value: text)
-            .accessibilityAddTraits(.isHeader)
     }
 
     private func lead(_ text: String) -> some View {
@@ -502,9 +382,8 @@ private struct AroundButtons: View {
     @Bindable var window: WindowModel
     let isAgain: Bool
     var ear: AroundEar
-    var cafe: WhatsNewCafeDemo
     var localTrial: WelcomeLocalTrial
-    let goOn: (_ toTheLesson: Bool, _ past: Set<AroundScene>) -> Void
+    let goOn: () -> Void
     let listen: () -> Void
     let leave: () -> Void
 
@@ -534,31 +413,26 @@ private struct AroundButtons: View {
     private var buttons: some View {
         switch scene {
         case .hello:
-            main(L10n.mac("Let’s go")) {
+            main(L10n.tr("Start")) {
                 if state.modelState.isWaitingForAPress { state.installModel() }
-                next()
+                goOn()
             }
-            quiet(L10n.tr("Not now"), leave)
+            if isAgain { quiet(L10n.tr("Not now"), leave) }
         case .say: say
-        case .key, .mind, .whisper: key
-        case .onlyYou: onlyYou
-        case .cafe: inTheCafe
-        case .lips: if scene.hasPad(state) { key } else { main(onwards, next) }
-        case .wait: quiet(L10n.tr("Not now"), leave)
-        case .done: main(isAgain ? L10n.tr("Done") : L10n.tr("Start"), leave)
         case .typing: skip()
-        case .lesson: EmptyView()
+        case .wait: quiet(L10n.tr("Not now"), leave)
+        case .key, .whisper: key
+        case .lips: if scene.hasPad(state) { key } else { skip() }
+        case .over: EmptyView()
         }
     }
 
-    /// Nothing comes after it for somebody who only wanted to try it.
-    private var isTheOnlyOne: Bool { window.around.isTrial && window.around.isLast(state.aroundFacts) }
-    private var onwards: String { isTheOnlyOne ? L10n.tr("Done") : L10n.mac("Next") }
+    private var onwards: String { window.around.isLast(state.aroundFacts) ? L10n.tr("Done") : L10n.mac("Next") }
 
     @ViewBuilder
     private var say: some View {
         if ear.isHeard {
-            main(L10n.mac("Next"), next)
+            main(L10n.mac("Next"), goOn)
         } else if !state.microphoneGranted {
             let step = WelcomeStep.microphone(isGranted: false, isRefused: state.microphoneRefused)
             ForEach(step.acts, id: \.self) { act in
@@ -582,7 +456,7 @@ private struct AroundButtons: View {
             main(L10n.tr("Stop")) { localTrial.finish() }
             quiet(L10n.tr("Cancel")) { localTrial.cancel() }
         } else if hasSentence, localTrial.phase == .idle {
-            main(onwards, next)
+            main(onwards, goOn)
             if !state.accessibilityGranted { soft(L10n.tr("Try again"), speak).disabled(isTaken) }
         } else {
             if !state.accessibilityGranted {
@@ -597,67 +471,18 @@ private struct AroundButtons: View {
         localTrial.start(with: state) { [window] text in window.welcomeTrialText = text }
     }
 
-    @ViewBuilder
-    private var onlyYou: some View {
-        if window.around.isOnlyMe {
-            if !state.knowsVoice {
-                main(L10n.mac("Teach it my voice")) { goOn(true, []) }
-            } else if state.aroundFacts.isReady, state.aroundFacts.hasCafe {
-                main(L10n.mac("Try it in a café"), next)
-            }
-        }
-        skip(past: [.cafe])
-    }
-
-    @ViewBuilder
-    private var inTheCafe: some View {
-        switch cafe.phase {
-        case .idle:
-            main(L10n.tr("Start")) { cafe.start(with: state) }.disabled(isTaken)
-            skip()
-        case .listening:
-            main(L10n.tr("Stop")) { cafe.finish() }
-            quiet(L10n.tr("Cancel")) { cafe.stop() }
-        case .mixing:
-            skip()
-        case .tooShort, .failed:
-            main(L10n.tr("Try again")) { cafe.start(with: state) }.disabled(isTaken)
-            skip()
-        case let .result(visit):
-            main(L10n.mac("Next"), next)
-            if !visit.sound.isEmpty {
-                soft(cafe.player.isPlaying ? L10n.tr("Pause") : L10n.tr("Play")) { cafe.player.toggle(visit.sound) }
-                    .disabled(isTaken)
-            }
-        }
-    }
-
     /// One line under the buttons, where there is something to know before the
     /// press.
     private var note: String? {
-        switch scene {
-        case .hello:
-            state.modelState.isWaitingForAPress && state.remainingDownloadMegabytes > 0
-                ? L10n.mac("Starts one download, %@ MB. No account.", String(describing: state.remainingDownloadMegabytes))
-                : nil
-        case .onlyYou:
-            window.around.isOnlyMe && !state.knowsVoice
-                ? L10n.tr("Your voice profile is about 1 KB. It stays on this Mac, and you can delete it in Settings.")
-                : nil
-        case .cafe:
-            if case .result = cafe.phase {
-                L10n.mac("Made on this Mac from what you just read. It is gone when you leave this page.")
-            } else {
-                nil
-            }
-        case .done: L10n.mac("Play it again any time: Help menu, “%@”.", L10n.mac("Show me around"))
-        case .say, .typing, .key, .mind, .lesson, .whisper, .lips, .wait: nil
+        guard scene == .hello, state.modelState.isWaitingForAPress, state.remainingDownloadMegabytes > 0 else {
+            return nil
         }
+        return L10n.mac(
+            "Starts one download, %@ MB. No account.", String(describing: state.remainingDownloadMegabytes)
+        )
     }
 
     // MARK: Parts
-
-    private func next() { goOn(false, []) }
 
     private func main(_ title: String, _ act: @escaping () -> Void) -> some View {
         Button(title, action: act)
@@ -673,8 +498,8 @@ private struct AroundButtons: View {
         Button(title, action: act).buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
     }
 
-    private func skip(past skipped: Set<AroundScene> = []) -> some View {
-        quiet(isTheOnlyOne ? L10n.tr("Not now") : L10n.tr("Skip")) { goOn(false, skipped) }
+    private func skip() -> some View {
+        quiet(window.around.isTrial ? L10n.tr("Not now") : L10n.tr("Skip"), goOn)
     }
 }
 
@@ -684,79 +509,16 @@ extension AroundScene {
     @MainActor
     func hasPad(_ state: AppState) -> Bool {
         switch self {
-        case .key, .mind, .whisper: true
+        case .key, .whisper: true
         case .lips: state.mayTryLips
-        case .hello, .say, .typing, .onlyYou, .lesson, .cafe, .wait, .done: false
-        }
-    }
-}
-
-/// What the lips still wait for, with its button. The voice and the camera have
-/// theirs in the row above.
-private struct NextForTheLips: View {
-    var state: AppState
-    let openEarly: () -> Void
-
-    var body: some View {
-        if state.readsMyLips, state.lipsCameraRefusal == nil {
-            if state.lipReaderDownload != nil {
-                VoicePackQuietRow(controller: state.voicePack)
-            } else if !state.lipsNeedVoiceLock {
-                if state.secondEars.englishJudge == nil {
-                    if state.voicePack.canHave(.englishHelper) { LanguageModelRow(state: state, language: .english) }
-                } else if !state.isTrying(.aimAtMe) {
-                    if EarlyAccess.isOffered {
-                        Button(Setting.tryEarly.title, action: openEarly).buttonStyle(.pill(.soft))
-                    }
-                } else if !state.accessibilityGranted {
-                    TypingStep(state: state)
-                }
-            }
+        case .hello, .say, .typing, .wait, .over: false
         }
     }
 }
 
 // MARK: - The field
 
-/// Who stands in the reeds, and what they do there. Guests are drawn, so they
-/// may talk without a microphone. The sun and the wind of a voice are not
-/// theirs.
-struct AroundStage: Equatable {
-    var guests: [FfiGuest] = []
-    var playing: [FfiGuest] = []
-    var peeks: [FfiGuest: Double] = [:]
-
-    /// - Parameter isLoud: the goose woke up, or the next table talks.
-    init(_ scene: AroundScene, isOnlyMe: Bool = false, share: Double = 0, isLoud: Bool = false) {
-        switch scene {
-        case .hello:
-            guests = [.goose]
-            peeks = [.goose: 0.6]
-        case .onlyYou:
-            guests = [.neighbours]
-            playing = isOnlyMe ? [] : [.neighbours]
-        case .cafe:
-            guests = [.neighbours, .cafe]
-        case .wait:
-            // The goose comes up with the download.
-            guests = [.goose]
-            peeks = [.goose: 0.15 + 0.5 * min(1, max(0, share))]
-        case .done:
-            guests = [.radio, .cafe, .neighbours, .goose, .band]
-            peeks = [.radio: 0.7, .cafe: 0.75, .neighbours: 0.7, .goose: 0.62, .band: 0.6]
-        case .whisper:
-            // Without a peek it sleeps.
-            guests = [.goose]
-            playing = isLoud ? [.goose] : []
-        case .lips:
-            guests = [.neighbours]
-            playing = isLoud ? [.neighbours] : []
-            peeks = [.neighbours: 0.7]
-        case .say, .typing, .key, .mind, .lesson:
-            break
-        }
-    }
-
+enum AroundStage {
     /// One height through the whole walk, so the field stays the same field. In
     /// the smallest window the words need the place more than the reeds do.
     static func height(in sheet: CGFloat, isNarrow: Bool) -> CGFloat {
@@ -769,11 +531,6 @@ struct AroundStage: Equatable {
         (0..<max(0, standing)).map { at in
             FfiGameLine(verdict: .through, height: 0.45 + Double(at * 5 % 7) / 14, guests: [], understood: nil)
         }
-    }
-
-    /// Two people at a table, as loud as they are drawn.
-    static func chatter(at time: TimeInterval) -> Double {
-        max(0, sin(time * 11) * 0.4 + 0.3)
     }
 }
 
@@ -862,38 +619,7 @@ final class AroundEar {
     }
 }
 
-// MARK: - The goose and the next table
-
-/// Sleeps in the reeds while somebody whispers. Too loud for a while, and it is
-/// awake until the next try.
-@MainActor
-@Observable
-final class AroundGoose {
-    private(set) var isAwake = false
-    @ObservationIgnored private var work: Task<Void, Never>?
-
-    func listen(_ loudness: @escaping @MainActor () -> Double) {
-        fallAsleep()
-        work = Task { [weak self] in
-            var hearing = AroundHearing(over: AroundHearing.wakes)
-            while !Task.isCancelled, !hearing.isHeard {
-                try? await Task.sleep(for: .milliseconds(50))
-                hearing.hear(loudness(), at: ProcessInfo.processInfo.systemUptime)
-            }
-            if !Task.isCancelled { self?.isAwake = true }
-        }
-    }
-
-    func stopListening() {
-        work?.cancel()
-        work = nil
-    }
-
-    func fallAsleep() {
-        stopListening()
-        isAwake = false
-    }
-}
+// MARK: - The next table
 
 /// Two people at the next table, out of this Mac's own speakers. They talk only
 /// while a whisper is tried out beside them.
@@ -905,8 +631,6 @@ final class AroundNeighbour {
 
     private(set) var isTalking = false
     @ObservationIgnored private var output: (any GameNoiseOutput)?
-
-    var loudness: Double { output?.loud(.neighbours) ?? 0 }
 
     func sitDown(beside state: AppState) {
         guard output == nil else { return }
@@ -947,18 +671,8 @@ final class AroundNeighbour {
 
 extension AppState {
     var aroundFacts: AroundFacts {
-        let language = L10n.shared.language
-        return AroundFacts(
-            hearsYou: microphoneGranted,
-            typesForYou: accessibilityGranted,
-            knowsTheWords: modelState.isReady,
-            knowsYourVoice: knowsVoice,
-            canLearnYourVoice: isDiarizationModelAvailable,
-            hasCafe: diarizationModelState.isReady && language != .hebrew,
-            heardTheCafe: cafeVisit != nil,
-            canWhisper: GameRules.supports(language),
-            readsLips: showsReadsMyLipsSetting,
-            followsYou: ChangedMind.line(in: language.rawValue) != nil
+        AroundFacts(
+            hearsYou: microphoneGranted, typesForYou: accessibilityGranted, knowsTheWords: modelState.isReady
         )
     }
 }

@@ -1,168 +1,93 @@
 import XCTest
 
-/// The walk around Ramble: what comes next, and which words the wind takes.
+/// The walk around Ramble: what comes next, and what the wind does to a line.
 final class AroundRulesTests: XCTestCase {
     /// A Mac on which everything is here.
-    private let ready = AroundFacts(
-        hearsYou: true, typesForYou: true, knowsTheWords: true, knowsYourVoice: false,
-        canLearnYourVoice: true, hasCafe: true, canWhisper: true, readsLips: false, followsYou: true
-    )
+    private let ready = AroundFacts(hearsYou: true, typesForYou: true, knowsTheWords: true)
 
-    private func walk(_ facts: AroundFacts, toTheLesson: Bool = false) -> [AroundScene] {
+    private func walk(_ facts: AroundFacts) -> [AroundScene] {
         var walk = AroundWalk()
         var scenes = [walk.scene]
-        while walk.scene != .done, scenes.count < 20 {
-            walk.goOn(facts, toTheLesson: toTheLesson)
+        while walk.scene != .over, scenes.count < 20 {
+            walk.goOn(facts)
             scenes.append(walk.scene)
         }
         return scenes
     }
 
-    func testEverythingIsHereAndTheVoiceIsNew() {
-        XCTAssertEqual(walk(ready), [.hello, .say, .key, .mind, .onlyYou, .whisper, .done])
-    }
-
-    func testWhoWantsTheLessonGetsItOnceAndItsOwnCafe() {
-        var facts = ready
-        var walk = AroundWalk(at: .onlyYou)
-        walk.goOn(facts, toTheLesson: true)
-        XCTAssertEqual(walk.scene, .lesson)
-        facts.knowsYourVoice = true
-        var early = walk
-        early.goOn(facts)
-        XCTAssertEqual(early.scene, .cafe, "Done was pressed before the café was mixed")
-        facts.heardTheCafe = true
-        walk.goOn(facts)
-        XCTAssertEqual(walk.scene, .whisper, "the lesson showed the café already")
-    }
-
-    /// Whoever passed the lesson over can still have it where the lips ask for a voice.
-    func testTheLipsLeadIntoTheLesson() {
-        var facts = ready
-        facts.readsLips = true
-        var walk = AroundWalk()
-        while walk.scene != .lips { walk.goOn(facts, past: walk.scene == .onlyYou ? [.cafe] : []) }
-        walk.goOn(facts, toTheLesson: true)
-        XCTAssertEqual(walk.scene, .lesson)
-        (facts.knowsYourVoice, facts.heardTheCafe) = (true, true)
-        walk.goOn(facts)
-        XCTAssertEqual(walk.scene, .lips, "and now they can be tried")
-        walk.goOn(facts)
-        XCTAssertEqual(walk.scene, .done)
+    /// Hello, say hello, let it type, hold and talk, whisper: nobody has more to do.
+    func testAFewScenesAndNoMore() {
+        XCTAssertEqual(walk(ready), [.hello, .say, .key, .whisper, .over])
+        var new = ready
+        new.typesForYou = false
+        XCTAssertEqual(walk(new), [.hello, .say, .typing, .key, .whisper, .over])
     }
 
     // MARK: Only to try something
 
-    func testAWhisperIsTriedAndTheLipsAfterIt() {
-        var facts = ready
-        var walk = AroundWalk(trying: .whisper)
-        XCTAssertTrue(walk.isTrial)
-        XCTAssertEqual(walk.scene, .whisper)
-        XCTAssertTrue(walk.isLast(facts), "this Mac reads no lips")
-        facts.readsLips = true
-        XCTAssertFalse(walk.isLast(facts))
-        walk.goOn(facts)
-        XCTAssertEqual(walk.scene, .lips)
-        XCTAssertTrue(walk.isLast(facts))
-        walk.goOn(facts)
-        XCTAssertEqual(walk.scene, .done)
+    func testOneThingIsTriedAndNothingElse() {
+        for scene in [AroundScene.whisper, .lips] {
+            var walk = AroundWalk(trying: scene)
+            XCTAssertTrue(walk.isTrial)
+            XCTAssertEqual(walk.scene, scene)
+            XCTAssertTrue(walk.isLast(ready))
+            walk.goOn(ready)
+            XCTAssertEqual(walk.scene, .over)
+        }
         XCTAssertFalse(AroundWalk().isTrial)
-    }
-
-    func testOnlyTheLipsAreTried() {
-        var facts = ready
-        facts.readsLips = true
-        var walk = AroundWalk(trying: .lips)
-        walk.goOn(facts, toTheLesson: true)
-        XCTAssertEqual(walk.scene, .lesson)
-        facts.knowsYourVoice = true
-        walk.goOn(facts)
-        XCTAssertEqual(walk.scene, .lips, "and no café in between")
-        walk.goOn(facts)
-        XCTAssertEqual(walk.scene, .done)
-    }
-
-    func testAVoiceThatIsKnownGoesToTheCafe() {
-        var facts = ready
-        facts.knowsYourVoice = true
-        XCTAssertEqual(walk(facts, toTheLesson: true), [.hello, .say, .key, .mind, .onlyYou, .cafe, .whisper, .done])
+        XCTAssertFalse(AroundWalk(at: .key).isLast(ready))
+        XCTAssertTrue(AroundWalk(at: .whisper).isLast(ready))
     }
 
     func testWhatNeedsTheModelComesOnceTheModelIsThere() {
-        var facts = ready
-        facts.knowsTheWords = false
-        facts.typesForYou = false
+        var facts = AroundFacts(hearsYou: true)
         var walk = AroundWalk()
         var scenes: [AroundScene] = []
-        for _ in 0..<4 {
+        for _ in 0..<3 {
             walk.goOn(facts)
             scenes.append(walk.scene)
         }
-        XCTAssertEqual(scenes, [.say, .typing, .onlyYou, .wait])
+        XCTAssertEqual(scenes, [.say, .typing, .wait])
         facts.knowsTheWords = true
         facts.typesForYou = true
         scenes = []
-        while walk.scene != .done {
+        while walk.scene != .over {
             walk.goOn(facts)
             scenes.append(walk.scene)
         }
-        XCTAssertEqual(scenes, [.key, .mind, .whisper, .done])
-    }
-
-    func testALessonBeforeTheModelLeavesTheCafeForLater() {
-        var facts = ready
-        facts.knowsTheWords = false
-        var walk = AroundWalk()
-        walk.goOn(facts)
-        walk.goOn(facts)
-        walk.goOn(facts, toTheLesson: true)
-        XCTAssertEqual(walk.scene, .lesson)
-        facts.knowsYourVoice = true
-        walk.goOn(facts)
-        XCTAssertEqual(walk.scene, .wait)
-        facts.knowsTheWords = true
-        var scenes: [AroundScene] = []
-        while walk.scene != .done {
-            walk.goOn(facts)
-            scenes.append(walk.scene)
-        }
-        XCTAssertEqual(scenes, [.key, .mind, .cafe, .whisper, .done])
+        XCTAssertEqual(scenes, [.key, .whisper, .over])
     }
 
     func testWithoutAMicrophoneNothingIsSpoken() {
         var facts = ready
         facts.hearsYou = false
-        facts.knowsYourVoice = true
-        XCTAssertEqual(walk(facts), [.hello, .say, .onlyYou, .done])
+        XCTAssertEqual(walk(facts), [.hello, .say, .over])
         XCTAssertFalse(facts.isReady)
     }
 
-    func testAnotherLanguageHasNoChangeOfMindAndNoGoose() {
-        var facts = ready
-        facts.followsYou = false
-        facts.canWhisper = false
-        facts.readsLips = true
-        XCTAssertEqual(walk(facts), [.hello, .say, .key, .onlyYou, .lips, .done])
-    }
-
     func testTheReedsStandOneByOne() {
+        var facts = ready
+        facts.typesForYou = false
         var walk = AroundWalk()
-        XCTAssertEqual(walk.steps(ready).stand, 0)
-        let of = walk.steps(ready).of
-        XCTAssertEqual(of, 5)
+        XCTAssertEqual(walk.steps(facts).stand, 0)
         var stand: [Int] = []
-        while walk.scene != .done {
-            walk.goOn(ready)
-            XCTAssertEqual(walk.steps(ready).of, of)
-            stand.append(walk.steps(ready).stand)
+        while walk.scene != .over {
+            walk.goOn(facts)
+            XCTAssertEqual(walk.steps(facts).of, 4)
+            stand.append(walk.steps(facts).stand)
         }
-        XCTAssertEqual(stand, [0, 1, 2, 3, 4, 5])
+        XCTAssertEqual(stand, [0, 1, 2, 3, 4])
     }
 
-    func testTheDownloadDoesNotChangeTheNumberOfReeds() {
-        var facts = ready
-        facts.knowsTheWords = false
-        XCTAssertEqual(AroundWalk().steps(facts).of, AroundWalk().steps(ready).of)
+    /// Neither the download nor the question for the microphone changes how many there are.
+    func testTheNumberOfReedsStays() {
+        var walk = AroundWalk()
+        XCTAssertEqual(walk.steps(AroundFacts()).of, 4)
+        walk.goOn(AroundFacts())
+        XCTAssertEqual(walk.steps(AroundFacts()).of, 4)
+        XCTAssertEqual(walk.steps(AroundFacts(hearsYou: true)).of, 4)
+        walk.goOn(AroundFacts())
+        XCTAssertEqual(walk.steps(AroundFacts()).of, 2, "without a microphone nothing more comes")
     }
 
     // MARK: Hello
@@ -186,14 +111,6 @@ final class AroundRulesTests: XCTestCase {
         XCTAssertFalse(hearing.isHeard, "the Mac was asleep in between")
     }
 
-    func testAWhisperLetsTheGooseSleep() {
-        var hearing = AroundHearing(over: AroundHearing.wakes)
-        for step in 0..<100 { hearing.hear(0.3, at: Double(step) * 0.05) }
-        XCTAssertFalse(hearing.isHeard)
-        for step in 100..<110 { hearing.hear(0.7, at: Double(step) * 0.05) }
-        XCTAssertTrue(hearing.isHeard, "this was a voice")
-    }
-
     // MARK: The lips
 
     func testWhatTheLipsDidIsSaidAsItIs() {
@@ -212,13 +129,6 @@ final class AroundRulesTests: XCTestCase {
     }
 
     // MARK: The wind
-
-    func testTheBracketsNameWhatGoes() {
-        let line = WindLine(marked: "Launch on Tuesday [did you feed the cat] and show everybody.")
-        XCTAssertEqual(line.before, "Launch on Tuesday did you feed the cat and show everybody.")
-        XCTAssertEqual(line.after, "Launch on Tuesday and show everybody.")
-        XCTAssertFalse(line.isCalm)
-    }
 
     func testWhatWasTakenBackIsFound() {
         let line = WindLine(heard: "The release is on monday, I mean, tuesday.", written: "The release is on Tuesday.")
@@ -243,14 +153,5 @@ final class AroundRulesTests: XCTestCase {
             )
         }
         XCTAssertTrue(WindLine(heard: "the same words", written: "The same words.").isCalm)
-    }
-
-    func testAChangeOfMindIsFollowed() {
-        let said = "The release is on Monday, I mean Tuesday."
-        XCTAssertTrue(WindLine(heard: said, written: "The release is on Tuesday.").letsGo)
-        XCTAssertFalse(WindLine(heard: said, written: said).letsGo)
-        XCTAssertEqual(ChangedMind.line(in: "en")?.before, said)
-        XCTAssertEqual(ChangedMind.line(in: "en")?.after, "The release is on Tuesday.")
-        XCTAssertNil(ChangedMind.line(in: "de"))
     }
 }

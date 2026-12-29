@@ -22,7 +22,7 @@
 "Audio unavailable" = "Ääni ei ole käytettävissä";
 "Download again · %@ MB" = "Lataa uudelleen · %@ Mt";
 "Learning your voice: %@ of %@ seconds." = "Opitaan ääntäsi: %@ / %@ sekuntia.";
-"Think out loud in a loud room." = "Ajattele ääneen meluisassa huoneessa.";
+"Think out loud." = "Ajattele ääneen.";
 "Only me" = "Vain minä";
 "Everyone here" = "Kaikki täällä";
 "Appearance" = "Ulkoasu";
@@ -88,7 +88,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Kun olet valmis, paina %@. Escape kumoaa sanelun.";
 "Let go when you are done. Escape cancels it." = "Kun olet valmis, päästä irti. Escape kumoaa sanelun.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Sanasi ilmestyvät kohdistimen kohdalle missä tahansa apissa. Paina kahdesti, niin voit puhua kädet vapaana.";
+"Your words land at the cursor, in any app." = "Sanasi ilmestyvät kohdistimen kohdalle missä tahansa apissa.";
 
 /* WindowSidebar */
 "Clear search" = "Tyhjennä haku";
@@ -464,8 +464,6 @@
 "Mixing with the café…" = "Sekoitetaan kahvilan ääniin…";
 "Speak for about 4 seconds so the café mix can run." = "Puhu noin 4 sekuntia, jotta kahvilamiksaus voidaan tehdä.";
 "Open Voice Lock" = "Avaa Voice Lock";
-"Sleeping Goose whisper check" = "Kuiskaustesti";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Lue yksi rivi ääneen, kuiskaa se sitten ja vertaa, mitä Ramble kuulee.";
 "Voice controls" = "Äänikomennot";
 "Open a local command sheet to jump to settings or switch who Ramble hears." = "Avaa paikallinen komentoikkuna asetuksiin siirtymistä tai kuunteluvalintaa varten.";
 "Voice note or meeting" = "Äänimuistiinpano tai kokous";
@@ -533,7 +531,6 @@
 "War and Peace" = "Sota ja rauha";
 
 /* The first minutes, played: "Show me around" */
-"Let’s go" = "Aloitetaan";
 "Starts one download, %@ MB. No account." = "Käynnistää yhden latauksen, %@ Mt. Ei tiliä.";
 "Say hello." = "Sano hei.";
 "The reeds bend when Ramble hears you." = "Ruoko taipuu, kun Ramble kuulee sinut.";
@@ -542,23 +539,8 @@
 "Next" = "Seuraava";
 "Finish" = "Lopeta";
 "Let Ramble type for you." = "Anna Ramblen kirjoittaa puolestasi.";
-"Now change your mind." = "Muuta nyt mielesi.";
-"Say it just like this, in one go." = "Sano se juuri näin, yhteen menoon.";
-"Ramble keeps what you meant." = "Ramble pitää sen, mitä tarkoitit.";
-"Almost. Once more, in one go." = "Melkein. Vielä kerran, yhteen menoon.";
-"The next table talks too." = "Naapuripöytäkin puhuu.";
-"Whose words do you want?" = "Kenen sanat haluat?";
-"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Julkaistaan tiistaina [ruokitko kissan] ja näytetään kaikille [kaksi cappuccinoa, kiitos] uusi sivu.";
-"Only your words stay." = "Vain sinun sanasi jäävät.";
-"That is Voice Lock. It takes 15 seconds to learn your voice." = "Tämä on Voice Lock. Se oppii äänesi 15 sekunnissa.";
-"That is Voice Lock. Ramble knows your voice already." = "Tämä on Voice Lock. Ramble tuntee jo äänesi.";
-"Teach it my voice" = "Opeta Ramblelle ääneni";
-"Your voice, in a loud café." = "Äänesi meluisassa kahvilassa.";
-"Ramble writes only you." = "Ramble kirjoittaa vain sinut.";
 "It can read your lips too." = "Se osaa myös lukea huulilta.";
 "The words are on their way." = "Sanat ovat matkalla.";
-"Go and ramble." = "Anna puheen virrata.";
-"Play it again any time: Help menu, “%@”." = "Uudestaan milloin vain: Ohje-valikko, ”%@”.";
 "Show me around" = "Näytä paikat";
 "Also needed: “%@”, another %@ MB." = "Lisäksi tarvitaan ”%@”, vielä %@ Mt.";
 
@@ -567,9 +549,8 @@
 "Whisper a sentence." = "Kuiskaa lause.";
 "Whispering needs no button of its own. You dictate as always." = "Kuiskaamiselle ei ole omaa painiketta. Sanele kuten aina.";
 "“Nobody else has to hear this.”" = "”Kenenkään muun ei tarvitse kuulla tätä.”";
-"The goose sleeps on. Whisper like this in any app." = "Hanhi nukkuu yhä. Kuiskaa näin missä tahansa apissa.";
-"That woke the goose. Once more, softer." = "Se herätti hanhen. Vielä kerran, hiljempaa.";
-"Hold %@ and whisper. The next table talks along." = "Pidä %@ painettuna ja kuiskaa. Naapuripöytä puhuu samalla.";
+"Whisper like this in any app." = "Kuiskaa näin missä tahansa apissa.";
+"While you whisper, this Mac plays two people talking." = "Kun kuiskaat, tämä Mac toistaa kahden ihmisen puhetta.";
 "The underlined words came from your lips." = "Alleviivatut sanat luettiin huuliltasi.";
 "Your lips sent some words away." = "Huulesi karkottivat muutaman sanan.";
 "Your lips changed nothing this time." = "Tällä kertaa huulesi eivät muuttaneet mitään.";

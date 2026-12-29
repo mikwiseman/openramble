@@ -22,7 +22,7 @@
 "Audio unavailable" = "Audio niet beschikbaar";
 "Download again · %@ MB" = "Download opnieuw · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Je stem leren: %@ van %@ seconden.";
-"Think out loud in a loud room." = "Denk hardop in een rumoerige ruimte.";
+"Think out loud." = "Denk hardop.";
 "Only me" = "Alleen ik";
 "Everyone here" = "Iedereen hier";
 "Appearance" = "Weergave";
@@ -88,7 +88,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Druk op %@ als je klaar bent. Escape annuleert het dictaat.";
 "Let go when you are done. Escape cancels it." = "Laat los als je klaar bent. Escape annuleert het dictaat.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Je woorden komen bij de cursor, in elke app. Druk tweemaal om handsfree te praten.";
+"Your words land at the cursor, in any app." = "Je woorden komen bij de cursor, in elke app.";
 
 /* WindowSidebar */
 "Clear search" = "Wis zoekopdracht";
@@ -464,8 +464,6 @@
 "Mixing with the café…" = "Mixen met het café…";
 "Speak for about 4 seconds so the café mix can run." = "Spreek ongeveer 4 seconden zodat de cafémix gemaakt kan worden.";
 "Open Voice Lock" = "Voice Lock openen";
-"Sleeping Goose whisper check" = "Fluistertest";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Lees één regel hardop, fluister hem daarna en vergelijk wat Ramble hoort.";
 "Voice controls" = "Spraakbediening";
 "Open a local command sheet to jump to settings or switch who Ramble hears." = "Open een lokaal opdrachtenpaneel om naar instellingen te gaan of te wisselen wie Ramble hoort.";
 "Voice note or meeting" = "Spraaknotitie of vergadering";
@@ -533,7 +531,6 @@
 "War and Peace" = "Oorlog en vrede";
 
 /* The first minutes, played: "Show me around" */
-"Let’s go" = "Daar gaan we";
 "Starts one download, %@ MB. No account." = "Start één download, %@ MB. Geen account.";
 "Say hello." = "Zeg hallo.";
 "The reeds bend when Ramble hears you." = "Het riet buigt als Ramble je hoort.";
@@ -542,23 +539,8 @@
 "Next" = "Volgende";
 "Finish" = "Stoppen";
 "Let Ramble type for you." = "Laat Ramble voor je typen.";
-"Now change your mind." = "Bedenk je nu.";
-"Say it just like this, in one go." = "Zeg het precies zo, in één adem.";
-"Ramble keeps what you meant." = "Ramble houdt wat je bedoelde.";
-"Almost. Once more, in one go." = "Bijna. Nog een keer, in één adem.";
-"The next table talks too." = "De tafel naast je praat ook.";
-"Whose words do you want?" = "Wiens woorden wil je?";
-"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Laten we dinsdag lanceren [heb je de kat gevoerd] en iedereen [twee cappuccino’s, alsjeblieft] de nieuwe pagina laten zien.";
-"Only your words stay." = "Alleen jouw woorden blijven.";
-"That is Voice Lock. It takes 15 seconds to learn your voice." = "Dat is Voice Lock. Het leert je stem in 15 seconden.";
-"That is Voice Lock. Ramble knows your voice already." = "Dat is Voice Lock. Ramble kent je stem al.";
-"Teach it my voice" = "Leer Ramble mijn stem";
-"Your voice, in a loud café." = "Jouw stem in een druk café.";
-"Ramble writes only you." = "Ramble schrijft alleen jou.";
 "It can read your lips too." = "Het kan ook je lippen lezen.";
 "The words are on their way." = "De woorden zijn onderweg.";
-"Go and ramble." = "Praat er maar op los.";
-"Play it again any time: Help menu, “%@”." = "Nog eens, wanneer je wilt: menu Help, ‘%@’.";
 "Show me around" = "Leid me rond";
 "Also needed: “%@”, another %@ MB." = "Ook nodig: “%@”, nog eens %@ MB.";
 
@@ -567,9 +549,8 @@
 "Whisper a sentence." = "Fluister een zin.";
 "Whispering needs no button of its own. You dictate as always." = "Fluisteren heeft geen eigen knop. Je dicteert zoals altijd.";
 "“Nobody else has to hear this.”" = "“Niemand anders hoeft dit te horen.”";
-"The goose sleeps on. Whisper like this in any app." = "De gans slaapt door. Zo fluister je in elke app.";
-"That woke the goose. Once more, softer." = "Daar werd de gans wakker van. Nog een keer, zachter.";
-"Hold %@ and whisper. The next table talks along." = "Houd %@ ingedrukt en fluister. De tafel naast je praat mee.";
+"Whisper like this in any app." = "Zo fluister je in elke app.";
+"While you whisper, this Mac plays two people talking." = "Terwijl je fluistert, speelt deze Mac twee pratende mensen af.";
 "The underlined words came from your lips." = "De onderstreepte woorden kwamen van je lippen.";
 "Your lips sent some words away." = "Je lippen stuurden een paar woorden weg.";
 "Your lips changed nothing this time." = "Deze keer veranderden je lippen niets.";

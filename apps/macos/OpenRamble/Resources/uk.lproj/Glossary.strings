@@ -22,7 +22,7 @@
 "Audio unavailable" = "Аудіо недоступне";
 "Download again · %@ MB" = "Викачати знову · %@ МБ";
 "Learning your voice: %@ of %@ seconds." = "Вивчаю ваш голос: %@ з %@ с.";
-"Think out loud in a loud room." = "Думайте вголос у шумній кімнаті.";
+"Think out loud." = "Думайте вголос.";
 "Only me" = "Тільки я";
 "Everyone here" = "Усі поруч";
 "Appearance" = "Вигляд";
@@ -88,7 +88,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Коли закінчите, натисніть %@. Escape скасує диктування.";
 "Let go when you are done. Escape cancels it." = "Коли закінчите, відпустіть. Escape скасує диктування.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Слова з’являються в місці курсора, у будь-якій програмі. Натисніть двічі, щоб говорити без утримання.";
+"Your words land at the cursor, in any app." = "Слова з’являються в місці курсора, у будь-якій програмі.";
 
 /* WindowSidebar */
 "Clear search" = "Очистити пошук";
@@ -464,8 +464,6 @@
 "Mixing with the café…" = "Змішую зі звуком кафе…";
 "Speak for about 4 seconds so the café mix can run." = "Говоріть приблизно 4 секунди, щоб змішати запис із шумом кафе.";
 "Open Voice Lock" = "Відкрити Voice Lock";
-"Sleeping Goose whisper check" = "Перевірка шепоту «Сплячий гусак»";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Прочитайте рядок уголос, потім пошепки й порівняйте, що почув Ramble.";
 "Voice controls" = "Голосове керування";
 "Open a local command sheet to jump to settings or switch who Ramble hears." = "Локальне вікно команд для переходу до налаштувань або зміни того, кого чує Ramble.";
 "Voice note or meeting" = "Нотатка або зустріч";
@@ -533,7 +531,6 @@
 "War and Peace" = "Війна і мир";
 
 /* The first minutes, played: "Show me around" */
-"Let’s go" = "Поїхали";
 "Starts one download, %@ MB. No account." = "Почнеться одне викачування, %@ МБ. Без облікового запису.";
 "Say hello." = "Скажіть «привіт».";
 "The reeds bend when Ramble hears you." = "Очерет гнеться, коли Ramble вас чує.";
@@ -542,23 +539,8 @@
 "Next" = "Далі";
 "Finish" = "Завершити";
 "Let Ramble type for you." = "Нехай Ramble друкує за вас.";
-"Now change your mind." = "Тепер передумайте.";
-"Say it just like this, in one go." = "Скажіть саме так, на одному подиху.";
-"Ramble keeps what you meant." = "Ramble залишив те, що ви мали на увазі.";
-"Almost. Once more, in one go." = "Майже. Ще раз, на одному подиху.";
-"The next table talks too." = "За сусіднім столиком теж говорять.";
-"Whose words do you want?" = "Чиї слова вам потрібні?";
-"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Запускаймо у вівторок [ти кота погодував] і покажімо всім [два капучино, будь ласка] нову сторінку.";
-"Only your words stay." = "Залишилися тільки ваші слова.";
-"That is Voice Lock. It takes 15 seconds to learn your voice." = "Це Voice Lock. Ваш голос він вивчить за 15 секунд.";
-"That is Voice Lock. Ramble knows your voice already." = "Це Voice Lock. Ramble уже знає ваш голос.";
-"Teach it my voice" = "Навчити Ramble мого голосу";
-"Your voice, in a loud café." = "Ваш голос у гучній кав’ярні.";
-"Ramble writes only you." = "Ramble записує тільки вас.";
 "It can read your lips too." = "Ще він читає по губах.";
 "The words are on their way." = "Слова вже в дорозі.";
-"Go and ramble." = "Говоріть на здоров’я.";
-"Play it again any time: Help menu, “%@”." = "Повторити можна будь-коли: меню «Довідка», «%@».";
 "Show me around" = "Показати, що до чого";
 "Also needed: “%@”, another %@ MB." = "Потрібно також: «%@», ще %@ МБ.";
 
@@ -567,9 +549,8 @@
 "Whisper a sentence." = "Прошепочіть речення.";
 "Whispering needs no button of its own. You dictate as always." = "Для шепоту немає окремої кнопки. Диктуйте як завжди.";
 "“Nobody else has to hear this.”" = "«Більше нікому не треба це чути.»";
-"The goose sleeps on. Whisper like this in any app." = "Гусак спить далі. Так само можна шепотіти в будь-якій програмі.";
-"That woke the goose. Once more, softer." = "Гусак прокинувся. Ще раз, тихіше.";
-"Hold %@ and whisper. The next table talks along." = "Утримуйте %@ і шепочіть. Сусідній столик балакатиме.";
+"Whisper like this in any app." = "Так само можна шепотіти в будь-якій програмі.";
+"While you whisper, this Mac plays two people talking." = "Поки ви шепочете, цей Mac відтворює розмову двох людей.";
 "The underlined words came from your lips." = "Підкреслені слова прочитано по губах.";
 "Your lips sent some words away." = "Губи підказали, які слова зайві.";
 "Your lips changed nothing this time." = "Цього разу губи нічого не змінили.";

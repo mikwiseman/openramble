@@ -419,13 +419,11 @@ final class WindowPicturesTests: XCTestCase {
     /// `scripts/window-pictures.sh <folder> testAround`.
     func testAround() async throws {
         let known = try await makeWorld(.ordinary), new = try await makeWorld(.firstRun)
-        let day = try await makeWorld(.firstDay)
-        for world in [known, day] { world.state.makeGameOutput = { NextTable() } }
+        known.state.makeGameOutput = { NextTable() }
         let mic = TalkingMicrophone()
         known.state.makeGameMicrophone = { _ in mic }
-        // The lips have a scene only where Ramble can read them.
         known.harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
-        XCTAssertTrue(known.state.aroundFacts.readsLips)
+        known.state.lipsAreReadyForTests = true
         let words = WelcomeTrialRules.samplePrompt.trimmingCharacters(in: Self.quotes)
         for look in looks {
             var stage = try await show(new, look)
@@ -445,25 +443,14 @@ final class WindowPicturesTests: XCTestCase {
             try await see("around-key", on: stage) { $0.walk(to: .key) }
             try await wait("the microphone is closed again") { !mic.isOpen }
             try await see("around-key-done", on: stage) { $0.welcomeTrialText = words }
-            try await see("around-mind", on: stage) {
-                $0.welcomeTrialText = ""
-                $0.walk(to: .mind)
-            }
-            try await see("around-everyone", on: stage) { $0.walk(to: .onlyYou) }
-            let everyone = try stage.picture()
-            try await see("around-only-you", on: stage) { $0.around.isOnlyMe = true }
-            XCTAssertFalse(try stage.picture().isSame(as: everyone, in: stage.page), "the wind took nothing")
-            try await see("around-cafe", on: stage) { $0.walk(to: .cafe) }
             try await see("around-whisper", on: stage) { $0.walk(to: .whisper) }
             try await see("around-whisper-done", on: stage) {
                 $0.welcomeTrialText = WelcomeTrialRules.samplePrompt(for: .whisper).trimmingCharacters(in: Self.quotes)
             }
             try await see("around-lips", on: stage) {
                 $0.welcomeTrialText = ""
-                $0.walk(to: .lips)
+                $0.around = AroundWalk(trying: .lips)
             }
-            known.state.lipsAreReadyForTests = true
-            try await see("around-lips-ready", on: stage)
             try await see("around-lips-brought", on: stage) {
                 $0.welcomeTrialText = "Meet me by the river after seven."
                 known.state.controller?.onTakeSigns?(TakeSigns(
@@ -474,33 +461,16 @@ final class WindowPicturesTests: XCTestCase {
             // First the wind takes the others.
             if folder != nil { try await Task.sleep(for: .seconds(2.5)) }
             try await see("around-lips-brought", on: stage)
-            known.state.lipsAreReadyForTests = nil
-            try await see("around-done", on: stage) {
-                $0.welcomeTrialText = ""
-                $0.walk(to: .done)
-            }
-
-            // A new voice is asked for its lesson here.
-            stage = try await show(day, look)
-            try await see("around-new-voice", on: stage) {
-                $0.walk(to: .onlyYou)
-                $0.around.isOnlyMe = true
-            }
         }
         // The longest words, the smallest window and the other direction.
-        day.harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
-        day.state.lipsAreReadyForTests = true
         for language in [AppLanguage.german, .russian, .hebrew] {
             L10n.shared.language = language
             for size in [Look.wide, Look.smallest] {
-                let stage = try await show(day, Look(size: size, isDark: language == .hebrew))
+                let stage = try await show(known, Look(size: size, isDark: language == .hebrew))
                 try await see("around-hello-\(language.rawValue)", on: stage) { $0.walk(to: .hello) }
                 try await see("around-key-\(language.rawValue)", on: stage) { $0.walk(to: .key) }
                 try await see("around-whisper-\(language.rawValue)", on: stage) { $0.walk(to: .whisper) }
-                try await see("around-lips-ready-\(language.rawValue)", on: stage) { $0.walk(to: .lips) }
-                try await see("around-everyone-\(language.rawValue)", on: stage) { $0.walk(to: .onlyYou) }
-                try await see("around-only-you-\(language.rawValue)", on: stage) { $0.around.isOnlyMe = true }
-                try await see("around-done-\(language.rawValue)", on: stage) { $0.walk(to: .done) }
+                try await see("around-lips-\(language.rawValue)", on: stage) { $0.around = AroundWalk(trying: .lips) }
             }
         }
     }

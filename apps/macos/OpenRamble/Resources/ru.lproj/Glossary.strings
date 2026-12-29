@@ -22,7 +22,7 @@
 "Audio unavailable" = "Аудио недоступно";
 "Download again · %@ MB" = "Загрузить заново · %@ МБ";
 "Learning your voice: %@ of %@ seconds." = "Изучаю ваш голос: %@ из %@ с.";
-"Think out loud in a loud room." = "Думайте вслух даже в шумной комнате.";
+"Think out loud." = "Думайте вслух.";
 "Only me" = "Только я";
 "Everyone here" = "Все рядом";
 "Appearance" = "Оформление";
@@ -88,7 +88,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Закончили? Нажмите %@. Escape отменит диктовку.";
 "Let go when you are done. Escape cancels it." = "Закончили? Отпустите клавишу. Escape отменит диктовку.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Слова появятся там, где стоит курсор, в любом приложении. Нажмите дважды, чтобы говорить, не удерживая клавишу.";
+"Your words land at the cursor, in any app." = "Слова появятся там, где стоит курсор, в любом приложении.";
 
 /* WindowSidebar */
 "Clear search" = "Очистить поиск";
@@ -464,8 +464,6 @@
 "Mixing with the café…" = "Смешиваю со звуком кафе…";
 "Speak for about 4 seconds so the café mix can run." = "Говорите около 4 секунд, чтобы получилось смешать запись с шумом кафе.";
 "Open Voice Lock" = "Открыть Voice Lock";
-"Sleeping Goose whisper check" = "Проверка шёпота «Спящий гусь»";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Прочитайте строку вслух, затем шёпотом — и сравните, что услышал Ramble.";
 "Voice controls" = "Голосовое управление";
 "Open a local command sheet to jump to settings or switch who Ramble hears." = "Локальное окно команд: переходите к настройкам или меняйте, кого слышит Ramble.";
 "Voice note or meeting" = "Заметка или встреча";
@@ -533,7 +531,6 @@
 "War and Peace" = "Война и мир";
 
 /* The first minutes, played: "Show me around" */
-"Let’s go" = "Поехали";
 "Starts one download, %@ MB. No account." = "Начнётся одна загрузка, %@ МБ. Без аккаунта.";
 "Say hello." = "Скажите «привет».";
 "The reeds bend when Ramble hears you." = "Камыш гнётся, когда Ramble вас слышит.";
@@ -542,23 +539,8 @@
 "Next" = "Дальше";
 "Finish" = "Закончить";
 "Let Ramble type for you." = "Пусть Ramble печатает за вас.";
-"Now change your mind." = "Теперь передумайте.";
-"Say it just like this, in one go." = "Скажите именно так, на одном дыхании.";
-"Ramble keeps what you meant." = "Ramble оставил то, что вы имели в виду.";
-"Almost. Once more, in one go." = "Почти. Ещё раз, на одном дыхании.";
-"The next table talks too." = "За соседним столом тоже говорят.";
-"Whose words do you want?" = "Чьи слова вам нужны?";
-"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Давайте запустим во вторник [ты кота покормил] и покажем всем [два капучино, пожалуйста] новую страницу.";
-"Only your words stay." = "Остались только ваши слова.";
-"That is Voice Lock. It takes 15 seconds to learn your voice." = "Это Voice Lock. Ваш голос он выучит за 15 секунд.";
-"That is Voice Lock. Ramble knows your voice already." = "Это Voice Lock. Ramble уже знает ваш голос.";
-"Teach it my voice" = "Научить моему голосу";
-"Your voice, in a loud café." = "Ваш голос в шумном кафе.";
-"Ramble writes only you." = "Ramble записывает только вас.";
 "It can read your lips too." = "Ещё он читает по губам.";
 "The words are on their way." = "Слова уже в пути.";
-"Go and ramble." = "Говорите на здоровье.";
-"Play it again any time: Help menu, “%@”." = "Повторить можно в любой момент: меню «Справка», «%@».";
 "Show me around" = "Показать, что к чему";
 "Also needed: “%@”, another %@ MB." = "Нужно ещё: «%@», это ещё %@ МБ.";
 
@@ -567,9 +549,8 @@
 "Whisper a sentence." = "Прошепчите фразу.";
 "Whispering needs no button of its own. You dictate as always." = "Для шёпота нет отдельной кнопки. Диктуйте как обычно.";
 "“Nobody else has to hear this.”" = "«Больше никому не нужно это слышать.»";
-"The goose sleeps on. Whisper like this in any app." = "Гусь спит дальше. Так же можно шептать в любом приложении.";
-"That woke the goose. Once more, softer." = "Гусь проснулся. Ещё раз, потише.";
-"Hold %@ and whisper. The next table talks along." = "Держите %@ и шепчите. Соседний стол будет болтать.";
+"Whisper like this in any app." = "Так же можно шептать в любом приложении.";
+"While you whisper, this Mac plays two people talking." = "Пока вы шепчете, этот Mac проигрывает разговор двух людей.";
 "The underlined words came from your lips." = "Подчёркнутые слова прочитаны по губам.";
 "Your lips sent some words away." = "Губы подсказали, какие слова лишние.";
 "Your lips changed nothing this time." = "В этот раз губы ничего не изменили.";

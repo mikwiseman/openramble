@@ -22,7 +22,7 @@
 "Audio unavailable" = "L-awdjo mhux disponibbli";
 "Download again · %@ MB" = "Erġa' niżżel · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Qed jitgħallem leħnek: %@ minn %@ s.";
-"Think out loud in a loud room." = "Aħseb b’leħen għoli f’kamra storbjuża.";
+"Think out loud." = "Aħseb b’leħen għoli.";
 "Only me" = "Jien biss";
 "Everyone here" = "Kulħadd hawn";
 "Appearance" = "Dehra";
@@ -88,7 +88,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Agħfas %@ meta tispiċċa. Escape jikkanċella d-dettatura.";
 "Let go when you are done. Escape cancels it." = "Erħi meta tispiċċa. Escape jikkanċella d-dettatura.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Kliemek jasal fejn hemm il-kursur, f’kull app. Agħfas darbtejn biex titkellem mingħajr idejn.";
+"Your words land at the cursor, in any app." = "Kliemek jasal fejn hemm il-kursur, f’kull app.";
 
 /* WindowSidebar */
 "Clear search" = "Neħħi t-tfittxija";
@@ -464,8 +464,6 @@
 "Mixing with the café…" = "Qiegħed iħallat mal-kafetterija…";
 "Speak for about 4 seconds so the café mix can run." = "Tkellem għal madwar 4 sekondi biex tinħoloq it-taħlita tal-kafetterija.";
 "Open Voice Lock" = "Iftaħ Voice Lock";
-"Sleeping Goose whisper check" = "Test tat-tpespis";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Aqra linja b’leħen għoli, imbagħad pespesha u qabbel x’jisma’ Ramble.";
 "Voice controls" = "Kmandi bil-vuċi";
 "Open a local command sheet to jump to settings or switch who Ramble hears." = "Iftaħ tieqa lokali tal-kmandi għas-settings jew biex tbiddel lil min jisma’ Ramble.";
 "Voice note or meeting" = "Nota bil-vuċi jew laqgħa";
@@ -533,7 +531,6 @@
 "War and Peace" = "Gwerra u Paċi";
 
 /* The first minutes, played: "Show me around" */
-"Let’s go" = "Ejja";
 "Starts one download, %@ MB. No account." = "Jibda download wieħed, %@ MB. Bla kont.";
 "Say hello." = "Għid hello.";
 "The reeds bend when Ramble hears you." = "Il-qasab jitgħawweġ meta Ramble jismgħek.";
@@ -542,23 +539,8 @@
 "Next" = "Li jmiss";
 "Finish" = "Lesti";
 "Let Ramble type for you." = "Ħalli lil Ramble jikteb għalik.";
-"Now change your mind." = "Issa biddel fehmtek.";
-"Say it just like this, in one go." = "Għidha eżatt hekk, f’daqqa.";
-"Ramble keeps what you meant." = "Ramble iżomm dak li ridt tgħid.";
-"Almost. Once more, in one go." = "Kważi. Darb’oħra, f’daqqa.";
-"The next table talks too." = "Il-mejda ta’ ħdejna titkellem ukoll.";
-"Whose words do you want?" = "Kliem min trid?";
-"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Ejja nniedu t-Tlieta [tmajt il-qattus] u nuru lil kulħadd [żewġ cappuccini, jekk jogħġbok] il-paġna l-ġdida.";
-"Only your words stay." = "Jibqa’ biss kliemek.";
-"That is Voice Lock. It takes 15 seconds to learn your voice." = "Dan hu Voice Lock. Jitgħallem leħnek fi 15-il sekonda.";
-"That is Voice Lock. Ramble knows your voice already." = "Dan hu Voice Lock. Ramble diġà jaf leħnek.";
-"Teach it my voice" = "Għallem lil Ramble leħni";
-"Your voice, in a loud café." = "Leħnek, f’kafetterija storbjuża.";
-"Ramble writes only you." = "Ramble jikteb lilek biss.";
 "It can read your lips too." = "Jaf jaqra x-xufftejn ukoll.";
 "The words are on their way." = "Il-kliem ġej fit-triq.";
-"Go and ramble." = "Issa tkellem kemm trid.";
-"Play it again any time: Help menu, “%@”." = "Erġa’ meta trid: il-menu Għajnuna, “%@”.";
 "Show me around" = "Urini kollox";
 "Also needed: “%@”, another %@ MB." = "Hemm bżonn ukoll: “%@”, %@ MB oħra.";
 
@@ -567,9 +549,8 @@
 "Whisper a sentence." = "Pespes sentenza.";
 "Whispering needs no button of its own. You dictate as always." = "It-tpespis m’għandux buttuna għalih. Iddetta bħas-soltu.";
 "“Nobody else has to hear this.”" = "“Ħadd ieħor m’għandu għalfejn jisma’ dan.”";
-"The goose sleeps on. Whisper like this in any app." = "Il-wiżża għadha rieqda. Pespes hekk f’kull app.";
-"That woke the goose. Once more, softer." = "Dan qajjem il-wiżża. Darb’oħra, iktar baxx.";
-"Hold %@ and whisper. The next table talks along." = "Żomm %@ u pespes. Il-mejda ta’ ħdejk titkellem magħha.";
+"Whisper like this in any app." = "Pespes hekk f’kull app.";
+"While you whisper, this Mac plays two people talking." = "Waqt li tpespes, dan il-Mac idoqq żewġ persuni jitkellmu.";
 "The underlined words came from your lips." = "Il-kliem bil-linja taħtu nqara minn xufftejk.";
 "Your lips sent some words away." = "Xufftejk keċċew xi kliem.";
 "Your lips changed nothing this time." = "Din id-darba xufftejk ma biddlu xejn.";

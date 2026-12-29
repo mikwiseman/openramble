@@ -68,11 +68,13 @@ There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, stepp
 
 ## The first minutes
 
+- Five short steps: hello, the microphone, the cursor, the first sentence, and the same in a whisper. Everything else is found where it lives: Voice Lock and the lips on Home, the rest in Settings.
 - They are played, not read. A scene asks for one thing, and the field at the foot answers. No page lists features, and none only explains.
-- One line says what to do, and one says what it was. The next press stands in one place through all of it, with Skip beside it, in front of the reeds and never behind them.
+- One line says what to do. When a try brought no words, the same line says why and what helps. The next press stands in one place through all of it, with Skip beside it, in front of the reeds and never behind them.
 - macOS is asked for a permission in the scene that needs it. What waits for the speech model comes later, and nobody watches a download.
-- Words that nobody wanted go with the wind: they lift, fly off the way the line is read, and the others move together (`WindWords`). It is how Voice Lock and a change of mind are shown, everywhere.
-- Drawn guests may talk. The sun and the wind of a voice are only ever real, so wind that nobody spoke has no sun.
+- Words that nobody wanted go with the wind: they lift, fly off the way the line is read, and the others move together (`WindWords`). It is how Voice Lock and the lips are shown, everywhere.
+- Nobody is drawn there: no faces, no animals, no guests. The sun and the wind of a voice are only ever real.
+- Whispering is no mode and has no switch. It is only shown.
 - **Show me around** plays it again and changes nothing.
 
 ## Signs

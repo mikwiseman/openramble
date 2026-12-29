@@ -22,7 +22,7 @@
 "Audio unavailable" = "A hang nem érhető el";
 "Download again · %@ MB" = "Újbóli letöltés · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Tanulja a hangját: %@ / %@ másodperc.";
-"Think out loud in a loud room." = "Gondolkodjon hangosan egy zajos szobában.";
+"Think out loud." = "Gondolkodjon hangosan.";
 "Only me" = "Csak én";
 "Everyone here" = "Mindenki itt";
 "Appearance" = "Megjelenés";
@@ -88,7 +88,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Ha végzett, nyomja meg ezt: %@. Az Escape megszakítja a diktálást.";
 "Let go when you are done. Escape cancels it." = "Ha végzett, engedje el a billentyűt. Az Escape megszakítja a diktálást.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "A szavai a kurzorhoz kerülnek, bármelyik alkalmazásban. A szabadkezes módhoz nyomja meg kétszer.";
+"Your words land at the cursor, in any app." = "A szavai a kurzorhoz kerülnek, bármelyik alkalmazásban.";
 
 /* WindowSidebar */
 "Clear search" = "Keresés törlése";
@@ -464,8 +464,6 @@
 "Mixing with the café…" = "Keverés a kávézóval…";
 "Speak for about 4 seconds so the café mix can run." = "Beszéljen körülbelül 4 másodpercig, hogy elkészülhessen a kávézói keverés.";
 "Open Voice Lock" = "Voice Lock megnyitása";
-"Sleeping Goose whisper check" = "Suttogásteszt";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Olvasson fel egy sort hangosan, majd suttogva, és hasonlítsa össze, mit hall a Ramble.";
 "Voice controls" = "Hangvezérlés";
 "Open a local command sheet to jump to settings or switch who Ramble hears." = "Nyisson meg egy helyi parancsablakot a beállításokhoz vagy a hallgatási mód váltásához.";
 "Voice note or meeting" = "Hangjegyzet vagy megbeszélés";
@@ -533,7 +531,6 @@
 "War and Peace" = "Háború és béke";
 
 /* The first minutes, played: "Show me around" */
-"Let’s go" = "Kezdjük";
 "Starts one download, %@ MB. No account." = "Egyetlen letöltés indul, %@ MB. Fiók nélkül.";
 "Say hello." = "Köszönjön.";
 "The reeds bend when Ramble hears you." = "A nád meghajlik, amikor a Ramble hallja Önt.";
@@ -542,23 +539,8 @@
 "Next" = "Tovább";
 "Finish" = "Befejezés";
 "Let Ramble type for you." = "Hadd gépeljen Ön helyett a Ramble.";
-"Now change your mind." = "Most gondolja meg magát.";
-"Say it just like this, in one go." = "Mondja pontosan így, egy szuszra.";
-"Ramble keeps what you meant." = "A Ramble azt tartja meg, amire gondolt.";
-"Almost. Once more, in one go." = "Majdnem. Még egyszer, egy szuszra.";
-"The next table talks too." = "A szomszéd asztalnál is beszélnek.";
-"Whose words do you want?" = "Kinek a szavait szeretné?";
-"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Indítsuk el kedden [megetetted a macskát] és mutassuk meg mindenkinek [két cappuccinót kérek] az új oldalt.";
-"Only your words stay." = "Csak az Ön szavai maradnak.";
-"That is Voice Lock. It takes 15 seconds to learn your voice." = "Ez a Voice Lock. 15 másodperc alatt megtanulja az Ön hangját.";
-"That is Voice Lock. Ramble knows your voice already." = "Ez a Voice Lock. A Ramble már ismeri az Ön hangját.";
-"Teach it my voice" = "A hangom megtanítása";
-"Your voice, in a loud café." = "Az Ön hangja egy zajos kávézóban.";
-"Ramble writes only you." = "A Ramble csak Önt írja le.";
 "It can read your lips too." = "Szájról is tud olvasni.";
 "The words are on their way." = "A szavak úton vannak.";
-"Go and ramble." = "Beszéljen kedvére.";
-"Play it again any time: Help menu, “%@”." = "Újra bármikor: Súgó menü, „%@”.";
 "Show me around" = "Körbevezetés";
 "Also needed: “%@”, another %@ MB." = "Ez is kell hozzá: „%@”, további %@ MB.";
 
@@ -567,9 +549,8 @@
 "Whisper a sentence." = "Suttogjon el egy mondatot.";
 "Whispering needs no button of its own. You dictate as always." = "A suttogáshoz nem kell külön gomb. Diktáljon úgy, mint máskor.";
 "“Nobody else has to hear this.”" = "„Ezt senki másnak nem kell hallania.”";
-"The goose sleeps on. Whisper like this in any app." = "A lúd tovább alszik. Így bármelyik alkalmazásban suttoghat.";
-"That woke the goose. Once more, softer." = "Erre felébredt a lúd. Még egyszer, halkabban.";
-"Hold %@ and whisper. The next table talks along." = "Tartsa nyomva: %@, és suttogjon. A szomszéd asztal közben beszélget.";
+"Whisper like this in any app." = "Így bármelyik alkalmazásban suttoghat.";
+"While you whisper, this Mac plays two people talking." = "Miközben suttog, ez a Mac két ember beszélgetését játssza le.";
 "The underlined words came from your lips." = "Az aláhúzott szavak az ajkáról származnak.";
 "Your lips sent some words away." = "Az ajkai elküldtek néhány szót.";
 "Your lips changed nothing this time." = "Ezúttal az ajkai semmin sem változtattak.";

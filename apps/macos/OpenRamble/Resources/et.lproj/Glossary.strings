@@ -22,7 +22,7 @@
 "Audio unavailable" = "Heli pole saadaval";
 "Download again · %@ MB" = "Laadi uuesti alla · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Hääle õppimine: %@ / %@ sekundit.";
-"Think out loud in a loud room." = "Mõelge valjusti lärmakas ruumis.";
+"Think out loud." = "Mõelge valjusti.";
 "Only me" = "Ainult mina";
 "Everyone here" = "Kõik siin";
 "Appearance" = "Välimus";
@@ -88,7 +88,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Lõpetamiseks vajutage klahvi %@. Escape tühistab dikteerimise.";
 "Let go when you are done. Escape cancels it." = "Lõpetamiseks laske klahv lahti. Escape tühistab dikteerimise.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Teie sõnad ilmuvad kursori kohale, igas rakenduses. Vabakäerežiimiks vajutage kaks korda.";
+"Your words land at the cursor, in any app." = "Teie sõnad ilmuvad kursori kohale, igas rakenduses.";
 
 /* WindowSidebar */
 "Clear search" = "Tühjenda otsing";
@@ -464,8 +464,6 @@
 "Mixing with the café…" = "Sega kohviku heliga…";
 "Speak for about 4 seconds so the café mix can run." = "Räägi umbes 4 sekundit, et kohvikumiksi saaks luua.";
 "Open Voice Lock" = "Ava Voice Lock";
-"Sleeping Goose whisper check" = "Sosina test";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Loe üks rida valjusti, seejärel sosista ja võrdle, mida Ramble kuuleb.";
 "Voice controls" = "Häälkäsklused";
 "Open a local command sheet to jump to settings or switch who Ramble hears." = "Ava kohalik käsuaken seadete avamiseks või kuulamisrežiimi vahetamiseks.";
 "Voice note or meeting" = "Häälmärge või koosolek";
@@ -533,7 +531,6 @@
 "War and Peace" = "Sõda ja rahu";
 
 /* The first minutes, played: "Show me around" */
-"Let’s go" = "Alustame";
 "Starts one download, %@ MB. No account." = "Algab üks allalaadimine, %@ MB. Kontot pole vaja.";
 "Say hello." = "Öelge tere.";
 "The reeds bend when Ramble hears you." = "Pilliroog paindub, kui Ramble teid kuuleb.";
@@ -542,23 +539,8 @@
 "Next" = "Edasi";
 "Finish" = "Lõpeta";
 "Let Ramble type for you." = "Laske Ramble'il enda eest kirjutada.";
-"Now change your mind." = "Nüüd mõelge ümber.";
-"Say it just like this, in one go." = "Öelge see täpselt nii, ühe hingetõmbega.";
-"Ramble keeps what you meant." = "Ramble jättis alles selle, mida mõtlesite.";
-"Almost. Once more, in one go." = "Peaaegu. Veel kord, ühe hingetõmbega.";
-"The next table talks too." = "Kõrvallauas räägitakse ka.";
-"Whose words do you want?" = "Kelle sõnu te soovite?";
-"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Teeme avamise teisipäeval [kas sa kassi söötsid] ja näitame kõigile [kaks cappuccinot, palun] uut lehte.";
-"Only your words stay." = "Alles jäävad ainult teie sõnad.";
-"That is Voice Lock. It takes 15 seconds to learn your voice." = "See on Voice Lock. Teie hääle õppimiseks kulub 15 sekundit.";
-"That is Voice Lock. Ramble knows your voice already." = "See on Voice Lock. Ramble juba tunneb teie häält.";
-"Teach it my voice" = "Õpeta Ramble'ile minu häält";
-"Your voice, in a loud café." = "Teie hääl lärmakas kohvikus.";
-"Ramble writes only you." = "Ramble kirjutab ainult teid.";
 "It can read your lips too." = "See oskab ka huultelt lugeda.";
 "The words are on their way." = "Sõnad on teel.";
-"Go and ramble." = "Rääkige julgelt.";
-"Play it again any time: Help menu, “%@”." = "Uuesti igal ajal: menüü Abi, „%@“.";
 "Show me around" = "Näita mulle kõike";
 "Also needed: “%@”, another %@ MB." = "Vaja on ka: „%@“, veel %@ MB.";
 
@@ -567,9 +549,8 @@
 "Whisper a sentence." = "Sosistage üks lause.";
 "Whispering needs no button of its own. You dictate as always." = "Sosistamiseks pole eraldi nuppu. Dikteerige nagu ikka.";
 "“Nobody else has to hear this.”" = "„Keegi teine ei pea seda kuulma.“";
-"The goose sleeps on. Whisper like this in any app." = "Hani magab edasi. Nii võite sosistada igas rakenduses.";
-"That woke the goose. Once more, softer." = "See äratas hane. Veel kord, vaiksemalt.";
-"Hold %@ and whisper. The next table talks along." = "Hoidke klahvi %@ all ja sosistage. Kõrvallaud räägib kaasa.";
+"Whisper like this in any app." = "Nii võite sosistada igas rakenduses.";
+"While you whisper, this Mac plays two people talking." = "Kui te sosistate, mängib see Mac kahe inimese juttu.";
 "The underlined words came from your lips." = "Allajoonitud sõnad tulid teie huultelt.";
 "Your lips sent some words away." = "Teie huuled saatsid mõne sõna minema.";
 "Your lips changed nothing this time." = "Seekord teie huuled midagi ei muutnud.";

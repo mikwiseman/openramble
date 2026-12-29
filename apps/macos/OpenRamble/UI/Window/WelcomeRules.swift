@@ -211,11 +211,9 @@ enum WelcomeExit: Equatable {
 enum WelcomeDare: Equatable, Sendable {
     /// The first sentence.
     case speak
-    /// A sentence that takes something back halfway.
-    case changeYourMind
-    /// A sentence that lets the goose sleep.
+    /// The same, only quietly.
     case whisper
-    /// A whisper beside the next table, with the camera on.
+    /// A whisper while two people talk, with the camera on.
     case lips
 }
 
@@ -272,9 +270,8 @@ enum WelcomeTrialRules {
         _ dare: WelcomeDare,
         mode: Mode,
         hasSentence: Bool,
-        isFollowed: Bool,
-        isGooseAwake: Bool = false,
         lips: LipsTold? = nil,
+        missed: String? = nil,
         dictationState: DictationState,
         isHandsFree: Bool,
         hotkeyInSentence: String,
@@ -283,12 +280,13 @@ enum WelcomeTrialRules {
         if let live = HomeWords.whileTaking(dictationState, isHandsFree: isHandsFree, key: hotkeyInSentence) {
             return live
         }
+        // What went wrong comes before what to do: the title still says that.
+        if !hasSentence, let missed { return missed }
         switch dare {
         case .whisper:
-            guard hasSentence else { return L10n.mac("Whispering needs no button of its own. You dictate as always.") }
-            return isGooseAwake
-                ? L10n.mac("That woke the goose. Once more, softer.")
-                : L10n.mac("The goose sleeps on. Whisper like this in any app.")
+            return hasSentence
+                ? L10n.mac("Whisper like this in any app.")
+                : L10n.mac("Whispering needs no button of its own. You dictate as always.")
         case .lips:
             switch hasSentence ? lips : nil {
             case .brought: return L10n.mac("The underlined words came from your lips.")
@@ -296,31 +294,31 @@ enum WelcomeTrialRules {
             case .nothing: return L10n.mac("Your lips changed nothing this time.")
             case .notRead: return L10n.mac("Written without your lips. Face the screen, turn the sound up, and once more.")
             case .notWhispered: return L10n.mac("Ramble heard a voice and no whisper. Once more, softer.")
-            case nil:
-                return L10n.mac(
-                    "Hold %@ and whisper. The next table talks along.", HomeWords.key(hotkeyShort, isFirst: false)
-                )
+            case nil: return L10n.mac("While you whisper, this Mac plays two people talking.")
             }
         case .speak:
             if hasSentence, mode == .dictation {
-                return L10n.mac("Your words land at the cursor, in any app. Press twice to talk with your hands free.")
+                return L10n.mac("Your words land at the cursor, in any app.")
             }
             return lead(
                 mode: mode, hasSentence: hasSentence, dictationState: dictationState, isHandsFree: isHandsFree,
                 hotkeyInSentence: hotkeyInSentence, hotkeyShort: hotkeyShort
             )
-        case .changeYourMind:
-            guard hasSentence else { return L10n.mac("Say it just like this, in one go.") }
-            return isFollowed ? L10n.mac("Ramble keeps what you meant.") : L10n.mac("Almost. Once more, in one go.")
         }
     }
 
+    /// Why nothing stands in the pad. Where the recording of an ordinary take went is
+    /// no matter here: what is only tried out isn't kept.
+    static func missed(_ notice: DictationNotice) -> String {
+        notice.kind == .info && !notice.isOtherVoice && !notice.offersLouderMicrophone
+            ? L10n.tr("Nothing was recognized, so nothing was inserted.") : notice.message
+    }
+
     /// The sentence did what the scene is about, and gets its check mark.
-    static func isDone(_ dare: WelcomeDare?, isGooseAwake: Bool, lips: LipsTold?) -> Bool {
+    static func isDone(_ dare: WelcomeDare?, lips: LipsTold?) -> Bool {
         switch dare {
-        case .whisper: !isGooseAwake
         case .lips: lips == .brought || lips == .tookAway || lips == .nothing
-        case .speak, .changeYourMind, nil: true
+        case .speak, .whisper, nil: true
         }
     }
 
@@ -332,7 +330,6 @@ enum WelcomeTrialRules {
         case .speak: samplePrompt
         case .whisper: L10n.mac("“Nobody else has to hear this.”", language: language)
         case .lips: sampleForTheLips
-        case .changeYourMind: ChangedMind.line(in: language.rawValue)?.before ?? samplePrompt
         }
     }
 

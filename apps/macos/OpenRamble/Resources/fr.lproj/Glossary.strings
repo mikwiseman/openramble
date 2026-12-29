@@ -22,7 +22,7 @@
 "Audio unavailable" = "Audio indisponible";
 "Download again · %@ MB" = "Retélécharger · %@ Mo";
 "Learning your voice: %@ of %@ seconds." = "Apprentissage de votre voix : %@ sur %@ secondes.";
-"Think out loud in a loud room." = "Pensez à voix haute dans un endroit bruyant.";
+"Think out loud." = "Pensez à voix haute.";
 "Only me" = "Moi seulement";
 "Everyone here" = "Tout le monde ici";
 "Appearance" = "Apparence";
@@ -88,7 +88,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Appuyez sur %@ quand vous avez fini. Échap annule la dictée.";
 "Let go when you are done. Escape cancels it." = "Relâchez quand vous avez fini. Échap annule la dictée.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Vos mots s’écrivent là où se trouve le curseur, dans n’importe quelle app. Appuyez deux fois pour parler les mains libres.";
+"Your words land at the cursor, in any app." = "Vos mots s’écrivent là où se trouve le curseur, dans n’importe quelle app.";
 
 /* WindowSidebar */
 "Clear search" = "Effacer la recherche";
@@ -464,8 +464,6 @@
 "Mixing with the café…" = "Mixage avec le café…";
 "Speak for about 4 seconds so the café mix can run." = "Parlez environ 4 secondes pour que le mix café puisse se lancer.";
 "Open Voice Lock" = "Ouvrir Voice Lock";
-"Sleeping Goose whisper check" = "Test de chuchotement";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Lisez une ligne à voix haute, puis chuchotez-la et comparez ce que Ramble entend.";
 "Voice controls" = "Commandes vocales";
 "Open a local command sheet to jump to settings or switch who Ramble hears." = "Ouvrez un panneau local pour aller aux réglages ou choisir qui Ramble écoute.";
 "Voice note or meeting" = "Note vocale ou réunion";
@@ -533,7 +531,6 @@
 "War and Peace" = "Guerre et Paix";
 
 /* The first minutes, played: "Show me around" */
-"Let’s go" = "C’est parti";
 "Starts one download, %@ MB. No account." = "Lance un seul téléchargement, %@ Mo. Sans compte.";
 "Say hello." = "Dites bonjour.";
 "The reeds bend when Ramble hears you." = "Les roseaux se courbent quand Ramble vous entend.";
@@ -542,23 +539,8 @@
 "Next" = "Suivant";
 "Finish" = "Terminer";
 "Let Ramble type for you." = "Laissez Ramble écrire pour vous.";
-"Now change your mind." = "Maintenant, changez d’avis.";
-"Say it just like this, in one go." = "Dites-le exactement ainsi, d’une traite.";
-"Ramble keeps what you meant." = "Ramble garde ce que vous vouliez dire.";
-"Almost. Once more, in one go." = "Presque. Encore une fois, d’une traite.";
-"The next table talks too." = "La table d’à côté parle aussi.";
-"Whose words do you want?" = "Les mots de qui voulez-vous ?";
-"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Lançons mardi [tu as nourri le chat] et montrons à tous [deux cafés crème, s’il vous plaît] la nouvelle page.";
-"Only your words stay." = "Seuls vos mots restent.";
-"That is Voice Lock. It takes 15 seconds to learn your voice." = "C’est Voice Lock. Il apprend votre voix en 15 secondes.";
-"That is Voice Lock. Ramble knows your voice already." = "C’est Voice Lock. Ramble connaît déjà votre voix.";
-"Teach it my voice" = "Apprendre ma voix à Ramble";
-"Your voice, in a loud café." = "Votre voix dans un café bruyant.";
-"Ramble writes only you." = "Ramble n’écrit que vous.";
 "It can read your lips too." = "Il peut aussi lire sur vos lèvres.";
 "The words are on their way." = "Les mots arrivent.";
-"Go and ramble." = "À vous de parler.";
-"Play it again any time: Help menu, “%@”." = "À refaire quand vous voulez : menu Aide, « %@ ».";
 "Show me around" = "Faire le tour";
 "Also needed: “%@”, another %@ MB." = "Il faut aussi « %@ », soit %@ Mo de plus.";
 
@@ -567,9 +549,8 @@
 "Whisper a sentence." = "Chuchotez une phrase.";
 "Whispering needs no button of its own. You dictate as always." = "Chuchoter ne demande aucun bouton à part. Dictez comme d’habitude.";
 "“Nobody else has to hear this.”" = "« Personne d’autre n’a besoin d’entendre ça. »";
-"The goose sleeps on. Whisper like this in any app." = "L’oie dort toujours. Chuchotez ainsi dans n’importe quelle app.";
-"That woke the goose. Once more, softer." = "L’oie s’est réveillée. Encore une fois, plus bas.";
-"Hold %@ and whisper. The next table talks along." = "Maintenez %@ et chuchotez. La table d’à côté parle en même temps.";
+"Whisper like this in any app." = "Chuchotez ainsi dans n’importe quelle app.";
+"While you whisper, this Mac plays two people talking." = "Pendant que vous chuchotez, ce Mac fait entendre deux personnes qui parlent.";
 "The underlined words came from your lips." = "Les mots soulignés ont été lus sur vos lèvres.";
 "Your lips sent some words away." = "Vos lèvres ont chassé quelques mots.";
 "Your lips changed nothing this time." = "Cette fois, vos lèvres n’ont rien changé.";

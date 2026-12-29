@@ -6188,7 +6188,6 @@ public final class AppState {
     /// Versioned What's New home card state for updating users.
     @ObservationIgnored var checkedWhatsNew = false
     var showsWhatsNewCard = false
-    @ObservationIgnored private var allowsWhisperOnlyGame = false
 
     /// Whether the person has finished setting the app up. The Welcome page
     /// says so.
@@ -9756,37 +9755,17 @@ public final class AppState {
             && (language == .english || language == .russian)
     }
 
-    /// Ungated Sleeping Goose 1-line whisper check: needs only the speech model
-    /// and a supported language, never Voice Lock enrollment.
-    var canTryWhisperOneLine: Bool {
-        modelState.isReady && GameRules.supports(L10n.shared.language)
-    }
-
-    /// Prepares the Sleeping Goose 1-line whisper check, ungated so updating
-    /// users can test whispering even before enrolling Voice Lock.
-    @discardableResult
-    func prepareWhisperOneLineCheck() -> GameRunner? {
-        guard canTryWhisperOneLine else { return nil }
-        allowsWhisperOnlyGame = !canPlayGame
-        guard let runner = game else { return nil }
-        runner.chooseRound(.whisper)
-        return runner
-    }
-
-    /// The runner for "Reed aloud" (or ungated Sleeping Goose whisper check).
+    /// The runner for "Reed aloud".
     var game: GameRunner? {
         let language = L10n.shared.language
-        let whisperOnly = !canPlayGame && allowsWhisperOnlyGame && canTryWhisperOneLine
-        guard canPlayGame || whisperOnly else {
+        guard canPlayGame else {
             if let existing = gameRunner {
                 existing.leave()
                 gameRunner = nil
             }
             return nil
         }
-        if let existing = gameRunner, existing.language == language, existing.usesVoiceLock == !whisperOnly {
-            return existing
-        }
+        if let existing = gameRunner, existing.language == language { return existing }
         gameRunner?.leave()
         nonisolated(unsafe) let defaults = self.defaults
         let inputDevice = self.inputDevice
@@ -9796,8 +9775,6 @@ public final class AppState {
         let runner = GameRunner(
             language: language,
             dictationLanguages: dictationLanguages,
-            whisperOnly: whisperOnly,
-            usesVoiceLock: !whisperOnly,
             defaults: defaults,
             resolveInput: {
                 let explicitUID = defaults.string(forKey: Keys.inputDevice)
@@ -9831,10 +9808,7 @@ public final class AppState {
             },
             streamStallTimeout: gameStreamStallTimeout
         )
-        runner.onLeave = { [weak self, gameDiarizer] in
-            self?.allowsWhisperOnlyGame = false
-            Task { await gameDiarizer.unload() }
-        }
+        runner.onLeave = { [gameDiarizer] in Task { await gameDiarizer.unload() } }
         gameRunner = runner
         return runner
     }

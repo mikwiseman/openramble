@@ -279,7 +279,6 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
                 L10n.mac("Only my voice", language: language),
                 L10n.mac("only you", language: language),
                 L10n.mac("everyone", language: language),
-                L10n.mac("Think out loud in a loud room.", language: language),
                 L10n.mac("Optional. In a loud room, Ramble helps filter out other speakers.", language: language),
                 L10n.mac("Try it in a café", language: language),
                 L10n.mac("Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:", language: language),

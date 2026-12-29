@@ -429,8 +429,7 @@ final class ScreenReaderTests: XCTestCase {
             try await wait("the walk begins") { state.onboardingLaunchRequest == nil }
             XCTAssertEqual(model.welcomeStage, .around)
             for (name, next) in [
-                (L10n.mac("Let’s go"), AroundScene.say), (L10n.tr("Skip"), .key), (L10n.tr("Skip"), .mind),
-                (L10n.tr("Skip"), .onlyYou),
+                (L10n.tr("Start"), AroundScene.say), (L10n.tr("Skip"), .key), (L10n.tr("Skip"), .whisper),
             ] {
                 try await click(name, in: window)
                 try await wait("\(next) after \(name) in \(size)") { model.around.scene == next }
@@ -511,49 +510,32 @@ final class ScreenReaderTests: XCTestCase {
         }
     }
 
-    /// The words that are taken back stand in the pad first, and then the wind
-    /// takes them. Whoever only wants to be shown around finds History and the
-    /// last dictation as they were.
-    func testAChangeOfMindIsSeenOnTheWalkAndNotKept() async throws {
-        let said = try dictate("Leave the keys on the table.")
-        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
-        try harness.installModelMarker()
-        let takeOverlay = FakeTakeOverlay()
-        harness.overlayOverride = takeOverlay
-        harness.targetOverride = TargetApplication(
-            bundleIdentifier: Bundle.main.bundleIdentifier,
-            processIdentifier: ProcessInfo.processInfo.processIdentifier,
-            localizedName: "Ramble"
-        )
-        let line = try XCTUnwrap(ChangedMind.line(in: "en"))
-        harness.transcription.text = line.before
-
-        let state = harness.makeState()
-        state.coverHistoryText = false
-        await state.refreshModelState()
-        state.reloadHistoryForTests()
-        let counted = state.rambleStats.totalTakes
-        let model = WindowModel()
-        model.carryOut(.page(.welcome))
-        model.around = AroundWalk(at: .mind)
-        let host = showFront(WelcomePage(state: state, window: model))
-        try await wait("the pad has the keyboard") { host.firstResponder is NSTextView }
-
+    /// Nothing was recognized: the page says so where the person looks, and the next
+    /// sentence takes its place. Whoever only wants to be shown around finds History
+    /// and the last dictation as they were.
+    func testATryWithoutWordsSaysWhatHappened() async throws {
+        let (state, model, host) = try await tryOut(.key, saying: "")
+        let kept = state.history.map(\.id)
         harness.monitor.onPress?()
         try await wait("it listens") { state.dictationState == .listening }
         harness.monitor.onRelease?()
-        try await wait("everything that was said") { self.axStrings().contains(line.before) }
-        XCTAssertEqual(model.welcomeTrialText, line.after)
-        try await wait("only what was meant") {
-            let there = self.axStrings()
-            return there.contains(line.after) && !there.contains(line.before)
+        try await wait("what happened") {
+            guard state.dictationState == .idle, let notice = state.lastNotice, notice.wordsDidNotLand else { return false }
+            return self.axStrings().contains(WelcomeTrialRules.missed(notice))
         }
-        try await wait("and it says so") { self.axStrings().contains(L10n.mac("Ramble keeps what you meant.")) }
+        XCTAssertEqual(model.welcomeTrialText, "")
 
-        XCTAssertEqual(state.history.map(\.id), [said], "what was tried out is not in History")
-        XCTAssertEqual(state.rambleStats.totalTakes, counted)
-        state.endPractice()
-        XCTAssertNil(state.lastDictation, "the last dictation is the one from before")
+        harness.transcription.text = "Hello Ramble."
+        harness.monitor.onPress?()
+        try await wait("it listens again") { state.dictationState == .listening }
+        harness.monitor.onRelease?()
+        try await wait("the sentence is there") {
+            model.welcomeTrialText == "Hello Ramble."
+                && self.axStrings().contains(L10n.mac("Your words land at the cursor, in any app."))
+        }
+        try await click(L10n.tr("Done"), in: host)
+        try await wait("back in Settings") { model.page == .settings }
+        XCTAssertEqual(state.history.map(\.id), kept, "what was tried out is not in History")
     }
 
     /// The whisper has a row of its own in Settings, also for whoever has taught
@@ -573,7 +555,7 @@ final class ScreenReaderTests: XCTestCase {
             self.axStrings().contains(L10n.mac("Hold %@ and whisper.", HomeWords.key(state.hotkey.shortTitle, isFirst: false)))
         }
         try await click(L10n.mac("Try it"), in: window)
-        try await wait("the goose") { model.around == AroundWalk(trying: .whisper) }
+        try await wait("the whisper") { model.around == AroundWalk(trying: .whisper) }
         XCTAssertEqual(model.page, .welcome)
         XCTAssertEqual(model.welcomeStage, .around)
     }
@@ -591,8 +573,8 @@ final class ScreenReaderTests: XCTestCase {
         harness.monitor.onPress?()
         try await wait("it listens") { state.dictationState == .listening }
         harness.monitor.onRelease?()
-        try await wait("the goose sleeps on") {
-            self.axStrings().contains(L10n.mac("The goose sleeps on. Whisper like this in any app."))
+        try await wait("it works everywhere") {
+            self.axStrings().contains(L10n.mac("Whisper like this in any app."))
         }
         XCTAssertEqual(model.welcomeTrialText, "Nobody else has to hear this.")
         try await click(L10n.tr("Done"), in: host)
@@ -607,8 +589,8 @@ final class ScreenReaderTests: XCTestCase {
     func testTheLipsAreTriedBesideTheNextTable() async throws {
         let table = NextTable()
         let (state, model, host) = try await tryOut(.lips, saying: "Meet me by the liver after seven.", table: table)
-        try await wait("one line about the next table") {
-            self.axStrings().contains { $0.contains("The next table talks along.") }
+        try await wait("one line about the two who talk") {
+            self.axStrings().contains { $0.contains("this Mac plays two people talking") }
         }
         XCTAssertTrue(state.hasNextTable)
         XCTAssertFalse(table.isTalking)

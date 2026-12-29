@@ -22,7 +22,7 @@
 "Audio unavailable" = "Lyd er ikke tilgængelig";
 "Download again · %@ MB" = "Hent igen · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Lærer din stemme at kende: %@ af %@ sekunder.";
-"Think out loud in a loud room." = "Tænk højt i et støjende rum.";
+"Think out loud." = "Tænk højt.";
 "Only me" = "Kun mig";
 "Everyone here" = "Alle her";
 "Appearance" = "Udseende";
@@ -88,7 +88,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Tryk på %@, når du er færdig. Escape annullerer dikteringen.";
 "Let go when you are done. Escape cancels it." = "Slip, når du er færdig. Escape annullerer dikteringen.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Dine ord lander ved markøren, i enhver app. Tryk to gange for at tale håndfrit.";
+"Your words land at the cursor, in any app." = "Dine ord lander ved markøren, i enhver app.";
 
 /* WindowSidebar */
 "Clear search" = "Ryd søgning";
@@ -464,8 +464,6 @@
 "Mixing with the café…" = "Blander med caféen…";
 "Speak for about 4 seconds so the café mix can run." = "Tal i cirka 4 sekunder, så cafémixet kan laves.";
 "Open Voice Lock" = "Åbn Voice Lock";
-"Sleeping Goose whisper check" = "Hvisketest";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Læs én linje højt, hvisk den derefter og sammenlign, hvad Ramble hører.";
 "Voice controls" = "Stemmestyring";
 "Open a local command sheet to jump to settings or switch who Ramble hears." = "Åbn et lokalt kommandovindue for at gå til indstillinger eller vælge, hvem Ramble lytter til.";
 "Voice note or meeting" = "Stemmenote eller møde";
@@ -533,7 +531,6 @@
 "War and Peace" = "Krig og fred";
 
 /* The first minutes, played: "Show me around" */
-"Let’s go" = "Så går vi i gang";
 "Starts one download, %@ MB. No account." = "Starter én hentning, %@ MB. Ingen konto.";
 "Say hello." = "Sig hej.";
 "The reeds bend when Ramble hears you." = "Sivene bøjer sig, når Ramble hører dig.";
@@ -542,23 +539,8 @@
 "Next" = "Næste";
 "Finish" = "Afslut";
 "Let Ramble type for you." = "Lad Ramble skrive for dig.";
-"Now change your mind." = "Skift nu mening.";
-"Say it just like this, in one go." = "Sig det præcis sådan her, i ét stræk.";
-"Ramble keeps what you meant." = "Ramble beholder det, du mente.";
-"Almost. Once more, in one go." = "Næsten. En gang til, i ét stræk.";
-"The next table talks too." = "Nabobordet taler også.";
-"Whose words do you want?" = "Hvis ord vil du have?";
-"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Lad os lancere på tirsdag [har du fodret katten] og vise alle [to flat white, tak] den nye side.";
-"Only your words stay." = "Kun dine ord bliver.";
-"That is Voice Lock. It takes 15 seconds to learn your voice." = "Det er Voice Lock. Det tager 15 sekunder at lære din stemme.";
-"That is Voice Lock. Ramble knows your voice already." = "Det er Voice Lock. Ramble kender allerede din stemme.";
-"Teach it my voice" = "Lær Ramble min stemme";
-"Your voice, in a loud café." = "Din stemme på en larmende café.";
-"Ramble writes only you." = "Ramble skriver kun dig.";
 "It can read your lips too." = "Den kan også læse på læberne.";
 "The words are on their way." = "Ordene er på vej.";
-"Go and ramble." = "Tal løs.";
-"Play it again any time: Help menu, “%@”." = "Prøv igen når som helst: menuen Hjælp, “%@”.";
 "Show me around" = "Vis mig rundt";
 "Also needed: “%@”, another %@ MB." = "Du skal også bruge »%@«, yderligere %@ MB.";
 
@@ -567,9 +549,8 @@
 "Whisper a sentence." = "Hvisk en sætning.";
 "Whispering needs no button of its own. You dictate as always." = "At hviske kræver ingen særlig knap. Du dikterer som altid.";
 "“Nobody else has to hear this.”" = "“Det her behøver ingen andre at høre.”";
-"The goose sleeps on. Whisper like this in any app." = "Gåsen sover videre. Hvisk sådan i enhver app.";
-"That woke the goose. Once more, softer." = "Det vækkede gåsen. En gang til, lidt lavere.";
-"Hold %@ and whisper. The next table talks along." = "Hold %@ nede, og hvisk. Nabobordet snakker med.";
+"Whisper like this in any app." = "Hvisk sådan i enhver app.";
+"While you whisper, this Mac plays two people talking." = "Mens du hvisker, afspiller denne Mac to personer, der taler.";
 "The underlined words came from your lips." = "De understregede ord kom fra dine læber.";
 "Your lips sent some words away." = "Dine læber sendte nogle ord væk.";
 "Your lips changed nothing this time." = "Denne gang ændrede dine læber ikke noget.";

@@ -22,7 +22,7 @@
 "Audio unavailable" = "Sunet indisponibil";
 "Download again · %@ MB" = "Descărcați din nou · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Se învață vocea dvs.: %@ din %@ secunde.";
-"Think out loud in a loud room." = "Gândiți cu voce tare într-o încăpere zgomotoasă.";
+"Think out loud." = "Gândiți cu voce tare.";
 "Only me" = "Doar eu";
 "Everyone here" = "Toți cei de aici";
 "Appearance" = "Aspect";
@@ -88,7 +88,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Apăsați %@ când ați terminat. Escape anulează dictarea.";
 "Let go when you are done. Escape cancels it." = "Eliberați tasta când ați terminat. Escape anulează dictarea.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Cuvintele apar la cursor, în orice aplicație. Apăsați de două ori pentru a vorbi cu mâinile libere.";
+"Your words land at the cursor, in any app." = "Cuvintele apar la cursor, în orice aplicație.";
 
 /* WindowSidebar */
 "Clear search" = "Ștergeți căutarea";
@@ -464,8 +464,6 @@
 "Mixing with the café…" = "Se mixează cu cafeneaua…";
 "Speak for about 4 seconds so the café mix can run." = "Vorbește aproximativ 4 secunde ca să putem face mixul de cafenea.";
 "Open Voice Lock" = "Deschide Voice Lock";
-"Sleeping Goose whisper check" = "Verificare șoaptă";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Citește un rând cu voce tare, apoi șoptește-l și compară ce aude Ramble.";
 "Voice controls" = "Comenzi vocale";
 "Open a local command sheet to jump to settings or switch who Ramble hears." = "Deschide o fereastră locală de comenzi pentru setări sau pentru a alege pe cine ascultă Ramble.";
 "Voice note or meeting" = "Notă vocală sau întâlnire";
@@ -533,7 +531,6 @@
 "War and Peace" = "Război și pace";
 
 /* The first minutes, played: "Show me around" */
-"Let’s go" = "Să începem";
 "Starts one download, %@ MB. No account." = "Pornește o singură descărcare, %@ MB. Fără cont.";
 "Say hello." = "Spuneți salut.";
 "The reeds bend when Ramble hears you." = "Trestiile se apleacă atunci când Ramble vă aude.";
@@ -542,23 +539,8 @@
 "Next" = "Înainte";
 "Finish" = "Încheie";
 "Let Ramble type for you." = "Lăsați Ramble să scrie pentru dvs.";
-"Now change your mind." = "Acum răzgândiți-vă.";
-"Say it just like this, in one go." = "Spuneți exact așa, dintr-o suflare.";
-"Ramble keeps what you meant." = "Ramble păstrează ce ați vrut să spuneți.";
-"Almost. Once more, in one go." = "Aproape. Încă o dată, dintr-o suflare.";
-"The next table talks too." = "Vorbește și masa de alături.";
-"Whose words do you want?" = "Ale cui cuvinte le doriți?";
-"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Lansăm marți [ai hrănit pisica] și le arătăm tuturor [două cappuccino, vă rog] pagina nouă.";
-"Only your words stay." = "Rămân doar cuvintele dvs.";
-"That is Voice Lock. It takes 15 seconds to learn your voice." = "Acesta e Voice Lock. Vă învață vocea în 15 secunde.";
-"That is Voice Lock. Ramble knows your voice already." = "Acesta e Voice Lock. Ramble vă cunoaște deja vocea.";
-"Teach it my voice" = "Învățați-l vocea mea";
-"Your voice, in a loud café." = "Vocea dvs. într-o cafenea gălăgioasă.";
-"Ramble writes only you." = "Ramble vă scrie doar pe dvs.";
 "It can read your lips too." = "Știe să citească și de pe buze.";
 "The words are on their way." = "Cuvintele sunt pe drum.";
-"Go and ramble." = "Vorbiți în voie.";
-"Play it again any time: Help menu, “%@”." = "Din nou oricând: meniul Ajutor, „%@”.";
 "Show me around" = "Arată-mi tot";
 "Also needed: “%@”, another %@ MB." = "Este nevoie și de „%@”, încă %@ MB.";
 
@@ -567,9 +549,8 @@
 "Whisper a sentence." = "Șoptiți o propoziție.";
 "Whispering needs no button of its own. You dictate as always." = "Șoptitul nu are un buton al lui. Dictați ca întotdeauna.";
 "“Nobody else has to hear this.”" = "„Nimeni altcineva nu trebuie să audă asta.”";
-"The goose sleeps on. Whisper like this in any app." = "Gâsca doarme mai departe. Șoptiți așa în orice aplicație.";
-"That woke the goose. Once more, softer." = "Asta a trezit gâsca. Încă o dată, mai încet.";
-"Hold %@ and whisper. The next table talks along." = "Țineți apăsat %@ și șoptiți. Masa de alături vorbește și ea.";
+"Whisper like this in any app." = "Șoptiți așa în orice aplicație.";
+"While you whisper, this Mac plays two people talking." = "Cât timp șoptiți, acest Mac redă doi oameni care vorbesc.";
 "The underlined words came from your lips." = "Cuvintele subliniate au fost citite de pe buzele dvs.";
 "Your lips sent some words away." = "Buzele dvs. au alungat câteva cuvinte.";
 "Your lips changed nothing this time." = "De data aceasta, buzele dvs. nu au schimbat nimic.";

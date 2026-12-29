@@ -22,7 +22,7 @@
 "Audio unavailable" = "Аудиото не е налично";
 "Download again · %@ MB" = "Изтегли отново · %@ МБ";
 "Learning your voice: %@ of %@ seconds." = "Изучаване на гласа ви: %@ от %@ секунди.";
-"Think out loud in a loud room." = "Мислете на глас в шумна стая.";
+"Think out loud." = "Мислете на глас.";
 "Only me" = "Само аз";
 "Everyone here" = "Всички тук";
 "Appearance" = "Изглед";
@@ -88,7 +88,7 @@
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Когато свършите, натиснете %@. Escape отменя диктовката.";
 "Let go when you are done. Escape cancels it." = "Когато свършите, пуснете клавиша. Escape отменя диктовката.";
-"Your words land at the cursor, in any app. Press twice to talk with your hands free." = "Думите ви се появяват при курсора, във всяко приложение. Натиснете два пъти, за да говорите без задържане.";
+"Your words land at the cursor, in any app." = "Думите ви се появяват при курсора, във всяко приложение.";
 
 /* WindowSidebar */
 "Clear search" = "Изчисти търсенето";
@@ -464,8 +464,6 @@
 "Mixing with the café…" = "Смесване с кафенето…";
 "Speak for about 4 seconds so the café mix can run." = "Говорете около 4 секунди, за да може да се направи миксът от кафенето.";
 "Open Voice Lock" = "Отвори Voice Lock";
-"Sleeping Goose whisper check" = "Проверка на шепот";
-"Read one line aloud, then whisper it, and compare what Ramble hears." = "Прочетете един ред на глас, после прошепнете и сравнете какво чува Ramble.";
 "Voice controls" = "Гласово управление";
 "Open a local command sheet to jump to settings or switch who Ramble hears." = "Отворете локален прозорец с команди за настройки или избор кого чува Ramble.";
 "Voice note or meeting" = "Гласова бележка или среща";
@@ -533,7 +531,6 @@
 "War and Peace" = "Война и мир";
 
 /* The first minutes, played: "Show me around" */
-"Let’s go" = "Да започваме";
 "Starts one download, %@ MB. No account." = "Започва едно изтегляне, %@ МБ. Без акаунт.";
 "Say hello." = "Кажете „здравей“.";
 "The reeds bend when Ramble hears you." = "Тръстиките се навеждат, когато Ramble ви чува.";
@@ -542,23 +539,8 @@
 "Next" = "Напред";
 "Finish" = "Край";
 "Let Ramble type for you." = "Нека Ramble пише вместо вас.";
-"Now change your mind." = "А сега размислете.";
-"Say it just like this, in one go." = "Кажете го точно така, на един дъх.";
-"Ramble keeps what you meant." = "Ramble запази това, което имахте предвид.";
-"Almost. Once more, in one go." = "Почти. Още веднъж, на един дъх.";
-"The next table talks too." = "И на съседната маса говорят.";
-"Whose words do you want?" = "Чии думи искате?";
-"Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page." = "Да пуснем във вторник [нахрани ли котката] и да покажем на всички [две капучина, моля] новата страница.";
-"Only your words stay." = "Останаха само вашите думи.";
-"That is Voice Lock. It takes 15 seconds to learn your voice." = "Това е Voice Lock. Научава гласа ви за 15 секунди.";
-"That is Voice Lock. Ramble knows your voice already." = "Това е Voice Lock. Ramble вече познава гласа ви.";
-"Teach it my voice" = "Научи Ramble на гласа ми";
-"Your voice, in a loud café." = "Вашият глас в шумно кафене.";
-"Ramble writes only you." = "Ramble записва само вас.";
 "It can read your lips too." = "Може и да чете по устните ви.";
 "The words are on their way." = "Думите пътуват насам.";
-"Go and ramble." = "Говорете на воля.";
-"Play it again any time: Help menu, “%@”." = "Пак, когато пожелаете: меню „Помощ“, „%@“.";
 "Show me around" = "Разведи ме";
 "Also needed: “%@”, another %@ MB." = "Нужно е и: „%@“, още %@ МБ.";
 
@@ -567,9 +549,8 @@
 "Whisper a sentence." = "Прошепнете едно изречение.";
 "Whispering needs no button of its own. You dictate as always." = "Шепотът няма отделен бутон. Диктувайте както винаги.";
 "“Nobody else has to hear this.”" = "„Никой друг не трябва да чува това.“";
-"The goose sleeps on. Whisper like this in any app." = "Гъската продължава да спи. Шепнете така във всяко приложение.";
-"That woke the goose. Once more, softer." = "Това събуди гъската. Още веднъж, по-тихо.";
-"Hold %@ and whisper. The next table talks along." = "Задръжте %@ и шепнете. Съседната маса също говори.";
+"Whisper like this in any app." = "Шепнете така във всяко приложение.";
+"While you whisper, this Mac plays two people talking." = "Докато шепнете, този Mac пуска разговор на двама души.";
 "The underlined words came from your lips." = "Подчертаните думи са прочетени по устните ви.";
 "Your lips sent some words away." = "Устните ви отпратиха някои думи.";
 "Your lips changed nothing this time." = "Този път устните ви не промениха нищо.";

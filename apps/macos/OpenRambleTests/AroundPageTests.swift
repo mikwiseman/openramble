@@ -25,9 +25,9 @@ final class AroundPageTests: XCTestCase {
         XCTAssertEqual(window.around.scene, .hello)
 
         // Asked for once more, the person stays where they are.
-        window.around = AroundWalk(at: .onlyYou)
+        window.around = AroundWalk(at: .key)
         window.carryOut(.page(.welcome))
-        XCTAssertEqual(window.around.scene, .onlyYou)
+        XCTAssertEqual(window.around.scene, .key)
 
         window.go(to: .home)
         XCTAssertEqual(window.around, AroundWalk(), "the next walk begins at the start")
@@ -50,28 +50,63 @@ final class AroundPageTests: XCTestCase {
 
     // MARK: What it says
 
-    func testTheLeadSaysHowTheWhisperWent() {
-        func lead(_ dare: WelcomeDare, _ hasSentence: Bool, isAwake: Bool = false, _ lips: LipsTold? = nil) -> String {
+    func testTheLeadSaysHowItWent() {
+        func lead(
+            _ dare: WelcomeDare, _ hasSentence: Bool, _ lips: LipsTold? = nil, missed: String? = nil,
+            _ state: DictationState = .idle
+        ) -> String {
             WelcomeTrialRules.leadOnTheWalk(
-                dare, mode: .dictation, hasSentence: hasSentence, isFollowed: false, isGooseAwake: isAwake, lips: lips,
-                dictationState: .idle, isHandsFree: false, hotkeyInSentence: "the right Command key",
+                dare, mode: .dictation, hasSentence: hasSentence, lips: lips, missed: missed,
+                dictationState: state, isHandsFree: false, hotkeyInSentence: "the right Command key",
                 hotkeyShort: "right ⌘"
             )
         }
-        let before = lead(.whisper, false), asleep = lead(.whisper, true), awake = lead(.whisper, true, isAwake: true)
-        XCTAssertEqual(Set([before, asleep, awake]).count, 3)
-        XCTAssertTrue(before.contains("no button of its own"))
+        for dare in [WelcomeDare.speak, .whisper, .lips] {
+            XCTAssertNotEqual(lead(dare, false), lead(dare, true))
+            // What went wrong is said until the next try, and never beside a sentence.
+            XCTAssertEqual(lead(dare, false, missed: "Too quiet."), "Too quiet.")
+            XCTAssertEqual(lead(dare, true, missed: "Too quiet."), lead(dare, true))
+            XCTAssertEqual(
+                lead(dare, false, missed: "Too quiet.", .listening), lead(.speak, false, .listening),
+                "while the microphone is open, every page says the same"
+            )
+        }
+        XCTAssertTrue(lead(.whisper, false).contains("no button of its own"))
         let told: [LipsTold?] = [nil, .brought, .tookAway, .nothing, .notRead, .notWhispered]
         XCTAssertEqual(Set(told.map { lead(.lips, true, $0) }).count, told.count)
-        XCTAssertTrue(lead(.lips, false).contains("right ⌘"))
+        XCTAssertTrue(lead(.lips, false).contains("two people"), "nobody wonders who talks there")
         XCTAssertEqual(lead(.lips, false, .brought), lead(.lips, false), "the next try begins")
 
-        XCTAssertTrue(WelcomeTrialRules.isDone(.whisper, isGooseAwake: false, lips: nil))
-        XCTAssertFalse(WelcomeTrialRules.isDone(.whisper, isGooseAwake: true, lips: nil))
-        XCTAssertTrue(WelcomeTrialRules.isDone(.lips, isGooseAwake: false, lips: .nothing))
+        XCTAssertTrue(WelcomeTrialRules.isDone(.whisper, lips: nil))
+        XCTAssertTrue(WelcomeTrialRules.isDone(.lips, lips: .nothing))
         for lips in [nil, LipsTold.notRead, .notWhispered] {
-            XCTAssertFalse(WelcomeTrialRules.isDone(.lips, isGooseAwake: false, lips: lips))
+            XCTAssertFalse(WelcomeTrialRules.isDone(.lips, lips: lips))
         }
+    }
+
+    /// The mouth that stands over the words of the lips has none of its own, so it may
+    /// fill its place.
+    func testAMouthAloneMakesNoRoomForWords() throws {
+        let size = CGSize(width: 220, height: 100)
+        func ends(_ picture: ReedPicture) throws -> (top: CGFloat, bottom: CGFloat) {
+            let row = try XCTUnwrap(picture.rows(in: size, ReedPicture.Moment(on: 1)).first)
+            return (row.strokes.map(\.from.y).min() ?? 0, row.strokes.map(\.to.y).max() ?? 0)
+        }
+        let alone = try ends(.mouthAlone), withWords = try ends(.mouth)
+        XCTAssertGreaterThan(alone.bottom - alone.top, withWords.bottom - withWords.top)
+        XCTAssertGreaterThanOrEqual(alone.top, 0)
+        XCTAssertLessThanOrEqual(alone.bottom, size.height)
+    }
+
+    func testWhatWentWrongIsSaidWithoutTheRecording() {
+        let plain = DictationNotice(kind: .info, message: "Nothing. It is in Ramble.", wordsDidNotLand: true)
+        XCTAssertEqual(WelcomeTrialRules.missed(plain), L10n.tr("Nothing was recognized, so nothing was inserted."))
+        let quiet = DictationNotice(
+            kind: .info, message: "At 25%.", wordsDidNotLand: true, offersLouderMicrophone: true
+        )
+        XCTAssertEqual(WelcomeTrialRules.missed(quiet), "At 25%.")
+        let broken = DictationNotice(kind: .failure, message: "The microphone recorded nothing.")
+        XCTAssertEqual(WelcomeTrialRules.missed(broken), "The microphone recorded nothing.")
     }
 
     /// Only where Ramble knows both sentences is anything said about the lips.
@@ -101,92 +136,9 @@ final class AroundPageTests: XCTestCase {
         XCTAssertNil(state.padSigns)
     }
 
-    func testTheLeadSaysWhatTheWindDid() {
-        func lead(_ dare: WelcomeDare, _ hasSentence: Bool, _ isFollowed: Bool, _ state: DictationState = .idle) -> String {
-            WelcomeTrialRules.leadOnTheWalk(
-                dare, mode: .dictation, hasSentence: hasSentence, isFollowed: isFollowed, dictationState: state,
-                isHandsFree: false, hotkeyInSentence: "the right Command key", hotkeyShort: "right ⌘"
-            )
-        }
-        let before = lead(.changeYourMind, false, false)
-        let kept = lead(.changeYourMind, true, true), almost = lead(.changeYourMind, true, false)
-        XCTAssertEqual(Set([before, kept, almost]).count, 3)
-        XCTAssertEqual(lead(.speak, true, false), lead(.speak, true, true))
-        XCTAssertEqual(
-            lead(.speak, false, false, .listening), lead(.changeYourMind, false, false, .listening),
-            "while the microphone is open, every page says the same"
-        )
-    }
-
-    func testTheSentenceToSayIsInTheLanguageOfTheApp() {
-        for language in AppLanguage.allCases {
-            let line = ChangedMind.line(in: language.rawValue)
-            XCTAssertEqual(line != nil, language == .english || language == .russian, "\(language)")
-            guard let line else { continue }
-            XCTAssertEqual(WelcomeTrialRules.samplePrompt(for: .changeYourMind, language: language), line.before)
-        }
-    }
-
-    /// The sentence is spoken to the pipeline that every dictation goes through.
-    func testRambleFollowsTheSentenceItAsksFor() throws {
-        let harness = try AppHarness()
-        defer { harness.tearDown() }
-        let state = harness.makeState()
-        for language in ["en", "ru"] {
-            let line = try XCTUnwrap(ChangedMind.line(in: language))
-            let result = state.makePipeline(for: nil).run(line.before)
-            XCTAssertEqual(result.output.text, line.after)
-        }
-    }
-
-    /// What the next table says stands in brackets, in every language: twice,
-    /// and never at the end, where nobody would see it go.
-    func testTheNextTableTalksInEveryLanguage() {
-        for language in AppLanguage.allCases {
-            let line = WindLine(marked: L10n.mac(
-                "Let’s launch on Tuesday [did you feed the cat] and show everybody [two flat whites, please] the new page.",
-                language: language
-            ))
-            var turns = 0
-            var last = WindLine.Fate.stays
-            for word in line.words {
-                if word.fate == .goes, last == .stays { turns += 1 }
-                last = word.fate
-            }
-            XCTAssertEqual(turns, 2, "\(language)")
-            XCTAssertEqual(line.words.first?.fate, .stays, "\(language)")
-            XCTAssertEqual(line.words.last?.fate, .stays, "\(language)")
-            XCTAssertFalse(line.before.contains("[") || line.before.contains("]"), "\(language)")
-        }
-    }
-
     // MARK: The field
 
-    func testTheGooseSleepsUntilSomebodyIsLoud() async throws {
-        XCTAssertEqual(AroundStage(.whisper).guests, [.goose])
-        XCTAssertEqual(AroundStage(.whisper).playing, [])
-        XCTAssertNil(AroundStage(.whisper).peeks[.goose], "it is asleep")
-        XCTAssertEqual(AroundStage(.whisper, isLoud: true).playing, [.goose])
-
-        let goose = AroundGoose()
-        goose.listen { 0.3 }
-        try await Task.sleep(for: .milliseconds(700))
-        XCTAssertFalse(goose.isAwake, "that was a whisper")
-        goose.listen { 0.8 }
-        for _ in 0..<600 where !goose.isAwake { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertTrue(goose.isAwake)
-        goose.stopListening()
-        XCTAssertTrue(goose.isAwake, "until the next try")
-        goose.listen { 0 }
-        XCTAssertFalse(goose.isAwake)
-        goose.fallAsleep()
-    }
-
     func testTheNextTableTalksOnlyWhileTheKeyIsHeld() throws {
-        XCTAssertEqual(AroundStage(.lips).playing, [])
-        XCTAssertNotNil(AroundStage(.lips).peeks[.neighbours])
-        XCTAssertEqual(AroundStage(.lips, isLoud: true).playing, [.neighbours])
-
         let harness = try AppHarness()
         defer { harness.tearDown() }
         let state = harness.makeState(), table = NextTable(), neighbour = AroundNeighbour()
@@ -210,19 +162,6 @@ final class AroundPageTests: XCTestCase {
         neighbour.leave(state)
         XCTAssertFalse(state.hasNextTable)
         XCTAssertFalse(table.isWatched)
-    }
-
-    func testTheNextTableIsQuietOnceItsWordsAreGone() {
-        XCTAssertEqual(AroundStage(.onlyYou).playing, [.neighbours])
-        XCTAssertEqual(AroundStage(.onlyYou, isOnlyMe: true).playing, [])
-        XCTAssertEqual(AroundStage(.onlyYou, isOnlyMe: true).guests, [.neighbours], "they are still there")
-    }
-
-    func testTheGooseComesUpWithTheDownload() throws {
-        let start = try XCTUnwrap(AroundStage(.wait, share: 0).peeks[.goose])
-        let end = try XCTUnwrap(AroundStage(.wait, share: 1).peeks[.goose])
-        XCTAssertGreaterThan(end, start)
-        XCTAssertEqual(AroundStage(.wait, share: 7).peeks[.goose], end)
     }
 
     func testTheFieldLeavesRoomForTheWords() {
