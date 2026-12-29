@@ -74,7 +74,13 @@ struct AroundPage: View {
         stagePage
         // The lips can be ready only later: a download, a voice, a permission.
         .onChange(of: scene == .lips && state.mayTryLips, initial: true) { _, isTheir in
-            if isTheir { neighbour.sitDown(beside: state) } else { neighbour.leave(state) }
+            if isTheir {
+                // The lips are asked only about what the three microphones heard, also here.
+                state.expectWhisper()
+                neighbour.sitDown(beside: state)
+            } else {
+                neighbour.leave(state)
+            }
         }
         .onChange(of: scene == .lips && isInFront && isListening) { _, isWhispering in
             if isWhispering { neighbour.talk() } else { neighbour.hush() }

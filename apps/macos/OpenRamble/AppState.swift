@@ -10669,7 +10669,7 @@ public final class AppState {
     func expectWhisper() {
         guard let threeMicProvider, threeMicProvider.aims() else { return }
         threeMicProvider.expectWhisper()
-        MicrophoneCapture.getThreeMicrophonesReady()
+        MicrophoneCapture.getThreeMicrophonesReady(forTheNext: true)
     }
 
     /// Per-take source for the hidden three-microphone whisper owner judge.
