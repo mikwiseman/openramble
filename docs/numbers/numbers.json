@@ -23,6 +23,16 @@
       "drawn": true, "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "RR-LibriCSS-Overlap",
       "ramble": 4.96, "other": 7.55, "who": "Cohere Transcribe 2", "others": 3
     },
+    "silent-cafe": {
+      "drawn": true, "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "CR-Pause-EN",
+      "ramble": 3.37, "other": 84.03, "who": "Parakeet TDT 0.6B v3", "others": 7, "unit": "words a minute",
+      "other-from": "research/crowded-rooms-2026-12/results/rivals-9-sealed-matrix.md"
+    },
+    "silent-cafe-russian": {
+      "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "CR-Pause-RU",
+      "ramble": 3.13, "other": 36.20, "who": "Whisper large-v3", "others": 8, "unit": "words a minute",
+      "other-from": "research/crowded-rooms-2026-12/results/rivals-9-sealed-matrix.md"
+    },
     "silent": {
       "drawn": true, "from": "research/crowded-rooms-2026-12/results/voice-v5.1.md", "row": "CR-Bystander-EN",
       "ramble": 22.58, "other": 153.34, "who": "Parakeet TDT 0.6B v3", "others": 7, "unit": "words a minute",
@@ -53,7 +63,39 @@
       "ramble": 6.44, "other": 4.27, "who": "Cohere Transcribe 2", "others": 3
     }
   },
-  "engine": {
+  "apple": {
+  "$comment": [
+   "The better of the two speech models that macOS offers to apps, in each test. Not the microphone key: see `not-the-key`.",
+   "`off` is Ramble without Only me. Ramble with it stands in `tests` under the same name."
+  ],
+  "from": "research/crowded-rooms-2026-12/results/apple-macos-27.md",
+  "name": "Apple's speech models for apps",
+  "system": "macOS 27.3.1",
+  "not-the-key": "In English, the microphone key of a Mac with an M3 chip or later uses a newer model of Apple's, which isn't measured.",
+  "tests": {
+   "talk-over": {
+    "apple": 77.74,
+    "who": "SpeechTranscriber",
+    "off": 79.6
+   },
+   "pause": {
+    "apple": 33.43,
+    "who": "SpeechTranscriber",
+    "off": 36.32
+   },
+   "silent": {
+    "apple": 133.82,
+    "who": "DictationTranscriber",
+    "off": 154.39
+   },
+   "quiet": {
+    "apple": 3.9,
+    "who": "SpeechTranscriber",
+    "off": 2.58
+   }
+  }
+ },
+ "engine": {
     "from": "research/ore-bench-2026-12/BOARD.md",
     "rows": [["Ramble", 52.8], ["FluidAudio", 59.6], ["transcribe.cpp", 100.2], ["parakeet-mlx", 161.9]]
   }

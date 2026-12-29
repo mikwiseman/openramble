@@ -43,9 +43,24 @@ class NumbersTests(unittest.TestCase):
                 self.assertGreaterEqual(len(others), 3)
                 self.assertLessEqual(test["other"], min(others) + 0.005)
 
+    def test_no_model_in_the_table_of_all_others_is_better_either(self):
+        matrix = "research/crowded-rooms-2026-12/results/rivals-9-sealed-matrix.md"
+        head = [cell.strip() for cell in next(row for row in read(matrix).splitlines() if row.startswith("| Suite")).split("|")]
+        looked = 0
+        for name, test in NUMBERS["tests"].items():
+            if not re.search(rf"^\| `{test['row']}`", read(matrix), re.M):
+                continue  # The meeting room and the music are tests of their own, with fewer models.
+            with self.subTest(test=name):
+                cells = [cell.strip(" *") for cell in line(matrix, test["row"]).split("|")]
+                others = [float(cell) for title, cell in zip(head, cells) if re.fullmatch(r"PK-.*|Wh-.*|TheWh|Qwen3|Cohere2", title)]
+                self.assertEqual(len(others), 7)
+                self.assertLessEqual(test["other"], min(others) + 0.005)
+                looked += 1
+        self.assertGreaterEqual(looked, 10)
+
     def test_the_readme_and_the_page_of_tests_show_these_numbers(self):
         readme, page = read("README.md"), read("docs/benchmarks.md")
-        for name in ("talk-over", "talk-over-russian", "pause", "meeting-room", "silent", "silent-russian"):
+        for name in ("talk-over", "talk-over-russian", "pause", "meeting-room", "silent-cafe", "silent-cafe-russian", "silent", "silent-russian"):
             test = NUMBERS["tests"][name]
             self.assertIn(f"| **{shown(test['ramble'])}** | {shown(test['other'])} |", readme, name)
         cafe, quiet = NUMBERS["tests"]["cafe"], NUMBERS["tests"]["quiet"]
@@ -54,6 +69,25 @@ class NumbersTests(unittest.TestCase):
         for text in (readme, page):
             for _, milliseconds in NUMBERS["engine"]["rows"]:
                 self.assertRegex(text, rf"(?<!\d){round(milliseconds)}(?!\d)")
+
+    def test_apple_stands_beside_ramble_with_the_better_of_its_two_models(self):
+        apple = NUMBERS["apple"]
+        results, page = read(apple["from"]), read("docs/benchmarks.md")
+        table = page.split("## Apple's speech models")[1].split("\n## ")[0]
+        for name, row in apple["tests"].items():
+            with self.subTest(test=name):
+                test = NUMBERS["tests"][name]
+                cells = [cell.strip() for cell in next(x for x in results.splitlines() if x.startswith(f"| `{test['row']}`")).split("|")]
+                models = {"DictationTranscriber": float(cells[2]), "SpeechTranscriber": float(cells[4])}
+                self.assertEqual(row["apple"], min(models.values()))
+                self.assertEqual(row["apple"], models[row["who"]])
+                self.assertEqual([float(cell) for cell in cells[6:9]], [row["apple"], test["ramble"], row["off"]])
+                self.assertRegex(line(test["from"], test["row"]), rf"(?<![\d.]){row['off']:.2f}(?![\d])")
+                write = (lambda value: f"{value:.1f}") if name == "quiet" else shown
+                self.assertRegex(table, rf"\| (\*\*)?{re.escape(write(test['ramble']))}(\*\*)? \| {re.escape(write(row['off']))} \| {re.escape(write(row['apple']))} \|")
+        self.assertIn("This isn't the microphone key", table)
+        readme = read("README.md")
+        self.assertIn(f"the better of the two gets {shown(apple['tests']['talk-over']['apple'])} words of 100 wrong. In a quiet room it's {apple['tests']['quiet']['apple']:.1f}.", readme)
 
     def test_the_pictures_are_drawn_from_these_numbers(self):
         drawn = {name for name, test in NUMBERS["tests"].items() if test.get("drawn")} | {"engine"}

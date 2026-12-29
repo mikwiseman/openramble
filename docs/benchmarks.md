@@ -1,8 +1,8 @@
 # Our tests
 
-We gave Ramble and seven other open speech models the same recordings, and counted the wrong words. **When somebody talks over you, Ramble still hears you:** it gets four times fewer words wrong than the best of the seven. In a loud café and in a quiet room others are better, and you find that here, too.
+We gave Ramble and seven other open speech models the same recordings, and counted the wrong words. **When somebody talks over you, Ramble still hears you:** it gets four times fewer words wrong than the best of the seven. When you dictate in a loud café or in a quiet room others are better, and you find that here, too.
 
-[Where Ramble is ahead](#where-ramble-is-ahead) · [Where it's level](#where-its-level) · [Where others are better](#where-others-are-better) · [Speed](#speed) · [How we test](#how-we-test) · [Measure it yourself](#measure-it-yourself)
+[Where Ramble is ahead](#where-ramble-is-ahead) · [Where it's level](#where-its-level) · [Where others are better](#where-others-are-better) · [Apple's models](#apples-speech-models) · [Speed](#speed) · [How we test](#how-we-test) · [Measure it yourself](#measure-it-yourself)
 
 ## Where Ramble is ahead
 
@@ -43,9 +43,22 @@ These recordings, called LibriCSS, were made in a real meeting room. The voices 
 
 A third fewer: 4.96 against 7.55. Three others read this test, and the best of them is Cohere Transcribe 2.
 
+### You say nothing in a loud café
+
+Four people around you talk at once. You wait, and none of their words is for your text, so the right text is an empty one.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/numbers/silent-cafe-night.svg">
+  <img alt="Ramble writes 3 words a minute of the other people, the best of seven others writes 84." src="images/numbers/silent-cafe.svg" width="100%">
+</picture>
+
+25 times fewer. The best of the seven is Parakeet TDT 0.6B v3. When you dictate in Russian, it's 3 words a minute for Ramble, and 36 for the best of eight others, Whisper large-v3.
+
+This needs **Only me**. Without it, Ramble writes about 40 words a minute here. Our own older speech model, Voice 3, was as good without it: 3 words a minute.
+
 ### You say nothing, and somebody near you talks
 
-The right text is an empty one.
+Again, the right text is an empty one.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/silent-night.svg">
@@ -66,7 +79,7 @@ The difference is so small here that it could be chance.
 
 ## Where others are better
 
-### In a loud café
+### You dictate in a loud café
 
 You speak, with four people talking behind you and the noise of a café. We added them by computer.
 
@@ -102,6 +115,21 @@ Cohere Transcribe 2 gets 4.3 words of 100 wrong in English, and Ramble 6.4. In R
 ### Whispers
 
 We haven't published a number yet. It has to come from people whose whispers we've never heard, counted once.
+
+## Apple's speech models
+
+macOS has two speech models that every app may use. We gave both of them the same recordings. Here is the better of the two in each test, beside Ramble:
+
+| | Ramble with **Only me** | Ramble without it | Apple |
+|:---|---:|---:|---:|
+| Somebody talks over you, wrong words of 100 | **13** | 80 | 78 |
+| You stop to think, and others keep talking, wrong words of 100 | **6** | 36 | 33 |
+| You say nothing, and somebody near you talks, their words each minute | **23** | 154 | 134 |
+| In a quiet room, wrong words of 100 | 2.6 | 2.6 | 3.9 |
+
+The large difference comes from **Only me**. Ramble knows your voice then, and Apple's models have no way to learn it. Without it, Ramble is no better than Apple when other people talk. In a quiet room the two are close.
+
+This isn't the microphone key on your keyboard. In English, on a Mac with an M3 chip or later, that key works with a newer Apple model, and we haven't tested it yet. [How we read Apple's models](../research/crowded-rooms-2026-12/results/apple-macos-27.md)
 
 ## Speed
 
