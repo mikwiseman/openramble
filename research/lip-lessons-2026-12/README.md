@@ -108,6 +108,9 @@ Both lessons add up when people talk. The same ten people as in the first table,
 Both against one's own alone: 1.5 fewer (0.8 to 2.3), 9 of 10 better. That one's own 5 minutes teach more than other people's 80 hours isn't shown
 (0.7 fewer, from 0.3 more to 1.7 fewer).
 
+With 15 minutes of one's own, five people: 24.8, shared 21.2, own 19.6, both 18.7. One minute on top of the shared lesson is no sure gain:
+25.4 to 24.8 (from 0.8 more to 2.2 fewer).
+
 ## Not known
 
 Whether a lesson from ordinary speech helps the same person's whispers. A shared one didn't. A laptop's camera from below: these films were made
