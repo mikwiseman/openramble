@@ -247,6 +247,31 @@ class TheWorkflow(unittest.TestCase):
         self.assertIn("NO_MAC: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'no mac') }}", self.CI)
         self.assertRegex(self.CI, r"pull_request:\n(?:    #.*\n)*    types: \[opened, synchronize, reopened, unlabeled\]")
 
+    def areas(self, event, ref):
+        """What the first step says has changed, outside a pull request."""
+        begin = self.CI.index('          if [[ "$EVENT_NAME" == push')
+        part = self.CI[begin:self.CI.index("\n\n      - name: What of it is already proven", begin)]
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / "output"
+            subprocess.run(["bash", "-euo", "pipefail", "-c", part], check=True, timeout=20, env={
+                "PATH": os.environ["PATH"], "GITHUB_OUTPUT": str(output), "EVENT_NAME": event, "GITHUB_REF": ref})
+            return dict(line.split("=") for line in output.read_text().splitlines())
+
+    def test_a_branch_for_an_early_version_runs_only_what_that_waits_for(self):
+        early = self.areas("push", "refs/heads/early/lips")
+        self.assertEqual([area for area, runs in early.items() if runs == "true"], ["dictation"])
+        for event, ref in (("push", "refs/heads/main"), ("schedule", "refs/heads/main")):
+            self.assertEqual(set(self.areas(event, ref).values()), {"true"})
+        # And every job asks for its area, so none runs there by itself.
+        jobs = re.findall(r"(?ms)^  [a-z-]+:\n    name: .*?(?=^  [a-z-]+:\n    name: |\Z)", self.CI)
+        free = [re.search("name: (.+)", job)[1] for job in jobs if not re.search(r"(?m)^    if: needs\.changes\.outputs\.", job)]
+        self.assertEqual(free, ["Changed areas", "Network surface", "Update feed"])
+
+    def test_only_a_newer_push_to_a_pull_request_ends_a_run(self):
+        self.assertIn('branches: [main, "early/**"]', self.CI)
+        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", self.CI)
+        self.assertIn("github.event_name == 'pull_request' && github.ref || github.sha }}", self.CI)
+
     def test_no_proof_step_runs_after_a_failure(self):
         # A step runs only while everything before it was green, unless it says so.
         for step in re.findall(r"(?ms)^      - uses: \./\.github/actions/proof\n.*?(?=^      - |^  [a-z])", self.CI):
