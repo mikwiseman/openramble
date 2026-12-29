@@ -85,7 +85,9 @@ final class LipsInTimeTests: XCTestCase {
         source.lipListeners = LipListeners(
             judge: { await ear.judge($0, in: $1) },
             follow: { await ear.read($1, knowing: $0, speakerConditioning: somebody, isWhispered: true) },
-            likeness: { _ in [0.4] }
+            // Somebody as loud as the person: the voice doesn't sound like theirs. If it did, both
+            // ears that hear the same would be believed, and not a mouth that says something else.
+            likeness: { _ in [0.1] }
         )
         controller.secondEar = { source }
         controller.expectsEnglish = true
