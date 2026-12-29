@@ -30,13 +30,14 @@ struct Experiment: Identifiable, Sendable {
 
     /// The small network aims the MacBook's three microphones at the person
     /// (`OreKeeper`), and an English whisper is read twice (`TwoReaders`). Ramble notices by
-    /// itself who whispers, and only whispers are aimed (`WhisperHabit`): whoever speaks aloud
-    /// has the ordinary microphone and waits for nothing. Everybody can have it, but it waits
+    /// itself who whispers and who speaks beside others, and only their takes are aimed
+    /// (`WhisperHabit`): whoever speaks aloud in a quiet room has the ordinary microphone and
+    /// waits for nothing. Everybody can have it, but it waits
     /// for them until real takes on a MacBook show no hole and no lost first word.
     static let aimAtMe = Experiment(
         id: "aimAtMe",
         title: { L10n.mac("Aim the microphones at me", language: $0) },
-        sentence: { L10n.mac("When you whisper, your MacBook hears more of you and less of the room", language: $0) },
+        sentence: { L10n.mac("When you whisper or others talk beside you, your MacBook hears more of you and less of the room", language: $0) },
         startsOn: false,
         isForEverybody: true,
         needsMacBook: true

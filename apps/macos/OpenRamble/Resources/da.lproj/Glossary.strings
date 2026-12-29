@@ -599,7 +599,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble opfangede ingen ord. Prøv igen, lidt højere.";
 "English whispers come out best with “%@”." = "Engelsk hvisken bliver bedst med »%@«.";
 "Aim the microphones at me" = "Ret mikrofonerne mod mig";
-"When you whisper, your MacBook hears more of you and less of the room" = "Når du hvisker, hører din MacBook mere af dig og mindre af rummet";
+"When you whisper or others talk beside you, your MacBook hears more of you and less of the room" = "Når du hvisker, eller andre taler ved siden af dig, hører din MacBook mere af dig og mindre af rummet";
 "Without a sound it works only sometimes." = "Uden lyd virker det kun nogle gange.";
 "“%@” is on." = "»%@« er slået til.";
 "“%@” is off." = "»%@« er slået fra.";

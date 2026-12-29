@@ -127,8 +127,8 @@ final class OreKeeperTests: XCTestCase {
         XCTAssertEqual(off.joinMode(), .live)
     }
 
-    /// Whoever speaks aloud keeps the ordinary microphone. That they whispered is known in
-    /// the next start of the app, too.
+    /// Whoever speaks aloud in a quiet room keeps the ordinary microphone. That they whispered
+    /// is known in the next start of the app, too.
     func testOnlyAWhisperBringsTheThreeMicrophones() throws {
         let off = OreThreeMicProvider(isEnabled: { true })
         XCTAssertTrue(off.wantsThreeMicrophones(), "nothing changes for who doesn't have the network")
@@ -150,6 +150,23 @@ final class OreKeeperTests: XCTestCase {
         XCTAssertTrue(OreThreeMicProvider(
             isEnabled: { false }, aimsAtMe: { true }, keepers: keepers, whispersLately: true
         ).wantsThreeMicrophones())
+    }
+
+    /// Who talks aloud beside others has the three from the second take on. The next start of
+    /// the app knows nothing of that room.
+    func testAVoiceBesideOthersBringsTheThreeMicrophones() throws {
+        let keepers = OreKeeperLoader(), kept = OSAllocatedUnfairLock(initialState: [Bool]())
+        try XCTSkipIf(keepers.load() == nil, "the weights are not in this copy")
+        let provider = OreThreeMicProvider(
+            isEnabled: { false }, aimsAtMe: { true }, keepers: keepers, onHabit: { new in kept.withLock { $0.append(new) } }
+        )
+        let beside = try XCTUnwrap(AimSigns([0, 0, 1, 0, 0, 0])), alone = try XCTUnwrap(AimSigns([0, 0, 0, 1, 0, 0]))
+        let second = [Float](repeating: 0, count: 16_000)
+        provider.heard(second, signs: [beside])
+        XCTAssertTrue(provider.wantsThreeMicrophones())
+        for _ in 0..<2 { provider.heard(second, signs: [alone]) }
+        XCTAssertFalse(provider.wantsThreeMicrophones())
+        XCTAssertEqual(kept.withLock { $0 }, [])
     }
 
     /// Beside loud colleagues the first whisper isn't noticed, and the lips are only asked about

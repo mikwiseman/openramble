@@ -599,7 +599,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ei saanud sõnadest aru. Proovige uuesti, veidi valjemini.";
 "English whispers come out best with “%@”." = "Ingliskeelne sosin õnnestub kõige paremini valikuga „%@“.";
 "Aim the microphones at me" = "Suuna mikrofonid minu poole";
-"When you whisper, your MacBook hears more of you and less of the room" = "Kui sosistate, kuuleb MacBook teid rohkem ja ruumi vähem";
+"When you whisper or others talk beside you, your MacBook hears more of you and less of the room" = "Kui sosistate või keegi teie kõrval räägib, kuuleb MacBook teid rohkem ja ruumi vähem";
 "Without a sound it works only sometimes." = "Ilma hääleta õnnestub see ainult vahel.";
 "“%@” is on." = "„%@“ on sees.";
 "“%@” is off." = "„%@“ on väljas.";

@@ -119,18 +119,18 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
     private let watchDefaultInput: Bool
 
     /// Opens the MacBook's own microphone for a dictation where aiming is on: raw 3-channel
-    /// capture for whispers, if macOS exposes 3 float channels, and else the ordinary
+    /// capture for whom it is worth it, if macOS exposes 3 float channels, and else the ordinary
     /// microphone, which goes on whatever a call does to its channels. `nil` for every
     /// other device, so that capture opens it as always.
     /// - Parameters:
-    ///   - isWhisperer: the person whispers, so macOS may be asked for the three. Whoever speaks
-    ///     aloud has them only where they are there still.
+    ///   - mayAsk: the take is worth them (`WhisperHabit`), so macOS may be asked for the three.
+    ///     Any other has them only where they are there still.
     ///   - isOver: the press ended meanwhile.
     static func openIfEligible(
         preferredDevice: AudioDeviceID?,
         isFeatureEnabled: Bool,
         hasSharedFeed: Bool,
-        isWhisperer: Bool,
+        mayAsk: Bool,
         isOver: @escaping @Sendable () -> Bool = { false },
         resolvePreferredDevice: (@Sendable () -> AudioDeviceID?)? = nil,
         owner: MicrophoneOwner = .shared
@@ -150,7 +150,7 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         )
         // Asked for before anything listens. Without the three the ordinary microphone has
         // the whole take.
-        if let seat = owner.aim(microphone, mayAsk: isWhisperer),
+        if let seat = owner.aim(microphone, mayAsk: mayAsk),
            let three = openThree(
                on: device, preferredDevice: preferredDevice, resolvePreferredDevice: resolvePreferredDevice,
                seat: seat, refused: { owner.heardAHole() }

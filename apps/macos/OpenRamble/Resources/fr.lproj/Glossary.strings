@@ -599,7 +599,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble n’a compris aucun mot. Réessayez, un peu plus fort.";
 "English whispers come out best with “%@”." = "Les chuchotements en anglais sont mieux compris avec « %@ ».";
 "Aim the microphones at me" = "Diriger les micros vers moi";
-"When you whisper, your MacBook hears more of you and less of the room" = "Quand vous chuchotez, votre MacBook vous entend mieux, et la pièce moins";
+"When you whisper or others talk beside you, your MacBook hears more of you and less of the room" = "Quand vous chuchotez ou que l’on parle à côté de vous, votre MacBook vous entend mieux, et la pièce moins";
 "Without a sound it works only sometimes." = "Sans un son, cela ne marche que parfois.";
 "“%@” is on." = "« %@ » est activé.";
 "“%@” is off." = "« %@ » est désactivé.";

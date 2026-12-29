@@ -599,7 +599,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble uppfattade inga ord. Försök igen, lite högre.";
 "English whispers come out best with “%@”." = "Engelska viskningar blir bäst med ”%@”.";
 "Aim the microphones at me" = "Rikta mikrofonerna mot mig";
-"When you whisper, your MacBook hears more of you and less of the room" = "När du viskar hör din MacBook mer av dig och mindre av rummet";
+"When you whisper or others talk beside you, your MacBook hears more of you and less of the room" = "När du viskar eller andra pratar bredvid dig hör din MacBook mer av dig och mindre av rummet";
 "Without a sound it works only sometimes." = "Utan ljud fungerar det bara ibland.";
 "“%@” is on." = "”%@” är på.";
 "“%@” is off." = "”%@” är av.";

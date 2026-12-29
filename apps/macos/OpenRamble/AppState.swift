@@ -10662,7 +10662,7 @@ public final class AppState {
             && whisperOwnerLoader.engineIfAvailable() != nil
     }
 
-    /// Whether the last dictations were whispered (`WhisperHabit`): only whispers are aimed.
+    /// Whether the last dictations were whispered (`WhisperHabit`), so that the first one after a start is aimed, too.
     nonisolated static let whispersLatelyKey = "whispersLately"
 
     /// Ramble has just asked for a whisper, so already the first one is aimed.

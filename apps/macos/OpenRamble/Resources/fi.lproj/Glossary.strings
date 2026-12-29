@@ -599,7 +599,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ei saanut sanoista selvää. Yritä uudelleen, hieman kovempaa.";
 "English whispers come out best with “%@”." = "Englanninkielinen kuiskaus onnistuu parhaiten valinnalla ”%@”.";
 "Aim the microphones at me" = "Suuntaa mikrofonit minuun";
-"When you whisper, your MacBook hears more of you and less of the room" = "Kun kuiskaat, MacBook kuulee sinua enemmän ja huonetta vähemmän";
+"When you whisper or others talk beside you, your MacBook hears more of you and less of the room" = "Kun kuiskaat tai joku puhuu vieressäsi, MacBook kuulee sinua enemmän ja huonetta vähemmän";
 "Without a sound it works only sometimes." = "Ilman ääntä se onnistuu vain joskus.";
 "“%@” is on." = "”%@” on päällä.";
 "“%@” is off." = "”%@” on pois päältä.";

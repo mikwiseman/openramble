@@ -604,8 +604,8 @@ final class ThreeMicCaptureTests: XCTestCase {
         _ = try await takeFile(of: recording)
     }
 
-    /// Only whispers are aimed. Whoever speaks aloud waits for nothing, and Ramble learns
-    /// from that take whether the next one is a whisper.
+    /// Whoever speaks aloud in a quiet room waits for nothing, and Ramble learns from that
+    /// take whether the next one is worth the three.
     func testWhoSpeaksAloudHasTheOrdinaryMicrophone() async throws {
         let mono = FakeMonoInput(), asked = Counter()
         let provider = MockThreeMicProvider(enabled: true, wantsThem: false)

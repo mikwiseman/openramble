@@ -85,6 +85,24 @@ room is the repair of the second loss above, which 0.75 already has; the two wer
 piece would have been read a second off, and "nobody spoke" would never have been true again, because no piece held the first moment. Now the moments stay the
 take's (`RawChannels.begin(at:)`), the beginning stays as one microphone heard it, and the first piece answers for it, as in a short take.
 
+## Who gets it
+
+Aiming costs something: a take that has to ask macOS for the three microphones begins a moment later, and other programs hear the MacBook 28 dB quieter
+meanwhile. So 0.77.0 asks for them only after a whisper, or while the lips are read. Whoever talked aloud beside others had one microphone again, and
+nothing of the table above reached them. `WhisperHabit` now also asks where others spoke beside the person in the last take, until two takes in a row
+are theirs alone.
+
+Can one ordinary microphone tell? The small network that aims was made for three. Given the same microphone three times, the first ten seconds of a take,
+computed rooms, films and LibriSpeech, 0.5 as the line, nothing chosen:
+
+| | takes | "a voice beside others" | from 2 s only |
+|---|---:|---:|---:|
+| colleagues beside the person, louder or softer | 132 | 132 | 77 of 80 |
+| the person alone | 113 | 2 | 9 of 100 |
+
+Both false ones are one person's film. A stranger who talks while the person says nothing looks like a person alone, so such a take changes nothing.
+Not known: how much later a take begins on people's Macs, and whether a radio or a call on the loudspeaker should count.
+
 ## What stays as it was
 
 A take of up to half a minute from which nothing has left. The live words on the screen, which are the first microphone's. What follows a pause by
