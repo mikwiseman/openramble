@@ -1147,7 +1147,7 @@ public final class AppState {
     }
     @ObservationIgnored private var practice = Practice()
 
-    private func isPractice(_ session: DictationSessionID?) -> Bool {
+    func isPractice(_ session: DictationSessionID?) -> Bool {
         session.map { practice.sessions.contains($0) } ?? false
     }
 
@@ -1167,12 +1167,21 @@ public final class AppState {
         if isPractice(lastDictation?.session) { lastDictation = practice.before }
         practice = Practice()
         padSigns = nil
-        refusedPractice = nil
     }
 
-    /// What was said into the pad and brought no words, because Voice Lock took it for
-    /// somebody else's voice. No message says that aloud.
-    private(set) var refusedPractice: DictationSessionID?
+    /// The last take that brought no words, and why. The page where a sentence is tried
+    /// says it: nothing else does, because no message comes for a try.
+    struct EmptyTake: Equatable {
+        enum Why { case nothing, tooQuiet, refused }
+        let session: DictationSessionID
+        let why: Why
+
+        init(_ take: FinishedTake) {
+            session = take.session
+            why = take.voiceWasRefused ? .refused : take.wasTooQuiet ? .tooQuiet : .nothing
+        }
+    }
+    private(set) var emptyTake: EmptyTake?
 
     /// Whether Ramble took the last dictation for a whisper, and what the lips
     /// changed in it. Only the pad of the walk asks for it, and it is gone with it.
@@ -3667,9 +3676,7 @@ public final class AppState {
                 }
                 self.finishRambleSessionTracking(sessionID: finished.session.rawValue)
 
-                if self.isPractice(finished.session), text.isEmpty, finished.voiceWasRefused {
-                    self.refusedPractice = finished.session
-                }
+                if text.isEmpty { self.emptyTake = EmptyTake(finished) }
                 if self.cancelledContinuingSessions.contains(finished.session) || self.isPractice(finished.session) {
                     return true
                 }
@@ -3823,6 +3830,7 @@ public final class AppState {
             controller.amendTakeNotice = { [weak self] notice in
                 self?.takeEndingNotice(notice) ?? notice
             }
+            controller.isOnlyTried = { [weak self] in self?.isPractice($0) == true }
             controller.explainSilence = { [weak self] usual, isDeadSilent in
                 self?.explainSilence(usual, isDeadSilent: isDeadSilent)
             }

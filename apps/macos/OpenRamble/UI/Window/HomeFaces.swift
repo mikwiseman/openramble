@@ -84,6 +84,7 @@ struct LipsQuestion: Equatable {
         guard bytes > 0 || asksForCamera || !isOnlyMe else { return nil }
         let size = bytes.formatted(.byteCount(style: .file).locale((language ?? L10n.shared.language).locale))
         words = [
+            ReadsMyLipsCopy.whatFor(language: language),
             L10n.mac("The camera is on only while you hold the key, and no picture is saved.", language: language),
             bytes > 0 ? L10n.mac("One download, %@.", size, language: language) : nil,
             isOnlyMe ? nil : knowsVoice
@@ -162,7 +163,7 @@ struct HomeFacesView: View {
     private func lips(_ picture: CGFloat?, _ help: LipsHelp) -> some View {
         FaceCard(
             title: ReadsMyLipsCopy.title,
-            line: L10n.mac("For whispers while others talk. In English."),
+            line: ReadsMyLipsCopy.how(),
             picture: .mouth, tall: picture,
             isOn: state.readsMyLips || window.asksAboutLips, isAlive: state.readsMyLips && help.letsThemBeRead
         ) { isOn in

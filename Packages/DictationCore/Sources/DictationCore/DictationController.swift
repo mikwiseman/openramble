@@ -386,6 +386,8 @@ public struct FinishedTake: Sendable {
     /// Voice Lock compared a voice in this take, and it wasn't the person's. Everything else
     /// that leaves no word (noise, breath, lips without a sound) is only not recognized.
     public let voiceWasRefused: Bool
+    /// No word was found, and the sound was hardly louder than the room.
+    public let wasTooQuiet: Bool
     public let microphone: String?
     public let words: [WordTimestamp]
     public let isLate: Bool
@@ -406,6 +408,7 @@ public struct FinishedTake: Sendable {
         leftOutByLock: Bool,
         lockCouldNotCheck: Bool = false,
         voiceWasRefused: Bool = false,
+        wasTooQuiet: Bool = false,
         microphone: String?,
         words: [WordTimestamp],
         isLate: Bool,
@@ -421,6 +424,7 @@ public struct FinishedTake: Sendable {
         self.leftOutByLock = leftOutByLock
         self.lockCouldNotCheck = lockCouldNotCheck
         self.voiceWasRefused = voiceWasRefused
+        self.wasTooQuiet = wasTooQuiet
         self.microphone = microphone
         self.words = words
         self.isLate = isLate
@@ -686,6 +690,10 @@ public final class DictationController {
     /// for nothing, and whether the microphone gave no sound at all, and may know better
     /// why. Never asked about a touched key, nor where the message already says what to do.
     public var explainSilence: (@MainActor (_ usual: DictationNotice?, _ isDeadSilent: Bool) -> DictationNotice?)?
+
+    /// Whether a take is only tried out, on a page of the app that says by itself how it
+    /// went. Nothing of it is in History, so no message about it may say so.
+    public var isOnlyTried: (@MainActor (DictationSessionID) -> Bool)?
 
     /// Called when the recognizer goes over to a take that was said while the one
     /// before it was written: before its first piece, and once for each. Every
@@ -2287,6 +2295,9 @@ public final class DictationController {
                 _ source: Result<(url: URL, rebuiltFromPCM: Bool), any Error>,
                 kept: Bool
             ) -> DictationNotice? {
+                if kept, !lockCouldNotCheck, interruption == nil, isOnlyTried?(session) == true {
+                    return isTap ? nil : explainSilence?(nil, false)
+                }
                 let usual = usualNotice(source, kept: kept)
                 guard kept, !isTap, !lockCouldNotCheck, usual?.readAgainSession == nil else { return usual }
                 return explainSilence?(usual, false) ?? usual
@@ -2345,7 +2356,7 @@ public final class DictationController {
             if let arrived {
                 let kept = keepWordlessTake(
                     arrived, of: recording, leftOutByLock: leftOutByLock, lockCouldNotCheck: lockCouldNotCheck,
-                    voiceWasRefused: voiceWasRefused,
+                    voiceWasRefused: voiceWasRefused, wasTooQuiet: isQuiet,
                     microphone: microphone, target: target, session: session, since: started, isLate: false
                 )
                 // The card says that the recording is in History, so it has to stay there.
@@ -2375,7 +2386,7 @@ public final class DictationController {
                     await foreground?.value
                     let kept = keepWordlessTake(
                         late, of: recording, leftOutByLock: leftOutByLock, lockCouldNotCheck: lockCouldNotCheck,
-                        voiceWasRefused: voiceWasRefused,
+                        voiceWasRefused: voiceWasRefused, wasTooQuiet: isQuiet,
                         microphone: microphone, target: target, session: session, since: started, isLate: true
                     )
                     if let answer = noticeFor(late, kept: kept) {
@@ -2470,6 +2481,7 @@ public final class DictationController {
         leftOutByLock: Bool,
         lockCouldNotCheck: Bool,
         voiceWasRefused: Bool,
+        wasTooQuiet: Bool,
         microphone: String?,
         target: TargetApplication?,
         session: DictationSessionID,
@@ -2502,6 +2514,7 @@ public final class DictationController {
             leftOutByLock: leftOutByLock,
             lockCouldNotCheck: lockCouldNotCheck,
             voiceWasRefused: voiceWasRefused,
+            wasTooQuiet: wasTooQuiet,
             microphone: microphone,
             words: [],
             isLate: isLate

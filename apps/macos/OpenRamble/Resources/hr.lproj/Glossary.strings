@@ -548,7 +548,6 @@
 "Whispering needs no button of its own. You dictate as always." = "Za šapat nema posebne tipke. Diktirate kao i uvijek.";
 "“Nobody else has to hear this.”" = "„Nitko drugi ovo ne mora čuti.“";
 "Whisper like this in any app." = "Ovako možete šaptati u svakoj aplikaciji.";
-"While you whisper, this Mac plays two people talking." = "Dok šapćete, ovaj Mac pušta razgovor dvoje ljudi.";
 "The underlined words came from your lips." = "Podcrtane riječi pročitane su s vaših usana.";
 "Your lips sent some words away." = "Vaše su usne otjerale neke riječi.";
 "Your lips changed nothing this time." = "Ovaj put vaše usne nisu ništa promijenile.";
@@ -561,7 +560,6 @@
 "Too quiet to hear. Your microphone is at %@." = "Pretiho, ne čuje se. Mikrofon je na %@.";
 "Hold %@ and speak, or whisper." = "Držite %@ i govorite ili šapćite.";
 "Helps keep other voices out." = "Pomaže zadržati tuđe glasove vani.";
-"For whispers while others talk. In English." = "Za šapat dok drugi govore. Na engleskom.";
 "The camera is on only while you hold the key, and no picture is saved." = "Kamera je uključena samo dok držite tipku i nijedna se slika ne sprema.";
 "One download, %@." = "Jedno preuzimanje, %@.";
 "“%@” goes on, too." = "Uključuje se i „%@”.";
@@ -570,7 +568,6 @@
 "Get it" = "Preuzmi";
 "Ramble couldn’t write that down. Say it once more." = "Ramble to nije uspio zapisati. Reci još jednom.";
 "Written without your lips this time. Once more." = "Ovaj put zapisano bez vaših usana. Još jednom.";
-"Lips alone aren’t enough yet. Whisper with a little breath." = "Same usne još nisu dovoljne. Šapćite s malo daha.";
 "The camera wasn’t ready. Once more." = "Kamera nije bila spremna. Još jednom.";
 "Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble nije vidio vaše lice. Pogledajte u kameru i još jednom.";
 "Somebody is as close to the camera as you. Come nearer, and once more." = "Netko je kameri blizu koliko i vi. Približite se i još jednom.";
@@ -580,3 +577,11 @@
 "For your lips, use the MacBook’s own microphone, and keep it short." = "Za usne koristite mikrofon samog MacBooka i govorite kratko.";
 "That was too quiet. Once more, closer to the Mac." = "Bilo je pretiho. Još jednom, bliže Macu.";
 "That didn’t sound like you. Once more, a little louder." = "To nije zvučalo kao vi. Još jednom, malo glasnije.";
+"Whisper softly in English and look at the camera." = "Šapćite tiho na engleskom i gledajte u kameru.";
+"Your lips help Ramble hear your whisper while others talk." = "Vaše usne pomažu Rambleu čuti vaš šapat dok drugi govore.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Tiho, ali ne bez glasa. Gledajte u kameru. Ovaj Mac pušta razgovor dvoje ljudi.";
+"Whisper this" = "Šapnite ovo";
+"Whisper this in English" = "Šapnite ovo na engleskom";
+"Lips alone aren’t enough yet. Whisper a little louder." = "Same usne još nisu dovoljne. Šapćite malo glasnije.";
+"Nothing to write yet. Hold the key while you speak." = "Još nema što zapisati. Držite tipku dok govorite.";
+"Ramble didn’t catch any words. Once more, a little louder." = "Ramble nije čuo nijednu riječ. Još jednom, malo glasnije.";

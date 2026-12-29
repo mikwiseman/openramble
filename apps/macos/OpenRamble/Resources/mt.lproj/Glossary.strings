@@ -548,7 +548,6 @@
 "Whispering needs no button of its own. You dictate as always." = "It-tpespis m’għandux buttuna għalih. Iddetta bħas-soltu.";
 "“Nobody else has to hear this.”" = "“Ħadd ieħor m’għandu għalfejn jisma’ dan.”";
 "Whisper like this in any app." = "Pespes hekk f’kull app.";
-"While you whisper, this Mac plays two people talking." = "Waqt li tpespes, dan il-Mac idoqq żewġ persuni jitkellmu.";
 "The underlined words came from your lips." = "Il-kliem bil-linja taħtu nqara minn xufftejk.";
 "Your lips sent some words away." = "Xufftejk keċċew xi kliem.";
 "Your lips changed nothing this time." = "Din id-darba xufftejk ma biddlu xejn.";
@@ -561,7 +560,6 @@
 "Too quiet to hear. Your microphone is at %@." = "Baxx wisq biex jinstema’. Il-mikrofonu tiegħek qiegħed fuq %@.";
 "Hold %@ and speak, or whisper." = "Żomm %@ u tkellem, jew pespes.";
 "Helps keep other voices out." = "Jgħin biex iżomm vuċijiet oħra barra.";
-"For whispers while others talk. In English." = "Għat-tpespis waqt li ħaddieħor jitkellem. Bl-Ingliż.";
 "The camera is on only while you hold the key, and no picture is saved." = "Il-kamera tkun mixgħula biss waqt li żżomm it-tasta, u l-ebda stampa ma tiġi ssejvjata.";
 "One download, %@." = "Tniżżila waħda, %@.";
 "“%@” goes on, too." = "Tinxtegħel ukoll “%@”.";
@@ -570,7 +568,6 @@
 "Get it" = "Niżżel";
 "Ramble couldn’t write that down. Say it once more." = "Ramble ma setax jiktibha. Erġa’ għidha darb’oħra.";
 "Written without your lips this time. Once more." = "Din id-darba miktub mingħajr xufftejk. Darb’oħra.";
-"Lips alone aren’t enough yet. Whisper with a little breath." = "Ix-xufftejn waħidhom għadhom mhumiex biżżejjed. Fesfes b’daqsxejn nifs.";
 "The camera wasn’t ready. Once more." = "Il-kamera ma kinitx lesta. Darb’oħra.";
 "Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble ma rax wiċċek. Ħares lejn il-kamera u erġa’ pprova.";
 "Somebody is as close to the camera as you. Come nearer, and once more." = "Xi ħadd qiegħed qrib il-kamera daqsek. Ersaq eqreb u erġa’ pprova.";
@@ -580,3 +577,11 @@
 "For your lips, use the MacBook’s own microphone, and keep it short." = "Għal xufftejk, uża l-mikrofonu tal-MacBook stess u żommha qasira.";
 "That was too quiet. Once more, closer to the Mac." = "Kien baxx wisq. Darb’oħra, eqreb lejn il-Mac.";
 "That didn’t sound like you. Once more, a little louder." = "Ma nstemax bħalek. Darb’oħra, ftit ogħla.";
+"Whisper softly in English and look at the camera." = "Fesfes bil-mod bl-Ingliż u ħares lejn il-kamera.";
+"Your lips help Ramble hear your whisper while others talk." = "Xufftejk jgħinu lil Ramble jisma’ t-tpespis tiegħek waqt li ħaddieħor jitkellem.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Bil-mod, iżda mhux bla ħoss. Ħares lejn il-kamera. Dan il-Mac idoqq żewġ persuni jitkellmu.";
+"Whisper this" = "Fesfes dan";
+"Whisper this in English" = "Fesfes dan bl-Ingliż";
+"Lips alone aren’t enough yet. Whisper a little louder." = "Ix-xufftejn waħidhom għadhom mhumiex biżżejjed. Fesfes ftit ogħla.";
+"Nothing to write yet. Hold the key while you speak." = "Għad m’hemm xejn x’jinkiteb. Żomm it-tasto waqt li titkellem.";
+"Ramble didn’t catch any words. Once more, a little louder." = "Ramble ma qabad l-ebda kelma. Darb’oħra, ftit ogħla.";

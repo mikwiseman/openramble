@@ -548,7 +548,6 @@
 "Whispering needs no button of its own. You dictate as always." = "Șoptitul nu are un buton al lui. Dictați ca întotdeauna.";
 "“Nobody else has to hear this.”" = "„Nimeni altcineva nu trebuie să audă asta.”";
 "Whisper like this in any app." = "Șoptiți așa în orice aplicație.";
-"While you whisper, this Mac plays two people talking." = "Cât timp șoptiți, acest Mac redă doi oameni care vorbesc.";
 "The underlined words came from your lips." = "Cuvintele subliniate au fost citite de pe buzele dvs.";
 "Your lips sent some words away." = "Buzele dvs. au alungat câteva cuvinte.";
 "Your lips changed nothing this time." = "De data aceasta, buzele dvs. nu au schimbat nimic.";
@@ -561,7 +560,6 @@
 "Too quiet to hear. Your microphone is at %@." = "Prea încet, nu se aude. Microfonul este la %@.";
 "Hold %@ and speak, or whisper." = "Țineți apăsat %@ și vorbiți sau șoptiți.";
 "Helps keep other voices out." = "Ajută la păstrarea altor voci în afara textului.";
-"For whispers while others talk. In English." = "Pentru șoapte în timp ce alții vorbesc. În engleză.";
 "The camera is on only while you hold the key, and no picture is saved." = "Camera este pornită doar cât țineți tasta apăsată și nicio imagine nu este salvată.";
 "One download, %@." = "O singură descărcare, %@.";
 "“%@” goes on, too." = "Se activează și „%@”.";
@@ -570,7 +568,6 @@
 "Get it" = "Descarcă";
 "Ramble couldn’t write that down. Say it once more." = "Ramble nu a putut scrie asta. Mai spune o dată.";
 "Written without your lips this time. Once more." = "De data aceasta, scris fără buzele dvs. Încă o dată.";
-"Lips alone aren’t enough yet. Whisper with a little breath." = "Doar buzele nu ajung încă. Șoptiți cu puțin aer.";
 "The camera wasn’t ready. Once more." = "Camera nu era pregătită. Încă o dată.";
 "Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble nu v-a văzut fața. Priviți spre cameră și încă o dată.";
 "Somebody is as close to the camera as you. Come nearer, and once more." = "Cineva este la fel de aproape de cameră ca dvs. Apropiați-vă și încă o dată.";
@@ -580,3 +577,11 @@
 "For your lips, use the MacBook’s own microphone, and keep it short." = "Pentru buze, folosiți microfonul propriu al MacBook-ului și vorbiți scurt.";
 "That was too quiet. Once more, closer to the Mac." = "A fost prea încet. Încă o dată, mai aproape de Mac.";
 "That didn’t sound like you. Once more, a little louder." = "Nu a sunat ca vocea dvs. Încă o dată, puțin mai tare.";
+"Whisper softly in English and look at the camera." = "Șoptiți încet în engleză și priviți spre cameră.";
+"Your lips help Ramble hear your whisper while others talk." = "Buzele dvs. ajută Ramble să vă audă șoapta în timp ce alții vorbesc.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Încet, dar nu fără sunet. Priviți spre cameră. Acest Mac redă doi oameni care vorbesc.";
+"Whisper this" = "Șoptiți asta";
+"Whisper this in English" = "Șoptiți asta în engleză";
+"Lips alone aren’t enough yet. Whisper a little louder." = "Doar buzele nu ajung încă. Șoptiți puțin mai tare.";
+"Nothing to write yet. Hold the key while you speak." = "Încă nu e nimic de scris. Țineți tasta apăsată cât vorbiți.";
+"Ramble didn’t catch any words. Once more, a little louder." = "Ramble nu a prins niciun cuvânt. Încă o dată, puțin mai tare.";

@@ -548,7 +548,6 @@
 "Whispering needs no button of its own. You dictate as always." = "A suttogáshoz nem kell külön gomb. Diktáljon úgy, mint máskor.";
 "“Nobody else has to hear this.”" = "„Ezt senki másnak nem kell hallania.”";
 "Whisper like this in any app." = "Így bármelyik alkalmazásban suttoghat.";
-"While you whisper, this Mac plays two people talking." = "Miközben suttog, ez a Mac két ember beszélgetését játssza le.";
 "The underlined words came from your lips." = "Az aláhúzott szavak az ajkáról származnak.";
 "Your lips sent some words away." = "Az ajkai elküldtek néhány szót.";
 "Your lips changed nothing this time." = "Ezúttal az ajkai semmin sem változtattak.";
@@ -561,7 +560,6 @@
 "Too quiet to hear. Your microphone is at %@." = "Túl halk, nem hallani. A mikrofon szintje %@.";
 "Hold %@ and speak, or whisper." = "Tartsa nyomva: %@, és beszéljen vagy suttogjon.";
 "Helps keep other voices out." = "Segít kizárni a többi hangot.";
-"For whispers while others talk. In English." = "Suttogáshoz, miközben mások beszélnek. Angolul.";
 "The camera is on only while you hold the key, and no picture is saved." = "A kamera csak addig működik, amíg nyomva tartja a billentyűt, és egyetlen képet sem ment.";
 "One download, %@." = "Egy letöltés, %@.";
 "“%@” goes on, too." = "A „%@” is bekapcsol.";
@@ -570,7 +568,6 @@
 "Get it" = "Letöltés";
 "Ramble couldn’t write that down. Say it once more." = "A Ramble ezt nem tudta leírni. Mondd el még egyszer.";
 "Written without your lips this time. Once more." = "Most az ajkai nélkül íródott. Még egyszer.";
-"Lips alone aren’t enough yet. Whisper with a little breath." = "Az ajkak egyedül még nem elegek. Suttogjon egy kis levegővel.";
 "The camera wasn’t ready. Once more." = "A kamera nem volt kész. Még egyszer.";
 "Ramble couldn’t see your face. Look at the camera, and once more." = "A Ramble nem látta az arcát. Nézzen a kamerába, és még egyszer.";
 "Somebody is as close to the camera as you. Come nearer, and once more." = "Valaki olyan közel van a kamerához, mint Ön. Jöjjön közelebb, és még egyszer.";
@@ -580,3 +577,11 @@
 "For your lips, use the MacBook’s own microphone, and keep it short." = "Az ajkaihoz a MacBook saját mikrofonját használja, és beszéljen röviden.";
 "That was too quiet. Once more, closer to the Mac." = "Ez túl halk volt. Még egyszer, közelebb a Machez.";
 "That didn’t sound like you. Once more, a little louder." = "Ez nem úgy hangzott, mint Ön. Még egyszer, egy kicsit hangosabban.";
+"Whisper softly in English and look at the camera." = "Suttogjon halkan angolul, és nézzen a kamerába.";
+"Your lips help Ramble hear your whisper while others talk." = "Az ajkai segítenek, hogy a Ramble hallja a suttogását, miközben mások beszélnek.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Halkan, de nem hangtalanul. Nézzen a kamerába. Ez a Mac két ember beszélgetését játssza le.";
+"Whisper this" = "Suttogja ezt";
+"Whisper this in English" = "Suttogja ezt angolul";
+"Lips alone aren’t enough yet. Whisper a little louder." = "Az ajkak egyedül még nem elegek. Suttogjon egy kicsit hangosabban.";
+"Nothing to write yet. Hold the key while you speak." = "Még nincs mit leírni. Tartsa lenyomva a billentyűt, amíg beszél.";
+"Ramble didn’t catch any words. Once more, a little louder." = "A Ramble nem értett szavakat. Még egyszer, egy kicsit hangosabban.";

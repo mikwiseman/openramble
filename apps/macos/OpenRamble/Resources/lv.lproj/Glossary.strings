@@ -548,7 +548,6 @@
 "Whispering needs no button of its own. You dictate as always." = "Čukstiem nav savas pogas. Diktējiet kā vienmēr.";
 "“Nobody else has to hear this.”" = "“Nevienam citam tas nav jādzird.”";
 "Whisper like this in any app." = "Tā var čukstēt jebkurā lietotnē.";
-"While you whisper, this Mac plays two people talking." = "Kamēr čukstat, šis Mac atskaņo divu cilvēku sarunu.";
 "The underlined words came from your lips." = "Pasvītrotie vārdi nolasīti no jūsu lūpām.";
 "Your lips sent some words away." = "Jūsu lūpas aizraidīja dažus vārdus.";
 "Your lips changed nothing this time." = "Šoreiz jūsu lūpas neko nemainīja.";
@@ -561,7 +560,6 @@
 "Too quiet to hear. Your microphone is at %@." = "Pārāk klusu, nevar dzirdēt. Mikrofona līmenis ir %@.";
 "Hold %@ and speak, or whisper." = "Turiet taustiņu %@ un runājiet vai čukstiet.";
 "Helps keep other voices out." = "Palīdz neielaist citas balsis.";
-"For whispers while others talk. In English." = "Čukstiem, kamēr citi runā. Angļu valodā.";
 "The camera is on only while you hold the key, and no picture is saved." = "Kamera ir ieslēgta tikai, kamēr turat taustiņu, un neviens attēls netiek saglabāts.";
 "One download, %@." = "Viena lejupielāde, %@.";
 "“%@” goes on, too." = "Ieslēdzas arī “%@”.";
@@ -570,7 +568,6 @@
 "Get it" = "Lejupielādēt";
 "Ramble couldn’t write that down. Say it once more." = "Ramble neizdevās to pierakstīt. Pasaki vēlreiz.";
 "Written without your lips this time. Once more." = "Šoreiz uzrakstīts bez jūsu lūpām. Vēlreiz.";
-"Lips alone aren’t enough yet. Whisper with a little breath." = "Ar lūpām vien vēl nepietiek. Čukstiet ar mazliet elpas.";
 "The camera wasn’t ready. Once more." = "Kamera nebija gatava. Vēlreiz.";
 "Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble neredzēja jūsu seju. Paskatieties kamerā un vēlreiz.";
 "Somebody is as close to the camera as you. Come nearer, and once more." = "Kāds ir tikpat tuvu kamerai kā jūs. Pienāciet tuvāk un vēlreiz.";
@@ -580,3 +577,11 @@
 "For your lips, use the MacBook’s own microphone, and keep it short." = "Lūpām izmantojiet paša MacBook mikrofonu un runājiet īsi.";
 "That was too quiet. Once more, closer to the Mac." = "Bija pārāk klusu. Vēlreiz, tuvāk Mac datoram.";
 "That didn’t sound like you. Once more, a little louder." = "Tas neizklausījās pēc jums. Vēlreiz, mazliet skaļāk.";
+"Whisper softly in English and look at the camera." = "Čukstiet klusi angliski un skatieties kamerā.";
+"Your lips help Ramble hear your whisper while others talk." = "Jūsu lūpas palīdz Ramble sadzirdēt jūsu čukstus, kamēr citi runā.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Klusi, bet ne bez skaņas. Skatieties kamerā. Šis Mac atskaņo divu cilvēku sarunu.";
+"Whisper this" = "Nočukstiet šo";
+"Whisper this in English" = "Nočukstiet šo angliski";
+"Lips alone aren’t enough yet. Whisper a little louder." = "Ar lūpām vien vēl nepietiek. Čukstiet mazliet skaļāk.";
+"Nothing to write yet. Hold the key while you speak." = "Vēl nav ko pierakstīt. Turiet taustiņu, kamēr runājat.";
+"Ramble didn’t catch any words. Once more, a little louder." = "Ramble nesadzirdēja vārdus. Vēlreiz, mazliet skaļāk.";

@@ -548,7 +548,6 @@
 "Whispering needs no button of its own. You dictate as always." = "Flüstern braucht keine eigene Taste. Du diktierst wie immer.";
 "“Nobody else has to hear this.”" = "„Das muss sonst niemand hören.“";
 "Whisper like this in any app." = "So flüsterst du in jeder App.";
-"While you whisper, this Mac plays two people talking." = "Während du flüsterst, spielt dieser Mac zwei Leute ab, die reden.";
 "The underlined words came from your lips." = "Die unterstrichenen Wörter kamen von deinen Lippen.";
 "Your lips sent some words away." = "Deine Lippen haben ein paar Wörter weggeschickt.";
 "Your lips changed nothing this time." = "Diesmal haben deine Lippen nichts geändert.";
@@ -561,7 +560,6 @@
 "Too quiet to hear. Your microphone is at %@." = "Zu leise. Dein Mikrofon steht auf %@.";
 "Hold %@ and speak, or whisper." = "Halte %@ gedrückt und sprich oder flüstere.";
 "Helps keep other voices out." = "Hilft, andere Stimmen draußen zu halten.";
-"For whispers while others talk. In English." = "Zum Flüstern, während andere reden. Auf Englisch.";
 "The camera is on only while you hold the key, and no picture is saved." = "Die Kamera läuft nur, solange du die Taste hältst, und kein Bild wird gespeichert.";
 "One download, %@." = "Ein Download, %@.";
 "“%@” goes on, too." = "„%@“ geht mit an.";
@@ -570,7 +568,6 @@
 "Get it" = "Laden";
 "Ramble couldn’t write that down. Say it once more." = "Ramble konnte das nicht aufschreiben. Sag es noch einmal.";
 "Written without your lips this time. Once more." = "Diesmal ohne deine Lippen geschrieben. Noch einmal.";
-"Lips alone aren’t enough yet. Whisper with a little breath." = "Lippen allein reichen noch nicht. Flüstere mit etwas Atem.";
 "The camera wasn’t ready. Once more." = "Die Kamera war nicht bereit. Noch einmal.";
 "Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble konnte dein Gesicht nicht sehen. Schau in die Kamera, und noch einmal.";
 "Somebody is as close to the camera as you. Come nearer, and once more." = "Jemand ist so nah an der Kamera wie du. Komm näher, und noch einmal.";
@@ -580,3 +577,11 @@
 "For your lips, use the MacBook’s own microphone, and keep it short." = "Nimm für deine Lippen das Mikrofon des MacBook, und fass dich kurz.";
 "That was too quiet. Once more, closer to the Mac." = "Das war zu leise. Noch einmal, näher am Mac.";
 "That didn’t sound like you. Once more, a little louder." = "Das klang nicht nach dir. Noch einmal, etwas lauter.";
+"Whisper softly in English and look at the camera." = "Flüstere leise auf Englisch und schau in die Kamera.";
+"Your lips help Ramble hear your whisper while others talk." = "Deine Lippen helfen Ramble, dein Flüstern zu hören, während andere reden.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Leise, aber nicht lautlos. Schau in die Kamera. Dieser Mac spielt zwei Leute ab, die reden.";
+"Whisper this" = "Flüstere das";
+"Whisper this in English" = "Flüstere das auf Englisch";
+"Lips alone aren’t enough yet. Whisper a little louder." = "Lippen allein reichen noch nicht. Flüstere etwas lauter.";
+"Nothing to write yet. Hold the key while you speak." = "Noch nichts zu schreiben. Halte die Taste, solange du sprichst.";
+"Ramble didn’t catch any words. Once more, a little louder." = "Ramble hat keine Worte verstanden. Noch einmal, etwas lauter.";

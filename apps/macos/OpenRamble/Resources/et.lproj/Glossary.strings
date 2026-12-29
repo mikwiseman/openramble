@@ -548,7 +548,6 @@
 "Whispering needs no button of its own. You dictate as always." = "Sosistamiseks pole eraldi nuppu. Dikteerige nagu ikka.";
 "“Nobody else has to hear this.”" = "„Keegi teine ei pea seda kuulma.“";
 "Whisper like this in any app." = "Nii võite sosistada igas rakenduses.";
-"While you whisper, this Mac plays two people talking." = "Kui te sosistate, mängib see Mac kahe inimese juttu.";
 "The underlined words came from your lips." = "Allajoonitud sõnad tulid teie huultelt.";
 "Your lips sent some words away." = "Teie huuled saatsid mõne sõna minema.";
 "Your lips changed nothing this time." = "Seekord teie huuled midagi ei muutnud.";
@@ -561,7 +560,6 @@
 "Too quiet to hear. Your microphone is at %@." = "Liiga vaikne, ei ole kuulda. Mikrofon on tasemel %@.";
 "Hold %@ and speak, or whisper." = "Hoidke klahvi %@ all ja rääkige või sosistage.";
 "Helps keep other voices out." = "Aitab teised hääled välja jätta.";
-"For whispers while others talk. In English." = "Sosistamiseks, kui teised räägivad. Inglise keeles.";
 "The camera is on only while you hold the key, and no picture is saved." = "Kaamera töötab ainult seni, kuni klahvi all hoiate, ja ühtki pilti ei salvestata.";
 "One download, %@." = "Üks allalaadimine, %@.";
 "“%@” goes on, too." = "Ka „%@“ lülitub sisse.";
@@ -570,7 +568,6 @@
 "Get it" = "Laadi alla";
 "Ramble couldn’t write that down. Say it once more." = "Ramble ei saanud seda kirja panna. Ütle veel kord.";
 "Written without your lips this time. Once more." = "Seekord kirjutatud ilma teie huulteta. Veel kord.";
-"Lips alone aren’t enough yet. Whisper with a little breath." = "Ainult huultest veel ei piisa. Sosistage väikese hingeõhuga.";
 "The camera wasn’t ready. Once more." = "Kaamera polnud valmis. Veel kord.";
 "Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble ei näinud teie nägu. Vaadake kaamerasse ja veel kord.";
 "Somebody is as close to the camera as you. Come nearer, and once more." = "Keegi on kaamerale sama lähedal kui teie. Tulge lähemale ja veel kord.";
@@ -580,3 +577,11 @@
 "For your lips, use the MacBook’s own microphone, and keep it short." = "Huulte jaoks kasutage MacBooki enda mikrofoni ja rääkige lühidalt.";
 "That was too quiet. Once more, closer to the Mac." = "See oli liiga vaikne. Veel kord, Macile lähemal.";
 "That didn’t sound like you. Once more, a little louder." = "See ei kõlanud nagu teie. Veel kord, veidi valjemini.";
+"Whisper softly in English and look at the camera." = "Sosistage vaikselt inglise keeles ja vaadake kaamerasse.";
+"Your lips help Ramble hear your whisper while others talk." = "Teie huuled aitavad Ramble’il kuulda teie sosinat, kui teised räägivad.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Vaikselt, aga mitte hääletult. Vaadake kaamerasse. See Mac mängib kahe inimese juttu.";
+"Whisper this" = "Sosistage seda";
+"Whisper this in English" = "Sosistage seda inglise keeles";
+"Lips alone aren’t enough yet. Whisper a little louder." = "Ainult huultest veel ei piisa. Sosistage veidi valjemini.";
+"Nothing to write yet. Hold the key while you speak." = "Veel pole midagi kirjutada. Hoidke klahvi all, kuni räägite.";
+"Ramble didn’t catch any words. Once more, a little louder." = "Ramble ei kuulnud ühtegi sõna. Veel kord, veidi valjemini.";

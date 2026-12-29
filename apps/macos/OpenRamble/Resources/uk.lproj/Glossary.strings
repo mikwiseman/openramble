@@ -548,7 +548,6 @@
 "Whispering needs no button of its own. You dictate as always." = "Для шепоту немає окремої кнопки. Диктуйте як завжди.";
 "“Nobody else has to hear this.”" = "«Більше нікому не треба це чути.»";
 "Whisper like this in any app." = "Так само можна шепотіти в будь-якій програмі.";
-"While you whisper, this Mac plays two people talking." = "Поки ви шепочете, цей Mac відтворює розмову двох людей.";
 "The underlined words came from your lips." = "Підкреслені слова прочитано по губах.";
 "Your lips sent some words away." = "Губи підказали, які слова зайві.";
 "Your lips changed nothing this time." = "Цього разу губи нічого не змінили.";
@@ -561,7 +560,6 @@
 "Too quiet to hear. Your microphone is at %@." = "Надто тихо, не чути. Мікрофон стоїть на %@.";
 "Hold %@ and speak, or whisper." = "Утримуйте %@ і говоріть або шепочіть.";
 "Helps keep other voices out." = "Допомагає не пускати чужі голоси.";
-"For whispers while others talk. In English." = "Для шепоту, поки інші говорять. Англійською.";
 "The camera is on only while you hold the key, and no picture is saved." = "Камера увімкнена, лише поки ви тримаєте клавішу, і жоден кадр не зберігається.";
 "One download, %@." = "Одне завантаження, %@.";
 "“%@” goes on, too." = "«%@» теж увімкнеться.";
@@ -570,7 +568,6 @@
 "Get it" = "Завантажити";
 "Ramble couldn’t write that down. Say it once more." = "Ramble не зміг це записати. Скажіть ще раз.";
 "Written without your lips this time. Once more." = "Цього разу записано без губ. Ще раз.";
-"Lips alone aren’t enough yet. Whisper with a little breath." = "Самих губ поки замало. Шепочіть із легким видихом.";
 "The camera wasn’t ready. Once more." = "Камера не була готова. Ще раз.";
 "Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble не бачить вашого обличчя. Подивіться в камеру, і ще раз.";
 "Somebody is as close to the camera as you. Come nearer, and once more." = "Хтось так само близько до камери, як ви. Підсуньтеся ближче, і ще раз.";
@@ -580,3 +577,11 @@
 "For your lips, use the MacBook’s own microphone, and keep it short." = "Для губ потрібен мікрофон самого MacBook і коротка фраза.";
 "That was too quiet. Once more, closer to the Mac." = "Занадто тихо. Ще раз, ближче до Mac.";
 "That didn’t sound like you. Once more, a little louder." = "Не схоже на ваш голос. Ще раз, трохи гучніше.";
+"Whisper softly in English and look at the camera." = "Тихо шепочіть англійською і дивіться в камеру.";
+"Your lips help Ramble hear your whisper while others talk." = "Губи допомагають Ramble почути ваш шепіт, поки інші говорять.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Тихо, але не беззвучно. Дивіться в камеру. Цей Mac відтворює розмову двох людей.";
+"Whisper this" = "Прошепочіть";
+"Whisper this in English" = "Прошепочіть англійською";
+"Lips alone aren’t enough yet. Whisper a little louder." = "Самих губ поки замало. Шепочіть трохи гучніше.";
+"Nothing to write yet. Hold the key while you speak." = "Поки нема чого записати. Тримайте клавішу, поки говорите.";
+"Ramble didn’t catch any words. Once more, a little louder." = "Ramble не розібрав слів. Ще раз, трохи гучніше.";

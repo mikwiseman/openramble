@@ -200,10 +200,10 @@ struct WelcomeTryItView: View {
     @State private var liveTail = LiveTail()
     @State private var trialTake = WelcomeTrialTake()
     @State private var hasUsedVoice = false
-    /// Why nothing came of the last try, in the words of the notice about it.
-    @State private var missed: String?
-    /// The microphone brought no sound, so another one may help.
-    @State private var isDeaf = false
+    /// What was said about the last try, where nothing came of it.
+    @State private var missed: DictationNotice?
+    /// A try is over, and by now its words would be here.
+    @State private var hasTried = false
     @State private var isTakenBack = false
     /// On the walk only this sentence is uncovered, and History stays covered.
     @State private var revealedSentence: String?
@@ -329,6 +329,12 @@ struct WelcomeTryItView: View {
         .onChange(of: isTrialDictating) { _, active in
             if !active { liveTail = LiveTail() }
         }
+        .task(id: isTrialDictating) {
+            guard !isTrialDictating, trialTake.session != nil else { return }
+            try? await Task.sleep(for: .seconds(0.4))
+            guard !Task.isCancelled else { return }
+            hasTried = true
+        }
         .onChange(of: window.welcomeTrialText) { _, _ in revealedSentence = nil }
         .onChange(of: state.coverHistoryText) { _, covered in
             revealedSentence = nil
@@ -343,14 +349,13 @@ struct WelcomeTryItView: View {
             guard listening else { return }
             hasUsedVoice = true
             missed = nil
-            isDeaf = false
+            hasTried = false
             // A second try stands there alone.
             if dare != nil { window.welcomeTrialText = "" }
         }
         .onChange(of: state.lastNotice) { _, notice in
             guard let notice, notice.wordsDidNotLand, trialTake.session != nil else { return }
-            missed = WelcomeTrialRules.missed(notice)
-            isDeaf = notice.reason == .silentInput
+            missed = notice
         }
         .task(id: windy) {
             isTakenBack = false
@@ -394,14 +399,17 @@ struct WelcomeTryItView: View {
         }
     }
 
+    /// The microphone brought no sound, so another one may help.
+    private var isDeaf: Bool { missed?.reason == .silentInput }
+
     /// Why the last try brought no words.
     private var whyNothingCame: String? {
-        // Who only moves the lips gets none, and nothing else here would say why.
-        if dare == .lips, missed != nil, !isDeaf, state.lipsObstacle == .noSound {
-            return WelcomeTrialRules.withoutLips(.noSound)
-        }
-        if let session = trialTake.session, session == state.refusedPractice, !isBusy { return WelcomeTrialRules.refused }
-        return missed ?? localTrial.miss?.text
+        guard !isBusy, !hasSentence else { return nil }
+        let empty = state.emptyTake
+        return WelcomeTrialRules.whyNothingCame(
+            dare, notice: missed, hasTried: hasTried,
+            why: empty.flatMap { $0.session == trialTake.session ? $0.why : nil }, obstacle: state.lipsObstacle
+        ) ?? localTrial.miss?.text
     }
 
     private var leadLine: some View {
@@ -445,6 +453,8 @@ struct WelcomeTryItView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: [text, underlined].compactMap(\.self).joined(separator: " ")))
+        // Of a first sentence that isn't only a try, the message tells the same.
+        .saysAloud(isAgain ? whyNothingCame : nil)
     }
 
     private func scratchpad(compact: Bool) -> some View {
@@ -490,7 +500,7 @@ struct WelcomeTryItView: View {
                 Text(dare == nil || dare == .speak ? L10n.mac("Your first sentence") : L10n.tr("Your words"))
                     .written(WindowType.smallStrong)
             } else {
-                Text(L10n.mac("Try saying"))
+                Text(WelcomeTrialRules.askFor(dare ?? .speak))
                     .written(WindowType.smallStrong, Bauspiel.Palette.caption)
             }
             Spacer(minLength: 8)

@@ -548,7 +548,6 @@
 "Whispering needs no button of its own. You dictate as always." = "Att viska kräver ingen egen knapp. Du dikterar som vanligt.";
 "“Nobody else has to hear this.”" = "”Ingen annan behöver höra det här.”";
 "Whisper like this in any app." = "Viska så här i alla appar.";
-"While you whisper, this Mac plays two people talking." = "Medan du viskar spelar den här Macen upp två personer som pratar.";
 "The underlined words came from your lips." = "De understrukna orden kom från dina läppar.";
 "Your lips sent some words away." = "Dina läppar skickade iväg några ord.";
 "Your lips changed nothing this time." = "Den här gången ändrade dina läppar ingenting.";
@@ -561,7 +560,6 @@
 "Too quiet to hear. Your microphone is at %@." = "För tyst för att höra. Din mikrofon står på %@.";
 "Hold %@ and speak, or whisper." = "Håll ned %@ och prata, eller viska.";
 "Helps keep other voices out." = "Hjälper till att hålla andra röster utanför.";
-"For whispers while others talk. In English." = "För viskningar medan andra pratar. På engelska.";
 "The camera is on only while you hold the key, and no picture is saved." = "Kameran är bara på medan du håller ned tangenten, och ingen bild sparas.";
 "One download, %@." = "En hämtning, %@.";
 "“%@” goes on, too." = "”%@” slås också på.";
@@ -570,7 +568,6 @@
 "Get it" = "Hämta";
 "Ramble couldn’t write that down. Say it once more." = "Ramble kunde inte skriva ner det. Säg det en gång till.";
 "Written without your lips this time. Once more." = "Den här gången skrivet utan dina läppar. En gång till.";
-"Lips alone aren’t enough yet. Whisper with a little breath." = "Bara läppar räcker inte än. Viska med lite luft.";
 "The camera wasn’t ready. Once more." = "Kameran var inte redo. En gång till.";
 "Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble kunde inte se ditt ansikte. Titta in i kameran och försök igen.";
 "Somebody is as close to the camera as you. Come nearer, and once more." = "Någon är lika nära kameran som du. Kom närmare och försök igen.";
@@ -580,3 +577,11 @@
 "For your lips, use the MacBook’s own microphone, and keep it short." = "Använd MacBooks egen mikrofon för dina läppar och säg något kort.";
 "That was too quiet. Once more, closer to the Mac." = "Det var för tyst. En gång till, närmare din Mac.";
 "That didn’t sound like you. Once more, a little louder." = "Det lät inte som du. En gång till, lite högre.";
+"Whisper softly in English and look at the camera." = "Viska tyst på engelska och titta in i kameran.";
+"Your lips help Ramble hear your whisper while others talk." = "Dina läppar hjälper Ramble att höra din viskning medan andra pratar.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Tyst, men inte ljudlöst. Titta in i kameran. Den här Macen spelar upp två personer som pratar.";
+"Whisper this" = "Viska det här";
+"Whisper this in English" = "Viska det här på engelska";
+"Lips alone aren’t enough yet. Whisper a little louder." = "Bara läppar räcker inte än. Viska lite högre.";
+"Nothing to write yet. Hold the key while you speak." = "Inget att skriva än. Håll ned tangenten medan du pratar.";
+"Ramble didn’t catch any words. Once more, a little louder." = "Ramble uppfattade inga ord. En gång till, lite högre.";

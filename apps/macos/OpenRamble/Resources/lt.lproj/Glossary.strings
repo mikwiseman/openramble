@@ -548,7 +548,6 @@
 "Whispering needs no button of its own. You dictate as always." = "Šnabždesiui atskiro mygtuko nereikia. Diktuokite kaip visada.";
 "“Nobody else has to hear this.”" = "„Niekam kitam to girdėti nereikia.“";
 "Whisper like this in any app." = "Taip galite šnabždėti bet kurioje programoje.";
-"While you whisper, this Mac plays two people talking." = "Kol šnabždate, šis Mac leidžia dviejų žmonių pokalbį.";
 "The underlined words came from your lips." = "Pabraukti žodžiai perskaityti iš jūsų lūpų.";
 "Your lips sent some words away." = "Jūsų lūpos išvijo kelis žodžius.";
 "Your lips changed nothing this time." = "Šį kartą jūsų lūpos nieko nepakeitė.";
@@ -561,7 +560,6 @@
 "Too quiet to hear. Your microphone is at %@." = "Per tylu, nesigirdi. Mikrofono lygis yra %@.";
 "Hold %@ and speak, or whisper." = "Laikykite klavišą %@ ir kalbėkite arba šnabždėkite.";
 "Helps keep other voices out." = "Padeda neįsileisti kitų balsų.";
-"For whispers while others talk. In English." = "Šnabždesiui, kai kiti kalba. Anglų kalba.";
 "The camera is on only while you hold the key, and no picture is saved." = "Kamera įjungta tik tol, kol laikote klavišą, ir joks vaizdas neišsaugomas.";
 "One download, %@." = "Vienas atsisiuntimas, %@.";
 "“%@” goes on, too." = "Įsijungia ir „%@“.";
@@ -570,7 +568,6 @@
 "Get it" = "Atsisiųsti";
 "Ramble couldn’t write that down. Say it once more." = "Ramble nepavyko to užrašyti. Pasakyk dar kartą.";
 "Written without your lips this time. Once more." = "Šįkart parašyta be jūsų lūpų. Dar kartą.";
-"Lips alone aren’t enough yet. Whisper with a little breath." = "Vien lūpų dar nepakanka. Šnabždėkite su trupučiu oro.";
 "The camera wasn’t ready. Once more." = "Kamera nebuvo pasiruošusi. Dar kartą.";
 "Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble nematė jūsų veido. Pažiūrėkite į kamerą ir dar kartą.";
 "Somebody is as close to the camera as you. Come nearer, and once more." = "Kažkas yra taip pat arti kameros kaip jūs. Prisiartinkite ir dar kartą.";
@@ -580,3 +577,11 @@
 "For your lips, use the MacBook’s own microphone, and keep it short." = "Lūpoms naudokite paties „MacBook“ mikrofoną ir kalbėkite trumpai.";
 "That was too quiet. Once more, closer to the Mac." = "Buvo per tylu. Dar kartą, arčiau „Mac“.";
 "That didn’t sound like you. Once more, a little louder." = "Tai neskambėjo kaip jūs. Dar kartą, truputį garsiau.";
+"Whisper softly in English and look at the camera." = "Tyliai šnabždėkite angliškai ir žiūrėkite į kamerą.";
+"Your lips help Ramble hear your whisper while others talk." = "Jūsų lūpos padeda „Ramble“ išgirsti jūsų šnabždesį, kai kiti kalba.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Tyliai, bet ne be garso. Žiūrėkite į kamerą. Šis „Mac“ leidžia dviejų žmonių pokalbį.";
+"Whisper this" = "Sušnabždėkite tai";
+"Whisper this in English" = "Sušnabždėkite tai angliškai";
+"Lips alone aren’t enough yet. Whisper a little louder." = "Vien lūpų dar nepakanka. Šnabždėkite truputį garsiau.";
+"Nothing to write yet. Hold the key while you speak." = "Dar nėra ko užrašyti. Laikykite klavišą, kol kalbate.";
+"Ramble didn’t catch any words. Once more, a little louder." = "„Ramble“ neišgirdo žodžių. Dar kartą, truputį garsiau.";

@@ -548,7 +548,6 @@
 "Whispering needs no button of its own. You dictate as always." = "Šepkanie nemá vlastné tlačidlo. Diktujte ako vždy.";
 "“Nobody else has to hear this.”" = "„Nikto iný to nemusí počuť.“";
 "Whisper like this in any app." = "Takto môžete šepkať v každej aplikácii.";
-"While you whisper, this Mac plays two people talking." = "Kým šepkáte, tento Mac prehráva rozhovor dvoch ľudí.";
 "The underlined words came from your lips." = "Podčiarknuté slová prečítal Ramble z vašich pier.";
 "Your lips sent some words away." = "Vaše pery niektoré slová odohnali.";
 "Your lips changed nothing this time." = "Tentoraz vaše pery nič nezmenili.";
@@ -561,7 +560,6 @@
 "Too quiet to hear. Your microphone is at %@." = "Príliš potichu, nepočuť. Mikrofón je na %@.";
 "Hold %@ and speak, or whisper." = "Podržte %@ a hovorte alebo šepkajte.";
 "Helps keep other voices out." = "Pomáha nepustiť dnu cudzie hlasy.";
-"For whispers while others talk. In English." = "Na šepkanie, keď ostatní hovoria. V angličtine.";
 "The camera is on only while you hold the key, and no picture is saved." = "Kamera beží, len kým držíte kláves, a žiadny obrázok sa neukladá.";
 "One download, %@." = "Jedno stiahnutie, %@.";
 "“%@” goes on, too." = "Zapne sa aj „%@“.";
@@ -570,7 +568,6 @@
 "Get it" = "Stiahnuť";
 "Ramble couldn’t write that down. Say it once more." = "Ramble to nedokázal zapísať. Povedzte to ešte raz.";
 "Written without your lips this time. Once more." = "Tentoraz zapísané bez vašich pier. Ešte raz.";
-"Lips alone aren’t enough yet. Whisper with a little breath." = "Samotné pery zatiaľ nestačia. Šepkajte s trochou dychu.";
 "The camera wasn’t ready. Once more." = "Kamera nebola pripravená. Ešte raz.";
 "Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble nevidel vašu tvár. Pozrite sa do kamery a ešte raz.";
 "Somebody is as close to the camera as you. Come nearer, and once more." = "Niekto je ku kamere rovnako blízko ako vy. Priblížte sa a ešte raz.";
@@ -580,3 +577,11 @@
 "For your lips, use the MacBook’s own microphone, and keep it short." = "Pre pery použite vlastný mikrofón MacBooku a hovorte krátko.";
 "That was too quiet. Once more, closer to the Mac." = "Bolo to príliš tiché. Ešte raz, bližšie k Macu.";
 "That didn’t sound like you. Once more, a little louder." = "Neznelo to ako vy. Ešte raz, trochu hlasnejšie.";
+"Whisper softly in English and look at the camera." = "Šepkajte ticho po anglicky a pozerajte sa do kamery.";
+"Your lips help Ramble hear your whisper while others talk." = "Vaše pery pomáhajú Ramble počuť váš šepot, keď ostatní hovoria.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Ticho, ale nie bezhlasne. Pozerajte sa do kamery. Tento Mac prehráva rozhovor dvoch ľudí.";
+"Whisper this" = "Zašepkajte";
+"Whisper this in English" = "Zašepkajte po anglicky";
+"Lips alone aren’t enough yet. Whisper a little louder." = "Samotné pery zatiaľ nestačia. Šepkajte trochu hlasnejšie.";
+"Nothing to write yet. Hold the key while you speak." = "Zatiaľ nie je čo zapísať. Držte kláves, kým hovoríte.";
+"Ramble didn’t catch any words. Once more, a little louder." = "Ramble nezachytil žiadne slová. Ešte raz, trochu hlasnejšie.";

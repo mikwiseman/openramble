@@ -171,6 +171,35 @@ final class EmptyTakeTests: XCTestCase {
         }
     }
 
+    /// Said into a page of the app that keeps nothing: it says by itself how it went, and a
+    /// message would send the person to a recording that isn't there.
+    func testATakeThatIsOnlyTriedOutSaysNothingOfARecording() async throws {
+        let takes: [(sound: [Float], isLocked: Bool, refused: Bool, quiet: Bool)] = [
+            (quiet + [0.1] + quiet, false, false, false), (quiet + [0.1] + quiet, true, false, false),
+            (BlankWhisperTests.sound(breath: 0, voice: 0), true, false, true),
+            (BlankWhisperTests.sound(breath: 0.01, voice: 0.05), true, true, false),
+        ]
+        for (index, take) in takes.enumerated() {
+            await capture.setBufferedSamples(take.sound)
+            controller = take.isLocked ? lockedController() : makeController(capture: capture)
+            var ended: [FinishedTake] = [], asked = 0
+            controller.isOnlyTried = { _ in true }
+            controller.onFinishedTake = { ended.append($0); return true }
+            controller.explainSilence = { usual, _ in
+                XCTAssertNil(usual, "nothing is said about it")
+                asked += 1
+                return nil
+            }
+            try await dictate(expectsNotice: false)
+            try await waitUntil { [controller] in controller!.state == .idle && !ended.isEmpty }
+            XCTAssertEqual(ended.map(\.voiceWasRefused), [take.refused], "\(index)")
+            XCTAssertEqual(ended.map(\.wasTooQuiet), [take.quiet], "\(index)")
+            XCTAssertEqual(asked, 1, "a microphone that is turned down is still named")
+        }
+        let notices = await overlay.notices
+        XCTAssertEqual(notices.map(\.message), [])
+    }
+
     /// Words were recognized and the lock took them all out, so the take was
     /// speech, even when it never got as loud as the silence floor.
     func testQuietSpeechTheLockRejectedIsNotCalledSilence() async throws {

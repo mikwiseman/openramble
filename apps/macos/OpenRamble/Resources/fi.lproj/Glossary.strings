@@ -548,7 +548,6 @@
 "Whispering needs no button of its own. You dictate as always." = "Kuiskaamiselle ei ole omaa painiketta. Sanele kuten aina.";
 "“Nobody else has to hear this.”" = "”Kenenkään muun ei tarvitse kuulla tätä.”";
 "Whisper like this in any app." = "Kuiskaa näin missä tahansa apissa.";
-"While you whisper, this Mac plays two people talking." = "Kun kuiskaat, tämä Mac toistaa kahden ihmisen puhetta.";
 "The underlined words came from your lips." = "Alleviivatut sanat luettiin huuliltasi.";
 "Your lips sent some words away." = "Huulesi karkottivat muutaman sanan.";
 "Your lips changed nothing this time." = "Tällä kertaa huulesi eivät muuttaneet mitään.";
@@ -561,7 +560,6 @@
 "Too quiet to hear. Your microphone is at %@." = "Liian hiljaista kuulla. Mikrofonisi on tasolla %@.";
 "Hold %@ and speak, or whisper." = "Pidä %@ painettuna ja puhu tai kuiskaa.";
 "Helps keep other voices out." = "Auttaa pitämään muut äänet poissa.";
-"For whispers while others talk. In English." = "Kuiskaamiseen, kun muut puhuvat. Englanniksi.";
 "The camera is on only while you hold the key, and no picture is saved." = "Kamera on päällä vain, kun pidät näppäintä painettuna, eikä yhtään kuvaa tallenneta.";
 "One download, %@." = "Yksi lataus, %@.";
 "“%@” goes on, too." = "Myös ”%@” menee päälle.";
@@ -570,7 +568,6 @@
 "Get it" = "Lataa";
 "Ramble couldn’t write that down. Say it once more." = "Ramble ei saanut sitä kirjoitettua. Sano se vielä kerran.";
 "Written without your lips this time. Once more." = "Tällä kertaa kirjoitettu ilman huuliasi. Vielä kerran.";
-"Lips alone aren’t enough yet. Whisper with a little breath." = "Pelkät huulet eivät vielä riitä. Kuiskaa niin, että hengitys kuuluu.";
 "The camera wasn’t ready. Once more." = "Kamera ei ollut valmis. Vielä kerran.";
 "Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble ei nähnyt kasvojasi. Katso kameraan ja vielä kerran.";
 "Somebody is as close to the camera as you. Come nearer, and once more." = "Joku on yhtä lähellä kameraa kuin sinä. Tule lähemmäs ja vielä kerran.";
@@ -580,3 +577,11 @@
 "For your lips, use the MacBook’s own microphone, and keep it short." = "Käytä huulia varten MacBookin omaa mikrofonia ja puhu lyhyesti.";
 "That was too quiet. Once more, closer to the Mac." = "Se oli liian hiljaista. Vielä kerran, lähempänä Macia.";
 "That didn’t sound like you. Once more, a little louder." = "Se ei kuulostanut sinulta. Vielä kerran, hieman kovempaa.";
+"Whisper softly in English and look at the camera." = "Kuiskaa hiljaa englanniksi ja katso kameraan.";
+"Your lips help Ramble hear your whisper while others talk." = "Huulesi auttavat Ramblea kuulemaan kuiskauksesi, kun muut puhuvat.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Hiljaa, mutta ei äänettömästi. Katso kameraan. Tämä Mac toistaa kahden ihmisen puhetta.";
+"Whisper this" = "Kuiskaa tämä";
+"Whisper this in English" = "Kuiskaa tämä englanniksi";
+"Lips alone aren’t enough yet. Whisper a little louder." = "Pelkät huulet eivät vielä riitä. Kuiskaa hieman kovempaa.";
+"Nothing to write yet. Hold the key while you speak." = "Ei vielä mitään kirjoitettavaa. Pidä näppäintä painettuna, kun puhut.";
+"Ramble didn’t catch any words. Once more, a little louder." = "Ramble ei saanut selvää sanoista. Vielä kerran, hieman kovempaa.";

@@ -548,7 +548,6 @@
 "Whispering needs no button of its own. You dictate as always." = "Ο ψίθυρος δεν έχει δικό του κουμπί. Υπαγορεύετε όπως πάντα.";
 "“Nobody else has to hear this.”" = "«Κανείς άλλος δεν χρειάζεται να το ακούσει.»";
 "Whisper like this in any app." = "Ψιθυρίστε έτσι σε κάθε εφαρμογή.";
-"While you whisper, this Mac plays two people talking." = "Όσο ψιθυρίζετε, αυτό το Mac παίζει δύο ανθρώπους που μιλούν.";
 "The underlined words came from your lips." = "Οι υπογραμμισμένες λέξεις διαβάστηκαν από τα χείλη σας.";
 "Your lips sent some words away." = "Τα χείλη σας έδιωξαν μερικές λέξεις.";
 "Your lips changed nothing this time." = "Αυτή τη φορά τα χείλη σας δεν άλλαξαν τίποτα.";
@@ -561,7 +560,6 @@
 "Too quiet to hear. Your microphone is at %@." = "Πολύ σιγά, δεν ακούγεται. Το μικρόφωνο είναι στο %@.";
 "Hold %@ and speak, or whisper." = "Κρατήστε το %@ και μιλήστε ή ψιθυρίστε.";
 "Helps keep other voices out." = "Βοηθά να μένουν έξω οι άλλες φωνές.";
-"For whispers while others talk. In English." = "Για ψίθυρο ενώ μιλούν άλλοι. Στα αγγλικά.";
 "The camera is on only while you hold the key, and no picture is saved." = "Η κάμερα είναι ανοιχτή μόνο όσο κρατάτε το πλήκτρο και καμία εικόνα δεν αποθηκεύεται.";
 "One download, %@." = "Μία λήψη, %@.";
 "“%@” goes on, too." = "Ενεργοποιείται και το «%@».";
@@ -570,7 +568,6 @@
 "Get it" = "Λήψη";
 "Ramble couldn’t write that down. Say it once more." = "Το Ramble δεν μπόρεσε να το γράψει. Πείτε το άλλη μία φορά.";
 "Written without your lips this time. Once more." = "Αυτή τη φορά γράφτηκε χωρίς τα χείλη σας. Άλλη μία φορά.";
-"Lips alone aren’t enough yet. Whisper with a little breath." = "Τα χείλη μόνα τους δεν αρκούν ακόμη. Ψιθυρίστε με λίγη ανάσα.";
 "The camera wasn’t ready. Once more." = "Η κάμερα δεν ήταν έτοιμη. Άλλη μία φορά.";
 "Ramble couldn’t see your face. Look at the camera, and once more." = "Το Ramble δεν είδε το πρόσωπό σας. Κοιτάξτε την κάμερα και ξανά.";
 "Somebody is as close to the camera as you. Come nearer, and once more." = "Κάποιος είναι τόσο κοντά στην κάμερα όσο εσείς. Ελάτε πιο κοντά και ξανά.";
@@ -580,3 +577,11 @@
 "For your lips, use the MacBook’s own microphone, and keep it short." = "Για τα χείλη σας, χρησιμοποιήστε το μικρόφωνο του ίδιου του MacBook και μιλήστε σύντομα.";
 "That was too quiet. Once more, closer to the Mac." = "Ήταν πολύ σιγά. Άλλη μία φορά, πιο κοντά στο Mac.";
 "That didn’t sound like you. Once more, a little louder." = "Δεν ακούστηκε σαν εσάς. Άλλη μία φορά, λίγο πιο δυνατά.";
+"Whisper softly in English and look at the camera." = "Ψιθυρίστε σιγά στα αγγλικά και κοιτάξτε την κάμερα.";
+"Your lips help Ramble hear your whisper while others talk." = "Τα χείλη σας βοηθούν το Ramble να ακούσει τον ψίθυρό σας ενώ μιλούν άλλοι.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Σιγά, αλλά όχι άηχα. Κοιτάξτε την κάμερα. Αυτό το Mac παίζει δύο ανθρώπους που μιλούν.";
+"Whisper this" = "Ψιθυρίστε αυτό";
+"Whisper this in English" = "Ψιθυρίστε αυτό στα αγγλικά";
+"Lips alone aren’t enough yet. Whisper a little louder." = "Τα χείλη μόνα τους δεν αρκούν ακόμη. Ψιθυρίστε λίγο πιο δυνατά.";
+"Nothing to write yet. Hold the key while you speak." = "Δεν υπάρχει τίποτα να γραφτεί ακόμη. Κρατήστε το πλήκτρο όσο μιλάτε.";
+"Ramble didn’t catch any words. Once more, a little louder." = "Το Ramble δεν έπιασε λέξεις. Άλλη μία φορά, λίγο πιο δυνατά.";

@@ -245,7 +245,7 @@ enum WelcomeMiss: Equatable, Sendable {
     var text: String {
         switch self {
         case .deaf: L10n.tr("Ramble cannot hear you. Check the microphone.")
-        case .silent: L10n.tr("Nothing was recognized, so nothing was inserted.")
+        case .silent: WelcomeTrialRules.noWords
         case .broken: L10n.mac("Ramble couldn’t write that down. Say it once more.")
         }
     }
@@ -329,7 +329,7 @@ enum WelcomeTrialRules {
             case .tookAway: return L10n.mac("Your lips sent some words away.")
             case .nothing: return L10n.mac("Your lips changed nothing this time.")
             case let .without(obstacle): return withoutLips(obstacle)
-            case nil: return L10n.mac("While you whisper, this Mac plays two people talking.")
+            case nil: return ReadsMyLipsCopy.howToTry()
             }
         case .speak:
             if hasSentence, mode == .dictation {
@@ -347,7 +347,7 @@ enum WelcomeTrialRules {
         switch obstacle {
         case nil: L10n.mac("Written without your lips this time. Once more.")
         case .aloud: L10n.mac("Ramble heard a voice and no whisper. Once more, softer.")
-        case .noSound: L10n.mac("Lips alone aren’t enough yet. Whisper with a little breath.")
+        case .noSound: ReadsMyLipsCopy.louder()
         case .noCamera: L10n.mac("The camera wasn’t ready. Once more.")
         case .noFace: L10n.mac("Ramble couldn’t see your face. Look at the camera, and once more.")
         case .severalFaces: L10n.mac("Somebody is as close to the camera as you. Come nearer, and once more.")
@@ -366,19 +366,54 @@ enum WelcomeTrialRules {
     static func missed(_ notice: DictationNotice) -> String {
         let isQuiet = notice.message == L10n.tr("Too quiet to hear. The recording is in Ramble.")
             || notice.message == L10n.tr("Too quiet to hear. The recording stays only until you quit Ramble.")
-        if isQuiet { return L10n.mac("That was too quiet. Once more, closer to the Mac.") }
+        if isQuiet { return tooQuiet }
         return notice.kind == .info && !notice.isOtherVoice && !notice.offersLouderMicrophone
-            ? L10n.tr("Nothing was recognized, so nothing was inserted.") : notice.message
+            ? noWords : notice.message
     }
 
-    /// "Only me" is on, and what was said counted as somebody else's.
-    static var refused: String { L10n.mac("That didn’t sound like you. Once more, a little louder.") }
+    /// Why nothing stands in the pad after a try, and what to do another way. `nil` as
+    /// long as nothing was tried. `why` is nil where the key was hardly held.
+    static func whyNothingCame(
+        _ dare: WelcomeDare?, notice: DictationNotice? = nil, hasTried: Bool, why: AppState.EmptyTake.Why? = nil,
+        obstacle: LipsReport.Obstacle? = nil
+    ) -> String? {
+        // Something to press or to repair comes first: without it nothing else helps.
+        if let notice, notice.kind != .info || notice.offersLouderMicrophone || notice.isOtherVoice {
+            return missed(notice)
+        }
+        guard notice != nil || hasTried else { return nil }
+        if notice == nil, why == nil { return L10n.mac("Nothing to write yet. Hold the key while you speak.") }
+        if dare == .lips {
+            switch obstacle {
+            // The two who talk out of this Mac may have been heard instead.
+            case nil, .noSound, .aloud, .notEnglish: return ReadsMyLipsCopy.louder()
+            default: return withoutLips(obstacle)
+            }
+        }
+        switch why {
+        case .refused: return L10n.mac("That didn’t sound like you. Once more, a little louder.")
+        case .tooQuiet: return tooQuiet
+        case .nothing, nil: return notice.map(missed) ?? noWords
+        }
+    }
+
+    static var noWords: String { L10n.mac("Ramble didn’t catch any words. Once more, a little louder.") }
+    private static var tooQuiet: String { L10n.mac("That was too quiet. Once more, closer to the Mac.") }
 
     /// The sentence did what the scene is about, and gets its check mark.
     static func isDone(_ dare: WelcomeDare?, lips: LipsTold?) -> Bool {
         switch dare {
         case .lips: lips?.isDone == true
         case .speak, .whisper, nil: true
+        }
+    }
+
+    /// What stands over the sentence.
+    static func askFor(_ dare: WelcomeDare) -> String {
+        switch dare {
+        case .speak: L10n.mac("Try saying")
+        case .whisper: L10n.mac("Whisper this")
+        case .lips: L10n.mac("Whisper this in English")
         }
     }
 

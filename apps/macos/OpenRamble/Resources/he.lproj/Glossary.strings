@@ -548,7 +548,6 @@
 "Whispering needs no button of its own. You dictate as always." = "ללחישה אין כפתור משלה. מכתיבים כרגיל.";
 "“Nobody else has to hear this.”" = "״אף אחד אחר לא צריך לשמוע את זה.״";
 "Whisper like this in any app." = "אפשר ללחוש כך בכל יישום.";
-"While you whisper, this Mac plays two people talking." = "בזמן שלוחשים, ה-Mac הזה משמיע שני אנשים מדברים.";
 "The underlined words came from your lips." = "המילים עם הקו התחתון נקראו מהשפתיים שלכם.";
 "Your lips sent some words away." = "השפתיים שלכם סילקו כמה מילים.";
 "Your lips changed nothing this time." = "הפעם השפתיים שלכם לא שינו כלום.";
@@ -561,7 +560,6 @@
 "Too quiet to hear. Your microphone is at %@." = "שקט מדי, לא שומעים. המיקרופון שלכם על %@.";
 "Hold %@ and speak, or whisper." = "מחזיקים את %@ ומדברים, או לוחשים.";
 "Helps keep other voices out." = "עוזר להשאיר קולות אחרים בחוץ.";
-"For whispers while others talk. In English." = "ללחישות כשאחרים מדברים. באנגלית.";
 "The camera is on only while you hold the key, and no picture is saved." = "המצלמה פועלת רק כל עוד המקש לחוץ, ושום תמונה לא נשמרת.";
 "One download, %@." = "הורדה אחת, %@.";
 "“%@” goes on, too." = "גם ״%@״ נדלק.";
@@ -570,7 +568,6 @@
 "Get it" = "להורדה";
 "Ramble couldn’t write that down. Say it once more." = "Ramble לא הצליח לכתוב את זה. נסו לומר שוב.";
 "Written without your lips this time. Once more." = "הפעם נכתב בלי השפתיים שלכם. עוד פעם.";
-"Lips alone aren’t enough yet. Whisper with a little breath." = "שפתיים לבד עדיין לא מספיקות. לחשו עם קצת אוויר.";
 "The camera wasn’t ready. Once more." = "המצלמה לא הייתה מוכנה. עוד פעם.";
 "Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble לא ראה את הפנים שלכם. הסתכלו למצלמה ונסו שוב.";
 "Somebody is as close to the camera as you. Come nearer, and once more." = "מישהו קרוב למצלמה כמוכם. התקרבו ונסו שוב.";
@@ -580,3 +577,11 @@
 "For your lips, use the MacBook’s own microphone, and keep it short." = "בשביל השפתיים, השתמשו במיקרופון של ה-MacBook עצמו ודברו בקצרה.";
 "That was too quiet. Once more, closer to the Mac." = "זה היה שקט מדי. עוד פעם, קרוב יותר ל-Mac.";
 "That didn’t sound like you. Once more, a little louder." = "זה לא נשמע כמוכם. עוד פעם, קצת יותר חזק.";
+"Whisper softly in English and look at the camera." = "לחשו בשקט באנגלית והסתכלו למצלמה.";
+"Your lips help Ramble hear your whisper while others talk." = "השפתיים שלכם עוזרות ל-Ramble לשמוע את הלחישה שלכם כשאחרים מדברים.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "בשקט, אבל לא בלי קול. הסתכלו למצלמה. ה-Mac הזה משמיע שני אנשים מדברים.";
+"Whisper this" = "לחשו את זה";
+"Whisper this in English" = "לחשו את זה באנגלית";
+"Lips alone aren’t enough yet. Whisper a little louder." = "שפתיים לבד עדיין לא מספיקות. לחשו קצת יותר חזק.";
+"Nothing to write yet. Hold the key while you speak." = "עדיין אין מה לכתוב. החזיקו את המקש כל עוד אתם מדברים.";
+"Ramble didn’t catch any words. Once more, a little louder." = "Ramble לא קלט אף מילה. עוד פעם, קצת יותר חזק.";

@@ -120,8 +120,12 @@ final class VoiceChoiceRulesTests: XCTestCase {
         )
         XCTAssertEqual(
             ReadsMyLipsCopy.hint,
-            "Camera pictures stay in memory on this Mac and are never saved.\nRamble watches the mouth in front of the Mac, whoever it belongs to."
+            "Whisper softly in English and look at the camera.\nCamera pictures stay in memory on this Mac and are never saved."
         )
+        // Whoever only moves the lips gets no words yet, and has to know it before and after.
+        XCTAssertTrue(ReadsMyLipsCopy.whatFor().contains("hear your whisper"))
+        XCTAssertTrue(ReadsMyLipsCopy.howToTry().hasPrefix("Softly, but not silently. Look at the camera."))
+        XCTAssertTrue(ReadsMyLipsCopy.louder().hasPrefix("Lips alone aren’t enough yet."))
         XCTAssertEqual(LearnMyLipsCopy.title, "Learn my lips")
         XCTAssertEqual(
             LearnMyLipsCopy.whatIsKept,

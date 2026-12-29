@@ -19,12 +19,32 @@ enum ReadsMyLipsCopy {
         L10n.mac("Camera pictures stay in memory on this Mac and are never saved.", language: language)
     }
 
-    /// The camera knows no faces, so another person in front of the Mac is watched, too.
-    static func whoseMouth(language: AppLanguage? = nil) -> String {
-        L10n.mac("Ramble watches the mouth in front of the Mac, whoever it belongs to.", language: language)
+    // What the person does for them. Lips without any sound bring nothing yet, and nothing
+    // here may sound as if they did: the day they work, these four sentences change.
+
+    /// On Home's card and in Settings.
+    static func how(language: AppLanguage? = nil) -> String {
+        L10n.mac("Whisper softly in English and look at the camera.", language: language)
     }
 
-    static var hint: String { "\(privacyNote)\n\(whoseMouth())" }
+    /// Before they are turned on.
+    static func whatFor(language: AppLanguage? = nil) -> String {
+        L10n.mac("Your lips help Ramble hear your whisper while others talk.", language: language)
+    }
+
+    /// Where they are tried.
+    static func howToTry(language: AppLanguage? = nil) -> String {
+        L10n.mac(
+            "Softly, but not silently. Look at the camera. This Mac plays two people talking.", language: language
+        )
+    }
+
+    /// Nothing was heard.
+    static func louder(language: AppLanguage? = nil) -> String {
+        L10n.mac("Lips alone aren’t enough yet. Whisper a little louder.", language: language)
+    }
+
+    static var hint: String { "\(how())\n\(privacyNote)" }
 
     /// Nothing is lost then, only nobody would know why a whisper was heard worse.
     static func tooBusy(language: AppLanguage? = nil) -> String {

@@ -548,7 +548,6 @@
 "Whispering needs no button of its own. You dictate as always." = "Fluisteren heeft geen eigen knop. Je dicteert zoals altijd.";
 "“Nobody else has to hear this.”" = "“Niemand anders hoeft dit te horen.”";
 "Whisper like this in any app." = "Zo fluister je in elke app.";
-"While you whisper, this Mac plays two people talking." = "Terwijl je fluistert, speelt deze Mac twee pratende mensen af.";
 "The underlined words came from your lips." = "De onderstreepte woorden kwamen van je lippen.";
 "Your lips sent some words away." = "Je lippen stuurden een paar woorden weg.";
 "Your lips changed nothing this time." = "Deze keer veranderden je lippen niets.";
@@ -561,7 +560,6 @@
 "Too quiet to hear. Your microphone is at %@." = "Te zacht om te horen. Je microfoon staat op %@.";
 "Hold %@ and speak, or whisper." = "Houd %@ ingedrukt en praat, of fluister.";
 "Helps keep other voices out." = "Helpt andere stemmen buiten te houden.";
-"For whispers while others talk. In English." = "Om te fluisteren terwijl anderen praten. In het Engels.";
 "The camera is on only while you hold the key, and no picture is saved." = "De camera staat alleen aan zolang je de toets ingedrukt houdt, en er wordt geen beeld bewaard.";
 "One download, %@." = "Eén download, %@.";
 "“%@” goes on, too." = "‘%@’ gaat ook aan.";
@@ -570,7 +568,6 @@
 "Get it" = "Downloaden";
 "Ramble couldn’t write that down. Say it once more." = "Ramble kon dat niet opschrijven. Zeg het nog een keer.";
 "Written without your lips this time. Once more." = "Deze keer zonder je lippen geschreven. Nog een keer.";
-"Lips alone aren’t enough yet. Whisper with a little breath." = "Alleen lippen is nog niet genoeg. Fluister met wat adem.";
 "The camera wasn’t ready. Once more." = "De camera was niet klaar. Nog een keer.";
 "Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble kon je gezicht niet zien. Kijk in de camera en nog een keer.";
 "Somebody is as close to the camera as you. Come nearer, and once more." = "Iemand is even dicht bij de camera als jij. Kom dichterbij en nog een keer.";
@@ -580,3 +577,11 @@
 "For your lips, use the MacBook’s own microphone, and keep it short." = "Gebruik voor je lippen de microfoon van de MacBook zelf en houd het kort.";
 "That was too quiet. Once more, closer to the Mac." = "Dat was te zacht. Nog een keer, dichter bij de Mac.";
 "That didn’t sound like you. Once more, a little louder." = "Dat klonk niet als jij. Nog een keer, iets harder.";
+"Whisper softly in English and look at the camera." = "Fluister zachtjes in het Engels en kijk in de camera.";
+"Your lips help Ramble hear your whisper while others talk." = "Je lippen helpen Ramble je gefluister te horen terwijl anderen praten.";
+"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Zacht, maar niet geluidloos. Kijk in de camera. Deze Mac speelt twee pratende mensen af.";
+"Whisper this" = "Fluister dit";
+"Whisper this in English" = "Fluister dit in het Engels";
+"Lips alone aren’t enough yet. Whisper a little louder." = "Alleen lippen is nog niet genoeg. Fluister iets harder.";
+"Nothing to write yet. Hold the key while you speak." = "Nog niets om op te schrijven. Houd de toets ingedrukt terwijl je praat.";
+"Ramble didn’t catch any words. Once more, a little louder." = "Ramble heeft geen woorden opgevangen. Nog een keer, iets harder.";

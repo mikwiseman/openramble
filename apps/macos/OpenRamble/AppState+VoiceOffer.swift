@@ -141,7 +141,9 @@ extension AppState {
     /// Offers the whisper lesson for the empty take `session`, whose recording is read
     /// again after it. `false` where the small window has something else to say.
     func offerWhisperLesson(for session: DictationSessionID) -> Bool {
-        guard voiceLockEnabled, presentVoiceOfferIfAllowed(anotherVoiceHeard: false, soundsWhispered: true, notice: nil)
+        // The offer speaks of a recording in History, where nothing of a try is.
+        guard voiceLockEnabled, !isPractice(session),
+              presentVoiceOfferIfAllowed(anotherVoiceHeard: false, soundsWhispered: true, notice: nil)
         else { return false }
         whisperOfferReadAgainSession = session
         return true

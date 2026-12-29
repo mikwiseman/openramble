@@ -635,7 +635,7 @@ final class ScreenReaderTests: XCTestCase {
         let table = NextTable()
         let (state, model, host) = try await tryOut(.lips, saying: "Meet me by the liver after seven.", table: table)
         try await wait("one line about the two who talk") {
-            self.axStrings().contains { $0.contains("this Mac plays two people talking") }
+            self.axStrings().contains { $0.contains("This Mac plays two people talking") }
         }
         XCTAssertTrue(state.hasNextTable)
         XCTAssertFalse(table.isTalking)
