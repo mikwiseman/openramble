@@ -107,6 +107,9 @@ and its image downloads, or it fails.
 Use `./scripts/ship.sh --dry-run` to check that a release could run — version,
 notes, keys, identity, model — without building anything.
 
+Nobody merges into main between the last commit of a version and its feed: the script builds
+only the newest main, and pushes the feed on top of it.
+
 That last step is not ceremony. `release.sh` alone ends by printing four things
 to do by hand, and those four steps are where releases die: 0.11.1 was built
 and version-bumped and never existed for anyone, because the tail was never
