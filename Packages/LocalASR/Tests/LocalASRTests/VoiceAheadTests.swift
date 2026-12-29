@@ -103,47 +103,6 @@ final class VoiceAheadTests: XCTestCase {
         await ahead.forgetSoundAhead()
     }
 
-    /// With the real engine: where the small network hears a whisper, the taught one alone is
-    /// followed, although the sound is nobody's in particular and the voice alone would say no.
-    func testATakeTheNetworkCallsAWhisperIsHeldAgainstTheTaughtWhisperAlone() async throws {
-        guard let models = VoiceLockCoreMLTests.speakerModelDirectory(),
-              OreSpeakerEngine.weightFileURL(in: models) != nil else { throw XCTSkip("no speaker weights") }
-        let lock = CoreMLSpeakerDiarizer()
-        func voice(_ pitch: Double) -> [Float] {
-            VoiceLockCoreMLTests.syntheticVoice(fundamentalHz: pitch, durationSeconds: 4, amplitude: 0.2)
-        }
-        func mark(_ sound: [Float]) async throws -> [Float] {
-            let found = await lock.voiceEmbedding(samples: sound, modelDirectory: models)
-            return try XCTUnwrap(found)
-        }
-        // Their voice is far from the sound, and so is their whisper.
-        let sound = voice(130), heard = try await mark(sound)
-        let spoken = try XCTUnwrap(SpeakerClustering.l2Normalize(heard.enumerated().map { $0 < 128 ? -$1 : 0.9 * $1 }))
-        let whisper = try XCTUnwrap(SpeakerClustering.l2Normalize(heard.enumerated().map { $0 < 118 ? -$1 : $1 }))
-        let profile = VoiceLockProfile(embedding: spoken, enrolledSeconds: 20, sampleCount: 1, enrolledDeviceUID: nil)
-        let both = profile.withMark(
-            VoiceLockPrototype(slot: .whispered, embedding: whisper, voicedSeconds: 10, rmsDBFS: -42, immutable: false)
-        )
-        let alone = VoiceLockProfile(embedding: whisper, enrolledSeconds: 20, sampleCount: 1, enrolledDeviceUID: nil)
-        func look(_ profile: VoiceLockProfile, asWhisper: Bool = false) async throws -> SpeakerConditioning {
-            let found = await lock.speakerConditioning(
-                samples: sound, profile: profile, modelDirectory: models, asWhisper: asWhisper
-            )
-            return try XCTUnwrap(found)
-        }
-        let closed = try await look(both), untaught = try await look(profile)
-        XCTAssertEqual(closed.fddt, untaught.fddt)
-        XCTAssertFalse(closed.usedWhisperedMark)
-
-        let opened = try await look(both, asWhisper: true), only = try await look(alone)
-        XCTAssertEqual(opened.fddt, only.fddt, "as it is, without a handicap")
-        XCTAssertEqual(opened.ownerEmbedding, only.ownerEmbedding)
-        XCTAssertEqual(opened.whisperSteps, closed.whisperSteps, "both likenesses are still told apart")
-        XCTAssertTrue(opened.usedWhisperedMark)
-        let nothingTaught = try await look(profile, asWhisper: true)
-        XCTAssertEqual(nothingTaught, untaught)
-    }
-
     private func wait(_ until: () -> Bool) async throws {
         for _ in 0..<2_000 where !until() { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(until())

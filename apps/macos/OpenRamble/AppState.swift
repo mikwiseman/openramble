@@ -10323,12 +10323,8 @@ public final class AppState {
             ?? VoiceLockProfileStore.deviceKey(for: activeInputDeviceUID(preferredInputDeviceID))
         guard let profile = voiceSample(on: key) else { return nil }
         let diarizer = speakerDiarizer
-        // Beside colleagues only the small network hears that they whisper.
-        let asWhisper = profile.hasWhisperedMark && UsualVoice.Reading.current?.isWhispered == true
-        return await takeVoice.look(at: samples, for: profile, asWhisper: asWhisper) {
-            await diarizer.speakerConditioning(
-                samples: samples, profile: profile, modelDirectory: modelDir, asWhisper: asWhisper
-            )
+        return await takeVoice.look(at: samples, for: profile) {
+            await diarizer.speakerConditioning(samples: samples, profile: profile, modelDirectory: modelDir)
         }
     }
 

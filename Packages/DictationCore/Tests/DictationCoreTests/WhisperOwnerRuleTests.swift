@@ -722,36 +722,11 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
-    /// Voice Lock learns of the network's sign before it listens, so that it can follow the
-    /// taught whisper.
-    func testVoiceLockKnowsThatTheNetworkHeardAWhisper() async throws {
-        for (signs, isWhispered) in [
-            (AimSigns([0.5, 0.1, 0.4, 0, 0, -0.5]), true), (AimSigns([0.1, 0.1, 0.8, 0, 0, -0.5]), false), (nil, false),
-        ] {
-            let heard = MeasurementBox<Bool>()
-            _ = try await runTake(
-                samples: Self.whisperNoise, signs: signs,
-                transcribeSamples: { _ in
-                    heard.set(UsualVoice.Reading.current?.isWhispered ?? !isWhispered)
-                    return ASRResult(text: "call him in march", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
-                }
-            )
-            XCTAssertEqual(heard.get(), isWhispered)
-        }
-        // Nor does it forget it when it hears the judge's clearer sound of the same take.
-        let clear = MeasurementBox<Bool>()
-        let out = try await colleagueTake(first: "", clear: "bring me the key", judge: Self.judge(lands: true)) {
-            clear.set(UsualVoice.Reading.current?.isWhispered == true)
-        }
-        XCTAssertEqual(out.typed, ["Bring me the key"])
-        XCTAssertEqual(clear.get(), true)
-    }
-
     /// A whisper beside others: `first` is what Voice Lock heard, `clear` what it hears in the
     /// judge's sound. The free English reading writes the neighbour, the other one follows the voice.
     private func colleagueTake(
         first: String, clear: String = "", isLate: Bool = false, likeness: Float? = nil, own: Double? = nil,
-        judge: WhisperOwnerSource? = nil, hearsClear: (@Sendable () -> Void)? = nil
+        judge: WhisperOwnerSource? = nil
     ) async throws -> RunOutcome {
         var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
         ear.limit = { _ in .seconds(10) }
@@ -769,7 +744,6 @@ final class WhisperOwnerRuleTests: XCTestCase {
             samples: likeness == nil ? Self.whisperNoise : [Float](repeating: 0.01, count: 80 * 1_280),
             rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
             transcribeSamples: { samples in
-                if samples == Self.clearestAudio { hearsClear?() }
                 if isLate, samples == Self.clearestAudio { try? await Task.sleep(for: .seconds(4)) }
                 return ASRResult(
                     text: samples == Self.clearestAudio ? clear : first, audioDuration: 2, processingDuration: 0,

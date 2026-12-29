@@ -205,18 +205,15 @@ public actor CoreMLSpeakerDiarizer {
 
     /// Builds `SpeakerConditioning` from a `VoiceLockProfile`: L2-normalized
     /// centroid for global FiLM + all `K` active prototypes for 80 ms FDDT.
-    /// - Parameter asWhisper: the small network heard a whisper in it (`WhisperMode.marks`).
     public func speakerConditioning(
         samples: [Float],
         profile: VoiceLockProfile,
-        modelDirectory: URL,
-        asWhisper: Bool = false
+        modelDirectory: URL
     ) async -> SpeakerConditioning? {
         await oreSpeaker.buildConditioning(
             samples: samples,
             profile: profile,
-            modelDirectory: modelDirectory,
-            asWhisper: asWhisper
+            modelDirectory: modelDirectory
         )
     }
 

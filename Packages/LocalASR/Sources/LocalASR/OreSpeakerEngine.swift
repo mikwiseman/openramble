@@ -515,13 +515,10 @@ public actor OreSpeakerEngine {
     /// read against the other marks alone, so a whispered mark changes nothing
     /// in ordinary speech. A single zero-handicap mark stays bit-identical to
     /// the legacy path.
-    /// - Parameter asWhisper: the small network heard a whisper in the take. Then it is read
-    ///   against the whispered mark alone, unless it is plainly their ordinary voice.
     public func buildConditioning(
         samples: [Float],
         profile: VoiceLockProfile,
-        modelDirectory: URL,
-        asWhisper: Bool = false
+        modelDirectory: URL
     ) -> SpeakerConditioning? {
         let protos = profile.effectivePrototypes
         guard let whisperedIdx = protos.firstIndex(where: { $0.slot == .whispered }) else {
@@ -539,24 +536,15 @@ public actor OreSpeakerEngine {
         )
         var made: SpeakerConditioning? = both.made
         let others = protos.filter { $0.slot != .whispered }
-        let marks = others.isEmpty ? .all : WhisperMode.marks(steps: steps, networkHearsWhisper: asWhisper)
-        switch marks {
-        case .all: break
-        case .spoken:
+        let isWhispered = WhisperMode.assess(hasWhisperedMark: true, steps: steps).isActive
+        if !others.isEmpty, !isWhispered {
             made = conditioning(samples: samples, protos: others, profile: profile, modelDirectory: modelDirectory)?.made
-        case .whispered:
-            // The handicap only weighs it against the others.
-            var alone = protos[whisperedIdx]
-            alone.handicap = 0
-            made = conditioning(samples: samples, protos: [alone], profile: profile, modelDirectory: modelDirectory)?.made
-            // The door asks for the spoken one.
-            made?.eyesDoor = both.made.eyesDoor
         }
         return made.flatMap {
             var whole = SpeakerConditioning(ownerEmbedding: $0.ownerEmbedding, fddt: $0.fddt, whisperSteps: steps)
             whole?.wholeVoice = $0.wholeVoice
             whole?.eyesDoor = $0.eyesDoor
-            whole?.usedWhisperedMark = marks != .spoken
+            whole?.usedWhisperedMark = isWhispered || $0.usedWhisperedMark
             whole?.spokenWholeSimilarity = $0.spokenWholeSimilarity
             return whole
         }

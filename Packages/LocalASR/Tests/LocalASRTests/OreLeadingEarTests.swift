@@ -120,15 +120,10 @@ final class OreLeadingEarTests: XCTestCase {
         XCTAssertEqual(looks.withLock { $0 }, 2, "another sound")
         _ = await voices.look(at: clip, for: profile, look)
         XCTAssertEqual(looks.withLock { $0 }, 2, "the take is still known beside what was made of it")
-        _ = await voices.look(at: clip, for: profile, asWhisper: true, look)
-        XCTAssertEqual(looks.withLock { $0 }, 3, "held against the taught whisper it is another question")
-        let ofWhisper = await voices.look(at: clip, for: profile, asWhisper: true) { nil }
-        let whoAsksLater = await voices.look(at: clip, for: profile) { nil }
-        XCTAssertEqual([ofWhisper, whoAsksLater], [found, found])
         var other = profile
         other.enrolledSeconds = 21
         _ = await voices.look(at: Array(clip.dropLast()), for: other, look)
-        XCTAssertEqual(looks.withLock { $0 }, 4, "another voice")
+        XCTAssertEqual(looks.withLock { $0 }, 3, "another voice")
     }
 
     // MARK: The real ones
