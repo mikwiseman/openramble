@@ -1532,6 +1532,93 @@ final class ThreeMicCaptureTests: XCTestCase {
         _ = try await takeFile(of: recording)
     }
 
+    /// With the aim the channels are joined at a pause and at the end. The first word, said
+    /// while the MacBook went over to three channels, opens the take there too, and only once.
+    func testTheFirstWordOpensATakeThatIsJoinedAtItsEnd() async throws {
+        for timed in [false, true] {
+            let prefix = ThreeMicColdStartPreRoll()
+            let input = FakeThreeMicInput(preRoll: prefix)
+            let provider = MockThreeMicProvider(enabled: true)
+            let capture = try threeMicCapture(input, provider)
+            let heard = UncheckedBox<[Float]>([]), early = UncheckedBox<[Float]>([])
+            await (capture as any AudioCapturing).setLiveAudioSink { heard.value += $0 }
+            await (capture as any AudioCapturing).setLiveSegmentSink {
+                if case let .startSpeculative(samples, baseOffset) = $0, baseOffset == 0 { early.value = samples }
+            }
+            let session = DictationSessionID()
+            _ = try await capture.startRecording(session: session)
+            let firstArrayTick = mach_absolute_time()
+            let arrayTime = LipMonotonicClock.seconds(forHostTime: firstArrayTick)
+            // With a time of its own, 40 ms of it are the array's already.
+            prefix.append(
+                samples16k: [Float](repeating: 0.35, count: timed ? 5_440 : 4_800),
+                startHostSeconds: timed ? LipMonotonicClock.hostTimeSeconds(for: firstArrayTick) - 0.30 : nil
+            )
+            for block in 0..<27 {
+                input.emitInterleaved(
+                    ch0: 0.1, ch1: 0.2, ch2: 0.3, frames: 4_800, caughtAt: block == 0 ? firstArrayTick : nil
+                )
+            }
+            for _ in 0..<8 { input.emitInterleaved(ch0: 0, ch1: 0, ch2: 0, frames: 4_800) }
+            for _ in 0..<200 {
+                if await capture.firstFrameHostTimeSeconds() != nil { break }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            let recording = try await capture.freezeRecording()
+
+            let samples = try XCTUnwrap(recording.samples)
+            XCTAssertEqual(samples.count, 4_800 + 35 * 1_600)
+            XCTAssertEqual(samples[4_700], 0.35, accuracy: 0.002, "the first word")
+            XCTAssertEqual(samples[4_800 + 8_000], 0.6, accuracy: 1e-3, "and the joined sound after it")
+            XCTAssertTrue(recording.isJoinedAtRelease)
+            XCTAssertEqual(provider.joins.last?.count, 35 * 1_600, "the array is joined without it")
+            XCTAssertGreaterThan(early.value.count, 24_000)
+            XCTAssertEqual(Array(samples.prefix(early.value.count)), early.value, "read the same at the pause")
+            XCTAssertEqual(heard.value.dropFirst(4_700).first ?? 0, 0.35, accuracy: 0.002)
+            XCTAssertEqual(heard.value.dropFirst(4_800 + 8_000).first ?? 0, 0.1, accuracy: 1e-3)
+
+            let file = try AVAudioFile(forReading: try await takeFile(of: recording))
+            let buffer = try XCTUnwrap(AVAudioPCMBuffer(
+                pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)
+            ))
+            try file.read(into: buffer)
+            XCTAssertGreaterThan(buffer.frameLength, 4_800 + 32_000)
+            XCTAssertEqual(try XCTUnwrap(buffer.floatChannelData)[0][4_700], 0.35, accuracy: 0.002, "in the file")
+            guard case let .arrived(start) = await capture.firstFrame(for: session) else {
+                return XCTFail("the camera needs the first frame of this take")
+            }
+            XCTAssertEqual(try XCTUnwrap(start), arrayTime - 0.30, accuracy: 0.010)
+        }
+    }
+
+    /// A short word can be over before the array's first cycle, or a headset comes in its place.
+    func testAWordSaidBeforeTheArrayStartsIsKeptWithoutIt() async throws {
+        for goesOn in [false, true] {
+            let prefix = ThreeMicColdStartPreRoll()
+            let input = FakeThreeMicInput(preRoll: prefix)
+            let headset = FakeMonoInput(kind: .bluetooth)
+            let provider = MockThreeMicProvider(enabled: true)
+            let capture = try threeMicCapture(input, provider, fallback: headset)
+
+            _ = try await capture.startRecording()
+            prefix.append(samples16k: [Float](repeating: 0.35, count: 4_800), startHostSeconds: nil)
+            if goesOn {
+                input.triggerFormatChanged()
+                for _ in 0..<200 where headset.starts == 0 { try await Task.sleep(for: .milliseconds(25)) }
+                XCTAssertEqual(headset.starts, 1)
+                headset.emit(value: 0.2, frames: 1_600)
+            }
+            let recording = try await capture.freezeRecording()
+
+            let samples = try XCTUnwrap(recording.samples)
+            XCTAssertEqual(samples.count, 4_800 + (goesOn ? 1_600 : 0))
+            XCTAssertEqual(samples[400], 0.35, accuracy: 0.002)
+            XCTAssertEqual(samples.last ?? 0, goesOn ? 0.2 : 0.35, accuracy: 0.002)
+            XCTAssertTrue(provider.joins.isEmpty)
+            _ = try await takeFile(of: recording)
+        }
+    }
+
     func testColdStartCleanerRowsCannotMoveAWhisperToTheWrongArrayStep() async throws {
         for whispered in [false, true] {
             // The cleaner hears 300 ms of mono before array step zero. It cannot

@@ -2629,6 +2629,8 @@ private final class RecordingThreeMicState: @unchecked Sendable {
     /// How much of the take, at 16 kHz, the marks were last asked for.
     private var markedCount = 0
     private var isMarking = false
+    /// Of the take, at 16 kHz: what came before the channels' first sample.
+    private var before = 0
 
     init(
         session: any ThreeMicSession, provider: any ThreeMicCaptureProvider, deviceUID: String?,
@@ -2649,6 +2651,10 @@ private final class RecordingThreeMicState: @unchecked Sendable {
             raw = []
             marks = nil
         }
+    }
+
+    func noteBefore(_ samples: Int) {
+        lock.withLock { before = samples }
     }
 
     /// Keeps a buffer, before the first microphone's sound goes its way.
@@ -2689,22 +2695,39 @@ private final class RecordingThreeMicState: @unchecked Sendable {
         }
     }
 
-    /// The joined sound of the first `count` samples, for a reading that begins
-    /// at a pause. The take may end with that reading.
-    func earlySound(_ count: Int) -> [Float]? {
-        let (kept, marks) = lock.withLock { (isWhole ? raw : [], self.marks) }
+    /// The start of the take up to a pause, joined, for a reading that begins
+    /// there. The take may end with that reading.
+    func earlySound(_ heard: [Float]) -> [Float]? {
+        let (kept, marks, before) = lock.withLock { (isWhole ? raw : [], self.marks, self.before) }
+        let count = heard.count - before
         guard let frames = kept.first?.count, count > 0, count * step <= frames else { return nil }
-        return join(kept.map { Array($0[..<(count * step)]) }, marks: marks)?.sound
+        return join(kept.map { Array($0[..<(count * step)]) }, marks: marks).map {
+            Self.joined($0.sound, after: heard.prefix(before))
+        }
     }
 
-    /// The joined sound of the whole take (and optional quiet-direction enroller),
-    /// `nil` where it has none.
+    /// The take from its first sample: what one microphone heard before the
+    /// channels began stays in front of what they were joined to.
+    private static func joined(_ sound: [Float], after beginning: ArraySlice<Float>) -> [Float] {
+        guard let last = beginning.last else { return sound }
+        var sound = sound, seam = ThreeMicLiveStream.FallbackSeam()
+        seam.arm(lastSample: last)
+        seam.smooth(&sound)
+        return Array(beginning) + sound
+    }
+
+    /// The joined sound of the whole take, until now `heard` from one microphone
+    /// (and optional quiet-direction enroller), `nil` where it has none.
     ///
     /// The marks may end a little before the take: on real takes the join lost
     /// nothing with the last two seconds unmarked. Only a take too short for
     /// any is marked now.
-    func wholeTake() async -> (joined: [Float], signs: AimSigns?, quietEnroller: ThreeMicQuietDirectionEnroller?)? {
-        let (kept, ready, wasAsked) = lock.withLock { (isWhole ? raw : [], self.marks, markedCount > 0) }
+    func wholeTake(
+        _ heard: [Float]
+    ) async -> (joined: [Float], signs: AimSigns?, quietEnroller: ThreeMicQuietDirectionEnroller?)? {
+        let (kept, ready, wasAsked, before) = lock.withLock {
+            (isWhole ? raw : [], self.marks, markedCount > 0, self.before)
+        }
         giveUp()
         guard let first = kept.first, first.count >= step else { return nil }
         var marks = ready
@@ -2726,7 +2749,7 @@ private final class RecordingThreeMicState: @unchecked Sendable {
                 })
             }
         }
-        return (joined.sound, joined.signs, quietEnroller)
+        return (Self.joined(joined.sound, after: heard.prefix(before)), joined.signs, quietEnroller)
     }
 
     /// Not for a whispered take, unless the session was made for whispers: that one
@@ -3370,6 +3393,40 @@ private final class RecordingContext: @unchecked Sendable {
         provider?.unregisterRawAudioDiscard(for: session)
     }
 
+    /// See `hearBeginning`. For a take that ends, or goes on with another
+    /// microphone, before the array's first cycle.
+    private var _beginning: (@Sendable (AVAudioTime?, CapturePauseStamp?) -> Void)?
+
+    /// What the activation tap heard before the array's first cycle goes the way
+    /// of every other sound of the take, through `hears`: once, and ahead of that
+    /// cycle, or all of it where there is none. The live joiner takes it itself.
+    func hearBeginning(
+        _ preRoll: ThreeMicColdStartPreRoll?, by hears: @escaping StampedCaptureHandler
+    ) -> @Sendable (AVAudioTime?, CapturePauseStamp?) -> Void {
+        let threeMic = threeMicState, pauseGate = pauseGate, fallbackSeam = fallbackSeam, format = targetFormat
+        let beginning: @Sendable (AVAudioTime?, CapturePauseStamp?) -> Void = { cycle, stamp in
+            guard let preRoll else { return }
+            let cycleStart: Double? = cycle.flatMap {
+                $0.isHostTimeValid && $0.hostTime > 0 ? LipMonotonicClock.hostTimeSeconds(for: $0.hostTime) : nil
+            }
+            let heard = preRoll.takeNonOverlappingPrefix(beforeHostSeconds: cycleStart)
+            let count = heard.samples16k.count
+            guard count > 0,
+                  let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)),
+                  let samples = buffer.floatChannelData?[0] else { return }
+            samples.update(from: heard.samples16k, count: count)
+            buffer.frameLength = AVAudioFrameCount(count)
+            // Without a time of its own it ended where the array began. 0 is no time.
+            let start = heard.firstHostSeconds ?? cycleStart.map { $0 - Double(count) / 16_000 }
+            hears(buffer, AVAudioTime(hostTime: start.map { AVAudioTime.hostTime(forSeconds: $0) } ?? 0), stamp)
+            let admitted = pauseGate.committedSampleCount
+            threeMic?.noteBefore(admitted)
+            if admitted == count { fallbackSeam.arm(lastSample: heard.samples16k.last) }
+        }
+        threeMicLock.withLock { _beginning = beginning }
+        return beginning
+    }
+
     func recordRingOverflow() {
         threeMicLock.withLock { _ringOverflowed = true }
     }
@@ -3423,6 +3480,8 @@ private final class RecordingContext: @unchecked Sendable {
         sampleObserver: CoalescingSampleObserver,
         onMemoryLimitReached: @Sendable () -> Void
     ) -> Bool {
+        let beginning = threeMicLock.withLock { _beginning }
+        beginning?(nil, nil)
         guard let live = takeLiveThreeMicState() else { return false }
         if live.isSoundJoined { threeMicLock.withLock { _wasJoinedLive = true } }
         let preRollSnap = live.takePreRollOnce(beforeHostSeconds: nil)
@@ -4760,12 +4819,14 @@ public actor MicrophoneCapture: AudioCapturing {
 
                 do {
                     let samples = try conversionSequencer.perform(frame: frame) {
+                        // The beginning of a three-mic take comes ready, see `hearBeginning`.
+                        let isReady = Self.formatsMatch(buffer.format, targetFormat)
                         var heard = try Self.extractSamples(
                             from: buffer,
-                            using: converter,
+                            using: isReady ? nil : converter,
                             target: targetFormat
                         )
-                        if raiseRawBuiltIn {
+                        if raiseRawBuiltIn, !isReady {
                             for i in heard.indices { heard[i] = ThreeMicSettings.raised(heard[i]) }
                         }
                         let at = ContinuousClock.now
@@ -5239,7 +5300,9 @@ public actor MicrophoneCapture: AudioCapturing {
                                     factory: converterFactory
                                 )
                                 let hearsFirst = makeHandler(converter, true)
+                                let hearBeginning = context.hearBeginning(tagged.coldStartPreRoll, by: hearsFirst)
                                 handler = { buffer, when, stamp in
+                                    hearBeginning(when, stamp)
                                     rawThreeMic?.keep(buffer, isPaused: (stamp ?? pauseGate.currentStamp).isPaused)
                                     hearsFirst(buffer, when, stamp)
                                 }
@@ -5258,8 +5321,10 @@ public actor MicrophoneCapture: AudioCapturing {
                                     rawSampleRate: rate, rawChannels: channels
                                 )
                                 context.threeMicState = threeMic
-                                segmentAttachment.setEarlySound { threeMic.earlySound($0.count) }
+                                segmentAttachment.setEarlySound { threeMic.earlySound($0) }
+                                let hearBeginning = context.hearBeginning(tagged.coldStartPreRoll, by: hearsFirst)
                                 handler = { buffer, when, stamp in
+                                    hearBeginning(when, stamp)
                                     // What is said while the take is paused is not in it.
                                     let paused = (stamp ?? pauseGate.currentStamp).isPaused
                                     if paused { threeMic.giveUp() }
@@ -5269,7 +5334,9 @@ public actor MicrophoneCapture: AudioCapturing {
                                     hearsFirst(buffer, when, stamp)
                                 }
                             } else {
+                                let hearBeginning = context.hearBeginning(tagged.coldStartPreRoll, by: hearsFirst)
                                 handler = { buffer, when, stamp in
+                                    hearBeginning(when, stamp)
                                     rawThreeMic?.keep(buffer, isPaused: (stamp ?? pauseGate.currentStamp).isPaused)
                                     RecordingThreeMicState.raise(buffer)
                                     hearsFirst(buffer, when, stamp)
@@ -5279,14 +5346,15 @@ public actor MicrophoneCapture: AudioCapturing {
                     } else {
                         // Only the whisper owner rule is on (spatial joiner is off):
                         // keep raised channel 0 as today and hold raw 48 kHz 3-ch in memory.
-                        tagged.coldStartPreRoll?.discard()
                         let converter = try Self.converter(
                             from: inputFormat,
                             to: targetFormat,
                             factory: converterFactory
                         )
                         let hearsFirst = makeHandler(converter, true)
+                        let hearBeginning = context.hearBeginning(tagged.coldStartPreRoll, by: hearsFirst)
                         handler = { buffer, when, stamp in
+                            hearBeginning(when, stamp)
                             rawThreeMic?.keep(buffer, isPaused: (stamp ?? pauseGate.currentStamp).isPaused)
                             hearsFirst(buffer, when, stamp)
                         }
@@ -6241,9 +6309,9 @@ public actor MicrophoneCapture: AudioCapturing {
         var quietEnroller = context.takeQuietDirectionEnroller()
         var aimSigns: AimSigns?
         if let threeMic = context.threeMicState, context.captureFailure.recordedFailure == nil,
-           overflowFailure == nil, frozen.samples != nil,
+           overflowFailure == nil, let heard = frozen.samples,
            context.segmentAttachment.drainConsumedSampleCount() == 0,
-           let result = await threeMic.wholeTake() {
+           let result = await threeMic.wholeTake(heard) {
             frozen = FrozenPCM(samples: result.joined, totalSamples: result.joined.count, firstFrameAt: frozen.firstFrameAt)
             (isJoined, isOneMicrophone, aimSigns) = (true, false, result.signs)
             quietEnroller?.discard()
