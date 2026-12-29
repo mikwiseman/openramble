@@ -92,16 +92,24 @@ struct Dock<Content: View>: View {
     }
 }
 
+/// Record has the same height and the same foot, so that everything at the foot of the window
+/// stands on one line.
 enum DockSize {
+    /// No wider than its buttons and a line of sound are taken in at one look. Every dock has this
+    /// width, and one middle with the words over it.
+    static let width: CGFloat = 520
     static let height: CGFloat = 52
     /// Under it, to the edge of the window.
-    static let foot: CGFloat = 20
+    static let foot: CGFloat = 16
     /// Between two things that float beside or over each other.
     static let gap: CGFloat = 10
     /// Over it, before the words begin to go away.
-    static let head: CGFloat = 20
+    static let head: CGFloat = 32
     /// All that it takes of the foot of a page.
     static let room = foot + height + head
+    /// How far down from there the words go away. They are gone before the middle of the dock, where
+    /// its own words stand.
+    static let fade: CGFloat = 45
 }
 
 /// What Record takes from the dock of a page while there is no list to hold it.
@@ -124,8 +132,8 @@ struct PageHasDock: PreferenceKey {
 
 extension View {
     /// Lays a dock at the foot of a page that scrolls. What is written there ends above it and
-    /// goes on under it. It is as wide as the words, also where it holds little, so that a button
-    /// has the same place on every page: a `Spacer` or the line of a sound fills it.
+    /// goes on under it. It has the same width also where it holds little, so that a button has the
+    /// same place on every page: a `Spacer` or the line of a sound fills it.
     func dock<Content: View>(@ViewBuilder _ content: @escaping () -> Content) -> some View {
         modifier(HasDock(bar: content))
     }
@@ -140,10 +148,11 @@ private struct HasDock<Bar: View>: ViewModifier {
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Dock(content: bar)
-                    .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, shape.side)
-                    .padding(.trailing, shape.side + room.end)
+                    .frame(maxWidth: DockSize.width)
+                    // With Record at its end, both together stand in the middle.
+                    .padding(.trailing, room.end)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, shape.side)
                     .padding(.top, DockSize.head + room.over)
                     .padding(.bottom, DockSize.foot)
                     .background(alignment: .bottom) { DockFade(over: room.over) }
@@ -152,12 +161,16 @@ private struct HasDock<Bar: View>: ViewModifier {
     }
 }
 
-/// The words grow pale under what floats, and are gone at the edge of the window.
+/// The words grow pale as they come near to what floats at the foot, and behind it there are none:
+/// half a line under glass would still be read.
 struct DockFade: View {
     /// Room for something that floats over the dock.
     var over: CGFloat = 0
 
-    var body: some View { SheetFade(edge: .bottom, height: DockSize.room + over, closed: 0.3) }
+    var body: some View {
+        let height = DockSize.room + over
+        SheetFade(edge: .bottom, height: height, closed: 1 - DockSize.fade / height)
+    }
 }
 
 // MARK: - The ground under the list

@@ -35,7 +35,11 @@ struct RambleWindow: View {
             }
             .environment(\.dockRoom, record.withDock.room)
             .overlayPreferenceValue(PageHasDock.self, alignment: .bottomLeading) { hasDock in
-                if record.isThere { pill(at: hasDock ? record.withDock : record.withoutDock) }
+                if record.isThere {
+                    // Under a dock the page does this itself.
+                    if !hasDock, record.withoutDock.spot == .page { DockFade().transition(.opacity) }
+                    pill(at: hasDock ? record.withDock : record.withoutDock)
+                }
             }
             .environment(\.windowShape, shape)
             .animation(still ? nil : Bauspiel.Motion.move, value: shape)
@@ -251,15 +255,33 @@ private struct WindowBar: ViewModifier {
     let window: WindowModel
 
     func body(content: Content) -> some View {
-        content
-            .navigationTitle("Ramble")
-            .toolbar {
-                ToolbarItem(placement: .navigation) {
-                    if !window.page.isAlone { ListButton(window: window) }
-                }
-            }
+        strip(over: content.navigationTitle("Ramble"))
             .toolbarBackground(.hidden, for: .windowToolbar)
             .background(WindowFrameStyle())
+    }
+
+    /// macOS 26 lays glass under whatever stands in the strip, also under nothing.
+    @ViewBuilder
+    private func strip(over page: some View) -> some View {
+        if #available(macOS 26.0, *) {
+            page.toolbar { item.sharedBackgroundVisibility(window.page.isAlone ? .hidden : .automatic) }
+        } else {
+            page.toolbar { item }
+        }
+    }
+
+    private var item: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            if window.page.isAlone {
+                // An empty strip is lower, and the window's three buttons would jump when the
+                // first run ends.
+                Color.clear.frame(width: 28, height: 28)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            } else {
+                ListButton(window: window)
+            }
+        }
     }
 }
 

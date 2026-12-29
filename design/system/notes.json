@@ -88,7 +88,7 @@
       "pill-large": { "value": "44px", "swift": "pillLarge", "in": ["controls.css", "min-height: 44px"], "for": "The one pill of a page that asks for one thing." },
       "field": { "value": "44px", "swift": "field", "in": ["controls.css", "height: 44px"], "for": "A field to write in." },
       "setting": { "value": "52px", "swift": "settingRow", "in": ["controls.css", "min-height: 52px"], "for": "A row of Settings, at least." },
-      "record-high": { "value": "50px", "swift": "recordHeight", "in": ["frame.css", "height: 50px"], "for": "The Record button." },
+      "record-high": { "value": "50px", "in": ["frame.css", "height: 50px"], "for": "The Record button on Windows and Linux. On the Mac it is as high as a dock, 52." },
       "record-wide": { "value": "264px", "swift": "recordWidth", "in": ["frame.css", "min-width: 264px"], "for": "The Record button at the foot of the list." },
       "days-high": { "value": "300px", "in": ["home.css", ", 300px)"], "for": "The days at the foot of Home, at most, on Windows and Linux." }
     },

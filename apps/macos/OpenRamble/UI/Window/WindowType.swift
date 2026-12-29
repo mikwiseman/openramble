@@ -47,7 +47,6 @@ enum WindowSize {
     static let pillLarge: CGFloat = 44
     static let field: CGFloat = 44
     static let settingRow: CGFloat = 52
-    static let recordHeight: CGFloat = 50
     static let recordWidth: CGFloat = 264
     /// No page is read wider than this.
     static let page: CGFloat = 860

@@ -135,8 +135,9 @@ struct WindowShape: Equatable {
     /// The list has a place of its own.
     var isListBeside: Bool { showsList && !isNarrow }
     /// Without the list the Record button lies on the page, and what stands at
-    /// the foot of a page makes room for it.
-    var lift: CGFloat { showsList ? 0 : 72 }
+    /// the foot of a page makes room for it. Every page keeps at least 24 points
+    /// more under its last line, which then ends where the words begin to go away.
+    var lift: CGFloat { showsList ? 0 : DockSize.room - 24 }
     /// From the edge of the page to its words.
     var side: CGFloat { isNarrow ? 28 : 56 }
     /// From the top of the window to the first line of the page.
