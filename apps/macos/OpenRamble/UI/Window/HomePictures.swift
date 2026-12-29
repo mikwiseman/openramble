@@ -1,4 +1,5 @@
-import Foundation
+import CoreText
+import DictationCore
 import SwiftUI
 
 /// The two small pictures on Home, made of the strokes that Ramble draws everywhere:
@@ -21,8 +22,9 @@ enum ReedPicture: Equatable {
         let ink: Double
     }
 
-    /// One picture. `on` goes from 0 to 1 when the switch does. `life` is 1 while it
-    /// moves and 0 when it stands still, in a moment that shows what it is about.
+    /// One picture. `on` goes from 0 to 1 when the switch does, and `time` begins when
+    /// it starts to move. `life` is 1 then and 0 when it stands still, in a moment that
+    /// shows what it is about.
     struct Moment: Equatable {
         var time = 0.0
         var on = 0.0
@@ -56,7 +58,8 @@ enum ReedPicture: Equatable {
             for index in 0..<count {
                 // A voice goes along the row as the wind does.
                 let late = Double(index) * 0.045
-                let loud = mix(loudness(rest.voices - late, voice), loudness(moment.time - late, voice), moment.life)
+                let still = loudness(rest.voices - late, voice)
+                let loud = mix(still, loudness(rest.voices + moment.time - late, voice), moment.life)
                 let tall = 3 + size.height * CGFloat(most * loud)
                 let x = left + CGFloat(index) * gap, y = size.height * place
                 row.strokes.append(Stroke(
@@ -77,7 +80,7 @@ enum ReedPicture: Equatable {
     // MARK: A mouth
 
     private static func mouth(in size: CGSize, _ moment: Moment) -> Row {
-        let still = shape(at: rest.mouth), moving = shape(at: moment.time)
+        let still = shape(at: rest.mouth), moving = shape(at: rest.mouth + moment.time)
         let open = mix(0.02, mix(still.open, moving.open, moment.life), moment.on)
         let round = mix(0.2, mix(still.round, moving.round, moment.life), moment.on)
         let half = min(size.width * 0.27, size.height * 0.62)
@@ -131,7 +134,7 @@ enum ReedPicture: Equatable {
 
     /// The words come one after the other and stay for a moment.
     static func ink(ofWord index: Int, _ moment: Moment) -> Double {
-        let turn = (moment.time * 0.9).truncatingRemainder(dividingBy: 6.4)
+        let turn = (moment.time * 1.8).truncatingRemainder(dividingBy: 6.4)
         let comes = min(1, max(0, (turn - Double(index) * 0.9 - 0.4) * 4)), goes = min(1, max(0, (6.3 - turn) * 3))
         return moment.on * mix(1, comes * goes, moment.life)
     }
@@ -139,12 +142,14 @@ enum ReedPicture: Equatable {
     private static func mix(_ from: Double, _ to: Double, _ share: Double) -> Double { from + (to - from) * share }
 }
 
-/// When a picture moves: when it comes, when its switch is pressed, and as long as the
-/// pointer is over it. Otherwise it stands, as everything in the window does.
+/// When a picture moves: for a moment when it comes, when its switch is pressed and when
+/// the pointer comes to it. Then it stands again, as everything in the window does.
 struct PictureClock: Equatable {
-    static let awake: TimeInterval = 9
+    static let awake: TimeInterval = 3
     static let turn: TimeInterval = 0.45
-    /// To come alive, and to come to rest.
+    /// To come alive, which it does out of the picture that stood there, and to come to
+    /// rest.
+    static let start: TimeInterval = 0.25
     static let settle: TimeInterval = 0.8
 
     private(set) var isOn: Bool
@@ -156,18 +161,9 @@ struct PictureClock: Equatable {
 
     func isAwake(at now: Date) -> Bool { now < until }
 
-    mutating func wake(at now: Date, for time: TimeInterval = Self.awake) {
+    mutating func wake(at now: Date) {
         if !isAwake(at: now) { woke = now }
-        until = max(until, now.addingTimeInterval(time))
-    }
-
-    /// The pointer came, and left again.
-    mutating func hover(_ isOver: Bool, at now: Date) {
-        if isOver {
-            wake(at: now, for: 3_600)
-        } else if isAwake(at: now) {
-            until = min(until, now.addingTimeInterval(2 * Self.settle))
-        }
+        until = now.addingTimeInterval(Self.awake)
     }
 
     mutating func turn(_ isOn: Bool, at now: Date) {
@@ -179,9 +175,8 @@ struct PictureClock: Equatable {
 
     func moment(at now: Date) -> ReedPicture.Moment {
         let share = Self.eased(now.timeIntervalSince(turned) / Self.turn)
-        let life = min(now.timeIntervalSince(woke), until.timeIntervalSince(now)) / Self.settle
+        let life = min(now.timeIntervalSince(woke) / Self.start, until.timeIntervalSince(now) / Self.settle)
         return ReedPicture.Moment(
-            // The mouth begins to speak, and doesn't come in halfway.
             time: isAwake(at: now) ? now.timeIntervalSince(woke) : 0,
             on: isOn ? share : 1 - share,
             life: Self.eased(life)
@@ -194,14 +189,78 @@ struct PictureClock: Equatable {
     }
 }
 
-/// A picture on its card. It says nothing to a screen reader: the switch does.
+/// One moment of a picture as it is painted, off the main thread.
+struct ReedPictureDrawing: ReedDrawing {
+    let picture: ReedPicture
+    let moment: ReedPicture.Moment
+    let size: CGSize
+
+    func draw(in context: CGContext, paint: ReedField.Paint) {
+        context.setLineWidth(ReedPicture.width)
+        context.setLineCap(.round)
+        for row in picture.rows(in: size, moment) {
+            for stroke in row.strokes {
+                context.move(to: stroke.from)
+                if let bend = stroke.bend {
+                    context.addQuadCurve(to: stroke.to, control: bend)
+                } else {
+                    context.addLine(to: stroke.to)
+                }
+            }
+            context.setStrokeColor(paint.ink.faded(to: row.ink))
+            context.strokePath()
+        }
+        if picture == .mouth, moment.on > 0 { write(in: context, paint: paint) }
+    }
+
+    private func write(in context: CGContext, paint: ReedField.Paint) {
+        let font = LipWordsType.shared.font, gap: CGFloat = 5
+        let words = ReedPicture.words.enumerated().map { index, word in
+            let ink = paint.ink.faded(to: ReedPicture.ink(ofWord: index, moment))
+            let line = CTLineCreateWithAttributedString(NSAttributedString(string: word, attributes: [
+                NSAttributedString.Key(kCTFontAttributeName as String): font,
+                NSAttributedString.Key(kCTForegroundColorAttributeName as String): ink,
+            ]))
+            return (line: line, width: CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil)))
+        }
+        let whole = words.reduce(gap * CGFloat(words.count - 1)) { $0 + $1.width }
+        context.saveGState()
+        // Letters stand on their line, and the picture is drawn from its top.
+        context.translateBy(x: (size.width - whole) / 2, y: size.height - LipWordsType.rise)
+        context.scaleBy(x: 1, y: -1)
+        context.textMatrix = .identity
+        var x: CGFloat = 0
+        for word in words {
+            context.textPosition = CGPoint(x: x, y: 0)
+            CTLineDraw(word.line, context)
+            x += word.width + gap
+        }
+        context.restoreGState()
+    }
+}
+
+/// The type of the words, made once: it is asked for thirty times a second.
+private final class LipWordsType: @unchecked Sendable {
+    static let shared = LipWordsType()
+    /// From the foot of the picture to their line.
+    static let rise: CGFloat = 5
+    let font = OnestCascade.ctFont(Bauspiel.Typography.labelFace, size: WindowType.textStrong.size)
+}
+
+private extension CGColor {
+    func faded(to share: Double) -> CGColor { copy(alpha: alpha * CGFloat(share)) ?? self }
+}
+
+/// A picture on its card. It says nothing to a screen reader: the switch does. It is
+/// painted on a layer of its own, beside the main thread, as every field of reeds is: in
+/// SwiftUI's canvas each of its pictures went through the whole page.
 struct ReedPictureView: View {
     let picture: ReedPicture
     let isOn: Bool
     let isHovered: Bool
     @State private var clock: PictureClock
-    @State private var isAwake = false
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.layoutDirection) private var direction
 
     init(_ picture: ReedPicture, isOn: Bool, isHovered: Bool) {
         self.picture = picture
@@ -211,57 +270,21 @@ struct ReedPictureView: View {
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: still || !isAwake)) { line in
-            let moment = still
-                ? ReedPicture.Moment(on: isOn ? 1 : 0)
-                : clock.moment(at: isAwake ? line.date : .now)
-            Canvas { context, size in
-                for row in picture.rows(in: size, moment) {
-                    var path = Path()
-                    for stroke in row.strokes {
-                        path.move(to: stroke.from)
-                        if let bend = stroke.bend {
-                            path.addQuadCurve(to: stroke.to, control: bend)
-                        } else {
-                            path.addLine(to: stroke.to)
-                        }
-                    }
-                    context.stroke(
-                        path, with: .color(Bauspiel.Palette.ink.opacity(row.ink)),
-                        style: StrokeStyle(lineWidth: ReedPicture.width, lineCap: .round)
-                    )
-                }
-            }
-            .overlay(alignment: .bottom) {
-                if picture == .mouth { words(moment) }
-            }
+        FieldSurface(ink: Bauspiel.Palette.ink) { [clock, still] in
+            !still && clock.isAwake(at: .now) ? 30 : 0
+        } picture: { [picture, isOn, clock, still] width, height, _ in
+            ReedPictureDrawing(
+                picture: picture,
+                moment: still ? ReedPicture.Moment(on: isOn ? 1 : 0) : clock.moment(at: .now),
+                size: CGSize(width: width, height: height)
+            )
         }
-        // English is written from the left, and so is the wind of a voice drawn.
-        .environment(\.layoutDirection, .leftToRight)
+        // The words of the lips are English, and written from the left.
+        .environment(\.layoutDirection, picture == .voices ? direction : .leftToRight)
         .accessibilityHidden(true)
         .allowsHitTesting(false)
-        .onAppear { change { $0.wake(at: .now) } }
-        .onChange(of: isOn) { _, isOn in change { $0.turn(isOn, at: .now) } }
-        .onChange(of: isHovered) { _, isHovered in change { $0.hover(isHovered, at: .now) } }
-        .task(id: clock.until) {
-            try? await Task.sleep(for: .seconds(max(0, clock.until.timeIntervalSinceNow)))
-            if !Task.isCancelled { isAwake = false }
-        }
-    }
-
-    private func change(_ change: (inout PictureClock) -> Void) {
-        change(&clock)
-        isAwake = clock.isAwake(at: .now)
-    }
-
-    private func words(_ moment: ReedPicture.Moment) -> some View {
-        HStack(spacing: 5) {
-            ForEach(Array(ReedPicture.words.enumerated()), id: \.offset) { index, word in
-                Text(verbatim: word)
-                    .written(WindowType.textStrong)
-                    .opacity(ReedPicture.ink(ofWord: index, moment))
-            }
-        }
-        .fixedSize()
+        .onAppear { clock.wake(at: .now) }
+        .onChange(of: isOn) { _, isOn in clock.turn(isOn, at: .now) }
+        .onChange(of: isHovered) { _, isHovered in if isHovered { clock.wake(at: .now) } }
     }
 }

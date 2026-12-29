@@ -63,7 +63,7 @@ There is no sixth. No checkboxes, radio buttons, drop-down boxes, sliders, stepp
 ## What moves
 
 - The reeds move with the voice. A button goes down by one point. What comes, comes within a quarter of a second from 4 points below, and what goes is gone in a fifth. That is all.
-- Nothing moves at rest: no pulse, no shimmer, no loop. Only where a page waits for a voice a light breeze goes through the reeds. The two pictures on Home move for nine seconds when they come or their switch is pressed, and while the pointer is on them.
+- Nothing moves at rest: no pulse, no shimmer, no loop. Only where a page waits for a voice a light breeze goes through the reeds. The two pictures on Home move for three seconds: when they come, when their switch is pressed and when the pointer comes to them.
 - With Reduce Motion everything is where it ends up, or fades. The reeds stand still, and the sun says how loud it is.
 
 ## The first minutes

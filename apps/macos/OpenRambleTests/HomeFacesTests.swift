@@ -72,6 +72,17 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertNil(HomeFaces.picture(in: 500, hasCard: false))
         XCTAssertEqual(HomeFaces.picture(in: 800, hasCard: true), 88)
         XCTAssertNil(HomeFaces.picture(in: 700, hasCard: true))
+        // The smallest window, and one that is 760 by 640.
+        XCTAssertNil(HomeFaces.picture(in: 596, hasCard: false, hasMore: true), "the button is seen instead")
+        XCTAssertEqual(HomeFaces.picture(in: 624, hasCard: false, hasMore: true), 88)
+        XCTAssertEqual(HomeFaces.picture(in: 784, hasCard: false, hasMore: true), 124)
+    }
+
+    /// In a low window the question about the camera ended behind the numbers.
+    func testTheDaysWaitWhereAQuestionNeedsTheirPlace() {
+        XCTAssertTrue(HomeLayout.hasRoom(for: 440, in: 784))
+        XCTAssertFalse(HomeLayout.hasRoom(for: 469, in: 624))
+        XCTAssertFalse(HomeLayout.hasRoom(for: 390, in: 596))
     }
 
     // MARK: One click
@@ -145,9 +156,9 @@ final class HomeFacesTests: XCTestCase {
         var clock = PictureClock(isOn: false)
         XCTAssertEqual(clock.moment(at: start), .init(), "at rest from the first moment on")
         clock.wake(at: start)
-        XCTAssertEqual(clock.moment(at: start.addingTimeInterval(3)), .init(time: 3, on: 0, life: 1))
-        XCTAssertTrue(clock.isAwake(at: start.addingTimeInterval(8)))
-        XCTAssertFalse(clock.isAwake(at: start.addingTimeInterval(9)))
+        XCTAssertEqual(clock.moment(at: start.addingTimeInterval(1)), .init(time: 1, on: 0, life: 1))
+        XCTAssertTrue(clock.isAwake(at: start.addingTimeInterval(2.9)))
+        XCTAssertFalse(clock.isAwake(at: start.addingTimeInterval(3)), "no page pays for it longer")
         XCTAssertEqual(clock.moment(at: start.addingTimeInterval(20)), .init())
 
         let click = start.addingTimeInterval(30)
@@ -155,12 +166,18 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertEqual(clock.moment(at: click).on, 0, "it doesn't jump")
         XCTAssertEqual(clock.moment(at: click.addingTimeInterval(1)).on, 1)
         XCTAssertEqual(clock.moment(at: click.addingTimeInterval(20)), .init(on: 1))
+    }
 
-        let pointer = click.addingTimeInterval(60)
-        clock.hover(true, at: pointer)
-        XCTAssertTrue(clock.isAwake(at: pointer.addingTimeInterval(60)), "as long as somebody looks at it")
-        clock.hover(false, at: pointer.addingTimeInterval(60))
-        XCTAssertFalse(clock.isAwake(at: pointer.addingTimeInterval(62)))
+    /// It begins to move out of the picture that stood there.
+    func testAPictureDoesNotJumpWhenItComesAlive() {
+        let size = CGSize(width: 308, height: 124)
+        for picture in [ReedPicture.voices, .mouth] {
+            for on in [0.0, 1] {
+                XCTAssertEqual(
+                    picture.rows(in: size, .init(on: on)), picture.rows(in: size, .init(on: on, life: 1)), "\(picture)"
+                )
+            }
+        }
     }
 
     func testOnlyMeLeavesOneVoiceStanding() {
@@ -200,10 +217,10 @@ final class HomeFacesTests: XCTestCase {
             ReedPicture.words.indices.map { ReedPicture.ink(ofWord: $0, .init(time: time, on: on, life: life)) }
         }
         XCTAssertEqual(inks(0), [0, 0, 0, 0])
-        XCTAssertEqual(inks(1.2), [1, 0, 0, 0])
-        XCTAssertEqual(inks(5), [1, 1, 1, 1])
+        XCTAssertEqual(inks(0.6), [1, 0, 0, 0])
+        XCTAssertEqual(inks(2.5), [1, 1, 1, 1], "all of it is said before the picture rests")
         XCTAssertEqual(inks(0, life: 0), [1, 1, 1, 1], "at rest the whole sentence stands there")
-        XCTAssertEqual(inks(5, on: 0), [0, 0, 0, 0])
+        XCTAssertEqual(inks(2.5, on: 0), [0, 0, 0, 0])
     }
 
     // MARK: Helpers
