@@ -9460,6 +9460,7 @@ public final class AppState {
                     await diarizationStore.install()
                 }
                 monitor.cancel()
+                await monitor.value
                 isDiarizationStoreBusy = false
                 latestSpeaker = await diarizationStore.currentState()
                 diarizationModelState = latestSpeaker
@@ -9496,6 +9497,7 @@ public final class AppState {
                     await store.install()
                 }
                 monitor.cancel()
+                await monitor.value
             }
 
             let finalMain = await store.currentState()
@@ -9562,6 +9564,7 @@ public final class AppState {
             await diarizationStore.install()
         }
         monitor.cancel()
+        await monitor.value
         let finalSpeaker = await diarizationStore.currentState()
         diarizationModelState = finalSpeaker
         isDiarizationStoreBusy = false
@@ -9633,6 +9636,7 @@ public final class AppState {
                     await hebrewStore.install()
                 }
                 monitor.cancel()
+                await monitor.value
             }
             // The store's own last word, as for the main model: a scan after a
             // failure would erase the reason before anyone could read it.
@@ -9744,6 +9748,7 @@ public final class AppState {
                     await diarizationStore.install()
                 }
                 monitor.cancel()
+                await monitor.value
             }
             diarizationModelState = await diarizationStore.currentState()
             isDiarizationStoreBusy = false
