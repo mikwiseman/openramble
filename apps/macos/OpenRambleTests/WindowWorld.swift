@@ -5,10 +5,9 @@ import Foundation
 /// A made-up Ramble for the tests that show the one window: what was said and
 /// its sound, a meeting, a dictionary and the numbers.
 ///
-/// The words are those of the clickable design, so a picture of the window can
-/// be laid beside a picture of the design. Nobody said any of them, and the
-/// sound is made of sine waves. Everything lies in the harness's own folder and
-/// leaves with it.
+/// Somebody plans a small shop. Nobody said any of the words, and the sound is
+/// made of sine waves. Everything lies in the harness's own folder and leaves
+/// with it.
 @MainActor
 final class WindowWorld {
     enum Kind: Equatable {
@@ -188,7 +187,7 @@ final class WindowWorld {
     private static let takes: [Take] = [
         Take(
             said: .calm, daysAgo: 0, hour: 9, minute: 57, seconds: 31, app: "Claude",
-            text: "So, the first screen: I want it calmer. One sentence that says how it works, one button, and the reeds along the bottom. And the settings, people open them once a month, so they should sit in the same window, on one page. Also check it in the dark, because most people work in the evening. And ask Maya for the new photos before Thursday."
+            text: "So, the shop window: I want it calm. One lamp, one chair and a small card with our hours, nothing else. The shelves at the back can wait, people look at them last, so books and tea may stand there together. Also look at it in the dark, because most people walk by in the evening. And ask Maya for the new photos before Thursday."
         ),
         Take(
             said: .dinner, daysAgo: 0, hour: 9, minute: 41, seconds: 5, app: "Messages",
@@ -224,12 +223,12 @@ final class WindowWorld {
         ),
         Take(
             said: .lamp, daysAgo: 2, hour: 18, minute: 31, seconds: 18, app: "ChatGPT",
-            text: "Give me three names for a lamp that looks like a reed, short ones, easy to say in any language.",
+            text: "Give me three names for a lamp made of paper, short ones, easy to say in any language.",
             isPinned: true
         ),
         Take(
             said: .lampInRussian, daysAgo: 2, hour: 18, minute: 29, seconds: 7, app: "ChatGPT",
-            text: "Придумай три имени для лампы, похожей на камыш."
+            text: "Придумай три имени для бумажной лампы, коротких."
         ),
         Take(
             said: .draft, daysAgo: 2, hour: 14, minute: 44, seconds: 7, app: "Mail",
@@ -241,17 +240,28 @@ final class WindowWorld {
         ),
         Take(
             said: .calmInRussian, daysAgo: 2, hour: 9, minute: 12, seconds: 27, app: "Claude",
-            text: "Первый экран должен быть спокойнее: одна фраза о том, как всё работает, одна кнопка и камыши внизу. Настройки открывают раз в месяц, поэтому пусть живут в том же окне, на одной странице. Проверьте в тёмной теме: большинство работает вечером. И попросите у Майи новые фотографии до четверга."
+            text: "Витрина должна быть спокойной: одна лампа, одно кресло и карточка с часами работы. На полки в глубине смотрят в последнюю очередь, поэтому пусть там вместе стоят книги и чай. Посмотрите на неё в темноте: большинство проходит мимо вечером. И попросите у Майи новые фотографии до четверга."
         ),
     ]
 
+    /// What Rewrite makes of the longest one, as an e-mail.
+    static let letter = """
+        Hi Maya,
+
+        I would like the shop window to be calm: one lamp, one chair and a small card with our hours. Books and tea can stand together on the shelves at the back.
+
+        Could you send me the new photos before Thursday?
+
+        Thank you!
+        """
+
     /// What is said into the recording that runs.
     private static let spoken = [
-        "This is one window.",
-        "On the left is everything you have said, and on the right is what you are saying now.",
-        "The red sun is up while the microphone is open.",
-        "Speak louder and the reeds bend deeper.",
-        "When you are done, press the sun, and it goes down.",
+        "So, we open in May.",
+        "One room, two big windows, and a long table where people can sit down with a cup of tea.",
+        "Anna brings the lamps, and I paint the shelves.",
+        "On the first day we bake something with cinnamon.",
+        "Then the whole street smells of it, and people come in by themselves.",
     ]
 
     private static let words: [(said: String, written: String)] = [
@@ -451,8 +461,8 @@ final class WindowWorld {
         try file(talk, turns: [said], sound: talkSound, seed: 42, in: store)
     }
 
-    /// The sound of the meeting is short, to keep the tests quick. The line of
-    /// it is as long as the meeting was: the file beside the sound says so.
+    /// To keep the tests quick only the start of the meeting has a sound. After
+    /// it the file goes on in silence, which takes no room on the disk.
     private static func file(
         _ recording: MeetingRecordingMetadata, turns: [MeetingUtterance], sound: Data, seed: UInt32, in store: MeetingStore
     ) throws {
@@ -462,7 +472,11 @@ final class WindowWorld {
             MeetingTranscript(utterances: turns, decodedFrames: [.microphone: frames, .system: frames]), for: recording.id
         )
         let directory = store.directory(for: recording.id)
-        try sound.write(to: directory.appending(path: MeetingWriter.audioFileName))
+        let audio = directory.appending(path: MeetingWriter.audioFileName)
+        try sound.write(to: audio)
+        let whole = try FileHandle(forWritingTo: audio)
+        try whole.truncate(atOffset: UInt64(MadeUpVoice.head + MadeUpVoice.bytes(channels: 2, seconds: recording.duration)))
+        try whole.close()
 
         let line = PeakFile(url: directory.appending(path: MeetingWriter.peaksFileName))
         try line.open()
@@ -569,7 +583,7 @@ final class WindowWorld {
 
     private static let meetingSound = MadeUpVoice.wav([
         MadeUpVoice.samples(seconds: 40, seed: 201), MadeUpVoice.samples(seconds: 40, seed: 202),
-    ])
+    ], lasting: meetingSeconds)
 
     private static let talkSound = MadeUpVoice.wav([
         MadeUpVoice.samples(seconds: talkSeconds, seed: 203),
@@ -649,15 +663,21 @@ enum MadeUpVoice {
         return line
     }
 
-    /// 16 kHz and 16 bits, one list of samples for each channel.
-    static func wav(_ channels: [[Float]]) -> Data {
+    /// What stands in a file before its sound.
+    static let head = 44
+
+    static func bytes(channels: Int, seconds: Double) -> Int { Int(seconds * Double(rate)) * channels * 2 }
+
+    /// 16 kHz and 16 bits, one list of samples for each channel. The file may
+    /// say that it lasts longer than they do.
+    static func wav(_ channels: [[Float]], lasting seconds: Double? = nil) -> Data {
         let frames = channels.map(\.count).min() ?? 0
         var samples: [Int16] = []
         samples.reserveCapacity(frames * channels.count)
         for frame in 0..<frames {
             for channel in channels { samples.append(Int16(max(-1, min(1, channel[frame])) * 32_000).littleEndian) }
         }
-        let bytes = UInt32(samples.count * 2)
+        let bytes = UInt32(seconds.map { Self.bytes(channels: channels.count, seconds: $0) } ?? samples.count * 2)
         let width = UInt16(channels.count * 2)
         var data = Data()
         func put(_ text: String) { data.append(contentsOf: Array(text.utf8)) }

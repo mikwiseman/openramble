@@ -107,11 +107,25 @@ final class WindowPicturesTests: XCTestCase {
                 $0.open(WindowWorld.Said.calm.id)
                 $0.isListHidden = hidden
             }
+            try await see(look.isNarrow ? "recording-list" : "recording-folded", on: stage) {
+                $0.open(WindowWorld.Said.shop.id)
+                $0.isListHidden = hidden
+            }
             stage.change { $0.isListHidden = nil }
 
             world.state.coverHistoryText = true
             try await see("covered", on: stage) { $0.open(WindowWorld.Said.calm.id) }
             world.state.coverHistoryText = false
+
+            let calm = try XCTUnwrap(world.state.history.first { $0.id == WindowWorld.Said.calm.id })
+            world.state.shapedRambles[calm.id] = ShapedRamble(original: calm.text, shaped: WindowWorld.letter, recipe: .email)
+            try await see("dictation-email", on: stage)
+            world.state.shapedRambles[calm.id] = nil
+
+            world.state.deleteHistoryEntries([WindowWorld.Said.dinner.id])
+            XCTAssertNotNil(world.state.justDeleted)
+            try await see("deleted", on: stage)
+            stage.change { $0.putBackDeleted(in: world.state) }
         }
     }
 
@@ -533,6 +547,10 @@ final class WindowPicturesTests: XCTestCase {
             try await see("live", on: stage)
             stage.isSpoken = false
         }
+        // On another page Record goes on at its place, and says over itself that a sound is lost.
+        world.harness.meetingCapture.microphoneHealth = .init(everDeliveredBuffers: false, everDeliveredAudio: false)
+        try await wait("a microphone that says nothing", seconds: 8) { world.state.liveMicrophoneHealth.title != nil }
+        for look in looks { try await see("live-elsewhere", on: show(world, look)) { $0.open(WindowWorld.Said.calm.id) } }
         world.state.pauseRecording()
         try await wait("a pause") { world.state.meetingState == .paused }
         try await see("live-paused", on: show(world, looks[0]))
