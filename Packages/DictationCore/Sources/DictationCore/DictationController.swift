@@ -894,6 +894,8 @@ public final class DictationController {
     public var expectsEnglish = false
     /// Only a finished text in a recognized language can change the next prediction.
     public var onConfirmedLanguage: (@MainActor (SecondEar.Language) -> Void)?
+    /// Told whenever `expectsEnglish` was found anew, for the next start (`LastLanguage`).
+    public var onLastLanguage: (@MainActor (LastLanguage) -> Void)?
     /// When `true`, cuts unbroken noisy speech into overlapped valley pieces
     /// (`OverlappedStreamPolicy`) so Voice 5.1 (with Voice Lock) and leading
     /// helpers decode during speech and leave only a bounded tail after key-up.
@@ -5883,11 +5885,13 @@ public final class DictationController {
                     expectsEnglish = language == .english
                     previousTakeLanguage = language
                     onConfirmedLanguage?(language)
+                    onLastLanguage?(LastLanguage(language))
                 } else {
                     // A long non-English reply or another script is evidence
                     // even when that language has no installed reader.
                     if confirming?.readers[.english] != nil, !SecondEar.mayBeShortEnglish(confirmedText) {
                         expectsEnglish = false
+                        onLastLanguage?(.another)
                     }
                     if findsLostWords, let language = LostWords.dominantLanguage(of: effectiveWords) {
                         previousTakeLanguage = language
