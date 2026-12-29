@@ -1,5 +1,6 @@
 import DictationCore
 import Foundation
+import LocalASR
 import Sparkle
 import SwiftUI
 import XCTest
@@ -124,7 +125,7 @@ final class EarlyAccessTests: XCTestCase {
     func testEveryExperimentIsNamedInEveryLanguage() {
         XCTAssertEqual(Set(Experiment.all.map(\.id)).count, Experiment.all.count, "two share one switch")
         // Each is seen only in a copy that has its file, and has its words in every copy.
-        let known: [Experiment] = [.aimAtMe, .whisperOwner, .otherRussian]
+        let known: [Experiment] = [.aimAtMe, .whisperOwner, .otherWhispers, .otherRussian]
         XCTAssertTrue(Set(Experiment.all.map(\.id)).isSubset(of: known.map(\.id)))
         for experiment in known {
             for language in AppLanguage.allCases {
@@ -139,6 +140,12 @@ final class EarlyAccessTests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// Whoever's copy can read the file sees its switch, and nobody else.
+    func testTheOtherModelForRussianIsThereWhereThisCopyReadsIt() {
+        XCTAssertTrue(VoicePackManifests.published.contains(.otherRussianHelper))
+        XCTAssertEqual(Experiment.all.contains { $0.id == Experiment.otherRussian.id }, SecondEarModel.readsTheWhisper)
     }
 
     // MARK: - What the row says

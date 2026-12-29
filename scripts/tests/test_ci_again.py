@@ -8,12 +8,17 @@ module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
 
 
-def job(name, conclusion, machine="GitHub Actions 7", steps=3):
-    return {"name": name, "conclusion": conclusion, "runner_name": machine, "steps": [{}] * steps}
+FETCH = "Run actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09"
+
+
+def job(name, conclusion, machine="GitHub Actions 7", steps=("Set up job", FETCH, "Test"), ended="Test"):
+    """`ended` is the step at which it stopped."""
+    done = [{"name": step, "conclusion": conclusion if step == ended else "success"} for step in steps]
+    return {"name": name, "conclusion": conclusion, "runner_name": machine, "steps": done}
 
 
 GREEN = job("Android app", "success")
-DROPPED = job("iPhone app", "cancelled", machine="", steps=0)
+DROPPED = job("iPhone app", "cancelled", machine="", steps=())
 
 
 class Again(unittest.TestCase):
@@ -33,6 +38,12 @@ class Again(unittest.TestCase):
 
     def test_a_job_that_its_time_limit_ended_is_a_finding(self):
         self.assertIn("Package tests", self.verdict(DROPPED, job("Package tests", "cancelled")))
+
+    def test_a_machine_that_never_got_the_repository_is_no_finding(self):
+        hung = job("Changed areas", "cancelled", ended=FETCH)
+        self.assertIsNone(self.verdict(hung, job("Package tests", "skipped"), conclusion="cancelled"))
+        self.assertIn("moved on", self.verdict(hung, head="def", conclusion="cancelled"))
+        self.assertIn("Changed areas", self.verdict(job("Changed areas", "failure", ended=FETCH)))
 
     def test_nobody_brings_back_what_a_newer_push_replaced(self):
         self.assertIn("moved on", self.verdict(GREEN, DROPPED, head="def", conclusion="cancelled"))

@@ -78,6 +78,46 @@ public enum VoiceOfferSignal {
     /// checks stay bounded even on long monologues.
     public static let maximumAnalysisSamples = 30 * 16_000
 
+    /// Pitch and room of a possible whisper. At a desk a whisper stands only 6 to 15 dB
+    /// over the hiss of the microphone, so `WhenToLook`'s 11 dB, which ask whether it is
+    /// loud here, miss more than half of them. Under 5 dB nothing can be told.
+    public static let possibleWhisperVoicing: Double = 0.35
+    public static let possibleWhisperOverRoomDB: Double = 5
+
+    /// What the sound of one dictation says about a whisper.
+    public enum WhisperSign: Sendable, Equatable {
+        /// `soundsWhispered`.
+        case clear
+        /// Breath with a hiss close under it. An ordinary voice beside a loud fan passes
+        /// for one now and then, so it counts by `WhispersHeard`.
+        case possible
+        /// A voice with a pitch.
+        case spoken
+        /// Too short, too soft, or neither one nor the other.
+        case unclear
+    }
+
+    public static func whisperSign(stats: VoiceLockAudioStats, whenToLook: WhenToLook.Decision) -> WhisperSign {
+        if soundsWhispered(stats: stats, whenToLook: whenToLook) { return .clear }
+        guard isLongAndLoudEnough(stats), whenToLook.hasSignal, whenToLook.voicing.isFinite else { return .unclear }
+        if whenToLook.voicing >= WhenToLook.defaultMinVoicing { return .spoken }
+        return whenToLook.voicing < possibleWhisperVoicing && whenToLook.voiceOverRoomDB >= possibleWhisperOverRoomDB
+            ? .possible : .unclear
+    }
+
+    /// The same of 16 kHz mono `samples`, of which `maximumAnalysisSamples` are looked at.
+    public static func whisperSign(samples: [Float]) -> WhisperSign {
+        let bounded = samples.count > maximumAnalysisSamples ? Array(samples.prefix(maximumAnalysisSamples)) : samples
+        let stats = VoiceLockGate.analyzeAudio(samples: bounded)
+        guard isLongAndLoudEnough(stats) else { return .unclear }
+        return whisperSign(stats: stats, whenToLook: WhenToLook.evaluate(samples: bounded))
+    }
+
+    private static func isLongAndLoudEnough(_ stats: VoiceLockAudioStats) -> Bool {
+        stats.voicedSeconds.isFinite && stats.voicedSeconds >= minimumWhisperVoicedSeconds
+            && stats.rmsDBFS.isFinite && stats.rmsDBFS >= VoiceLockGate.defaultMinWhisperEnrollmentRMSDBFS
+    }
+
     /// True when `counts` (produced without any taught voiceprint) show another
     /// voice clearly heard over or beside the person.
     public static func anotherVoiceClearlyHeard(_ counts: SpeakerVoiceCounts) -> Bool {
@@ -163,6 +203,33 @@ public enum VoiceOfferSignal {
             profile: profile,
             sameMicrophone: true
         )
+    }
+}
+
+/// Whether somebody whispers to Ramble, from one dictation to the next. In memory only.
+///
+/// A clear whisper is one at once. A possible one counts when another came within the hour
+/// and nothing was spoken aloud in between: 18 people who read ordinary sentences beside a
+/// computed fan, 3 to 12 dB under them and 20 sentences an hour, passed for one now and
+/// then. Two in an hour came to 10 of them within three hours, two without a spoken one in
+/// between to 5, and 2 of those pass for a clear whisper anyway.
+public struct WhispersHeard: Sendable, Equatable {
+    private var lastTime: Date?
+
+    public init() {}
+
+    /// To be asked once about every dictation.
+    public mutating func isWhisper(_ sign: VoiceOfferSignal.WhisperSign, at now: Date) -> Bool {
+        switch sign {
+        case .unclear:
+            return false
+        case .spoken:
+            lastTime = nil
+            return false
+        case .clear, .possible:
+            defer { lastTime = now }
+            return sign == .clear || UntaughtWhisperTake.isAgain(at: now, lastTime: lastTime)
+        }
     }
 }
 

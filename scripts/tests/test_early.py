@@ -3,6 +3,7 @@ import importlib.util
 import json
 import os
 import plistlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -103,14 +104,18 @@ class Feed(unittest.TestCase):
 
     def test_the_real_feed_can_take_one(self):
         self.feed.write_bytes((ROOT / "docs/appcast.xml").read_bytes())
-        normal = self.entries()
-        build = f"{normal[0][0]}.1"
+        before = self.entries()
+        newest = ET.parse(self.feed).getroot().find("channel").find("item").findtext(f"{SPARKLE}shortVersionString")
+        # It may hold early ones already: 153.1 was the first.
+        normal = [item for item in before if item[1] is None]
+        others = [item for item in before if item[1] is not None]
+        build = early.next_number([number for number, _ in normal], [number for number, _ in others], "0")
         self.assertEqual(self.early(build).returncode, 0)
-        self.assertEqual(self.entries(), [*normal, (build, "early")])
-        # What ship.sh reads at the end of a normal release.
+        self.assertEqual(self.entries(), [*normal, (build, "early"), *others][:len(normal) + 3])
+        # What ship.sh reads at the end of a normal release: still the normal version.
         first = subprocess.run(["bash", "-c", f"grep -oE '<title>[0-9]+\\.[0-9]+\\.[0-9]+</title>' {self.feed} | head -1"],
                                capture_output=True, text=True).stdout
-        self.assertNotIn("0.73.0", first)
+        self.assertEqual(first.strip(), f"<title>{newest}</title>")
 
 
 class Numbers(unittest.TestCase):
@@ -167,6 +172,81 @@ class Accepting(unittest.TestCase):
                 self.accepts(**wrong)
 
 
+class AnImage(unittest.TestCase):
+    """macOS holds an image for some moments after a program in it has ended."""
+
+    def opened(self, busy: dict):
+        """What was said to hdiutil. It is busy that many times."""
+        asked = []
+
+        def said(tool, what, *words):
+            asked.append(what)
+            if busy.get(what, 0) >= asked.count(what):
+                raise early.Stop("hdiutil: Resource busy")
+            if what == "attach":
+                self.place = Path(words[-1])
+                (self.place / "OpenRamble.app").touch()
+            else:
+                (self.place / "OpenRamble.app").unlink()
+        with mock.patch.object(early, "said", said), mock.patch.object(early.time, "sleep"), mock.patch("sys.stdout"):
+            with early.app_in(Path("/OpenRamble.dmg")) as app:
+                self.assertTrue(app.exists())
+        return asked
+
+    def test_a_busy_one_is_asked_again(self):
+        self.assertEqual(self.opened({"attach": 1, "detach": 3}), ["attach"] * 2 + ["detach"] * 4)
+        self.assertFalse(self.place.exists())
+
+    def test_one_that_stays_open_stops_nothing_and_nothing_in_it_is_deleted(self):
+        self.opened({"detach": 9})
+        self.assertTrue((self.place / "OpenRamble.app").exists())
+        early.shutil.rmtree(self.place)
+
+    def test_one_that_cannot_be_opened_stops_the_way(self):
+        with self.assertRaisesRegex(early.Stop, "busy"):
+            self.opened({"attach": 9})
+
+
+class TwoAnswers(unittest.TestCase):
+    """GitHub and the Mac, whoever says first that the tests of dictation are green."""
+
+    def ask(self, github, here=0, compiled=True, seconds=0.3):
+        """`github` is what it answers, one after the other; the Mac's tests take `seconds`. Returns the code and who ran."""
+        with tempfile.TemporaryDirectory() as folder:
+            place = Path(folder)
+            for name in ("scripts/ci", "bin", "Packages"):
+                (place / name).mkdir(parents=True)
+            (place / "answers").write_text("\n".join(github))
+            (place / "scripts/ci/proof.py").write_text(
+                "from pathlib import Path\np = Path('answers')\na = p.read_text().split()\nprint(a[0])\n"
+                "p.write_text('\\n'.join(a[1:] or a))\n")
+            for name, text in {"bin/swift": "exit 0",
+                               "scripts/ci/mac-tests.py": f"echo began >> here; sleep {seconds}; echo ended >> here; exit {here}"}.items():
+                (place / name).write_text(f"#!/bin/bash\n{text}\n")
+                (place / name).chmod(0o755)
+            if compiled:
+                (place / "app").mkdir()
+            done = subprocess.run(
+                [sys.executable, str(ROOT / "scripts/ci/dictation.py"), "abc", "app"], cwd=place, capture_output=True, text=True, timeout=20,
+                env={**os.environ, "PATH": f"{place / 'bin'}:{os.environ['PATH']}", "DICTATION_PAUSE": "0.05"})
+            ran = (place / "here").read_text().split() if (place / "here").exists() else []
+            return done.returncode, ran
+
+    def test_github_was_first(self):
+        self.assertEqual(self.ask(["green"]), (0, []))
+        # Nothing runs beside the compiler.
+        self.assertEqual(self.ask(["running", "running", "green"], compiled=False), (0, []))
+        self.assertEqual(self.ask([*["running"] * 6, "green"], seconds=15), (0, ["began"]))
+
+    def test_the_mac_was_first(self):
+        self.assertEqual(self.ask(["running"]), (0, ["began", "ended"]))
+        self.assertEqual(self.ask(["no"], compiled=False), (0, ["began", "ended"]))
+
+    def test_red_on_the_mac_waits_for_github(self):
+        self.assertEqual(self.ask([*["running"] * 20, "green"], here=1), (0, ["began", "ended"]))
+        self.assertEqual(self.ask([*["running"] * 20, "no"], here=1), (1, ["began", "ended"]))
+
+
 class TheWay(unittest.TestCase):
     """The whole command, with a real repository, and with stand-ins for the Mac,
     GitHub and the tests."""
@@ -178,7 +258,7 @@ class TheWay(unittest.TestCase):
         self.origin, self.root = self.place / "origin.git", self.place / "work"
         self.git("init", "--quiet", "--bare", "--initial-branch=main", str(self.origin), cwd=self.place)
         self.git("clone", "--quiet", str(self.origin), str(self.root), cwd=self.place)
-        for name in ("scripts/update-appcast.py",):
+        for name in ("scripts/update-appcast.py", "scripts/ci/dictation.py"):
             self.write(name, (ROOT / name).read_text())
         self.write("apps/macos/project.yml", '    MARKETING_VERSION: "0.73.0"\n    CURRENT_PROJECT_VERSION: "154"\n')
         self.write("docs/release-notes/0.73.0.md", "- It reads lips\n")
@@ -197,6 +277,8 @@ class TheWay(unittest.TestCase):
             self.program(self.root / name, more)
         self.program(self.root / "scripts/ci/proof.py", python=True)
         self.program(self.root / "scripts/archive-release-symbols.py", python=True)
+        self.write("scripts/archive-release-symbols.py", "import pathlib, sys\npathlib.Path(sys.argv[2], 'symbols.zip').touch()\n"
+                   + (self.root / "scripts/archive-release-symbols.py").read_text())
         self.git("add", "--all")
         self.git("commit", "--quiet", "-m", "0.73")
         self.git("push", "--quiet", "origin", "main")
@@ -205,7 +287,8 @@ class TheWay(unittest.TestCase):
         for name in ("gh", "swift"):
             self.program(self.place / "bin" / name)
 
-        here = mock.patch.multiple(early, ROOT=self.root, IMAGE=self.root / "artifacts/dmg", HOME=self.place / "home",
+        here = mock.patch.multiple(early, ROOT=self.root, IMAGE=self.root / "artifacts/dmg",
+                                   ARCHIVE=self.root / "artifacts/build/OpenRamble.xcarchive", HOME=self.place / "home", FOLDER=self.root,
                                    accepts=mock.DEFAULT, signed=mock.DEFAULT, app_in=self.app_in, check_keys=mock.DEFAULT,
                                    version_people_have=mock.DEFAULT, wait_until=mock.DEFAULT)
         self.stood_in = here.start()
@@ -234,8 +317,10 @@ class TheWay(unittest.TestCase):
         if python:
             place.write_text("import os, sys\nname = os.path.basename(__file__)\nran = os.environ['RAN']\n"
                              "open(ran, 'a').write(' '.join([name, *sys.argv[1:]]) + '\\n')\n"
-                             "print('no' if sys.argv[1] == 'state' else 'symbols.zip')\n"
-                             "sys.exit(os.path.exists(f'{ran}-red-{name}'))\n")
+                             "red = os.path.exists(f'{ran}-red-{name}')\n"
+                             "asked = sys.argv[1:3]\n"
+                             "print('symbols.zip' if asked[0] != 'state' else 'green' if asked[1] == 'dictation' and not red else 'no')\n"
+                             "sys.exit(red)\n")
         else:
             place.write_text('#!/bin/bash\necho "$(basename "$0") $*" >> "$RAN"\n'
                              + (more + "\n" if more else "") + '[[ ! -e "$RAN-red-$(basename "$0")" ]]\n')
@@ -264,9 +349,12 @@ class TheWay(unittest.TestCase):
         published = next(i for i, line in enumerate(ran) if line.startswith("gh release create early-153.1"))
         self.assertIn("--prerelease", ran[published])
         self.assertIn(self.git("rev-parse", "feature"), ran[published])
-        for before in ("build-dmg.sh", "proof.py wait dictation", "open-in-an-empty-home.sh", "check-network-surface.sh"):
+        for before in ("build-dmg.sh", "proof.py state dictation", "open-in-an-empty-home.sh", "check-network-surface.sh"):
             self.assertTrue(any(line.startswith(before) for line in ran[:published]), before)
         self.stood_in["accepts"].assert_called_once()
+        # The symbols are for us alone, and larger than the image: nobody waits for them.
+        self.assertNotIn("symbols.zip", ran[published])
+        self.assertTrue(any(re.match(r"gh release upload early-153.1 \S+/symbols.zip ", line) for line in ran[published:]))
         self.assertEqual(ran[-1], "check.sh packages mac-core mac-app")
         feed = self.git("show", "main:docs/appcast.xml", cwd=self.origin)
         self.assertIn("Lips in Russian", feed)
@@ -341,6 +429,26 @@ class TheWay(unittest.TestCase):
             time.sleep(0.02)
         self.fail("the sleep still runs")
 
+    def test_what_needs_a_file_begins_when_it_is_there(self):
+        steps, image = early.Steps(self.place / "logs"), self.place / "image"
+        steps.start_after(image, "opens", "bash", "-c", f"[[ -e {image} && ! -e {self.place}/checked ]]")
+        steps.start("Apple", "bash", "-c", f"sleep 0.3; touch {image}; sleep 1; touch {self.place}/checked")
+        with mock.patch("sys.stdout"):
+            steps.finish()
+        self.assertEqual([name for name, _ in steps.took], ["opens", "Apple"])
+        self.assertLess(steps.took[0][1], 1)
+        steps.start_after(self.place / "nothing", "opens", "true")
+        steps.start("Apple", "true")
+        with self.assertRaisesRegex(early.Stop, "nothing made"), mock.patch("sys.stdout"):
+            steps.finish()
+
+    def test_a_mac_forbids_to_end_what_has_just_ended(self):
+        steps = early.Steps(self.place / "logs")
+        steps.start("red", "false")
+        steps.start("beside it", "sleep", "0.3")
+        with mock.patch.object(early.os, "killpg", side_effect=PermissionError), self.assertRaisesRegex(early.Stop, "red: not green"):
+            steps.finish()
+
     def test_the_last_good_one_comes_back_under_a_higher_number(self):
         self.run_it()
         good = self.git("rev-parse", "feature")
@@ -348,7 +456,7 @@ class TheWay(unittest.TestCase):
         self.git("push", "--quiet", "origin", "early-153.1")
         # GitHub's download: the program leaves the image where it was asked to.
         (self.place / "bin/gh").write_text(
-            '#!/bin/bash\necho "gh $*" >> "$RAN"\n[[ $2 != download ]] || : > "${@: -1}/OpenRamble-0.73.0.dmg"\n')
+            '#!/bin/bash\necho "gh $*" >> "$RAN"\n[[ $2 != download ]] || touch "${@: -1}"/{OpenRamble-0.73.0.dmg,LICENSES-more-libraries.txt}\n')
         app = self.place / "old/OpenRamble.app"
         (app / "Contents").mkdir(parents=True)
         (app / "Contents/Info.plist").write_bytes(plistlib.dumps({"CFBundleShortVersionString": "0.73.0"}))
@@ -362,10 +470,90 @@ class TheWay(unittest.TestCase):
         self.assertEqual((self.root / "artifacts/dmg/OpenRamble-0.73.0.dmg").read_text(), "153.2\n")
         released = next(line for line in self.ran() if line.startswith("gh release create early-153.2"))
         self.assertIn(good, released)
+        self.assertIn("LICENSES-more-libraries.txt", released)
         # Compiled and tested once already.
         self.assertEqual(sum(line.startswith("build-ffi.sh") for line in self.ran()), 1)
         self.assertEqual(sum(line.startswith("check.sh") for line in self.ran()), 1)
         self.assertIn("early version 153.1 again", self.git("show", "main:docs/appcast.xml", cwd=self.origin))
+
+    def test_all_are_made_in_one_folder_that_keeps_what_was_compiled(self):
+        folder, weights = self.place / "home/folder", self.root / early.NOT_PUBLIC
+        reader = "Packages/LocalASR/Sources/LocalASR/TheWhisperEar.swift"
+
+        def made_there(*words):
+            with mock.patch.object(early, "FOLDER", folder), mock.patch.object(early.os, "chdir"), \
+                 mock.patch.object(early.os, "execv", side_effect=InterruptedError) as goes_on:
+                with self.assertRaises(InterruptedError):
+                    self.run_it(*words)
+            self.assertEqual(self.git("rev-parse", "HEAD", cwd=folder), self.git("rev-parse", "HEAD"))
+            self.assertEqual(self.git("status", "--porcelain", cwd=folder), "")
+            return goes_on.call_args.args[1][1:]
+
+        self.write(".gitignore", "artifacts/\n*.bin\n*.xcframework\n")
+        self.write(f"{early.NOT_PUBLIC}/list.json", "{}")
+        self.write(reader, "")
+        self.git("add", "--all")
+        self.git("commit", "--quiet", "-m", "one")
+        self.git("push", "--quiet", "origin", "feature")
+        self.program(self.place / "bin/cmake")
+        (weights / "aim-at-me.bin").write_text("1")
+        self.assertEqual(made_there("--say", "Lips"), [str(folder / "scripts/early.py"), "--say", "Lips"])
+        self.assertEqual((folder / early.NOT_PUBLIC / "aim-at-me.bin").read_text(), "1")
+
+        # What a build leaves there, and when the sources were written.
+        compiled, recognizer = folder / "artifacts/early/derived/app.o", folder / early.WITH_TRANSCRIBE[1] / "stamp"
+        for left in (compiled, recognizer):
+            left.parent.mkdir(parents=True)
+            left.write_text("x")
+        (folder / "docs/appcast.xml").write_text("half a change of a build that broke off")
+        same, changed = folder / "apps/macos/project.yml", folder / "scripts/build-dmg.sh"
+        written = [file.stat().st_mtime_ns for file in (same, changed)]
+        made_there()
+        self.assertTrue(recognizer.exists())
+        self.write("scripts/build-dmg.sh", "#!/bin/bash\n")
+        self.git("rm", "--quiet", reader)
+        self.git("commit", "--quiet", "--all", "-m", "two")
+        self.git("push", "--quiet", "origin", "feature")
+        (weights / "aim-at-me.bin").unlink()
+        (weights / "whisper-owner.bin").write_text("2")
+        made_there()
+        self.assertTrue(compiled.exists())
+        self.assertEqual([file.stat().st_mtime_ns == then for file, then in zip((same, changed), written)], [True, False])
+        self.assertEqual([file.name for file in (folder / early.NOT_PUBLIC).glob("*.bin")], ["whisper-owner.bin"])
+        self.assertFalse(recognizer.exists())
+
+        # Somebody else's worktree whose folder is gone may be all that holds a commit.
+        self.git("worktree", "add", "--quiet", "--detach", str(self.place / "theirs"))
+        early.shutil.rmtree(self.place / "theirs")
+        self.assertEqual(made_there("--from-nothing", "--try"), [str(folder / "scripts/early.py"), "--try"])
+        self.assertFalse(compiled.exists())
+        self.assertIn(str(self.place / "theirs"), self.git("worktree", "list"))
+
+    def test_the_second_waits_for_the_first_also_when_that_goes_on_in_the_folder(self):
+        load = ("import importlib.util, os, sys, pathlib\n"
+                f"spec = importlib.util.spec_from_file_location('early', {str(ROOT / 'scripts/early.py')!r})\n"
+                "early = importlib.util.module_from_spec(spec); spec.loader.exec_module(early)\n"
+                f"early.HOME = pathlib.Path({str(self.place / 'home')!r})\n"
+                "early.one_at_a_time()\nprint('mine', flush=True)\n")
+        first = subprocess.Popen([sys.executable, "-c", load + "os.execv('/bin/cat', ['cat'])"],
+                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.assertEqual(first.stdout.readline(), "mine\n")
+        first.stdin.write("goes on\n")
+        first.stdin.flush()
+        self.assertEqual(first.stdout.readline(), "goes on\n")
+        second = subprocess.Popen([sys.executable, "-c", load], stdout=subprocess.PIPE, text=True)
+        self.assertIn("begins when it is done", second.stdout.readline())
+        self.assertIsNone(second.poll())
+        first.communicate()
+        self.assertEqual(second.communicate(timeout=30)[0], "mine\n")
+
+    def test_symbols_that_do_not_go_up_stop_nothing(self):
+        symbols = self.place / "symbols.zip"
+        symbols.write_text("x")
+        self.red("gh")
+        with mock.patch("sys.stdout"):
+            early.add_symbols("153.1", symbols)
+        self.assertEqual((self.place / "home/symbols.zip").read_text(), "x")
 
     def test_only_a_commit_that_is_on_github(self):
         self.write("new.txt", "x")

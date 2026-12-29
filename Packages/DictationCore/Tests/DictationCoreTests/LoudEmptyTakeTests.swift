@@ -297,17 +297,26 @@ final class LoudEmptyTakeTests: XCTestCase {
         private let duration: TimeInterval
         private let samples: [Float]
         private let file = URL(fileURLWithPath: "/tmp/loud-empty-take-test.wav")
+        /// How long the file is still being written after the key came up.
+        private let writing: Duration
 
-        init(duration: TimeInterval, samples: [Float]) {
+        init(duration: TimeInterval, samples: [Float], writing: Duration = .zero) {
             self.duration = duration
             self.samples = samples
+            self.writing = writing
         }
 
         func startRecording() async throws -> URL { file }
         func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (file, duration) }
         func takeBufferedSamples() async -> [Float]? { samples }
         func freezeRecording() async throws -> CapturedRecording {
-            CapturedRecording(url: file, duration: duration, samples: samples)
+            let written = Task { [file, writing] () async throws -> URL in
+                try await Task.sleep(for: writing)
+                return file
+            }
+            return CapturedRecording(
+                url: file, duration: duration, samples: samples, readableTask: written, durableTask: written
+            )
         }
         func abortRecording() async {}
     }
@@ -436,7 +445,8 @@ final class LoudEmptyTakeTests: XCTestCase {
         }
         let empty = ASRResult(text: "", audioDuration: 3, processingDuration: 0, usedSpeakerConditioning: true)
         let controller = DictationController(
-            capture: TimedCapture(duration: 3, samples: speech), transcribe: { _ in empty },
+            // The next key goes down before the file is there: the question stays open all the same.
+            capture: TimedCapture(duration: 3, samples: speech, writing: .milliseconds(60)), transcribe: { _ in empty },
             transcribeSamples: { _ in empty }, inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds()
         )
         controller.voiceCleaner = { VoiceCleanerSource { cleaner } }

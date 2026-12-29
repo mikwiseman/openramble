@@ -248,7 +248,7 @@ final class WindowSettingsTests: XCTestCase {
             XCTAssertTrue(shown.contains(text), text)
             XCTAssertTrue(project.contains("licenses/\(text)"), text)
         }
-        for made in ["ore-NOTICE.txt", "Sparkle-LICENSE.txt", "Parakeet-CC-BY-4.0.txt", "lessons-LICENSES.txt"] {
+        for made in ["ore-NOTICE.txt", "Sparkle-LICENSE.txt", "Rust-LICENSES.txt", "Parakeet-CC-BY-4.0.txt", "lessons-LICENSES.txt"] {
             XCTAssertTrue(shown.contains(made), made)
         }
     }

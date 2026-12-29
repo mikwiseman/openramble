@@ -780,6 +780,7 @@
 "Also read my lips" = "Läs även på mina läppar";
 "Camera pictures stay in memory on this Mac and are never saved." = "Bilder från kameran stannar i minnet på den här Macen och sparas aldrig.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble tittar på munnen framför Macen, vems den än är.";
+"Your last whisper was written without your lips. This Mac was too busy." = "Din senaste viskning skrevs utan dina läppar. Den här Macen var för upptagen.";
 "Extra models" = "Extra modeller";
 "Missing: %@" = "Saknas: %@";
 "sound cleaner" = "ljudrensning";
@@ -855,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Din röst är sparad. Du kan lägga till din viskning senare i Inställningar.";
 "Your whisper isn’t taught yet." = "Din viskning är inte inlärd ännu.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble känner inte igen din viskning ännu. Din inspelning finns i Historik.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble kan lära sig din viskning från den här inspelningen. Allt stannar på den här Macen.";
+"Learn it from this one" = "Lär från den här";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Viskar du? Ramble gör färre fel när den känner din viskning.";
 
 /* DraftHoldRule */

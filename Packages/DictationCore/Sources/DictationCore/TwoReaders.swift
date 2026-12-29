@@ -18,6 +18,26 @@ public struct AimSigns: Sendable, Equatable {
     }
 
     var whisper: Double { whisperBeside + whisperAlone }
+    /// Everything that is done for a whisper begins here: the second reading, the lips, the
+    /// question whose whisper it is.
+    var isWhisper: Bool { whisper >= Self.whisperFrom }
+    static let whisperFrom = 0.5
+    /// Nobody else speaks in the room.
+    var isAlone: Bool { max(whisperAlone, voiceAlone) >= 0.5 }
+
+    /// So many decibels of the loud part are left at most where nobody spoke to this Mac.
+    /// In a very quiet room the network says "nobody" about an ordinary voice, too, in 11 of
+    /// 200 LibriSpeech sentences in computed rooms, and then it leaves the voice nearly whole.
+    public static let mostKeptOfNobody: Double = -10
+    /// So sure of "nobody" the network is only where the person really is silent, however much
+    /// of a stranger it leaves: 0.9954 and more in every computed take that needs this line,
+    /// and less wherever it was wrong about an ordinary voice whose words Voice Lock wrote.
+    public static let surelyNobody: Double = 0.995
+    /// Nobody spoke to this Mac. What was heard is somebody else's, or noise. Where Voice
+    /// Lock heard none of the person's words either (`firstWords` is 0), the two agree.
+    public func isNobody(firstWords: Int) -> Bool {
+        nobody >= Self.surelyNobody || (nobody >= 0.5 && (firstWords == 0 || kept <= Self.mostKeptOfNobody))
+    }
 }
 
 /// One English whisper in the aimed sound, read twice: by the first recognizer with
@@ -26,7 +46,8 @@ public struct AimSigns: Sendable, Equatable {
 ///
 /// The network says whether the person speaks at all, Voice Lock whether it is them, and
 /// the second one what they said. The rule was counted on practice takes and frozen on
-/// 28 December 2026. It has no number to set.
+/// 28 December 2026. It has no number to set. Only what "nobody" means was made narrower
+/// after that (`AimSigns.isNobody`): it had kept ordinary sentences out.
 public enum TwoReaders {
     public struct Word: Sendable, Equatable {
         public let text: String
@@ -48,17 +69,28 @@ public enum TwoReaders {
         /// Voice Lock heard none of the person's words, and somebody else is there whose
         /// words the second one would write.
         case blank
+        /// Voice Lock heard none of the person's words in a quiet room. That is a whisper it
+        /// missed, or somebody else's at this Mac: the ways back from silence, which ask
+        /// the person's own whisper first, go on as without this rule.
+        case today
         /// The second one reads it.
         case second
     }
 
     public static func route(_ signs: AimSigns, firstWords: Int) -> Route {
-        if signs.nobody >= 0.5 { return .nobody }
-        return firstWords == 0 && max(signs.whisperAlone, signs.voiceAlone) < 0.5 ? .blank : .second
+        if signs.isNobody(firstWords: firstWords) { return .nobody }
+        if firstWords > 0 { return .second }
+        return signs.isAlone ? .today : .blank
+    }
+
+    /// Without marks that stand alone: three dots are no word.
+    static func wordCount(_ text: String) -> Int {
+        text.split(whereSeparator: \.isWhitespace).count { EmptyTakeFallback.hasSpokenContent(String($0)) }
     }
 
     /// The second one's words, or nil where it lost more than half and the first one's stand.
     public static func text(firstWords: Int, second: [Word]) -> String? {
-        2 * second.count >= firstWords ? second.map(\.text).joined(separator: " ") : nil
+        let text = second.map(\.text).joined(separator: " ")
+        return 2 * wordCount(text) >= firstWords ? text : nil
     }
 }

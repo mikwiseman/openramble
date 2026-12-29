@@ -780,6 +780,7 @@
 "Also read my lips" = "Чети и по устните ми";
 "Camera pictures stay in memory on this Mac and are never saved." = "Изображенията от камерата остават в паметта на този Mac и никога не се запазват.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble гледа устата пред Mac, чиято и да е.";
+"Your last whisper was written without your lips. This Mac was too busy." = "Последният ви шепот беше записан без устните ви. Този Mac беше твърде зает.";
 "Extra models" = "Допълнителни модели";
 "Missing: %@" = "Липсващи модели: %@";
 "sound cleaner" = "почистване на звука";
@@ -855,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Гласът ви е запазен. Можете да добавите шепота си по-късно в Настройки.";
 "Your whisper isn’t taught yet." = "Шепотът ви още не е обучен.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble още не познава шепота ви. Записът ви е в История.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble може да научи шепота ви от този запис. Всичко остава на този Mac.";
+"Learn it from this one" = "Научи го от този запис";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Шепнете? Ramble греши по-малко, след като опознае шепота ви.";
 
 /* DraftHoldRule */

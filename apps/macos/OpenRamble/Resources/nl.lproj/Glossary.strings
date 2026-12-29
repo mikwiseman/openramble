@@ -491,12 +491,50 @@
 "You write it and send it yourself. Ramble sends nothing" = "Je schrijft en verstuurt het zelf. Ramble verstuurt niets";
 "Another model for Russian" = "Een ander model voor Russisch";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "“Nauwkeuriger Russisch” gebruikt dan TheWhisper in plaats van GigaAM";
+"Whisper in other languages" = "Fluisteren in andere talen";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "“Nauwkeuriger Engels” hoort dan ook gefluister in het Italiaans, Duits, Frans en Spaans. Leer Ramble eerst je gefluister";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Het andere optionele Russische model is TheWhisper large-v3-turbo © TheStage AI, met licentie CC BY 4.0, gemaakt van Whisper © OpenAI (MIT). We maakten het kleiner.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "De optionele liplezer is FLARE © Jing-Xuan Zhang en anderen, met licentie MIT. We maakten hem kleiner.";
 "Whisper beside people" = "Fluisteren tussen mensen";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "De MacBook richt zijn drie microfoons op jou. Helpt het meest als jij fluistert en anderen praten";
 "Tell my whisper from others" = "Mijn gefluister van dat van anderen onderscheiden";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble leert waar je achter de MacBook zit. Leer het eerst je stem en je gefluister";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Optioneel. Minder fouten, ook als je fluistert. Je tekst komt een moment later.";
+
+/* NumbersRules and NumbersPage */
+"Days" = "Dagen";
+"Hours" = "Uren";
+"Pace" = "Tempo";
+"A word" = "Een woord";
+"Whispers" = "Gefluister";
+"Lips" = "Lippen";
+"Year" = "Jaar";
+"%@ spoken, not typed." = "%@ gesproken, niet getypt.";
+"I talk most around %@." = "Ik praat het meest rond %@.";
+"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "Eén halm voor elk uur, van middernacht tot middernacht, uit de dictaten die Ramble nog heeft.";
+"My fastest dictation: %@." = "Mijn snelste dictaat: %@.";
+"%@ words a minute" = "%@ woorden per minuut";
+"Usually %@. People type about %@." = "Meestal %@. Mensen typen er ongeveer %@.";
+"How often do I say %@?" = "Hoe vaak zeg ik %@?";
+"Not yet." = "Nog nooit.";
+"Its best day: %@" = "De beste dag ervoor: %@";
+"The field shows the last eight weeks." = "Het veld toont de laatste acht weken.";
+"Another word" = "Een ander woord";
+"No whispers yet." = "Nog niets gefluisterd.";
+"Hold the key and whisper something. Ramble counts from now on." = "Houd de toets ingedrukt en fluister iets. Ramble telt vanaf nu.";
+"%@ whispered." = "%@ gefluisterd.";
+"Dictations: %@" = "Dictaten: %@";
+"Counted since %@" = "Geteld sinds %@";
+"My lips have said nothing yet." = "Mijn lippen hebben nog niets gezegd.";
+"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble leest ze mee als het lawaaiig is of als ik fluister, en telt vanaf nu.";
+"Ramble can read them when it is loud or when I whisper." = "Ramble kan ze meelezen als het lawaaiig is of als ik fluister.";
+"%@ changed by my lips." = "%@ veranderd door mijn lippen.";
+"What I said stands above the water. What my lips changed lies below it." = "Boven het water staat wat ik zei. Eronder ligt wat mijn lippen veranderden.";
+"Changed: %@" = "Veranderd: %@";
+"Nothing to count here yet." = "Hier valt nog niets te tellen.";
+"That is %@ × %@." = "Dat is %@ × %@.";
+"Alice in Wonderland" = "Alice in Wonderland";
+"War and Peace" = "Oorlog en vrede";
 
 /* The first minutes, played: "Show me around" */
 "Let’s go" = "Daar gaan we";
@@ -526,3 +564,4 @@
 "Go and ramble." = "Praat er maar op los.";
 "Play it again any time: Help menu, “%@”." = "Nog eens, wanneer je wilt: menu Help, ‘%@’.";
 "Show me around" = "Leid me rond";
+"Also needed: “%@”, another %@ MB." = "Ook nodig: “%@”, nog eens %@ MB.";

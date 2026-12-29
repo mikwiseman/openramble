@@ -491,12 +491,50 @@
 "You write it and send it yourself. Ramble sends nothing" = "Το γράφετε και το στέλνετε εσείς. Το Ramble δεν στέλνει τίποτα";
 "Another model for Russian" = "Ένα άλλο μοντέλο για τα ρωσικά";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "Τα «Πιο ακριβή ρωσικά» χρησιμοποιούν τότε το TheWhisper αντί για το GigaAM";
+"Whisper in other languages" = "Ψίθυρος σε άλλες γλώσσες";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "Τα «Πιο ακριβή αγγλικά» ακούν τότε και ψιθύρους στα ιταλικά, γερμανικά, γαλλικά και ισπανικά. Μάθετε πρώτα στο Ramble τον ψίθυρό σας";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Το άλλο προαιρετικό ρωσικό μοντέλο είναι το TheWhisper large-v3-turbo © TheStage AI, με άδεια CC BY 4.0, βασισμένο στο Whisper © OpenAI (MIT). Το κάναμε μικρότερο.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Το προαιρετικό μοντέλο ανάγνωσης χειλιών είναι το FLARE © Jing-Xuan Zhang και άλλοι, με άδεια MIT. Το κάναμε μικρότερο.";
 "Whisper beside people" = "Ψίθυρος δίπλα σε άλλους";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "Το MacBook στρέφει τα τρία μικρόφωνά του προς εσάς. Βοηθά περισσότερο όταν ψιθυρίζετε και άλλοι μιλούν";
 "Tell my whisper from others" = "Διάκριση του δικού μου ψιθύρου";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Το Ramble μαθαίνει πού κάθεστε μπροστά στο MacBook. Μάθετέ του πρώτα τη φωνή και τον ψίθυρό σας";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Προαιρετικό. Λιγότερα λάθη, και στον ψίθυρο. Το κείμενο αργεί λίγο.";
+
+/* NumbersRules and NumbersPage */
+"Days" = "Ημέρες";
+"Hours" = "Ώρες";
+"Pace" = "Ρυθμός";
+"A word" = "Μια λέξη";
+"Whispers" = "Ψίθυροι";
+"Lips" = "Χείλη";
+"Year" = "Έτος";
+"%@ spoken, not typed." = "%@ με τη φωνή, όχι με το πληκτρολόγιο.";
+"I talk most around %@." = "Μιλάω περισσότερο γύρω στις %@.";
+"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "Ένα καλάμι για κάθε ώρα, από μεσάνυχτα σε μεσάνυχτα, από τις υπαγορεύσεις που έχει ακόμη το Ramble.";
+"My fastest dictation: %@." = "Η πιο γρήγορη υπαγόρευσή μου: %@.";
+"%@ words a minute" = "%@ λέξεις το λεπτό";
+"Usually %@. People type about %@." = "Συνήθως %@. Στο πληκτρολόγιο είναι περίπου %@.";
+"How often do I say %@?" = "Πόσο συχνά λέω %@;";
+"Not yet." = "Ακόμη ποτέ.";
+"Its best day: %@" = "Η καλύτερη μέρα της: %@";
+"The field shows the last eight weeks." = "Το πεδίο δείχνει τις τελευταίες οκτώ εβδομάδες.";
+"Another word" = "Άλλη λέξη";
+"No whispers yet." = "Κανένας ψίθυρος ακόμη.";
+"Hold the key and whisper something. Ramble counts from now on." = "Κρατήστε το πλήκτρο και ψιθυρίστε κάτι. Το Ramble μετρά από εδώ και πέρα.";
+"%@ whispered." = "%@ ψιθυριστά.";
+"Dictations: %@" = "Υπαγορεύσεις: %@";
+"Counted since %@" = "Μέτρηση από %@";
+"My lips have said nothing yet." = "Τα χείλη μου δεν έχουν πει τίποτα ακόμη.";
+"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Το Ramble τα διαβάζει όταν έχει φασαρία ή όταν ψιθυρίζω, και μετρά από εδώ και πέρα.";
+"Ramble can read them when it is loud or when I whisper." = "Το Ramble μπορεί να τα διαβάζει όταν έχει φασαρία ή όταν ψιθυρίζω.";
+"%@ changed by my lips." = "%@ που άλλαξαν τα χείλη μου.";
+"What I said stands above the water. What my lips changed lies below it." = "Πάνω από το νερό είναι όσα είπα. Κάτω, όσα άλλαξαν τα χείλη μου.";
+"Changed: %@" = "Άλλαξαν: %@";
+"Nothing to count here yet." = "Δεν υπάρχει κάτι να μετρηθεί εδώ ακόμη.";
+"That is %@ × %@." = "Είναι %@ × %@.";
+"Alice in Wonderland" = "Η Αλίκη στη Χώρα των Θαυμάτων";
+"War and Peace" = "Πόλεμος και Ειρήνη";
 
 /* The first minutes, played: "Show me around" */
 "Let’s go" = "Πάμε";
@@ -526,3 +564,4 @@
 "Go and ramble." = "Μιλήστε ελεύθερα.";
 "Play it again any time: Help menu, “%@”." = "Ξανά όποτε θέλετε: μενού «Βοήθεια», «%@».";
 "Show me around" = "Ξενάγησέ με";
+"Also needed: “%@”, another %@ MB." = "Χρειάζεται επίσης: «%@», άλλα %@ MB.";

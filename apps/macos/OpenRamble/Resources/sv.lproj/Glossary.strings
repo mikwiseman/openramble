@@ -491,12 +491,50 @@
 "You write it and send it yourself. Ramble sends nothing" = "Du skriver och skickar själv. Ramble skickar ingenting";
 "Another model for Russian" = "En annan modell för ryska";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "”Mer exakt ryska” använder då TheWhisper i stället för GigaAM";
+"Whisper in other languages" = "Viska på andra språk";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "”Mer exakt engelska” hör då även viskningar på italienska, tyska, franska och spanska. Lär först Ramble din viskning";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Den andra valfria ryska modellen är TheWhisper large-v3-turbo © TheStage AI, licensierad under CC BY 4.0 och gjord av Whisper © OpenAI (MIT). Vi har gjort den mindre.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Den valfria läppläsaren är FLARE © Jing-Xuan Zhang m.fl., licensierad under MIT. Vi har gjort den mindre.";
 "Whisper beside people" = "Viska bland andra";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook riktar sina tre mikrofoner mot dig. Hjälper mest när du viskar och andra pratar";
 "Tell my whisper from others" = "Skilj min viskning från andras";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble lär sig var du sitter vid din MacBook. Lär den först din röst och din viskning";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Valfritt. Färre fel, även när du viskar. Texten kommer ett ögonblick senare.";
+
+/* NumbersRules and NumbersPage */
+"Days" = "Dagar";
+"Hours" = "Timmar";
+"Pace" = "Tempo";
+"A word" = "Ett ord";
+"Whispers" = "Viskningar";
+"Lips" = "Läppar";
+"Year" = "År";
+"%@ spoken, not typed." = "%@ talade, inte skrivna.";
+"I talk most around %@." = "Jag pratar mest runt %@.";
+"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "Ett strå för varje timme, från midnatt till midnatt, i de dikteringar Ramble fortfarande har.";
+"My fastest dictation: %@." = "Min snabbaste diktering: %@.";
+"%@ words a minute" = "%@ ord i minuten";
+"Usually %@. People type about %@." = "Vanligtvis %@. Folk skriver ungefär %@.";
+"How often do I say %@?" = "Hur ofta säger jag %@?";
+"Not yet." = "Inte än.";
+"Its best day: %@" = "Dess bästa dag: %@";
+"The field shows the last eight weeks." = "Fältet visar de senaste åtta veckorna.";
+"Another word" = "Ett annat ord";
+"No whispers yet." = "Inga viskningar än.";
+"Hold the key and whisper something. Ramble counts from now on." = "Håll ned tangenten och viska något. Ramble räknar från och med nu.";
+"%@ whispered." = "%@ viskade.";
+"Dictations: %@" = "Dikteringar: %@";
+"Counted since %@" = "Räknat sedan %@";
+"My lips have said nothing yet." = "Mina läppar har inte sagt något än.";
+"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble läser dem när det är högljutt eller när jag viskar, och räknar från och med nu.";
+"Ramble can read them when it is loud or when I whisper." = "Ramble kan läsa dem när det är högljutt eller när jag viskar.";
+"%@ changed by my lips." = "%@ ändrade av mina läppar.";
+"What I said stands above the water. What my lips changed lies below it." = "Ovanför vattnet står det jag sade. Under det ligger det som mina läppar ändrade.";
+"Changed: %@" = "Ändrade: %@";
+"Nothing to count here yet." = "Här finns inget att räkna än.";
+"That is %@ × %@." = "Det är %@ × %@.";
+"Alice in Wonderland" = "Alice i Underlandet";
+"War and Peace" = "Krig och fred";
 
 /* The first minutes, played: "Show me around" */
 "Let’s go" = "Nu kör vi";
@@ -526,3 +564,4 @@
 "Go and ramble." = "Prata på.";
 "Play it again any time: Help menu, “%@”." = "Gör om det när du vill: menyn Hjälp, ”%@”.";
 "Show me around" = "Visa mig runt";
+"Also needed: “%@”, another %@ MB." = "Dessutom behövs ”%@”, ytterligare %@ MB.";

@@ -491,12 +491,50 @@
 "You write it and send it yourself. Ramble sends nothing" = "Вие го пишете и изпращате. Ramble не изпраща нищо";
 "Another model for Russian" = "Друг модел за руски";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "Тогава „По-точен руски“ използва TheWhisper вместо GigaAM";
+"Whisper in other languages" = "Шепот на други езици";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "Тогава „По-точен английски“ чува и шепот на италиански, немски, френски и испански. Първо научете Ramble на шепота си";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Другият незадължителен руски модел е TheWhisper large-v3-turbo © TheStage AI, с лиценз CC BY 4.0, създаден от Whisper © OpenAI (MIT). Направихме го по-малък.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Незадължителният модел за четене по устни е FLARE © Jing-Xuan Zhang и други, с лиценз MIT. Направихме го по-малък.";
 "Whisper beside people" = "Шепот сред хора";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook насочва трите си микрофона към вас. Помага най-много, когато шепнете, а други говорят";
 "Tell my whisper from others" = "Различаване на моя шепот от чуждия";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble научава къде седите пред MacBook. Първо го научете на гласа и шепота си";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "По желание. По-малко грешки, и при шепот. Текстът идва миг по-късно.";
+
+/* NumbersRules and NumbersPage */
+"Days" = "Дни";
+"Hours" = "Часове";
+"Pace" = "Темпо";
+"A word" = "Дума";
+"Whispers" = "Шепот";
+"Lips" = "Устни";
+"Year" = "Година";
+"%@ spoken, not typed." = "%@ изговорени, не написани.";
+"I talk most around %@." = "Най-много говоря около %@.";
+"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "По една тръстика за всеки час, от полунощ до полунощ, от диктовките, които Ramble още пази.";
+"My fastest dictation: %@." = "Най-бързата ми диктовка: %@.";
+"%@ words a minute" = "%@ думи в минута";
+"Usually %@. People type about %@." = "Обикновено %@. Хората пишат с около %@.";
+"How often do I say %@?" = "Колко често казвам %@?";
+"Not yet." = "Още нито веднъж.";
+"Its best day: %@" = "Най-добрият ѝ ден: %@";
+"The field shows the last eight weeks." = "Полето показва последните осем седмици.";
+"Another word" = "Друга дума";
+"No whispers yet." = "Още няма шепот.";
+"Hold the key and whisper something. Ramble counts from now on." = "Задръжте клавиша и прошепнете нещо. Ramble брои от сега нататък.";
+"%@ whispered." = "%@ с шепот.";
+"Dictations: %@" = "Диктовки: %@";
+"Counted since %@" = "Броено от %@";
+"My lips have said nothing yet." = "Устните ми още не са казали нищо.";
+"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble чете по тях, когато е шумно или когато шепна, и брои от сега нататък.";
+"Ramble can read them when it is loud or when I whisper." = "Ramble може да чете по тях, когато е шумно или когато шепна.";
+"%@ changed by my lips." = "%@ променени от устните ми.";
+"What I said stands above the water. What my lips changed lies below it." = "Над водата е казаното. Под нея е това, което устните ми промениха.";
+"Changed: %@" = "Променени: %@";
+"Nothing to count here yet." = "Тук още няма какво да се брои.";
+"That is %@ × %@." = "Това е %@ × „%@“.";
+"Alice in Wonderland" = "Алиса в Страната на чудесата";
+"War and Peace" = "Война и мир";
 
 /* The first minutes, played: "Show me around" */
 "Let’s go" = "Да започваме";
@@ -526,3 +564,4 @@
 "Go and ramble." = "Говорете на воля.";
 "Play it again any time: Help menu, “%@”." = "Пак, когато пожелаете: меню „Помощ“, „%@“.";
 "Show me around" = "Разведи ме";
+"Also needed: “%@”, another %@ MB." = "Нужно е и: „%@“, още %@ МБ.";

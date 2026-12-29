@@ -491,12 +491,50 @@
 "You write it and send it yourself. Ramble sends nothing" = "Du skriver og sender selv. Ramble sender intet";
 "Another model for Russian" = "En anden model til russisk";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "»Mere præcist russisk« bruger så TheWhisper i stedet for GigaAM";
+"Whisper in other languages" = "Hvisk på andre sprog";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "»Mere præcist engelsk« hører så også hvisken på italiensk, tysk, fransk og spansk. Lær først Ramble din hvisken";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Den anden valgfri russiske model er TheWhisper large-v3-turbo © TheStage AI, licenseret under CC BY 4.0 og lavet ud fra Whisper © OpenAI (MIT). Vi har gjort den mindre.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Den valgfri model til læbeaflæsning er FLARE © Jing-Xuan Zhang m.fl., licenseret under MIT. Vi har gjort den mindre.";
 "Whisper beside people" = "Hvisk blandt andre";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook retter sine tre mikrofoner mod dig. Hjælper mest, når du hvisker, og andre taler";
 "Tell my whisper from others" = "Kend min hvisken fra andres";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble lærer, hvor du sidder ved din MacBook. Lær den først din stemme og din hvisken";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Valgfrit. Færre fejl, også når du hvisker. Teksten kommer et øjeblik senere.";
+
+/* NumbersRules and NumbersPage */
+"Days" = "Dage";
+"Hours" = "Timer";
+"Pace" = "Tempo";
+"A word" = "Et ord";
+"Whispers" = "Hvisken";
+"Lips" = "Læber";
+"Year" = "År";
+"%@ spoken, not typed." = "%@ sagt, ikke tastet.";
+"I talk most around %@." = "Jeg taler mest omkring %@.";
+"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "Et siv for hver time, fra midnat til midnat, i de dikteringer Ramble stadig har.";
+"My fastest dictation: %@." = "Min hurtigste diktering: %@.";
+"%@ words a minute" = "%@ ord i minuttet";
+"Usually %@. People type about %@." = "Normalt %@. Folk taster omkring %@.";
+"How often do I say %@?" = "Hvor ofte siger jeg %@?";
+"Not yet." = "Ikke endnu.";
+"Its best day: %@" = "Dets bedste dag: %@";
+"The field shows the last eight weeks." = "Feltet viser de seneste otte uger.";
+"Another word" = "Et andet ord";
+"No whispers yet." = "Ingen hvisken endnu.";
+"Hold the key and whisper something. Ramble counts from now on." = "Hold tasten nede, og hvisk noget. Ramble tæller fra nu af.";
+"%@ whispered." = "%@ hvisket.";
+"Dictations: %@" = "Dikteringer: %@";
+"Counted since %@" = "Talt siden %@";
+"My lips have said nothing yet." = "Mine læber har ikke sagt noget endnu.";
+"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble læser dem, når der er larm, eller når jeg hvisker, og tæller fra nu af.";
+"Ramble can read them when it is loud or when I whisper." = "Ramble kan læse dem, når der er larm, eller når jeg hvisker.";
+"%@ changed by my lips." = "%@ ændret af mine læber.";
+"What I said stands above the water. What my lips changed lies below it." = "Over vandet står det, jeg sagde. Under det ligger det, mine læber ændrede.";
+"Changed: %@" = "Ændret: %@";
+"Nothing to count here yet." = "Der er ikke noget at tælle her endnu.";
+"That is %@ × %@." = "Det er %@ × %@.";
+"Alice in Wonderland" = "Alice i Eventyrland";
+"War and Peace" = "Krig og fred";
 
 /* The first minutes, played: "Show me around" */
 "Let’s go" = "Så går vi i gang";
@@ -526,3 +564,4 @@
 "Go and ramble." = "Tal løs.";
 "Play it again any time: Help menu, “%@”." = "Prøv igen når som helst: menuen Hjælp, “%@”.";
 "Show me around" = "Vis mig rundt";
+"Also needed: “%@”, another %@ MB." = "Du skal også bruge »%@«, yderligere %@ MB.";

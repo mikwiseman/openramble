@@ -158,20 +158,14 @@ jobs:
       # starts and does not play. Tests are collected by the same gate: three
       # insulation violations were hidden precisely in them, and a test that reads from a different place
       # where it writes, it goes through green and doesn’t check anything.
-      - name: DictationCore
+      - name: Build
         run: |
-          swift build --package-path Packages/DictationCore --build-tests -Xswiftc -warnings-as-errors
-          ./scripts/ci/watch-tests.py 300 swift test --skip-build --package-path Packages/DictationCore
+          for package in DictationCore LocalASR VoiceLessons; do
+            swift build --package-path "Packages/$package" --build-tests -Xswiftc -warnings-as-errors
+          done
 
-      - name: LocalASR
-        run: |
-          swift build --package-path Packages/LocalASR --build-tests -Xswiftc -warnings-as-errors
-          ./scripts/ci/watch-tests.py 300 swift test --skip-build --package-path Packages/LocalASR
-
-      - name: VoiceLessons
-        run: |
-          swift build --package-path Packages/VoiceLessons --build-tests -Xswiftc -warnings-as-errors
-          ./scripts/ci/watch-tests.py 300 swift test --skip-build --package-path Packages/VoiceLessons
+      - name: Test, side by side
+        run: ./scripts/ci/mac-tests.py DictationCore LocalASR VoiceLessons
 
       - name: Persistent benchmark protocol
         run: |
@@ -229,8 +223,8 @@ jobs:
           "$XCODEGEN" generate
           xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble \
             -destination 'platform=macOS,arch=arm64' \
-            -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
-            CODE_SIGNING_ALLOWED=NO test
+            CODE_SIGNING_ALLOWED=NO build-for-testing
+          ../../scripts/ci/mac-tests.py app
 
       # Before the image: a release needs the tests and builds its own image.
       - uses: ./.github/actions/proof
@@ -328,7 +322,7 @@ jobs:
           lessons=$([[ "$(lesson_helper_wanted)" == 1 ]] && echo lessons-LICENSES.txt || true)
           for file in \
             LICENSE NOTICE THIRD_PARTY_LICENSES.md \
-            model-manifest.json Sparkle-LICENSE.txt \
+            model-manifest.json Sparkle-LICENSE.txt Rust-LICENSES.txt \
             ore-NOTICE.txt $lessons \
             Parakeet-CC-BY-4.0.txt \
             Onest.ttf Onest-OFL.txt
@@ -484,9 +478,10 @@ jobs:
         shell: bash
         run: scripts/check-desktop-portability.sh --objects "$(ls -td target/debug/build/ramble-engine-*/out | head -1)"
 
-  # 2,700 of the package's tests, on machines that nobody waits for. Whoever
-  # broke something knows it here after four minutes, while the Macs of "Package
-  # tests" are still being waited for. They run everything and have the last word.
+  # 3,100 tests of DictationCore and LocalASR, on machines that nobody waits for.
+  # Whoever broke something knows it here after a few minutes, while the Macs of
+  # "Package tests" are still being waited for. They run everything and have the
+  # last word.
   dictation-on-linux:
     name: Dictation on Linux
     needs: changes
@@ -806,7 +801,7 @@ jobs:
         run: ./scripts/check-long-functions.py
 
       - name: Check what decides which tests run
-        run: python3 -m unittest scripts.tests.test_ci_proof scripts.tests.test_ci_again scripts.tests.test_long_functions scripts.tests.test_watch_tests scripts.tests.test_early
+        run: python3 -m unittest scripts.tests.test_ci_proof scripts.tests.test_ci_again scripts.tests.test_long_functions scripts.tests.test_watch_tests scripts.tests.test_early scripts.tests.test_private_copy scripts.tests.test_swap_in scripts.tests.test_mac_tests scripts.tests.test_rust_licenses
 
   # The Intel half of the universal app, built and run where it will run.
   #

@@ -491,12 +491,50 @@
 "You write it and send it yourself. Ramble sends nothing" = "Piszesz i wysyłasz samodzielnie. Ramble niczego nie wysyła";
 "Another model for Russian" = "Inny model dla rosyjskiego";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Dokładniejszy rosyjski” używa wtedy TheWhisper zamiast GigaAM";
+"Whisper in other languages" = "Szept w innych językach";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "„Dokładniejszy angielski” słyszy wtedy także szept po włosku, niemiecku, francusku i hiszpańsku. Najpierw naucz Ramble swojego szeptu";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Drugi opcjonalny model rosyjski to TheWhisper large-v3-turbo © TheStage AI, licencja CC BY 4.0, utworzony z modelu Whisper © OpenAI (MIT). Zmniejszyliśmy go.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Opcjonalny model do czytania z ruchu warg to FLARE © Jing-Xuan Zhang i inni, licencja MIT. Zmniejszyliśmy go.";
 "Whisper beside people" = "Szept wśród ludzi";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook kieruje swoje trzy mikrofony na Ciebie. Pomaga najbardziej, gdy szepczesz, a inni mówią";
 "Tell my whisper from others" = "Odróżnianie mojego szeptu od cudzego";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble uczy się, gdzie siedzisz przy MacBooku. Najpierw naucz go swojego głosu i szeptu";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Opcjonalnie. Mniej błędów, także gdy szepczesz. Tekst pojawia się chwilę później.";
+
+/* NumbersRules and NumbersPage */
+"Days" = "Dni";
+"Hours" = "Godziny";
+"Pace" = "Tempo";
+"A word" = "Słowo";
+"Whispers" = "Szept";
+"Lips" = "Usta";
+"Year" = "Rok";
+"%@ spoken, not typed." = "%@ – powiedziane, nie wpisane.";
+"I talk most around %@." = "Najwięcej mówię około %@.";
+"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "Jedna trzcina na każdą godzinę, od północy do północy, z dyktowań, które Ramble jeszcze ma.";
+"My fastest dictation: %@." = "Moje najszybsze dyktowanie: %@.";
+"%@ words a minute" = "%@ słów na minutę";
+"Usually %@. People type about %@." = "Zwykle %@. Ludzie piszą z prędkością około %@.";
+"How often do I say %@?" = "Jak często mówię %@?";
+"Not yet." = "Jeszcze ani razu.";
+"Its best day: %@" = "Jego najlepszy dzień: %@";
+"The field shows the last eight weeks." = "Pole pokazuje ostatnie osiem tygodni.";
+"Another word" = "Inne słowo";
+"No whispers yet." = "Szeptu jeszcze nie było.";
+"Hold the key and whisper something. Ramble counts from now on." = "Przytrzymaj klawisz i coś wyszeptaj. Ramble liczy od teraz.";
+"%@ whispered." = "%@ szeptem.";
+"Dictations: %@" = "Dyktowania: %@";
+"Counted since %@" = "Liczone od %@";
+"My lips have said nothing yet." = "Moje usta jeszcze nic nie powiedziały.";
+"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble czyta z nich, gdy jest głośno albo gdy szepczę, i liczy od teraz.";
+"Ramble can read them when it is loud or when I whisper." = "Ramble może z nich czytać, gdy jest głośno albo gdy szepczę.";
+"%@ changed by my lips." = "%@ zmieniły moje usta.";
+"What I said stands above the water. What my lips changed lies below it." = "Nad wodą jest to, co zostało powiedziane. Pod nią to, co zmieniły usta.";
+"Changed: %@" = "Zmienione: %@";
+"Nothing to count here yet." = "Nie ma tu jeszcze czego liczyć.";
+"That is %@ × %@." = "To %@ × %@.";
+"Alice in Wonderland" = "Alicja w Krainie Czarów";
+"War and Peace" = "Wojna i pokój";
 
 /* The first minutes, played: "Show me around" */
 "Let’s go" = "Zaczynamy";
@@ -526,3 +564,4 @@
 "Go and ramble." = "Mów, ile chcesz.";
 "Play it again any time: Help menu, “%@”." = "Powtórz, kiedy chcesz: menu Pomoc, „%@”.";
 "Show me around" = "Oprowadź mnie";
+"Also needed: “%@”, another %@ MB." = "Potrzebne jest też: „%@”, kolejne %@ MB.";

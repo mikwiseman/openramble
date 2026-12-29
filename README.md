@@ -3,7 +3,7 @@
   <img alt="Ramble. Think out loud. Even in a noisy room." src="docs/images/ramble.svg" width="100%">
 </picture>
 
-**Ramble types what you say, in any app.** Hold a key, talk, let go. It learns your voice, so it can follow you while other people talk. Speech becomes text on your own device: free, open source, no account, no cloud.
+**Ramble types what you say, in any app.** Hold a key, talk or whisper, let go. Read a few lines aloud once, and it can follow your voice while other people talk. Speech becomes text on your own device: free, open source, no account, no cloud.
 
 | | Get it | You need |
 |---|---|---|
@@ -15,7 +15,9 @@
 
 The first start downloads the speech model once: 894 MB on a computer, 489 MB on a phone. After that Ramble works without the internet. The app is called Ramble, and its website is [ramble.is](https://ramble.is/). The project and its files are called OpenRamble.
 
-[Noisy rooms](#noisy-rooms) · [What it does](#what-it-does) · [Privacy](#privacy) · [The engine](#the-engine) · [Build from source](#build-from-source) · [Help and bugs](#help-and-bugs)
+**Want new features before everybody else?** On a Mac with Apple silicon you can [try new things early](https://mikwiseman.github.io/openramble/early/).
+
+[Noisy rooms](#noisy-rooms) · [Whispers](#whispers) · [What it does](#what-it-does) · [Privacy](#privacy) · [The engine](#the-engine) · [Build from source](#build-from-source) · [Help and bugs](#help-and-bugs)
 
 ## Noisy rooms
 
@@ -32,6 +34,12 @@ We mixed a second person into 500 English and 500 Russian recordings, as loud as
 The other models are Whisper large-v3-turbo in English and Parakeet TDT 0.6B v3 in Russian. They cannot learn a voice, so the table shows what a voice profile does. It does not rank the models. Without a second voice near you others can be better: with a café behind the speaker, Cohere Transcribe gets 7.6% of English words wrong and Ramble 11.8%.
 
 [Every result, with the losses](research/crowded-rooms-2026-12/results/voice-v5.1.md) · [How the test is made](research/crowded-rooms-2026-12/README.md) · [Try two voices yourself](research/crowded-rooms-2026-12/DEMO_TWO_VOICES.md)
+
+## Whispers
+
+On a Mac with Apple silicon and 16 GB of memory, switch on **More accurate English** in Settings → General. It downloads a second speech model once, 995 MB. That is Cohere Transcribe 2.0, which we taught whispered speech, and it runs on your Mac like everything else. Your text then comes a moment later.
+
+Teach Ramble your voice and your whisper in Settings → Dictation → My voice, and it follows you more closely. Whispers got better only in English so far, and we haven't published a number for them yet.
 
 ## What it does
 
@@ -72,17 +80,19 @@ An [automatic check](scripts/check-network-surface.sh) fails the build if any ot
 | Speaker model (Windows, Linux, Android) | 7 MB | CC BY 4.0 | Hugging Face (`FluidInference/speaker-diarization-coreml`) |
 | Optional English model (Mac with Apple silicon and 16 GB of memory) | 995 MB | Apache 2.0 | Hugging Face (`mikwiseman/openramble-second-ear-english`), GitHub Releases fallback |
 | Optional Russian model (Mac with Apple silicon and 16 GB of memory) | 867 MB | MIT | Hugging Face (`mikwiseman/openramble-second-ear-russian`), GitHub Releases fallback |
+| Another Russian model, an experiment in early versions (Mac with Apple silicon and 16 GB of memory) | 886 MB | CC BY 4.0 | Hugging Face (`mikwiseman/openramble-second-ear-russian-thewhisper`), GitHub Releases fallback |
 | Optional Hebrew model (Mac) | 741 MB | CC BY 4.0 | Hugging Face (`vladkens/parakeet-tdt-0.6b-v3-he-gguf`) |
+| Lip reader FLARE, an experiment in early versions (Mac with Apple silicon and 16 GB of memory) | 430 MB | MIT | Hugging Face (`mikwiseman/openramble-lip-reader`), GitHub Releases fallback |
 
 ### Not in this version
 
-The source code also includes a sound cleaner, lip reading and "Learn my voice", which are not published in 0.72. The app hides and does not offer them, and uses the camera only for screen recordings with a camera bubble.
+The source code also includes a sound cleaner, lip reading and "Learn my voice", which are not published in 0.72. The app hides and does not offer them, and uses the camera only for screen recordings with a camera bubble. Lip reading can be tried in early versions from 0.74 on.
 
 ### Camera and microphone
 
 **Microphone.** Ramble listens only while you hold the dictation key (or use hands-free mode), record a meeting or screen, teach Voice Lock or your whisper, or play "Reed aloud". Optional built-in three-microphone joining on supported Macs is off by default; its three channels are combined in memory during dictation and discarded at the end, and quiet solo built-in dictations can update a numeric microphone-direction profile (`three-mic-direction.orr1`, about 51 KB, zero audio or voiceprint) to guide the array from the first frame.
 
-**Camera (Mac).** Off by default. Ramble uses the camera only for screen recordings when you turn on the camera bubble, and saves the recording in Recordings.
+**Camera (Mac).** Off by default. Ramble uses the camera only for screen recordings when you turn on the camera bubble, and saves the recording in Recordings. Where a version offers **Also read my lips**, that switch opens the camera while you dictate, and no picture is kept.
 
 ### What stays on your Mac
 
@@ -96,9 +106,17 @@ The source code also includes a sound cleaner, lip reading and "Learn my voice",
 
 **Usual voice likenesses (`usual-voices.json`).** While Voice Lock is on, Ramble keeps up to nineteen numbers per microphone in `usual-voices.json` (mode `0600`, left out of backups, migrated once from earlier app settings): how much your voice resembled your sample in your last nine dictations, how loud you spoke in the last nine that were surely yours, and how far that microphone was turned up. Joined audio from several microphones cannot teach loudness. No sound, words or voice print are in them, and **Forget my voice** deletes them.
 
+**Whose lips (`knowsYourMouth`).** Where Ramble reads your lips on a Mac, it keeps no picture and nothing about a face. It keeps one yes or no in its settings: whether the mouth in the picture has once said the same as the voice that Voice Lock knows. After a yes the lips may also bring words that the microphones missed. Ramble can't tell faces apart. **Forget** beside the switch removes it, and so do **Delete all** and **Forget my voice**.
+
+**Whispers and lips, as numbers (`whispers-and-lips.json`).** For the page **Your numbers** the Mac counts how many dictations and words you whispered on each day and, only where Ramble reads your lips, since which day, in how many dictations and how many words came out differently because of them. For the last 56 dictations read from the lips it keeps the day, the number of words, how many of those changed, and which row of the library it was, so that a click can open it. No word, sound or picture is in the file (mode `0600`, left out of backups). It is not sent anywhere, not even to your other devices. Like your daily totals, from which that page draws the days and the year, it stays when you delete a dictation or all of them. While **Keep my dictations** is on **Never**, none of these numbers is counted. The hours, the pace and the words you say most are counted anew from the dictations you still have each time you open it, and are never saved.
+
 **Voice and whisper offers (`voice-offer-state.json`).** Ramble can check for another speaker on this Mac and offer a voice lesson while **Everyone here** is selected. The check does not enroll a voice. To avoid repeated prompts, Ramble keeps offer counts and last-shown dates in `voice-offer-state.json` (mode `0600`, left out of backups, migrated once from earlier app settings; capped at once a day, three times per offer, once when it first notices you whispering with the English model on, and stopped after "Not now" twice). No sound, words or voice print are kept, and both **Forget my voice** and **Delete all** remove it.
 
 **Support journal, volume recovery, deletion retry and game position.** A local technical journal (`SupportLogs/events-YYYY-MM-DD.jsonl`, up to 7 days and 5 MB, readable only by you and left out of backups) records timings and numeric error codes — never words or audio — and clears when you turn off **Keep a problem log on this Mac**. While **Turn sound down while I talk** lowers speakers, `volume.json` (`0600`, left out of backups) holds the prior volume until sound returns (or next launch after a crash). If a file cannot be deleted, Ramble tells you, notes that exact file (its place, number, dates and size, nothing of what is in it) in `pending-deletions.json` (`0600`, left out of backups) and tries again at the next launch. If the file has changed by then, Ramble deletes nothing and asks you to delete it again. Playing "Reed aloud" saves only the next story number in settings (`voiceGameNextStory`, cleared by **Delete all**), with no audio or words kept.
+
+**Optional private builds on Mac.** Running `scripts/swap-in.py in` saves the app, settings, dictionary, history, recordings, voice profiles and statistics in `~/.openramble/before-lips`. It skips `Models/Personal`. **Delete all**, automatic expiry and **Forget my voice** leave the copy alone. Ordinary `back` keeps your current history. Only `back --with-old-data` restores the saved files, including deleted dictations, and saves the newer files alongside them. After rollback, the folder has a number at the end of its name. Delete copies you no longer need, including any interrupted copy in `before-lips.unfinished`.
+
+The separate `scripts/private-copy.py` tool can also copy your settings and voice files. It gives the private app its own preferences and data folder. Use `--fresh` to skip importing your preferences and voice, or `--app-only` to copy just the app.
 
 **Windows, Linux and iPhone.** On Windows and Linux, `volume.json` holds the output device and previous channel volumes while **Turn sound down while I talk** lowers speakers, and is deleted when sound returns or at the next launch. Playing "Reed aloud" on Windows and Linux saves only the next story number (`nextGameStory`) in `preferences.json`; **Delete all** resets it. If you place the sound cleaner file by hand and turn it on on Windows or Linux, `machine-speed.json` stores processor details and speed numbers with no in-app delete button. On iPhone and iPad, the shared keyboard folder also stores your enabled keyboard language names in `languages.txt` (never what you type) and your keyboard style choice.
 

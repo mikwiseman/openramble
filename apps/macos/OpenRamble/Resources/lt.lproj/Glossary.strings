@@ -491,12 +491,50 @@
 "You write it and send it yourself. Ramble sends nothing" = "Rašote ir siunčiate patys. „Ramble“ nieko nesiunčia";
 "Another model for Russian" = "Kitas rusų kalbos modelis";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "Tada „Tikslesnė rusų kalba“ naudoja „TheWhisper“ vietoj „GigaAM“";
+"Whisper in other languages" = "Šnabždesys kitomis kalbomis";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "Tada „Tikslesnė anglų kalba“ girdi ir šnabždesį italų, vokiečių, prancūzų ir ispanų kalbomis. Pirma išmokykite „Ramble“ atpažinti savo šnabždesį";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Kitas pasirenkamas rusų kalbos modelis yra TheWhisper large-v3-turbo © TheStage AI, licencija CC BY 4.0, sukurtas iš Whisper © OpenAI (MIT). Mes jį sumažinome.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Pasirenkamas skaitymo iš lūpų modelis yra FLARE © Jing-Xuan Zhang ir kiti, licencija MIT. Mes jį sumažinome.";
 "Whisper beside people" = "Šnabždesys tarp žmonių";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "„MacBook“ nukreipia tris savo mikrofonus į jus. Labiausiai padeda, kai šnabždate, o kiti kalba";
 "Tell my whisper from others" = "Atskirti mano šnabždesį nuo kitų";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "„Ramble“ išmoksta, kur sėdite prie „MacBook“. Pirma išmokykite ją atpažinti savo balsą ir šnabždesį";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Neprivaloma. Mažiau klaidų, ir kai šnabždate. Tekstas pasirodo akimirką vėliau.";
+
+/* NumbersRules and NumbersPage */
+"Days" = "Dienos";
+"Hours" = "Valandos";
+"Pace" = "Tempas";
+"A word" = "Žodis";
+"Whispers" = "Šnabždesys";
+"Lips" = "Lūpos";
+"Year" = "Metai";
+"%@ spoken, not typed." = "%@ ištarta, ne surinkta.";
+"I talk most around %@." = "Daugiausia kalbu apie %@.";
+"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "Po nendrę kiekvienai valandai, nuo vidurnakčio iki vidurnakčio, iš diktavimų, kuriuos Ramble dar turi.";
+"My fastest dictation: %@." = "Greičiausias mano diktavimas: %@.";
+"%@ words a minute" = "%@ žodžių per minutę";
+"Usually %@. People type about %@." = "Paprastai %@. Žmonės renka apie %@.";
+"How often do I say %@?" = "Kaip dažnai sakau %@?";
+"Not yet." = "Dar nė karto.";
+"Its best day: %@" = "Geriausia jo diena: %@";
+"The field shows the last eight weeks." = "Lauke – paskutinės aštuonios savaitės.";
+"Another word" = "Kitas žodis";
+"No whispers yet." = "Šnabždesio dar nebuvo.";
+"Hold the key and whisper something. Ramble counts from now on." = "Laikykite klavišą ir ką nors sušnabždėkite. Ramble skaičiuoja nuo dabar.";
+"%@ whispered." = "%@ pašnibždomis.";
+"Dictations: %@" = "Diktavimai: %@";
+"Counted since %@" = "Skaičiuojama nuo %@";
+"My lips have said nothing yet." = "Mano lūpos dar nieko nepasakė.";
+"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble skaito iš jų, kai triukšminga arba kai šnabždu, ir skaičiuoja nuo dabar.";
+"Ramble can read them when it is loud or when I whisper." = "Ramble gali skaityti iš jų, kai triukšminga arba kai šnabždu.";
+"%@ changed by my lips." = "%@ pakeitė mano lūpos.";
+"What I said stands above the water. What my lips changed lies below it." = "Virš vandens yra tai, kas pasakyta. Po juo – tai, ką pakeitė lūpos.";
+"Changed: %@" = "Pakeista: %@";
+"Nothing to count here yet." = "Čia dar nėra ko skaičiuoti.";
+"That is %@ × %@." = "Tai %@ × %@.";
+"Alice in Wonderland" = "Alisa Stebuklų šalyje";
+"War and Peace" = "Karas ir taika";
 
 /* The first minutes, played: "Show me around" */
 "Let’s go" = "Pradėkime";
@@ -526,3 +564,4 @@
 "Go and ramble." = "Kalbėkite laisvai.";
 "Play it again any time: Help menu, “%@”." = "Pakartoti galite bet kada: meniu „Žinynas“, „%@“.";
 "Show me around" = "Aprodyti viską";
+"Also needed: “%@”, another %@ MB." = "Dar reikia: „%@“, papildomai %@ MB.";

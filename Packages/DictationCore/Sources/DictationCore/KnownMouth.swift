@@ -1,0 +1,190 @@
+import Foundation
+
+/// Whether the mouth in front of the camera is the person's.
+///
+/// Lips know words that nobody heard, and somebody else's lips know just as many of
+/// their own: with another person in the picture `LipTeam` wrote 84 wrong words of 100
+/// where the ears alone wrote 25 (153 practice takes). So a mouth proves itself first,
+/// by saying what Voice Lock let through. From then on it is believed for a while, also
+/// where nobody heard a word. It stops being believed as soon as the ears heard the
+/// person well and the lips said something else.
+///
+/// The English model can't vouch for a mouth: it also writes what a colleague says,
+/// and that colleague may be the one in the picture. It can where it follows the
+/// person's voice.
+///
+/// Being believed about words isn't yet being the person's. Voice Lock lets a neighbour's
+/// words through now and then, and it may be the neighbour whom the camera sees. So a mouth
+/// spares nobody a click before a take of the person's was typed for its voice alone, while
+/// the lips said the same (`Proof`).
+///
+/// Where Voice Lock was sure of such a take and the English model heard the same, the mouth
+/// is known for good, for whispers only. That is a yes or a no, which the app may keep:
+/// Ramble can't tell faces apart, and nothing is learned about them. Two takes in a row in
+/// which the ears are sure of the person and the lips say something else take it back.
+final class KnownMouth: @unchecked Sendable {
+    /// How many letters of a sentence have to be the same.
+    static let agrees = 0.5, earsAgree = 0.6
+    /// How much the voice has to be the person's before it speaks against the lips.
+    static let isOwner = 0.25
+    /// Two short words can be alike by chance.
+    static let fewestLetters = 10
+    /// Long enough for the next dictation, too short for somebody else to sit down.
+    static let lasts = Duration.seconds(600)
+
+    /// What a take shows about whose mouth it is. It counts once the voice was accepted.
+    enum Proof: Sendable, Equatable { case forAWhile, forGood }
+
+    /// What was heard and seen of a take. What it shows is known only when its words are in.
+    struct Evidence: Sendable, Equatable {
+        let lips: String, locked: String, english: String
+        /// What the English model heard of the person's voice alone.
+        let following: String?
+        let likeness: Double
+
+        /// What the take shows if its voice turned out to be the person's and `typed` went in.
+        /// Nil where the lips said too little, or anything else than those words, or where the
+        /// voice is too unlike theirs.
+        func proof(typed: String) -> Proof? {
+            guard LipTeam.letters(lips).count >= fewestLetters, likeness >= isOwner,
+                  LipTeam.agreement(lips, typed) >= agrees else { return nil }
+            let saysTheLocks = LipTeam.agreement(lips, locked) >= agrees
+            if saysTheLocks, LipTeam.agreement(locked, english) >= earsAgree { return .forGood }
+            return saysTheLocks || LipTeam.agreement(lips, following ?? "") >= agrees ? .forAWhile : nil
+        }
+    }
+
+    private let lock = NSLock()
+    /// When it last said what the Lock let through, and when that was a take of the person's.
+    private var proven: ContinuousClock.Instant?
+    private var accepted: ContinuousClock.Instant?
+    private var isKnownForGood: Bool
+    private var doubts = 0
+    /// Forgotten while a take still had its hands on it: what that one proves comes too late.
+    private var isForgotten = false
+    /// Told whenever that changes, under the lock.
+    private let remember: @Sendable (Bool) -> Void
+
+    init(isKnownForGood: Bool = false, remember: @escaping @Sendable (Bool) -> Void = { _ in }) {
+        (self.isKnownForGood, self.remember) = (isKnownForGood, remember)
+    }
+
+    /// Same evidence for this take, with no way to change what the app remembers.
+    func forPractice() -> KnownMouth {
+        lock.withLock {
+            let copy = KnownMouth(isKnownForGood: isKnownForGood)
+            (copy.proven, copy.accepted, copy.doubts) = (proven, accepted, doubts)
+            return copy
+        }
+    }
+
+    func isKnown(now: ContinuousClock.Instant = .now) -> Bool {
+        lock.withLock { isKnownForGood || isKnown(at: now) }
+    }
+
+    /// Whether it has shown to be the person's: only then it may spare them a click.
+    func isThePersons(now: ContinuousClock.Instant = .now) -> Bool {
+        lock.withLock { isKnownForGood || Self.isRecent(accepted, at: now) }
+    }
+
+    var isRemembered: Bool { lock.withLock { isKnownForGood } }
+
+    /// The next one, which has everything to prove. This one learns nothing any more.
+    func forgotten() -> KnownMouth {
+        lock.withLock {
+            (proven, accepted, doubts, isForgotten) = (nil, nil, 0, true)
+            know(false)
+        }
+        return KnownMouth(remember: remember)
+    }
+
+    private func know(_ isKnown: Bool) {
+        guard isKnown != isKnownForGood else { return }
+        isKnownForGood = isKnown
+        remember(isKnown)
+    }
+
+    /// Whether the lips of a take may have a say in it. Each take adds to what is known.
+    /// - Parameters:
+    ///   - following: what the English model heard of the person's voice alone.
+    ///   - likeness: how much the voice is the person's; see `LipTeam.choose`.
+    func mayCount(
+        lips: String, locked: String, english: String, following: String? = nil, likeness: Double,
+        now: ContinuousClock.Instant = .now
+    ) -> Bool {
+        let isTheirs = saysTheirs(lips, locked: locked, following: following)
+        let isLong = LipTeam.letters(lips).count >= Self.fewestLetters
+        let isOwner = likeness >= Self.isOwner
+        let saysWhatIsHeard = LipTeam.agreement(lips, english) >= Self.agrees
+        let bothHear = LipTeam.agreement(locked, english) >= Self.earsAgree
+        // Two that listen for the person hear the same, beside a colleague who is louder.
+        let bothFollow = LipTeam.agreement(locked, following ?? "") >= Self.earsAgree
+        let isSomebodyElses = isLong && isOwner && (bothHear ? !saysWhatIsHeard : bothFollow)
+        // Heard without anybody's voice in mind, and with it something else: that is what a
+        // colleague says, and the camera may be looking at them. Where the voice is the
+        // person's and too soft to be followed, those are their own words.
+        let isTheColleagues = following.map { !isOwner || !LipTeam.letters($0).isEmpty } == true && saysWhatIsHeard
+        return lock.withLock {
+            guard !isForgotten else { return false }
+            if isTheirs {
+                doubts = 0
+                if isLong { proven = now }
+                return true
+            }
+            if isSomebodyElses {
+                (proven, accepted) = (nil, nil)
+                doubts += 1
+                if doubts > 1 { know(false) }
+                return false
+            }
+            return !isTheColleagues && (isKnownForGood || isKnown(at: now))
+        }
+    }
+
+    /// The take was the person's: its words are in, for the voice alone, without a click.
+    func accept(_ proof: Proof, now: ContinuousClock.Instant = .now) {
+        lock.withLock {
+            guard !isForgotten else { return }
+            accepted = now
+            if proof == .forGood { know(true) }
+        }
+    }
+
+    /// Whether the lips of a take say what was heard of the person's voice.
+    func saysTheirs(_ lips: String, locked: String, following: String?) -> Bool {
+        max(LipTeam.agreement(lips, locked), LipTeam.agreement(lips, following ?? "")) >= Self.agrees
+    }
+
+    /// Whether the mouth has shown that `sentence` is the person's, so that nobody has to ask
+    /// whose it is: it said this one, and that is no chance.
+    ///
+    /// Only a mouth that `isThePersons` is asked. And it can be somebody else who sits there
+    /// today: where the lips say what anybody hears in the room, the voice in the room is
+    /// theirs, and it has to be the person's.
+    func vouches(
+        for sentence: String, lips: String, locked: String, english: String, following: String?, likeness: Double
+    ) -> Bool {
+        LipTeam.letters(lips).count >= Self.fewestLetters && LipTeam.agreement(lips, sentence) >= Self.agrees
+            && saysTheirs(lips, locked: locked, following: following)
+            && (likeness >= Self.isOwner || LipTeam.agreement(lips, english) < Self.agrees)
+    }
+
+    /// The same as `mayCount` for words spoken aloud, where only one text was heard. Without Voice Lock
+    /// that text can be anybody's, so agreeing with it counts for this one take.
+    func mayCount(lips: String, heard: String, throughLock: Bool) -> Bool {
+        let isTheirs = LipTeam.agreement(lips, heard) >= Self.agrees
+        let isLong = LipTeam.letters(lips).count >= Self.fewestLetters
+        return lock.withLock {
+            guard !isForgotten else { return false }
+            let now = ContinuousClock.now
+            if isTheirs, isLong, throughLock { proven = now }
+            return isTheirs || isKnown(at: now)
+        }
+    }
+
+    private func isKnown(at now: ContinuousClock.Instant) -> Bool { Self.isRecent(proven, at: now) }
+
+    private static func isRecent(_ then: ContinuousClock.Instant?, at now: ContinuousClock.Instant) -> Bool {
+        then.map { $0.duration(to: now) < lasts } ?? false
+    }
+}

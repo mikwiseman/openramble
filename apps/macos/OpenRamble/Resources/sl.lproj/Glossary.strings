@@ -491,12 +491,50 @@
 "You write it and send it yourself. Ramble sends nothing" = "Napišete in pošljete sami. Ramble ne pošilja ničesar";
 "Another model for Russian" = "Drug model za ruščino";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "»Natančnejša ruščina« potem uporablja TheWhisper namesto GigaAM";
+"Whisper in other languages" = "Šepetanje v drugih jezikih";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "»Natančnejša angleščina« potem sliši tudi šepet v italijanščini, nemščini, francoščini in španščini. Najprej naučite Ramble svojega šepeta";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Drugi neobvezni ruski model je TheWhisper large-v3-turbo © TheStage AI, z licenco CC BY 4.0, narejen iz modela Whisper © OpenAI (MIT). Pomanjšali smo ga.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Neobvezni model za branje z ustnic je FLARE © Jing-Xuan Zhang in drugi, z licenco MIT. Pomanjšali smo ga.";
 "Whisper beside people" = "Šepetanje med ljudmi";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook usmeri svoje tri mikrofone v vas. Najbolj pomaga, ko šepetate, drugi pa govorijo";
 "Tell my whisper from others" = "Loči moj šepet od tujega";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble se nauči, kje sedite za MacBookom. Najprej ga naučite svojega glasu in šepeta";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Neobvezno. Manj napak, tudi pri šepetanju. Besedilo pride trenutek pozneje.";
+
+/* NumbersRules and NumbersPage */
+"Days" = "Dnevi";
+"Hours" = "Ure";
+"Pace" = "Tempo";
+"A word" = "Beseda";
+"Whispers" = "Šepet";
+"Lips" = "Ustnice";
+"Year" = "Leto";
+"%@ spoken, not typed." = "%@ izgovorjenih, ne natipkanih.";
+"I talk most around %@." = "Največ govorim okoli %@.";
+"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "Ena trstika za vsako uro, od polnoči do polnoči, iz narekov, ki jih Ramble še ima.";
+"My fastest dictation: %@." = "Moj najhitrejši narek: %@.";
+"%@ words a minute" = "%@ besed na minuto";
+"Usually %@. People type about %@." = "Običajno %@. Ljudje tipkajo s hitrostjo okoli %@.";
+"How often do I say %@?" = "Kako pogosto rečem %@?";
+"Not yet." = "Še nikoli.";
+"Its best day: %@" = "Njen najboljši dan: %@";
+"The field shows the last eight weeks." = "Polje kaže zadnjih osem tednov.";
+"Another word" = "Druga beseda";
+"No whispers yet." = "Šepeta še ni bilo.";
+"Hold the key and whisper something. Ramble counts from now on." = "Držite tipko in nekaj zašepetajte. Ramble šteje od zdaj naprej.";
+"%@ whispered." = "%@ šepetaje.";
+"Dictations: %@" = "Nareki: %@";
+"Counted since %@" = "Šteto od %@";
+"My lips have said nothing yet." = "Moje ustnice še niso povedale ničesar.";
+"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble bere z njih, ko je hrup ali ko šepetam, in šteje od zdaj naprej.";
+"Ramble can read them when it is loud or when I whisper." = "Ramble lahko bere z njih, ko je hrup ali ko šepetam.";
+"%@ changed by my lips." = "%@ so spremenile moje ustnice.";
+"What I said stands above the water. What my lips changed lies below it." = "Nad vodo je izgovorjeno. Pod njo je tisto, kar so spremenile ustnice.";
+"Changed: %@" = "Spremenjeno: %@";
+"Nothing to count here yet." = "Tu še ni česa šteti.";
+"That is %@ × %@." = "To je %@ × %@.";
+"Alice in Wonderland" = "Alica v čudežni deželi";
+"War and Peace" = "Vojna in mir";
 
 /* The first minutes, played: "Show me around" */
 "Let’s go" = "Začnimo";
@@ -526,3 +564,4 @@
 "Go and ramble." = "Zdaj pa kar govorite.";
 "Play it again any time: Help menu, “%@”." = "Znova kadar koli: meni Pomoč, »%@«.";
 "Show me around" = "Razkaži mi";
+"Also needed: “%@”, another %@ MB." = "Potrebno je tudi: »%@«, še %@ MB.";

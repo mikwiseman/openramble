@@ -491,12 +491,50 @@
 "You write it and send it yourself. Ramble sends nothing" = "Ön írja meg és küldi el. A Ramble semmit sem küld";
 "Another model for Russian" = "Másik modell az oroszhoz";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "A „Pontosabb orosz” ekkor a GigaAM helyett a TheWhisper modellt használja";
+"Whisper in other languages" = "Suttogás más nyelveken";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "A „Pontosabb angol” ekkor az olasz, német, francia és spanyol suttogást is hallja. Előbb tanítsa meg a Ramble-nek a suttogását";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "A másik választható orosz modell a TheWhisper large-v3-turbo © TheStage AI, CC BY 4.0 licenc alatt, amely a Whisper © OpenAI (MIT) modellből készült. Kisebbre vettük.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "A választható szájról olvasó modell a FLARE © Jing-Xuan Zhang és mások, MIT licenc alatt. Kisebbre vettük.";
 "Whisper beside people" = "Suttogás mások mellett";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "A MacBook Ön felé irányítja a három mikrofonját. Akkor segít a legtöbbet, ha Ön suttog, mások pedig beszélnek";
 "Tell my whisper from others" = "A suttogásom megkülönböztetése másokétól";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "A Ramble megtanulja, hol ül Ön a MacBook előtt. Előbb tanítsa meg neki a hangját és a suttogását";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Nem kötelező. Kevesebb hiba, suttogáskor is. A szöveg kicsit később jelenik meg.";
+
+/* NumbersRules and NumbersPage */
+"Days" = "Napok";
+"Hours" = "Órák";
+"Pace" = "Tempó";
+"A word" = "Egy szó";
+"Whispers" = "Suttogás";
+"Lips" = "Ajkak";
+"Year" = "Év";
+"%@ spoken, not typed." = "%@ kimondva, nem begépelve.";
+"I talk most around %@." = "A legtöbbet %@ körül beszélek.";
+"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "Egy nádszál minden órához, éjféltől éjfélig, azokból a diktálásokból, amelyek még megvannak a Ramble-ben.";
+"My fastest dictation: %@." = "A leggyorsabb diktálásom: %@.";
+"%@ words a minute" = "%@ szó percenként";
+"Usually %@. People type about %@." = "Általában %@. Gépelve ez körülbelül %@.";
+"How often do I say %@?" = "Milyen gyakran mondom, hogy %@?";
+"Not yet." = "Még egyszer sem.";
+"Its best day: %@" = "A legjobb napja: %@";
+"The field shows the last eight weeks." = "A mezőn az utolsó nyolc hét látható.";
+"Another word" = "Másik szó";
+"No whispers yet." = "Még nincs suttogás.";
+"Hold the key and whisper something. Ramble counts from now on." = "Tartsa lenyomva a billentyűt, és suttogjon valamit. A Ramble mostantól számol.";
+"%@ whispered." = "%@ suttogva.";
+"Dictations: %@" = "Diktálások: %@";
+"Counted since %@" = "Számolás kezdete: %@";
+"My lips have said nothing yet." = "Az ajkaim még nem mondtak semmit.";
+"Ramble reads them when it is loud or when I whisper, and counts from now on." = "A Ramble olvas róluk, ha zaj van vagy ha suttogok, és mostantól számol.";
+"Ramble can read them when it is loud or when I whisper." = "A Ramble tud olvasni róluk, ha zaj van vagy ha suttogok.";
+"%@ changed by my lips." = "%@ az ajkaim miatt más.";
+"What I said stands above the water. What my lips changed lies below it." = "A víz fölött az áll, amit mondtam. Alatta az, amit az ajkaim megváltoztattak.";
+"Changed: %@" = "Megváltozott: %@";
+"Nothing to count here yet." = "Itt még nincs mit számolni.";
+"That is %@ × %@." = "Ez %@ × %@.";
+"Alice in Wonderland" = "Alice Csodaországban";
+"War and Peace" = "Háború és béke";
 
 /* The first minutes, played: "Show me around" */
 "Let’s go" = "Kezdjük";
@@ -526,3 +564,4 @@
 "Go and ramble." = "Beszéljen kedvére.";
 "Play it again any time: Help menu, “%@”." = "Újra bármikor: Súgó menü, „%@”.";
 "Show me around" = "Körbevezetés";
+"Also needed: “%@”, another %@ MB." = "Ez is kell hozzá: „%@”, további %@ MB.";

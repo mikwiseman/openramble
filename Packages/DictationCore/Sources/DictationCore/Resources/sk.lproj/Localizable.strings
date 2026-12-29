@@ -780,6 +780,7 @@
 "Also read my lips" = "Odčítavať aj z pier";
 "Camera pictures stay in memory on this Mac and are never saved." = "Snímky z kamery zostávajú v pamäti tohto Macu a nikdy sa neukladajú.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble sleduje ústa pred Macom, nech patria komukoľvek.";
+"Your last whisper was written without your lips. This Mac was too busy." = "Váš posledný šepot bol zapísaný bez vašich pier. Tento Mac bol príliš zaneprázdnený.";
 "Extra models" = "Doplnkové modely";
 "Missing: %@" = "Chýba: %@";
 "sound cleaner" = "čistenie zvuku";
@@ -855,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Váš hlas je uložený. Šepot môžete pridať neskôr v Nastaveniach.";
 "Your whisper isn’t taught yet." = "Váš šepot ešte nie je naučený.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble váš šepot ešte nepozná. Vaša nahrávka je v Histórii.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble sa môže naučiť váš šepot z tejto nahrávky. Všetko zostane na tomto Macu.";
+"Learn it from this one" = "Naučiť z tejto nahrávky";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šepkáte? Keď Ramble spozná váš šepot, robí menej chýb.";
 
 /* DraftHoldRule */

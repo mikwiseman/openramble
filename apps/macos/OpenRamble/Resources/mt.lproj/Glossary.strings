@@ -491,12 +491,50 @@
 "You write it and send it yourself. Ramble sends nothing" = "Int tiktbu u tibagħtu. Ramble ma jibgħat xejn";
 "Another model for Russian" = "Mudell ieħor għar-Russu";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "“Russu aktar preċiż” imbagħad juża TheWhisper minflok GigaAM";
+"Whisper in other languages" = "Għid bil-baxx b’lingwi oħra";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "“Ingliż aktar preċiż” imbagħad jisma’ wkoll it-tfesfisa bit-Taljan, bil-Ġermaniż, bil-Franċiż u bl-Ispanjol. L-ewwel għallem lil Ramble t-tfesfisa tiegħek";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Il-mudell Russu l-ieħor mhux obbligatorju huwa TheWhisper large-v3-turbo © TheStage AI, liċenzjat taħt CC BY 4.0, magħmul minn Whisper © OpenAI (MIT). Għamilnieh iżgħar.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Il-mudell mhux obbligatorju għall-qari tax-xufftejn huwa FLARE © Jing-Xuan Zhang u oħrajn, liċenzjat taħt MIT. Għamilnieh iżgħar.";
 "Whisper beside people" = "Għid bil-baxx ħdejn in-nies";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "Il-MacBook jimmira t-tliet mikrofoni tiegħu lejk. Jgħin l-aktar meta titkellem bil-baxx u ħaddieħor ikun qed jitkellem";
 "Tell my whisper from others" = "Agħraf it-tfesfisa tiegħi minn ta’ ħaddieħor";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble jitgħallem fejn toqgħod bilqiegħda quddiem il-MacBook. L-ewwel għallmu l-vuċi u t-tfesfisa tiegħek";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Mhux obbligatorju. Inqas żbalji, anke meta titkellem bil-baxx. It-test jasal mument wara.";
+
+/* NumbersRules and NumbersPage */
+"Days" = "Jiem";
+"Hours" = "Sigħat";
+"Pace" = "Ritmu";
+"A word" = "Kelma";
+"Whispers" = "Tisfis";
+"Lips" = "Xufftejn";
+"Year" = "Sena";
+"%@ spoken, not typed." = "%@ mitkellma, mhux ittajpjati.";
+"I talk most around %@." = "L-aktar li nitkellem hu għall-ħabta ta’ %@.";
+"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "Qasba għal kull siegħa, minn nofsillejl sa nofsillejl, fid-dettaturi li Ramble għad għandu.";
+"My fastest dictation: %@." = "L-aktar dettatura mgħaġġla tiegħi: %@.";
+"%@ words a minute" = "%@ kliem fil-minuta";
+"Usually %@. People type about %@." = "Normalment %@. In-nies jittajpjaw madwar %@.";
+"How often do I say %@?" = "Kemm-il darba ngħid %@?";
+"Not yet." = "Għadha qatt.";
+"Its best day: %@" = "L-aħjar jum tagħha: %@";
+"The field shows the last eight weeks." = "L-għalqa turi l-aħħar tmien ġimgħat.";
+"Another word" = "Kelma oħra";
+"No whispers yet." = "Għad m’hemmx tisfis.";
+"Hold the key and whisper something. Ramble counts from now on." = "Żomm it-tasta u sfsef xi ħaġa. Ramble jgħodd minn issa ’l quddiem.";
+"%@ whispered." = "%@ imsefsfa.";
+"Dictations: %@" = "Dettaturi: %@";
+"Counted since %@" = "Magħdud minn %@";
+"My lips have said nothing yet." = "Xufftejja għadhom ma qalu xejn.";
+"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble jaqrahom meta jkun hemm l-istorbju jew meta nsefsef, u jgħodd minn issa ’l quddiem.";
+"Ramble can read them when it is loud or when I whisper." = "Ramble jista’ jaqrahom meta jkun hemm l-istorbju jew meta nsefsef.";
+"%@ changed by my lips." = "%@ mibdula minn xufftejja.";
+"What I said stands above the water. What my lips changed lies below it." = "Fuq l-ilma hemm dak li għidt. Taħtu hemm dak li bidlu xufftejja.";
+"Changed: %@" = "Mibdula: %@";
+"Nothing to count here yet." = "Għad m’hemm xejn x’jingħadd hawn.";
+"That is %@ × %@." = "Dan hu %@ × %@.";
+"Alice in Wonderland" = "Alice fil-Pajjiż tal-Għeġubijiet";
+"War and Peace" = "Gwerra u Paċi";
 
 /* The first minutes, played: "Show me around" */
 "Let’s go" = "Ejja";
@@ -526,3 +564,4 @@
 "Go and ramble." = "Issa tkellem kemm trid.";
 "Play it again any time: Help menu, “%@”." = "Erġa’ meta trid: il-menu Għajnuna, “%@”.";
 "Show me around" = "Urini kollox";
+"Also needed: “%@”, another %@ MB." = "Hemm bżonn ukoll: “%@”, %@ MB oħra.";

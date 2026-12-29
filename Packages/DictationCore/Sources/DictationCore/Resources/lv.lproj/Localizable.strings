@@ -780,6 +780,7 @@
 "Also read my lips" = "Lasīt arī no lūpām";
 "Camera pictures stay in memory on this Mac and are never saved." = "Kameras attēli paliek atmiņā šajā Mac un nekad netiek saglabāti.";
 "Ramble watches the mouth in front of the Mac, whoever it belongs to." = "Ramble skatās uz muti Mac priekšā, lai kam tā piederētu.";
+"Your last whisper was written without your lips. This Mac was too busy." = "Jūsu pēdējie čuksti tika pierakstīti bez lūpām. Šis Mac bija pārāk aizņemts.";
 "Extra models" = "Papildu modeļi";
 "Missing: %@" = "Trūkst: %@";
 "sound cleaner" = "skaņas attīrīšana";
@@ -855,6 +856,8 @@
 "Your voice is saved. You can add your whisper later in Settings." = "Jūsu balss ir saglabāta. Savus čukstus varat pievienot vēlāk iestatījumos.";
 "Your whisper isn’t taught yet." = "Jūsu čuksti vēl nav iemācīti.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble vēl nepazīst jūsu čukstus. Jūsu ieraksts ir Vēsturē.";
+"Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble var iemācīties jūsu čukstus no šī ieraksta. Viss paliek šajā Mac.";
+"Learn it from this one" = "Iemācīties no šī ieraksta";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Čukstat? Ramble kļūdās retāk, kad pazīst jūsu čukstus.";
 
 /* DraftHoldRule */

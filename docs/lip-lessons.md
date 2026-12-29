@@ -1,0 +1,65 @@
+# Lessons for the lip reader
+
+Ramble's lip reader knows many faces and not yours. A lesson teaches it one mouth: yours, from your own dictations, on your own Mac.
+This page says what a lesson takes, what comes out, and what the app has to do before anybody can switch it on. Today nothing in the app asks
+for one: engine, lesson helper and reader can do it, the switch isn't built.
+
+What it brought to ten people who had chosen nothing, and everything that didn't help: [research/lip-lessons-2026-12](../research/lip-lessons-2026-12/README.md).
+
+## What a lesson takes
+
+The eyes of the reader turn each picture of your face and your lips into 768 numbers. A lesson needs only those, never the picture.
+Beside them stand the moments at which each word was said, and not the word. The words are in your History, under the same name.
+
+`EyeNumbers` in `Packages/VoiceLessons` is this file: 2.3 MB a minute. No picture can be made of it. It is a face at work all the same, so it
+is kept like the voice: for its owner alone, outside of backups, gone with one press.
+
+A dictation may teach only if it is **surely the owner's**: a mouth Ramble knows (`KnownMouth`) and a voice that Voice Lock let in. Otherwise
+the reader learns the neighbour. That isn't only a waste: five minutes of somebody else made the reader worse for its owner.
+
+`LipLessonChooser` cuts a dictation at its pauses into sentences of 2 to 12 seconds and leaves out what can't teach: numbers, signs, letters
+that aren't English, speech that is far too fast or slow, a text that was corrected later. The newest dictations come first, up to 15 minutes.
+Under 2 minutes there is no lesson.
+
+## What comes out
+
+A part of 19 MB that the reader wears: a scale and a shift for every norm, and a narrow pair of layers beside every matrix of its Conformer. The
+reader itself never changes. The engine puts a part on and takes it off between two dictations (`ore_lips_wear`), and the text is the same as
+before once it is off. A part belongs to one reader (`ore_lips_model_mark`), and every other refuses it.
+
+## The exam
+
+One sentence in five teaches nothing and only tests. Which one follows from the dictation's name, so no sentence ever changes sides. The app's own
+engine reads them with today's reader, with the part in use and with the new one. The new one stays only if the words that were said got likelier
+than with both others. If not, it is deleted and nothing has changed.
+
+The exam knows better and worse, not how much. It is no promise of fewer wrong words. Among the ten people it kept lessons that made one of them
+0.4 wrong words of 100 worse, and none worse than that.
+
+## How the app asks for one
+
+`ramble-lessons --lips` reads a `LipLessonJob` from its standard input and answers with a `LipLessonMessage` a line, like a lesson of the voice.
+It has no network, and it writes nowhere but in the folder it was given.
+
+1. While lips are read and the person has said yes, take `ore_lips_rows` after a film was encoded and before the next begins. Give each word of
+   the ear's text the pictures in which it was said: 25 a second, counted from the first picture, with the camera's delay taken off.
+2. Once it is clear that the dictation is the owner's, write `EyeNumbers.data` with `PersonalFilePrivacy.writeOutOfBackup`. Never before.
+3. Keep the newest 15 minutes or so, and delete a file when its dictation is deleted.
+4. When the Mac is idle and on power, as for the voice, start the helper with these files, the ear's text of each and the folder
+   `Models/PersonalLips`.
+
+Nothing else is needed to read with it. `OreLipsReader` looks there before every dictation (`PersonalLips`): a part that `lips.json`
+names is worn from the next dictation on, and as soon as it is gone Ramble reads as everybody does. A part that is broken or belongs to another
+reader is refused.
+
+## Before anybody can switch it on
+
+- Its own explicit yes, off until then. The yes to reading lips isn't a yes to learning from them.
+- One press deletes the numbers of the eyes, `Models/PersonalLips` and the yes. **Delete all** does so too.
+- README and docs/privacy.md say today that Ramble keeps nothing about a face. That sentence has to go in the same change, and this has to come:
+
+  > **Learn my lips.** Only if you switch it on, Ramble keeps what its lip reader made of your face while you dictated: a row of numbers for each
+  > moment, for the newest 15 minutes, never a picture. When your Mac is idle it learns your mouth from them. The numbers and what was learned stay
+  > on this Mac, out of backups, readable only for you. **Forget** beside the switch deletes both at once.
+
+- `ORMINE` in the engine and `LipSums` belong to another reader, the one behind today's **Learn my lips** row. Both can't stand under the same name.

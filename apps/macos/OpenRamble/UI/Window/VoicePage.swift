@@ -555,12 +555,16 @@ private struct VoiceModelBlock: View {
 /// separate "Learn my lips" row directly under it where there is one.
 struct VoiceCameraChoiceRow: View {
     var state: AppState
+    /// To the lesson of the voice, from a page that isn't the lesson itself.
+    var teach: (() -> Void)?
     @State private var asksToForget = false
 
     var body: some View {
         let summary = state.learnsYourLipsSummary
         let refusal = state.lipsCameraRefusal
         let problem = state.problem(of: .forgetLips)
+        // Where the learned sums have their button in a row of their own, this one is only the mouth's.
+        let forgetsSums = summary.hasAnyStoredSums && !state.showsLearnMyLipsSetting
         VStack(alignment: .leading, spacing: 12) {
             if state.showsReadsMyLipsSetting {
                 HStack(alignment: .firstTextBaseline, spacing: 16) {
@@ -576,8 +580,10 @@ struct VoiceCameraChoiceRow: View {
                         Button(settings) { state.openCameraSettings() }
                             .buttonStyle(.pill)
                     }
-                    if summary.hasAnyStoredSums, !state.showsLearnMyLipsSetting {
-                        Button(L10n.tr("Forget")) { asksToForget = true }
+                    if let teach { VoiceForTheLips(state: state, teach: teach) }
+                    if forgetsSums || state.knowsYourMouth {
+                        // A mouth is known again after the next clear whisper, so nobody is asked twice.
+                        Button(L10n.tr("Forget")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }
                             .buttonStyle(.pill)
                     }
                     Toggle(ReadsMyLipsCopy.title, isOn: state.binding(\.readsMyLips))
@@ -625,6 +631,22 @@ struct VoiceCameraChoiceRow: View {
     }
 }
 
+/// The lips are switched on and have no voice to go by: one press puts that right.
+struct VoiceForTheLips: View {
+    var state: AppState
+    let teach: () -> Void
+
+    var body: some View {
+        if state.lipsNeedVoiceLock, state.lipsCameraRefusal == nil {
+            Button(state.knowsVoice ? HearsChoice.onlyMe.title() : HearsChoice.teachTitle()) {
+                if state.writeOnlyMe(true) { teach() }
+            }
+            .buttonStyle(.pill)
+            .disabled(state.dictationState != .idle || !state.isDiarizationModelAvailable)
+        }
+    }
+}
+
 /// One quiet row shown whenever optional helper files are missing, downloading,
 /// verifying, or failed. Dictation always keeps working without them.
 struct VoicePackQuietRow: View {
@@ -652,18 +674,21 @@ struct VoicePackQuietRow: View {
             }
             Spacer(minLength: 8)
             if let action = plan.action {
-                Button(action.title) { perform(action) }
+                Button(action.title) { controller.perform(action) }
                     .buttonStyle(.pill)
             }
         }
         .frame(maxWidth: 620, alignment: .leading)
         .accessibilityElement(children: .contain)
     }
+}
 
-    private func perform(_ action: VoicePackRowPlan.Action) {
+extension VoicePackController {
+    /// What the button of a row does.
+    func perform(_ action: VoicePackRowPlan.Action) {
         switch action {
-        case .download, .retry: controller.installMissing()
-        case .cancel: controller.cancelInstall()
+        case .download, .retry: installMissing()
+        case .cancel: cancelInstall()
         }
     }
 }

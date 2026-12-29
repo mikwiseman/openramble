@@ -491,12 +491,50 @@
 "You write it and send it yourself. Ramble sends nothing" = "Kirjutate ja saadate ise. Ramble ei saada midagi";
 "Another model for Russian" = "Teine mudel vene keele jaoks";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Täpsem vene keel“ kasutab siis GigaAM-i asemel mudelit TheWhisper";
+"Whisper in other languages" = "Sosistamine teistes keeltes";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "„Täpsem inglise keel“ kuuleb siis ka itaalia-, saksa-, prantsus- ja hispaaniakeelset sosinat. Õpeta Ramble'ile enne oma sosinat";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Teine valikuline vene keele mudel on TheWhisper large-v3-turbo © TheStage AI, litsents CC BY 4.0, loodud mudelist Whisper © OpenAI (MIT). Tegime selle väiksemaks.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Valikuline huultelt lugemise mudel on FLARE © Jing-Xuan Zhang jt, litsents MIT. Tegime selle väiksemaks.";
 "Whisper beside people" = "Sosistamine teiste kõrval";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook suunab oma kolm mikrofoni sinu poole. Aitab kõige rohkem, kui sosistad ja teised räägivad";
 "Tell my whisper from others" = "Erista minu sosinat teiste omast";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble õpib, kus sa MacBooki ees istud. Õpeta talle enne oma häält ja sosinat";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Pole kohustuslik. Vähem vigu, ka sosistades. Tekst tuleb hetk hiljem.";
+
+/* NumbersRules and NumbersPage */
+"Days" = "Päevad";
+"Hours" = "Tunnid";
+"Pace" = "Tempo";
+"A word" = "Sõna";
+"Whispers" = "Sosin";
+"Lips" = "Huuled";
+"Year" = "Aasta";
+"%@ spoken, not typed." = "%@ räägitud, mitte trükitud.";
+"I talk most around %@." = "Kõige rohkem räägin umbes kell %@.";
+"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "Üks pilliroog iga tunni kohta, südaööst südaööni, dikteerimistest, mis Ramble’il veel alles on.";
+"My fastest dictation: %@." = "Minu kiireim dikteerimine: %@.";
+"%@ words a minute" = "%@ sõna minutis";
+"Usually %@. People type about %@." = "Tavaliselt %@. Inimesed trükivad umbes %@.";
+"How often do I say %@?" = "Kui sageli ma ütlen %@?";
+"Not yet." = "Veel mitte kordagi.";
+"Its best day: %@" = "Selle parim päev: %@";
+"The field shows the last eight weeks." = "Väljal on viimased kaheksa nädalat.";
+"Another word" = "Teine sõna";
+"No whispers yet." = "Sosinat veel pole.";
+"Hold the key and whisper something. Ramble counts from now on." = "Hoidke klahvi all ja sosistage midagi. Ramble loendab nüüdsest.";
+"%@ whispered." = "%@ sosistatud.";
+"Dictations: %@" = "Dikteerimisi: %@";
+"Counted since %@" = "Loendatud alates %@";
+"My lips have said nothing yet." = "Minu huuled pole veel midagi öelnud.";
+"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble loeb neid, kui on lärmakas või kui ma sosistan, ja loendab nüüdsest.";
+"Ramble can read them when it is loud or when I whisper." = "Ramble oskab neid lugeda, kui on lärmakas või kui ma sosistan.";
+"%@ changed by my lips." = "%@ minu huulte muudetud.";
+"What I said stands above the water. What my lips changed lies below it." = "Vee kohal on see, mida ma ütlesin. Vee all on see, mida huuled muutsid.";
+"Changed: %@" = "Muudetud: %@";
+"Nothing to count here yet." = "Siin pole veel midagi loendada.";
+"That is %@ × %@." = "See on %@ × %@.";
+"Alice in Wonderland" = "Alice Imedemaal";
+"War and Peace" = "Sõda ja rahu";
 
 /* The first minutes, played: "Show me around" */
 "Let’s go" = "Alustame";
@@ -526,3 +564,4 @@
 "Go and ramble." = "Rääkige julgelt.";
 "Play it again any time: Help menu, “%@”." = "Uuesti igal ajal: menüü Abi, „%@“.";
 "Show me around" = "Näita mulle kõike";
+"Also needed: “%@”, another %@ MB." = "Vaja on ka: „%@“, veel %@ MB.";

@@ -8,6 +8,9 @@ struct WhisperOwnerTakeState {
     var usedClearest = false
     var clearUsedSpeakerConditioning = false
     var skippedSilenceRecoveryForClearest = false
+    /// The small network that aimed the take heard nobody speak to this Mac. Against
+    /// that the judge's word alone types nothing: the words wait for a click.
+    var heardNobody = false
     /// Today's text before `clearest` replaced it, kept so today's text stands
     /// if `clearest` comes out empty after cleanup.
     var fallbackText: String?
@@ -237,6 +240,7 @@ extension DictationController {
     func readClearestWhisper(
         _ clearest: [Float],
         helper: SecondEarSource?,
+        requiresVoiceLock: Bool = false,
         scope: TakeScope,
         transcribeSamples: (@Sendable ([Float]) async throws -> ASRResult)?
     ) async -> WhisperOwnerClearestReading {
@@ -245,7 +249,8 @@ extension DictationController {
             let clearResult: ASRResult? = await clearScope.inTime(upTo: Self.whisperPatience) {
                 try? await transcribeSamples(clearest)
             }
-            if let clearResult, EmptyTakeFallback.hasSpokenContent(clearResult.text) {
+            if let clearResult, !requiresVoiceLock || clearResult.usedSpeakerConditioning,
+               EmptyTakeFallback.hasSpokenContent(clearResult.text) {
                 return .primary(
                     text: clearResult.text,
                     words: clearResult.words,
@@ -256,12 +261,17 @@ extension DictationController {
         }
         guard clearScope.isAlive, !isRunningTakeDeleted else { return .empty }
         var clearHelper = helper
+        // A blank aimed take may still contain other voices in the judge's mix.
+        // Keep the spoken-mark retry, but never let a plain reader fill that blank.
+        if requiresVoiceLock, helper?.leading == nil, helper?.leadingEnglish?.followsVoices != true {
+            clearHelper = nil
+        }
         clearHelper?.scope = clearScope
-        if clearHelper?.whisperVoice != nil || whisperVoice != nil,
+        if helper?.whisperVoice != nil || whisperVoice != nil,
            let recovered = await Self.whisperFromSilenceOrOrdinary(
                samples: clearest,
                source: clearHelper,
-               whisperVoice: whisperVoice,
+               whisperVoice: helper?.whisperVoice ?? whisperVoice,
                scope: clearScope,
                transcribeOrdinary: transcribeOrdinarySamples,
                refused: .none
@@ -306,6 +316,7 @@ extension DictationController {
         bufferedSamples: [Float]?,
         allowedSamples: [Float]?,
         primaryIntact: Bool,
+        isReadTwice: Bool,
         effectiveText: String,
         effectiveWords: [ASRResult.Word],
         isVoiceLockActive: Bool,
@@ -354,7 +365,8 @@ extension DictationController {
             state?.fallbackWords = effectiveWords
             state?.fallbackSamples = bufferedSamples
             let clearRead = await readClearestWhisper(
-                clearest, helper: limitedHelper, scope: scope, transcribeSamples: transcribeSamples
+                clearest, helper: limitedHelper, requiresVoiceLock: isReadTwice,
+                scope: scope, transcribeSamples: transcribeSamples
             )
             guard shouldContinue() else { return nil }
             let stillLands = whisperOwnerOutcome(

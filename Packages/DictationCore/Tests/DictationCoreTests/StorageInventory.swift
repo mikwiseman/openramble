@@ -340,6 +340,14 @@ public enum StorageInventory {
                 backup: .excluded
             ),
             FileEntry(
+                name: "whispers-and-lips.json",
+                match: .exact("whispers-and-lips.json"),
+                what: "Counts of whispers and of words the lips changed, by calendar day; no words, sound or pictures",
+                deletedBy: [.manualOrAppRemoval],
+                mode: 0o600,
+                backup: .excluded
+            ),
+            FileEntry(
                 name: "devices.json",
                 match: .exact("devices.json"),
                 what: "Local-network device sync keys and paired device list",
@@ -465,8 +473,25 @@ public enum StorageInventory {
                 directBackupExclusion: false
             ),
             FileEntry(
+                name: "Models/LipReader",
+                match: .exact("Models/LipReader"),
+                what: "Folder of the lip reader that has words of its own",
+                deletedBy: [.manualOrAppRemoval],
+                mode: nil,
+                backup: .excluded
+            ),
+            FileEntry(
+                name: "Models/LipReader/*",
+                match: .prefix("Models/LipReader/"),
+                what: "The lip reader's file",
+                deletedBy: [.manualOrAppRemoval],
+                mode: nil,
+                backup: .excluded,
+                directBackupExclusion: false
+            ),
+            FileEntry(
                 name: "Models/<managed-model>/*",
-                match: .regex(#"^Models/(?!Personal(?:/|$)|SecondEar(?:/|$)|VoiceCleaner(?:/|$)|Eyes(?:/|$))[^/]+(?:/.*)?$"#),
+                match: .regex(#"^Models/(?!Personal(?:/|$)|SecondEar(?:/|$)|VoiceCleaner(?:/|$)|Eyes(?:/|$)|LipReader(?:/|$))[^/]+(?:/.*)?$"#),
                 what: "Downloaded speech, speaker, Hebrew, teacher, or Extra model files",
                 deletedBy: [.removeModel, .removeExtraModels, .deletePersonalModel],
                 mode: nil,
@@ -547,6 +572,7 @@ public enum StorageInventory {
             DefaultsEntry(name: "sendItPolicy", match: .exact("sendItPolicy"), what: "Apps allowed for Send it command", deletedBy: [.preferences]),
             DefaultsEntry(name: "momentFlagShortcut", match: .exact("momentFlagShortcut"), what: "Flag moment shortcut", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipReadingEnabled", match: .exact("lipReadingEnabled"), what: "Also read my lips switch", deletedBy: [.preferences]),
+            DefaultsEntry(name: "knowsYourMouth", match: .exact("knowsYourMouth"), what: "Whether the mouth in front of the camera proved to be the person's, yes or no", deletedBy: [.forgetLips, .deleteAll, .forgetMyVoice]),
             DefaultsEntry(name: "learnsYourLipsEnabled", match: .exact("learnsYourLipsEnabled"), what: "Learn my lips switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "markAnchoredVoiceLockEnabled", match: .exact("markAnchoredVoiceLockEnabled"), what: "Hidden mark-anchored Voice Lock switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipReadingModelPath", match: .exact("lipReadingModelPath"), what: "Developer lip model path override", deletedBy: [.preferences]),

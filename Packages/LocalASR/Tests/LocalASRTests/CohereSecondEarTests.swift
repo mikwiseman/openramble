@@ -278,6 +278,18 @@ final class CohereSecondEarTests: XCTestCase {
         XCTAssertEqual(log.events, ["open", "read", "closed", "open", "read"])
     }
 
+    /// Weighing sentences gives the memory back as well when there was too little of it.
+    func testTooLittleMemoryForWeighingStartsAnew() async throws {
+        try model.write(to: url)
+        let log = Log(), ear = ear(log)
+        log.next = .broken
+        let failed = await ear.judge(["hello"], in: clip)
+        XCTAssertNil(failed)
+        let judged = await ear.judge(["hello"], in: clip)
+        XCTAssertEqual(judged?.map(\.written), ["hello"])
+        XCTAssertEqual(log.events, ["open", "judge", "closed", "open", "judge"])
+    }
+
     // MARK: What can be wrong
 
     func testNoFileGivesNothing() async {
@@ -352,6 +364,22 @@ final class CohereSecondEarTests: XCTestCase {
         log.writesClean = false
         let other = await ear.read(clip, clean: true)
         XCTAssertNil(other, "a file with one style can't, and its own style is not what was asked")
+    }
+
+    /// The language is for one reading as well: the next one is told English again.
+    func testItReadsInAnotherLanguageWhereItIsAsked() async throws {
+        try model.write(to: url)
+        let log = Log(), ear = ear(log)
+        log.knowsOthers = true
+        for (language, name) in [(nil, "any language"), ("it", "it")] {
+            let own = await ear.read(clip, knowing: "words", isWhispered: true, language: language)
+            XCTAssertEqual(own, "\(clip.count) samples, \(name)")
+            let english = await ear.read(clip)
+            XCTAssertEqual(english, "\(clip.count) samples")
+        }
+        log.knowsOthers = false
+        let other = await ear.read(clip, language: "it")
+        XCTAssertNil(other, "one that doesn't know it would write English")
     }
 
     func testAFileThatDisappearsGivesNothing() async throws {
@@ -715,18 +743,33 @@ final class TheWhisperEarTests: XCTestCase {
     func testNobodyWaitsForeverForAMacThatIsTooSlow() async throws {
         try model.write(to: url)
         let log = Log(), ear = ear(log)
-        for isSlow in [true, true, false, true, true, true] {
-            if isSlow { log.next = .untilStopped }
-            let text = await readInTime(ear)
-            XCTAssertEqual(text == nil, isSlow)
+        func read(slow: [Bool]) async {
+            for isSlow in slow {
+                if isSlow { log.next = .untilStopped }
+                let text = await readInTime(ear)
+                XCTAssertEqual(text == nil, isSlow)
+            }
         }
-        // Two were slow, one wasn't, and three in a row were too many.
-        XCTAssertEqual(log.events, ["open"] + Array(repeating: "read", count: 6) + ["closed"])
+        let reads = { Array(repeating: "read", count: $0) }
+        // Two were slow, one wasn't, and three in a row were too many: it hurries.
+        await read(slow: [true, true, false, true, true, true])
+        var events = ["open"] + reads(6) + ["hurry"]
+        XCTAssertEqual(log.events, events)
+        // It still hurries after a rest.
+        await read(slow: [true, true, false])
+        ear.rest()
+        await read(slow: [true, true])
+        events += reads(3) + ["closed", "open", "hurry"] + reads(2)
+        XCTAssertEqual(log.events, events)
+        // The third in a row again, and nobody waits for it any more.
+        await read(slow: [true])
+        events += reads(1) + ["closed"]
+        XCTAssertEqual(log.events, events)
         let isWhole = await prepare(ear)
         XCTAssertTrue(isWhole, "nothing is wrong with the file")
         let text = await ear.read(clip)
         XCTAssertNil(text)
-        XCTAssertEqual(log.events.count, 8)
+        XCTAssertEqual(log.events, events)
     }
 
     /// Ramble often asks before a take is over, and doesn't need the answer after all.
@@ -830,6 +873,8 @@ private final class Log: @unchecked Sendable {
     /// Whether the lesson beside the file is a good one.
     var isRightLesson: Bool { get { lock.withLock { lesson } } set { lock.withLock { lesson = newValue } } }
     var writesClean: Bool { get { lock.withLock { clean } } set { lock.withLock { clean = newValue } } }
+    private var others = false
+    var knowsOthers: Bool { get { lock.withLock { others } } set { lock.withLock { others = newValue } } }
     var events: [String] { lock.withLock { all } }
     /// For the next reading only.
     var next: Next {
@@ -848,9 +893,16 @@ private final class StandIn: CohereReader {
     private let log: Log
     private var isClean = false
     var writesClean: Bool { log.writesClean }
+    private var language: String? = "en"
+    func setLanguage(_ language: String?) -> Bool {
+        guard language == "en" || log.knowsOthers else { return false }
+        self.language = language
+        return true
+    }
     /// Without it nobody asks a reader to listen ahead.
     var supportsSharedMelPreEncode: Bool { true }
     func setClean(_ clean: Bool) { isClean = clean }
+    func hurry() { log.add("hurry") }
     private(set) var hearsVoices: Bool
     func loadLock(from file: URL?) -> Bool {
         // Match ore_scribe_model_load_lock. A failed replacement is
@@ -873,7 +925,9 @@ private final class StandIn: CohereReader {
         log.first = first
         log.add("read")
         switch next {
-        case .text: return .text("\(samples.count) samples" + (isClean ? ", clean" : ""))
+        case .text:
+            let spoken = language == "en" ? "" : ", \(language ?? "any language")"
+            return .text("\(samples.count) samples" + (isClean ? ", clean" : "") + spoken)
         case .broken: return .broken
         case .untilStopped, .lateBlank:
             while !stop.isAsked { usleep(1000) }
@@ -897,6 +951,12 @@ private final class StandIn: CohereReader {
         log.add("ahead")
         while next == .untilStopped, !stop.isAsked { usleep(1000) }
         return next == .text ? .text("") : .nothing
+    }
+
+    func judge(_ sentences: [String], in _: [Float], until _: CohereSecondEar.Stop) -> (CohereReading, [LipListeners.Judged]?) {
+        let next = log.next
+        log.add("judge")
+        return next == .text ? (.text(""), sentences.map { .init(chances: [-0.1], written: $0) }) : (.broken, nil)
     }
 
     func warmUp() -> CohereReading {

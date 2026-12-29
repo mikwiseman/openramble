@@ -241,7 +241,7 @@ extension AppState {
 
     /// Writes only this microphone's profile, preserving every other microphone.
     @discardableResult
-    private func saveExtraVoiceMark(_ profile: VoiceLockProfile) -> Bool {
+    func saveExtraVoiceMark(_ profile: VoiceLockProfile) -> Bool {
         let key = VoiceLockProfileStore.deviceKey(for: profile.enrolledDeviceUID)
         do {
             try voiceLockStore?.save(profile)

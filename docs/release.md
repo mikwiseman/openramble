@@ -153,9 +153,16 @@ under the channel `early`, which nobody else is offered, with a number like 153.
 than the normal version before it and lower than the next one, so everybody comes back to
 the normal way by themselves. On GitHub it is a pre-release with the tag `early-153.2`.
 
+It is built in `~/.openramble/early/folder`, wherever it was asked for, so only what has
+changed since the last one is compiled; a fresh checkout compiles for ten minutes and more.
+The folder it was asked from can be worked in at once. Two at a time wait for each other.
+`./scripts/early.py --from-nothing` compiles all of it again.
+
 Before anybody gets it, three questions are asked, because nothing repairs them later: are
 the dictation tests green, does the finished app dictate without a network and open in an
-empty home, and would the version that people have accept it as an update. All other tests
+empty home, and would the version that people have accept it as an update. The dictation
+tests run on GitHub's Linux machines from the push on, and on this Mac once it has compiled
+and only waits for Apple; the first green answer counts. All other tests
 run when it is out, and if one is red the version leaves the feed again. That does not help
 those who have it already:
 
@@ -169,8 +176,8 @@ Take the last good early version if there is one. 0.72 has no switch for early v
 whoever goes back to it is offered nothing before the next normal version.
 
 What only early versions have is built along: transcribe.cpp, which reads the other model for
-Russian, by `scripts/build-cohere-ear.sh` with cmake. It stays in the folder, so
-`scripts/release.sh` wants another one.
+Russian, by `scripts/build-cohere-ear.sh` with cmake. A folder that has
+it can't make a normal version: `scripts/release.sh` says so.
 
 Two small files that the microphones and whispers need are not public: `aim-at-me.bin` and
 `whisper-owner.bin`, in `Packages/LocalASR/Sources/LocalASR/Resources`. git ignores them, and
@@ -180,6 +187,11 @@ without them their tests are skipped. No version for people is built without the
 `back` compiles nothing. It takes the published program, gives it a higher number and has
 it signed and notarized once more. How long every step took is in
 `~/.openramble/early/times.jsonl`.
+
+An early version compiles file by file, a release each module as one whole: the optimizer
+does a whole module on one processor core, minutes after every change. And it is made by
+`xcodebuild build`, because `archive` always begins from nothing.
+`SWIFT_COMPILATION_MODE=wholemodule ./scripts/early.py` builds an early one like a release.
 
 ### Build, sign, notarize, and update the feed
 

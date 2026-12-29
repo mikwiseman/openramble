@@ -491,12 +491,50 @@
 "You write it and send it yourself. Ramble sends nothing" = "Вы пишете и отправляете сами. Ramble ничего не отправляет";
 "Another model for Russian" = "Другая модель для русского";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "Тогда «Русский точнее» работает на TheWhisper вместо GigaAM";
+"Whisper in other languages" = "Шёпот на других языках";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "Тогда «Английский точнее» слышит и шёпот на итальянском, немецком, французском и испанском. Сначала научите Ramble своему шёпоту";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Другая необязательная русская модель — TheWhisper large-v3-turbo © TheStage AI, лицензия CC BY 4.0, создана на основе Whisper © OpenAI (MIT). Мы сделали её меньше.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Необязательная модель чтения по губам — FLARE © Jing-Xuan Zhang и другие, лицензия MIT. Мы сделали её меньше.";
 "Whisper beside people" = "Шёпот рядом с людьми";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook направляет на вас все три микрофона. Больше всего помогает, когда вы шепчете, а рядом говорят";
 "Tell my whisper from others" = "Отличать мой шёпот от чужого";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble запоминает, где вы сидите за MacBook. Сначала научите его своему голосу и шёпоту";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Необязательно. Меньше ошибок, и в шёпоте тоже. Текст появится на мгновение позже.";
+
+/* NumbersRules and NumbersPage */
+"Days" = "Дни";
+"Hours" = "Часы";
+"Pace" = "Темп";
+"A word" = "Слово";
+"Whispers" = "Шёпот";
+"Lips" = "Губы";
+"Year" = "Год";
+"%@ spoken, not typed." = "%@ сказано, а не напечатано.";
+"I talk most around %@." = "Больше всего я говорю около %@.";
+"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "По травинке на каждый час, от полуночи до полуночи, по диктовкам, которые ещё есть в Ramble.";
+"My fastest dictation: %@." = "Самая быстрая диктовка: %@.";
+"%@ words a minute" = "%@ слов/мин";
+"Usually %@. People type about %@." = "Обычно %@. Печатают люди примерно со скоростью %@.";
+"How often do I say %@?" = "Как часто я говорю %@?";
+"Not yet." = "Пока ни разу.";
+"Its best day: %@" = "Лучший день: %@";
+"The field shows the last eight weeks." = "В поле — последние восемь недель.";
+"Another word" = "Другое слово";
+"No whispers yet." = "Шёпота пока не было.";
+"Hold the key and whisper something. Ramble counts from now on." = "Держите клавишу и прошепчите что-нибудь. Ramble считает с этого момента.";
+"%@ whispered." = "%@ шёпотом.";
+"Dictations: %@" = "Диктовок: %@";
+"Counted since %@" = "Считаем с %@";
+"My lips have said nothing yet." = "Мои губы пока молчат.";
+"Ramble reads them when it is loud or when I whisper, and counts from now on." = "Ramble читает по ним, когда вокруг шумно или когда говорят шёпотом, и считает с этого момента.";
+"Ramble can read them when it is loud or when I whisper." = "Ramble может читать по ним, когда вокруг шумно или когда говорят шёпотом.";
+"%@ changed by my lips." = "%@ изменили мои губы.";
+"What I said stands above the water. What my lips changed lies below it." = "Над водой то, что сказано. Под водой то, что изменили губы.";
+"Changed: %@" = "Изменено: %@";
+"Nothing to count here yet." = "Здесь пока нечего считать.";
+"That is %@ × %@." = "Это %@ × «%@».";
+"Alice in Wonderland" = "Алиса в Стране чудес";
+"War and Peace" = "Война и мир";
 
 /* The first minutes, played: "Show me around" */
 "Let’s go" = "Поехали";
@@ -526,3 +564,4 @@
 "Go and ramble." = "Говорите на здоровье.";
 "Play it again any time: Help menu, “%@”." = "Повторить можно в любой момент: меню «Справка», «%@».";
 "Show me around" = "Показать, что к чему";
+"Also needed: “%@”, another %@ MB." = "Нужно ещё: «%@», это ещё %@ МБ.";
