@@ -449,6 +449,180 @@ int ore_lips_model_spm_piece(const ore_lips_model * m, int index, char * out, si
     return (int) len;
 }
 
+// ---- one person's own lips -------------------------------------------------
+
+// FNV-1a over the numbers of the norms and the word table: they are kept as F32
+// in every packing of a reader, so the packing doesn't change the mark.
+static uint64_t mark_floats(uint64_t mark, const float * x, size_t n) {
+    const uint8_t * p = (const uint8_t *) x;
+    for (size_t i = 0; i < n * sizeof(float); ++i) mark = (mark ^ p[i]) * 1099511628211u;
+    return mark;
+}
+
+uint64_t ore_lips_model_mark(const ore_lips_model * m) {
+    if (!m) return 0;
+    const size_t D    = (size_t) m->d_model;
+    uint64_t     mark = 14695981039346656037u;
+    for (int i = 0; i < m->enc_layers; ++i) {
+        const lips_enc_layer * l        = &m->enc[i];
+        const float * const    n[LN_COUNT] = { l->n1, l->n2, l->n3, l->post, l->cn1, l->cn2 };
+        for (int k = 0; k < LN_COUNT; ++k) mark = mark_floats(mark, n[k], D);
+    }
+    for (int i = 0; i < m->dec_layers; ++i) {
+        const lips_dec_layer * d    = &m->dec[i];
+        const float * const    n[6] = { d->self.g, d->self.b, d->cross.g, d->cross.b, d->g, d->b };
+        for (int k = 0; k < 6; ++k) mark = mark_floats(mark, n[k], D);
+    }
+    return mark_floats(mark, m->emb, (size_t) m->vocab * D);
+}
+
+// One tensor of a part: F32, aligned, of this shape, and every number a number.
+static const float * rd_learned(lips_reader * r, const char * p, const char * n, const char * what, int d0, int d1) {
+    char s[96];
+    snprintf(s, sizeof(s), "%s%s.%s", p, n, what);
+    const ore_tensor t = rd_tensor(r, s, (uint64_t) d0, (uint64_t) d1);
+    if (r->bad || t.type != ORE_T_F32) {
+        r->bad = 1;
+        return NULL;
+    }
+    const float * x = (const float *) t.data;
+    for (size_t i = 0; i < (size_t) d0 * (size_t) d1; ++i) {
+        if (!isfinite(x[i])) {
+            r->bad = 1;
+            return NULL;
+        }
+    }
+    return x;
+}
+
+// Norm(x) * (1 + scale) + shift. The scale goes into the norm's own weight, and
+// where the norm has a bias the shift goes into that; `room` moves on.
+static void wear_norm(lips_reader * r, const char * p, const char * n, int D, const float ** g, const float ** b,
+                      const float ** shift, float ** room) {
+    const float * scale = rd_learned(r, p, n, "scale", D, 1);
+    const float * add   = rd_learned(r, p, n, "shift", D, 1);
+    if (r->bad) return;
+    float * ng = *room;
+    for (int i = 0; i < D; ++i) ng[i] = (*g)[i] * (1.0f + scale[i]);
+    *g = ng;
+    *room += D;
+    if (!b) {
+        *shift = add;
+        return;
+    }
+    float * nb = *room;
+    for (int i = 0; i < D; ++i) nb[i] = (*b)[i] * (1.0f + scale[i]) + add[i];
+    *b = nb;
+    *room += D;
+}
+
+static void wear_lin(lips_reader * r, const char * p, const char * n, int rank, lips_lin * l) {
+    l->down = rd_learned(r, p, n, "down", l->in, rank);
+    l->up   = rd_learned(r, p, n, "up", l->out, rank);
+    l->rank = rank;
+}
+
+static int rd_part(lips_reader * r, ore_lips_learned * part) {
+    ore_lips_model * m = &part->worn;
+    const int        D = m->d_model;
+    ore_tensor       t = rd_tensor(r, "enc.0.self_attn.q_proj.down", (uint64_t) D, 0);
+    if (r->bad || t.dims[1] < 1 || t.dims[1] > LIPS_MAX_RANK) return 0;
+    const int rank = (int) t.dims[1];
+    float *   room = part->norms;
+    char      s[32];
+    for (int i = 0; i < m->enc_layers && !r->bad; ++i) {
+        lips_enc_layer * l = &m->enc[i];
+        snprintf(s, sizeof(s), "enc.%d.", i);
+        const struct { const char * n; const float ** g; } norms[LN_COUNT] = {
+            { "input_layernorm1", &l->n1 }, { "input_layernorm2", &l->n2 }, { "input_layernorm3", &l->n3 },
+            { "post_layernorm", &l->post }, { "conv.net.0", &l->cn1 },      { "conv.net.6", &l->cn2 },
+        };
+        for (int k = 0; k < LN_COUNT; ++k) wear_norm(r, s, norms[k].n, D, norms[k].g, NULL, &l->shift[k], &room);
+        const struct { const char * n; lips_lin * l; } lins[] = {
+            { "mlp1.gate_proj", &l->g1 },   { "mlp1.up_proj", &l->u1 },     { "mlp1.down_proj", &l->d1 },
+            { "mlp2.gate_proj", &l->g2 },   { "mlp2.up_proj", &l->u2 },     { "mlp2.down_proj", &l->d2 },
+            { "self_attn.q_proj", &l->q },  { "self_attn.k_proj", &l->k },  { "self_attn.v_proj", &l->v },
+            { "self_attn.o_proj", &l->o },  { "conv.net.1", &l->c1 },       { "conv.net.8", &l->c2 },
+        };
+        for (size_t k = 0; k < sizeof(lins) / sizeof(*lins); ++k) wear_lin(r, s, lins[k].n, rank, lins[k].l);
+    }
+    for (int i = 0; i < m->dec_layers && !r->bad; ++i) {
+        lips_dec_layer * d = &m->dec[i];
+        snprintf(s, sizeof(s), "dec.%d.", i);
+        wear_norm(r, s, "self_attn_layer_norm", D, &d->self.g, &d->self.b, NULL, &room);
+        wear_norm(r, s, "encoder_attn_layer_norm", D, &d->cross.g, &d->cross.b, NULL, &room);
+        wear_norm(r, s, "final_layer_norm", D, &d->g, &d->b, NULL, &room);
+    }
+    return !r->bad;
+}
+
+static ore_lips_learned * learned_from_gguf(const ore_lips_model * m, ore_gguf * g, const char ** error) {
+    const char * arch = NULL, * mark = NULL;
+    size_t       alen = 0, mlen = 0;
+    char         want[17];
+    snprintf(want, sizeof(want), "%016llx", (unsigned long long) ore_lips_model_mark(m));
+    const char * what = NULL;
+    if (!ore_gguf_str(g, "general.architecture", &arch, &alen) || alen != 18 ||
+        memcmp(arch, "flare-lips-learned", 18) != 0) {
+        what = "not a learned part";
+    } else if (!ore_gguf_str(g, "flare.learned.reader", &mark, &mlen) || mlen != 16 || memcmp(mark, want, 16) != 0) {
+        what = "learned on another reader";
+    }
+    ore_lips_learned * part = what ? NULL : (ore_lips_learned *) calloc(1, sizeof(*part));
+    // A weight for each of the Conformer's norms, a weight and a bias for each of the decoder's.
+    const size_t floats = ((size_t) m->enc_layers + (size_t) m->dec_layers) * 6u * (size_t) m->d_model;
+    if (part) part->norms = (float *) ore_alloc(floats * sizeof(float));
+    if (!part || !part->norms) {
+        if (error) *error = what ? what : "out of memory";
+        free(part);
+        ore_gguf_close(g);
+        return NULL;
+    }
+    part->g       = g;
+    part->base    = m;
+    part->worn    = *m;
+    lips_reader r = { g, 0 };
+    if (!rd_part(&r, part)) {
+        if (error) *error = "a learned number is missing or invalid";
+        ore_lips_learned_close(part);
+        return NULL;
+    }
+    if (error) *error = NULL;
+    return part;
+}
+
+ore_lips_learned * ore_lips_learned_open(const ore_lips_model * m, const char * path, const char ** error) {
+    if (error) *error = "no reader or no file named";
+    if (!m || !path) return NULL;
+    ore_gguf * g = ore_gguf_open(path, error);
+    return g ? learned_from_gguf(m, g, error) : NULL;
+}
+
+ore_lips_learned * ore_lips_learned_open_memory(const ore_lips_model * m, const void * bytes, size_t size,
+                                                const char ** error) {
+    if (error) *error = "no reader or no memory buffer";
+    if (!m || !bytes || size == 0) return NULL;
+    ore_gguf * g = ore_gguf_open_memory(bytes, size, error);
+    return g ? learned_from_gguf(m, g, error) : NULL;
+}
+
+void ore_lips_learned_close(ore_lips_learned * part) {
+    if (!part) return;
+    ore_gguf_close(part->g);
+    ore_free(part->norms);
+    free(part);
+}
+
+ore_status ore_lips_wear(ore_lips * s, const ore_lips_learned * part) {
+    if (!s || (part && part->base != s->base)) return ORE_ERR_INVALID;
+    s->m       = part ? &part->worn : s->base;
+    s->T       = 0;
+    s->n_nodes = 0;
+    return ORE_OK;
+}
+
+int ore_lips_wears(const ore_lips * s) { return s && s->m != s->base; }
+
 // ---- session buffers and matrix products -----------------------------------
 
 static float * need_buf(ore_lips * s, ore_buf * b, size_t n) {
@@ -458,6 +632,18 @@ static float * need_buf(ore_lips * s, ore_buf * b, size_t n) {
 }
 
 int ore_lips_stopped(const ore_lips * s) { return s && s->abort_fn && s->abort_fn(s->abort_user); }
+
+static float dot_vec(const float * ORE_RESTRICT a, const float * ORE_RESTRICT b, int n) {
+    float s[16] = { 0 };
+    int   i     = 0;
+    for (; i + 16 <= n; i += 16) {
+        for (int j = 0; j < 16; ++j) s[j] = ore_fmaf(a[i + j], b[i + j], s[j]);
+    }
+    for (; i < n; ++i) s[i & 15] = ore_fmaf(a[i], b[i], s[i & 15]);
+    float r = 0.0f;
+    for (int j = 0; j < 16; ++j) r += s[j];
+    return r;
+}
 
 typedef struct {
     ore_lips *       s;
@@ -503,7 +689,23 @@ static void job_mul_bias(void * ctx, int a, int b, int th) {
     }
 }
 
-// y = x W^T + b for `rows` rows.
+// y += (x down^T) up, what a lesson added.
+static void job_mul_learned(void * ctx, int a, int b, int th) {
+    const mul_job *  p = (const mul_job *) ctx;
+    const lips_lin * l = p->l;
+    (void) th;
+    for (int i = a; i < b; ++i) {
+        const float * x = p->x + (size_t) i * (size_t) l->in;
+        float *       y = p->y + (size_t) i * (size_t) l->out;
+        for (int r = 0; r < l->rank; ++r) {
+            const float   w  = dot_vec(x, l->down + (size_t) r * (size_t) l->in, l->in);
+            const float * up = l->up + (size_t) r * (size_t) l->out;
+            for (int j = 0; j < l->out; ++j) y[j] = ore_fmaf(w, up[j], y[j]);
+        }
+    }
+}
+
+// y = x W^T + b for `rows` rows, and what a lesson added.
 static void multiply(ore_lips * s, const lips_lin * l, const float * x, int rows, float * y) {
     if (s->oom || rows <= 0) return;
     const int blocks = ore_frame_blocks(rows);
@@ -526,11 +728,12 @@ static void multiply(ore_lips * s, const lips_lin * l, const float * x, int rows
     ore_parallel_for(s->pool, blocks, 1, job_mul_prep, &p);
     ore_parallel_for(s->pool, l->out, 48, job_mul_gemm, &p);
     if (l->b) ore_parallel_for(s->pool, rows, 64, job_mul_bias, &p);
+    if (l->rank > 0) ore_parallel_for(s->pool, rows, 16, job_mul_learned, &p);
 }
 
 // ---- elementwise steps -----------------------------------------------------
 
-static void rms_norm(const float * x, float * y, const float * w, int rows, int D) {
+static void rms_norm(const float * x, float * y, const float * w, const float * shift, int rows, int D) {
     for (int t = 0; t < rows; ++t) {
         const float * a = x + (size_t) t * (size_t) D;
         float         lanes[16] = { 0 };
@@ -540,6 +743,9 @@ static void rms_norm(const float * x, float * y, const float * w, int rows, int 
         const float inv = 1.0f / sqrtf(sum / (float) D + 1e-6f);
         float *     dst = y + (size_t) t * (size_t) D;
         for (int i = 0; i < D; ++i) dst[i] = a[i] * inv * w[i];
+        if (shift) {
+            for (int i = 0; i < D; ++i) dst[i] += shift[i];
+        }
     }
 }
 
@@ -563,18 +769,6 @@ static void gelu_inplace(float * ORE_RESTRICT x, size_t n) {
                                                                                   t * (-1.453152027f + t * 1.061405429f))));
         x[i] *= 0.5f * (1.0f + (x[i] < 0.0f ? -s : s));
     }
-}
-
-static float dot_vec(const float * ORE_RESTRICT a, const float * ORE_RESTRICT b, int n) {
-    float s[16] = { 0 };
-    int   i     = 0;
-    for (; i + 16 <= n; i += 16) {
-        for (int j = 0; j < 16; ++j) s[j] = ore_fmaf(a[i + j], b[i + j], s[j]);
-    }
-    for (; i < n; ++i) s[i & 15] = ore_fmaf(a[i], b[i], s[i & 15]);
-    float r = 0.0f;
-    for (int j = 0; j < 16; ++j) r += s[j];
-    return r;
 }
 
 // ---- ConvNeXt visual front end (CPU) ---------------------------------------
@@ -835,9 +1029,9 @@ static void rope_half_split(float * x, int T, int heads, int hd) {
 }
 
 static void enc_ffn(ore_lips * s, const lips_lin * g, const lips_lin * u, const lips_lin * d, const float * n,
-                    float * x, int T, float * a, float * b, float * c) {
+                    const float * shift, float * x, int T, float * a, float * b, float * c) {
     const int D = s->m->d_model, FF = s->m->d_ff;
-    rms_norm(x, a, n, T, D);
+    rms_norm(x, a, n, shift, T, D);
     multiply(s, g, a, T, b);
     multiply(s, u, a, T, c);
     if (s->oom) return;
@@ -872,10 +1066,10 @@ static int run_conformer_and_cross_kv(ore_lips * s, int T, float * out_enc) {
         if (ore_lips_stopped(s)) return 0;
         const lips_enc_layer * l = &m->enc[i];
 
-        enc_ffn(s, &l->g1, &l->u1, &l->d1, l->n1, enc, T, a, b, c);
+        enc_ffn(s, &l->g1, &l->u1, &l->d1, l->n1, l->shift[LN_N1], enc, T, a, b, c);
         if (s->oom) return 0;
 
-        rms_norm(enc, a, l->n2, T, D);
+        rms_norm(enc, a, l->n2, l->shift[LN_N2], T, D);
         multiply(s, &l->q, a, T, b);
         multiply(s, &l->k, a, T, c);
         multiply(s, &l->v, a, T, d);
@@ -888,7 +1082,7 @@ static int run_conformer_and_cross_kv(ore_lips * s, int T, float * out_enc) {
         if (s->oom) return 0;
         for (size_t q = 0; q < td; ++q) enc[q] += b[q];
 
-        rms_norm(enc, a, l->cn1, T, D);
+        rms_norm(enc, a, l->cn1, l->shift[LN_CN1], T, D);
         multiply(s, &l->c1, a, T, b);
         if (s->oom) return 0;
         for (int t = 0; t < T; ++t) {
@@ -902,15 +1096,15 @@ static int run_conformer_and_cross_kv(ore_lips * s, int T, float * out_enc) {
             }
             s->k->dwconv_bias(taps, l->dw, m->enc_conv_k, D, l->dwb, b + (size_t) t * (size_t) D);
         }
-        rms_norm(b, a, l->cn2, T, D);
+        rms_norm(b, a, l->cn2, l->shift[LN_CN2], T, D);
         s->k->silu(a, td);
         multiply(s, &l->c2, a, T, b);
         if (s->oom) return 0;
         for (size_t q = 0; q < td; ++q) enc[q] += b[q];
 
-        enc_ffn(s, &l->g2, &l->u2, &l->d2, l->n3, enc, T, a, b, c);
+        enc_ffn(s, &l->g2, &l->u2, &l->d2, l->n3, l->shift[LN_N3], enc, T, a, b, c);
         if (s->oom) return 0;
-        rms_norm(enc, a, l->post, T, D);
+        rms_norm(enc, a, l->post, l->shift[LN_POST], T, D);
         memcpy(enc, a, td * sizeof(float));
     }
 
@@ -1138,6 +1332,30 @@ ore_status ore_lips_finish(ore_lips * s, float * out_enc) {
     s->timings.encoder_ms = ore_now_ms() - t1;
     return ORE_OK;
 }
+
+ore_status ore_lips_encode_rows(ore_lips * s, const float * rows, int n_frames, float * out_enc) {
+    if (!s || n_frames < 0 || n_frames > ORE_LIPS_MAX_FRAMES || (n_frames > 0 && !rows)) return ORE_ERR_INVALID;
+    reset_stream(s);
+    s->oom     = 0;
+    s->T       = 0;
+    s->n_nodes = 0;
+    memset(&s->timings, 0, sizeof(s->timings));
+    if (n_frames == 0) return ORE_OK;
+    const size_t n    = (size_t) n_frames * (size_t) s->m->d_model;
+    const double t0   = ore_now_ms();
+    float *      room = need_buf(s, &s->buf[LB_JOINED], n);
+    if (!room) return ORE_ERR_MEMORY;
+    memmove(room, rows, n * sizeof(float));
+    if (!run_conformer_and_cross_kv(s, n_frames, out_enc)) {
+        s->T       = 0;
+        s->n_nodes = 0;
+        return s->oom ? ORE_ERR_MEMORY : ORE_ERR_ABORTED;
+    }
+    s->timings.encoder_ms = ore_now_ms() - t0;
+    return ORE_OK;
+}
+
+const float * ore_lips_rows(const ore_lips * s) { return s && s->T > 0 ? s->buf[LB_JOINED].p : NULL; }
 
 int ore_lips_frames(const ore_lips * s) { return s ? s->T : 0; }
 int ore_lips_next_node(const ore_lips * s) { return s && s->T > 0 ? s->n_nodes : 0; }
@@ -1384,6 +1602,7 @@ ore_lips * ore_lips_open_kernels(const ore_lips_model * m, int threads, const ch
     ore_lips * s = (ore_lips *) calloc(1, sizeof(*s));
     if (!s) return NULL;
     s->m    = m;
+    s->base = m;
     s->k    = k;
     s->pool = ore_pool_new(ORE_MIN(threads, ORE_MAX_THREADS));
     if (!s->pool) {

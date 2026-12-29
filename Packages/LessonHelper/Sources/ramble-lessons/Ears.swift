@@ -1,4 +1,5 @@
 import Foundation
+import LessonNet
 import ORE
 import VoiceLessons
 
@@ -69,5 +70,59 @@ final class VoiceEar {
         var curve = [Float](repeating: 0, count: 4 * (sound.count / Int(ORE_SPEAKER_STEP_SAMPLES) + 16))
         guard ore_speaker_build_fddt(it, sound, Int32(sound.count), voice, &curve, Int32(curve.count / 4), &steps) == ORE_OK else { return nil }
         return LessonVoice.Look(alike: Double(alike), curve: Array(curve.prefix(4 * Int(steps))))
+    }
+}
+
+/// The lip reader in the app's own engine, as everybody has it or with a learned part on.
+final class LipEar {
+    /// A part of this reader. It has to go before the ear does, so it holds on to it.
+    final class Part {
+        fileprivate let it: OpaquePointer
+        private let ear: LipEar
+
+        init(_ file: URL, for ear: LipEar) throws {
+            guard let it = ore_lips_learned_open(ear.model, file.path, nil) else { throw LessonError.broken("lips-part") }
+            (self.it, self.ear) = (it, ear)
+        }
+
+        deinit {
+            ore_lips_wear(ear.session, nil)
+            ore_lips_learned_close(it)
+        }
+    }
+
+    fileprivate let model, session: OpaquePointer
+    /// Which reader it is. A part and the numbers of its eyes belong to one alone.
+    let mark: UInt64
+    let width: Int
+    private let count: Int
+
+    init(_ file: URL) throws {
+        guard let model = ore_lips_model_open(file.path, nil) else { throw LessonError.broken("lips-reader") }
+        guard let session = ore_lips_open(model, 0) else {
+            ore_lips_model_close(model)
+            throw LessonError.broken("lips-session")
+        }
+        (self.model, self.session) = (model, session)
+        (mark, width, count) = (ore_lips_model_mark(model), Int(ore_lips_model_dim(model)), Int(ore_lips_model_vocab(model)))
+    }
+
+    deinit {
+        ore_lips_close(session)
+        ore_lips_model_close(model)
+    }
+
+    /// How unlikely it finds these pieces in a film, by the piece.
+    /// - Parameters:
+    ///   - film: what its eyes gave, picture after picture.
+    ///   - part: what it wears for this, or nil for the reader that everybody has.
+    func price(_ film: [Float], _ pieces: [Int], with part: Part?) throws -> Double {
+        let told = ([LipPupil.start] + pieces).map(Int32.init), next = pieces + [LipPupil.end]
+        var logs = [Float](repeating: 0, count: told.count * count)
+        guard ore_lips_wear(session, part?.it) == ORE_OK,
+              ore_lips_encode_rows(session, film, Int32(film.count / width), nil) == ORE_OK,
+              ore_lips_next_many(session, Int32(told.count), (0..<Int32(told.count)).map { $0 - 1 }, told, &logs, nil) == ORE_OK
+        else { throw LessonError.broken("lips-run") }
+        return -next.enumerated().reduce(0) { $0 + Double(logs[$1.offset * count + $1.element]) } / Double(next.count)
     }
 }

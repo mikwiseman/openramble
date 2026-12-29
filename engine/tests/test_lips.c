@@ -17,7 +17,10 @@
 // 4. Broken files are refused: missing file, bad architecture, truncated file,
 //    missing tensor, wrong tensor type, wrong shape, bad arguments.
 // 5. Abort callback, OOM injection recovery, trim recovery.
-// 6. On Apple silicon macOS with Metal: GPU visual front end agrees with CPU
+// 6. One person's part: it computes what a reader with the same changes in its
+//    own weights computes, comes off without a trace, reads the kept rows like
+//    the film, and is refused when broken or learned on another reader.
+// 7. On Apple silicon macOS with Metal: GPU visual front end agrees with CPU
 //    and falls back cleanly to bit-identical CPU when GPU is disabled.
 #include "../src/ore_base.h"
 #include "../src/ore_kernels.h"
@@ -102,7 +105,8 @@ static tdesc * add_t(net * w, const char * name, int n_in, int n_out, uint32_t t
     t->n_out = n_out;
     t->type  = type;
     const size_t cnt = (size_t) n_in * (size_t) n_out;
-    t->v             = (double *) malloc(cnt * sizeof(double));
+    // The second half stays zero, except where a lesson adds it after a norm (see d_rms).
+    t->v             = (double *) calloc(2 * cnt, sizeof(double));
     t->bytes         = type == ORE_T_F32 ? cnt * 4 : type == ORE_T_F16 ? cnt * 2 : (cnt / 32) * 34;
     t->raw           = (uint8_t *) malloc(t->bytes);
     if (type == ORE_T_F32) {
@@ -381,7 +385,7 @@ static void d_rms(const double * x, double * y, const double * w, int rows, int 
         double s = 0;
         for (int i = 0; i < D; ++i) s += x[(size_t) t * D + i] * x[(size_t) t * D + i];
         const double inv = 1.0 / sqrt(s / D + 1e-6);
-        for (int i = 0; i < D; ++i) y[(size_t) t * D + i] = x[(size_t) t * D + i] * inv * w[i];
+        for (int i = 0; i < D; ++i) y[(size_t) t * D + i] = x[(size_t) t * D + i] * inv * w[i] + w[D + i];
     }
 }
 
@@ -1243,12 +1247,278 @@ static void check_embedded_vocab(void) {
     free_net(w);
 }
 
+// ---- one person's part -----------------------------------------------------
+
+enum { RANK = 3 };
+
+static const char * const LEARN_NORMS[] = { "input_layernorm1", "input_layernorm2", "input_layernorm3",
+                                            "post_layernorm",   "conv.net.0",       "conv.net.6" };
+static const char * const LEARN_LINS[]  = { "mlp1.gate_proj",   "mlp1.up_proj",     "mlp1.down_proj",
+                                            "mlp2.gate_proj",   "mlp2.up_proj",     "mlp2.down_proj",
+                                            "self_attn.q_proj", "self_attn.k_proj", "self_attn.v_proj",
+                                            "self_attn.o_proj", "conv.net.1",       "conv.net.8" };
+static const char * const LEARN_DEC[]   = { "self_attn_layer_norm", "encoder_attn_layer_norm", "final_layer_norm" };
+
+static tdesc * add_learned(net * part, const char * p, const char * n, const char * what, int in, int out, double spread) {
+    char s[96];
+    snprintf(s, sizeof(s), "%s%s.%s", p, n, what);
+    return add_t(part, s, in, out, ORE_T_F32, spread, 0.0);
+}
+
+// A part for `w`. `size` 0 gives one that says nothing.
+static net * make_part(const net * w, double size) {
+    net * part = (net *) calloc(1, sizeof(*part));
+    char  p[32], s[96];
+    for (int i = 0; i < w->enc_layers + w->dec_layers; ++i) {
+        const int dec = i >= w->enc_layers;
+        snprintf(p, sizeof(p), "%s.%d.", dec ? "dec" : "enc", dec ? i - w->enc_layers : i);
+        for (int k = 0; k < (dec ? 3 : 6); ++k) {
+            add_learned(part, p, dec ? LEARN_DEC[k] : LEARN_NORMS[k], "scale", w->D, 1, 0.2 * size);
+            add_learned(part, p, dec ? LEARN_DEC[k] : LEARN_NORMS[k], "shift", w->D, 1, 0.1 * size);
+        }
+        for (int k = 0; !dec && k < 12; ++k) {
+            snprintf(s, sizeof(s), "%s%s.weight", p, LEARN_LINS[k]);
+            const tdesc * t = find_t(w, s);
+            add_learned(part, p, LEARN_LINS[k], "down", t->n_in, RANK, 0.3 / sqrt((double) t->n_in));
+            add_learned(part, p, LEARN_LINS[k], "up", t->n_out, RANK, 0.3 * size);
+        }
+    }
+    return part;
+}
+
+// The reader that `part` is meant to make of `w`, with everything in its own weights.
+static void work_in(net * w, const net * part) {
+    char p[32], s[96];
+    for (int i = 0; i < w->enc_layers + w->dec_layers; ++i) {
+        const int dec = i >= w->enc_layers;
+        snprintf(p, sizeof(p), "%s.%d.", dec ? "dec" : "enc", dec ? i - w->enc_layers : i);
+        for (int k = 0; k < (dec ? 3 : 6); ++k) {
+            const char * n = dec ? LEARN_DEC[k] : LEARN_NORMS[k];
+            snprintf(s, sizeof(s), "%s%s.weight", p, n); double * g = find_t(w, s)->v;
+            snprintf(s, sizeof(s), "%s%s.scale", p, n);  const double * a = find_t(part, s)->v;
+            snprintf(s, sizeof(s), "%s%s.shift", p, n);  const double * b = find_t(part, s)->v;
+            for (int q = 0; q < w->D; ++q) g[q] *= 1.0 + a[q];
+            if (dec) {
+                snprintf(s, sizeof(s), "%s%s.bias", p, n);
+                double * nb = find_t(w, s)->v;
+                for (int q = 0; q < w->D; ++q) nb[q] = nb[q] * (1.0 + a[q]) + b[q];
+            } else {
+                for (int q = 0; q < w->D; ++q) g[w->D + q] = b[q];
+            }
+        }
+        for (int k = 0; !dec && k < 12; ++k) {
+            snprintf(s, sizeof(s), "%s%s.weight", p, LEARN_LINS[k]); tdesc * t = find_t(w, s);
+            snprintf(s, sizeof(s), "%s%s.down", p, LEARN_LINS[k]);   const double * d = find_t(part, s)->v;
+            snprintf(s, sizeof(s), "%s%s.up", p, LEARN_LINS[k]);     const double * u = find_t(part, s)->v;
+            for (int o = 0; o < t->n_out; ++o)
+                for (int in = 0; in < t->n_in; ++in)
+                    for (int r = 0; r < RANK; ++r) t->v[(size_t) o * t->n_in + in] += u[r * t->n_out + o] * d[r * t->n_in + in];
+        }
+    }
+}
+
+static bytes serialize_part(const net * part, const char * arch, uint64_t mark) {
+    bytes b = { NULL, 0, 0 };
+    char  hex[17];
+    snprintf(hex, sizeof(hex), "%016llx", (unsigned long long) mark);
+    put_b(&b, "GGUF", 4);
+    put32(&b, 3);
+    put64(&b, (uint64_t) part->n);
+    put64(&b, 3);
+    put_str(&b, "general.architecture"); put32(&b, 8); put_str(&b, arch);
+    put_str(&b, "general.alignment");    put32(&b, 4); put32(&b, 64);
+    put_str(&b, "flare.learned.reader"); put32(&b, 8); put_str(&b, hex);
+    uint64_t at = 0;
+    for (int i = 0; i < part->n; ++i) {
+        const tdesc * t = &part->t[i];
+        put_str(&b, t->name);
+        put32(&b, t->n_out > 1 ? 2 : 1);
+        put64(&b, (uint64_t) t->n_in);
+        if (t->n_out > 1) put64(&b, (uint64_t) t->n_out);
+        put32(&b, t->type);
+        put64(&b, at);
+        at += (t->bytes + 63) / 64 * 64;
+    }
+    const uint8_t zero[64] = { 0 };
+    put_b(&b, zero, (64 - b.n % 64) % 64);
+    for (int i = 0; i < part->n; ++i) {
+        put_b(&b, part->t[i].raw, part->t[i].bytes);
+        put_b(&b, zero, (64 - part->t[i].bytes % 64) % 64);
+    }
+    return b;
+}
+
+static void check_learned(uint32_t mtype, const char * label) {
+    enum { T = 11 };
+    net *            w    = make_net(mtype);
+    bytes            file = serialize(w, "flare-lips", NULL);
+    ore_lips_model * m    = ore_lips_model_open_memory(file.p, file.n, NULL);
+    CHECK(m != NULL, "%s: reader for the part refused", label);
+    if (!m) return;
+    const uint64_t mark = ore_lips_model_mark(m);
+    CHECK(mark != 0 && mark == ore_lips_model_mark(m) && ore_lips_model_mark(NULL) == 0, "%s: mark", label);
+
+    net *              part  = make_part(w, 1.0);
+    net *              still = make_part(w, 0.0);
+    bytes              pf    = serialize_part(part, "flare-lips-learned", mark);
+    bytes              sf    = serialize_part(still, "flare-lips-learned", mark);
+    const char *       err   = "sentinel";
+    ore_lips_learned * mine  = ore_lips_learned_open_memory(m, pf.p, pf.n, &err);
+    ore_lips_learned * calm  = ore_lips_learned_open_memory(m, sf.p, sf.n, NULL);
+    CHECK(mine != NULL && err == NULL, "%s: part refused: %s", label, err ? err : "?");
+    CHECK(calm != NULL, "%s: silent part refused", label);
+
+    uint8_t * lip  = (uint8_t *) malloc((size_t) T * LIPS_FRAME_PIXELS);
+    uint8_t * face = (uint8_t *) malloc((size_t) T * LIPS_FRAME_PIXELS);
+    make_frames(lip, face, T);
+    work_in(w, part);
+    double *  ref    = d_encode(w, lip, face, T);
+    const int seq[3] = { 2, 9, 31 };
+    double    ref_lp[64];
+    d_decode_seq(w, ref, T, seq, 3, ref_lp);
+
+    const size_t n = (size_t) T * (size_t) w->D, bytes_n = n * sizeof(float);
+    float *      plain = (float *) malloc(bytes_n), * worn = (float *) malloc(bytes_n), * first = NULL;
+    float *      again = (float *) malloc(bytes_n), * rows = (float *) malloc(bytes_n);
+    float        lp[64], lp0[64], first_lp[64];
+    const char * tables[] = { "generic", "neon", "avx512", "avx512+avx2", "avx2", "sse" };
+    for (size_t k = 0; mine && calm && k < sizeof(tables) / sizeof(*tables); ++k) {
+        for (int th = 1; th <= 3; th += 2) {
+            ore_lips * s = ore_lips_open_kernels(m, th, tables[k]);
+            if (!s) continue;
+            int node = -1;
+            CHECK(ore_lips_rows(s) == NULL && !ore_lips_wears(s), "%s: something before anything", label);
+            CHECK(ore_lips_encode(s, lip, face, T, plain) == ORE_OK, "%s/%s: plain", label, tables[k]);
+            CHECK(ore_lips_next(s, -1, 2, lp0, &node) == ORE_OK, "%s/%s: plain next", label, tables[k]);
+            CHECK(ore_lips_rows(s) != NULL, "%s/%s: no rows", label, tables[k]);
+            memcpy(rows, ore_lips_rows(s), bytes_n);
+
+            CHECK(ore_lips_wear(s, mine) == ORE_OK && ore_lips_wears(s), "%s/%s: wear", label, tables[k]);
+            CHECK(ore_lips_frames(s) == 0 && ore_lips_rows(s) == NULL && ore_lips_next(s, -1, 2, lp, NULL) == ORE_ERR_INVALID,
+                  "%s/%s: the film of before is still there", label, tables[k]);
+            CHECK(ore_lips_encode(s, lip, face, T, worn) == ORE_OK, "%s/%s: worn", label, tables[k]);
+            const double off = rel_max_err(worn, ref, n);
+            CHECK(off < (mtype == ORE_T_F32 ? 5e-4 : 0.15), "%s/%s: worn rel err %.5f", label, tables[k], off);
+            CHECK(memcmp(rows, ore_lips_rows(s), bytes_n) == 0, "%s/%s: the part changed the eyes", label, tables[k]);
+            node = -1;
+            for (int step = 0; step < 3; ++step) {
+                CHECK(ore_lips_next(s, node, seq[step], lp, &node) == ORE_OK, "%s/%s: worn next", label, tables[k]);
+            }
+            const double lp_off = rel_max_err(lp, ref_lp, (size_t) w->vocab);
+            CHECK(lp_off < (mtype == ORE_T_F32 ? 5e-4 : 0.15), "%s/%s: worn dec rel err %.5f", label, tables[k], lp_off);
+            check_many_are_the_same(s, w->vocab, label, tables[k]);
+            if (!first) {
+                first = (float *) malloc(bytes_n);
+                memcpy(first, worn, bytes_n);
+                memcpy(first_lp, lp, sizeof(lp));
+            } else if (strcmp(tables[k], "sse") != 0) {
+                CHECK(memcmp(first, worn, bytes_n) == 0 && memcmp(first_lp, lp, (size_t) w->vocab * sizeof(float)) == 0,
+                      "%s: %s (%d threads) worn differs from generic", label, tables[k], th);
+            }
+
+            // Out of the kept rows, also when they are the session's own.
+            CHECK(ore_lips_encode_rows(s, ore_lips_rows(s), T, again) == ORE_OK && memcmp(again, worn, bytes_n) == 0,
+                  "%s/%s: own rows read otherwise", label, tables[k]);
+            CHECK(ore_lips_encode_rows(s, rows, T, again) == ORE_OK && memcmp(again, worn, bytes_n) == 0 &&
+                      ore_lips_frames(s) == T,
+                  "%s/%s: rows read otherwise than the film", label, tables[k]);
+
+            // Put on in the middle of a film: the eyes go on.
+            CHECK(ore_lips_wear(s, NULL) == ORE_OK && ore_lips_begin(s) == ORE_OK && ore_lips_feed(s, lip, face, 10) == ORE_OK &&
+                      ore_lips_wear(s, mine) == ORE_OK &&
+                      ore_lips_feed(s, lip + 10 * LIPS_FRAME_PIXELS, face + 10 * LIPS_FRAME_PIXELS, T - 10) == ORE_OK &&
+                      ore_lips_finish(s, again) == ORE_OK && memcmp(again, worn, bytes_n) == 0,
+                  "%s/%s: put on in the middle", label, tables[k]);
+
+            // Off again, and a part that says nothing: as if nothing had been.
+            for (int silent = 0; silent < 2; ++silent) {
+                CHECK(ore_lips_wear(s, silent ? calm : NULL) == ORE_OK && ore_lips_wears(s) == silent, "%s: off", label);
+                CHECK(ore_lips_encode(s, lip, face, T, again) == ORE_OK && ore_lips_next(s, -1, 2, lp, NULL) == ORE_OK, "%s: off", label);
+                CHECK(memcmp(again, plain, bytes_n) == 0 && memcmp(lp, lp0, (size_t) w->vocab * sizeof(float)) == 0,
+                      "%s/%s: a trace of the part (silent %d)", label, tables[k], silent);
+            }
+            CHECK(ore_lips_encode_rows(s, NULL, 1, NULL) == ORE_ERR_INVALID && ore_lips_encode_rows(NULL, rows, 1, NULL) == ORE_ERR_INVALID &&
+                      ore_lips_encode_rows(s, rows, ORE_LIPS_MAX_FRAMES + 1, NULL) == ORE_ERR_INVALID &&
+                      ore_lips_encode_rows(s, NULL, 0, NULL) == ORE_OK && ore_lips_wear(NULL, NULL) == ORE_ERR_INVALID,
+                  "%s: bad arguments", label);
+            ore_lips_close(s);
+        }
+    }
+
+    // Another reader, even one with a single other norm, doesn't take it.
+    {
+        net *   other = make_net(mtype);
+        bytes   of    = serialize(other, "flare-lips", NULL);
+        ore_lips_model * om = ore_lips_model_open_memory(of.p, of.n, NULL);
+        CHECK(om && ore_lips_model_mark(om) != mark, "%s: two readers, one mark", label);
+        CHECK(ore_lips_learned_open_memory(om, pf.p, pf.n, &err) == NULL && err != NULL, "%s: worn by another reader", label);
+        ore_lips * os = ore_lips_open(om, 1);
+        CHECK(os && mine && ore_lips_wear(os, mine) == ORE_ERR_INVALID && !ore_lips_wears(os), "%s: put on another reader", label);
+        ore_lips_close(os);
+        ore_lips_model_close(om);
+        free(of.p);
+        free_net(other);
+    }
+    // Broken parts.
+    CHECK(ore_lips_learned_open(m, NULL, &err) == NULL && ore_lips_learned_open(m, "/no/such/part.gguf", &err) == NULL &&
+              ore_lips_learned_open_memory(NULL, pf.p, pf.n, &err) == NULL && ore_lips_learned_open_memory(m, NULL, 0, &err) == NULL &&
+              ore_lips_learned_open_memory(m, file.p, file.n, &err) == NULL && err != NULL,
+          "%s: no part opened as one", label);
+    int opened = 0;
+    for (size_t cut = 0; cut < pf.n - 63; cut += 4099) {
+        ore_lips_learned * q = ore_lips_learned_open_memory(m, pf.p, cut, NULL);
+        opened += q != NULL;
+        ore_lips_learned_close(q);
+    }
+    CHECK(opened == 0, "%s: %d truncated parts opened", label, opened);
+    for (int i = 0; i < part->n; i += 7) {
+        for (int how = 0; how < 3; ++how) { // gone, not a number, of another shape
+            tdesc *     t = &part->t[i];
+            float       was, nan = NAN;
+            const size_t at = t->bytes - 4;
+            memcpy(&was, t->raw + at, 4);
+            if (how == 0) t->name[0] ^= 1;
+            if (how == 1) memcpy(t->raw + at, &nan, 4);
+            if (how == 2) t->n_in -= 1;
+            bytes broken = serialize_part(part, "flare-lips-learned", mark);
+            if (how == 0) t->name[0] ^= 1;
+            if (how == 1) memcpy(t->raw + at, &was, 4);
+            if (how == 2) t->n_in += 1;
+            ore_lips_learned * q = ore_lips_learned_open_memory(m, broken.p, broken.n, NULL);
+            CHECK(q == NULL, "%s: %s broken (%d) still opened", label, t->name, how);
+            ore_lips_learned_close(q);
+            free(broken.p);
+        }
+    }
+    // Without memory.
+    long hits = 0;
+    for (refuse_at = 0; refuse_at < 20; ++refuse_at, ++hits) {
+        asked                = 0;
+        ore_lips_learned * q = ore_lips_learned_open_memory(m, pf.p, pf.n, NULL);
+        if (!q) continue;
+        ore_lips_learned_close(q);
+        break;
+    }
+    refuse_at = -1;
+    CHECK(hits == 2, "%s: %ld places without memory", label, hits);
+
+    free(first); free(plain); free(worn); free(again); free(rows); free(ref); free(lip); free(face);
+    ore_lips_learned_close(mine);
+    ore_lips_learned_close(calm);
+    ore_lips_learned_close(NULL);
+    ore_lips_model_close(m);
+    free(file.p); free(pf.p); free(sf.p);
+    free_net(w); free_net(part); free_net(still);
+}
+
 int main(int argc, char ** argv) {
     const char * path = argc > 1 ? argv[1] : "lips_selftest.gguf";
     check_accuracy_and_pieces(path, ORE_T_F32, "f32");
     check_accuracy_and_pieces(path, ORE_T_Q8_0, "q8_0");
     check_broken_files_and_args(path);
     check_embedded_vocab();
+    check_learned(ORE_T_F32, "learned f32");
+    check_learned(ORE_T_Q8_0, "learned q8_0");
     remove(path);
     if (failures == 0) printf("ok: ore_lips\n");
     return failures == 0 ? 0 : 1;

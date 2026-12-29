@@ -25,7 +25,7 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-numerics", exact: "1.1.1"),
     ],
     targets: [
-        // Ramble's own speech model with a way back, and the lesson itself.
+        // Ramble's own speech model and its lip reader, each with a way back, and the lessons themselves.
         .target(name: "LessonNet", dependencies: [
             "VoiceLessons", .product(name: "MLX", package: "mlx-swift"),
         ]),
@@ -39,10 +39,11 @@ let package = Package(
             "LessonNet", "LessonTeacher", "LessonQuiet", "VoiceLessons", .product(name: "MLX", package: "mlx-swift"),
             .product(name: "ORE", package: "ORE"),
         ]),
-        .testTarget(name: "LessonNetTests", dependencies: [
-            "LessonNet", "VoiceLessons", .product(name: "MLX", package: "mlx-swift"),
-        ]),
+        .testTarget(name: "LessonNetTests", dependencies: ["LessonNet", "VoiceLessons", .product(name: "MLX", package: "mlx-swift")]),
         .testTarget(name: "LessonTeacherTests", dependencies: ["LessonTeacher"]),
-        .testTarget(name: "WholeLessonTests", dependencies: ["ramble-lessons", "LessonNet", "VoiceLessons"]),
+        // The engine too: it has to read with a lip lesson's part exactly what the lesson computed with it.
+        .testTarget(name: "WholeLessonTests", dependencies: [
+            "ramble-lessons", "LessonNet", "VoiceLessons", .product(name: "MLX", package: "mlx-swift"), .product(name: "ORE", package: "ORE"),
+        ]),
     ]
 )
