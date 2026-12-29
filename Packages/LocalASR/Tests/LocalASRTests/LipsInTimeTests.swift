@@ -191,11 +191,10 @@ private final class FilmCamera: LipCameraCapturing, @unchecked Sendable {
 
     func startCapture(session: DictationSessionID, audioStartTimestamp: Double) async -> (any LipCameraTake)? {
         let size = LipCutFrame.pixelsPerCrop, film = film
-        let all = (0..<film.pictures).map { n in
-            LipCutFrame(
-                timestampSeconds: audioStartTimestamp + Double(n) / 25,
-                lip: Array(film.lip[n * size..<(n + 1) * size]), face: Array(film.face[n * size..<(n + 1) * size]), faceSeen: true
-            )
+        let all = (0..<film.pictures).map { (n: Int) -> LipCutFrame in
+            let picture: Range<Int> = n * size..<(n + 1) * size
+            let time: Double = audioStartTimestamp + Double(n) / 25
+            return LipCutFrame(timestampSeconds: time, lip: Array(film.lip[picture]), face: Array(film.face[picture]), faceSeen: true)
         }
         let (cuts, feed) = AsyncStream.makeStream(of: LipCutFrame.self), begun = ContinuousClock.now
         Task.detached { [self] in
