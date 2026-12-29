@@ -305,6 +305,49 @@ final class AppStateImportTests: XCTestCase {
         XCTAssertFalse(second.transcript(for: id).isEmpty)
     }
 
+    /// A quit can come before the last words of a recording are written, or
+    /// before the model is there at all. Such a recording said "Still
+    /// transcribing" for ever, without a button.
+    func testARecordingAQuitInterruptedIsFinishedAtTheNextLaunch() async throws {
+        try harness.installModelMarker()
+        let store = MeetingStore(root: try AppPaths(root: harness.root).recordings())
+        func recorded(
+            _ name: String, at second: TimeInterval, state: MeetingTranscriptionState, isCall: Bool = false
+        ) async throws -> UUID {
+            var recording = try await RecordingImporter.store(
+                file: try speech(name), language: .automatic, in: store,
+                now: Date(timeIntervalSince1970: 1_796_000_000 + second)
+            )
+            recording.importLanguage = nil
+            recording.transcriptionState = state
+            recording.systemAudio = SystemAudioSummary(
+                wasRequested: isCall, everDeliveredBuffers: isCall, everDeliveredAudio: isCall
+            )
+            try store.write(recording)
+            return recording.id
+        }
+        let early = try await recorded("Early.wav", at: 0, state: .waitingForModel)
+        let note = try await recorded("Note.wav", at: 60, state: .live)
+        let call = try await recorded("Call.wav", at: 120, state: .live, isCall: true)
+        let firstWords = MeetingUtterance(channel: .microphone, start: 0, end: 2, text: "The first words.")
+        try store.write(MeetingTranscript(utterances: [firstWords]), for: note)
+
+        let state = harness.makeState()
+        XCTAssertTrue(state.areWordsComing(for: early))
+        XCTAssertTrue(state.areWordsComing(for: note))
+        XCTAssertEqual(store.metadata(for: note)?.transcriptionState, .live, "another quit before its turn costs nothing")
+        XCTAssertFalse(state.areWordsComing(for: call), "the other side would be lost")
+        XCTAssertEqual(state.recordings.first { $0.id == call }?.transcriptionState, .partial)
+
+        await state.refreshModelState()
+        try await wait("both transcripts") {
+            state.importActivity.isIdle && state.recordings.filter { $0.transcriptionState == .complete }.count == 2
+        }
+        XCTAssertEqual(state.transcript(for: note).map(\.text), ["Piece 1."])
+        XCTAssertEqual(state.transcript(for: early).map(\.text), ["Piece 2."])
+        XCTAssertEqual(store.metadata(for: call)?.transcriptionState, .partial)
+    }
+
     func testOpenedFilesFromFinderAreQueuedAndDrainedOnce() throws {
         let state = harness.makeState()
         let first = try speech("VoiceMemo.wav")

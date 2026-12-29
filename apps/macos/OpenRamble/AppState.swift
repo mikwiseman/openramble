@@ -3179,6 +3179,7 @@ public final class AppState {
             let recovered = meetingStore.recoverIncomplete()
             reloadRecordings()
             startImporter(store: meetingStore)
+            takeUpInterruptedRecordings(in: meetingStore)
             refreshSystemAudioPermission()
             if !recovered.isEmpty {
                 notify(DictationNotice(
@@ -7676,6 +7677,25 @@ public final class AppState {
         self.importer = importer
         // Whatever a quit interrupted. It waits here until its model is ready.
         importer.resume(recordings)
+    }
+
+    /// A quit can come before the last words of a recording are written. One
+    /// voice is read from its sound again, and the recording stays marked until
+    /// that is done, so another quit costs nothing. The rest says that its
+    /// transcript did not finish. Only at launch: nothing recorded in this run
+    /// is being transcribed yet.
+    private func takeUpInterruptedRecordings(in store: MeetingStore) {
+        for var recording in recordings where !recording.isImported {
+            guard recording.transcriptionState == .live || recording.transcriptionState == .waitingForModel
+            else { continue }
+            recording.transcriptionState = .partial
+            if canTranscribeAgain(recording) {
+                importer?.again(recording)
+            } else {
+                try? store.write(recording)
+            }
+        }
+        reloadRecordings()
     }
 
     /// Whether the words of a recording are being written now, or will be when
