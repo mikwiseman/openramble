@@ -861,6 +861,7 @@
 "Learn it from this one" = "ללמוד מההקלטה הזו";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "לוחשים? Ramble טועה פחות אחרי שהוא מכיר את הלחישה שלך.";
 "Whispering? Ramble can make fewer mistakes in English." = "לוחשים? באנגלית Ramble יכול לטעות פחות.";
+"Whispering? Ramble can make fewer mistakes in Russian." = "לוחשים? ברוסית Ramble יכול לטעות פחות.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble לא בטוח שזה היה הקול שלכם. לא הודבק.";

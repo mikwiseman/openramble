@@ -861,6 +861,7 @@
 "Learn it from this one" = "Õpi sellest salvestisest";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Sosistate? Ramble eksib vähem, kui ta tunneb teie sosinat.";
 "Whispering? Ramble can make fewer mistakes in English." = "Sosistate? Inglise keeles saab Ramble vähem eksida.";
+"Whispering? Ramble can make fewer mistakes in Russian." = "Sosistate? Vene keeles saab Ramble vähem eksida.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble pole kindel, et see olite teie. Ei kleebitud.";

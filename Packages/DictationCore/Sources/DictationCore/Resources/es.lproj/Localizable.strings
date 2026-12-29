@@ -861,6 +861,7 @@
 "Learn it from this one" = "Aprenderlo de esta";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "¿Susurras? Ramble se equivoca menos cuando conoce tu susurro.";
 "Whispering? Ramble can make fewer mistakes in English." = "¿Susurras? En inglés, Ramble puede equivocarse menos.";
+"Whispering? Ramble can make fewer mistakes in Russian." = "¿Susurras? En ruso, Ramble puede equivocarse menos.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble no está seguro de que fueras tú. No se pegó.";

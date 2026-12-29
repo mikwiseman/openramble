@@ -190,10 +190,15 @@ final class VoiceOfferAppTests: XCTestCase {
         XCTAssertEqual(english.message, "Whispering? Ramble can make fewer mistakes in English. One download, 994 MB.")
         XCTAssertEqual(english.actionTitle, "Get it")
         XCTAssertEqual(english.dismissTitle, "Not now")
+        let russian = VoiceOffer(kind: .betterRussian, megabytes: 270, language: .english)
+        XCTAssertEqual(russian.message, "Whispering? Ramble can make fewer mistakes in Russian. One download, 270 MB.")
+        XCTAssertEqual(russian.actionTitle, "Get it")
         for language in AppLanguage.allCases where language != .english {
-            let offer = VoiceOffer(kind: .betterEnglish, megabytes: 994, language: language)
-            XCTAssertTrue(offer.message.contains("994"), "\(language)")
-            XCTAssertNotEqual(offer.actionTitle, english.actionTitle, "\(language)")
+            for model in [english, russian] {
+                let offer = VoiceOffer(kind: model.kind, megabytes: 994, language: language)
+                XCTAssertTrue(offer.message.contains("994"), "\(language)")
+                XCTAssertNotEqual(offer.actionTitle, model.actionTitle, "\(language)")
+            }
         }
 
         let heWhisper = VoiceOffer(kind: .whisper, language: .hebrew)

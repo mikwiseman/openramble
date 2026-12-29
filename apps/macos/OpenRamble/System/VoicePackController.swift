@@ -46,7 +46,7 @@ final class VoicePackController {
         russian = item
     }
 
-    private func item(for language: SecondEar.Language) -> VoiceBundleItem {
+    func item(for language: SecondEar.Language) -> VoiceBundleItem {
         language == .russian ? russian : VoiceBundleItem(language)
     }
 

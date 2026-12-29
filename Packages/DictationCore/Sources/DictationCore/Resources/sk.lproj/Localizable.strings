@@ -861,6 +861,7 @@
 "Learn it from this one" = "Naučiť z tejto nahrávky";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šepkáte? Keď Ramble spozná váš šepot, robí menej chýb.";
 "Whispering? Ramble can make fewer mistakes in English." = "Šepkáte? V angličtine môže Ramble robiť menej chýb.";
+"Whispering? Ramble can make fewer mistakes in Russian." = "Šepkáte? V ruštine môže Ramble robiť menej chýb.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble si nie je istý, že ste to boli vy. Nevložené.";

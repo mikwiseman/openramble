@@ -861,6 +861,7 @@
 "Learn it from this one" = "Lär från den här";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Viskar du? Ramble gör färre fel när den känner din viskning.";
 "Whispering? Ramble can make fewer mistakes in English." = "Viskar du? På engelska kan Ramble göra färre fel.";
+"Whispering? Ramble can make fewer mistakes in Russian." = "Viskar du? På ryska kan Ramble göra färre fel.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble är inte säker på att det var du. Inte inklistrad.";

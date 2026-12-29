@@ -861,6 +861,7 @@
 "Learn it from this one" = "Iemācīties no šī ieraksta";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Čukstat? Ramble kļūdās retāk, kad pazīst jūsu čukstus.";
 "Whispering? Ramble can make fewer mistakes in English." = "Čukstat? Angļu valodā Ramble var kļūdīties retāk.";
+"Whispering? Ramble can make fewer mistakes in Russian." = "Čukstat? Krievu valodā Ramble var kļūdīties retāk.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble nav drošs, ka tas bijāt jūs. Nav ielīmēts.";

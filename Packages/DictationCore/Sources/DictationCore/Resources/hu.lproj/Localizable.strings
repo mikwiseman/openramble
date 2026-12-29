@@ -861,6 +861,7 @@
 "Learn it from this one" = "Tanulja meg ebből";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Suttog? A Ramble kevesebbet hibázik, ha már ismeri a suttogását.";
 "Whispering? Ramble can make fewer mistakes in English." = "Suttog? Angolul a Ramble kevesebbet is hibázhat.";
+"Whispering? Ramble can make fewer mistakes in Russian." = "Suttog? Oroszul a Ramble kevesebbet is hibázhat.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "A Ramble nem biztos benne, hogy Ön volt az. Nincs beillesztve.";

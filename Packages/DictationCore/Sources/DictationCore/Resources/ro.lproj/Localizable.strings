@@ -861,6 +861,7 @@
 "Learn it from this one" = "Învaț-o din aceasta";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Șoptiți? Ramble greșește mai rar după ce vă cunoaște șoapta.";
 "Whispering? Ramble can make fewer mistakes in English." = "Șoptiți? În engleză, Ramble poate greși mai rar.";
+"Whispering? Ramble can make fewer mistakes in Russian." = "Șoptiți? În rusă, Ramble poate greși mai rar.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble nu este sigur că ați fost dvs. Nu s-a lipit.";

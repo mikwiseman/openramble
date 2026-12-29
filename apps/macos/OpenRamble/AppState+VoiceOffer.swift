@@ -36,11 +36,11 @@ extension AppState {
         cancelVoiceOfferCheck()
         // Whoever only tries something isn't asked for something else on top.
         guard !samples.isEmpty, !isPractice(session) else { return }
-        let mayGetEnglish = mayOfferBetterEnglish(for: session)
-        guard isDiarizationModelAvailable || mayGetEnglish else { return }
+        let model = modelToOffer(after: session)
+        guard isDiarizationModelAvailable || model != nil else { return }
         guard !isRecordingForVoiceOffer, !isOverFullScreenTalk() else { return }
         guard !isOverlayBusyForVoiceOffer(notice: notice) else { return }
-        let mayWhisper = mayGetEnglish || mayOfferFirstWhisper(for: session)
+        let mayWhisper = model != nil || mayOfferFirstWhisper(for: session)
         let mayTeachVoice = VoiceOfferPolicy.eligibleKind(
             canTellVoices: isDiarizationModelAvailable,
             hasTaughtVoice: knowsVoice,
@@ -77,8 +77,8 @@ extension AppState {
                 if self.whispersHeard.isWhisper(sign, at: self.voiceOfferClock()) {
                     self.voiceOfferTask = nil
                     self.presentVoiceOfferIfAllowed(
-                        anotherVoiceHeard: false, soundsWhispered: true, isFirstWhisper: !mayGetEnglish,
-                        lacksBetterEnglish: mayGetEnglish, notice: notice
+                        anotherVoiceHeard: false, soundsWhispered: true, isFirstWhisper: model == nil,
+                        lacksModel: model, notice: notice
                     )
                     return
                 }
@@ -95,14 +95,16 @@ extension AppState {
         }
     }
 
-    /// Whether `session` wrote English, the better model for it could be here and isn't,
-    /// and the person may be asked about it.
-    private func mayOfferBetterEnglish(for session: DictationSessionID?) -> Bool {
-        guard !writesEnglish, voicePack.canHave(.englishHelper), voicePack.model(for: .english) == .off,
-              let session, let last = lastDictation, last.session == session,
-              SecondEar.language(of: last.insertedText, isEnglish: SecondEars.isEnglish) == .english
-        else { return false }
-        return VoiceOfferPolicy.canOffer(.betterEnglish, state: voiceOfferState, now: voiceOfferClock()) == nil
+    /// The language `session` was written in, where the better model for it could be here and
+    /// isn't, and the person may be asked about it.
+    private func modelToOffer(after session: DictationSessionID?) -> SecondEar.Language? {
+        guard let session, let last = lastDictation, last.session == session,
+              let language = SecondEar.language(of: last.insertedText, isEnglish: SecondEars.isEnglish),
+              !secondEars.readyLanguages.contains(language),
+              voicePack.canHave(voicePack.item(for: language)), voicePack.model(for: language) == .off,
+              VoiceOfferPolicy.canOffer(.init(better: language), state: voiceOfferState, now: voiceOfferClock()) == nil
+        else { return nil }
+        return language
     }
 
     /// Whether `session` wrote English with the second model for somebody whose whisper
@@ -225,7 +227,7 @@ extension AppState {
         anotherVoiceHeard: Bool,
         soundsWhispered: Bool,
         isFirstWhisper: Bool = false,
-        lacksBetterEnglish: Bool = false,
+        lacksModel: SecondEar.Language? = nil,
         fromTake: Bool = false,
         notice: DictationNotice?
     ) -> Bool {
@@ -240,7 +242,7 @@ extension AppState {
             isRecording: isRecordingForVoiceOffer,
             isOverlayBusy: isOverlayBusyForVoiceOffer(notice: notice),
             isFirstWhisper: isFirstWhisper,
-            lacksBetterEnglish: lacksBetterEnglish
+            lacksModel: lacksModel
         )
         guard case let .offer(kind) = VoiceOfferPolicy.decide(
             context: context,
@@ -250,7 +252,7 @@ extension AppState {
             return false
         }
         let offer = VoiceOffer(
-            kind: kind, knowsVoice: knowsVoice, learnsFromTake: fromTake, megabytes: voicePack.megabytes(for: .english)
+            kind: kind, knowsVoice: knowsVoice, learnsFromTake: fromTake, megabytes: kind.model.map { voicePack.megabytes(for: $0) } ?? 0
         )
         guard voiceOfferPresenter?.showVoiceOffer(offer) == true else { return false }
         offersWhisperOfTake = fromTake
@@ -258,7 +260,7 @@ extension AppState {
         return true
     }
 
-    /// Fetches the better English, learns the whisper from the take it was offered with, or leads straight to
+    /// Fetches the better model, learns the whisper from the take it was offered with, or leads straight to
     /// `VoicePage` (spoken lesson or whisper lesson).
     func openVoiceOffer(_ kind: VoiceOfferKind) {
         cancelVoiceOfferCheck()
@@ -272,8 +274,8 @@ extension AppState {
             pendingVoiceLockExtraMark = .whispered
             pendingWhisperReadAgainSession = whisperOfferReadAgainSession
             whisperOfferReadAgainSession = nil
-        case .betterEnglish:
-            switchOnModel(for: .english)
+        case .betterEnglish, .betterRussian:
+            if let language = kind.model { switchOnModel(for: language) }
             waitingPresenter?.showOutcome(.modelComes)
             return
         }

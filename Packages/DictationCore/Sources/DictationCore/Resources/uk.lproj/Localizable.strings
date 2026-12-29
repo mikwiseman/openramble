@@ -861,6 +861,7 @@
 "Learn it from this one" = "Вивчити з цього запису";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Шепочете? Ramble помиляється рідше, коли знає ваш шепіт.";
 "Whispering? Ramble can make fewer mistakes in English." = "Шепочете? Англійською Ramble може помилятися рідше.";
+"Whispering? Ramble can make fewer mistakes in Russian." = "Шепочете? Російською Ramble може помилятися рідше.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble не впевнений, що це були ви. Не вставлено.";

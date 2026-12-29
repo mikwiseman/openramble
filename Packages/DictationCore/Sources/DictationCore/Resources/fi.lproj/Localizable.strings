@@ -861,6 +861,7 @@
 "Learn it from this one" = "Opi tästä tallenteesta";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Kuiskaatko? Ramble tekee vähemmän virheitä, kun se tuntee kuiskauksesi.";
 "Whispering? Ramble can make fewer mistakes in English." = "Kuiskaatko? Englanniksi Ramble voi tehdä vähemmän virheitä.";
+"Whispering? Ramble can make fewer mistakes in Russian." = "Kuiskaatko? Venäjäksi Ramble voi tehdä vähemmän virheitä.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble ei ole varma, olitko se sinä. Ei sijoitettu.";

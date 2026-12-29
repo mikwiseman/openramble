@@ -861,6 +861,7 @@
 "Learn it from this one" = "Tgħallmu minn din";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Qed tpespes? Ramble jagħmel inqas żbalji meta jkun jaf it-tpespis tiegħek.";
 "Whispering? Ramble can make fewer mistakes in English." = "Qed tpespes? Bl-Ingliż Ramble jista’ jagħmel inqas żbalji.";
+"Whispering? Ramble can make fewer mistakes in Russian." = "Qed tpespes? Bir-Russu Ramble jista’ jagħmel inqas żbalji.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble mhux ċert li kont int. Mhux imwaħħal.";
