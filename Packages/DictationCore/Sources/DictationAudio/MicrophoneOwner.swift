@@ -71,9 +71,12 @@ final class MicrophoneOwner: @unchecked Sendable {
     static let limit: Duration = .milliseconds(1_500)
     /// The longest anybody else waits: for macOS to finish giving them back.
     static let ordinaryLimit: Duration = .milliseconds(400)
+    /// A take as short as this is often a slip of the finger, and the real press comes right
+    /// behind it. So macOS is asked a moment later, and that press doesn't stand behind it.
+    static let slip: Duration = .milliseconds(1_500)
 
     private let lane = DispatchQueue(label: "is.waiwai.dictation.microphone-owner", qos: .userInteractive)
-    private let patience: Duration, keep: Duration, moment: Duration, limit: Duration, ordinaryLimit: Duration
+    private let patience: Duration, keep: Duration, moment: Duration, limit: Duration, ordinaryLimit: Duration, slip: Duration
     private let now: @Sendable () -> ContinuousClock.Instant
     /// Making what asks is the slow part, and nobody hears it: so it is made before a press.
     private let makeReady: @Sendable (Bool) -> Void
@@ -104,11 +107,11 @@ final class MicrophoneOwner: @unchecked Sendable {
     init(
         patience: Duration = MicrophoneOwner.patience, keep: Duration = MicrophoneOwner.keep, moment: Duration = .seconds(1),
         limit: Duration = MicrophoneOwner.limit, ordinaryLimit: Duration = MicrophoneOwner.ordinaryLimit,
-        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now },
+        slip: Duration = MicrophoneOwner.slip, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now },
         makeReady: @escaping @Sendable (Bool) -> Void = { _ in }
     ) {
         (self.patience, self.keep, self.moment, self.now) = (patience, keep, moment, now)
-        (self.limit, self.ordinaryLimit, self.makeReady) = (limit, ordinaryLimit, makeReady)
+        (self.limit, self.ordinaryLimit, self.slip, self.makeReady) = (limit, ordinaryLimit, slip, makeReady)
     }
 
     // MARK: - Sitting down
@@ -153,10 +156,12 @@ final class MicrophoneOwner: @unchecked Sendable {
         }
         let isQuiet = press.wait(isStuck(for: limit) ? .zero : limit)
         if isQuiet == nil { news.withLock { unseen += 1 } }
+        let begins = now()
         return Seat(isQuiet: isQuiet ?? false) { [self] in
+            let isSlip = now() - begins < slip
             lane.async { [self] in
                 ordinary -= 1
-                if !isRecording { afterATake { [self] in getReady() } }
+                if !isRecording { afterATake(isSlip: isSlip) { [self] in getReady() } }
             }
         }
     }
@@ -183,9 +188,9 @@ final class MicrophoneOwner: @unchecked Sendable {
 
     /// Our own microphone needs a moment until it counts as stopped, on a busy Mac a longer
     /// one. Whoever sits down meanwhile ends it.
-    private func afterATake(_ look: @escaping @Sendable () -> Void) {
-        look()
-        for wait in [moment / 4, moment] {
+    private func afterATake(isSlip: Bool, _ look: @escaping @Sendable () -> Void) {
+        if !isSlip { look() }
+        for wait in isSlip ? [moment, moment * 2] : [moment / 4, moment] {
             lane.asyncAfter(deadline: .now() + wait / .seconds(1)) { [self, turn] in
                 if turn == self.turn { look() }
             }

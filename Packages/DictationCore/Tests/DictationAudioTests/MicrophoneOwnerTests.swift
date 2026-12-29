@@ -90,10 +90,11 @@ final class MicrophoneOwnerTests: XCTestCase {
     private func pause(_ seconds: TimeInterval = 0.05) { Thread.sleep(forTimeInterval: seconds) }
 
     private func owner(
-        keep: Duration = .seconds(60), limit: Duration = .seconds(5), ordinaryLimit: Duration = .seconds(5)
+        keep: Duration = .seconds(60), moment: Duration = .milliseconds(10), limit: Duration = .seconds(5),
+        ordinaryLimit: Duration = .seconds(5), slip: Duration = .zero
     ) -> MicrophoneOwner {
         MicrophoneOwner(
-            patience: .milliseconds(20), keep: keep, moment: .milliseconds(10), limit: limit, ordinaryLimit: ordinaryLimit
+            patience: .milliseconds(20), keep: keep, moment: moment, limit: limit, ordinaryLimit: ordinaryLimit, slip: slip
         )
     }
 
@@ -145,6 +146,33 @@ final class MicrophoneOwnerTests: XCTestCase {
         second.leave()
         pause()
         XCTAssertEqual([mac.asked, mac.closed, mac.holes], [1, 0, 0])
+    }
+
+    /// The finger slips off the key, and the real press comes right behind it. Whoever waited for
+    /// macOS then would lose the first word.
+    func testThePressRightAfterASlipFindsTheOrdinaryMicrophoneAtOnce() {
+        let mac = Mac(), owner = owner(moment: .milliseconds(200), slip: .milliseconds(100))
+        owner.want(true)
+        XCTAssertNil(owner.aim(mac.microphone, wantsThree: true))
+        owner.sit().leave()
+        pause(0.08)
+        XCTAssertEqual(mac.asked, 0, "not yet")
+        XCTAssertNil(owner.aim(mac.microphone, wantsThree: true))
+        let take = owner.sit()
+        pause(0.25)
+        XCTAssertEqual(mac.asked, 0, "never under a take")
+        take.leave()
+        wait("asked at once after a real one") { mac.asked == 1 }
+    }
+
+    /// A short word was a dictation, too.
+    func testAfterAShortOneTheyAreAskedForALittleLater() {
+        let mac = Mac(), owner = owner(moment: .milliseconds(100), slip: .milliseconds(100))
+        owner.want(true)
+        XCTAssertNil(owner.aim(mac.microphone, wantsThree: true))
+        owner.sit().leave()
+        wait("asked") { mac.asked == 1 && !mac.isOrdinary }
+        XCTAssertNotNil(owner.aim(mac.microphone, wantsThree: true))
     }
 
     // MARK: - A whisper
@@ -391,7 +419,7 @@ final class MicrophoneOwnerTests: XCTestCase {
 
     /// What asks is made beforehand for whoever whispers, and for nobody else.
     func testTheSlowPartIsDoneBeforeThePress() {
-        let mac = Mac(), made = Made(), owner = MicrophoneOwner(keep: .zero, makeReady: { made.add($0) })
+        let mac = Mac(), made = Made(), owner = MicrophoneOwner(keep: .zero, slip: .zero, makeReady: { made.add($0) })
         owner.want(false)
         owner.want(true)
         XCTAssertNil(owner.aim(mac.microphone, wantsThree: true))
@@ -409,7 +437,7 @@ final class MicrophoneOwnerTests: XCTestCase {
         DispatchQueue.concurrentPerform(iterations: 8) { _ in
             let mac = Mac(), owner = MicrophoneOwner(
                 patience: .milliseconds(20), keep: .milliseconds(3), moment: .milliseconds(1),
-                limit: .seconds(5), ordinaryLimit: .seconds(5)
+                limit: .seconds(5), ordinaryLimit: .seconds(5), slip: .zero
             )
             owner.want(true, next: mac.microphone)
             for take in 0..<60 {
