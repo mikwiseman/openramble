@@ -92,6 +92,10 @@ struct WaitingWords: Equatable {
     /// neither stays in the way. Words that are nowhere else do.
     var leavesByItself: Bool { isCopied || (cause == .otherVoice && editFailure == nil && !isUnsavedHold) }
 
+    /// Read from the lips alone. Only who said it can tell whether it's right, so these
+    /// words stand open from the start and the others wait behind "Show".
+    var isGuess: Bool { cause == .otherVoice && holdReason == .onlyLips }
+
     /// Whether a tap of the dictation key acts on them. Copied words have nothing
     /// left to press, and somebody else's must not be typed by the tap that
     /// begins the next dictation: only the button pastes them.

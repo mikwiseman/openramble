@@ -1132,10 +1132,22 @@ final class OverlayModel: ObservableObject {
 
 struct OverlayView: View {
     @ObservedObject var model: OverlayModel
-    @State private var revealsWaitingWords = false
+    /// What the person chose, or `nil` for the words' own way: see `WaitingWords.isGuess`.
+    @State private var choseToReveal: Bool?
     @State private var showsAllWaitingWords = false
 
     var body: some View {
+        shown
+            // Out here, because a block that leaves takes its own watchers with it, and
+            // what was opened once stayed open for the next words.
+            .onChange(of: model.waiting?.words) { _, _ in
+                choseToReveal = nil
+                showsAllWaitingWords = false
+            }
+    }
+
+    @ViewBuilder
+    private var shown: some View {
         if let content = model.visibleContent {
             block(content)
         } else {
@@ -1348,18 +1360,12 @@ struct OverlayView: View {
 
     @ViewBuilder
     private func waitingWords(_ waiting: WaitingWords, voiceOffer: VoiceOffer?) -> some View {
-        Group {
-            if waiting.isLesson {
-                lesson(waiting)
-            } else if waiting.isCopied {
-                copiedWords(waiting, voiceOffer: voiceOffer)
-            } else {
-                uncopiedWaitingWords(waiting)
-            }
-        }
-        .onChange(of: waiting.words) { _, _ in
-            revealsWaitingWords = false
-            showsAllWaitingWords = false
+        if waiting.isLesson {
+            lesson(waiting)
+        } else if waiting.isCopied {
+            copiedWords(waiting, voiceOffer: voiceOffer)
+        } else {
+            uncopiedWaitingWords(waiting)
         }
     }
 
@@ -1414,12 +1420,9 @@ struct OverlayView: View {
 
                 Spacer(minLength: 8)
 
-                Button(revealsWaitingWords ? L10n.tr("Cover") : L10n.tr("Show")) {
-                    revealsWaitingWords.toggle()
-                    if !revealsWaitingWords { showsAllWaitingWords = false }
-                }
-                .buttonStyle(QuietButtonStyle())
-                .fixedSize()
+                coverButton(waiting)
+                    .buttonStyle(QuietButtonStyle())
+                    .fixedSize()
 
                 KeyCap(title: "⌘V")
                     .accessibilityHidden(true)
@@ -1431,7 +1434,7 @@ struct OverlayView: View {
             .padding(.vertical, 12)
             .frame(minHeight: Bauspiel.Size.capsuleHeight)
 
-            if revealsWaitingWords || waiting.note != nil {
+            if reveals(waiting) || waiting.note != nil {
                 waitingPreview(waiting)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 16)
@@ -1469,7 +1472,7 @@ struct OverlayView: View {
             .accessibilityValue(waiting.words)
 
         return VStack(alignment: .leading, spacing: 8) {
-            if revealsWaitingWords {
+            if reveals(waiting) {
                 if showsAllWaitingWords {
                     ScrollView { words }
                         .frame(maxHeight: 180)
@@ -1495,21 +1498,19 @@ struct OverlayView: View {
         }
     }
 
-    /// The reason, hidden text until Show is clicked, and the action attached to the key.
+    /// The reason, hidden text until Show is clicked (a guess stands open), and the action
+    /// attached to the key.
     private func uncopiedWaitingWords(_ waiting: WaitingWords) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             reasonLine(waiting)
 
-            if revealsWaitingWords || waiting.note != nil {
+            if reveals(waiting) || waiting.note != nil {
                 waitingPreview(waiting)
             }
 
             HStack(spacing: Bauspiel.Size.buttonGap) {
-                Button(revealsWaitingWords ? L10n.tr("Cover") : L10n.tr("Show")) {
-                    revealsWaitingWords.toggle()
-                    if !revealsWaitingWords { showsAllWaitingWords = false }
-                }
-                .buttonStyle(SoftButtonStyle())
+                coverButton(waiting)
+                    .buttonStyle(SoftButtonStyle())
 
                 Button {
                     guard model.waiting == waiting else { return }
@@ -1536,6 +1537,15 @@ struct OverlayView: View {
         .padding(16)
         .onHover { hovering in
             if waiting.leavesByItself { model.setWaitingHovered(hovering) }
+        }
+    }
+
+    private func reveals(_ waiting: WaitingWords) -> Bool { choseToReveal ?? waiting.isGuess }
+
+    private func coverButton(_ waiting: WaitingWords) -> some View {
+        Button(reveals(waiting) ? L10n.tr("Cover") : L10n.tr("Show")) {
+            choseToReveal = !reveals(waiting)
+            showsAllWaitingWords = false
         }
     }
 
