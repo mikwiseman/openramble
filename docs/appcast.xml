@@ -15,6 +15,17 @@
       <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.72.0/OpenRamble-0.72.0.dmg" length="64227565" type="application/octet-stream" sparkle:edSignature="9dLdOQGoNLMAkXUOityBZ9fw7JowYwD41nmyAG90AQ2C+HUmBVCJ5VtM7A/I5heg1AhX/1U8jsa75c1QMybIAQ==" />
     </item>
     <item>
+      <title>0.75.3</title>
+      <pubDate>Tue, 29 Dec 2026 14:31:09 +0300</pubDate>
+      <sparkle:version>155.4</sparkle:version>
+      <sparkle:shortVersionString>0.75.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:channel>early</sparkle:channel>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <description>&lt;h2&gt;Ramble 0.75.3&lt;/h2&gt;&lt;p&gt;A small early version, for people who switched on &lt;strong&gt;Try new things early&lt;/strong&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Home has two switches now: Only me, and Read my lips.&lt;/strong&gt;&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Your lips are read again&lt;/strong&gt; when somebody is behind you, the room is dark, or your last dictation was in another language.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;If Ramble isn&amp;#x27;t sure that a whisper was yours, it shows you the words.&lt;/strong&gt; One click puts them in.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Nothing written? Ramble now says why.&lt;/strong&gt;&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;New since 0.75: the whisper lesson no longer gets stuck at 0%, and Ramble tells you when your microphone stands too low for a whisper.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/early-155.4/OpenRamble-0.75.3.dmg" length="25640153" type="application/octet-stream" sparkle:edSignature="WLQzhcazC3V/JWkb9jShJnn6TXYQhlv5gjvgsEpBS2WQOHIdjtKaCwh1sx1zt98PhqQH39o3IL24UrGvqjF0BA==" />
+    </item>
+    <item>
       <title>0.75.2</title>
       <pubDate>Tue, 29 Dec 2026 13:45:07 +0300</pubDate>
       <sparkle:version>155.3</sparkle:version>
@@ -35,17 +46,6 @@
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
       <description>&lt;h2&gt;Ramble 0.75.1&lt;/h2&gt;&lt;p&gt;A small early version, for people who switched on &lt;strong&gt;Try new things early&lt;/strong&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Ramble tells you when your microphone stands too low for a whisper,&lt;/strong&gt; and one click turns it up. The control is in Settings → Dictation, under the microphone. Ramble never moves it without your click.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;New since 0.75: one click teaches Ramble a whisper that waited for you, and &lt;strong&gt;Try it&lt;/strong&gt; in Settings → Dictation lets you try a whisper and your lips.&lt;/p&gt;</description>
       <enclosure url="https://github.com/mikwiseman/openramble/releases/download/early-155.2/OpenRamble-0.75.1.dmg" length="25488488" type="application/octet-stream" sparkle:edSignature="dFJZIYq6vU+d/75DEoPPxfSH6NG8AnpUcVt9fZpxOqQeAkkx1BenJmJsiHW3uq3J9woo/PqnB1RXhupIvycBBQ==" />
-    </item>
-    <item>
-      <title>0.75.0</title>
-      <pubDate>Tue, 29 Dec 2026 12:08:57 +0300</pubDate>
-      <sparkle:version>155.1</sparkle:version>
-      <sparkle:shortVersionString>0.75.0</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <sparkle:channel>early</sparkle:channel>
-      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-      <description>&lt;h2&gt;Ramble 0.75.0&lt;/h2&gt;&lt;p&gt;An early version, for people who switched on &lt;strong&gt;Try new things early&lt;/strong&gt;.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;One click teaches Ramble your whisper.&lt;/strong&gt; Has a whisper of yours waited for your click? Put it in, then choose &lt;strong&gt;Learn it from this one&lt;/strong&gt;. From then on fewer of your whispers have to wait. The whisper has to be five seconds long or more. &lt;strong&gt;Remove whisper&lt;/strong&gt; in Settings → Dictation → My voice takes it back.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Try a whisper, and try your lips.&lt;/strong&gt; Home offers it once, and &lt;strong&gt;Try it&lt;/strong&gt; stands in Settings → Dictation. Hold your usual key, whisper, and let the goose sleep.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;A colleague’s whisper stays out more often.&lt;/strong&gt; A whisper that doesn’t sound like you waits for your click.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Long dictations keep their end.&lt;/strong&gt; In a loud room, the English text of a long dictation could stop after the first words.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Everything happens on your Mac, and no sound and no picture leaves it. &lt;strong&gt;What worked, what didn’t?&lt;/strong&gt; is at the end of the page in Settings → General.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/early-155.1/OpenRamble-0.75.0.dmg" length="25454145" type="application/octet-stream" sparkle:edSignature="OmNc6fKoFZALw00PwFgg6kQGKr9FZi18YC7cprOQwXqcatjkVKspVeA/uT7jjDfX2cWRcoJ82d5vb5cGP/iOCg==" />
     </item>
   </channel>
 </rss>
