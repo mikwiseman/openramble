@@ -505,6 +505,9 @@ struct MarkEnrollChunkFixture {
     signs: Option<MarkSignsFixture>,
     cos_anchor: f32,
     axis: usize,
+    /// A whisper of this lesson was refused before.
+    #[serde(default)]
+    again: bool,
 }
 
 #[derive(Deserialize)]
@@ -638,7 +641,7 @@ fn voice_lock_marks_match_shared_conformance_fixtures() {
         );
     }
 
-    assert!(fixture.enrollment_cases.len() >= 18);
+    assert!(fixture.enrollment_cases.len() >= 26);
     for tc in &fixture.enrollment_cases {
         let mut pending: Option<VoiceLockPendingMark> = None;
         let mut completed: Option<VoiceLockProfile> = None;
@@ -668,6 +671,7 @@ fn voice_lock_marks_match_shared_conformance_fixtures() {
                 &emb,
                 &stats,
                 Some(&signs),
+                chunk.again,
                 tc.mode.required_seconds(),
                 "2026-12-19T12:00:00Z",
             ) {
