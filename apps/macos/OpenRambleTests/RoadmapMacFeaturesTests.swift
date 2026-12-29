@@ -1297,13 +1297,14 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         XCTAssertEqual(harness.makeState().handsFreeEnd, .five)
     }
 
-    func testTheHandsFreeTipLeavesTheFnWarningInPlace() {
+    /// With a key that macOS uses too, one short line says so, and the row leads to the Mac's settings.
+    func testTheHandsFreeTipMakesRoomForAKeyThatIsTaken() {
         let state = harness.makeState()
         state.hotkey = .rightOption
         XCTAssertEqual(KeyRow(state: state).hint, L10n.mac("Press it twice to talk without holding it. Press once more to finish."))
         state.hotkey = .fn
         XCTAssertNotNil(state.hotkeyWarning)
-        XCTAssertEqual(KeyRow(state: state).hint, state.hotkeyWarning)
+        XCTAssertEqual(KeyRow(state: state).hint, L10n.mac("Your Mac uses this key too."))
     }
 
     func testQuietNeverEndsDictationWhileHoldingTheKey() async throws {

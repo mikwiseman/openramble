@@ -27,7 +27,7 @@ struct KeepRow: View {
     }
 
     var body: some View {
-        SettingRow(title: Setting.keep.title, hint: state.historyRetention == .never ? recoveryHint : nil) {
+        SettingRow(title: Setting.keep.title, hint: hint) {
             ChangeWord(
                 value: KeepRule.value(state.historyRetention, limit: state.historyLimit),
                 name: Setting.keep.title
@@ -51,6 +51,14 @@ struct KeepRow: View {
         } message: { choice in
             Text(warning(choice))
         }
+    }
+
+    private var hint: String? {
+        if state.historyRetention == .never { return recoveryHint }
+        guard state.isVoiceLockActive, state.diarizationModelState.isReady else { return nil }
+        return L10n.mac(
+            "“%@” leaves out most of what others say. The saved sound can still have their voices.", HearsChoice.onlyMe.title()
+        )
     }
 
     /// An earlier version let the person keep a number of dictations. It still
@@ -86,16 +94,14 @@ struct KeepRow: View {
 
 // MARK: - Everything I have said
 
-/// Items in the "My dictations on this Mac" menu, shared with Settings search.
+/// What can be done with "My dictations on this Mac", shared with Settings search.
 enum EverythingChoice: CaseIterable, Sendable {
-    case onThisMac
     case showInFinder
     case export
     case deleteAll
 
     func title(language: AppLanguage? = nil) -> String {
         switch self {
-        case .onThisMac: L10n.mac("Export or delete", language: language)
         case .showInFinder: L10n.tr("Show in Finder", language: language)
         case .export: L10n.tr("Export…", language: language)
         case .deleteAll: L10n.tr("Delete all…", language: language)
@@ -111,23 +117,17 @@ struct EverythingRow: View {
     var body: some View {
         let errorHint = state.problem(of: .deleteAllHistory)
             ?? (state.historyClearFailed ? L10n.tr("Couldn’t delete your dictations.") : problem)
-        let hint = errorHint ?? (state.lessons != nil || state.personalModel.directory != nil
-            ? L10n.mac("Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too.")
-            : L10n.mac("Deleting them doesn’t touch your recordings, files, word count, dictionary or voice."))
-        SettingRow(title: Setting.everything.title, hint: hint) {
+        SettingRow(title: Setting.everything.title, hint: errorHint ?? (state.canClearHistory ? nil : L10n.mac("Nothing yet"))) {
             if state.isClearingHistory {
                 WritingSign().accessibilityLabel(L10n.tr("Working"))
             } else if state.canClearHistory {
-                ChangeWord(value: EverythingChoice.onThisMac.title(), name: Setting.everything.title) {
+                MoreMenu(kind: .quiet, name: Setting.everything.title) {
                     Button(EverythingChoice.showInFinder.title()) { state.revealHistoryAudio() }
                         .disabled(state.history.isEmpty)
                     Button(EverythingChoice.export.title(), action: export)
                         .disabled(!state.history.contains { !$0.text.isEmpty })
-                    Divider()
-                    Button(EverythingChoice.deleteAll.title(), role: .destructive) { asksToDelete = true }
                 }
-            } else {
-                RowFact(L10n.mac("Nothing yet"))
+                Button(EverythingChoice.deleteAll.title()) { asksToDelete = true }.buttonStyle(.pill)
             }
         }
         .saysAloud(errorHint)
@@ -140,8 +140,14 @@ struct EverythingRow: View {
             }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
-            Text(deletionNotice)
+            Text([deletionNotice, whatStays].joined(separator: " "))
         }
+    }
+
+    private var whatStays: String {
+        state.lessons != nil || state.personalModel.directory != nil
+            ? L10n.mac("Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too.")
+            : L10n.mac("Deleting them doesn’t touch your recordings, files, word count, dictionary or voice.")
     }
 
     private func export() {
@@ -171,9 +177,7 @@ struct PermissionsRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SettingRow(title: Setting.permissions.title, hint: hint) {
-                RowFact(isAllowed ? L10n.tr("Allowed") : L10n.mac("Something is missing"))
-            }
+            SettingRow(title: Setting.permissions.title, hint: hint) { EmptyView() }
             // What is allowed needs no line of its own.
             if !state.microphoneGranted {
                 PermissionLine(status: microphone, act: state.requestMicrophone)
@@ -206,11 +210,12 @@ struct PermissionsRow: View {
         )
     }
 
-    private var hint: String? {
-        switch state.systemAudioPermission {
+    private var hint: String {
+        guard isAllowed else { return L10n.mac("Something is missing") }
+        return switch state.systemAudioPermission {
         case .notChecked: L10n.mac("macOS asks for the Mac’s sound the first time you record it")
         case .unsupported: L10n.tr("Recording what you hear needs macOS 14.2 or later. Everything else works.")
-        case .declined, .unheard, .working: nil
+        case .declined, .unheard, .working: L10n.tr("Allowed")
         }
     }
 
@@ -317,7 +322,7 @@ struct DevicesRow: View {
         if let devices = state.devices {
             row(devices)
         } else {
-            SettingRow(title: Setting.devices.title) { RowFact(L10n.tr("Unavailable on this Mac")) }
+            SettingRow(title: Setting.devices.title, hint: L10n.tr("Unavailable on this Mac")) { EmptyView() }
         }
     }
 

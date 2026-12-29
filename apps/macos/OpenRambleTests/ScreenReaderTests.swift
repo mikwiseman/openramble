@@ -623,8 +623,8 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertFalse(isSaid(.broken))
     }
 
-    /// The whisper has a row of its own in Settings, also for whoever has taught
-    /// nothing, and one press leads to where it is tried.
+    /// The whisper has a row of its own beside how Ramble works, also for whoever has
+    /// taught nothing, and one press leads to where it is tried.
     func testSettingsLeadToTheWhisper() async throws {
         harness.permissions.microphoneGranted = true
         harness.permissions.accessibilityGranted = true
@@ -633,11 +633,10 @@ final class ScreenReaderTests: XCTestCase {
         let state = harness.makeState(), model = WindowModel()
         state.refreshPermissions()
         await state.refreshModelState()
-        model.openSettings(.dictation)
+        model.openSettings(.ramble, at: .howItWorks)
         let window = show(state, model)
         window.setContentSize(NSSize(width: 1_200, height: 800))
         try await wait("how it goes") {
-            // Where the better English could be here and isn't, a second line follows it.
             self.axStrings().contains {
                 $0.hasPrefix(L10n.mac("Hold %@ and whisper.", HomeWords.key(state.hotkey.shortTitle, isFirst: false)))
             }

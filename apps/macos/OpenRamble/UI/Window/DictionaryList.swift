@@ -228,6 +228,44 @@ struct DictionaryList: Equatable {
     }
 }
 
+// MARK: - Changed
+
+extension DictionaryList.Row {
+    /// What the two fields show while this row is changed. Several ways to say a word stand in
+    /// one field, with commas between them.
+    var draft: DictionaryDraft {
+        switch content {
+        case let .word(group):
+            DictionaryDraft(said: group.variants.map(\.spoken).joined(separator: ", "), written: group.written)
+        case let .text(snippet): DictionaryDraft(said: snippet.trigger, written: snippet.expansion)
+        }
+    }
+
+    /// The entries that a changed draft stands for, one for each way it is said.
+    func entries(of changed: DictionaryDraft) -> [DictionaryDraft] {
+        guard case let .word(group) = content else { return [changed] }
+        var said = group.variants.map(\.spoken)
+        if changed.said != draft.said {
+            said = changed.said.split(separator: ",").map { DictionaryDraft.trimmed(String($0)) }.filter { !$0.isEmpty }
+        }
+        // The word itself is listened for too, as long as it is a word and not a text.
+        let hadItself = group.variants.count < group.entries.count
+        if said.isEmpty || hadItself && DictionaryKind(said: said[0], written: changed.written) == .word { said.append("") }
+        return said.map { DictionaryDraft(said: $0, written: changed.written) }
+    }
+
+    /// Whether an entry of the word store is a part of this row.
+    func has(_ entry: DictionaryReplacement) -> Bool {
+        guard case let .word(group) = content else { return false }
+        return group.entries.contains { $0.id == entry.id }
+    }
+
+    func has(_ entry: VoiceSnippet) -> Bool {
+        guard case let .text(snippet) = content else { return false }
+        return snippet.id == entry.id
+    }
+}
+
 // MARK: - Taken away, and back
 
 /// What was removed last and where it stood.
@@ -311,6 +349,52 @@ extension AppState {
             removeReplacements(ids: Set(replacements.filter { DictionaryDraft.key($0.spoken) == key }.map(\.id)))
             return DictionaryList.Row.id(ofText: text.id)
         }
+    }
+
+    /// Puts a changed draft in the place of a row. The id of the row it is now, or nil when it was
+    /// not saved: the app has said why.
+    func changeInDictionary(_ row: DictionaryList.Row, to draft: DictionaryDraft) -> String? {
+        let entries = row.entries(of: draft)
+        if case let .word(group) = row.content, entries.allSatisfy({ $0.kind == .word }) {
+            return changeWord(group, to: entries)
+        }
+        var id: String?
+        for entry in entries {
+            id = addToDictionary(entry)
+            if id == nil { return nil }
+        }
+        // The old entries go only now that the new ones are safe.
+        let phrases = Set(entries.map { DictionaryDraft.key($0.heard) })
+        removeReplacements(ids: Set(
+            replacements.filter { row.has($0) && !phrases.contains(DictionaryDraft.key($0.spoken)) }.map(\.id)
+        ))
+        let old = snippets.indices.filter { row.has(snippets[$0]) && !phrases.contains(DictionaryDraft.key(snippets[$0].trigger)) }
+        if !old.isEmpty { removeSnippets(at: IndexSet(old)) }
+        return id
+    }
+
+    /// In one step, at its old place. What an entry knows besides its two words stays.
+    private func changeWord(_ group: DictionaryWordGroup, to entries: [DictionaryDraft]) -> String? {
+        var phrases: Set<String> = []
+        var changed: [DictionaryReplacement] = []
+        for entry in entries where phrases.insert(DictionaryDraft.key(entry.heard)).inserted {
+            let key = DictionaryDraft.key(entry.heard)
+            var one = group.entries.first { DictionaryDraft.key($0.spoken) == key }
+                ?? DictionaryReplacement(spoken: entry.heard, written: entry.cleanWritten)
+            one.spoken = entry.heard
+            one.written = entry.cleanWritten
+            changed.append(one)
+        }
+        let own = Set(group.entries.map(\.id))
+        let place = replacements.firstIndex { own.contains($0.id) } ?? replacements.count
+        // One phrase writes one thing.
+        var all = replacements.filter { !own.contains($0.id) && !phrases.contains(DictionaryDraft.key($0.spoken)) }
+        all.insert(contentsOf: changed, at: min(place, all.count))
+        updateReplacements(all)
+        guard replacements == all, let written = changed.first?.written else { return nil }
+        let old = snippets.indices.filter { phrases.contains(DictionaryDraft.key(snippets[$0].trigger)) }
+        if !old.isEmpty { removeSnippets(at: IndexSet(old)) }
+        return DictionaryList.Row.id(ofWord: written)
     }
 
     /// Whether it is gone now.

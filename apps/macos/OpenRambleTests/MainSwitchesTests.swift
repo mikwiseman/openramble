@@ -32,6 +32,7 @@ final class MainSwitchesTests: XCTestCase {
     func testTheyAreCalledTheSameEverywhere() {
         for language in AppLanguage.allCases {
             XCTAssertEqual(MainSwitch.onlyMe.title(language: language), HearsChoice.onlyMe.title(language: language))
+            XCTAssertEqual(MainSwitch.onlyMe.title(language: language), Setting.whoIsHeard.title(language: language))
             XCTAssertEqual(MainSwitch.lips.title(language: language), Setting.readsMyLips.title(language: language))
         }
     }

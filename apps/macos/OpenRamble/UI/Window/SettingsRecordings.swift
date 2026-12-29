@@ -12,9 +12,7 @@ struct KnownVoicesRow: View {
     var body: some View {
         let voices = state.voiceprints
         SettingRow(title: Setting.knownVoices.title, hint: problem ?? hint(isEmpty: voices.isEmpty)) {
-            if voices.isEmpty {
-                RowFact(L10n.mac("None yet"))
-            } else {
+            if !voices.isEmpty {
                 ChangeWord(value: VoiceNames.value(voices.map(\.name)), name: Setting.knownVoices.title) {
                     ForEach(voices) { voice in
                         Button(L10n.mac("Delete the voice of %@", voice.name)) { forget(voice) }

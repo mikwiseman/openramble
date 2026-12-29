@@ -19,6 +19,7 @@ final class WindowSettingsTests: XCTestCase {
 
     func testEverySettingIsOnThePageOnceAndInOrder() {
         let groups = SettingsGroup.allCases
+        XCTAssertEqual([.dictation] + SettingsGroup.opened, groups, "the first page has a door to each of the others")
         let all = groups.flatMap { SettingsPlan.rows(of: $0, hasAudioProcesses: true) }
         let earlier = groups.flatMap { SettingsPlan.rows(of: $0, hasAudioProcesses: false) }
         XCTAssertEqual(all, Setting.allCases)
@@ -29,6 +30,17 @@ final class WindowSettingsTests: XCTestCase {
         } else {
             XCTAssertEqual(here, earlier)
         }
+        // Every one has a row, and the voice shares the one with the switch that needs it.
+        let blocks = groups.flatMap { SettingsPlan.blocks(SettingsPlan.rows(of: $0, hasAudioProcesses: true)) }
+        XCTAssertEqual(blocks.flatMap(\.rows), Setting.allCases.filter { $0 != .voice })
+        XCTAssertEqual(blocks.map(\.id), SettingsPart.allCases)
+        XCTAssertEqual(Setting.voice.row, .whoIsHeard)
+    }
+
+    /// What nearly everybody sees first is short.
+    func testTheFirstPageHasNoMoreThanSixRows() {
+        let blocks = SettingsPlan.blocks(SettingsPlan.rows(of: .dictation))
+        XCTAssertEqual(blocks.map(\.rows), [[.key, .microphone, .whoIsHeard, .readsMyLips, .language, .login]])
     }
 
     @MainActor
@@ -43,16 +55,6 @@ final class WindowSettingsTests: XCTestCase {
         XCTAssertNil(Setting(rawValue: "secondEarAsksTheVoice"))
         XCTAssertNil(Setting(rawValue: "secondEarHearsLongTakes"))
         XCTAssertNil(Setting(rawValue: "threeMicrophonesEnabled"))
-
-        let rowsOff = SettingsPlan.rows(of: .dictation, showsReadsMyLips: true, showsLearnMyLips: false, hasAudioProcesses: true)
-        let voiceIdx = try XCTUnwrap(rowsOff.firstIndex(of: .voice))
-        let lipsIdx = try XCTUnwrap(rowsOff.firstIndex(of: .readsMyLips))
-        XCTAssertEqual(lipsIdx, voiceIdx + 1)
-        XCTAssertFalse(rowsOff.contains(.learnMyLips))
-
-        let rowsOn = SettingsPlan.rows(of: .dictation, showsReadsMyLips: true, showsLearnMyLips: true, hasAudioProcesses: true)
-        let learnIdx = try XCTUnwrap(rowsOn.firstIndex(of: .learnMyLips))
-        XCTAssertEqual(learnIdx, lipsIdx + 1)
 
         // Nobody can download its file yet, and there is none here.
         window.search.query = "lips"
@@ -84,13 +86,6 @@ final class WindowSettingsTests: XCTestCase {
         window.search.query = "Extra downloads"
         list.lookBesideTheList(state, window)
         XCTAssertEqual(list.finds, [.setting(.speechModel)])
-    }
-
-    func testTheGroupBeingReadIsTheLastThatHasBegun() {
-        XCTAssertEqual(SettingsPlan.read(begun: [], isAtEnd: false), .dictation)
-        XCTAssertEqual(SettingsPlan.read(begun: [.dictation, .recordings, .shortcuts], isAtEnd: false), .shortcuts)
-        XCTAssertEqual(SettingsPlan.read(begun: [.dictation], isAtEnd: true), .ramble)
-        XCTAssertEqual(SettingsPlan.read(begun: [], isAtEnd: true), .dictation, "the page fits whole")
     }
 
     func testTheGuideIsAPageOfTheSource() throws {
@@ -264,9 +259,9 @@ final class WindowSettingsTests: XCTestCase {
 
     // MARK: Models
 
-    func testAReadyModelIsAWordThatCanBeChanged() {
+    func testAReadyModelOnlyWaitsToBeDeleted() {
         let plan = ModelRowPlan(ModelStatus.make(state: .ready(directory: URL(filePath: "/")), place: .settings), idle: "25 languages")
-        XCTAssertTrue(plan.showsReady)
+        XCTAssertTrue(plan.isReady)
         XCTAssertTrue(plan.canDelete)
         XCTAssertEqual(plan.hint, "25 languages")
         XCTAssertTrue(plan.pills.isEmpty)
@@ -274,7 +269,6 @@ final class WindowSettingsTests: XCTestCase {
 
     func testAMissingModelIsAPill() {
         let plan = ModelRowPlan(ModelStatus.make(state: .notInstalled, place: .settings), idle: nil)
-        XCTAssertFalse(plan.showsReady)
         XCTAssertEqual(plan.pills, [.install])
         XCTAssertNotNil(plan.hint)
     }
@@ -287,7 +281,6 @@ final class WindowSettingsTests: XCTestCase {
         XCTAssertEqual(plan.progress, 0.5)
         XCTAssertEqual(plan.pills, [.cancel])
         XCTAssertFalse(plan.canDelete)
-        XCTAssertFalse(plan.showsReady)
     }
 
     func testHebrewWithoutAKeyboardOffersTheKeyboard() {
@@ -297,7 +290,6 @@ final class WindowSettingsTests: XCTestCase {
         let plan = ModelRowPlan(status, idle: nil)
         XCTAssertEqual(plan.pills, [.keyboardSettings])
         XCTAssertTrue(plan.canDelete)
-        XCTAssertFalse(plan.showsReady)
     }
 
     /// It comes with the speech model. Where it did not, Settings offers it,
