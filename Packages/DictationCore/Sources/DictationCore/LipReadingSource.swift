@@ -734,6 +734,10 @@ public enum LipReadingCoordinator {
         coordinator?.lipsTook(began.duration(to: source.deadlineClock.now), for: seconds, isDone: seen != nil)
         if var reading = seen {
             reading.gap = LipFilm.gap(in: crops, from: start, lasting: seconds)
+            if let sight = reading.sight {
+                let late = crops.firstFrameTimestamp - start
+                reading.sight = { await sight()?.beside(soundLasting: seconds, startingLate: late) }
+            }
             var begins = 0.0
             for index in reading.parts.indices {
                 let end = reading.parts[index].end
