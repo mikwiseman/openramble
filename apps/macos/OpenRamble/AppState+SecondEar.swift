@@ -206,12 +206,14 @@ extension AppState {
         )
         source.russianNeverWritesAlone = secondEars.russianNeverWritesAlone
         source.whisperReaders = secondEars.whisperReaders
-        if voiceLockEnabled, isTrying(.aimAtMe) {
+        if isTrying(.aimAtMe) {
             source.sureEnglish = secondEars.sureEnglish
-            source.followingEnglish = secondEars.englishFollowing { [weak self] samples in
-                await self?.voice(in: samples).flatMap { SpeakerConditioning($0) }
+            if voiceLockEnabled {
+                source.followingEnglish = secondEars.englishFollowing { [weak self] samples in
+                    await self?.voice(in: samples).flatMap { SpeakerConditioning($0) }
+                }
+                source.lipListeners = lipListeners(following: source.followingEnglish)
             }
-            source.lipListeners = lipListeners(following: source.followingEnglish)
         }
         if let limit = secondEars.limit { source.limit = { _ in limit } }
         if voiceLockEnabled {

@@ -3357,6 +3357,7 @@ public final class AppState {
                 self?.quieterSoundController.dictationEnded()
             }
             controller.secondEar = { [weak self] in self?.secondEarSource() }
+            controller.knowsVoice = { [weak self] in self?.isVoiceLockActive ?? true }
             controller.onConfirmedLanguage = { [weak self] in self?.secondEars.last = $0 }
             controller.onLips = { [weak self] inTime in
                 self?.lipsWereLate = !inTime
