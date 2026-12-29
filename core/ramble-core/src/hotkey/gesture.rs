@@ -2,7 +2,7 @@
 //! gesture turns out not to have been dictation at all.
 //!
 //! Ported from `HotkeyGestureMachine` in
-//! `apps/macos/OpenRamble/System/GlobalHotkey.swift` and its twenty-seven
+//! `apps/macos/OpenRamble/System/GlobalHotkey.swift` and its
 //! scenarios. The Swift type does two jobs: it decodes macOS modifier bits, and
 //! it runs the gesture table. Only the table is portable, so the bit decoding
 //! stays in each platform adapter and this machine consumes the normalized
@@ -121,8 +121,8 @@ pub struct GestureMachine {
     is_held: bool,
     last_tap_at: Option<Duration>,
     pressed_at: Option<Duration>,
-    /// This hold turned out to be a shortcut; its release means nothing.
-    aborted_by_shortcut: bool,
+    /// A shortcut or a press that stopped hands-free has already ended the gesture.
+    ignore_until_release: bool,
 }
 
 impl Default for GestureMachine {
@@ -139,7 +139,7 @@ impl GestureMachine {
             is_held: false,
             last_tap_at: None,
             pressed_at: None,
-            aborted_by_shortcut: false,
+            ignore_until_release: false,
         }
     }
 
@@ -153,14 +153,10 @@ impl GestureMachine {
     /// gesture: events from the old key will never arrive again, so nothing
     /// would ever release dictation and it would stay on forever.
     pub fn rebind(&mut self) -> Action {
-        let was_held = self.is_held;
-        self.is_held = false;
-        self.last_tap_at = None;
-        self.pressed_at = None;
-        self.aborted_by_shortcut = false;
-        // In hands-free mode a release means nothing anyway: recording runs until
-        // the next press, which will come from the new key.
-        if was_held && !self.is_hands_free_active {
+        let should_release =
+            self.is_held && !self.ignore_until_release && !self.is_hands_free_active;
+        self.reset();
+        if should_release {
             Action::Release {
                 after: Duration::ZERO,
             }
@@ -174,13 +170,13 @@ impl GestureMachine {
         self.is_held = false;
         self.last_tap_at = None;
         self.pressed_at = None;
-        self.aborted_by_shortcut = false;
+        self.ignore_until_release = false;
     }
 
     /// An ordinary key went down during the hold — early on, that makes this a
     /// shortcut.
     pub fn handle_foreign_key_down(&mut self, at: Duration) -> Action {
-        if !self.is_held || self.aborted_by_shortcut || self.is_hands_free_active {
+        if !self.is_held || self.ignore_until_release || self.is_hands_free_active {
             return Action::None;
         }
         self.abort_current_hold(at)
@@ -194,7 +190,7 @@ impl GestureMachine {
         {
             return Action::None;
         }
-        self.aborted_by_shortcut = true;
+        self.ignore_until_release = true;
         // Cleared so the shortcut's release cannot open a double-tap window and
         // turn the *next* shortcut into hands-free recording.
         self.last_tap_at = None;
@@ -207,7 +203,7 @@ impl GestureMachine {
             // alone, a chord is forming — the person is reaching for a shortcut,
             // and the gesture ends exactly as it would for an ordinary key.
             if self.is_held
-                && !self.aborted_by_shortcut
+                && !self.ignore_until_release
                 && !self.is_hands_free_active
                 && event.is_hotkey_down
                 && !event.is_exclusive
@@ -223,14 +219,14 @@ impl GestureMachine {
                 return Action::None;
             }
             self.is_held = true;
-            self.aborted_by_shortcut = false;
-            self.pressed_at = Some(event.at);
 
             if self.is_hands_free_active {
+                self.ignore_until_release = true;
                 self.last_tap_at = None;
                 return Action::StopHandsFree;
             }
 
+            self.pressed_at = Some(event.at);
             if let Some(last) = self.last_tap_at {
                 if event.at.saturating_sub(last) < self.double_tap_window {
                     self.last_tap_at = None;
@@ -243,15 +239,11 @@ impl GestureMachine {
         }
 
         if !event.is_hotkey_down && self.is_held {
-            self.is_held = false;
-            if self.aborted_by_shortcut {
-                // The shortcut already ended this gesture: the release inserts
-                // nothing and opens no double-tap window.
-                self.aborted_by_shortcut = false;
-                self.pressed_at = None;
-                self.last_tap_at = None;
+            if self.ignore_until_release {
+                self.reset();
                 return Action::None;
             }
+            self.is_held = false;
             let held_for = self
                 .pressed_at
                 .map(|start| event.at.saturating_sub(start))
@@ -486,14 +478,30 @@ mod tests {
         assert_eq!(machine.handle(up(100)), Action::None);
     }
 
-    /// Hands-free ended while the key was still down: the release now counts,
-    /// and its window is measured from the press that stopped the recording.
     #[test]
-    fn a_hold_that_outlives_hands_free_releases_normally() {
+    fn a_hold_right_after_stopping_hands_free_ends_on_its_own_release() {
+        for gap in [50, 150, 300, 500] {
+            let mut machine = hands_free();
+            assert_eq!(machine.handle(down(0)), Action::StopHandsFree);
+            machine.is_hands_free_active = false;
+            assert_eq!(machine.handle(up(20)), Action::None);
+            assert!(!machine.is_held());
+            assert_eq!(machine.handle(down(gap)), Action::Press);
+            assert_eq!(machine.handle(up(gap + 1_000)), released(0));
+        }
+    }
+
+    #[test]
+    fn a_double_tap_right_after_stopping_hands_free_turns_it_back_on() {
         let mut machine = hands_free();
         assert_eq!(machine.handle(down(0)), Action::StopHandsFree);
         machine.is_hands_free_active = false;
-        assert_eq!(machine.handle(up(100)), released(250));
+        assert_eq!(machine.handle(up(20)), Action::None);
+        assert_eq!(machine.handle(down(50)), Action::Press);
+        assert_eq!(machine.handle(up(100)), released(300));
+        assert_eq!(machine.handle(down(200)), Action::DoubleTap);
+        machine.is_hands_free_active = true;
+        assert_eq!(machine.handle(up(250)), Action::None);
     }
 
     // Rebinding and reset.
@@ -515,10 +523,13 @@ mod tests {
     }
 
     #[test]
-    fn rebinding_during_hands_free_does_not_release() {
+    fn rebinding_while_the_stop_key_is_down_does_not_release() {
         let mut machine = hands_free();
         machine.handle(down(0));
+        machine.is_hands_free_active = false;
         assert_eq!(machine.rebind(), Action::None);
+        assert_eq!(machine.handle(down(100)), Action::Press);
+        assert_eq!(machine.handle(up(1_000)), released(0));
     }
 
     #[test]
