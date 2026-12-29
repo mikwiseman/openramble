@@ -382,7 +382,7 @@ public actor VoicePackStore {
             return
         }
         let modelState = await store.refreshState()
-        let isUnused = modelState != .ready && holdsFiles(layout.modelDirectory)
+        let isUnused = !modelState.isReady && holdsFiles(layout.modelDirectory)
         if isUnused { leftovers.insert(item) } else { leftovers.remove(item) }
         switch modelState {
         case .ready:
