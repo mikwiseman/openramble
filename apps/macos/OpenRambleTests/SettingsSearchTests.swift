@@ -81,17 +81,18 @@ final class SettingsSearchTests: XCTestCase {
     }
 
     /// A whisper is explained and tried at "My voice". What Ramble decides by itself has no
-    /// row, so the search doesn't lead to one.
+    /// row, so the search doesn't lead to one. What waits for a switch is found by its name.
     func testAWhisperIsFoundWhereItIsTried() {
         XCTAssertEqual(Setting.matching("whisper", language: .english).first, .voice)
         XCTAssertEqual(Setting.matching("шёпот", language: .russian).first, .voice)
+        let rows = Set(EarlyAccess().rows().map(\.id))
         for language in AppLanguage.allCases {
+            let known = Setting.tryEarly.searchEntry(language: language).hints
             for experiment in Experiment.all {
                 let title = experiment.title(language)
-                XCTAssertEqual(
-                    Setting.matching(title, language: language).contains(.tryEarly), experiment.asksThePerson,
-                    "\(language.rawValue) \(title)"
-                )
+                XCTAssertEqual(known.contains(title), rows.contains(experiment.id), "\(language.rawValue) \(title)")
+                guard rows.contains(experiment.id) else { continue }
+                XCTAssertTrue(Setting.matching(title, language: language).contains(.tryEarly), "\(language.rawValue) \(title)")
             }
         }
     }
