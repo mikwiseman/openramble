@@ -32,6 +32,8 @@ class NumbersTests(unittest.TestCase):
             with self.subTest(test=name):
                 self.assertRegex(line(test["from"], test["row"]), measured(test["ramble"]))
                 self.assertRegex(line(test.get("other-from", test["from"]), test["row"]), measured(test["other"]))
+                if "cocktail" in test:
+                    self.assertRegex(line(test["from"], test["row"]), measured(test["cocktail"]))
         board = read(NUMBERS["engine"]["from"])
         for _, milliseconds in NUMBERS["engine"]["rows"]:
             self.assertRegex(board, rf"(?<![\d.]){milliseconds}(?![\d])")
@@ -45,6 +47,8 @@ class NumbersTests(unittest.TestCase):
                 others = [float(cell) for title, cell in cells
                           if re.search(r"Cohere|TheStage|Whisper|Parakeet|Qwen|GigaAM|Cocktail", title) and re.fullmatch(r"\s*[\d.]+\s*", cell)]
                 self.assertGreaterEqual(len(others), 3)
+                if "cocktail" in test:  # It has a row of its own beside the best of the rest.
+                    others.remove(test["cocktail"])
                 self.assertLessEqual(test["other"], min(others) + 0.005)
 
     def test_no_model_in_the_table_of_all_others_is_better_either(self):
@@ -64,9 +68,17 @@ class NumbersTests(unittest.TestCase):
 
     def test_the_readme_and_the_page_of_tests_show_these_numbers(self):
         readme, page = read("README.md"), read("docs/benchmarks.md")
-        for name in ("talk-over", "talk-over-russian", "pause", "meeting-room", "silent", "silent-russian"):
+        tables = readme.replace("**", "")
+        for name, title in (("talk-over", "Somebody talks over you"), ("pause", "You stop to think, and others keep talking"),
+                            ("meeting-room", "Two people talk at once in a meeting room"), ("english-spanish", "You mix English and Spanish"),
+                            ("english-russian", "You mix English and Russian"), ("talk-over-russian", "Somebody talks over you in Russian"),
+                            ("silent", "You say nothing, and somebody near you talks"), ("silent-russian", "The same, when both of you speak Russian"),
+                            ("silent-cafe", "You say nothing in a loud café")):
             test = NUMBERS["tests"][name]
-            self.assertIn(f"| **{shown(test['ramble'])}** | {shown(test['other'])} |", readme, name)
+            voice = shown(test["cocktail"]) if "cocktail" in test else "–"
+            self.assertIn(f"| {title} | {shown(test['ramble'])} | {voice} | {shown(test['other'])} |", tables, name)
+        for text in (readme, page):
+            self.assertIn(NUMBERS["cocktail"]["size"], text)
         cafe, quiet = NUMBERS["tests"]["cafe"], NUMBERS["tests"]["quiet"]
         self.assertIn(f"gets {shown(cafe['other'])} words of 100 wrong, and Ramble {shown(cafe['ramble'])}", readme)
         self.assertIn(f"{quiet['other']:.1f} and {quiet['ramble']:.1f}", readme)
@@ -111,9 +123,11 @@ class NumbersTests(unittest.TestCase):
                 picture = (PICTURES / f"{name}{look}.svg").read_text(encoding="utf-8")
                 title = re.search(r"<title>(.*)</title>", picture)[1]
                 strokes = [red.count("M") for red in re.findall(r'<path class="red" d="([^"]*)"', picture)]
-                self.assertEqual(strokes, [round(test["ramble"]), round(test["other"])], name)
+                figures = [test["ramble"], *([test["cocktail"]] if "cocktail" in test else []), test["other"]]
+                self.assertEqual(strokes, [round(figure) for figure in figures], name)
                 self.assertIn(f"{test['ramble']:.1f} ", title)
                 self.assertIn(f"{test['who']}: {test['other']:.1f}.", title)
+                self.assertEqual(f"{NUMBERS['cocktail']['name']}, {NUMBERS['cocktail']['size']}: {test.get('cocktail', 0):.1f}." in title, "cocktail" in test)
 
 
 if __name__ == "__main__":

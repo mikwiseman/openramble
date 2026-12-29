@@ -23,6 +23,7 @@ OUT = ROOT / "docs/images/numbers"
 TOKENS = json.loads((ROOT / "design/tokens.json").read_text(encoding="utf-8"))
 NUMBERS = json.loads((HERE / "numbers.json").read_text(encoding="utf-8"))
 WIDTH = 1000
+COUNT = {3: "three", 7: "seven", 8: "eight", 9: "nine", 10: "ten"}
 LEFT, RIGHT = 6, 22  # room at both ends of a row: the reeds lean to the right, and none is cut
 
 
@@ -107,10 +108,13 @@ def picture(name, title, height, parts):
 
 
 def pair(name, test):
-    """Two rows, Ramble and the best of the others."""
+    """Ramble and the best of the others, and between them the one model that can learn a voice, too."""
     minute = test.get("unit") == "words a minute"
-    figures = [("Ramble", test["ramble"]), ("Best of the others", test["other"])]
-    small = max(value for _, value in figures) < 10 and round(figures[0][1]) + 1 >= round(figures[1][1])
+    figures = [("Ramble", test["ramble"]), (f"Best of {COUNT[test['others']]} others", test["other"])]
+    if "cocktail" in test:
+        figures[0] = (f"Ramble, {NUMBERS['cocktail']['ramble-size']}", test["ramble"])
+        figures.insert(1, (f"{NUMBERS['cocktail']['name']}, {NUMBERS['cocktail']['size']}", test["cocktail"]))
+    small = max(value for _, value in figures) < 10 and round(figures[0][1]) + 1 >= round(figures[-1][1])
     places = round(max(value for _, value in figures)) if minute else 100
     unit = "of their words a minute" if minute else "of 100 words wrong"
     tall = 40 if minute else 84
@@ -121,15 +125,16 @@ def pair(name, test):
         after, (start, _) = words(unit, WIDTH - 2, baseline, 30, 500, look="ink", end=True)
         number, _ = words(shown, start - 10, baseline, 74, 500, -0.045, end=True)
         parts += [words(who, 2, baseline, 30, 500, look="ink" if index == 0 else "soft")[0], number, after]
-        many = round(value)
-        fallen = set(range(many)) if minute else spread(many, 100, random.Random(f"{name}{index}"))
+        many, seed = round(value), f"{name}{(index > 0) + (0 < index < len(figures) - 1)}"  # The best of the others keeps its own reeds.
+        fallen = set(range(many)) if minute else spread(many, 100, random.Random(seed))
         assert len(fallen) == many, (name, who)
         foot = baseline + 26 + tall
-        parts.append(row(foot, tall, places, set() if minute else set(range(100)), fallen, f"{name}{index}"))
+        parts.append(row(foot, tall, places, set() if minute else set(range(100)), fallen, seed))
         top = foot + 30
     line = "Each stroke is one of their words that got into your text." if minute else NUMBERS["one-word"]
     parts.append(words(line, 2, top + 26, 25, 400, -0.01, "soft")[0])
-    title = f"{figures[0][0]}: {figures[0][1]:.1f} {unit}. {figures[1][0]}, {test['who']}: {figures[1][1]:.1f}."
+    best = figures.pop()
+    title = f"{figures[0][0]}: {figures[0][1]:.1f} {unit}. " + "".join(f"{who}: {value:.1f}. " for who, value in figures[1:]) + f"{best[0]}, {test['who']}: {best[1]:.1f}."
     picture(name, title, top + 36, parts)
 
 
