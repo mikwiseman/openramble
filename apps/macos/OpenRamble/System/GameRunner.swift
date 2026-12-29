@@ -80,8 +80,6 @@ final class GameRunner: GameRunning {
     /// and language-change places). Cleared on `leave()`; never written or sent.
     @ObservationIgnored private(set) var keptMarks: [FfiTakeMark] = []
 
-    /// The round that comes back when a visit to another one is over.
-    @ObservationIgnored private var roundAfterVisit: GameRound?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let storyKey: String
     @ObservationIgnored private let resolveInput: @Sendable () -> GameInputSelection
@@ -220,15 +218,6 @@ final class GameRunner: GameRunning {
     func chooseRound(_ next: GameRound) {
         guard isOnFront, !isStarting, availableRounds.contains(next) else { return }
         round = next
-        roundAfterVisit = nil
-    }
-
-    /// Shows this round once and leaves the person's own choice as it was: it is
-    /// back as soon as the game is left.
-    func visit(_ next: GameRound) {
-        let own = roundAfterVisit ?? round
-        chooseRound(next)
-        if round != own { roundAfterVisit = own }
     }
 
     func choose(_ index: Int) {
@@ -378,8 +367,6 @@ final class GameRunner: GameRunning {
 
     func leave() {
         end()
-        if let roundAfterVisit { round = roundAfterVisit }
-        roundAfterVisit = nil
         onLeave?()
     }
 

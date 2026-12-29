@@ -453,7 +453,6 @@
 "Speak a test sentence" = "Ütle proovilause";
 "Allow typing" = "Luba tippimine";
 "What’s New in Ramble" = "Mis on Ramble’is uut";
-"What’s new" = "Uudised";
 "See what’s new" = "Vaata uuendusi";
 "Hear Voice Lock in a café, check a whisper, and try voice controls." = "Kuule Voice Locki kohvikus, testi sosistamist ja proovi häälkäsklusi.";
 "Try what’s new in Ramble, right on this Mac." = "Proovi Ramble’i uuendusi otse selles Macis.";
@@ -565,3 +564,19 @@
 "Play it again any time: Help menu, “%@”." = "Uuesti igal ajal: menüü Abi, „%@“.";
 "Show me around" = "Näita mulle kõike";
 "Also needed: “%@”, another %@ MB." = "Vaja on ka: „%@“, veel %@ MB.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Hoidke klahvi %@ all ja sosistage.";
+"Whisper a sentence." = "Sosistage üks lause.";
+"Whispering needs no button of its own. You dictate as always." = "Sosistamiseks pole eraldi nuppu. Dikteerige nagu ikka.";
+"“Nobody else has to hear this.”" = "„Keegi teine ei pea seda kuulma.“";
+"The goose sleeps on. Whisper like this in any app." = "Hani magab edasi. Nii võite sosistada igas rakenduses.";
+"That woke the goose. Once more, softer." = "See äratas hane. Veel kord, vaiksemalt.";
+"Hold %@ and whisper. The next table talks along." = "Hoidke klahvi %@ all ja sosistage. Kõrvallaud räägib kaasa.";
+"The underlined words came from your lips." = "Allajoonitud sõnad tulid teie huultelt.";
+"Your lips sent some words away." = "Teie huuled saatsid mõne sõna minema.";
+"Your lips changed nothing this time." = "Seekord teie huuled midagi ei muutnud.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Kirjutatud ilma teie huulteta. Vaadake ekraani poole, keerake heli valjemaks ja proovige uuesti.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble kuulis häält, mitte sosinat. Veel kord, vaiksemalt.";
+"Teach my whisper" = "Õpeta minu sosin";
+"Whisper, and Ramble writes it." = "Sosistage ja Ramble kirjutab üles.";

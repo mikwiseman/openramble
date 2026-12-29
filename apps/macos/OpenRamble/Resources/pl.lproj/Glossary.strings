@@ -453,7 +453,6 @@
 "Speak a test sentence" = "Powiedz zdanie testowe";
 "Allow typing" = "Zezwól na pisanie";
 "What’s New in Ramble" = "Co nowego w Ramble";
-"What’s new" = "Co nowego";
 "See what’s new" = "Zobacz nowości";
 "Hear Voice Lock in a café, check a whisper, and try voice controls." = "Usłysz Voice Lock w kawiarni, przetestuj szept i wypróbuj polecenia głosowe.";
 "Try what’s new in Ramble, right on this Mac." = "Wypróbuj nowości w Ramble bezpośrednio na tym Macu.";
@@ -565,3 +564,19 @@
 "Play it again any time: Help menu, “%@”." = "Powtórz, kiedy chcesz: menu Pomoc, „%@”.";
 "Show me around" = "Oprowadź mnie";
 "Also needed: “%@”, another %@ MB." = "Potrzebne jest też: „%@”, kolejne %@ MB.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Przytrzymaj %@ i szepcz.";
+"Whisper a sentence." = "Wyszeptaj zdanie.";
+"Whispering needs no button of its own. You dictate as always." = "Szept nie wymaga osobnego przycisku. Dyktujesz jak zawsze.";
+"“Nobody else has to hear this.”" = "„Nikt inny nie musi tego słyszeć.”";
+"The goose sleeps on. Whisper like this in any app." = "Gęś śpi dalej. Tak możesz szeptać w każdej aplikacji.";
+"That woke the goose. Once more, softer." = "To obudziło gęś. Jeszcze raz, ciszej.";
+"Hold %@ and whisper. The next table talks along." = "Przytrzymaj %@ i szepcz. Stolik obok będzie rozmawiał.";
+"The underlined words came from your lips." = "Podkreślone słowa odczytano z ruchu warg.";
+"Your lips sent some words away." = "Twoje wargi odesłały kilka słów.";
+"Your lips changed nothing this time." = "Tym razem Twoje wargi niczego nie zmieniły.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Zapisano bez Twoich warg. Zwróć się do ekranu, zwiększ głośność i jeszcze raz.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble usłyszał głos, a nie szept. Jeszcze raz, ciszej.";
+"Teach my whisper" = "Naucz mojego szeptu";
+"Whisper, and Ramble writes it." = "Szepcz, a Ramble to zapisze.";

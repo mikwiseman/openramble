@@ -453,7 +453,6 @@
 "Speak a test sentence" = "Spune o propoziție de test";
 "Allow typing" = "Permite scrierea";
 "What’s New in Ramble" = "Noutăți în Ramble";
-"What’s new" = "Noutăți";
 "See what’s new" = "Vezi noutățile";
 "Hear Voice Lock in a café, check a whisper, and try voice controls." = "Ascultă Voice Lock într-o cafenea, testează șoapta și încearcă comenzile vocale.";
 "Try what’s new in Ramble, right on this Mac." = "Încearcă noutățile din Ramble direct pe acest Mac.";
@@ -565,3 +564,19 @@
 "Play it again any time: Help menu, “%@”." = "Din nou oricând: meniul Ajutor, „%@”.";
 "Show me around" = "Arată-mi tot";
 "Also needed: “%@”, another %@ MB." = "Este nevoie și de „%@”, încă %@ MB.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Țineți apăsat %@ și șoptiți.";
+"Whisper a sentence." = "Șoptiți o propoziție.";
+"Whispering needs no button of its own. You dictate as always." = "Șoptitul nu are un buton al lui. Dictați ca întotdeauna.";
+"“Nobody else has to hear this.”" = "„Nimeni altcineva nu trebuie să audă asta.”";
+"The goose sleeps on. Whisper like this in any app." = "Gâsca doarme mai departe. Șoptiți așa în orice aplicație.";
+"That woke the goose. Once more, softer." = "Asta a trezit gâsca. Încă o dată, mai încet.";
+"Hold %@ and whisper. The next table talks along." = "Țineți apăsat %@ și șoptiți. Masa de alături vorbește și ea.";
+"The underlined words came from your lips." = "Cuvintele subliniate au fost citite de pe buzele dvs.";
+"Your lips sent some words away." = "Buzele dvs. au alungat câteva cuvinte.";
+"Your lips changed nothing this time." = "De data aceasta, buzele dvs. nu au schimbat nimic.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Scris fără buzele dvs. Priviți spre ecran, dați sunetul mai tare și încă o dată.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble a auzit o voce, nu o șoaptă. Încă o dată, mai încet.";
+"Teach my whisper" = "Învață șoapta mea";
+"Whisper, and Ramble writes it." = "Șoptiți, iar Ramble scrie.";

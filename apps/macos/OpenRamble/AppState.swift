@@ -1161,6 +1161,31 @@ public final class AppState {
     func endPractice() {
         if isPractice(lastDictation?.session) { lastDictation = practice.before }
         practice = Practice()
+        padSigns = nil
+    }
+
+    /// Whether Ramble took the last dictation for a whisper, and what the lips
+    /// changed in it. Only the pad of the walk asks for it, and it is gone with it.
+    struct PadSigns: Equatable {
+        let session: DictationSessionID
+        /// Nil where nobody knows what would have been written without them.
+        let lips: LipsTold?
+        /// The sentence without the lips, and with them.
+        let line: WindLine?
+
+        init(_ signs: TakeSigns) {
+            session = signs.session
+            line = signs.sawLips
+                ? signs.withoutLips.map { WindLine(heard: $0, written: signs.withLips ?? signs.text) }
+                : nil
+            let isUnknown = signs.sawLips && signs.withLips != nil && signs.withoutLips == nil
+            lips = isUnknown
+                ? nil : LipsTold(isWhispered: signs.isWhispered, sawLips: signs.sawLips, line: line)
+        }
+    }
+    private(set) var padSigns: PadSigns?
+    @ObservationIgnored var isPadAsking = false {
+        didSet { if !isPadAsking { padSigns = nil } }
     }
 
     /// The takes this run inserted before the last one, newest first, at most
@@ -1823,6 +1848,8 @@ public final class AppState {
 
     /// The last whisper went in without the lips, because the Mac had no time for them.
     var lipsWereLate = false
+    /// A test has no model that could read lips.
+    var lipsAreReadyForTests: Bool?
 
     /// Whether the mouth in front of the camera has proven to be the person's, so that it
     /// may say words nobody heard (`KnownMouth`). This yes or no is all that is kept of it.
@@ -1962,6 +1989,8 @@ public final class AppState {
     @ObservationIgnored public var offlineTranslator: any OfflineTranslating = SystemOfflineTranslator()
 
     let mediaPlaybackController: MediaPlaybackController
+    /// The next table talks into a whisper that is only tried out (`AroundPage`).
+    @ObservationIgnored var hasNextTable = false
     let quieterSoundController: QuieterSoundController
     let spacebarPauseInterceptor: any SpacebarPauseIntercepting
     let protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
@@ -3748,7 +3777,9 @@ public final class AppState {
                 return true
             }
             controller.onTakeSigns = { [weak self] signs in
-                guard let self, !isPractice(signs.session) else { return }
+                guard let self else { return }
+                if isPadAsking { padSigns = PadSigns(signs) }
+                guard !isPractice(signs.session) else { return }
                 countSigns(signs, id: takeSaveNotice?.entryID(for: signs.session))
             }
             controller.onTakeLeftForRecovery = { [weak self] session, file in
@@ -9710,13 +9741,12 @@ public final class AppState {
 
     /// Prepares the Sleeping Goose 1-line whisper check, ungated so updating
     /// users can test whispering even before enrolling Voice Lock.
-    /// On a visit the round that was chosen in the game is back afterwards.
     @discardableResult
-    func prepareWhisperOneLineCheck(onAVisit: Bool = false) -> GameRunner? {
+    func prepareWhisperOneLineCheck() -> GameRunner? {
         guard canTryWhisperOneLine else { return nil }
         allowsWhisperOnlyGame = !canPlayGame
         guard let runner = game else { return nil }
-        if onAVisit { runner.visit(.whisper) } else { runner.chooseRound(.whisper) }
+        runner.chooseRound(.whisper)
         return runner
     }
 

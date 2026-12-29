@@ -453,7 +453,6 @@
 "Speak a test sentence" = "Pasakyti bandomąjį sakinį";
 "Allow typing" = "Leisti rašyti";
 "What’s New in Ramble" = "Kas naujo „Ramble“";
-"What’s new" = "Kas naujo";
 "See what’s new" = "Žiūrėti naujienas";
 "Hear Voice Lock in a café, check a whisper, and try voice controls." = "Išgirskite „Voice Lock“ kavinėje, patikrinkite šnabždesį ir išbandykite balso komandas.";
 "Try what’s new in Ramble, right on this Mac." = "Išbandykite „Ramble“ naujienas tiesiog šiame „Mac“.";
@@ -565,3 +564,19 @@
 "Play it again any time: Help menu, “%@”." = "Pakartoti galite bet kada: meniu „Žinynas“, „%@“.";
 "Show me around" = "Aprodyti viską";
 "Also needed: “%@”, another %@ MB." = "Dar reikia: „%@“, papildomai %@ MB.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Laikykite klavišą %@ ir šnabždėkite.";
+"Whisper a sentence." = "Pašnabždėkite sakinį.";
+"Whispering needs no button of its own. You dictate as always." = "Šnabždesiui atskiro mygtuko nereikia. Diktuokite kaip visada.";
+"“Nobody else has to hear this.”" = "„Niekam kitam to girdėti nereikia.“";
+"The goose sleeps on. Whisper like this in any app." = "Žąsis miega toliau. Taip galite šnabždėti bet kurioje programoje.";
+"That woke the goose. Once more, softer." = "Tai pažadino žąsį. Dar kartą, tyliau.";
+"Hold %@ and whisper. The next table talks along." = "Laikykite klavišą %@ ir šnabždėkite. Gretimas staliukas kalbės kartu.";
+"The underlined words came from your lips." = "Pabraukti žodžiai perskaityti iš jūsų lūpų.";
+"Your lips sent some words away." = "Jūsų lūpos išvijo kelis žodžius.";
+"Your lips changed nothing this time." = "Šį kartą jūsų lūpos nieko nepakeitė.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Parašyta be jūsų lūpų. Pasisukite į ekraną, pagarsinkite garsą ir dar kartą.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble išgirdo balsą, o ne šnabždesį. Dar kartą, tyliau.";
+"Teach my whisper" = "Išmokyti mano šnabždesio";
+"Whisper, and Ramble writes it." = "Šnabždėkite, o Ramble užrašys.";

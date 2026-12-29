@@ -97,6 +97,7 @@ done
 
 for mounted_artifact_gate in \
   'hdiutil attach "$ARTIFACT"' \
+  '"$LSREGISTER" -u' \
   '-readonly' \
   'Unexpected top-level DMG entry:' \
   'EXPECTED_DMG_NAME="$EXPECTED_APP_NAME-$EXPECTED_VERSION.dmg"' \

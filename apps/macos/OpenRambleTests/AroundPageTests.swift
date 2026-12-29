@@ -34,7 +34,72 @@ final class AroundPageTests: XCTestCase {
         XCTAssertEqual(window.welcomeStage, .setup)
     }
 
+    func testWhatCanBeTriedOpensRightThereAndLeadsBack() {
+        let window = WindowModel()
+        window.openSettings(.dictation)
+        window.isListHidden = false
+        window.carryOut(.tryIt(.lips))
+        XCTAssertEqual(window.page, .welcome)
+        XCTAssertEqual(window.welcomeStage, .around)
+        XCTAssertEqual(window.around, AroundWalk(trying: .lips))
+        XCTAssertNil(window.isListHidden, "the list doesn't lie over it")
+        window.leave()
+        XCTAssertEqual(window.page, .settings)
+        XCTAssertEqual(window.around, AroundWalk())
+    }
+
     // MARK: What it says
+
+    func testTheLeadSaysHowTheWhisperWent() {
+        func lead(_ dare: WelcomeDare, _ hasSentence: Bool, isAwake: Bool = false, _ lips: LipsTold? = nil) -> String {
+            WelcomeTrialRules.leadOnTheWalk(
+                dare, mode: .dictation, hasSentence: hasSentence, isFollowed: false, isGooseAwake: isAwake, lips: lips,
+                dictationState: .idle, isHandsFree: false, hotkeyInSentence: "the right Command key",
+                hotkeyShort: "right ⌘"
+            )
+        }
+        let before = lead(.whisper, false), asleep = lead(.whisper, true), awake = lead(.whisper, true, isAwake: true)
+        XCTAssertEqual(Set([before, asleep, awake]).count, 3)
+        XCTAssertTrue(before.contains("no button of its own"))
+        let told: [LipsTold?] = [nil, .brought, .tookAway, .nothing, .notRead, .notWhispered]
+        XCTAssertEqual(Set(told.map { lead(.lips, true, $0) }).count, told.count)
+        XCTAssertTrue(lead(.lips, false).contains("right ⌘"))
+        XCTAssertEqual(lead(.lips, false, .brought), lead(.lips, false), "the next try begins")
+
+        XCTAssertTrue(WelcomeTrialRules.isDone(.whisper, isGooseAwake: false, lips: nil))
+        XCTAssertFalse(WelcomeTrialRules.isDone(.whisper, isGooseAwake: true, lips: nil))
+        XCTAssertTrue(WelcomeTrialRules.isDone(.lips, isGooseAwake: false, lips: .nothing))
+        for lips in [nil, LipsTold.notRead, .notWhispered] {
+            XCTAssertFalse(WelcomeTrialRules.isDone(.lips, isGooseAwake: false, lips: lips))
+        }
+    }
+
+    /// Only where Ramble knows both sentences is anything said about the lips.
+    func testThePadHearsWhatTheLipsDidAndForgetsIt() throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        let state = harness.makeState()
+        let tell = try XCTUnwrap(state.controller?.onTakeSigns)
+        let signs = TakeSigns(
+            session: DictationSessionID(), text: "Meet me by the river.", withoutLips: "Meet me by the liver.",
+            sawLips: true, isWhispered: true
+        )
+        state.practise(signs.session, isForThePad: true)
+        tell(signs)
+        XCTAssertNil(state.padSigns, "nobody asked")
+        state.isPadAsking = true
+        tell(signs)
+        XCTAssertEqual(state.padSigns?.lips, .brought)
+        XCTAssertEqual(state.padSigns?.line?.arrivals, "river.")
+        XCTAssertEqual(state.whispersAndLips, WhispersAndLips(), "a try isn't counted")
+        tell(TakeSigns(
+            session: signs.session, text: "Meet me.", withLips: "Meet me.", sawLips: true, isWhispered: true
+        ))
+        XCTAssertNotNil(state.padSigns)
+        XCTAssertNil(state.padSigns?.lips, "nobody knows what it would have been without them")
+        state.isPadAsking = false
+        XCTAssertNil(state.padSigns)
+    }
 
     func testTheLeadSaysWhatTheWindDid() {
         func lead(_ dare: WelcomeDare, _ hasSentence: Bool, _ isFollowed: Bool, _ state: DictationState = .idle) -> String {
@@ -97,6 +162,56 @@ final class AroundPageTests: XCTestCase {
 
     // MARK: The field
 
+    func testTheGooseSleepsUntilSomebodyIsLoud() async throws {
+        XCTAssertEqual(AroundStage(.whisper).guests, [.goose])
+        XCTAssertEqual(AroundStage(.whisper).playing, [])
+        XCTAssertNil(AroundStage(.whisper).peeks[.goose], "it is asleep")
+        XCTAssertEqual(AroundStage(.whisper, isLoud: true).playing, [.goose])
+
+        let goose = AroundGoose()
+        goose.listen { 0.3 }
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertFalse(goose.isAwake, "that was a whisper")
+        goose.listen { 0.8 }
+        for _ in 0..<600 where !goose.isAwake { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertTrue(goose.isAwake)
+        goose.stopListening()
+        XCTAssertTrue(goose.isAwake, "until the next try")
+        goose.listen { 0 }
+        XCTAssertFalse(goose.isAwake)
+        goose.fallAsleep()
+    }
+
+    func testTheNextTableTalksOnlyWhileTheKeyIsHeld() throws {
+        XCTAssertEqual(AroundStage(.lips).playing, [])
+        XCTAssertNotNil(AroundStage(.lips).peeks[.neighbours])
+        XCTAssertEqual(AroundStage(.lips, isLoud: true).playing, [.neighbours])
+
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        let state = harness.makeState(), table = NextTable(), neighbour = AroundNeighbour()
+        state.makeGameOutput = { table }
+        neighbour.talk()
+        XCTAssertFalse(neighbour.isTalking, "nobody sits there")
+        neighbour.sitDown(beside: state)
+        XCTAssertTrue(state.hasNextTable)
+        XCTAssertTrue(table.isWatched)
+        XCTAssertFalse(table.isTalking)
+        neighbour.talk()
+        XCTAssertTrue(table.isTalking)
+        XCTAssertEqual(table.guests, [.neighbours])
+        XCTAssertLessThan(table.volume, 0.14, "softer than where the game begins")
+        neighbour.hush()
+        XCTAssertFalse(table.isTalking)
+        XCTAssertEqual(table.volume, 0)
+        neighbour.talk()
+        table.changeRoute()
+        XCTAssertFalse(neighbour.isTalking, "other speakers may be much louder")
+        neighbour.leave(state)
+        XCTAssertFalse(state.hasNextTable)
+        XCTAssertFalse(table.isWatched)
+    }
+
     func testTheNextTableIsQuietOnceItsWordsAreGone() {
         XCTAssertEqual(AroundStage(.onlyYou).playing, [.neighbours])
         XCTAssertEqual(AroundStage(.onlyYou, isOnlyMe: true).playing, [])
@@ -137,4 +252,44 @@ final class AroundPageTests: XCTestCase {
         gust.blow()
         XCTAssertGreaterThanOrEqual(gust.level, 0)
     }
+}
+
+/// The next table without a sound. No speaker of this Mac is opened.
+final class NextTable: GameNoiseOutput, @unchecked Sendable {
+    private struct Table {
+        var isWatched = false
+        var isTalking = false
+        var guests: [FfiGuest] = []
+        var volume = 0.0
+        var route: (@MainActor @Sendable () -> Void)?
+    }
+
+    private let lock = NSLock()
+    private var table = Table()
+    var isWatched: Bool { lock.withLock { table.isWatched } }
+    var isTalking: Bool { lock.withLock { table.isTalking } }
+    var guests: [FfiGuest] { lock.withLock { table.guests } }
+    var volume: Double { lock.withLock { table.volume } }
+
+    @MainActor
+    func changeRoute() {
+        let route = lock.withLock { table.route }
+        route?()
+    }
+
+    func observeOutput(_ visible: Bool) {
+        lock.withLock {
+            table.isWatched = visible
+            if !visible { table.isTalking = false }
+        }
+    }
+
+    func watchRoute(_ change: @escaping @MainActor @Sendable () -> Void) { lock.withLock { table.route = change } }
+    func start(language _: AppLanguage) { lock.withLock { table.isTalking = true } }
+    func setGuests(_ shares: [FfiGuestShare], seconds _: Double) { lock.withLock { table.guests = shares.map(\.guest) } }
+    func setVolume(_ volume: Double, seconds _: Double) { lock.withLock { table.volume = volume } }
+    func pause(after _: Double) { lock.withLock { table.isTalking = false } }
+    func currentPlayed() -> Double { -120 }
+    func loud(_: FfiGuest) -> Double { 0 }
+    func stop() { lock.withLock { table.isTalking = false } }
 }

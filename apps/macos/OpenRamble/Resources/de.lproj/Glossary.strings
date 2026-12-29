@@ -453,7 +453,6 @@
 "Speak a test sentence" = "Testsatz sprechen";
 "Allow typing" = "Tippen erlauben";
 "What’s New in Ramble" = "Neu in Ramble";
-"What’s new" = "Neu";
 "See what’s new" = "Neuerungen ansehen";
 "Hear Voice Lock in a café, check a whisper, and try voice controls." = "Hör Voice Lock im Café, teste Flüstern und probiere Sprachbefehle aus.";
 "Try what’s new in Ramble, right on this Mac." = "Probiere die Neuheiten in Ramble direkt auf diesem Mac aus.";
@@ -565,3 +564,19 @@
 "Play it again any time: Help menu, “%@”." = "Jederzeit noch einmal: im Menü Hilfe, „%@“.";
 "Show me around" = "Zeig mir alles";
 "Also needed: “%@”, another %@ MB." = "Außerdem nötig: „%@“, weitere %@ MB.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Halte %@ gedrückt und flüstere.";
+"Whisper a sentence." = "Flüstere einen Satz.";
+"Whispering needs no button of its own. You dictate as always." = "Flüstern braucht keine eigene Taste. Du diktierst wie immer.";
+"“Nobody else has to hear this.”" = "„Das muss sonst niemand hören.“";
+"The goose sleeps on. Whisper like this in any app." = "Die Gans schläft weiter. So flüsterst du in jeder App.";
+"That woke the goose. Once more, softer." = "Das hat die Gans geweckt. Noch einmal, leiser.";
+"Hold %@ and whisper. The next table talks along." = "Halte %@ gedrückt und flüstere. Der Nebentisch redet mit.";
+"The underlined words came from your lips." = "Die unterstrichenen Wörter kamen von deinen Lippen.";
+"Your lips sent some words away." = "Deine Lippen haben ein paar Wörter weggeschickt.";
+"Your lips changed nothing this time." = "Diesmal haben deine Lippen nichts geändert.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Ohne deine Lippen geschrieben. Schau zum Bildschirm, mach den Ton lauter und noch einmal.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble hat eine Stimme gehört, kein Flüstern. Noch einmal, leiser.";
+"Teach my whisper" = "Mein Flüstern lernen";
+"Whisper, and Ramble writes it." = "Flüstere, und Ramble schreibt es auf.";

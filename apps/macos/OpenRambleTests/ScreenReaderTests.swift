@@ -556,6 +556,120 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertNil(state.lastDictation, "the last dictation is the one from before")
     }
 
+    /// The whisper has a row of its own in Settings, also for whoever has taught
+    /// nothing, and one press leads to where it is tried.
+    func testSettingsLeadToTheWhisper() async throws {
+        harness.permissions.microphoneGranted = true
+        harness.permissions.accessibilityGranted = true
+        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
+        try harness.installModelMarker()
+        let state = harness.makeState(), model = WindowModel()
+        state.refreshPermissions()
+        await state.refreshModelState()
+        model.openSettings(.dictation)
+        let window = show(state, model)
+        window.setContentSize(NSSize(width: 1_200, height: 800))
+        try await wait("how it goes") {
+            self.axStrings().contains(L10n.mac("Hold %@ and whisper.", HomeWords.key(state.hotkey.shortTitle, isFirst: false)))
+        }
+        try await click(L10n.mac("Try it"), in: window)
+        try await wait("the goose") { model.around == AroundWalk(trying: .whisper) }
+        XCTAssertEqual(model.page, .welcome)
+        XCTAssertEqual(model.welcomeStage, .around)
+    }
+
+    /// Somebody presses "Try it" in Settings and whispers a sentence with the
+    /// usual key. Afterwards they are back there, and nothing was kept.
+    func testAWhisperIsTriedOutAndLeadsBack() async throws {
+        let (state, model, host) = try await tryOut(.whisper, saying: "Nobody else has to hear this.")
+        let counted = state.rambleStats.totalTakes, kept = state.history.map(\.id)
+        try await wait("one line about the key") {
+            self.axStrings().contains { $0.contains("no button of its own") }
+        }
+        XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), WhatsNew.currentMilestone, "Home needn't offer it")
+
+        harness.monitor.onPress?()
+        try await wait("it listens") { state.dictationState == .listening }
+        harness.monitor.onRelease?()
+        try await wait("the goose sleeps on") {
+            self.axStrings().contains(L10n.mac("The goose sleeps on. Whisper like this in any app."))
+        }
+        XCTAssertEqual(model.welcomeTrialText, "Nobody else has to hear this.")
+        try await click(L10n.tr("Done"), in: host)
+        try await wait("back in Settings") { model.page == .settings }
+        XCTAssertEqual(model.settingsGroup, .dictation)
+        XCTAssertEqual(state.history.map(\.id), kept)
+        XCTAssertEqual(state.rambleStats.totalTakes, counted)
+    }
+
+    /// The next table talks while the key is held. What the lips changed is told
+    /// as it was, and a sentence they had no part in says so, too.
+    func testTheLipsAreTriedBesideTheNextTable() async throws {
+        let table = NextTable()
+        let (state, model, host) = try await tryOut(.lips, saying: "Meet me by the liver after seven.", table: table)
+        try await wait("one line about the next table") {
+            self.axStrings().contains { $0.contains("The next table talks along.") }
+        }
+        XCTAssertTrue(state.hasNextTable)
+        XCTAssertFalse(table.isTalking)
+        NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
+        try await Task.sleep(for: .milliseconds(100))
+
+        harness.monitor.onPress?()
+        try await wait("the next table talks") { state.dictationState == .listening && table.isTalking }
+        harness.monitor.onRelease?()
+        try await wait("and is quiet again") { state.dictationState == .idle && !table.isTalking }
+        try await wait("nobody whispered") {
+            self.axStrings().contains(L10n.mac("Ramble heard a voice and no whisper. Once more, softer."))
+        }
+
+        let tell = try XCTUnwrap(state.controller?.onTakeSigns), session = try XCTUnwrap(state.lastDictation?.session)
+        tell(TakeSigns(
+            session: session, text: "Meet me by the river after seven.",
+            withoutLips: "Meet me by the liver after seven.", sawLips: true, isWhispered: true
+        ))
+        try await wait("it says which word the lips brought") {
+            self.axStrings().contains("\(L10n.mac("The underlined words came from your lips.")) river")
+        }
+        try await wait("and the word is there") { self.axStrings().contains("Meet me by the river after seven.") }
+        try await click(L10n.tr("Done"), in: host)
+        try await wait("back in Settings") { model.page == .settings && !state.hasNextTable }
+        XCTAssertNil(state.padSigns)
+        XCTAssertFalse(table.isWatched)
+    }
+
+    /// Everything is here, and "Try it" was pressed in Settings.
+    private func tryOut(
+        _ scene: AroundScene, saying words: String, table: NextTable? = nil
+    ) async throws -> (AppState, WindowModel, NSWindow) {
+        harness.permissions.microphoneGranted = true
+        harness.permissions.accessibilityGranted = true
+        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
+        try harness.installModelMarker()
+        harness.overlayOverride = FakeTakeOverlay()
+        harness.targetOverride = TargetApplication(
+            bundleIdentifier: Bundle.main.bundleIdentifier,
+            processIdentifier: ProcessInfo.processInfo.processIdentifier,
+            localizedName: "Ramble"
+        )
+        harness.transcription.text = words
+        let state = harness.makeState()
+        state.coverHistoryText = false
+        state.refreshPermissions()
+        await state.refreshModelState()
+        if let table {
+            harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
+            state.lipsAreReadyForTests = true
+            state.makeGameOutput = { table }
+        }
+        let model = WindowModel()
+        model.openSettings(.dictation)
+        model.carryOut(.tryIt(scene))
+        let host = showFront(WelcomePage(state: state, window: model))
+        try await wait("the pad has the keyboard") { host.firstResponder is NSTextView }
+        return (state, model, host)
+    }
+
     /// Everything is ready, and the reeds stand at their full height. The
     /// button is found by its name, because every row above it moves it.
     private func clickTheWayOut(

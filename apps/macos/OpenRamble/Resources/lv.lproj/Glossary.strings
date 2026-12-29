@@ -453,7 +453,6 @@
 "Speak a test sentence" = "Pateikt testa teikumu";
 "Allow typing" = "Atļaut rakstīšanu";
 "What’s New in Ramble" = "Jaunumi lietotnē Ramble";
-"What’s new" = "Jaunumi";
 "See what’s new" = "Skatīt jaunumus";
 "Hear Voice Lock in a café, check a whisper, and try voice controls." = "Dzirdiet Voice Lock kafejnīcā, pārbaudiet čukstus un izmēģiniet balss komandas.";
 "Try what’s new in Ramble, right on this Mac." = "Izmēģiniet Ramble jaunumus tieši šajā Mac datorā.";
@@ -565,3 +564,19 @@
 "Play it again any time: Help menu, “%@”." = "Atkārtot var jebkurā laikā: izvēlne „Palīdzība”, „%@”.";
 "Show me around" = "Izrādīt visu";
 "Also needed: “%@”, another %@ MB." = "Vajadzīgs arī: „%@”, vēl %@ MB.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Turiet taustiņu %@ un čukstiet.";
+"Whisper a sentence." = "Pačukstiet teikumu.";
+"Whispering needs no button of its own. You dictate as always." = "Čukstiem nav savas pogas. Diktējiet kā vienmēr.";
+"“Nobody else has to hear this.”" = "“Nevienam citam tas nav jādzird.”";
+"The goose sleeps on. Whisper like this in any app." = "Zoss guļ tālāk. Tā var čukstēt jebkurā lietotnē.";
+"That woke the goose. Once more, softer." = "Tas pamodināja zosi. Vēlreiz, klusāk.";
+"Hold %@ and whisper. The next table talks along." = "Turiet taustiņu %@ un čukstiet. Blakus galdiņš runās līdzi.";
+"The underlined words came from your lips." = "Pasvītrotie vārdi nolasīti no jūsu lūpām.";
+"Your lips sent some words away." = "Jūsu lūpas aizraidīja dažus vārdus.";
+"Your lips changed nothing this time." = "Šoreiz jūsu lūpas neko nemainīja.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Uzrakstīts bez jūsu lūpām. Pagriezieties pret ekrānu, padariet skaņu skaļāku un vēlreiz.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble dzirdēja balsi, nevis čukstus. Vēlreiz, klusāk.";
+"Teach my whisper" = "Iemācīt manus čukstus";
+"Whisper, and Ramble writes it." = "Čukstiet, un Ramble pierakstīs.";

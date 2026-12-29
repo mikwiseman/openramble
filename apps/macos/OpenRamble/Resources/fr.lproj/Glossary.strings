@@ -453,7 +453,6 @@
 "Speak a test sentence" = "Dire une phrase d’essai";
 "Allow typing" = "Autoriser la saisie";
 "What’s New in Ramble" = "Nouveautés de Ramble";
-"What’s new" = "Nouveautés";
 "See what’s new" = "Voir les nouveautés";
 "Hear Voice Lock in a café, check a whisper, and try voice controls." = "Écoutez Voice Lock au café, testez le chuchotement et essayez les commandes vocales.";
 "Try what’s new in Ramble, right on this Mac." = "Essayez les nouveautés de Ramble, directement sur ce Mac.";
@@ -565,3 +564,19 @@
 "Play it again any time: Help menu, “%@”." = "À refaire quand vous voulez : menu Aide, « %@ ».";
 "Show me around" = "Faire le tour";
 "Also needed: “%@”, another %@ MB." = "Il faut aussi « %@ », soit %@ Mo de plus.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Maintenez %@ et chuchotez.";
+"Whisper a sentence." = "Chuchotez une phrase.";
+"Whispering needs no button of its own. You dictate as always." = "Chuchoter ne demande aucun bouton à part. Dictez comme d’habitude.";
+"“Nobody else has to hear this.”" = "« Personne d’autre n’a besoin d’entendre ça. »";
+"The goose sleeps on. Whisper like this in any app." = "L’oie dort toujours. Chuchotez ainsi dans n’importe quelle app.";
+"That woke the goose. Once more, softer." = "L’oie s’est réveillée. Encore une fois, plus bas.";
+"Hold %@ and whisper. The next table talks along." = "Maintenez %@ et chuchotez. La table d’à côté parle en même temps.";
+"The underlined words came from your lips." = "Les mots soulignés ont été lus sur vos lèvres.";
+"Your lips sent some words away." = "Vos lèvres ont chassé quelques mots.";
+"Your lips changed nothing this time." = "Cette fois, vos lèvres n’ont rien changé.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Écrit sans vos lèvres. Regardez l’écran, montez le son et recommencez.";
+"Ramble heard a voice and no whisper. Once more, softer." = "Ramble a entendu une voix, pas un chuchotement. Encore une fois, plus bas.";
+"Teach my whisper" = "Apprendre mon chuchotement";
+"Whisper, and Ramble writes it." = "Chuchotez, et Ramble l’écrit.";

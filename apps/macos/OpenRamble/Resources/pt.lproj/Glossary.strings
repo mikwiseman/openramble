@@ -453,7 +453,6 @@
 "Speak a test sentence" = "Dizer uma frase de teste";
 "Allow typing" = "Permitir digitação";
 "What’s New in Ramble" = "Novidades no Ramble";
-"What’s new" = "Novidades";
 "See what’s new" = "Ver novidades";
 "Hear Voice Lock in a café, check a whisper, and try voice controls." = "Ouça o Voice Lock num café, teste um sussurro e experimente os comandos de voz.";
 "Try what’s new in Ramble, right on this Mac." = "Experimente as novidades do Ramble diretamente neste Mac.";
@@ -565,3 +564,19 @@
 "Play it again any time: Help menu, “%@”." = "Repita quando quiser: menu Ajuda, “%@”.";
 "Show me around" = "Me mostre tudo";
 "Also needed: “%@”, another %@ MB." = "Também é necessário: “%@”, mais %@ MB.";
+
+/* The whisper and the lips, to try */
+"Hold %@ and whisper." = "Segure %@ e sussurre.";
+"Whisper a sentence." = "Sussurre uma frase.";
+"Whispering needs no button of its own. You dictate as always." = "Sussurrar não precisa de um botão próprio. Você dita como sempre.";
+"“Nobody else has to hear this.”" = "“Ninguém mais precisa ouvir isto.”";
+"The goose sleeps on. Whisper like this in any app." = "O ganso continua dormindo. Sussurre assim em qualquer app.";
+"That woke the goose. Once more, softer." = "Isso acordou o ganso. Mais uma vez, mais baixo.";
+"Hold %@ and whisper. The next table talks along." = "Segure %@ e sussurre. A mesa ao lado fala junto.";
+"The underlined words came from your lips." = "As palavras sublinhadas vieram dos seus lábios.";
+"Your lips sent some words away." = "Seus lábios mandaram algumas palavras embora.";
+"Your lips changed nothing this time." = "Desta vez, seus lábios não mudaram nada.";
+"Written without your lips. Face the screen, turn the sound up, and once more." = "Escrito sem os seus lábios. Olhe para a tela, aumente o som e tente de novo.";
+"Ramble heard a voice and no whisper. Once more, softer." = "O Ramble ouviu uma voz, não um sussurro. Mais uma vez, mais baixo.";
+"Teach my whisper" = "Ensinar meu sussurro";
+"Whisper, and Ramble writes it." = "Sussurre, e o Ramble escreve.";

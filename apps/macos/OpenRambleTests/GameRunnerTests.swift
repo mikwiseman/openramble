@@ -578,28 +578,6 @@ final class GameRunnerTests: XCTestCase {
 
     // MARK: - AppState eligibility and every BEHAVIOUR.md promise
 
-    /// The walk around Ramble shows the goose once. The game is afterwards as
-    /// the person left it.
-    func testAVisitToTheGooseLeavesTheGameAsItWas() async throws {
-        let state = harness.makeState()
-        await state.refreshModelState()
-        installReadyVoice(on: state)
-        let game = try XCTUnwrap(state.game)
-        XCTAssertEqual(game.round, .noise)
-
-        let shown = try XCTUnwrap(state.prepareWhisperOneLineCheck(onAVisit: true))
-        XCTAssertTrue(shown === game)
-        XCTAssertEqual(shown.round, .whisper)
-        XCTAssertNotNil(state.prepareWhisperOneLineCheck(onAVisit: true), "asked for twice")
-        shown.leave()
-        XCTAssertEqual(game.round, .noise)
-        XCTAssertNil(harness.defaults.object(forKey: GameRunner.nextStoryPreferenceKey))
-
-        game.chooseRound(.whisper)
-        game.leave()
-        XCTAssertEqual(game.round, .whisper, "what a person chooses stays chosen")
-    }
-
     func testAppStateGameExistsOnlyWhenDoorIsAllowed() async throws {
         let state = harness.makeState()
         await state.refreshModelState()

@@ -226,6 +226,7 @@ struct VoiceRow: View {
                 VoicePackQuietRow(controller: state.voicePack)
                     .padding(.bottom, 10)
             }
+            WhisperRow(state: state, window: window)
         }
         .saysAloud(state.problem(of: .forgetMyVoice))
         .confirmationDialog(
@@ -253,7 +254,7 @@ struct VoiceRow: View {
                 }
                 .buttonStyle(.pill)
             } else if showsMissingWhisperHint {
-                Button(L10n.mac("Now whisper it")) {
+                Button(L10n.mac("Teach my whisper")) {
                     openExtra(.whispered)
                 }
                 .buttonStyle(.pill)
@@ -422,7 +423,40 @@ struct VoiceRow: View {
     }
 }
 
+/// Nobody has to teach a whisper or to switch it on. It is said how it goes, and
+/// where it can be tried.
+struct WhisperRow: View {
+    var state: AppState
+    let window: WindowModel
+
+    var body: some View {
+        if state.aroundFacts.isReady {
+            SettingRow(
+                title: L10n.mac("Whisper"),
+                hint: L10n.mac("Hold %@ and whisper.", HomeWords.key(state.hotkey.shortTitle, isFirst: false))
+            ) {
+                TryItButton(state: state, window: window, scene: .whisper)
+            }
+        }
+    }
+}
+
 // MARK: - While I talk, and after
+
+/// To the place where it can be tried, and back here afterwards.
+struct TryItButton: View {
+    var state: AppState
+    let window: WindowModel
+    let scene: AroundScene
+
+    var body: some View {
+        if state.aroundFacts.isReady {
+            Button(L10n.mac("Try it")) { window.carryOut(.tryIt(scene)) }
+                .buttonStyle(.pill)
+                .accessibilityHint(scene == .lips ? Setting.readsMyLips.title : L10n.mac("Whisper a sentence."))
+        }
+    }
+}
 
 struct ReadsMyLipsRow: View {
     var state: AppState
@@ -452,6 +486,9 @@ struct ReadsMyLipsRow: View {
                     .buttonStyle(.pill)
             }
             VoiceForTheLips(state: state) { window.go(to: .teachVoice) }
+            if state.readsMyLips, refusal == nil, download == nil, !state.lipsNeedVoiceLock {
+                TryItButton(state: state, window: window, scene: .lips)
+            }
             if forgetsSums || state.knowsYourMouth {
                 Button(L10n.tr("Forget")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }
                     .buttonStyle(.pill)

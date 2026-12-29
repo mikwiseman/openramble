@@ -50,6 +50,8 @@ SPARKLE = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
 IMAGE = ROOT / "artifacts/dmg"
 ARCHIVE = ROOT / "artifacts/build/OpenRamble.xcarchive"
 SIGN_UPDATE = ROOT / "artifacts/early/packages/artifacts/sparkle/Sparkle/bin/sign_update"
+LSREGISTER = ("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework"
+              "/Support/lsregister")
 HOME = Path.home() / ".openramble/early"
 FOLDER = HOME / "folder"
 # Two weights that git ignores; scripts/ci/proof.py has their names.
@@ -189,6 +191,13 @@ def hdiutil(*words: str) -> None:
             time.sleep(pause)
 
 
+def forget(app: Path) -> None:
+    """macOS remembers every app it saw, with the image it lay in. At the next login it can open that
+    image by itself and start the old app instead of the installed one."""
+    with suppress(OSError):  # No such program outside macOS.
+        subprocess.run([LSREGISTER, "-u", str(app.resolve())], capture_output=True)
+
+
 @contextmanager
 def app_in(image: Path):
     """The app inside a DMG."""
@@ -199,6 +208,7 @@ def app_in(image: Path):
         try:
             yield Path(folder) / "OpenRamble.app"
         finally:
+            forget(Path(folder) / "OpenRamble.app")
             try:
                 hdiutil("detach", folder)
             except Stop as trouble:  # Nobody writes into it, and no version should wait for that.
@@ -464,6 +474,7 @@ def check_finished(steps: Steps, image: Path, feed: str) -> str:
         signature = signed(image)
         with app_in(version_people_have(feed)) as old, app_in(image) as new:
             accepts(old, new, image, signature)
+    forget(ARCHIVE / "Products/Applications/OpenRamble.app")
     return signature
 
 
