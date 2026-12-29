@@ -1,9 +1,9 @@
 # Can a lip reader learn one person's lips?
 
-Yes. Five minutes of a person's own films take 13 of 100 mistakes away, somebody else's five minutes add some, and most of the gain comes from
-the lips and not from the person's favourite words. 28 and 29 December 2026.
+Yes. Five minutes of a person's own films take 13 of 100 mistakes away, somebody else's five minutes add some, and the gain comes from the lips
+and not from the person's favourite words. 28 and 29 December 2026.
 
-The reader is FLARE Large, 200 million numbers, lips only, without any sound. What it is and what else was tried with it stands in
+The reader is FLARE Large, 400 million numbers, lips only, without any sound. What it is and what else was tried with it stands in
 [lip-team-2026-12](../lip-team-2026-12/README.md). How Ramble gives such a lesson: [docs/lip-lessons.md](../../docs/lip-lessons.md).
 
 ## How it was measured
@@ -27,8 +27,10 @@ Wrong words of 100, the 10 people who count, ordinary speech:
 | 15 minutes, 5 people who have so many | 24.8 | 19.6 | 5.2 (3.6 to 8.2) | 5 of 5 |
 | 5 minutes of a stranger | 28.4 | 29.8 | 1.4 more (0.0 to 2.9) | 3 of 10 |
 
-The lips or only the favourite words? The same 5-minute lessons once more, with a blank picture in place of the face, so that only the words can teach.
-Plain mean of the ten people: 29.1 before, 28.6 after the blank lesson, 25.2 after the real one. So it learns the lips.
+The lips or only the favourite words? The same 5-minute lessons once more, with a blank picture in place of the face, so that only the words can teach:
+28.4 to 28.3. What the real face brings on top of that: 3.6 fewer (2.3 to 5.1), 10 of 10 better. So it learns the lips.
+
+A second set of 13 people, films that nobody had sorted, guests among them: 36.8 to 32.5 after 5 minutes (4.2 fewer, 1.9 to 7.1), 11 of 13 better.
 
 ## How to teach
 
@@ -38,6 +40,8 @@ of 8. The way that stayed: 4.8 million numbers, rate 3e-4, 8 times through, 14 s
 
 - A too strong lesson makes the held-back sentences likelier and the words worse all the same (norms alone at 3e-3: 18.5 to 24.4). So the exam is
   a guard and no proof.
+- Every picture as it is and in four versions changed a little (24.7), or only as it is (24.8): the same. So a lesson needs nothing but
+  what the eyes gave once, while the person dictated, and no picture has to be kept.
 - The eyes can learn too, if they get the pictures: 25.5 to 22.3 on the 13 choosing people, all 13 better (all 400 million numbers, 6e-5, 8 times
   through). That would mean keeping pictures of a face, so Ramble doesn't.
 

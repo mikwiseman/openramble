@@ -42,7 +42,7 @@ struct LipLesson {
         let result = LipLessonResult(
             taught: taught, tested: tests.reduce(0) { $0 + $1.piece.seconds } / 60, plain: sums.plain, before: sums.before, after: sums.after)
         guard result.stays else { return .notBetter(result) }
-        try personal.keep(base: String(ear.mark, radix: 16))
+        try personal.keep(base: LipPart.name(of: ear.mark))
         return .better(result)
     }
 

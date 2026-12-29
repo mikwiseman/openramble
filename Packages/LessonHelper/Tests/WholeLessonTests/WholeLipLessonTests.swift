@@ -58,10 +58,11 @@ struct WholeLipLessonTests {
             #expect(result.before == result.plain && result.after < 0.9 * result.plain, "\(result)")
             #expect(result.taught > 1.5 && result.tested > 0.1 && result.taught + result.tested < 2.9)
 
+            #expect(LipPart.name(of: 0xAB) == "00000000000000ab")
             // One whole version, for its owner alone.
             let note = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: personal.appendingPathComponent("lips.json"))) as? [String: Any])
             let version = String(try #require(note["sha256"] as? String).prefix(12)), part = personal.appendingPathComponent(version + "/lips.gguf")
-            #expect(try names(personal) == [version, "lips.json"].sorted() && note["base"] as? String == String(mark, radix: 16))
+            #expect(try names(personal) == [version, "lips.json"].sorted() && note["base"] as? String == LipPart.name(of: mark))
             #expect(try FileManager.default.attributesOfItem(atPath: part.path)[.posixPermissions] as? Int == 0o600)
             #expect(try FileManager.default.attributesOfItem(atPath: personal.path)[.posixPermissions] as? Int == 0o700)
             // No word that was said is in it.

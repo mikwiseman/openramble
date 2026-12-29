@@ -2,7 +2,7 @@
 
 Ramble's lip reader knows many faces and not yours. A lesson teaches it one mouth: yours, from your own dictations, on your own Mac.
 This page says what a lesson takes, what comes out, and what the app has to do before anybody can switch it on. Today nothing in the app asks
-for one: the engine and the lesson helper can do it, the switch isn't built.
+for one: engine, lesson helper and reader can do it, the switch isn't built.
 
 What it brought to ten people who had chosen nothing, and everything that didn't help: [research/lip-lessons-2026-12](../research/lip-lessons-2026-12/README.md).
 
@@ -47,7 +47,10 @@ It has no network, and it writes nowhere but in the folder it was given.
 3. Keep the newest 15 minutes or so, and delete a file when its dictation is deleted.
 4. When the Mac is idle and on power, as for the voice, start the helper with these files, the ear's text of each and the folder
    `Models/PersonalLips`.
-5. After `better`, open the file that `lips.json` names with `ore_lips_learned_open` and wear it. If the engine refuses it, read without.
+
+Nothing else is needed to read with it. `OreLipsReader` looks beside its own folder before every dictation (`PersonalLips`): a part that `lips.json`
+names is worn from the next dictation on, and as soon as it is gone Ramble reads as everybody does. A part that is broken or belongs to another
+reader is refused.
 
 ## Before anybody can switch it on
 

@@ -46,10 +46,14 @@ public struct LipPart {
         for index in 0..<(writer.count / Self.ofWriter) {
             norms("dec.\(index).", LipWriter.norms, writer[(writer.startIndex + Self.ofWriter * index)...])
         }
-        let mark = String(reader, radix: 16)
         return NumbersFile.data(
-            kind: "flare-lips-learned",
-            settings: [("flare.learned.reader", .text(String(repeating: "0", count: 16 - mark.count) + mark))], tables: tables)
+            kind: "flare-lips-learned", settings: [("flare.learned.reader", .text(Self.name(of: reader)))], tables: tables)
+    }
+
+    /// A reader's mark in 16 letters.
+    public static func name(of reader: UInt64) -> String {
+        let mark = String(reader, radix: 16)
+        return String(repeating: "0", count: 16 - mark.count) + mark
     }
 }
 
