@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "„Presnejšia ruština“ potom používa iný rečový model, TheWhisper";
 "Whisper in other languages" = "Šepkanie v iných jazykoch";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "„Presnejšia angličtina“ potom rozumie aj šepotu v taliančine, nemčine, francúzštine a španielčine. Najprv pridajte svoj šepot";
-"Dictate without a sound" = "Diktovanie bez hlasu";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Pohybujte perami po anglicky, bez hlasu. Ramble háda slová a vy kliknete, ak sú správne. Potrebuje „Odčítavať z pier“";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Druhý voliteľný ruský model je TheWhisper large-v3-turbo © TheStage AI, licencia CC BY 4.0, vytvorený z modelu Whisper © OpenAI (MIT). Zmenšili sme ho.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Voliteľný model na odčítavanie z pier je FLARE © Jing-Xuan Zhang a ďalší, licencia MIT. Zmenšili sme ho.";
 "Leave out other people’s whispers" = "Vynechať cudzí šepot";

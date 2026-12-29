@@ -159,9 +159,10 @@ from MediaPipe's finder and not from Apple's, and the pairs are computed.
 
 ## Without a sound
 
-An experiment, only for who tries new things early: somebody moves their lips and makes no sound at all. No ear can bear
-the lips out then, so their sentence is only a guess that waits for a click (`OnlyLips`). It is
-shown where the reader is sure of it: the mean logarithm of the chances of its pieces is at least
+Part of "Read my lips" since 0.78.1, an experiment before: somebody moves their lips and no ear hears a word, because they
+make no sound, whisper too quietly, or a door before the lips closed ("nobody spoke", "another language", "not the person's
+voice"). Every take that would end without a word asks the lips now (`OnlyLips`). Their sentence is written
+at once, without a question, where the reader is sure of it: the mean logarithm of the chances of its pieces is at least
 -.32, the sentence has three words or more, and the face was there for 80 of 100 pictures.
 
 Practice only, 21 films of people at a webcam, sound off, pieces of 3 s that begin and end in the

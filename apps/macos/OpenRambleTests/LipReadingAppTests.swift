@@ -629,17 +629,12 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertEqual(lesson.reading.last, .again(.otherWords))
     }
 
-    /// Whoever tries new things early can switch it on for "Read my lips", and nobody else.
-    func testDictatingWithoutASoundIsOnlyForWhoSwitchedItOn() async throws {
+    /// It belongs to "Read my lips", for everybody who has turned that on. Nobody has to find another switch.
+    func testWhereNobodyIsHeardTheLipsAreReadForEverybody() async throws {
         let state = harness.makeState()
         await state.refreshModelState()
-        XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), false)
-        state.early = Self.aiming
-        XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), false)
-        state.early.choices[Experiment.onlyLips.id] = true
+        XCTAssertFalse(state.early.isOn)
         XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), true)
-        state.early.isOn = false
-        XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), false)
     }
 
     // MARK: - The camera's permission

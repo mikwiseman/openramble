@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "”Tarkempi venäjä” käyttää silloin toista puhemallia, jonka nimi on TheWhisper";
 "Whisper in other languages" = "Kuiskaa muilla kielillä";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "”Tarkempi englanti” ymmärtää silloin myös italian-, saksan-, ranskan- ja espanjankieliset kuiskaukset. Lisää ensin kuiskauksesi";
-"Dictate without a sound" = "Sanele ilman ääntä";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Liikuta huuliasi englanniksi ilman ääntä. Ramble arvaa sanat, ja sinä klikkaat, jos ne ovat oikein. Vaatii valinnan ”Lue huuliltani”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Toinen valinnainen venäjän malli on TheWhisper large-v3-turbo © TheStage AI, lisenssi CC BY 4.0, tehty mallista Whisper © OpenAI (MIT). Pienensimme sitä.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Valinnainen huuliltalukija on FLARE © Jing-Xuan Zhang ja muut, lisenssi MIT. Pienensimme sitä.";
 "Leave out other people’s whispers" = "Jätä muiden kuiskaukset pois";

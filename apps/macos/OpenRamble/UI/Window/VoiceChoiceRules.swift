@@ -20,8 +20,7 @@ enum ReadsMyLipsCopy {
         L10n.mac("Camera pictures stay in memory on this Mac and are never saved.", language: language)
     }
 
-    // What the person does for them. Lips without any sound bring something only in an
-    // experiment (`Experiment.onlyLips`), and elsewhere nothing may sound as if they did.
+    // What the person does for them. Where nobody hears a sound, the lips are read alone (`OnlyLips`).
 
     /// On Home's card and in Settings. What it is comes first, then what to do.
     static func how(isSoundless: Bool = false, language: AppLanguage? = nil) -> String {
@@ -40,12 +39,12 @@ enum ReadsMyLipsCopy {
         L10n.mac("Ramble also looks at your lips, to understand your whisper better when others talk.", language: language)
     }
 
-    /// Where they are tried. `isSoundless`: the experiment is on.
+    /// Where they are tried. `isSoundless`: they are read where nobody hears a sound, too.
     static func howToTry(isSoundless: Bool = false, language: AppLanguage? = nil) -> String {
         whisper(isSoundless: isSoundless, language: language)
     }
 
-    /// Nothing was heard, and with the experiment nothing could be read either.
+    /// Nothing was heard, and nothing could be read either.
     static func louder(isSoundless: Bool = false, language: AppLanguage? = nil) -> String {
         isSoundless
             ? L10n.mac("Ramble couldn’t read that from your lips. Try again, a bit more clearly.", language: language)

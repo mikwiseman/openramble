@@ -52,6 +52,9 @@ struct LipsSaid: Sendable, Equatable {
     var english: [String] = []
     /// What may show whose mouth it is. Nil where the lips weren't let in.
     var evidence: KnownMouth.Evidence?
+    /// They are sure of the sentence as it stands. Where nobody knows whose voice it was, it goes in
+    /// all the same: a mouth that is still is never sure (`OnlyLips`).
+    var areSure = false
 }
 
 /// The lips of a take that are still being read, and what is known about whose they are.
@@ -162,6 +165,9 @@ public struct LipListeners: Sendable {
         if isSettled {
             return vouches(second) ? possible(second, in: samples).map { said($0, byMouth: true, lips: lips) } : unchanged
         }
+        // Over so many stretches a hand or a turned head makes the reader guess, and guesses win against ears that
+        // hardly know themselves. A long whisper is left to the ears unless the lips are sure.
+        guard seen.parts.isEmpty || seen.sureness >= SeenSpeaking.leastSureness else { return unchanged }
         let asked = seen.parts.isEmpty
             ? await choose(first, second, own, seen, near, in: samples)
             : await choose([first, second], own, times, seen.parts, near, isAlone: isAlone, in: samples)
@@ -170,8 +176,11 @@ public struct LipListeners: Sendable {
         guard let chosen = asked, !seen.parts.isEmpty || seen.gap < Self.aWord
                 || !Self.isOnlyAPart(chosen, of: heardAtAll),
               !isLost || !SeenSpeaking.isLost(chosen, lips: seen.sentence) else { return unchanged }
-        // Where the Lock heard nobody, the one in the picture may be who speaks: that waits for a click.
-        return possible(chosen, in: samples).map { said($0, byMouth: vouches(chosen) && !(isLost && ears.isEmpty), lips: lips) }
+        var sure = lips
+        let areSure = isThePersons ? SeenSpeaking.isBorneOut(seen, by: []) : OnlyLips.isSure(seen)
+        sure.areSure = areSure && KnownMouth.says(chosen, lips: seen.sentence, english: second, likeness: near)
+        // Where the Lock heard nobody, the one in the picture may be who speaks.
+        return possible(chosen, in: samples).map { said($0, byMouth: vouches(chosen) && !(isLost && ears.isEmpty), lips: sure) }
     }
 
     /// In so many seconds without the mouth there is room for a word, and so many letters it has at least.

@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "Τα «Πιο ακριβή ρωσικά» χρησιμοποιούν τότε άλλο μοντέλο ομιλίας, το TheWhisper";
 "Whisper in other languages" = "Ψίθυρος σε άλλες γλώσσες";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "Τα «Πιο ακριβή αγγλικά» καταλαβαίνουν τότε και ψιθύρους στα ιταλικά, γερμανικά, γαλλικά και ισπανικά. Προσθέστε πρώτα τον ψίθυρό σας";
-"Dictate without a sound" = "Υπαγόρευση χωρίς ήχο";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Κουνήστε τα χείλη σας στα αγγλικά, χωρίς ήχο. Το Ramble μαντεύει τις λέξεις και εσείς κάνετε κλικ αν είναι σωστές. Χρειάζεται το «Ανάγνωση από τα χείλη μου»";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Το άλλο προαιρετικό ρωσικό μοντέλο είναι το TheWhisper large-v3-turbo © TheStage AI, με άδεια CC BY 4.0, βασισμένο στο Whisper © OpenAI (MIT). Το κάναμε μικρότερο.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Το προαιρετικό μοντέλο ανάγνωσης χειλιών είναι το FLARE © Jing-Xuan Zhang και άλλοι, με άδεια MIT. Το κάναμε μικρότερο.";
 "Leave out other people’s whispers" = "Χωρίς τους ψιθύρους άλλων";

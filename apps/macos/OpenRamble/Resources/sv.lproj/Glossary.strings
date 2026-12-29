@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "”Mer exakt ryska” använder då en annan talmodell, TheWhisper";
 "Whisper in other languages" = "Viska på andra språk";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "”Mer exakt engelska” förstår då även viskningar på italienska, tyska, franska och spanska. Lägg först till din viskning";
-"Dictate without a sound" = "Diktera utan ljud";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Rör läpparna på engelska, utan ljud. Ramble gissar orden, och du klickar om de stämmer. Kräver ”Läs på mina läppar”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Den andra valfria ryska modellen är TheWhisper large-v3-turbo © TheStage AI, licensierad under CC BY 4.0 och gjord av Whisper © OpenAI (MIT). Vi har gjort den mindre.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Den valfria läppläsaren är FLARE © Jing-Xuan Zhang m.fl., licensierad under MIT. Vi har gjort den mindre.";
 "Leave out other people’s whispers" = "Utelämna andras viskningar";

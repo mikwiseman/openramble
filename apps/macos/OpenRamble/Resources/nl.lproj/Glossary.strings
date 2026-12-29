@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "“Nauwkeuriger Russisch” gebruikt dan een ander spraakmodel, TheWhisper";
 "Whisper in other languages" = "Fluisteren in andere talen";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "“Nauwkeuriger Engels” verstaat dan ook gefluister in het Italiaans, Duits, Frans en Spaans. Voeg eerst je gefluister toe";
-"Dictate without a sound" = "Dicteren zonder geluid";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Beweeg je lippen in het Engels, zonder geluid. Ramble raadt de woorden, en jij klikt als ze kloppen. Heeft “Liplezen” nodig";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Het andere optionele Russische model is TheWhisper large-v3-turbo © TheStage AI, met licentie CC BY 4.0, gemaakt van Whisper © OpenAI (MIT). We maakten het kleiner.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "De optionele liplezer is FLARE © Jing-Xuan Zhang en anderen, met licentie MIT. We maakten hem kleiner.";
 "Leave out other people’s whispers" = "Laat gefluister van anderen weg";

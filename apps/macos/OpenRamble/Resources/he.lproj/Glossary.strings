@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "״רוסית מדויקת יותר״ משתמשת אז במודל דיבור אחר, TheWhisper";
 "Whisper in other languages" = "ללחוש בשפות אחרות";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "״אנגלית מדויקת יותר״ מבינה אז גם לחישות באיטלקית, בגרמנית, בצרפתית ובספרדית. קודם יש להוסיף את הלחישה שלך";
-"Dictate without a sound" = "הכתבה בלי קול";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "מזיזים את השפתיים באנגלית, בלי קול. Ramble מנחש את המילים, ולוחצים אם הן נכונות. צריך את ״קריאת שפתיים״";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "מודל הרוסית האופציונלי האחר הוא TheWhisper large-v3-turbo © TheStage AI, ברישיון CC BY 4.0, שנוצר מתוך Whisper © OpenAI (MIT). הקטנו אותו.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "מודל קריאת השפתיים האופציונלי הוא FLARE © Jing-Xuan Zhang ואחרים, ברישיון MIT. הקטנו אותו.";
 "Leave out other people’s whispers" = "סינון לחישות של אחרים";

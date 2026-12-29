@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "Тогава „По-точен руски“ използва друг модел за реч, TheWhisper";
 "Whisper in other languages" = "Шепот на други езици";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "Тогава „По-точен английски“ разбира и шепот на италиански, немски, френски и испански. Първо добавете шепота си";
-"Dictate without a sound" = "Диктуване без звук";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Движете устните си на английски, без звук. Ramble отгатва думите, а вие щраквате, ако са верни. Трябва да е включено „Чети по устните ми“";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Другият незадължителен руски модел е TheWhisper large-v3-turbo © TheStage AI, с лиценз CC BY 4.0, създаден от Whisper © OpenAI (MIT). Направихме го по-малък.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Незадължителният модел за четене по устни е FLARE © Jing-Xuan Zhang и други, с лиценз MIT. Направихме го по-малък.";
 "Leave out other people’s whispers" = "Пропускай чуждия шепот";

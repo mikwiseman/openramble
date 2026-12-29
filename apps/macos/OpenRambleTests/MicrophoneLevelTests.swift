@@ -114,7 +114,7 @@ final class MicrophoneLevelTests: XCTestCase {
         XCTAssertEqual(state.explainSilence(usual, .onlyLips)?.offersLouderMicrophone, true)
         state.takeLevel = Self.level(0.5)
         let lips = try XCTUnwrap(state.explainSilence(usual, .onlyLips))
-        XCTAssertEqual(lips.message, "Lips alone aren’t enough yet. Whisper a little louder.")
+        XCTAssertEqual(lips.message, "Ramble couldn’t read that from your lips. Try again, a bit more clearly.")
         XCTAssertTrue(lips.wordsDidNotLand)
         XCTAssertFalse(lips.hasButton)
 
