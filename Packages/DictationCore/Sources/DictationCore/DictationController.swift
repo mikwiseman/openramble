@@ -5376,7 +5376,7 @@ public final class DictationController {
                 (run, effectiveText, effectiveWords, baseMarked) = (first, primary.text, primary.words, original)
                 // These aren't the words the mouth said, and the judge wasn't asked.
                 if byMouth { (byMouth, othersOnlyDetected) = (false, true) }
-                if lipSentence != nil { lipSentence = (primary.text, nil) }
+                if lipSentence != nil { (lipSentence, lipsAreSure) = ((primary.text, nil), false) }
             }
         }
         func confirmReturn() async -> Bool {
@@ -5740,7 +5740,11 @@ public final class DictationController {
                     in: scope
                 ) {
                     isInForTheLips = isSaidByTheLips()
-                    if isInForTheLips { return true }
+                    if isInForTheLips {
+                        // "Undo" takes words back, never a message that was sent.
+                        finalOutput = TextPipeline.Output(text: finalOutput.text, command: nil)
+                        return true
+                    }
                     await holdOtherVoice(
                         text: finalOutput.text, words: effectiveWords, wordsLeftOut: wordsLeftOut, reason: holdReason
                     )

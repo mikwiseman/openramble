@@ -1991,6 +1991,38 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    /// The same, and the lips are sure of their own sentence. That says nothing for the one that came back, and
+    /// what waits for a click sends no message.
+    func testLipsThatAreSureOfARejectedSentenceSendNothing() async throws {
+        let inserter = FakeInserter()
+        let out = try await runTake(
+            samples: Self.whisperNoise, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+            transcribeSamples: { _ in
+                ASRResult(
+                    text: "Please ship it on Friday. Send it.", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true
+                )
+            },
+            secondEar: Self.withLips(second: "sun the few flies", own: "call him in march"),
+            testInserter: inserter, pipeline: TextPipeline(allowPressReturnCommand: true),
+            configure: { Self.lookAtOneFace($0, says: "call him in march", joiner: SureSentence(says: "call him in march")) }
+        )
+        let typed = await inserter.insertedTexts, returns = await inserter.returnPresses
+        XCTAssertEqual(typed, [])
+        XCTAssertEqual(returns, 0)
+        XCTAssertEqual(out.waiting, "Please ship it on Friday.")
+    }
+
+    private struct SureSentence: LipPieceJoining {
+        let says: String
+        var isReady: Bool { true }
+        func joinPiece(_: LipPieceJoinRequest) async throws -> LipPieceJoinResult? { nil }
+        func look(_: LipLookRequest) async -> LipReading? {
+            LipReading(sentence: says, sureness: -0.2) { [says] sentences in
+                sentences.map { text in Array(repeating: text == says ? -0.1 : -4, count: text.split(separator: " ").count + 1) }
+            }
+        }
+    }
+
     /// A later, timed join must respect the same refusal and gap as readTwice.
     func testLateLipJoinRespectsNobodyAndIncompleteAudio() async throws {
         struct Room: LipAcousticClassifying, LipPieceJoining {
