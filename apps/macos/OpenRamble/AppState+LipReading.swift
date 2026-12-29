@@ -39,12 +39,30 @@ extension AppState {
     /// Never accepts URLs or relative paths (`LipReadingPolicy.LocalModelPath`).
     public static let lipReadingModelPathKey = "lipReadingModelPath"
 
-    /// The lip reader's own folder beside the other models. It comes and goes with this
-    /// one file: whoever deletes it has neither the row nor the camera any more.
-    static let lipReaderFile = "LipReader/lips.gguf"
+    /// Where somebody puts the lip reader by hand. It comes and goes with this one file:
+    /// whoever deletes it there, or in Settings where Ramble downloaded it, has no camera any more.
+    static let lipReaderFile = VoicePackStore.lipReaderFile
 
     private var installedLipReader: String? {
         paths.installedModel(at: Self.lipReaderFile)
+            ?? voicePack.readyFiles[.lipReader].flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0.path : nil }
+    }
+
+    /// The download that the switch waits for, so that its own row has the button.
+    var lipReaderDownload: VoicePackRowPlan? {
+        let summary = voicePack.summary
+        guard readsMyLips, installedLipReader == nil, summary.showsQuietRow, summary.wanted.contains(.lipReader) else { return nil }
+        return VoicePackRowPlan(summary)
+    }
+
+    /// The lips only take part beside the better English. Whoever has to download that, too,
+    /// learns it before the first download and not after it.
+    var lipReaderAlsoNeeds: String? {
+        guard case .download = lipReaderDownload?.action, voicePack.readyFiles[.englishHelper] == nil,
+              voicePack.canHave(.englishHelper) else { return nil }
+        return ReadsMyLipsCopy.alsoNeeds(
+            SecondEarWords.title(for: [.english]), megabytes: voicePack.megabytes(for: .english)
+        )
     }
 
     /// Local absolute developer path to the "Eyes" `.eyes` model file
@@ -71,15 +89,12 @@ extension AppState {
 
     /// The lip reader only takes part in a whisper that is read twice, at which the MacBook
     /// aims and which the better English hears, too (`LipTeam`). So its switch turns these on,
-    /// in rows where each can be turned off again. Whose voice counts stays the person's choice.
+    /// in rows where each can be turned off again. Whose voice counts stays the person's choice,
+    /// and so does "Try new things early", which would bring early versions, too.
     func switchOnWhatTheLipsNeed() {
         guard isLipReadingSwitchActive, installedLipReader != nil else { return }
         checksWordsTwice = true
-        guard !isTrying(.aimAtMe), EarlyAccess.isOffered else { return }
-        var early = early
-        early.isOn = true
-        early.choices[Experiment.aimAtMe.id] = true
-        self.early = early
+        if early.isOn { early.choices[Experiment.aimAtMe.id] = true }
     }
 
     /// The lips' own camera never asks macOS, so that no question comes up while
@@ -117,10 +132,14 @@ extension AppState {
         guard installedLipReader == nil else {
             if lipsNeedVoiceLock { return ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")) }
             if secondEars.englishJudge == nil { return ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.englishHelper)) }
+            if !isTrying(.aimAtMe) { return ReadsMyLipsCopy.missing(Experiment.aimAtMe.title(nil)) }
             return lipsWereLate ? ReadsMyLipsCopy.tooBusy() : nil
         }
-        let lips = VoicePackRowPlan.itemName(.lips)
-        if voicePack.summary.missingItems.contains(.lips) { return ReadsMyLipsCopy.missing(lips) }
+        let lips = VoicePackRowPlan.itemName(.lipReader)
+        // The older reader of the mouth does without this one.
+        if voicePack.readyFiles[.lips] == nil, voicePack.snapshot.states[.lipReader]?.isReady != true {
+            return ReadsMyLipsCopy.missing(lips)
+        }
         guard secondEars.lacksEnglishEyes else { return nil }
         return ReadsMyLipsCopy.missing("\(lips) (\(VoicePackRowPlan.itemName(.englishHelper)))")
     }
@@ -139,8 +158,8 @@ extension AppState {
     var showsReadsMyLipsSetting: Bool {
         guard lipReadingBuildEnabled else { return false }
         let ownFile = defaults.string(forKey: Self.eyesModelPathKey)?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return readsMyLips || knowsYourMouth || voicePack.canHave(.lips) || installedLipReader != nil || ownFile?.isEmpty == false
-            || transcriber?.resolvedEyesModelPath != nil
+        return readsMyLips || knowsYourMouth || voicePack.canHave(.lips) || voicePack.canHave(.lipReader)
+            || installedLipReader != nil || ownFile?.isEmpty == false || transcriber?.resolvedEyesModelPath != nil
     }
 
     /// Whether Settings shows the separate "Learn my lips" row directly under
@@ -437,7 +456,9 @@ extension AppState {
     /// whenever lip reading must not capture (switch off, Release build, Eyes
     /// already active for this take, or missing/invalid developer model path).
     func lipReadingSource() -> LipReadingSource? {
-        guard isLipReadingSwitchActive else { return nil }
+        // The lips take part only in a whisper that the MacBook aims at. While it doesn't,
+        // the row says so, and then the camera stays shut, too.
+        guard isLipReadingSwitchActive, isTrying(.aimAtMe) else { return nil }
         // Never run the legacy post-hoc lip reader when Eyes is active for the take.
         if EyesHintsPolicy.shouldOpenCamera(eyesHintsConfiguration()) == .capture { return nil }
         let config = lipReadingConfiguration()
@@ -570,7 +591,11 @@ extension AppState {
         if let makeLipJoiner {
             created = makeLipJoiner(modelPath)
         } else if let localTranscriber = transcriber as? LocalTranscriber {
-            created = makeOreLipPieceJoiner(modelPath: modelPath, transcriber: localTranscriber)
+            created = makeOreLipPieceJoiner(
+                modelPath: modelPath,
+                personal: (try? paths.models()).map(PersonalLips.init(inModels:)),
+                transcriber: localTranscriber
+            )
         } else {
             created = UnavailableLipPieceJoiner()
         }

@@ -491,7 +491,10 @@
 "You write it and send it yourself. Ramble sends nothing" = "Napíšete a odešlete to sami. Ramble nic neposílá";
 "Another model for Russian" = "Jiný model pro ruštinu";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Přesnější ruština“ pak používá TheWhisper místo GigaAM";
+"Whisper in other languages" = "Šeptání v jiných jazycích";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "„Přesnější angličtina“ pak slyší i šepot v italštině, němčině, francouzštině a španělštině. Nejdřív naučte Ramble svůj šepot";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Druhý volitelný ruský model je TheWhisper large-v3-turbo © TheStage AI, licence CC BY 4.0, vytvořený z modelu Whisper © OpenAI (MIT). Zmenšili jsme ho.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Volitelný model pro odezírání ze rtů je FLARE © Jing-Xuan Zhang a další, licence MIT. Zmenšili jsme ho.";
 "Whisper beside people" = "Šeptání mezi lidmi";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook namíří své tři mikrofony na vás. Nejvíc pomáhá, když šeptáte a ostatní mluví";
 "Tell my whisper from others" = "Rozeznat můj šepot od cizího";
@@ -561,3 +564,4 @@
 "Go and ramble." = "A teď mluvte, jak chcete.";
 "Play it again any time: Help menu, “%@”." = "Znovu kdykoli: nabídka Nápověda, „%@“.";
 "Show me around" = "Provést mě";
+"Also needed: “%@”, another %@ MB." = "Potřeba je také „%@“, dalších %@ MB.";

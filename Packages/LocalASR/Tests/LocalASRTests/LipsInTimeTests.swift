@@ -37,7 +37,7 @@ final class LipsInTimeTests: XCTestCase {
         try await transcriber.prepare(modelDirectory: URL(fileURLWithPath: voice))
         let isWhole = await withCheckedContinuation { done in ear.prepare { done.resume(returning: $0) } }
         XCTAssertTrue(isWhole, "not a published English model")
-        let joiner = NotingJoiner(makeOreLipPieceJoiner(modelPath: lips, transcriber: transcriber))
+        let joiner = NotingJoiner(makeOreLipPieceJoiner(modelPath: lips, personal: nil, transcriber: transcriber))
         let films = try FileManager.default.contentsOfDirectory(atPath: folder).filter { $0.hasSuffix(".lip") }.sorted()
         XCTAssertFalse(films.isEmpty)
         // The first take of all warms the readers up, as `prepare` does at the key-down.

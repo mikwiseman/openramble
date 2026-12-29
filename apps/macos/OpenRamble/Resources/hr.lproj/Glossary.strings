@@ -491,7 +491,10 @@
 "You write it and send it yourself. Ramble sends nothing" = "Sami pišete i šaljete. Ramble ne šalje ništa";
 "Another model for Russian" = "Drugi model za ruski";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Točniji ruski” tada koristi TheWhisper umjesto modela GigaAM";
+"Whisper in other languages" = "Šaptanje na drugim jezicima";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "„Točniji engleski” tada čuje i šapat na talijanskom, njemačkom, francuskom i španjolskom. Prvo naučite Ramble svoj šapat";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Drugi neobavezni ruski model je TheWhisper large-v3-turbo © TheStage AI, licenca CC BY 4.0, nastao iz modela Whisper © OpenAI (MIT). Smanjili smo ga.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Neobavezni model za čitanje s usana je FLARE © Jing-Xuan Zhang i drugi, licenca MIT. Smanjili smo ga.";
 "Whisper beside people" = "Šaptanje među ljudima";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook usmjerava svoja tri mikrofona prema vama. Najviše pomaže kad šapćete, a drugi govore";
 "Tell my whisper from others" = "Razlikuj moj šapat od tuđeg";
@@ -561,3 +564,4 @@
 "Go and ramble." = "Sad samo pričajte.";
 "Play it again any time: Help menu, “%@”." = "Ponovno kad god želite: izbornik Pomoć, „%@”.";
 "Show me around" = "Provedi me";
+"Also needed: “%@”, another %@ MB." = "Potrebno je i: „%@”, još %@ MB.";

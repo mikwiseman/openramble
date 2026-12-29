@@ -315,6 +315,90 @@ final class LanguageModelRowTests: XCTestCase {
         try await waitUntil { pack.model(for: .russian) == .off }
     }
 
+    // MARK: The lip reader
+
+    /// Nothing comes before the press, and the size stands on the button.
+    func testTheLipReaderComesOnlyAfterThePressAndGoesAgain() async throws {
+        let pack = try await makePack()
+        pack.isMacBook = true
+        let news = Noted<[Bool]>([])
+        pack.onLipReader = { news.value.append($0) }
+        XCTAssertTrue(pack.canHave(.lipReader))
+        XCTAssertFalse(pack.summary.showsQuietRow, "nobody asked for it")
+        pack.isMacBook = false
+        XCTAssertFalse(pack.canHave(.lipReader), "without the MacBook's microphones it would never be asked")
+        pack.computePlan = { VoiceBundlePlan(onlyMyVoice: false, readsMyLips: true) }
+        pack.updatePlan()
+        XCTAssertNil(VoicePackRowPlan(pack.summary).action, "also with the switch on there is no button")
+        pack.isMacBook = true
+        pack.offersLipReader = { false }
+        XCTAssertFalse(pack.canHave(.lipReader), "an experiment is only for who tries new things early")
+        XCTAssertNil(VoicePackRowPlan(pack.summary).action)
+        pack.offersLipReader = { true }
+
+        XCTAssertEqual(VoicePackRowPlan(pack.summary).action, .download(megabytes: 1))
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(downloads.names, [])
+
+        pack.perform(.download(megabytes: 1))
+        try await waitUntil { self.downloads.names == ["reader.bin"] }
+        XCTAssertEqual(VoicePackRowPlan(pack.summary).action, .cancel)
+        downloads.deliver("reader.bin")
+        try await waitUntil { pack.readyFiles[.lipReader] != nil && pack.asked == [] }
+        XCTAssertEqual(news.value, [true])
+        XCTAssertFalse(pack.summary.showsQuietRow)
+        XCTAssertEqual(pack.summary.removableItems, [.lipReader])
+        let file = try XCTUnwrap(pack.readyFiles[.lipReader])
+        pack.offersLipReader = { false }
+        XCTAssertTrue(pack.canHave(.lipReader), "who has it keeps it")
+        XCTAssertEqual(pack.summary.removableItems, [.lipReader])
+        pack.offersLipReader = { true }
+
+        pack.removeInstalled()
+        try await waitUntil { pack.readyFiles[.lipReader] == nil && news.value == [true, false] }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        try await waitUntil { VoicePackRowPlan(pack.summary).action == .download(megabytes: 1) }
+        XCTAssertEqual(downloads.count, 1, "it doesn't come back by itself")
+    }
+
+    /// The lips are on where nobody is offered their reader: the sound cleaner still comes, alone.
+    func testALipReaderThatIsNotOfferedLeavesTheCleanerItsButton() async throws {
+        let pack = try await makePack()
+        pack.computePlan = { VoiceBundlePlan(onlyMyVoice: true, readsMyLips: true) }
+        pack.updatePlan()
+        pack.isMacBook = true
+        XCTAssertEqual(pack.summary.missingItems, [.cleaner, .lipReader])
+        pack.isMacBook = false
+        XCTAssertEqual(VoicePackRowPlan(pack.summary).action, .download(megabytes: 1))
+        XCTAssertEqual(pack.summary.missingItems, [.cleaner])
+
+        pack.perform(.download(megabytes: 1))
+        try await waitUntil { self.downloads.names == ["cleaner.bin"] }
+        downloads.deliver("cleaner.bin")
+        try await waitUntil { pack.readyFiles[.cleaner] != nil && pack.asked == [] }
+        XCTAssertEqual(downloads.names, ["cleaner.bin"], "and no lip reader behind it")
+        XCTAssertFalse(pack.summary.showsQuietRow)
+    }
+
+    /// Whoever has the file already loads nothing, and there is nothing to delete.
+    func testALipReaderPutThereByHandIsFoundAndNotLoadedAgain() async throws {
+        let mine = root.appending(path: "Models").appending(path: VoicePackStore.lipReaderFile)
+        try FileManager.default.createDirectory(at: mine.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("lips".utf8).write(to: mine)
+        let pack = try await makePack()
+        pack.isMacBook = false
+        XCTAssertTrue(pack.canHave(.lipReader))
+        pack.computePlan = { VoiceBundlePlan(onlyMyVoice: false, readsMyLips: true) }
+        pack.updatePlan()
+        XCTAssertFalse(pack.summary.showsQuietRow)
+        XCTAssertEqual(pack.summary.removableItems, [])
+        pack.installMissing()
+        try await waitUntil { pack.asked == [] }
+        XCTAssertEqual(downloads.names, [])
+        XCTAssertEqual(pack.readyFiles[.lipReader]?.path, mine.path)
+        XCTAssertEqual(try Data(contentsOf: mine), Data("lips".utf8))
+    }
+
     // MARK: Helpers
 
     /// Downloads one, changes its byte and has it read again.
@@ -366,7 +450,10 @@ final class LanguageModelRowTests: XCTestCase {
         pack.wishes = wishes
         pack.open(VoicePackStore(
             modelsRoot: root.appending(path: "Models"),
-            manifests: [.russianHelper: manifest("russian"), .englishHelper: manifest("english")],
+            manifests: [
+                .russianHelper: manifest("russian"), .englishHelper: manifest("english"), .lipReader: manifest("reader"),
+                .cleaner: manifest("cleaner"),
+            ],
             downloader: downloads, retryDelay: .zero, memory: 16 << 30
         ))
         await pack.refresh()

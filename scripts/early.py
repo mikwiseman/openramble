@@ -3,11 +3,14 @@
 
     early.py                    build, check and publish the commit that is checked out here
     early.py --try              everything but publishing
+    early.py --from-nothing     first forget what was compiled for the versions before
     early.py back early-153.1   put an older version out again, or v0.72.0
     early.py take-out 153.2     stop offering one
 
 It runs on the Mac that holds the signing keys. The commit has to be on GitHub, on any
-branch of ours. Three things are asked before anybody gets it, because nothing else can
+branch of ours, and is built in a folder of its own, always the same: what was compiled
+there for the last version stays, so a new one costs what has changed, and the folder it
+was asked from is free again at once. Three things are asked before anybody gets it, because nothing else can
 repair them afterwards:
 
 - the tests of dictation, which run beside the build: no words get lost;
@@ -23,6 +26,7 @@ more under a higher number. It compiles nothing.
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import plistlib
@@ -35,7 +39,7 @@ import tempfile
 import time
 import urllib.request
 import xml.etree.ElementTree as ET
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,9 +51,13 @@ IMAGE = ROOT / "artifacts/dmg"
 ARCHIVE = ROOT / "artifacts/build/OpenRamble.xcarchive"
 SIGN_UPDATE = ROOT / "artifacts/early/packages/artifacts/sparkle/Sparkle/bin/sign_update"
 HOME = Path.home() / ".openramble/early"
+FOLDER = HOME / "folder"
+# Two weights that git ignores; scripts/ci/proof.py has their names.
+NOT_PUBLIC = "Packages/LocalASR/Sources/LocalASR/Resources"
 # An experiment of early versions: with this file in it, the app reads another model for
 # Russian, with transcribe.cpp. A normal version has only the stub (Packages/CohereEar).
 READS_WITH_TRANSCRIBE = "Packages/LocalASR/Sources/LocalASR/TheWhisperEar.swift"
+WITH_TRANSCRIBE = ("Packages/CohereEar/Package@swift-6.swift", "Packages/CohereEar/CohereEar.xcframework")
 SETTINGS = {
     "SPARKLE_KEY_PATH": str(Path.home() / ".openramble/sparkle-key"),
     "DEVELOPER_ID": "Developer ID Application: WaiWai, LLC (R4A779QVVY)",
@@ -111,6 +119,7 @@ class Steps:
     def __init__(self, logs: Path):
         self.logs = logs
         self.running: dict[str, tuple[subprocess.Popen, float]] = {}
+        self.waiting: list[tuple[Path, str, tuple[str, ...]]] = []
         self.took: list[tuple[str, float]] = []
         logs.mkdir(parents=True, exist_ok=True)
 
@@ -122,9 +131,18 @@ class Steps:
                 env={**os.environ, **SETTINGS, **environment})
         self.running[name] = (program, time.monotonic())
 
+    def start_after(self, file: Path, name: str, *command: str) -> None:
+        """As soon as this file is there, which one of the others makes."""
+        self.waiting.append((file, name, command))
+
     def finish(self) -> None:
         """Waits for all. The first that is red ends the others."""
-        while self.running:
+        while self.running or self.waiting:
+            for one in [one for one in self.waiting if one[0].exists()]:
+                self.waiting.remove(one)
+                self.start(one[1], *one[2])
+            if not self.running:
+                raise Stop(f"{self.waiting[0][1]}: nothing made {self.waiting[0][0]}.")
             for name, (program, begun) in list(self.running.items()):
                 code = program.poll()
                 if code is None:
@@ -144,10 +162,11 @@ class Steps:
             # The whole group: a build script leaves its compiler behind otherwise.
             try:
                 os.killpg(program.pid, signal.SIGTERM)
-            except ProcessLookupError:
+            except (ProcessLookupError, PermissionError):  # Ended by itself; macOS says the second.
                 pass
             program.wait()
         self.running.clear()
+        self.waiting.clear()
 
     @contextmanager
     def timed(self, name: str):
@@ -158,24 +177,45 @@ class Steps:
         print(f"  {name}: {self.took[-1][1]:.0f} s", flush=True)
 
 
+def hdiutil(*words: str) -> None:
+    """macOS says "Resource busy" for some moments after a program in the image has ended."""
+    for pause in (1, 2, 4, 8, None):
+        try:
+            said("hdiutil", *words)
+            return
+        except Stop:
+            if pause is None:
+                raise
+            time.sleep(pause)
+
+
 @contextmanager
 def app_in(image: Path):
     """The app inside a DMG."""
-    with tempfile.TemporaryDirectory() as folder:
-        said("hdiutil", "attach", str(image), "-nobrowse", "-readonly", "-mountpoint", folder)
+    # Not a TemporaryDirectory: that deletes what is in it, and an image may still be.
+    folder = tempfile.mkdtemp()
+    try:
+        hdiutil("attach", str(image), "-nobrowse", "-readonly", "-mountpoint", folder)
         try:
             yield Path(folder) / "OpenRamble.app"
         finally:
-            said("hdiutil", "detach", folder)
+            try:
+                hdiutil("detach", folder)
+            except Stop as trouble:  # Nobody writes into it, and no version should wait for that.
+                print(f"  {image.name} stays open in {folder}: {trouble}", flush=True)
+    finally:
+        with suppress(OSError):
+            os.rmdir(folder)
 
 
 # --- The three questions -----------------------------------------------------
 
 
 def test_dictation(steps: Steps, sha: str) -> None:
-    """Asks GitHub first, whose Linux machines had the time since the push."""
-    steps.start("dictation tests", "bash", "-c", "python3 scripts/ci/proof.py wait dictation \"$1\" || "
-                "./scripts/ci/watch-tests.py 300 swift test --package-path Packages/DictationCore", "tests", sha)
+    """GitHub's Linux machines had the time since the push, and this Mac has some once it has compiled."""
+    shutil.rmtree(ARCHIVE, ignore_errors=True)
+    steps.start("dictation tests", sys.executable, "-u", "scripts/ci/dictation.py", sha,
+                str(ARCHIVE / "Products/Applications/OpenRamble.app"))
 
 
 VERIFY = """
@@ -282,6 +322,18 @@ def publish(number: str, version: str, image: Path, signature: str, notes: str, 
     wait_until(number, offered=True)
 
 
+def add_symbols(number: str, symbols: Path) -> None:
+    for again in (1, 2, 3):
+        try:
+            said("gh", "release", "upload", f"early-{number}", str(symbols), "--clobber", "--repo", REPOSITORY)
+            return
+        except Stop as trouble:
+            if again == 3:
+                HOME.mkdir(parents=True, exist_ok=True)
+                kept = shutil.copy(symbols, HOME / symbols.name)
+                print(f"{number} is out, but its symbols are not at GitHub: {trouble}\nThey are here: {kept}", flush=True)
+
+
 def take_out(number: str) -> None:
     change_feed(f"early version {number} is no longer offered", TAKE_OUT=number)
     wait_until(number, offered=False)
@@ -322,6 +374,58 @@ def ready() -> tuple[str, str]:
     return sha, said("git", "show", "origin/main:docs/appcast.xml")
 
 
+def one_at_a_time() -> None:
+    """Waits for another early version on this Mac. The lock lasts as long as this process, also through execv."""
+    HOME.mkdir(parents=True, exist_ok=True)
+    lock = os.open(HOME / "lock", os.O_RDWR | os.O_CREAT)
+    os.set_inheritable(lock, True)
+    try:
+        fcntl.lockf(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        print("Another early version is being made here. This one begins when it is done.", flush=True)
+        fcntl.lockf(lock, fcntl.LOCK_EX)
+
+
+def lay_out(sha: str, from_nothing: bool) -> None:
+    """Puts the commit into the folder of early versions. git writes only the files that differ, so
+    whatever was compiled from the others stays good."""
+    kept = subprocess.run(["git", "-C", str(FOLDER), "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    if from_nothing or kept.returncode or Path(kept.stdout.strip()).resolve() != FOLDER.resolve():
+        shutil.rmtree(FOLDER, ignore_errors=True)
+        # By force, because git still knows the folder that is gone. Never `git worktree prune`:
+        # it forgets every other missing worktree too, and with it commits that no branch holds.
+        said("git", "worktree", "add", "--quiet", "--force", "--detach", str(FOLDER), sha)
+    said("git", "fetch", "--quiet", "origin", cwd=FOLDER)
+    said("git", "checkout", "--quiet", "--force", "--detach", sha, cwd=FOLDER)
+    said("git", "clean", "-qfd", cwd=FOLDER)
+    # What git ignores is not from this commit: the weights are taken from where it was asked,
+    # and the other recognizer goes if this version doesn't read with it.
+    here, there = ROOT / NOT_PUBLIC, FOLDER / NOT_PUBLIC
+    names = said("git", "ls-files", "--others", "--ignored", "--exclude-standard", "--", "*.bin", cwd=here) if here.is_dir() else ""
+    if there.is_dir():
+        for old in said("git", "ls-files", "--others", "--ignored", "--exclude-standard", "--", "*.bin", cwd=there).splitlines():
+            if old not in names.splitlines():
+                (there / old).unlink()
+    for name in names.splitlines():
+        if not (there / name).exists() or (there / name).read_bytes() != (here / name).read_bytes():
+            shutil.copy2(here / name, there / name)
+    if not (FOLDER / READS_WITH_TRANSCRIBE).exists():
+        for left in WITH_TRANSCRIBE:
+            shutil.rmtree(FOLDER / left) if (FOLDER / left).is_dir() else (FOLDER / left).unlink(missing_ok=True)
+
+
+def go_on_in_the_folder(words: list[str], from_nothing: bool) -> None:
+    """In a fresh checkout everything is compiled, for ten minutes. In this one, what has changed."""
+    if ROOT.resolve() == FOLDER.resolve():
+        return
+    sha, _ = ready()
+    lay_out(sha, from_nothing)
+    print(f"→ In {FOLDER}, where the last one was made", flush=True)
+    os.chdir(FOLDER)
+    os.execv(sys.executable, [sys.executable, str(FOLDER / "scripts/early.py"),
+                              *(word for word in words if word != "--from-nothing")])
+
+
 def check_keys() -> None:
     for name in SETTINGS:
         SETTINGS[name] = os.environ.get(name) or SETTINGS[name]
@@ -345,13 +449,21 @@ def signed(image: Path) -> str:
     return said(tool, "-p", "--ed-key-file", key, str(image))
 
 
+def packed(steps: Steps, version: str) -> Path:
+    """Where the image will be. Once it is packed, nothing changes in its app any more: that is opened
+    while Apple still looks at the image."""
+    image = IMAGE / f"OpenRamble-{version}.dmg"
+    image.unlink(missing_ok=True)
+    steps.start_after(image, "opens in an empty home", "./scripts/open-in-an-empty-home.sh",
+                      str(ARCHIVE / "Products/Applications/OpenRamble.app"))
+    return image
+
+
 def check_finished(steps: Steps, image: Path, feed: str) -> str:
     with steps.timed("people's version accepts it"):
         signature = signed(image)
         with app_in(version_people_have(feed)) as old, app_in(image) as new:
             accepts(old, new, image, signature)
-    with steps.timed("opens in an empty home"), app_in(image) as new:
-        said("./scripts/open-in-an-empty-home.sh", str(new))
     return signature
 
 
@@ -371,28 +483,31 @@ def forward(trying: bool, say: str) -> None:
         parts, more = ["build-ffi.sh", "build-cohere-ear.sh", "build-dmg.sh"], {"WITH_TRANSCRIBE_CPP": "1"}
     steps = Steps(HOME / f"logs/{number}")
     begun = time.monotonic()
-    try:
-        steps.start("surfaces", "bash", "-c", "./scripts/check-network-surface.sh && ./scripts/check-diagnostics-surface.sh")
-        test_dictation(steps, sha)
-        steps.start("the signed image", "bash", "-c", " && ".join(f"./scripts/{part}" for part in parts),
-                    FFI_PLATFORMS="macos", APPLE_SILICON_ONLY="1", BUILD_NUMBER_OVERRIDE=number,
-                    REQUIRE_NOTARIZATION="1", **more)
-        steps.finish()
-    finally:
-        steps.stop()
-    if said("git", "rev-parse", "HEAD") != sha or said("git", "status", "--porcelain"):
-        raise Stop("The files changed while it was built. Start again.")
-    image = IMAGE / f"OpenRamble-{version}.dmg"
-    signature = check_finished(steps, image, feed)
-    # Kept with the pre-release only. A copy here would refuse the second try after a
-    # failed one: the same number, and a program that was signed a minute later.
+    # The symbols are kept with the pre-release only. A copy here would refuse the second try after
+    # a failed one: the same number, and a program that was signed a minute later.
     with tempfile.TemporaryDirectory() as folder:
-        symbols = Path(said("python3", "scripts/archive-release-symbols.py", str(ARCHIVE),
-                            folder, "--commit", sha).splitlines()[-1])
+        try:
+            steps.start("surfaces", "bash", "-c", "./scripts/check-network-surface.sh && ./scripts/check-diagnostics-surface.sh")
+            test_dictation(steps, sha)
+            image = packed(steps, version)
+            steps.start_after(image, "its symbols", sys.executable, "scripts/archive-release-symbols.py",
+                              str(ARCHIVE), folder, "--commit", sha)
+            steps.start("the signed image", "bash", "-c", " && ".join(f"./scripts/{part}" for part in parts),
+                        FFI_PLATFORMS="macos", APPLE_SILICON_ONLY="1", BUILD_NUMBER_OVERRIDE=number,
+                        REQUIRE_NOTARIZATION="1", **more)
+            steps.finish()
+        finally:
+            steps.stop()
+        if said("git", "rev-parse", "HEAD") != sha or said("git", "status", "--porcelain"):
+            raise Stop("The files changed while it was built. Start again.")
+        signature = check_finished(steps, image, feed)
         if not trying:
             with steps.timed("publishing"):
-                publish(number, version, image, signature, notes, sha, [symbols])
-    report(steps, number, sha, time.monotonic() - begun, trying)
+                publish(number, version, image, signature, notes, sha, [])
+        report(steps, number, sha, time.monotonic() - begun, trying)
+        # Three times as large as the image, and nobody who updates waits for them.
+        if not trying:
+            add_symbols(number, next(Path(folder).glob("*.zip")))
     if not trying:
         test_the_rest(number, sha)
         print("Everything else is green too.")
@@ -407,20 +522,26 @@ def back(tag: str) -> None:
     steps = Steps(HOME / f"logs/{number}")
     begun = time.monotonic()
     with tempfile.TemporaryDirectory() as folder:
-        said("gh", "release", "download", tag, "--repo", REPOSITORY, "--pattern", "OpenRamble-*.dmg", "--dir", folder)
+        # With the notices that 0.72 and the first early version had beside the program. Later
+        # ones have them inside.
+        said("gh", "release", "download", tag, "--repo", REPOSITORY, "--pattern", "OpenRamble-*.dmg",
+             "--pattern", "LICENSES-*.txt", "--dir", folder)
         with app_in(next(Path(folder).glob("*.dmg"))) as old:
             version = plistlib.loads((old / "Contents/Info.plist").read_bytes())["CFBundleShortVersionString"]
             print(f"→ {tag} comes out again as early version {number}")
+            image = packed(steps, version)
             steps.start("the signed image", "./scripts/build-dmg.sh", FROM_APP=str(old), APPLE_SILICON_ONLY="1",
                         BUILD_NUMBER_OVERRIDE=number, REQUIRE_NOTARIZATION="1")
             steps.finish()
-    image = IMAGE / f"OpenRamble-{version}.dmg"
-    signature = check_finished(steps, image, feed)
-    said("git", "fetch", "--quiet", "origin", "tag", tag)
-    sha = said("git", "rev-list", "-n", "1", tag)
-    with steps.timed("publishing"):
-        publish(number, version, image, signature, f"This is {tag.replace('early-', 'early version ')} again. "
-                "The one after it had a fault.\n", sha, [])
+        signature = check_finished(steps, image, feed)
+        said("git", "fetch", "--quiet", "origin", "tag", tag)
+        sha = said("git", "rev-list", "-n", "1", tag)
+        notes = f"This is {tag.replace('early-', 'early version ')} again. The one after it had a fault.\n"
+        notices = list(Path(folder).glob("LICENSES-*.txt"))
+        for one in notices:
+            notes += f"\nLicences of further libraries in the app: [{one.name}]({DOWNLOADS}/early-{number}/{one.name}).\n"
+        with steps.timed("publishing"):
+            publish(number, version, image, signature, notes, sha, notices)
     report(steps, number, sha, time.monotonic() - begun, False)
 
 
@@ -449,8 +570,11 @@ def main(words: list[str]) -> int:
     else:
         parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
         parser.add_argument("--try", dest="trying", action="store_true", help="build and check, publish nothing")
+        parser.add_argument("--from-nothing", action="store_true", help="compile everything again")
         parser.add_argument("--say", default="", help="what is new in this one, before the notes of the version")
         asked = parser.parse_args(words)
+        one_at_a_time()
+        go_on_in_the_folder(words, asked.from_nothing)
         forward(asked.trying, asked.say)
     return 0
 

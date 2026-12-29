@@ -240,6 +240,13 @@ final class OreScribeReader: CohereReader {
     }
     var writesClean: Bool { ore_scribe_model_writes_clean(model) != 0 }
     func setClean(_ clean: Bool) { ore_scribe_set_clean(scribe, clean ? 1 : 0) }
+    private var language: String? = "en"
+    /// Every network that this engine opens can find a language out.
+    func setLanguage(_ language: String?) -> Bool {
+        if let language, ore_scribe_model_knows(model, language) == 0 { return false }
+        self.language = language
+        return true
+    }
 
     /// Only the speed comparison must reject a successful CPU fallback.
     init?(_ file: URL, requireMetal: Bool = false) {
@@ -506,25 +513,25 @@ final class OreScribeReader: CohereReader {
         preEncodedGraphics = 0
         if preHit {
             if requireMetal && cachedGraphics == 0 { return .nothing }
-            status = ore_scribe_decode(scribe, "en")
+            status = ore_scribe_decode(scribe, language)
         } else {
             guard applyConditioning(effectiveCond), applyMouth(effectiveMouth) else { return .nothing }
             if let owner = effectiveCond, let look = owner.look {
                 status = look.use {
                     ore_scribe_run_locked(
                         scribe, $0, samples, Int32(clamping: samples.count),
-                        owner.mark, look.marks, look.handicaps, Int32(look.handicaps.count), "en"
+                        owner.mark, look.marks, look.handicaps, Int32(look.handicaps.count), language
                     )
                 }
             } else if let shared = OreTeamBridge.shared.matchingSharedMel(for: samples) {
                 status = shared.mel.withUnsafeBufferPointer { buf in
                     ore_scribe_run_mel(
                         scribe, buf.baseAddress, shared.nMels, shared.nFrames,
-                        Int32(clamping: samples.count), "en"
+                        Int32(clamping: samples.count), language
                     )
                 }
             } else {
-                status = ore_scribe_run(scribe, samples, Int32(clamping: samples.count), "en")
+                status = ore_scribe_run(scribe, samples, Int32(clamping: samples.count), language)
             }
         }
         switch status {

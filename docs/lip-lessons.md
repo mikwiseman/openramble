@@ -55,7 +55,7 @@ It has no network, and it writes nowhere but in the folder it was given.
 4. When the Mac is idle and on power, as for the voice, start the helper with these files, the ear's text of each and the folder
    `Models/PersonalLips`.
 
-Nothing else is needed to read with it. `OreLipsReader` looks beside its own folder before every dictation (`PersonalLips`): a part that `lips.json`
+Nothing else is needed to read with it. `OreLipsReader` looks there before every dictation (`PersonalLips`): a part that `lips.json`
 names is worn from the next dictation on, and as soon as it is gone Ramble reads as everybody does. A part that is broken or belongs to another
 reader is refused.
 

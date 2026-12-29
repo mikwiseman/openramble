@@ -425,12 +425,15 @@ public struct LocalTranscriberLipEar: LipAcousticProviding {
 
 /// The Mac app's joiner. Cheap to make: it opens no file and compiles nothing
 /// until a take is worth looking at.
+///
+/// - Parameter personal: what a lesson taught about this person's lips, or `nil` to read as everybody has it.
 public func makeOreLipPieceJoiner(
     modelPath: LipReadingPolicy.LocalModelPath,
+    personal: PersonalLips?,
     transcriber: LocalTranscriber
 ) -> any LipPieceJoining {
     OreLipPieceJoiner(
-        reader: OreLipsReader(modelPath: modelPath),
+        reader: OreLipsReader(modelPath: modelPath, personal: personal),
         ear: LocalTranscriberLipEar(transcriber: transcriber)
     )
 }

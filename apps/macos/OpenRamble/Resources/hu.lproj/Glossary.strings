@@ -491,7 +491,10 @@
 "You write it and send it yourself. Ramble sends nothing" = "Ön írja meg és küldi el. A Ramble semmit sem küld";
 "Another model for Russian" = "Másik modell az oroszhoz";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "A „Pontosabb orosz” ekkor a GigaAM helyett a TheWhisper modellt használja";
+"Whisper in other languages" = "Suttogás más nyelveken";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "A „Pontosabb angol” ekkor az olasz, német, francia és spanyol suttogást is hallja. Előbb tanítsa meg a Ramble-nek a suttogását";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "A másik választható orosz modell a TheWhisper large-v3-turbo © TheStage AI, CC BY 4.0 licenc alatt, amely a Whisper © OpenAI (MIT) modellből készült. Kisebbre vettük.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "A választható szájról olvasó modell a FLARE © Jing-Xuan Zhang és mások, MIT licenc alatt. Kisebbre vettük.";
 "Whisper beside people" = "Suttogás mások mellett";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "A MacBook Ön felé irányítja a három mikrofonját. Akkor segít a legtöbbet, ha Ön suttog, mások pedig beszélnek";
 "Tell my whisper from others" = "A suttogásom megkülönböztetése másokétól";
@@ -561,3 +564,4 @@
 "Go and ramble." = "Beszéljen kedvére.";
 "Play it again any time: Help menu, “%@”." = "Újra bármikor: Súgó menü, „%@”.";
 "Show me around" = "Körbevezetés";
+"Also needed: “%@”, another %@ MB." = "Ez is kell hozzá: „%@”, további %@ MB.";

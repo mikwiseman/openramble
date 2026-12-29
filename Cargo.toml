@@ -11,6 +11,7 @@ members = [
   "apps/cli",
   "apps/desktop/src-tauri",
   "core/ramble-audio",
+  "core/ramble-bindgen",
   "core/ramble-core",
   "core/ramble-engine",
   "core/ramble-ffi",

@@ -292,11 +292,14 @@ public final class CohereSecondEar: @unchecked Sendable {
     ///
     /// `clean` has it write for a reader, without "um" and what was said twice;
     /// nothing where the file or the program knows one way only.
+    ///
+    /// It is told that everybody speaks English, or another `language` it knows, such as
+    /// "it". Told nothing, it writes in the language it hears (`WhisperTongue`).
     public func read(
         _ samples: [Float], knowing first: String = "", clean: Bool = false,
         speakerConditioning: SpeakerConditioning? = nil,
         mouthConditioning: MouthConditioning? = nil,
-        isWhispered: Bool = false
+        isWhispered: Bool = false, language: String? = "en"
     ) async -> String? {
         let stop = Stop()
         return await withTaskCancellationHandler {
@@ -307,7 +310,7 @@ public final class CohereSecondEar: @unchecked Sendable {
                             of: samples, knowing: first, clean: clean,
                             speakerConditioning: speakerConditioning,
                             mouthConditioning: mouthConditioning,
-                            isWhispered: isWhispered,
+                            isWhispered: isWhispered, language: language,
                             until: stop
                         )
                     )
@@ -572,11 +575,13 @@ public final class CohereSecondEar: @unchecked Sendable {
     private func text(
         of samples: [Float], knowing first: String, clean: Bool, speakerConditioning: SpeakerConditioning?,
         mouthConditioning: MouthConditioning?,
-        isWhispered: Bool,
+        isWhispered: Bool, language: String?,
         until stop: Stop
     ) -> String? {
         guard !stop.isAsked, !samples.isEmpty, samples.count <= Int(Int32.max), let reader = opened(),
-              !clean || reader.writesClean, speakerConditioning == nil || reader.hearsVoices else { return nil }
+              !clean || reader.writesClean, speakerConditioning == nil || reader.hearsVoices,
+              reader.setLanguage(language) else { return nil }
+        defer { _ = reader.setLanguage("en") }
         reader.setClean(clean)
         let takeAddonOn = effectiveAddonEnabled(
             for: samples,
@@ -787,6 +792,9 @@ protocol CohereReader: AnyObject {
     var baseHash: Data? { get }
     /// Which of the two the next readings are.
     func setClean(_ clean: Bool)
+    /// What the next readings are in, such as "en", or nothing where it is to find out.
+    /// False where it can't: then they stay in the one before.
+    func setLanguage(_ language: String?) -> Bool
     /// `first` is what the first recognizer wrote for the same samples.
     func read(_ samples: [Float], knowing first: String, until stop: CohereSecondEar.Stop) -> CohereReading
     func read(
@@ -851,6 +859,7 @@ extension CohereReader {
     var isAddonEnabled: Bool { false }
     var baseHash: Data? { nil }
     func setClean(_: Bool) {}
+    func setLanguage(_ language: String?) -> Bool { language == "en" }
     func preEncode(
         mel _: [Float], nMels _: Int32, nFrames _: Int32, sampleCount _: Int,
         fingerprint _: OreAudioFingerprint, speakerConditioning _: SpeakerConditioning?,

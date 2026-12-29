@@ -3751,6 +3751,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ramble-bindgen"
+version = "0.72.0"
+dependencies = [
+ "uniffi",
+]
+
+[[package]]
 name = "ramble-core"
 version = "0.72.0"
 dependencies = [

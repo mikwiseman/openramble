@@ -457,9 +457,13 @@ final class LipReadingAppTests: XCTestCase {
         await harness.capture.setDuration(duration)
         await harness.capture.setBufferedSamples(samples ?? makeLoudSpeech(seconds: duration))
         let state = harness.makeState()
+        if switchOn { state.early = Self.aiming }
         await state.refreshModelState()
         return state
     }
+
+    /// What the lips need besides their switch.
+    private static let aiming = EarlyAccess(isOn: true, choices: [Experiment.aimAtMe.id: true])
 
     private func dictate(
         _ state: AppState, clock: ManualClock, duration: Double = 2.0, hearing: [Float]? = nil
@@ -495,6 +499,15 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertFalse(state.lacksLipsCamera)
         state.askForLipsCamera()
         XCTAssertEqual(harness.cameraRequests, 1, "it has been answered")
+    }
+
+    func testTwoReasonsToAskAreOneQuestion() async throws {
+        harness.screenCameraPermission = .notDetermined
+        let state = try await stateForThePermission(switchOn: false)
+        state.readsMyLips = true
+        state.askForLipsCamera()
+        try await waitUntil { state.screenCameraPermission == .granted }
+        XCTAssertEqual(harness.cameraRequests, 1)
     }
 
     func testARefusedCameraIsSaidAndNotAskedForAgain() async throws {
@@ -576,6 +589,8 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertNil(state.lipReadingSource(), "off until somebody switches it on")
 
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        XCTAssertNil(state.lipReadingSource(), "nor while the MacBook doesn't aim")
+        state.early = Self.aiming
         XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, file.path)
         XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")), "the lips need a taught voice")
         XCTAssertTrue(state.lipsNeedVoiceLock)
@@ -586,6 +601,26 @@ final class LipReadingAppTests: XCTestCase {
 
         try FileManager.default.removeItem(at: file)
         XCTAssertNil(state.lipReadingSource())
+    }
+
+    /// The row says then that the aiming is missing. The camera's light must not say anything else.
+    func testWithoutTheAimingNoCameraOpens() async throws {
+        let clock = ManualClock()
+        let camera = FakeLipCamera(mode: .normal(delay: 0, duration: 2.0))
+        let joiner = FakeJoiner { LipPieceJoinResult(joinedText: $0.todayText.replacingOccurrences(of: "bat", with: "cat")) }
+        let state = try await configureReadyApp(text: "the bat sat", camera: camera, joiner: joiner, clock: clock)
+        for early in [EarlyAccess(isOn: true), EarlyAccess(isOn: false, choices: Self.aiming.choices)] {
+            state.early = early
+            XCTAssertNil(state.lipReadingSource())
+            let pasted = try await dictate(state, clock: clock)
+            XCTAssertEqual(pasted, "The bat sat")
+            XCTAssertEqual(camera.starts, 0)
+            XCTAssertEqual(joiner.calls, 0)
+        }
+        state.early.isOn = true
+        let withLips = try await dictate(state, clock: clock)
+        XCTAssertEqual(withLips, "The cat sat")
+        XCTAssertEqual(camera.starts, 1)
     }
 
     /// A busy Mac writes a whisper without the lips, and the row says so until they are in time again.
@@ -761,6 +796,7 @@ final class LipReadingAppTests: XCTestCase {
         realHarness.recognizer = LocalTranscriber(engine: OreAdapter(threadCount: 1, gpuEnabled: false))
         realHarness.makeLipCameraOverride = { FakeLipCamera() }
         let realState = realHarness.makeState()
+        realState.early = Self.aiming
 
         let source = try XCTUnwrap(realState.lipReadingSource())
         XCTAssertFalse(source.joiner is UnavailableLipPieceJoiner)

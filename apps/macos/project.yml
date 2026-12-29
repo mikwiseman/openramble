@@ -49,8 +49,8 @@ settings:
     OPENRAMBLE_DIAGNOSTICS_CONDITION: ""
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
-    MARKETING_VERSION: "0.73.0"
-    CURRENT_PROJECT_VERSION: "154"
+    MARKETING_VERSION: "0.74.0"
+    CURRENT_PROJECT_VERSION: "155"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     # The sandbox is turned off intentionally: dictation must insert text into other people's
@@ -71,6 +71,10 @@ settings:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG $(OPENRAMBLE_DIAGNOSTICS_CONDITION)"
     Release:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(OPENRAMBLE_DIAGNOSTICS_CONDITION)"
+      # Xcode leaves in what nothing calls, unless it is told. In 0.72 that was
+      # most of the shared core's functions, for each chip and twice: in the app
+      # and in the command line.
+      DEAD_CODE_STRIPPING: YES
 
 targets:
   OpenRamble:

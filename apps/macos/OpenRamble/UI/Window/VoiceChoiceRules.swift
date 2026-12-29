@@ -34,6 +34,10 @@ enum ReadsMyLipsCopy {
     static func missing(_ name: String) -> String {
         "\(L10n.mac("Missing: %@", name)). \(L10n.tr("Dictation keeps working without it."))"
     }
+
+    static func alsoNeeds(_ name: String, megabytes: Int, language: AppLanguage? = nil) -> String {
+        L10n.mac("Also needed: “%@”, another %@ MB.", name, String(megabytes), language: language)
+    }
 }
 
 /// Plain copy for the separate "Learn my lips" row directly under "Also read my
@@ -82,12 +86,15 @@ struct VoicePackRowPlan: Equatable {
     let isReady: Bool
     let canRemove: Bool
     let removableMegabytes: Int
+    /// Whether what is removed can be downloaded again.
+    let comesBack: Bool
     let isFailure: Bool
 
     init(_ summary: VoiceBundleSummary) {
         self.title = L10n.mac("Extra models")
         self.removableMegabytes = summary.removableMegabytes
         self.canRemove = !summary.removableItems.isEmpty && !summary.phase.isBusy
+        self.comesBack = summary.removableComesBack
 
         switch summary.phase {
         case .idle:
@@ -95,7 +102,7 @@ struct VoicePackRowPlan: Equatable {
             self.progress = nil
             self.progressLabel = nil
             self.action = nil
-            self.isReady = !summary.removableItems.isEmpty
+            self.isReady = summary.someRemovableWorks
             self.isFailure = false
 
         case .ready:
@@ -155,7 +162,7 @@ struct VoicePackRowPlan: Equatable {
         case .cleaner: L10n.mac("sound cleaner")
         case .englishHelper: L10n.mac("English")
         case .russianHelper, .otherRussianHelper: L10n.mac("Russian")
-        case .lips: L10n.mac("lip reading")
+        case .lips, .lipReader: L10n.mac("lip reading")
         }
     }
 

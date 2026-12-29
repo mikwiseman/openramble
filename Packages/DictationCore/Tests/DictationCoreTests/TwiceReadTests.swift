@@ -62,6 +62,43 @@ final class TwiceReadTests: XCTestCase {
         XCTAssertEqual(long, .notAsked)
     }
 
+    /// Whoever speaks French and tries `WhisperTongue` doesn't get the English that nobody said.
+    func testInventedEnglishDoesNotStayEnglish() async throws {
+        func inFrance(knows french: String?) -> SecondEarSource {
+            var source = self.source(hears: "send the new file")
+            source.tongue = WhisperTongue(personal: ["fr"], judge: { text, _ in text.contains("bleu") ? "fr" : "en" }) { _, _, _, _ in
+                french
+            }
+            let steps = (0..<20).map {
+                WhisperMode.Step(spokenLong: 0.1, whisperedLong: 0.4, loudness: Float($0) / 10 - 1, isVoiced: true)
+            }
+            source.whisperVoice = { _ in LeadingEarSource.Voice(mark: [], lock: [], whisperSteps: steps) }
+            return source
+        }
+        let french = try await read(whisper, take("send the blue file"), inFrance(knows: "envoie le dossier bleu"))
+        guard case .text("envoie le dossier bleu", _, _, _) = french else { return XCTFail("\(french)") }
+        for heard in [nil, "send the blue file"] {
+            let english = try await read(whisper, take("send the blue file"), inFrance(knows: heard))
+            guard case .text("send the new file", _, _, _) = english else { return XCTFail("\(english)") }
+        }
+    }
+
+    func testSpokenOwnerDoesNotLoseAimedEnglishToAProbe() async throws {
+        let asked = Counter()
+        var helper = source(hears: "send the new file")
+        helper.limit = { _ in .milliseconds(300) }
+        let step = WhisperMode.Step(spokenLong: 0.6, whisperedLong: 0.1, loudness: 1, isVoiced: true)
+        helper.whisperVoice = { _ in .init(mark: [], lock: [], whisperSteps: Array(repeating: step, count: 20)) }
+        helper.tongue = WhisperTongue(personal: ["en", "fr"], judge: { _, _ in "en" }) { _, _, _, _ in
+            asked.add()
+            try? await Task.sleep(for: .seconds(2))
+            return nil
+        }
+        let result = try await read(whisper, take("send the blue file"), helper)
+        XCTAssertEqual(asked.count, 0)
+        guard case .text("send the new file", _, _, _) = result else { return XCTFail("\(result)") }
+    }
+
     func testPunctuationDoesNotCountTowardsHalfTheSpokenWords() async throws {
         let first = take("please send the blue folder")
         let short = try await read(whisper, first, source(hears: "please ... ..."))

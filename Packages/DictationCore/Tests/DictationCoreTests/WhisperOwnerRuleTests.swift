@@ -2202,6 +2202,50 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    func testAimedWhisperKeepsATaughtNameAlreadyWrittenByTheFirstReader() async throws {
+        let entry = DictionaryReplacement(spoken: "week end", written: "WeekEnd", inflects: false)
+        for (first, other, expected) in [
+            ("open week end tomorrow", "ouvrir le dossier demain", "Open WeekEnd tomorrow"),
+            ("open WeekEnd again tomorrow", "ouvrir le dossier demain", "Open WeekEnd again tomorrow"),
+            ("open WeekEnd again tomorrow", "Ouvrir WeekEnd demain", "Ouvrir WeekEnd demain")
+        ] {
+            var ear = SecondEarSource(taught: [entry], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+            ear.sureEnglish = { _ in XCTFail("the French reader answered"); return nil }
+            ear.whisperVoice = { _ in Self.voice(likeness: 0.7, steps: Self.whisperSteps()) }
+            ear.tongue = WhisperTongue(personal: ["en", "fr"], judge: { text, _ in
+                text.contains("demain") ? "fr" : "en"
+            }) { _, _, _, _ in other }
+            let out = try await runTake(
+                samples: Self.whisperNoise, signs: AimSigns([1, 0, 0, 0, 0, 0]),
+                transcribeSamples: { _ in
+                    ASRResult(text: first, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear, pipeline: TextPipeline(replacements: [entry])
+            )
+            XCTAssertEqual(out.typed, [expected], first)
+        }
+    }
+
+    /// The lips are read in English only. A French whisper beside the camera stays French,
+    /// and where the second one hears no French, they have their say as ever.
+    func testTheLipsDoNotTurnAFrenchWhisperIntoEnglish() async throws {
+        for (french, expected) in [("Appelle le demain matin", "Appelle le demain matin"), (nil, "Call him in march")] {
+            var ear = Self.withLips(second: "call him in march", own: "call him in march")
+            ear.whisperVoice = { _ in Self.voice(likeness: 0.7, steps: Self.whisperSteps()) }
+            ear.tongue = WhisperTongue(personal: ["en", "fr"], judge: { text, _ in
+                text.contains("demain") ? "fr" : "en"
+            }) { _, _, _, _ in french }
+            let out = try await runTake(
+                samples: Self.whisperNoise, signs: AimSigns([1, 0, 0, 0, 0, 0]),
+                transcribeSamples: { _ in
+                    ASRResult(text: "apple the man in march", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear, configure: { Self.lookAtOneFace($0, says: "call him in march") }
+            )
+            XCTAssertEqual(out.typed, [expected])
+        }
+    }
+
     func testClearestFallbackCannotAddReturnAfterThePrimaryVeto() async throws {
         let judge = PretendJudge { _, _ in
             WhisperOwnerAnswer(lands: true, score: 0.94, spoken: false, clearest: Self.clearestAudio)

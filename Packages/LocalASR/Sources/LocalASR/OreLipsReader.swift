@@ -35,6 +35,7 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
     }
 
     public let modelPath: LipReadingPolicy.LocalModelPath
+    private let personal: PersonalLips?
     private let fallbackDictPieces: [String]?
     private let fallbackCutter: SentencePieceCutter?
     private let queue = DispatchQueue(label: "is.waiwai.dictation.lip-reader", qos: .userInitiated)
@@ -58,10 +59,12 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
 
     public init(
         modelPath: LipReadingPolicy.LocalModelPath,
+        personal: PersonalLips? = nil,
         fallbackDictPieces: [String]? = nil,
         fallbackCutter: SentencePieceCutter? = nil
     ) {
         self.modelPath = modelPath
+        self.personal = personal
         self.fallbackDictPieces = fallbackDictPieces
         self.fallbackCutter = fallbackCutter
         let source = DispatchSource.makeMemoryPressureSource(eventMask: .all, queue: queue)
@@ -168,7 +171,7 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
                         return
                     }
                     state.clearDecodeCache()
-                    state.wear(PersonalLips(beside: modelPath).part())
+                    state.wear(personal?.part())
                     state.streamingGeneration = nil
                     state.activeStop = stop
                     let status = ore_lips_begin(state.session)

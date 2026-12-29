@@ -45,10 +45,25 @@ struct Experiment: Identifiable, Sendable {
         startsOn: false
     )
 
+    /// "More accurate English" writes a whisper in Italian, German, French or Spanish,
+    /// too (`WhisperTongue`).
+    static let otherWhispers = Experiment(
+        id: "otherWhispers",
+        title: { L10n.mac("Whisper in other languages", language: $0) },
+        sentence: {
+            L10n.mac(
+                "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first",
+                language: $0
+            )
+        },
+        startsOn: false
+    )
+
     /// What this version has, in the order of the page.
     /// Nobody sees a switch whose file this copy doesn't have.
     static let all: [Experiment] = (OreKeeper.bundledModelURL() == nil ? [] : [aimAtMe])
         + (OreWhisperOwner.bundledModelURL() == nil ? [] : [whisperOwner])
+        + [otherWhispers]
         + (SecondEarModel.readsTheWhisper && VoicePackManifests.published.contains(.otherRussianHelper) ? [otherRussian] : [])
 }
 

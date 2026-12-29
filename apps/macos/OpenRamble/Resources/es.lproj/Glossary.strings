@@ -491,7 +491,10 @@
 "You write it and send it yourself. Ramble sends nothing" = "Lo escribes y lo envías tú. Ramble no envía nada";
 "Another model for Russian" = "Otro modelo para el ruso";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "«Ruso más preciso» usa entonces TheWhisper en lugar de GigaAM";
+"Whisper in other languages" = "Susurrar en otros idiomas";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "«Inglés más preciso» oye entonces también susurros en italiano, alemán, francés y español. Antes enséñale a Ramble tu susurro";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "El otro modelo opcional de ruso es TheWhisper large-v3-turbo © TheStage AI, con licencia CC BY 4.0, creado a partir de Whisper © OpenAI (MIT). Lo hicimos más pequeño.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "El modelo opcional de lectura de labios es FLARE © Jing-Xuan Zhang y otros, con licencia MIT. Lo hicimos más pequeño.";
 "Whisper beside people" = "Susurrar entre gente";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "El MacBook dirige sus tres micrófonos hacia ti. Ayuda sobre todo cuando susurras y otros hablan";
 "Tell my whisper from others" = "Distinguir mi susurro del de otros";
@@ -561,3 +564,4 @@
 "Go and ramble." = "Ahora, a hablar.";
 "Play it again any time: Help menu, “%@”." = "Repítelo cuando quieras: menú Ayuda, «%@».";
 "Show me around" = "Enséñamelo todo";
+"Also needed: “%@”, another %@ MB." = "También hace falta «%@», otros %@ MB.";

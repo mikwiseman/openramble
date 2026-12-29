@@ -223,6 +223,7 @@ final class EnglishEyesTake: Sendable {
               first.usedSpeakerConditioning, first.text.isEmpty, first.words.isEmpty,
               language == .english, reads.allows(first.text), reads.allows(text),
               let hearing, hearing.whisperVoice != nil, hearing.leadingEnglish?.followsVoices == true,
+              hearing.tongue?.isOne(text) != true,
               OtherVoice.mayHold(spoken: text, isEnglish: hearing.isEnglish) else { return nil }
         return Recovery(audio: text, session: session)
     }

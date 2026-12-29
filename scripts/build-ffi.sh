@@ -103,7 +103,7 @@ done
 echo "→ Generating Swift"
 rm -rf "$BUILD/swift"
 mkdir -p "$BUILD/swift"
-cargo run -p ramble-ffi --bin uniffi-bindgen -- generate \
+cargo run -p ramble-bindgen -- generate \
   --library "target/${TARGETS[0]}/release/$LIB" \
   --language swift \
   --out-dir "$BUILD/swift" \

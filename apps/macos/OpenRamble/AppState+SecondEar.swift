@@ -158,6 +158,10 @@ extension AppState {
         voicePack.onExtraModelsRemoved = { [weak self] in
             self?.clearVoiceCleanerOwner()
         }
+        voicePack.offersLipReader = { [weak self] in self?.early.isOn == true }
+        voicePack.onLipReader = { [weak self] isHere in
+            if isHere { self?.switchOnWhatTheLipsNeed() } else { self?.restLipJoiner() }
+        }
         voicePack.onFilesChanged = { [weak self] lipsChanged in
             guard let self else { return }
             await secondEars.refresh()
@@ -215,6 +219,12 @@ extension AppState {
             source.leading = secondEars.leading { [weak self] samples in await self?.voice(in: samples) }
             if hasWhisperedVoiceMark {
                 source.whisperVoice = { [weak self] samples in await self?.voice(in: samples) }
+                if isTrying(.otherWhispers) {
+                    let keyboards = keyboardLanguages()
+                    source.tongue = secondEars.tongue(personal: PersonLanguages.codes(
+                        keyboards: keyboards.enabled, preferred: keyboards.preferred
+                    ))
+                }
             }
         }
         source.leadingEnglish = cleanEnglish
