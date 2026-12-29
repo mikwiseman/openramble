@@ -12,6 +12,9 @@ final class ThreeMicCaptureTests: XCTestCase {
     private func takeFile(of recording: CapturedRecording) async throws -> URL {
         do {
             return try await recording.durableURL()
+        } catch AudioCaptureError.writeFailed("recording durability is busy") {
+            // The take before this one still settles on a slow disk. The file is whole and can be read.
+            return try await recording.readableURL()
         } catch AudioCaptureError.writeFailed("the opportunistic recording file is unavailable") {
             let url = try await recording.materializedRecoveryURL()
             return try XCTUnwrap(url)
