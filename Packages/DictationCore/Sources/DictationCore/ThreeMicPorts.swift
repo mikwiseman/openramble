@@ -272,6 +272,10 @@ public protocol ThreeMicSession: Sendable {
     /// Whether a whispered take is joined, too. `false` unless it says otherwise:
     /// then a whisper is read from one microphone.
     var joinsWhispers: Bool { get }
+    /// Whether a take too long to be joined at once is joined piece by piece while it
+    /// grows (`AimedPieces`). `false` unless it says otherwise: then such a take is
+    /// read from one microphone.
+    var joinsPieces: Bool { get }
     /// `joinOffline`, with what the session can say of the take besides.
     func joinedWithSigns(planar: [[Float]], fddt: [Float]?) -> (sound: [Float], signs: AimSigns?)?
 
@@ -396,6 +400,7 @@ public extension ThreeMicLiveSession {
 public extension ThreeMicSession {
     var needsVoiceLockMarks: Bool { true }
     var joinsWhispers: Bool { false }
+    var joinsPieces: Bool { false }
     func joinedWithSigns(planar: [[Float]], fddt: [Float]?) -> (sound: [Float], signs: AimSigns?)? {
         joinOffline(planar: planar, fddt: fddt).map { ($0, nil) }
     }

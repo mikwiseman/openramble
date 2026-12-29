@@ -15,7 +15,8 @@ Beside them stand the moments at which each word was said, and not the word. The
 is kept like the voice: for its owner alone, outside of backups, gone with one press.
 
 A dictation may teach only if it is **surely the owner's**: a mouth Ramble knows (`KnownMouth`) and a voice that Voice Lock let in. Otherwise
-the reader learns the neighbour. That isn't only a waste: five minutes of somebody else made the reader worse for its owner.
+the reader learns the neighbour. That isn't only a waste: five minutes of somebody else made the reader worse for its owner. The helper can't know
+who spoke, so the app leaves out every dictation that waited for a click, came from a recording or a file, or is no longer in History.
 
 `LipLessonChooser` cuts a dictation at its pauses into sentences of 2 to 12 seconds and leaves out what can't teach: numbers, signs, letters
 that aren't English, speech that is far too fast or slow, a text that was corrected later. The newest dictations come first, up to 15 minutes.
@@ -31,7 +32,13 @@ before once it is off. A part belongs to one reader (`ore_lips_model_mark`), and
 
 One sentence in five teaches nothing and only tests. Which one follows from the dictation's name, so no sentence ever changes sides. The app's own
 engine reads them with today's reader, with the part in use and with the new one. The new one stays only if the words that were said got likelier
-than with both others. If not, it is deleted and nothing has changed.
+than with both others, and if that comes from the lips. If not, it is deleted and nothing has changed.
+
+**Lips and not words.** A lesson also learns which words somebody likes and how long their sentences are. In a photo that never moves the words get
+likelier too. So the same sentences are read once more while the reader looks at the lips of the sentences after them, just as many pictures. A
+part stays only if the right lips make the words clearly likelier than other lips do (0.5 a piece; a photo has 0, people who can be read about 3)
+and if the lesson brought more certainty with the right lips than with the others. One real person, 2.5 minutes: 64.7 to 67.2 of 100 with the right
+lips, 3.3 to 3.4 with other ones.
 
 The exam knows better and worse, not how much. It is no promise of fewer wrong words. Among the ten people it kept lessons that made one of them
 0.4 wrong words of 100 worse, and none worse than that.
@@ -52,10 +59,16 @@ Nothing else is needed to read with it. `OreLipsReader` looks there before every
 names is worn from the next dictation on, and as soon as it is gone Ramble reads as everybody does. A part that is broken or belongs to another
 reader is refused.
 
+The helper keeps one part, the one that `lips.json` names, and deletes older ones. A part is never written over: an engine may have it open, and a
+file that changes under it changes what it reads or ends the app. A new part gets a folder of its own, by renaming.
+
+A dictation that is deleted while a lesson runs stops that lesson from keeping anything (`dictation-gone`); the next one goes without it.
+
 ## Before anybody can switch it on
 
 - Its own explicit yes, off until then. The yes to reading lips isn't a yes to learning from them.
-- One press deletes the numbers of the eyes, `Models/PersonalLips` and the yes. **Delete all** does so too.
+- One press deletes the numbers of the eyes, `Models/PersonalLips` and the yes. **Delete all** does so too. A lesson may be running: end the helper,
+  wait until it is gone, then delete. (The helper doesn't make the folder again once it is gone, but it could be in the middle of its last step.)
 - README and docs/privacy.md say today that Ramble keeps nothing about a face. That sentence has to go in the same change, and this has to come:
 
   > **Learn my lips.** Only if you switch it on, Ramble keeps what its lip reader made of your face while you dictated: a row of numbers for each

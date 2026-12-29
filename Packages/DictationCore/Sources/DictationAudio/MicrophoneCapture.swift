@@ -2647,7 +2647,10 @@ private final class LiveAudioAttachment: @unchecked Sendable {
 /// (`earlySound`) and for the whole take at key release (`wholeTake`). Voice
 /// Lock marks the owner in the first one as the take grows, so that nobody
 /// waits for it at the end.
-private final class RecordingThreeMicState: @unchecked Sendable {
+///
+/// A longer take, or one that has left in part, is joined piece by piece where the
+/// session can (`PieceJoining`, `longTake`).
+private final class RecordingThreeMicState: PieceJoining, @unchecked Sendable {
     private let session: any ThreeMicSession
     private let provider: any ThreeMicCaptureProvider
     private let deviceUID: String?
@@ -2655,7 +2658,8 @@ private final class RecordingThreeMicState: @unchecked Sendable {
     private let step: Int
     private let channels: Int
     private let lock = NSLock()
-    private var raw: [[Float]]
+    private var raw: RawChannels
+    private var aimed = AimedPieces()
     /// False for good once the channels are no longer the take: a pause, another
     /// device, a take past the limit.
     private var isWhole = true
@@ -2675,33 +2679,36 @@ private final class RecordingThreeMicState: @unchecked Sendable {
         self.deviceUID = deviceUID
         step = rawSampleRate / 16_000
         channels = rawChannels
-        raw = Array(repeating: [], count: rawChannels)
+        raw = Self.nothing(channels: rawChannels, step: rawSampleRate / 16_000, joinsPieces: session.joinsPieces)
+    }
+
+    /// In pieces twice as much fits: one piece may still be read while the next is spoken.
+    private static func nothing(channels: Int, step: Int, joinsPieces: Bool) -> RawChannels {
+        RawChannels(channels: channels, step: step, limit: AimedPieces.longest * (joinsPieces ? 2 : 1))
     }
 
     /// From here on the take is the first microphone's, or another device's.
     func giveUp() {
         lock.withLock {
             isWhole = false
-            raw = []
+            raw = Self.nothing(channels: channels, step: step, joinsPieces: session.joinsPieces)
             marks = nil
         }
     }
 
     func noteBefore(_ samples: Int) {
-        lock.withLock { before = samples }
+        lock.withLock {
+            before = samples
+            raw.begin(at: samples)
+            aimed = AimedPieces(from: samples)
+        }
     }
 
     /// Keeps a buffer, before the first microphone's sound goes its way.
     func keep(_ buffer: AVAudioPCMBuffer) {
         guard buffer.frameLength > 0, lock.withLock({ isWhole }) else { return }
-        guard let planar = Self.extractPlanarFloat32(from: buffer, expectedChannels: channels) else { return giveUp() }
-        let limit = Int(ThreeMicSettings.maxOfflineSeconds) * 16_000 * step
-        let isKept = lock.withLock {
-            guard isWhole, raw[0].count + planar[0].count <= limit else { return false }
-            for channel in 0..<channels { raw[channel].append(contentsOf: planar[channel]) }
-            return true
-        }
-        guard isKept else { return giveUp() }
+        guard let planar = Self.extractPlanarFloat32(from: buffer, expectedChannels: channels),
+              lock.withLock({ isWhole && raw.hear(planar) }) else { return giveUp() }
         markOwner()
     }
 
@@ -2710,11 +2717,11 @@ private final class RecordingThreeMicState: @unchecked Sendable {
     private func markOwner() {
         guard session.needsVoiceLockMarks else { return }
         let first: [Float]? = lock.withLock {
-            let count = isWhole ? raw[0].count / step : 0
+            let count = isWhole ? raw.end : 0
             guard !isMarking, count - markedCount >= max(7_680, count / 8) else { return nil }
             isMarking = true
             markedCount = count
-            return raw[0]
+            return raw.planar[0]
         }
         guard let first else { return }
         Task.detached(priority: .utility) { [weak self, provider, deviceUID, step] in
@@ -2732,7 +2739,7 @@ private final class RecordingThreeMicState: @unchecked Sendable {
     /// The start of the take up to a pause, joined, for a reading that begins
     /// there. The take may end with that reading.
     func earlySound(_ heard: [Float]) -> [Float]? {
-        let (kept, marks, before) = lock.withLock { (isWhole ? raw : [], self.marks, self.before) }
+        let (kept, marks, before) = lock.withLock { (all, self.marks, self.before) }
         let count = heard.count - before
         guard let frames = kept.first?.count, count > 0, count * step <= frames else { return nil }
         return join(kept.map { Array($0[..<(count * step)]) }, marks: marks).map {
@@ -2740,14 +2747,56 @@ private final class RecordingThreeMicState: @unchecked Sendable {
         }
     }
 
+    /// The channels of a take that can be joined at once, with the lock held.
+    private var all: [[Float]] { isWhole && raw.start == before && raw.end - before <= AimedPieces.longest ? raw.planar : [] }
+
+    func piece(_ heard: [Float], from start: Int, stays: Bool) -> [Float] {
+        var (pieces, before) = lock.withLock { (aimed, self.before) }
+        let last = start < before ? heard.dropFirst(before - start - 1).first : nil
+        let sound = pieces.sound(heard, from: start, stays: stays) { window($0, after: last) }
+        if stays { keep(pieces) }
+        return sound
+    }
+
+    /// `last` is what one microphone heard right before the channels began.
+    private func window(_ window: Range<Int>, after last: Float?) -> (sound: [Float], signs: AimSigns?)? {
+        let (planar, isFirst) = lock.withLock { (raw.sound(in: window), window.lowerBound == before) }
+        guard let joined = planar.flatMap({ join($0, marks: nil) }) else { return nil }
+        return (isFirst ? Self.smoothed(joined.sound, after: last) : joined.sound, joined.signs)
+    }
+
+    private func keep(_ pieces: AimedPieces) {
+        lock.withLock {
+            aimed = pieces
+            raw.forget(before: pieces.needed(of: raw.end))
+        }
+    }
+
+    /// A take that is too long to be joined at once, or has left in part: its pieces,
+    /// and between them what the first microphone heard. `nil` where nothing was joined.
+    func longTake(_ heard: [Float]) -> (joined: [Float], signs: [(range: Range<Int>, signs: AimSigns)])? {
+        guard session.joinsPieces else { return nil }
+        // Turning 48 kHz into 16 kHz holds the last moments back, the channels have them.
+        let end = lock.withLock { isWhole ? max(heard.count, raw.end) : heard.count }
+        var sound = piece(heard + [Float](repeating: 0, count: end - heard.count), from: 0, stays: true)
+        let pieces = lock.withLock { aimed }
+        giveUp()
+        guard let last = pieces.pieces.last else { return nil }
+        if last.range.upperBound < end { sound.removeLast(end - heard.count) }
+        return (sound, pieces.signs)
+    }
+
     /// The take from its first sample: what one microphone heard before the
     /// channels began stays in front of what they were joined to.
     private static func joined(_ sound: [Float], after beginning: ArraySlice<Float>) -> [Float] {
-        guard let last = beginning.last else { return sound }
+        Array(beginning) + smoothed(sound, after: beginning.last)
+    }
+
+    private static func smoothed(_ sound: [Float], after last: Float?) -> [Float] {
         var sound = sound, seam = ThreeMicLiveStream.FallbackSeam()
         seam.arm(lastSample: last)
         seam.smooth(&sound)
-        return Array(beginning) + sound
+        return sound
     }
 
     /// The joined sound of the whole take, until now `heard` from one microphone
@@ -2759,11 +2808,9 @@ private final class RecordingThreeMicState: @unchecked Sendable {
     func wholeTake(
         _ heard: [Float]
     ) async -> (joined: [Float], signs: AimSigns?, quietEnroller: ThreeMicQuietDirectionEnroller?)? {
-        let (kept, ready, wasAsked, before) = lock.withLock {
-            (isWhole ? raw : [], self.marks, markedCount > 0, self.before)
-        }
-        giveUp()
+        let (kept, ready, wasAsked, before) = lock.withLock { (all, self.marks, markedCount > 0, self.before) }
         guard let first = kept.first, first.count >= step else { return nil }
+        giveUp()
         var marks = ready
         if !wasAsked, session.needsVoiceLockMarks {
             marks = await provider.voiceLockMarks(
@@ -5373,6 +5420,7 @@ public actor MicrophoneCapture: AudioCapturing {
                                 )
                                 context.threeMicState = threeMic
                                 segmentAttachment.setEarlySound { threeMic.earlySound($0) }
+                                if session.joinsPieces { segmentAttachment.setPieces(threeMic) }
                                 let hearBeginning = context.hearBeginning(tagged.coldStartPreRoll, by: hearsFirst)
                                 handler = { buffer, when, stamp in
                                     hearBeginning(when, stamp)
@@ -6359,18 +6407,23 @@ public actor MicrophoneCapture: AudioCapturing {
         let pipeline = context.diskAttachment.takePipeline()
 
         // A take of the three microphones is read, checked and cleaned as their
-        // joined sound. One already read in pieces stays the first one's.
+        // joined sound. One already read in pieces stays the first one's, where they
+        // weren't joined piece by piece.
         var isJoined = false, isOneMicrophone = !context.wasJoinedLive
         var quietEnroller = context.takeQuietDirectionEnroller()
-        var aimSigns: AimSigns?
+        var aimSigns: AimSigns?, pieceSigns: [(range: Range<Int>, signs: AimSigns)] = []
         if let threeMic = context.threeMicState, context.captureFailure.recordedFailure == nil,
-           overflowFailure == nil, let heard = frozen.samples,
-           context.segmentAttachment.drainConsumedSampleCount() == 0,
-           let result = await threeMic.wholeTake(heard) {
-            frozen = FrozenPCM(samples: result.joined, totalSamples: result.joined.count, firstFrameAt: frozen.firstFrameAt)
-            (isJoined, isOneMicrophone, aimSigns) = (true, false, result.signs)
-            quietEnroller?.discard()
-            quietEnroller = result.quietEnroller
+           overflowFailure == nil, let heard = frozen.samples {
+            let hasLeft = context.segmentAttachment.drainConsumedSampleCount() > 0
+            if !hasLeft, let result = await threeMic.wholeTake(heard) {
+                frozen = FrozenPCM(samples: result.joined, totalSamples: result.joined.count, firstFrameAt: frozen.firstFrameAt)
+                (isJoined, isOneMicrophone, aimSigns) = (true, false, result.signs)
+                quietEnroller?.discard()
+                quietEnroller = result.quietEnroller
+            } else if hasLeft || heard.count > AimedPieces.longest, let result = threeMic.longTake(heard) {
+                frozen = FrozenPCM(samples: result.joined, totalSamples: result.joined.count, firstFrameAt: frozen.firstFrameAt)
+                (isJoined, isOneMicrophone, pieceSigns) = (true, false, result.signs)
+            }
         }
         // Joined while the person spoke: the start joined exactly, or in a quiet room one
         // microphone's. Only where the take is the joiner's to the last sample.
@@ -6393,6 +6446,7 @@ public actor MicrophoneCapture: AudioCapturing {
         recording.isJoinedAtRelease = isJoined
         recording.holdsSeveralMicrophones = !isOneMicrophone
         recording.aimSigns = aimSigns
+        recording.pieceSigns = pieceSigns
         let noSegments = recording.consumedSampleCount == 0
         if context.captureFailure.recordedFailure == nil,
            overflowFailure == nil,

@@ -344,7 +344,7 @@ public final class LipLiveSound: @unchecked Sendable {
         let samples: [Float]
         switch event {
         case let .startSpeculative(heard, _), let .look(heard, _), let .unbroken(heard, _): samples = heard
-        case .commit, .commitOverlapped, .cancelSpeculative: return
+        case .commit, .commitOverlapped, .cancelSpeculative, .joined: return
         }
         guard verdict.given == nil, begin() else { return }
         Task.detached(priority: .utility) { [self] in

@@ -209,6 +209,44 @@ final class EnglishWritingTests: XCTestCase {
         }
     }
 
+    /// A long take with several microphones ends as their joined sound. Whoever follows it
+    /// hears that sound, so only its end is left to read when the key goes up.
+    func testOfALongJoinedTakeOnlyTheEndIsLeftToRead() async {
+        let lengths = lengths
+        let live = EarlyEnglish(LeadingEnglishSource { [heard] samples, _ in
+            heard.note(samples)
+            return "We should call."
+        }) { _ in true }
+        let readings = EarlyReadings<Int>(beyond: 0, wants: { _ in false }) { _, _ in nil }
+        readings.english = live
+        func sound(_ level: Float, _ seconds: Int) -> [Float] { .init(repeating: level, count: seconds * 16_000) }
+        func read(_ count: Int) async {
+            for _ in 0..<1000 where heard.first.count < count { try? await Task.sleep(for: .milliseconds(2)) }
+        }
+        live.hear(sound(0.5, 14))
+        await read(1)
+        XCTAssertIdentical(readings.english, live, "until it is joined, today's way")
+        live.hear(sound(0.5, 18))
+        readings.submit(.joined(samples: sound(0.25, 24), baseOffset: 0))
+        await read(4)
+        let before = heard.first.count
+        live.hear(sound(0.5, 14))
+        readings.submit(.joined(samples: sound(0.25, 12), baseOffset: 24 * 16_000))
+        await read(before + 1)
+        XCTAssertEqual(heard.first.first, 0.5)
+        XCTAssertEqual(Set(heard.first.suffix(2)), [0.25])
+        let take = sound(0.25, 36) + sound(0.125, 6)
+        readings.english?.takeIsOver(count: take.count)
+        let words = String(repeating: "we should call ", count: 35)
+        lengths.set([])
+        let writing = writing("We should call.", samples: take, early: readings.english)
+        writing.begin(first(words))
+        _ = await writing.isWritten()
+        XCTAssertEqual(lengths.get()?.count, 1, "\(lengths.get() ?? [])")
+        XCTAssertLessThanOrEqual(lengths.get()?.first ?? .max, 16 * 16_000)
+        XCTAssertFalse(live.matches(take))
+    }
+
     /// Most people pause before they let the key go: the take is read then, and
     /// what comes after the pause is nothing or another take.
     func testAPauseIsEnoughToReadTheTake() async {

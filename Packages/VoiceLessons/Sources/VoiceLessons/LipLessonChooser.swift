@@ -11,7 +11,7 @@ public enum LipLessonChooser {
     /// as much, 15 half as much again. More was not tried.
     public static let least = 2.0, most = 15.0
     /// The exam has to hold so many sentences.
-    static let leastTests = 4
+    public static let leastTests = 4
     /// A piece is 2 to 12 seconds long, as in the lessons that were measured.
     static let shortest = 50, longest = 300
     /// So many pictures without a word are a pause.
@@ -54,9 +54,10 @@ public enum LipLessonChooser {
         // A text that was changed since then has other words than the times.
         guard words.count == times.count, let last = times.indices.last else { return [] }
         var out: [Piece] = [], from = 0
+        // Two sentences share the pause between them, but not one picture of it: one may teach and the other test.
         func close(_ to: Int) {
             let start = max(from == 0 ? 0 : (times[from - 1].upperBound + times[from].lowerBound) / 2, times[from].lowerBound - margin)
-            let end = min(to == last ? pictures : (times[to].upperBound + times[to + 1].lowerBound + 1) / 2, times[to].upperBound + margin)
+            let end = min(to == last ? pictures : (times[to].upperBound + times[to + 1].lowerBound) / 2, times[to].upperBound + margin)
             if start < end, let words = teaching(words[from...to], pictures: end - start) {
                 out.append(Piece(take: take, pictures: start..<end, words: words))
             }

@@ -39,6 +39,17 @@ enum TwiceRead: Sendable, Equatable {
 }
 
 extension DictationController {
+    /// Whether a long take, aimed piece by piece, holds nobody who spoke to this Mac. What a
+    /// take aimed as a whole is asked in `readTwice`, where the same readers are there.
+    nonisolated static func isNobodys(
+        _ recording: CapturedRecording, recognized: ASRResult, by source: SecondEarSource?, expectsEnglish: Bool
+    ) -> Bool {
+        guard let source, source.sureEnglish != nil, let samples = recording.samples, recognized.usedSpeakerConditioning,
+              TwoReaders.isUnclear(recognized.text) ? expectsEnglish : source.language(of: recognized.text) == .english
+        else { return false }
+        return AimSigns.isNobody(recording.pieceSigns, of: samples.count, firstWords: TwoReaders.wordCount(recognized.text))
+    }
+
     /// Reads an English whisper the second time and decides between the two readings.
     ///
     /// A take spoken aloud goes on as ever: the second one has its own rule there.

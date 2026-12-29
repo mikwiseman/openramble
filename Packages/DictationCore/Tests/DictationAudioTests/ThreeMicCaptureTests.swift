@@ -427,6 +427,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         private let provideMarks: Bool
         private let looksBack: Bool
         private let whispers: Bool
+        let joinsPieces: Bool
         private var _openSessionCalls = 0
         private var _openLiveSessionCalls = 0
         private var _joins: [(count: Int, rows: Int)] = []
@@ -440,8 +441,10 @@ final class ThreeMicCaptureTests: XCTestCase {
             liveFailAfter16k: Int? = nil,
             provideMarks: Bool = true,
             looksBack: Bool = false,
-            whispers: Bool = false
+            whispers: Bool = false,
+            joinsPieces: Bool = false
         ) {
+            self.joinsPieces = joinsPieces
             self.enabled = enabled
             self.mode = mode
             self.liveFailAfter16k = liveFailAfter16k
@@ -844,6 +847,107 @@ final class ThreeMicCaptureTests: XCTestCase {
         XCTAssertGreaterThan(samples.count, 490_000)
         XCTAssertEqual(samples[8_000], 0.1, accuracy: 1e-3)
         XCTAssertTrue(provider.joins.isEmpty)
+    }
+
+    /// Forty seconds with one pause: a piece leaves at the pause, and nobody paused in the
+    /// twenty seconds behind it. All of it is read from the joined sound.
+    func testALongTakeIsJoinedPieceByPiece() async throws {
+        let input = FakeThreeMicInput()
+        let provider = MockThreeMicProvider(enabled: true, joinsPieces: true)
+        let capture = try threeMicCapture(input, provider)
+        let pieces = UncheckedBox<[[Float]]>([])
+        await (capture as any AudioCapturing).setLiveSegmentSink { if case let .commit(samples) = $0 { pieces.value.append(samples) } }
+
+        _ = try await capture.startRecording()
+        for _ in 0..<200 { input.emitInterleaved(ch0: 0.1, ch1: 0.2, ch2: 0.3, frames: 4_800) }
+        for _ in 0..<10 { input.emitInterleaved(ch0: 0, ch1: 0, ch2: 0, frames: 4_800) }
+        for _ in 0..<200 { input.emitInterleaved(ch0: 0.1, ch1: 0.2, ch2: 0.3, frames: 4_800) }
+        let recording = try await capture.freezeRecording()
+
+        let samples = try XCTUnwrap(recording.samples), left = recording.consumedSampleCount
+        XCTAssertEqual(samples.count, 41 * 16_000, "to the last moment that the channels have")
+        XCTAssertEqual(pieces.value.map(\.count), [left], "one piece, and it is what was counted")
+        XCTAssertGreaterThan(left, 20 * 16_000)
+        XCTAssertEqual(pieces.value.first, Array(samples.prefix(left)), "the take holds what was read")
+        for second in [0.5, 10, 19.5, 21.5, 30, 40.99] {
+            XCTAssertEqual(samples[Int(second * 16_000)], 0.6, accuracy: 1e-3, "at \(second) s")
+        }
+        XCTAssertEqual(samples[Int(20.6 * 16_000)], 0, accuracy: 1e-3)
+        XCTAssertTrue(recording.isJoinedAtRelease)
+        XCTAssertTrue(recording.holdsSeveralMicrophones)
+        XCTAssertNil(recording.aimSigns, "no sign is true of all of it")
+        XCTAssertLessThanOrEqual(provider.joins.map(\.count).max() ?? 0, 30 * 16_000)
+    }
+
+    /// The first word, heard by one microphone while the MacBook went over to three, stays in
+    /// front of a long take, and every moment behind it stays where it was said.
+    func testTheFirstWordOpensALongTakeToo() async throws {
+        let prefix = ThreeMicColdStartPreRoll()
+        let input = FakeThreeMicInput(preRoll: prefix)
+        let provider = MockThreeMicProvider(enabled: true, joinsPieces: true)
+        let capture = try threeMicCapture(input, provider)
+        let pieces = UncheckedBox<[[Float]]>([])
+        await (capture as any AudioCapturing).setLiveSegmentSink { if case let .commit(samples) = $0 { pieces.value.append(samples) } }
+
+        _ = try await capture.startRecording()
+        prefix.append(samples16k: [Float](repeating: 0.35, count: 4_800), startHostSeconds: nil)
+        for _ in 0..<200 { input.emitInterleaved(ch0: 0.1, ch1: 0.2, ch2: 0.3, frames: 4_800) }
+        for _ in 0..<10 { input.emitInterleaved(ch0: 0, ch1: 0, ch2: 0, frames: 4_800) }
+        for _ in 0..<200 { input.emitInterleaved(ch0: 0.1, ch1: 0.2, ch2: 0.3, frames: 4_800) }
+        let recording = try await capture.freezeRecording()
+
+        let samples = try XCTUnwrap(recording.samples), left = recording.consumedSampleCount
+        XCTAssertEqual(samples.count, 4_800 + 41 * 16_000)
+        XCTAssertGreaterThan(left, 20 * 16_000)
+        XCTAssertEqual(pieces.value.first, Array(samples.prefix(left)), "the take holds what was read")
+        XCTAssertEqual(samples[4_700], 0.35, accuracy: 0.002, "the first word")
+        for second in [0.5, 10, 19.5, 21.5, 30, 40.99] {
+            XCTAssertEqual(samples[4_800 + Int(second * 16_000)], 0.6, accuracy: 1e-3, "at \(second) s of the three")
+        }
+        XCTAssertEqual(samples[4_800 + Int(20.6 * 16_000)], 0, accuracy: 1e-3)
+        XCTAssertLessThanOrEqual(provider.joins.map(\.count).max() ?? 0, 30 * 16_000)
+    }
+
+    /// Up to half a minute from which nothing has left it is joined as a whole, as ever.
+    func testATakeUnderTheLimitIsStillJoinedAsAWhole() async throws {
+        let input = FakeThreeMicInput()
+        let provider = MockThreeMicProvider(enabled: true, joinsPieces: true)
+        let capture = try threeMicCapture(input, provider)
+        await (capture as any AudioCapturing).setLiveSegmentSink { _ in }
+
+        _ = try await capture.startRecording()
+        for _ in 0..<280 { input.emitInterleaved(ch0: 0.1, ch1: 0.2, ch2: 0.3, frames: 4_800) }
+        let recording = try await capture.freezeRecording()
+
+        XCTAssertEqual(recording.consumedSampleCount, 0)
+        XCTAssertEqual(provider.joins.last?.count, 28 * 16_000)
+        XCTAssertEqual(recording.samples?.count, 28 * 16_000)
+        XCTAssertTrue(recording.pieceSigns.isEmpty)
+    }
+
+    /// The raw channels go on while a take is paused, so behind it they are no longer the
+    /// take. What was joined before that has been read, and stays.
+    func testBehindAPausedStretchALongTakeIsTheFirstMicrophones() async throws {
+        let input = FakeThreeMicInput()
+        let provider = MockThreeMicProvider(enabled: true, joinsPieces: true)
+        let capture = try threeMicCapture(input, provider)
+        await (capture as any AudioCapturing).setLiveSegmentSink { _ in }
+
+        _ = try await capture.startRecording()
+        for _ in 0..<200 { input.emitInterleaved(ch0: 0.1, ch1: 0.2, ch2: 0.3, frames: 4_800) }
+        for _ in 0..<10 { input.emitInterleaved(ch0: 0, ch1: 0, ch2: 0, frames: 4_800) }
+        // The piece has to be there before the microphones are given up.
+        for _ in 0..<300 where provider.joins.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(capture.setPaused(true))
+        input.emitInterleaved(ch0: 0.5, ch1: 0.5, ch2: 0.5, frames: 4_800)
+        XCTAssertTrue(capture.setPaused(false))
+        for _ in 0..<150 { input.emitInterleaved(ch0: 0.1, ch1: 0.2, ch2: 0.3, frames: 4_800) }
+        let recording = try await capture.freezeRecording()
+
+        let samples = try XCTUnwrap(recording.samples)
+        XCTAssertEqual(samples[8_000], 0.6, accuracy: 1e-3)
+        XCTAssertEqual(samples[30 * 16_000], 0.1, accuracy: 1e-3)
+        XCTAssertGreaterThan(recording.consumedSampleCount, 0)
     }
 
     func testMidTakeFormatChangeGoesOnWithOneMicrophoneAndKeepsTheTake() async throws {

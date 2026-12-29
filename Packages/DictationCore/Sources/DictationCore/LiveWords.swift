@@ -58,7 +58,7 @@ public final class LiveWords: @unchecked Sendable {
         case .commit, .commitOverlapped, .startSpeculative:
             // The engine is needed for the take itself.
             lock.withLock { look }?.cancel()
-        case .cancelSpeculative, .unbroken:
+        case .cancelSpeculative, .unbroken, .joined:
             break
         }
     }

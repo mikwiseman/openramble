@@ -45,16 +45,84 @@ of 8. The way that stayed: 4.8 million numbers, rate 3e-4, 8 times through, 14 s
 - Teaching all 400 million numbers, the eyes too, needs the pictures and brings little more: 28.3 to 24.2 after 5 minutes (10 of 10 better), 24.7 to
   19.3 after 15 (5 of 5). The small part has 24.7 and 19.6. So Ramble takes the small one and keeps no picture. The eyes alone brought 0.4.
 
-A lesson of 5 minutes with its exam took 25 seconds on a Mac with M5 Max, 3.3 GB of memory, in PyTorch and with made-up numbers. `pace.py` times
-the finished program.
+Time on a Mac with M5 Max, a lesson with its exam, with made-up numbers of the real size:
+
+| | 5 minutes of film | 15 minutes | memory |
+|---|---:|---:|---:|
+| the finished program, `pace.py` | 81 s | 224 s | 0.9 GB |
+| the same lesson in PyTorch | 25 s | | 3.3 GB, 10.9 on the graphics |
+
+The program is slower on purpose. It keeps one layer at a time and computes each layer twice, and its exam runs in Ramble's own engine. It
+teaches while nobody dictates, so memory counts more than speed.
+
+The finished program once with the real reader and one of the people who choose, 3.4 minutes of one film: the exam went from 0.353 to 0.323, the part
+stayed, and in two other films of the same person 121 wrong words of 793 became 108 (15.3 to 13.6 of 100). One person, so it only shows that the
+program does what the numbers above come from.
+
+The exam used to ask only whether the right words got likelier. A photo in front of the camera passed it: a lesson also learns which words
+somebody likes. The counts above don't rest on it (they count wrong words, and a lesson with a blank picture brought nothing), but the program
+did. Now the same sentences are read once more beside other lips, and a part stays only if the right lips gain more. One person who chooses, 2.5
+minutes, 37 sentences of three other films: trust in the right words 64.7 to 67.2 of 100 with the right lips, 3.3 to 3.4 with others. The same
+lesson with every sentence's words beside another sentence's lips, so that only words can teach: 64.7 down to 58.1, others 3.3 to 4.6. Its own
+exam had called that lesson better.
+
+The finished program with the real reader, 2.1 minutes of one person that teach, 0.7 that test. How unlikely the right words are, less is better:
+
+| | right lips | other lips | |
+|---|---:|---:|---|
+| a real person | 0.534 to 0.520 | 3.596 to 3.545 | kept |
+| the same person as a photo that never moves | 3.511 to 3.175 | 3.563 to 3.192 | refused |
+
+The old exam would have kept both, and the photo with the bigger gain. The first line also says why certainty is compared and not these numbers: 0.014
+less is a bigger step where the reader is nearly sure (58.6 to 59.4 of 100) than 0.051 less where it only guesses (2.7 to 2.9).
+
+The new question throws no good lesson away. Nine counting people on the shared reader: of the lessons with their own lips 8 made the right words
+likelier, and all 8 stay. Of the lessons with other sentences' lips none did, and none stays.
+
+Every lesson with more passes was no better, every lesson with more film was: people who choose, all numbers learning, 24 times through 5 minutes 22.1
+(8 times 22.3), 15 minutes 25.1 to 20.2, 11 of 11 better.
+
+## One lesson for everybody
+
+The whole reader, 400 million numbers, learned from 80 hours out of 895 free films of people who talk to a camera or in a hearing: 89 minutes on an L40S,
+rate 1e-4 falling to nothing. A first try of twice that length was stopped: after an hour it only learned its films by heart (people who choose
+25.4, then 25.7 and 26.2). How much of the taught reader is taken, three quarters, was picked by the people who choose (27.0 to 24.8).
+
+Wrong words of 100, lips alone, people who neither taught nor chose, read once:
+
+| | before | after | fewer (range) | better |
+|---|---:|---:|---:|---:|
+| ordinary speech, 15 people | 34.9 | 31.8 | 3.1 (1.9 to 4.5) | 14 of 15 |
+| whispers, 35 people | 42.9 | 41.9 | 0.9 (-1.5 to 3.4) | 14 of 35 |
+| of these, nothing before the mouth | 27.0 | 27.7 | -0.7 (-3.6 to 1.6) | |
+| whispers, 71 more people, nothing before the mouth | 32.2 | 31.0 | 1.2, which is 4% (-2% to 8%) | 33 of 71 |
+
+The limit written down before was 10% fewer mistakes in whispers with a free mouth, so this is a miss, and Ramble keeps the reader its makers gave.
+Films of people who talk teach talking, and they do whispers no harm. For ordinary speech the gain is real and 9%.
+
+Both lessons add up when people talk. The same ten people as in the first table, 5 minutes of their own:
+
+| reader | wrong of 100 |
+|---|---:|
+| as its makers give it | 28.4 |
+| taught by other people's films | 25.4 |
+| taught by one's own 5 minutes | 24.7 |
+| both | 23.3 |
+
+Both against one's own alone: 1.5 fewer (0.8 to 2.3), 9 of 10 better. That one's own 5 minutes teach more than other people's 80 hours isn't shown
+(0.7 fewer, from 0.3 more to 1.7 fewer).
+
+With 15 minutes of one's own, five people: 24.8, shared 21.2, own 19.6, both 18.7. One minute on top of the shared lesson is no sure gain:
+25.4 to 24.8 (from 0.8 more to 2.2 fewer).
 
 ## Not known
 
-Whispers of the same person after a lesson from ordinary speech. A laptop's camera from below: these films were made to be watched. Anything but
-English. Whether a lesson still helps once ear and lips decide together.
+Whether a lesson from ordinary speech helps the same person's whispers. A shared one didn't. A laptop's camera from below: these films were made
+to be watched. Anything but English. Whether a lesson still helps once ear and lips decide together.
 
 ## The programs
 
-`flare.py` is the reader in PyTorch, written from our own C. `reference.py` writes what it computes for one film, its slopes and one step, and
+`for-ramble.py` turns a reader taught in PyTorch into the file Ramble reads, on the pattern of the one in use: with today's reader it gives today's file
+again, bit for bit. `flare.py` is the reader in PyTorch, written from our own C. `reference.py` writes what it computes for one film, its slopes and one step, and
 `LipReferenceTests` in `Packages/LessonHelper` compares the lesson in Swift with it: slopes apart by at most 0.0005, a step by 0.8%. Both need a
 reader's file and a film that aren't in this repository.
