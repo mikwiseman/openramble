@@ -73,7 +73,7 @@ extension AppState {
             bytes: voicePack.download(of: missingLipsModels).total,
             asksForCamera: LipsCamera(screenCameraPermission, isDictating: false) == .ask,
             isOnlyMe: isVoiceLockActive, first: .init(lipsNeedFirst, knowsVoice: knowsVoice),
-            willLearn: canTeachLips && lipsMayLearn == nil
+            willLearn: canLearnLipsFromDictations && lipsMayLearn == nil
         )
     }
 

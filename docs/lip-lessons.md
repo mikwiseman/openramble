@@ -82,6 +82,9 @@ one comes. Sixteen lines make a lesson, about two and a half minutes. Then the h
 
 ## From everyday dictations
 
+No version does this yet (`AppState.learnsLipsFromDictations`): nobody is asked, and nothing is kept. It waits until a real Mac has shown that it
+learns. README and docs/privacy.md get their paragraphs back with it.
+
 There is no switch for it. The question before **Read my lips** says that Ramble learns how the lips move, and whoever turned them on without it is
 asked once on Home (`AppState.lipsMayLearn`). A no stays a no, and **Learn my lips** in Settings asks again. Without a yes nothing is kept.
 `EverydayLips` does the rest:

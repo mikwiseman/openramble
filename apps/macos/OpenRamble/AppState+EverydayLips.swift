@@ -8,6 +8,9 @@ import VoiceLessons
 /// them on without it is asked once on their card, and "Delete" beside them ends it.
 extension AppState {
     static let learnsFromDictationsKey = "lipsLearnFromDictations"
+    /// No version does it yet: it waits until a real Mac has shown that it learns. Nobody is asked, and nothing
+    /// is kept, also not for somebody who has said yes in a version that was only tried.
+    static let learnsLipsFromDictations = false
 
     /// Nil until the person has read what is learned, and said yes or no to it.
     var lipsMayLearn: Bool? {
@@ -24,13 +27,18 @@ extension AppState {
     /// This Mac can teach them at all.
     var canTeachLips: Bool { canTeachLipsForTests ?? (LipLessonProcess.program != nil) }
 
+    /// It learns from dictations, and not only from lines that somebody reads.
+    var canLearnLipsFromDictations: Bool { (learnsLipsFromDictationsForTests ?? Self.learnsLipsFromDictations) && canTeachLips }
+
     /// The lips are read already, and nobody has asked yet.
-    var asksToLearnLips: Bool { lipsMayLearn == nil && canTeachLips && keepsDictations && knowsYourMouth && lipsAreReady }
+    var asksToLearnLips: Bool {
+        lipsMayLearn == nil && canLearnLipsFromDictations && keepsDictations && knowsYourMouth && lipsAreReady
+    }
 
     /// Whoever is there to learn from the next dictation, or nobody.
     @discardableResult
     func syncEverydayLips() -> EverydayLips? {
-        guard lipsMayLearn == true, canTeachLips, keepsDictations, let program = LipLessonProcess.program, let lips = personalLips,
+        guard lipsMayLearn == true, canLearnLipsFromDictations, keepsDictations, let program = LipLessonProcess.program, let lips = personalLips,
               let reader = LipReadingPolicy.LocalModelPath(lipReadingConfiguration().developerModelPath) else {
             // Without the reader, or while a recording has the camera, nothing is thrown away.
             if lipsMayLearn != true || !keepsDictations {

@@ -486,14 +486,14 @@ struct ReadsMyLipsRow: View {
         SettingRow(
             title: Setting.readsMyLips.title,
             hint: problem ?? help.words(refusal: state.lipsCameraRefusal)
-                ?? ReadsMyLipsCopy.hint(isSoundless: state.isTrying(.onlyLips), learns: state.lipsMayLearn == true)
+                ?? ReadsMyLipsCopy.hint(isSoundless: state.isTrying(.onlyLips), learns: state.canLearnLipsFromDictations && state.lipsMayLearn == true)
         ) {
             if case let .fetching(download) = help {
                 RowProgress(name: Setting.readsMyLips.title, fraction: download.fraction, label: download.label)
             }
             LipsButton(state: state, window: window, help: help)
             // Whoever once said no is asked again.
-            if state.canTeachLips, state.lipsMayLearn == false, state.isOn(.lips) {
+            if state.canLearnLipsFromDictations, state.lipsMayLearn == false, state.isOn(.lips) {
                 Button(Setting.learnMyLips.title) { state.lipsMayLearn = nil }.buttonStyle(.pill)
             }
             if forgetsSums || state.knowsYourMouth {

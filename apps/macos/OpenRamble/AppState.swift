@@ -2497,6 +2497,7 @@ public final class AppState {
     var everydayLips: EverydayLips?
     /// A test has no helper to learn with.
     var canTeachLipsForTests: Bool?
+    var learnsLipsFromDictationsForTests: Bool?
     /// The six lines after which Ramble knows the person, until their page is left.
     var readingLesson: ReadingLesson?
     /// Where those lines are read into. The camera opens for nothing else then.

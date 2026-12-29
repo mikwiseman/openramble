@@ -161,9 +161,27 @@ final class HomeFacesTests: XCTestCase {
 
     // MARK: Learning the lips
 
+    /// It waits until a real Mac has shown that it learns. Until then nobody is asked, no text speaks of it
+    /// and nothing is kept, also not after a yes in a version that was only tried.
+    func testNoVersionLearnsLipsFromDictationsYet() async throws {
+        let state = try await makeState(downloader: OneFile(folder: harness.root))
+        state.canTeachLipsForTests = true
+        state.lipsAreReadyForTests = true
+        state.knowsYourMouth = true
+        XCTAssertFalse(state.canLearnLipsFromDictations)
+        XCTAssertFalse(state.asksToLearnLips)
+        XCTAssertNotEqual(state.lipsHelp, .mayLearn)
+        XCTAssertNotEqual(state.lipsQuestion?.willLearn, true)
+        XCTAssertFalse(state.lipsQuestion?.words.contains(ReadsMyLipsCopy.learns()) ?? false)
+        state.lipsMayLearn = true
+        XCTAssertNil(state.syncEverydayLips())
+        XCTAssertNil(state.everydayLips)
+    }
+
     /// Whoever had them on before there was anything to learn is asked once, and "No" is an answer, too.
     func testNobodysLipsAreLearnedWithoutTheirYes() async throws {
         let state = try await makeState(downloader: OneFile(folder: harness.root))
+        state.learnsLipsFromDictationsForTests = true
         XCTAssertFalse(state.asksToLearnLips, "this Mac has nothing to teach them with")
         state.canTeachLipsForTests = true
         state.lipsAreReadyForTests = true

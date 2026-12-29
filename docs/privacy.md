@@ -47,9 +47,9 @@ The source code also includes a sound cleaner and "Learn from my dictations", wh
 
 ## Lips
 
-Where **Read my lips** is on, no picture is stored. Lips may say words that nobody heard only after they once said the same as the voice that Ramble knows. Whether that has happened is kept in the settings as a yes or no. **Delete** beside the switch removes it, and so do **Delete all** and **Delete my voice**.
+Where **Read my lips** is on, no picture and nothing about a face is stored. Lips may say words that nobody heard only after they once said the same as the voice that Ramble knows. Whether that has happened is kept in the settings as a yes or no. **Delete** beside the switch removes it, and so do **Delete all** and **Delete my voice**.
 
-After a separate yes Ramble also learns how your lips move, from dictations that were surely yours. It keeps numbers, never a picture, only on this Mac and out of backups. **Delete** beside the switch and **Delete all** remove them.
+The one exception is a lesson that no version offers yet: if you read sixteen lines for **Let Ramble learn my lips**, Ramble keeps what it learned about how your lips move, as numbers and never as a picture. **Delete** beside the switch and **Delete all** remove it.
 
 ## Check the network limits yourself
 
