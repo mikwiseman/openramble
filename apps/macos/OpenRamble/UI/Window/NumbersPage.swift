@@ -107,7 +107,8 @@ struct NumbersPage: View {
             HStack(spacing: 16) {
                 name
                 Spacer(minLength: 0)
-                questions(views, chosen: chosen)
+                // The name takes no more than it needs, or the tabs would break into two lines here.
+                questions(views, chosen: chosen).fixedSize()
             }
             VStack(alignment: .leading, spacing: 16) {
                 name
@@ -427,18 +428,20 @@ private struct UnderBars: Layout {
     }
 }
 
-/// The words, and right under them the bars. Those take what is left of the page, up to where a bar
-/// is easily compared with another.
+/// The words, and right under them the bars. Those take what is left of the page, so the line they
+/// stand on has the same place for every question. On a tall page both end where they are still seen
+/// at one look.
 private struct BarsUnderWords: Layout {
     /// What the page has for both.
     let page: CGFloat
 
-    private static let gap: CGFloat = 36, least: CGFloat = 120, most: CGFloat = 240
+    /// `most` is for both together.
+    private static let gap: CGFloat = 36, least: CGFloat = 120, most: CGFloat = 520
 
     private func heights(_ subviews: Subviews, in width: CGFloat?) -> (words: CGFloat, bars: CGFloat) {
         let words = subviews.first?.sizeThatFits(ProposedViewSize(width: width, height: nil)).height ?? 0
         guard subviews.count > 1 else { return (words, 0) }
-        return (words, min(Self.most, max(Self.least, page - words - Self.gap)))
+        return (words, max(Self.least, min(Self.most, page) - words - Self.gap))
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
@@ -469,7 +472,8 @@ private struct NumbersBars: View {
 
     /// The widest a bar gets, its share of the room it has, the lowest that is seen, and what the
     /// number over the tallest one takes.
-    private static let widest: CGFloat = 18, share: CGFloat = 0.6, least: CGFloat = 3, label: CGFloat = 20
+    private static let widest: CGFloat = 22, share: CGFloat = 0.72, least: CGFloat = 3, label: CGFloat = 20
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         GeometryReader { room in
@@ -522,8 +526,13 @@ private struct NumbersBars: View {
             topLeadingRadius: hangs ? 0 : round, bottomLeadingRadius: hangs ? round : 0,
             bottomTrailingRadius: hangs ? round : 0, topTrailingRadius: hangs ? 0 : round, style: .continuous
         )
-        .fill(isChosen ? Bauspiel.Palette.ink : Bauspiel.Palette.edge)
+        .fill(isChosen ? Bauspiel.Palette.ink : others)
         .frame(width: width, height: value > 0 ? max(Self.least, CGFloat(value) * unit) : 0)
+    }
+
+    /// Pale, so that fifty of them are one calm shape and the one in ink is seen at once.
+    private var others: Color {
+        contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.ink.opacity(0.3)
     }
 
     private func point(_ x: CGFloat?, width: CGFloat) {
