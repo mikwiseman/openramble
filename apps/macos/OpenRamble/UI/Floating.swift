@@ -134,8 +134,11 @@ struct Dock<Content: View>: View {
 /// stands on one line.
 enum DockSize {
     /// No wider than its buttons and a line of sound are taken in at one look. Every dock has this
-    /// width, and one middle with the words over it.
+    /// width, and one middle with the words over it. Where Record lies at its end, both together are
+    /// as wide as the words.
     static let width: CGFloat = 520
+    /// With less its buttons and the line of a sound stand too close.
+    static let least: CGFloat = 430
     static let height: CGFloat = 52
     /// Under it, to the edge of the window: as much as Record has at its side in the list.
     static let foot: CGFloat = 12
@@ -186,8 +189,7 @@ private struct HasDock<Bar: View>: ViewModifier {
         content
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 Dock(content: bar)
-                    .frame(maxWidth: DockSize.width)
-                    // With Record at its end, both together stand in the middle.
+                    .frame(maxWidth: room.end > 0 ? WindowSize.page - shape.side * 2 - room.end : DockSize.width)
                     .padding(.trailing, room.end)
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, shape.side)

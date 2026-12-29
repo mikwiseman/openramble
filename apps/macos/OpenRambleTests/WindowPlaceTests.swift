@@ -61,18 +61,23 @@ final class WindowPlaceTests: XCTestCase {
                     (false, false, false), (true, false, false), (false, true, false), (true, true, false), (false, true, true),
                 ] {
                     let place = RecordPlace(
-                        in: width, shape: shape, short: 120, hasDock: hasDock, isRunning: isRunning, isItsPage: isItsPage
+                        in: width, shape: shape, short: 120, arrow: 30,
+                        hasDock: hasDock, isRunning: isRunning, isItsPage: isItsPage
                     )
                     let what = "\(width), \(place.spot)"
                     XCTAssertGreaterThanOrEqual(place.leading, 0, what)
                     XCTAssertLessThanOrEqual(place.leading + place.size.width, width, what)
                     guard hasDock, !shape.showsList else { continue }
-                    let dock = min(DockSize.width, width - shape.side * 2 - place.room.end)
-                    let start = (width - dock - place.room.end) / 2
                     let isOver = place.foot >= DockSize.foot + DockSize.height
                     if isOver { continue }
-                    XCTAssertGreaterThanOrEqual(place.leading, start + dock, what)
-                    XCTAssertEqual(width - place.leading - place.size.width, start, accuracy: 0.01, "\(what): one middle")
+                    // Both together are as wide as the words, and the dock keeps what it needs.
+                    let words = min(WindowSize.page, width) - shape.side * 2
+                    let start = (width - words) / 2
+                    let dock = words - place.room.end
+                    XCTAssertGreaterThanOrEqual(dock, DockSize.least, what)
+                    XCTAssertEqual(place.leading, start + dock + DockSize.gap, accuracy: 0.01, what)
+                    XCTAssertEqual(place.leading + place.size.width, start + words, accuracy: 0.01, what)
+                    XCTAssertEqual(place.hasArrow, width >= 660, "\(what): the arrow goes only from the smallest window")
                 }
             }
         }

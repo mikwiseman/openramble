@@ -289,6 +289,20 @@ final class WindowSaidTests: XCTestCase {
         XCTAssertEqual(PeakWind.wind(of: [[], [1]], parts: 170), [])
     }
 
+    /// Whoever speaks into a recording sees it at the dot. In silence, and after Pause, nothing moves.
+    func testTheRedRoundTheDotFollowsTheVoice() {
+        var glow = GlowMotion()
+        func hear(_ peak: Float?) { for _ in 0..<60 { glow.hear(peak, for: 1.0 / 30) } }
+        hear(0)
+        XCTAssertEqual(glow.shown, 0)
+        hear(0.3)
+        XCTAssertGreaterThan(glow.shown, 0.6)
+        XCTAssertLessThanOrEqual(glow.scale(grows: true), 1)
+        XCTAssertEqual(glow.scale(grows: false), 1, "with Reduce Motion it only gets clearer")
+        hear(nil)
+        XCTAssertEqual(glow.opacity(grows: true), 0)
+    }
+
     // MARK: - Deleting, and words on their way
 
     func testTheButtonSaysWhatIsDeleted() {

@@ -5,6 +5,36 @@ import Foundation
 // What the page of a running recording says and where its parts stand. No view
 // and no state of the app, so a test can ask for every case.
 
+// MARK: - The voice as it comes
+
+/// How large the red round the dot is. It hears as the small dictation window does, comes at once
+/// and goes softly, and in silence nothing of it is seen.
+struct GlowMotion: Equatable {
+    /// At its loudest. The round end of the bar has room for no more.
+    static let size: CGFloat = 32
+    private static let strength = 0.28
+    /// A little smaller than the dot, which hides it.
+    private static let least = 0.45
+
+    private var wind = ReedWind()
+    /// From 0 for silence to 1.
+    private(set) var shown = 0.0
+
+    /// With Reduce Motion it stays as large as it is and only gets clearer.
+    func scale(grows: Bool) -> Double { grows ? Self.least + (1 - Self.least) * shown : 1 }
+
+    /// In a pause the dot is a ring, and nothing red may be left in it.
+    func opacity(grows: Bool) -> Double { Self.strength * (grows ? min(1, shown * 5) : shown) }
+
+    /// `peak` is the highest sample since it was asked last, and `nil` while nothing is recorded.
+    mutating func hear(_ peak: Float?, for seconds: TimeInterval) {
+        let passed = min(0.1, max(0, seconds))
+        let loud = peak.map { wind.blow(peak: $0, for: passed) } ?? 0
+        shown += (loud - shown) * (1 - exp(-passed / (loud > shown ? 0.05 : 0.2)))
+        if loud == 0, shown < 0.01 { shown = 0 }
+    }
+}
+
 // MARK: - The words as they come
 
 /// The words of a running recording. The newest are in ink and the older ones

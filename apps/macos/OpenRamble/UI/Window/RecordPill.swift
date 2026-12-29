@@ -9,6 +9,7 @@ struct RecordPill: View {
     var state: AppState
     let window: WindowModel
     let spot: RecordPlace.Spot
+    let hasArrow: Bool
     @State private var isHovered = false
     @Namespace private var glass
     @Environment(\.accessibilityReduceMotion) private var still
@@ -40,7 +41,7 @@ struct RecordPill: View {
             RecordPress(state: state, isShort: spot == .besideDock)
             switch state.meetingState {
             case .idle:
-                if spot != .besideDock { RecordMenuButton(state: state, window: window) }
+                if hasArrow { RecordMenuButton(state: state, window: window) }
             case .recording, .paused:
                 LiveButtons(state: state, hasWords: spot == .dock)
                     .padding(.trailing, 8)
@@ -79,6 +80,9 @@ struct RecordPill: View {
         let long = CGFloat(CTLineGetTypographicBounds(word, nil, nil, nil)).rounded(.up)
         return RecordPress.side + RecordPress.dot + RecordPress.gap + long + RecordPress.side + 2
     }
+
+    /// And how much more with the arrow, which brings the room at the end with it.
+    static let arrowWidth = RecordMenuButton.side - RecordPress.side
 }
 
 // MARK: - The dot
@@ -109,6 +113,10 @@ private struct RecordPress: View {
         let isButton = phase == .idle || phase == .starting
         HStack(spacing: Self.gap) {
             LiveDot(isOn: phase != .paused && phase != .stopping, size: Self.dot)
+                .background {
+                    VoiceGlow(isOn: phase == .recording) { max(state.liveLevels.microphone, state.liveLevels.system) }
+                        .frame(width: GlowMotion.size, height: GlowMotion.size)
+                }
             switch phase {
             case .idle:
                 word(L10n.tr("Record"))
@@ -337,6 +345,8 @@ private struct FlagSign: View {
 
 /// The arrow at the end of the pill: something else to record than sound.
 private struct RecordMenuButton: View {
+    static let side: CGFloat = 48
+
     var state: AppState
     let window: WindowModel
     @State private var menu = UpwardMenu()
@@ -356,7 +366,7 @@ private struct RecordMenuButton: View {
                         .foregroundStyle(isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
                 }
             }
-            .frame(width: 48, height: 48)
+            .frame(width: Self.side, height: Self.side)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
