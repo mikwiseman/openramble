@@ -188,6 +188,7 @@ final class VoiceOfferAppTests: XCTestCase {
         // A download says how much it is before anybody presses.
         let english = VoiceOffer(kind: .betterEnglish, megabytes: 994, language: .english)
         XCTAssertEqual(english.message, "Whispering? Ramble can make fewer mistakes in English. One download, 994 MB.")
+        XCTAssertTrue(VoiceOffer.size(995, language: .russian).hasSuffix("МБ."), VoiceOffer.size(995, language: .russian))
         XCTAssertEqual(english.actionTitle, "Get it")
         XCTAssertEqual(english.dismissTitle, "Not now")
         let russian = VoiceOffer(kind: .betterRussian, megabytes: 270, language: .english)

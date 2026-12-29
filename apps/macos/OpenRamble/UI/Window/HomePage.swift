@@ -11,6 +11,8 @@ struct HomePage: View {
     @State private var need: HomeNeed?
     /// How much room the words take while nobody speaks, once that is known.
     @State private var words: CGSize?
+    /// How tall what stands over the two pictures is.
+    @State private var above: CGFloat?
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
@@ -28,27 +30,38 @@ struct HomePage: View {
             let field = HomeLayout.days(in: sheet, hasCard: true, words: words?.height)
             // A question is read to its end, and its buttons are seen: in a low window
             // the days wait for the answer.
-            let showsDays = !window.asksAboutLips || isTaking
+            let asks = window.asksAboutLips || state.has(.lips) && state.lipsHelp.needsTheClick
+            let showsDays = !asks || isTaking
                 || HomeLayout.hasRoom(for: words?.height ?? 0, in: sheet)
             PageWithFoot(foot: showsDays ? HomeLayout.foot(days: field) : max(24, shape.lift)) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        HomeSentence(state: state)
-                        UnderSentence(state: state, microphones: microphones, isTaking: isTaking)
-                        if !isTaking { WhispersGetBetter(state: state) }
-                        if showsWhatsNew {
-                            WhatsNewCard(state: state, window: window)
-                                .padding(.top, 24)
-                                .transition(.opacity)
+                        VStack(alignment: .leading, spacing: 0) {
+                            HomeSentence(state: state)
+                            UnderSentence(state: state, microphones: microphones, isTaking: isTaking)
+                            if !isTaking { WhispersGetBetter(state: state) }
+                            if showsWhatsNew {
+                                WhatsNewCard(state: state, window: window)
+                                    .padding(.top, 24)
+                                    .transition(.opacity)
+                            }
+                            if let need, !isTaking {
+                                NeedCard(state: state, need: need)
+                                    .padding(.top, 24)
+                                    .transition(.opacity)
+                            }
                         }
-                        if let need, !isTaking {
-                            NeedCard(state: state, need: need)
-                                .padding(.top, 24)
-                                .transition(.opacity)
+                        .onGeometryChange(for: CGFloat?.self) { isTaking ? nil : $0.size.height } action: { new in
+                            guard let new, new != above else { return }
+                            // The page opens with it. After that a card came or went.
+                            var how = Transaction()
+                            how.disablesAnimations = above == nil
+                            withTransaction(how) { above = new }
                         }
                         if !isTaking {
                             HomeFacesView(
-                                state: state, window: window, sheet: sheet, hasCard: hasCard
+                                state: state, window: window, sheet: place.size, hasCard: hasCard,
+                                above: above.map { $0 + shape.top }
                             )
                             .transition(.opacity)
                         }
@@ -56,7 +69,7 @@ struct HomePage: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, shape.side)
                     .padding(.top, shape.top)
-                    .padding(.bottom, 24)
+                    .padding(.bottom, HomeLayout.end)
                     // Measured again when the person is done: the card may have
                     // gone meanwhile.
                     .onGeometryChange(for: CGSize?.self) { isTaking ? nil : $0.size } action: { new in

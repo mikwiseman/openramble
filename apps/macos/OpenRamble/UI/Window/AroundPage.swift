@@ -342,7 +342,7 @@ private struct AroundWords: View {
     @ViewBuilder
     private var better: some View {
         title(VoiceOfferCopy.message(for: .betterEnglish))
-        lead(L10n.mac("One download, %@.", "\(state.voicePack.megabytes(for: .english)) MB"))
+        lead(VoiceOffer.size(state.voicePack.megabytes(for: .english)))
     }
 
     @ViewBuilder
