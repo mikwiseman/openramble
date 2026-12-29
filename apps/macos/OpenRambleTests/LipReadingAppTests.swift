@@ -591,7 +591,7 @@ final class LipReadingAppTests: XCTestCase {
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
         state.early.choices[Experiment.aimAtMe.id] = false
         XCTAssertNil(state.lipReadingSource(), "nor while the MacBook doesn't aim")
-        state.early = EarlyAccess()
+        state.early = EarlyAccess(choices: [Experiment.aimAtMe.id: true])
         XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, EarlyAccess.isOffered ? file.path : nil)
         XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(HearsChoice.onlyMe.title()), "the lips need a taught voice")
         XCTAssertTrue(state.lipsNeedVoiceLock)

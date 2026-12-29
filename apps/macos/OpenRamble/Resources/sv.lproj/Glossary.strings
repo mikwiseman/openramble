@@ -481,7 +481,7 @@
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Den andra valfria ryska modellen är TheWhisper large-v3-turbo © TheStage AI, licensierad under CC BY 4.0 och gjord av Whisper © OpenAI (MIT). Vi har gjort den mindre.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Den valfria läppläsaren är FLARE © Jing-Xuan Zhang m.fl., licensierad under MIT. Vi har gjort den mindre.";
 "Whisper beside people" = "Viska bland andra";
-"The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook riktar sina tre mikrofoner mot dig. Hjälper mest när du viskar och andra pratar";
+"The MacBook aims its three microphones at you. Helps most when you whisper and others talk. The first second can get lost" = "MacBook riktar sina tre mikrofoner mot dig. Hjälper mest när du viskar och andra pratar. Den första sekunden kan försvinna";
 "Tell my whisper from others" = "Skilj min viskning från andras";
 "Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble lär sig var du sitter vid din MacBook. Lär den först din röst och din viskning";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Valfritt. Färre fel, även när du viskar. Texten kommer ett ögonblick senare.";
