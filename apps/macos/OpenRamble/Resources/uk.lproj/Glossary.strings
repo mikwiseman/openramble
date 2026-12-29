@@ -222,6 +222,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Хто диктує";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "«%@» відсіює більшість того, що кажуть інші, але чужий шепіт може потрапити в текст. У збереженому звуку їхні голоси можуть залишитися.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Коли ви прочитаєте текст, увімкнеться «%@». У Параметрах можна вибрати «%@» або видалити свій голос. Він залишається на цьому Mac.";
 "My voice" = "Мій голос";
 "Where the dictation window appears" = "Де показувати вікно диктування";
@@ -605,6 +606,7 @@
 "You can whisper now." = "Тепер можна шепотіти.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Нічого не змінилося. Спробуйте ще раз, ближче до Mac і в тихішому місці.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble не зміг прочитати це по губах. Спробуйте ще раз, трохи виразніше.";
+"The camera saw too little. Try again with more light." = "Камера побачила замало. Спробуйте ще раз при доброму світлі.";
 "Nothing to write yet. Hold the key while you speak." = "Поки нема чого записати. Тримайте клавішу, поки говорите.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble не розібрав слів. Спробуйте ще раз, трохи гучніше.";
 "Aim the microphones at me" = "Спрямовувати мікрофони на мене";

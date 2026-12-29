@@ -26,7 +26,7 @@ public struct LipsReport: Sendable, Equatable {
         case notOpen = "reader-not-open"
         /// The reader had the pictures and found no word in them.
         case noAnswer = "no-answer"
-        /// Nobody was heard, and what the lips said without a sound waits for a click (`OnlyLips`).
+        /// Nobody was heard, and what the lips said was written (`OnlyLips`).
         case onlyLips = "only-lips"
         /// Nobody was heard, and the lips alone weren't clear enough for a guess.
         case notSure = "not-sure"
@@ -87,6 +87,8 @@ public struct LipsReport: Sendable, Equatable {
         /// The person moved too much.
         case moved
         case tooLong
+        /// The face was there, but between two pictures the lips had moved on: a dark room, or a busy Mac.
+        case tooFewPictures
         /// Without a sound, and the lips weren't clear enough.
         case unclear
         case notEnglish
@@ -103,12 +105,20 @@ public struct LipsReport: Sendable, Equatable {
     /// The camera was open and no face was in its pictures, or only for a moment.
     private var sawNobody: Bool { isCameraOpen && face.map { $0 < 0.05 } ?? false }
 
+    /// A camera gives 30 a second and slows down to 15 in the dark, which lips can still be read from. With fewer, a busy
+    /// Mac lost some of them.
+    private static let fewestPictures = 15
+
+    /// The camera had the person in the picture and gave too few of them to read lips from.
+    var sawTooLittle: Bool { isCameraOpen && (face ?? 0) >= 0.5 && pictures.map { $0 < Self.fewestPictures } ?? false }
+
     /// Nil where they had a say, or where nobody can tell the person what to change.
     public var obstacle: Obstacle? {
         switch outcome {
         case .hadASay, .onlyLips: nil
         // Another way to whisper helps nobody whom the camera doesn't see.
         case _ where sawNobody && Self.blamesTheWhisper.contains(outcome): .noFace
+        case .notSure where sawTooLittle, .noFace where sawTooLittle, .noAnswer where sawTooLittle: .tooFewPictures
         case .notSure: .unclear
         case .nobodySpoke: .noSound
         case .spokenAloud: .aloud

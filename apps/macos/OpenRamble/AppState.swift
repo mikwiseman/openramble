@@ -3435,6 +3435,7 @@ public final class AppState {
             controller.knowsVoice = { [weak self] in self?.isVoiceLockActive ?? true }
             controller.isForRamble = { [weak self] in self?.whatWasAsked(in: $0, of: $1) }
             controller.onConfirmedLanguage = { [weak self] in self?.secondEars.last = $0 }
+            beginWithTheLastLanguage(controller)
             controller.onLips = { [weak self] inTime in
                 self?.lipsWereLate = !inTime
             }
@@ -3957,7 +3958,9 @@ public final class AppState {
                 self?.takeEndingNotice(notice) ?? notice
             }
             controller.isOnlyTried = { [weak self] in self?.isPractice($0) == true }
-            controller.onUnsureWordsWritten = { [weak self] in self?.offerToTakeBack($0, from: $1) }
+            controller.onUnsureWordsWritten = { [weak self, weak controller] in
+                self?.offerToTakeBack($0, from: $1, pastedAt: controller?.lastWordsWentInAt ?? .now)
+            }
             controller.isAskedForEnglish = { [weak self] in self?.askedForEnglish == $0 }
             controller.explainSilence = { [weak self] usual, unheard in
                 self?.explainSilence(usual, unheard)
@@ -5147,7 +5150,7 @@ public final class AppState {
                     whisperOwnerPlaceStore?.fileURL,
                     open == nil ? drafts?.indexURL : nil,
                 ].compactMap(\.self),
-            keys: [VoiceOfferStateStore.olderKey, GameRunner.nextStoryPreferenceKey],
+            keys: [VoiceOfferStateStore.olderKey, GameRunner.nextStoryPreferenceKey, Self.lastLanguageKey],
             for: .deleteAllHistory
         ) {
             let list = Result { try historyStore?.deleteAll() }

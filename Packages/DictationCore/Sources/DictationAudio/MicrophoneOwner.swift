@@ -112,9 +112,9 @@ final class MicrophoneOwner: @unchecked Sendable {
     private var isAway = false
     /// A take had a hole, or the Mac was locked: nobody goes on with these three.
     private var isOver = false
-    /// The Mac's sound has gone to another device. Who presses before they are given back
-    /// still has them.
-    private var isLeaving = false
+    /// The Mac's sound has gone to another device, and macOS has moved everything to it by then. Who presses
+    /// before they are given back still has them.
+    private var leavesAt: ContinuousClock.Instant?
     private var turn = 0
     /// Takes with a hole, and how often in a row macOS didn't bring the three.
     private var holes = 0, refusals = 0
@@ -220,7 +220,8 @@ final class MicrophoneOwner: @unchecked Sendable {
         aiming -= 1
         guard aiming == 0 else { return }
         // Whoever of ours came meanwhile hears a quiet microphone, and opens it again.
-        if ordinary > 0 || isOver || isLeaving { return close() }
+        if ordinary > 0 || isOver { return close() }
+        if leavesAt != nil { return leave() }
         close(after: isWanted ? keep : .zero)
         // macOS tells only of the first who listens and of the last who stops, so nobody told
         // of a call that came under the take, and it is quiet still.
@@ -269,12 +270,17 @@ final class MicrophoneOwner: @unchecked Sendable {
     private func heard(_ change: Change) {
         lane.async { [self] in
             guard change == .devices else { return makeWay() }
-            guard let request, !isLeaving else { return }
-            isLeaving = true
-            let leaving = ObjectIdentifier(request)
-            lane.asyncAfter(deadline: .now() + settling / .seconds(1)) { [self] in
-                if self.request.map(ObjectIdentifier.init) == leaving, aiming == 0 { close() }
-            }
+            guard request != nil else { return }
+            leavesAt = now() + settling
+            leave()
+        }
+    }
+
+    /// Not while macOS still moves them, also where a take ends in just that moment.
+    private func leave() {
+        guard let leavesAt else { return }
+        lane.asyncAfter(deadline: .now() + max(.zero, leavesAt - now()) / .seconds(1)) { [self] in
+            if self.leavesAt == leavesAt, aiming == 0 { close() }
         }
     }
 
@@ -299,7 +305,7 @@ final class MicrophoneOwner: @unchecked Sendable {
             stopWatching?()
             request.close()
             _ = isSettled(until: { microphone?.hasThree() != true })
-            (self.request, microphone, stopWatching, isOver, isLeaving) = (nil, nil, nil, false, false)
+            (self.request, microphone, stopWatching, isOver, leavesAt) = (nil, nil, nil, false, nil)
         }
         if isWanted, mayTry { makeReady(true) }
     }

@@ -156,6 +156,8 @@ private struct UnderSentence: View {
         }
         // Turned up, here or in the Mac's settings: there is nothing to say any more.
         .onChange(of: microphones.level?.hasRoom) { _, hasRoom in if hasRoom == false, isTooQuiet { forget() } }
+        // Also from 75% to a lesson at 95%, where there was no room before either.
+        .onChange(of: state.louderMicrophone) { _, told in if told != nil { forget() } }
         // Words arrived: the microphone hears again. Another silent dictation
         // says nothing new, so it may not take the line away.
         .onChange(of: state.rambleStats.totalWords) { forget() }

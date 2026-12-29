@@ -222,6 +222,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Qui Ramble doit écouter";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "« %@ » ignore la majeure partie de ce que disent les autres, mais le chuchotement de quelqu’un d’autre peut se retrouver dans le texte. Leurs voix peuvent quand même s’entendre dans l’audio enregistré.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Quand vous aurez lu les phrases, « %@ » s’activera. Dans Réglages, vous pouvez passer à « %@ » ou supprimer votre voix. Elle reste sur ce Mac.";
 "My voice" = "Ma voix";
 "Where the dictation window appears" = "Emplacement de la fenêtre de dictée";
@@ -605,6 +606,7 @@
 "You can whisper now." = "Vous pouvez maintenant chuchoter.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Rien n’a changé. Réessayez plus près du Mac, dans un endroit plus calme.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble n’a pas pu lire cela sur vos lèvres. Réessayez en articulant un peu plus.";
+"The camera saw too little. Try again with more light." = "La caméra n’en a pas vu assez. Réessayez avec plus de lumière.";
 "Nothing to write yet. Hold the key while you speak." = "Rien à écrire pour l’instant. Maintenez la touche pendant que vous parlez.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble n’a compris aucun mot. Réessayez, un peu plus fort.";
 "Aim the microphones at me" = "Diriger les micros vers moi";

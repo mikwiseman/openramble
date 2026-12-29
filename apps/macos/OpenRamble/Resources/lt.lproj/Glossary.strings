@@ -222,6 +222,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kas kalba su Ramble";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "Kai įjungta „%@“, didžioji dalis to, ką sako kiti, neužrašoma, bet svetimas šnabždesys gali patekti į tekstą. Išsaugotame garse jų balsai vis tiek gali girdėtis.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Kai perskaitysite eilutes, įsijungs „%@“. Nustatymuose galite pasirinkti „%@“ arba ištrinti savo balsą. Jūsų balsas lieka šiame Mac.";
 "My voice" = "Mano balsas";
 "Where the dictation window appears" = "Kur atsiranda diktavimo langas";
@@ -605,6 +606,7 @@
 "You can whisper now." = "Dabar galite šnabždėti.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Niekas nepasikeitė. Pabandykite dar kartą arčiau „Mac“, tylesnėje vietoje.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble nepavyko to perskaityti iš jūsų lūpų. Bandykite dar kartą, šiek tiek aiškiau.";
+"The camera saw too little. Try again with more light." = "Kamera matė per mažai. Bandykite dar kartą, kai bus šviesiau.";
 "Nothing to write yet. Hold the key while you speak." = "Dar nėra ko užrašyti. Laikykite klavišą, kol kalbate.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble neišgirdo žodžių. Bandykite dar kartą, truputį garsiau.";
 "Aim the microphones at me" = "Nukreipti mikrofonus į mane";

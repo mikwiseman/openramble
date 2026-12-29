@@ -222,6 +222,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Ki diktálhat";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "A „%@” kihagyja mások szavainak nagy részét, de valaki más suttogása bekerülhet a szövegbe. A mentett hangfelvételen ettől még hallatszhat a hangjuk.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Ha felolvasta a sorokat, bekapcsol a „%@”. A Beállításokban átválthat erre: „%@”, vagy törölheti a hangját. A hangja ezen a Macen marad.";
 "My voice" = "A hangom";
 "Where the dictation window appears" = "Hol jelenjen meg a diktálóablak";
@@ -605,6 +606,7 @@
 "You can whisper now." = "Most már suttoghat.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Semmi sem változott. Próbálja újra a Machez közelebb, csendesebb helyen.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "A Ramble ezt nem tudta leolvasni az ajkairól. Próbálja újra, kicsit érthetőbben.";
+"The camera saw too little. Try again with more light." = "A kamera túl keveset látott. Próbálja újra több fénynél.";
 "Nothing to write yet. Hold the key while you speak." = "Még nincs mit leírni. Tartsa lenyomva a billentyűt, amíg beszél.";
 "Ramble didn’t catch any words. Try again, a little louder." = "A Ramble egy szót sem értett. Próbálja újra, kicsit hangosabban.";
 "Aim the microphones at me" = "Mikrofonok felém irányítása";

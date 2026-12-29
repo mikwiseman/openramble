@@ -353,6 +353,7 @@ enum WelcomeTrialRules {
         case nil: L10n.mac("This was written without lip reading. Try again.")
         case .aloud: L10n.mac("That was your normal voice, not a whisper. Try again, softer.")
         case .noSound, .unclear: ReadsMyLipsCopy.clearer()
+        case .tooFewPictures: ReadsMyLipsCopy.tooFewPictures()
         case .noCamera: L10n.mac("The camera wasn’t ready. Try again.")
         case .noFace: L10n.mac("Ramble couldn’t see your face. Look at the camera and try again.")
         case .severalFaces: L10n.mac("Someone else is just as close to the camera. Move closer and try again.")

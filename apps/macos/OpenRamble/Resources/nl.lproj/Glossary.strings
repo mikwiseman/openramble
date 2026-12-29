@@ -222,6 +222,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Wie dicteert";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "“%@” laat het meeste weg van wat anderen zeggen, maar het gefluister van een ander kan in de tekst komen. In het bewaarde geluid kunnen hun stemmen nog te horen zijn.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Als je de regels hebt voorgelezen, gaat “%@” aan. In Instellingen kun je overschakelen naar “%@” of je stem verwijderen. Je stem blijft op deze Mac.";
 "My voice" = "Mijn stem";
 "Where the dictation window appears" = "Waar het dicteervenster verschijnt";
@@ -605,6 +606,7 @@
 "You can whisper now." = "Je kunt nu fluisteren.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Er is niets veranderd. Probeer het opnieuw, dichter bij de Mac en op een rustigere plek.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble kon dat niet van je lippen lezen. Probeer het opnieuw, iets duidelijker.";
+"The camera saw too little. Try again with more light." = "De camera zag te weinig. Probeer het opnieuw met meer licht.";
 "Nothing to write yet. Hold the key while you speak." = "Nog niets om op te schrijven. Houd de toets ingedrukt terwijl je praat.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble heeft geen woorden verstaan. Probeer het opnieuw, iets harder.";
 "Aim the microphones at me" = "Microfoons op mij richten";
