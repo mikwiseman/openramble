@@ -156,7 +156,7 @@ struct DockFade: View {
     /// Room for something that floats over the dock.
     var over: CGFloat = 0
 
-    var body: some View { SheetFade(edge: .bottom, height: DockSize.room + over, closed: 0.1) }
+    var body: some View { SheetFade(edge: .bottom, height: DockSize.room + over, closed: 0.3) }
 }
 
 // MARK: - The ground under the list
