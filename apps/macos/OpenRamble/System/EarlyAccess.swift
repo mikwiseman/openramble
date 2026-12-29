@@ -70,7 +70,8 @@ struct Experiment: Identifiable, Sendable {
     )
 
     /// Where nobody was heard the lips are asked alone, and their guess waits for a click
-    /// (`OnlyLips`). Such a take had no words at all, so it can lose none.
+    /// (`OnlyLips`). Such a take had no words at all, so it can lose none. But it works only
+    /// sometimes, so it waits until somebody wants it.
     static let onlyLips = Experiment(
         id: "onlyLips",
         title: { L10n.mac("Dictate without a sound", language: $0) },
@@ -80,7 +81,8 @@ struct Experiment: Identifiable, Sendable {
                 language: $0
             )
         },
-        startsOn: true
+        startsOn: false,
+        asksThePerson: true
     )
 
     /// What this version has, in the order of the page.
