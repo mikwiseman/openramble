@@ -144,14 +144,21 @@ jobs, and taking the label off starts them.
 
 ```bash
 git push origin COMMIT:refs/heads/early/NAME   # GitHub tests it, beside all others
-./scripts/early.py --try                       # everything but publishing
-./scripts/early.py                             # and out it goes
+./scripts/early.py --after-round               # builds and checks it, and out it goes after:
+./scripts/early.py word green                  # said on any machine, for this commit
 ```
 
 The quickest way for a small change: push it to a branch of its own under `early/`, start
-`--try` at the same moment, and call `early.py` when everybody has said yes. It publishes the
-image that `--try` made, in about a minute, and builds again only if the commit, its number or
-the image is another one. On a branch under `early/` GitHub runs only what an early version
+`--after-round` at the same moment, and nobody has to do anything on this Mac any more. When
+the image is finished, the command waits for the word about the tests that ran on another
+machine, and publishes within a minute and a half of it. The word is a status named `round` of
+the commit at GitHub, so only somebody who may push can say it; `word red` stops the version
+and keeps the image. While one waits, the next is built, and each has its own number.
+
+`--try` does everything but publishing, and `./scripts/early.py --rest-elsewhere` publishes
+that image later, without a word and without standing in line behind a build. An image is kept
+for a day, and built again only if the commit or the image is another one or something newer
+went out meanwhile. On a branch under `early/` GitHub runs only what an early version
 waits for, the dictation tests on Linux, so no Mac is needed, and ten commits are tested at
 once. A push to a pull request, however, ends the tests of the push before it. `early.py`
 deletes the branch when its version is out: the tag holds the commit from then on.
@@ -164,7 +171,8 @@ the normal way by themselves. On GitHub it is a pre-release with the tag `early-
 
 It is built in `~/.openramble/early/folder`, wherever it was asked for, so only what has
 changed since the last one is compiled; a fresh checkout compiles for ten minutes and more.
-The folder it was asked from can be worked in at once. Two at a time wait for each other.
+The folder it was asked from can be worked in at once. Two builds wait for each other, a
+finished image waits for nobody.
 Everything runs with the lowest priority, so whoever works on that Mac goes first, their
 dictation above all.
 `./scripts/early.py --from-nothing` compiles all of it again.
@@ -197,8 +205,8 @@ without them their tests are skipped. No version for people is built without the
 `python3 scripts/ci/proof.py weights` says which one is missing or another one.
 
 `back` compiles nothing. It takes the published program, gives it a higher number and has
-it signed and notarized once more. How long every step took is in
-`~/.openramble/early/times.jsonl`.
+it signed and notarized once more. How long every step took, and which parts of the image
+took longest, is in `~/.openramble/early/times.jsonl`.
 
 An early version compiles file by file, a release each module as one whole: the optimizer
 does a whole module on one processor core, minutes after every change. And it is made by
