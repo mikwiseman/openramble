@@ -226,6 +226,7 @@ struct VoiceRow: View {
                 VoicePackQuietRow(controller: state.voicePack)
                     .padding(.bottom, 10)
             }
+            WhisperRow(state: state, window: window)
         }
         .saysAloud(state.problem(of: .forgetMyVoice))
         .confirmationDialog(
@@ -257,8 +258,6 @@ struct VoiceRow: View {
                     openExtra(.whispered)
                 }
                 .buttonStyle(.pill)
-                // Nobody has to teach it before the first whisper.
-                TryItButton(state: state, window: window, scene: .whisper)
             }
             ChangeWord(value: VoiceMenuChoice.knowsIt.title(), name: Setting.voice.title) {
                 Button(VoiceMenuChoice.teachAgain.title()) {
@@ -421,6 +420,24 @@ struct VoiceRow: View {
         return state.historyRetention == .never
             ? L10n.tr("Until it is here, dictations wait under Recovered Recordings in the menu.")
             : L10n.mac("Until it is here, dictations wait in the list.")
+    }
+}
+
+/// Nobody has to teach a whisper or to switch it on. It is said how it goes, and
+/// where it can be tried.
+struct WhisperRow: View {
+    var state: AppState
+    let window: WindowModel
+
+    var body: some View {
+        if state.aroundFacts.isReady {
+            SettingRow(
+                title: L10n.mac("Whisper"),
+                hint: L10n.mac("Hold %@ and whisper.", HomeWords.key(state.hotkey.shortTitle, isFirst: false))
+            ) {
+                TryItButton(state: state, window: window, scene: .whisper)
+            }
+        }
     }
 }
 

@@ -556,6 +556,28 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertNil(state.lastDictation, "the last dictation is the one from before")
     }
 
+    /// The whisper has a row of its own in Settings, also for whoever has taught
+    /// nothing, and one press leads to where it is tried.
+    func testSettingsLeadToTheWhisper() async throws {
+        harness.permissions.microphoneGranted = true
+        harness.permissions.accessibilityGranted = true
+        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
+        try harness.installModelMarker()
+        let state = harness.makeState(), model = WindowModel()
+        state.refreshPermissions()
+        await state.refreshModelState()
+        model.openSettings(.dictation)
+        let window = show(state, model)
+        window.setContentSize(NSSize(width: 1_200, height: 800))
+        try await wait("how it goes") {
+            self.axStrings().contains(L10n.mac("Hold %@ and whisper.", HomeWords.key(state.hotkey.shortTitle, isFirst: false)))
+        }
+        try await click(L10n.mac("Try it"), in: window)
+        try await wait("the goose") { model.around == AroundWalk(trying: .whisper) }
+        XCTAssertEqual(model.page, .welcome)
+        XCTAssertEqual(model.welcomeStage, .around)
+    }
+
     /// Somebody presses "Try it" in Settings and whispers a sentence with the
     /// usual key. Afterwards they are back there, and nothing was kept.
     func testAWhisperIsTriedOutAndLeadsBack() async throws {

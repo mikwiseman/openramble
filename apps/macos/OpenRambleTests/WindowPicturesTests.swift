@@ -506,11 +506,14 @@ final class WindowPicturesTests: XCTestCase {
     }
 
     func testReturningHomeShowsCalmWhatsNewCardUntilDismissed() async throws {
-        for language in [AppLanguage.english, .russian, .hebrew] {
+        for language in [AppLanguage.english, .russian, .hebrew, .german] {
             L10n.shared.language = language
-            for look in looks where look.isNarrow || language == .english {
+            let smallest = [Look(size: Look.smallest, isDark: false)]
+            for look in looks.filter({ $0.isNarrow || language == .english }) + smallest {
                 let world = try await makeWorld(.firstDay)
                 let state = world.state
+                // With the lips it says one sentence more.
+                world.harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
                 state.finishOnboarding()
                 XCTAssertTrue(state.isPastTheFirstRun())
                 XCTAssertTrue(state.showsWhatsNewCard)
@@ -620,6 +623,13 @@ final class WindowPicturesTests: XCTestCase {
         for dark in [false, true] {
             let stage = try await show(world, Look(size: Look.wide, isDark: dark))
             try await see("settings-lips-en", on: stage) { $0.open(.setting(setting)) }
+        }
+        // Switched on, it can be tried right beside the switch.
+        world.state.readsMyLips = true
+        for language in [AppLanguage.english, .russian, .german] {
+            L10n.shared.language = language
+            let stage = try await show(world, Look(size: Look.narrow, isDark: language == .russian))
+            try await see("settings-lips-on-\(language.rawValue)", on: stage) { $0.open(.setting(setting)) }
         }
     }
 

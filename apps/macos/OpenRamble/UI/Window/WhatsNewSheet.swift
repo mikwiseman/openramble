@@ -12,47 +12,35 @@ struct WhatsNewCard: View {
     var offer = WhatsNew.Offer.sheet
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .center, spacing: 12) {
-                Text(L10n.mac("What’s new"))
-                    .written(WindowType.smallStrong, Bauspiel.Palette.secondary)
-                Spacer(minLength: 4)
-                Button(action: state.dismissWhatsNewCard) {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .medium))
-                        .frame(width: 28, height: 28)
-                }
-                .buttonStyle(.pill(.quiet, height: 28, round: true))
-                .accessibilityLabel(L10n.tr("Dismiss"))
-                .help(L10n.tr("Dismiss"))
-            }
+        // One row, so that the button stays in sight in a small window, however
+        // long the sentence is.
+        HStack(spacing: 14) {
             switch offer {
             case .tryWhisper:
-                HStack(spacing: 14) {
-                    FaceView(.hushes) { 0 }
-                    words([
-                        L10n.mac("Whisper, and Ramble writes it."),
-                        state.aroundFacts.readsLips ? L10n.mac("It can read your lips too.") : nil,
-                    ].compactMap(\.self).joined(separator: " "))
-                }
+                FaceView(.hushes) { 0 }
+                words([
+                    L10n.mac("Whisper, and Ramble writes it."),
+                    state.aroundFacts.readsLips ? L10n.mac("It can read your lips too.") : nil,
+                ].compactMap(\.self).joined(separator: " "))
+                Button(L10n.mac("Try it")) { window.carryOut(.tryIt(.whisper)) }
+                    .buttonStyle(.pill(.ink))
+                    .fixedSize()
             case .sheet:
                 words(WhatsNew.cardSummary(for: state.whatsNewFeatures))
+                Button(L10n.mac("See what’s new")) { window.carryOut(.whatsNew) }
+                    .buttonStyle(.pill(.ink))
+                    .fixedSize()
             }
-            FlowRow(spacing: 8, lineSpacing: 8) {
-                switch offer {
-                case .tryWhisper:
-                    Button(L10n.mac("Try it")) { window.carryOut(.tryIt(.whisper)) }
-                        .buttonStyle(.pill(.ink))
-                case .sheet:
-                    Button(L10n.mac("See what’s new")) { window.carryOut(.whatsNew) }
-                        .buttonStyle(.pill(.ink))
-                }
-                Button(L10n.tr("Not now"), action: state.dismissWhatsNewCard)
-                    .buttonStyle(.pill(.quiet))
+            Button(action: state.dismissWhatsNewCard) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .medium))
+                    .frame(width: 28, height: 28)
             }
+            .buttonStyle(.pill(.quiet, height: 28, round: true))
+            .accessibilityLabel(L10n.tr("Dismiss"))
+            .help(L10n.tr("Dismiss"))
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(EdgeInsets(top: 20, leading: 24, bottom: 18, trailing: 20))
+        .padding(EdgeInsets(top: 16, leading: 20, bottom: 16, trailing: 14))
         .background(Bauspiel.Palette.well, in: .rect(cornerRadius: 24, style: .continuous))
         .frame(maxWidth: 620, alignment: .leading)
         .accessibilityElement(children: .contain)
@@ -63,6 +51,7 @@ struct WhatsNewCard: View {
         Text(text)
             .written(WindowType.wordsLong)
             .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

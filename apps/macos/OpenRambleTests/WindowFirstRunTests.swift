@@ -1,5 +1,6 @@
 import DictationCore
 import LocalASR
+import SwiftUI
 import XCTest
 
 /// First-start onboarding (including live Try-It beat), versioned What's New
@@ -227,6 +228,21 @@ final class WindowFirstRunTests: XCTestCase {
         window.carryOut(.whatsNew)
         XCTAssertTrue(window.isWhatsNewPresented)
         XCTAssertEqual(window.page, .home)
+    }
+
+    /// In a small window 143 points are left for it under the sentence, and its
+    /// button is what it is there for.
+    func testTheCardIsLowEnoughForASmallWindow() {
+        harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
+        let state = harness.makeState(), window = WindowModel()
+        XCTAssertTrue(state.aroundFacts.readsLips, "the longer one")
+        for language in [AppLanguage.english, .russian] {
+            L10n.shared.language = language
+            let card = WhatsNewCard(state: state, window: window, offer: .tryWhisper).frame(width: 620)
+            let height = NSHostingView(rootView: card).fittingSize.height
+            XCTAssertGreaterThan(height, 60)
+            XCTAssertLessThanOrEqual(height, 143, language.rawValue)
+        }
     }
 
     /// One press leads to the whisper itself, where this Mac can do it. What was
