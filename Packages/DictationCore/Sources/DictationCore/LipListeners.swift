@@ -310,7 +310,7 @@ public struct LipListeners: Sendable {
     }
 
     private func isRunaway(_ text: String, in samples: [Float]) -> Bool {
-        EnglishEyesRule.runaway(text, seconds: Double(samples.count) / 16_000)
+        EnglishEyesRule.runaway(text, seconds: Double(samples.count) / 16_000) || EnglishEyesRule.loops(text)
     }
 
     /// The middle one, or the mean of the two in the middle.
