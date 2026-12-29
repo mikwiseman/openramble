@@ -281,6 +281,14 @@ final class WindowPicturesTests: XCTestCase {
             XCTAssertFalse(state.knowsVoice)
             XCTAssertFalse(state.voiceLockEnabled)
             XCTAssertEqual(state.voiceLockTeachingState, .idle)
+
+            state.voiceLockTeachingState = .listening(
+                enrolledSeconds: 5, requiredSeconds: 12, level: 0.25, promptIndex: 1, feedback: nil
+            )
+            try await see("voice-listens", on: stage)
+            state.voiceLockTeachingState = .microphoneDenied
+            try await see("voice-may-not-listen", on: stage)
+            state.resetVoiceLockTeachingUI()
         }
     }
 
@@ -397,17 +405,13 @@ final class WindowPicturesTests: XCTestCase {
         let stage = try await show(known, looks[0])
         try await see("welcome-again", on: stage) { $0.go(to: .welcome) }
 
-        // Everything is ready, and each language offers its own model.
-        let speaks = try await makeWorld(.firstDay)
-        speaks.state.secondEars.memory = 32 << 30
-        speaks.state.secondEars.person = { ([], ["en", "ru"]) }
-        await speaks.state.refreshModelState()
-        XCTAssertEqual(speaks.state.secondEars.shown.count, 2)
-        for language in [AppLanguage.english, .russian] {
+        // Everything is ready. What a language could get beside that isn't asked in the first minute.
+        let ready = try await makeWorld(.firstDay)
+        for language in [AppLanguage.english, .russian, .hebrew] {
             L10n.shared.language = language
-            for size in [Look.wide, NSSize(width: 1_180, height: 760), Look.narrow] {
-                let stage = try await show(speaks, Look(size: size, isDark: false))
-                try await see("welcome-two-languages-\(language.rawValue)", on: stage) { $0.go(to: .welcome) }
+            for size in [Look.wide, Look.narrow, Look.smallest] {
+                let stage = try await show(ready, Look(size: size, isDark: language == .hebrew))
+                try await see("welcome-ready-\(language.rawValue)", on: stage) { $0.go(to: .welcome) }
             }
         }
     }
@@ -508,9 +512,17 @@ final class WindowPicturesTests: XCTestCase {
         for language in [AppLanguage.english, .russian, .hebrew] {
             L10n.shared.language = language
             let stage = try await show(world, Look(size: Look.narrow, isDark: language == .hebrew))
-            try await see("welcome-try-it-\(language.rawValue)", on: stage) {
+            try await see("welcome-try-it-waits-\(language.rawValue)", on: stage) {
                 $0.go(to: .welcome)
                 $0.welcomeStage = .tryIt
+            }
+            // Turned up a moment ago. Why nothing was heard is drawn by the test that really
+            // dictates: ScreenReaderTests.testATryThatWasNotHeardIsRepairedRightThere.
+            try await see("welcome-try-it-louder-\(language.rawValue)", on: stage) { _ in
+                world.state.louderMicrophone = L10n.mac("Your microphone is now at %@. Try again.", "80%")
+            }
+            world.state.louderMicrophone = nil
+            try await see("welcome-try-it-\(language.rawValue)", on: stage) {
                 $0.welcomeTrialText = WelcomeTrialRules.samplePrompt
             }
             stage.model.go(to: .home)
@@ -733,6 +745,7 @@ final class WindowPicturesTests: XCTestCase {
                 world.state.pendingVoiceLockExtraMark = .whispered
                 $0.go(to: .teachVoice)
             }
+            try await see("\(name)-whisper", on: stage) { $0.walk(to: .whisper) }
             stage.change { $0.go(to: .home) }
             try await stage.settle(for: false)
             world.state.takeLevel = level

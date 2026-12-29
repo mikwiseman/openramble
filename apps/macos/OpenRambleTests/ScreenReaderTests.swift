@@ -412,21 +412,18 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertTrue(state.hasCompletedOnboarding)
     }
 
-    /// Each language brings a row, and two of them pushed the way out down under
-    /// the reeds, where nobody saw it and no click reached it.
-    func testTheWayOutAnswersUnderEveryRowInEveryWindow() async throws {
+    /// The rows scroll and the way out doesn't, so it is in sight in the smallest window too.
+    func testTheWayOutAnswersInEveryWindow() async throws {
         let own = [NSSize(width: 1_180, height: 760), NSSize(width: 1_200, height: 800), NSSize(width: 620, height: 560)]
         // First, because a window that closes with everything ready ends the first run.
-        let (state, skipped) = try await clickTheWayOut(L10n.tr("Skip"), languages: ["en", "ru"], size: own[2])
+        let (state, skipped) = try await clickTheWayOut(L10n.tr("Skip"), size: own[2])
         try await wait("Skip in the smallest window") { skipped.page == .home }
         XCTAssertTrue(state.hasCompletedOnboarding)
         window?.close()
-        for languages in [["en"], ["en", "ru"]] {
-            for size in own {
-                let (_, model) = try await clickTheWayOut(L10n.mac("Try it"), languages: languages, size: size)
-                try await wait("Try it, \(languages) in \(size)") { model.welcomeStage == .tryIt }
-                window?.close()
-            }
+        for size in own {
+            let (_, model) = try await clickTheWayOut(L10n.mac("Try it"), size: size)
+            try await wait("Try it in \(size)") { model.welcomeStage == .tryIt }
+            window?.close()
         }
     }
 
@@ -853,19 +850,15 @@ final class ScreenReaderTests: XCTestCase {
     /// Everything is ready, and the reeds stand at their full height. The
     /// button is found by its name, because every row above it moves it.
     private func clickTheWayOut(
-        _ name: String, languages: [String] = [], size: NSSize = NSSize(width: 1_200, height: 800)
+        _ name: String, size: NSSize = NSSize(width: 1_200, height: 800)
     ) async throws -> (AppState, WindowModel) {
         harness.defaults.set(false, forKey: AppState.onboardingCompletedKey)
         harness.permissions.microphoneGranted = true
         harness.permissions.accessibilityGranted = true
         try harness.installModelMarker()
         let state = harness.makeState(), model = WindowModel()
-        // Not the languages of whoever runs this.
-        state.secondEars.memory = 32 * 1_073_741_824
-        state.secondEars.person = { ([], languages) }
         await state.refreshModelState()
         XCTAssertTrue(state.modelState.isReady)
-        XCTAssertEqual(state.secondEars.shown.count, languages.count, "a switch for each language")
         model.go(to: .welcome)
         let window = show(state, model)
         window.setContentSize(size)
