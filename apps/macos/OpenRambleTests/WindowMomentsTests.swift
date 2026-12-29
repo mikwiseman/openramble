@@ -406,7 +406,7 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertEqual(acts(.granted), [])
         XCTAssertTrue(WelcomeStep.typing(.granted, returnedWithoutGrant: false, modelState: loading).isDone)
         func shows(_ state: AccessibilityPermissionState) -> Bool {
-            WelcomeStep.typing(state, returnedWithoutGrant: false, modelState: .ready).showsTheSwitch
+            WelcomeStep.typing(state, returnedWithoutGrant: false, modelState: loading).showsTheSwitch
         }
         XCTAssertTrue(shows(.denied) && shows(.waitingForSettings), "the switch to look for in System Settings")
         XCTAssertFalse(shows(.granted) || shows(.failed("no")) || shows(.repairing))
