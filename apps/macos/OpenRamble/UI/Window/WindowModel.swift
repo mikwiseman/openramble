@@ -108,7 +108,10 @@ final class WindowModel {
         place.go(to: .settings)
     }
 
-    func leave() { place.leave() }
+    /// Escape: off a page that was only passed by, and from an opened page of Settings to its first.
+    func leave() {
+        if page == .settings { leaveSettingsGroup() } else { place.leave() }
+    }
 
     func askForTheScreen(from visit: WindowVisit?) {
         go(to: .recordScreen)
