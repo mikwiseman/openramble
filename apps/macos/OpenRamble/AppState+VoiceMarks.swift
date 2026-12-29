@@ -117,6 +117,9 @@ extension AppState {
 
             var lastVoicedAt = Date()
             var piece = VoiceLockLessonPiece()
+            // After the first refusal the lesson takes the best whisper there is, so that
+            // nobody stays at nothing.
+            var again = false
 
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(60))
@@ -146,11 +149,19 @@ extension AppState {
                 }
 
                 let gate = self.voiceLockGate
+                /// Why a piece counted or didn't, in numbers.
+                func note(_ rejection: VoiceLockEnrollmentRejection?, _ signs: VoiceLockWhisperSigns?, _ embedding: [Float]? = nil) {
+                    // A pause is no try, and it can come many times.
+                    guard mode == .whispered, rejection != .tooShort else { return }
+                    self.diagnostics.record(.whisperLessonPiece, whisper: WhisperNumbers(
+                        lesson: rejection, signs: signs, spoken: anchorProfile, embedding: embedding
+                    ))
+                }
                 let diarizer = self.speakerDiarizer
                 let (stats, signs) = await Task.detached(priority: .userInitiated) {
                     (
                         VoiceLockGate.analyzeAudio(samples: chunk),
-                        mode == .whispered ? VoiceLockGate.whisperSigns(samples: chunk) : nil
+                        mode == .whispered ? VoiceLockGate.lessonSigns(samples: chunk) : nil
                     )
                 }.value
                 guard !Task.isCancelled else { break }
@@ -163,8 +174,9 @@ extension AppState {
                 }
 
                 if let rejection = gate.diagnoseExtraMarkCandidate(
-                    mode: mode, stats: stats, signs: signs, anchorProfile: anchorProfile
+                    mode: mode, stats: stats, signs: signs, anchorProfile: anchorProfile, again: again
                 ) {
+                    note(rejection, signs)
                     switch rejection {
                     case .tooShort:
                         if piece.isKeptWithTooLittleVoice() { ring.putBack(chunk) }
@@ -174,6 +186,7 @@ extension AppState {
                     case .anotherVoice: feedback = .anotherVoice
                     case .notAWhisper: feedback = .notAWhisper
                     }
+                    again = true
                     piece.beginAnew()
                     hearAgain()
                     continue
@@ -192,9 +205,11 @@ extension AppState {
                     pending: pending,
                     embedding: embedding,
                     stats: stats.readAloud(seconds: Double(chunk.count) / 16_000),
-                    signs: signs
+                    signs: signs,
+                    again: again
                 ) {
                 case let .success(result):
+                    note(nil, signs, embedding)
                     pending = result.pending
                     enrolled = result.pending.enrolledSeconds
                     feedback = nil
@@ -214,6 +229,8 @@ extension AppState {
                         return
                     }
                 case let .failure(reason):
+                    note(reason, signs, embedding)
+                    again = true
                     hearAgain()
                     switch reason {
                     case .tooShort: break

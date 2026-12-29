@@ -119,6 +119,15 @@ pub const DEFAULT_WHISPER_SHARE_OF_SPOKEN_VOICING: f64 = 0.3;
 pub const DEFAULT_WHISPER_VOICING_WALL: f64 = 60.0;
 /// With less than this nothing is whispered, or too far from the microphone.
 pub const DEFAULT_MIN_WHISPER_BREATH_RISE_DB: f64 = 4.0;
+/// From the second try on a piece with less of a pitch than this is a whisper, too.
+pub const DEFAULT_MOST_PITCH_OF_A_WHISPER: f64 = 0.45;
+/// From the second try on. An empty room can come near this, but what is taken for a
+/// whisper still has to be the person's voice.
+pub const DEFAULT_MIN_SECOND_TRY_BREATH_RISE_DB: f64 = 3.0;
+pub const DEFAULT_MIN_SECOND_TRY_RMS_DBFS: f64 = -70.0;
+/// The likeness to the spoken mark from the second try on. A soft whisper beside a fan
+/// is less like it than one in silence, a room without anybody far less.
+pub const DEFAULT_MIN_SECOND_TRY_ANCHOR_CONSISTENCY: f32 = 0.20;
 /// Same-person floor comparing a second-language spoken chunk against the primary spoken anchor.
 pub const DEFAULT_MIN_OTHER_LANGUAGE_ANCHOR_CONSISTENCY: f32 =
     DEFAULT_MIN_ANCHOR_MANUAL_CONSISTENCY;
@@ -736,6 +745,9 @@ pub struct VoiceLockWhisperSigns {
     /// How far 1.5 to 6 kHz rises over its quietest tenth. In a silent room
     /// with nobody whispering it stays at about 3 dB.
     pub breath_rise_db: f64,
+    /// How much of a pitch the piece has, 0 to 1, as `WhenToLook` measures it on the
+    /// Mac. A whisper has none. Nothing where nobody measured it.
+    pub pitch: Option<f64>,
 }
 
 impl From<&VoiceLockAudioStats> for VoiceLockWhisperSigns {
@@ -746,6 +758,7 @@ impl From<&VoiceLockAudioStats> for VoiceLockWhisperSigns {
             voice_band_dbfs: stats.rms_dbfs,
             voicing_ratio: stats.voicing_ratio,
             breath_rise_db: f64::INFINITY,
+            pitch: None,
         }
     }
 }
@@ -1434,15 +1447,40 @@ impl VoiceLockGate {
         signs.voicing_ratio < own.min(DEFAULT_WHISPER_VOICING_WALL)
     }
 
+    /// Whether a piece has no pitch and isn't louder than the person's taught voice. The room's
+    /// hum, a fan and music count as voice in the two signs of `is_whispered`, and how much voice
+    /// the person has changes from day to day, as does a microphone that is turned down. Speech
+    /// keeps its pitch through all of that. Being softer alone would let ordinary speech in.
+    fn has_no_pitch(&self, signs: &VoiceLockWhisperSigns, spoken: &VoiceLockProfile) -> bool {
+        let Some(pitch) = signs.pitch.filter(|p| p.is_finite()) else {
+            return false;
+        };
+        let marks = spoken.effective_prototypes();
+        let Some(anchor) = marks
+            .iter()
+            .find(|p| p.slot == VoiceLockPrototypeSlot::AnchorClean)
+            .or_else(|| marks.first())
+        else {
+            return false;
+        };
+        signs.voice_band_dbfs.is_finite()
+            && pitch < DEFAULT_MOST_PITCH_OF_A_WHISPER
+            && signs.voice_band_dbfs <= anchor.rms_dbfs
+    }
+
     /// Diagnoses why a sample cannot be added to an optional extra mark
     /// (`Whispered` or `OtherLanguage`), or returns `None` when acceptable.
     /// `signs` are needed for a whisper only: without them nothing is one.
+    /// `again`: a whisper of this lesson was refused before. The person has been told how
+    /// to whisper by then, so what comes is the best there is, and only a voice with a pitch,
+    /// an empty room or somebody else still counts for nothing.
     pub fn diagnose_extra_mark(
         &self,
         mode: VoiceLockExtraMark,
         stats: &VoiceLockAudioStats,
         signs: Option<&VoiceLockWhisperSigns>,
         anchor_profile: &VoiceLockProfile,
+        again: bool,
     ) -> Option<VoiceLockEnrollmentRejection> {
         match mode {
             VoiceLockExtraMark::OtherLanguage => self.diagnose_enrollment(stats),
@@ -1452,27 +1490,36 @@ impl VoiceLockGate {
                 {
                     return Some(VoiceLockEnrollmentRejection::TooShort);
                 }
-                if !stats.rms_dbfs.is_finite()
-                    || stats.rms_dbfs < DEFAULT_MIN_WHISPER_ENROLLMENT_RMS_DBFS
-                {
+                let (quietest, rise) = if again {
+                    (
+                        DEFAULT_MIN_SECOND_TRY_RMS_DBFS,
+                        DEFAULT_MIN_SECOND_TRY_BREATH_RISE_DB,
+                    )
+                } else {
+                    (
+                        DEFAULT_MIN_WHISPER_ENROLLMENT_RMS_DBFS,
+                        DEFAULT_MIN_WHISPER_BREATH_RISE_DB,
+                    )
+                };
+                if !stats.rms_dbfs.is_finite() || stats.rms_dbfs < quietest {
                     return Some(VoiceLockEnrollmentRejection::TooQuiet);
                 }
                 let Some(signs) = signs else {
                     return Some(VoiceLockEnrollmentRejection::NotAWhisper);
                 };
-                if signs.breath_rise_db.is_nan()
-                    || signs.breath_rise_db < DEFAULT_MIN_WHISPER_BREATH_RISE_DB
-                {
+                if signs.breath_rise_db.is_nan() || signs.breath_rise_db < rise {
                     return Some(VoiceLockEnrollmentRejection::TooQuiet);
                 }
-                (!self.is_whispered(signs, anchor_profile))
-                    .then_some(VoiceLockEnrollmentRejection::NotAWhisper)
+                let counts = self.is_whispered(signs, anchor_profile)
+                    || (again && self.has_no_pitch(signs, anchor_profile));
+                (!counts).then_some(VoiceLockEnrollmentRejection::NotAWhisper)
             }
         }
     }
 
     /// Accumulates one chunk toward an optional extra mark (`Whispered` or
     /// `OtherLanguage`) on top of an already-ready spoken `anchor_profile`.
+    /// `again`: a whisper of this lesson was refused before.
     #[allow(clippy::too_many_arguments)]
     pub fn enroll_extra_mark_checked(
         &self,
@@ -1482,6 +1529,7 @@ impl VoiceLockGate {
         embedding: &[f32],
         stats: &VoiceLockAudioStats,
         signs: Option<&VoiceLockWhisperSigns>,
+        again: bool,
         required_seconds: f64,
         updated_at: impl Into<String>,
     ) -> Result<(VoiceLockPendingMark, Option<VoiceLockProfile>), VoiceLockEnrollmentRejection>
@@ -1495,7 +1543,7 @@ impl VoiceLockGate {
         let Some(norm_anchor) = l2_normalize(anchor_raw) else {
             return Err(VoiceLockEnrollmentRejection::TooShort);
         };
-        if let Some(reason) = self.diagnose_extra_mark(mode, stats, signs, anchor_profile) {
+        if let Some(reason) = self.diagnose_extra_mark(mode, stats, signs, anchor_profile, again) {
             return Err(reason);
         }
         if embedding.len() != EMBEDDING_DIMENSION {
@@ -1506,6 +1554,7 @@ impl VoiceLockGate {
         };
 
         let anchor_floor = match mode {
+            VoiceLockExtraMark::Whispered if again => DEFAULT_MIN_SECOND_TRY_ANCHOR_CONSISTENCY,
             VoiceLockExtraMark::Whispered => DEFAULT_MIN_WHISPER_ANCHOR_CONSISTENCY,
             VoiceLockExtraMark::OtherLanguage => DEFAULT_MIN_OTHER_LANGUAGE_ANCHOR_CONSISTENCY,
         };
@@ -2342,6 +2391,7 @@ impl VoiceLockGate {
             voice_band_dbfs: -90.0,
             voicing_ratio: 0.0,
             breath_rise_db: 0.0,
+            pitch: None,
         };
         let sr = f64::from(sample_rate);
         let frame_length = (0.025 * sr) as usize;
@@ -2441,6 +2491,7 @@ impl VoiceLockGate {
             voice_band_dbfs: 10.0 * (voice_mean * voice_bins.len() as f64 * scale + 1e-12).log10(),
             voicing_ratio: voice_above / breath_above.max(1e-12),
             breath_rise_db: 10.0 * (percentile_at(&breath, 0.90) / quiet_breath).log10(),
+            pitch: None,
         }
     }
 }
@@ -3197,6 +3248,7 @@ mod tests {
                 &spoken_stats,
                 Some(&(&spoken_stats).into()),
                 &base,
+                false,
             ),
             Some(VoiceLockEnrollmentRejection::NotAWhisper)
         );
@@ -3221,6 +3273,7 @@ mod tests {
                 &vec_cos(1, 0.25),
                 &whisper_stats,
                 Some(&(&whisper_stats).into()),
+                false,
                 VoiceLockExtraMark::Whispered.required_seconds(),
                 "t1",
             ),
@@ -3239,6 +3292,7 @@ mod tests {
                     &vec_cos(1, c),
                     &whisper_stats,
                     Some(&(&whisper_stats).into()),
+                    false,
                     VoiceLockExtraMark::Whispered.required_seconds(),
                     "t2",
                 )
@@ -3275,6 +3329,7 @@ mod tests {
                     &vec_cos(3, c),
                     &spoken_stats,
                     None,
+                    false,
                     DEFAULT_REQUIRED_ADDITIONAL_MARK_SECONDS,
                     "t3",
                 )
@@ -3353,8 +3408,15 @@ mod tests {
                 voice_band_dbfs: band,
                 voicing_ratio: ratio,
                 breath_rise_db: breath,
+                pitch: None,
             };
-            gate.diagnose_extra_mark(VoiceLockExtraMark::Whispered, &stats, Some(&signs), of)
+            gate.diagnose_extra_mark(
+                VoiceLockExtraMark::Whispered,
+                &stats,
+                Some(&signs),
+                of,
+                false,
+            )
         };
         let not = Some(VoiceLockEnrollmentRejection::NotAWhisper);
         let reader = person(-36.0, Some(90.0));
@@ -3376,9 +3438,87 @@ mod tests {
         );
         // Without its signs nothing counts as a whisper.
         assert_eq!(
-            gate.diagnose_extra_mark(VoiceLockExtraMark::Whispered, &stats, None, &reader),
+            gate.diagnose_extra_mark(VoiceLockExtraMark::Whispered, &stats, None, &reader, false),
             not
         );
+    }
+
+    /// A person who had taught the voice softly whispered and stayed at 0%: the hum of the
+    /// room lay nearer to that voice than the limit allows, and nothing ever ended it.
+    #[test]
+    fn from_the_second_try_on_a_voice_without_a_pitch_is_enough() {
+        let gate = VoiceLockGate::new();
+        let verdict =
+            |rms: f64, band: f64, ratio: f64, breath: f64, pitch, own: Option<f64>, again| {
+                let softly_taught = VoiceLockProfile {
+                    embedding: unit_vector(0, 0.0),
+                    enrolled_seconds: 14.0,
+                    sample_count: 4,
+                    enrolled_device_uid: Some("BuiltInMic".into()),
+                    updated_at: "t0".into(),
+                    prototypes: vec![VoiceLockPrototype {
+                        slot: VoiceLockPrototypeSlot::AnchorClean,
+                        kind: VoiceLockPrototypeKind::Spoken,
+                        handicap: 0.0,
+                        embedding: unit_vector(0, 0.0),
+                        voiced_seconds: 14.0,
+                        rms_dbfs: -37.7,
+                        snr_db: None,
+                        immutable: true,
+                        updated_at: "t0".into(),
+                    }],
+                    spoken_voicing_ratio: own,
+                };
+                let stats = VoiceLockAudioStats {
+                    rms_dbfs: rms,
+                    voicing_ratio: 150.0,
+                    spectral_flatness: 0.1,
+                    voiced_seconds: 3.4,
+                };
+                let signs = VoiceLockWhisperSigns {
+                    voice_band_dbfs: band,
+                    voicing_ratio: ratio,
+                    breath_rise_db: breath,
+                    pitch,
+                };
+                gate.diagnose_extra_mark(
+                    VoiceLockExtraMark::Whispered,
+                    &stats,
+                    Some(&signs),
+                    &softly_taught,
+                    again,
+                )
+            };
+        let not = Some(VoiceLockEnrollmentRejection::NotAWhisper);
+        let far = Some(VoiceLockEnrollmentRejection::TooQuiet);
+        let own = Some(246.0);
+        let whisper = Some(0.25);
+        // Breathy, and only 7 dB under a softly taught voice.
+        assert_eq!(verdict(-50.0, -45.0, 22.0, 6.0, whisper, own, false), not);
+        assert_eq!(verdict(-50.0, -45.0, 22.0, 6.0, whisper, own, true), None);
+        // With music in it. It counts without the person's own ratio, too.
+        assert_eq!(verdict(-50.0, -47.0, 160.0, 9.0, whisper, own, false), not);
+        assert_eq!(verdict(-50.0, -47.0, 160.0, 9.0, whisper, own, true), None);
+        assert_eq!(verdict(-50.0, -47.0, 160.0, 9.0, whisper, None, true), None);
+        // Barely over the room, with the microphone turned down.
+        assert_eq!(verdict(-62.4, -60.0, 22.0, 3.2, whisper, own, false), far);
+        assert_eq!(verdict(-62.4, -60.0, 22.0, 3.2, whisper, own, true), None);
+
+        // A voice as usual never counts. Neither does it with the microphone turned down, or
+        // where the lesson found far more voice in the person than there is on other days.
+        let spoken = Some(0.5);
+        assert_eq!(verdict(-50.0, -38.0, 200.0, 20.0, spoken, own, true), not);
+        assert_eq!(verdict(-50.0, -50.0, 160.0, 20.0, spoken, own, true), not);
+        assert_eq!(
+            verdict(-50.0, -40.0, 670.0, 20.0, spoken, Some(2_334.0), true),
+            not
+        );
+        // Louder than the voice was, whatever it is, and a pitch that nobody measured.
+        assert_eq!(verdict(-50.0, -37.0, 160.0, 20.0, whisper, own, true), not);
+        assert_eq!(verdict(-50.0, -47.0, 160.0, 9.0, None, own, true), not);
+        // An empty room and silence.
+        assert_eq!(verdict(-50.0, -52.0, 36.0, 2.9, whisper, own, true), far);
+        assert_eq!(verdict(-74.0, -75.0, 22.0, 6.0, whisper, own, true), far);
     }
 
     #[test]

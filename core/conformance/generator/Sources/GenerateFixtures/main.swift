@@ -457,6 +457,7 @@ struct VoiceLockMarksCorpus: Codable {
         let voiceBandDBFS: Double
         let voicingRatio: Double
         let breathRiseDB: Double
+        var pitch: Double?
     }
     struct SoundCase: Codable {
         let name: String
@@ -469,6 +470,8 @@ struct VoiceLockMarksCorpus: Codable {
         let signs: Signs?
         let cosAnchor: Double
         let axis: Int
+        /// A whisper of this lesson was refused before.
+        let again: Bool?
     }
     struct EnrollmentCase: Codable {
         let name: String
@@ -642,8 +645,12 @@ if FileManager.default.fileExists(atPath: marksCorpusURL.path) {
                 embedding: emb,
                 stats: stats,
                 signs: chunk.signs.map {
-                    .init(voiceBandDBFS: $0.voiceBandDBFS, voicingRatio: $0.voicingRatio, breathRiseDB: $0.breathRiseDB)
+                    .init(
+                        voiceBandDBFS: $0.voiceBandDBFS, voicingRatio: $0.voicingRatio,
+                        breathRiseDB: $0.breathRiseDB, pitch: $0.pitch
+                    )
                 } ?? .init(stats),
+                again: chunk.again ?? false,
                 now: baseDate.addingTimeInterval(60)
             ) {
             case let .success(step):

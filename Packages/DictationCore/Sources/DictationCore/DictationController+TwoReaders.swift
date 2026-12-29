@@ -16,6 +16,17 @@ enum TwiceRead: Sendable, Equatable {
     /// they could only be the other one's.
     case blank
 
+    /// The same without the words, for the journal.
+    var route: WhisperNumbers.Route {
+        switch self {
+        case .notAsked: .notAsked
+        case .first: .first
+        case .text: .second
+        case .nobody: .nobody
+        case .blank: .blank
+        }
+    }
+
     /// What is written then. Nil while the ways back from silence are still open.
     func words(orFirst first: String) -> String? {
         switch self {
@@ -34,6 +45,10 @@ extension DictationController {
     /// Beside others it reads once more and follows the person's voice (`followingEnglish`).
     /// `look` is what the camera saw of a whisper; the lips are read beside the second one.
     /// `isProven`: the voice alone has shown that it is the person's whisper.
+    ///
+    /// Without `expectsEnglish` the last dictation was in another language. A whisper of which
+    /// the first one heard next to nothing is read all the same, but only what the second one
+    /// is sure of counts. Until then everything stays as it is for the ways back from silence.
     nonisolated static func readTwice(
         _ signs: AimSigns, recognized: ASRResult, samples: [Float], by source: SecondEarSource,
         mayRead: Bool = true, expectsEnglish: Bool, scope: TakeScope, look: LipLook? = nil, isProven: Bool = true,
@@ -43,25 +58,24 @@ extension DictationController {
         let firstWords = TwoReaders.wordCount(recognized.text)
         let isEnglish = source.language(of: recognized.text) == .english
         guard let sure = source.sureEnglish, samples.count <= SecondEarSource.longestTake,
-              signs.isWhisper || signs.isNobody(firstWords: firstWords),
-              // Three words or fewer don't say which language they are in.
-              firstWords == 0 || SecondEar.mayBeShortEnglish(recognized.text) ? expectsEnglish : isEnglish else {
-            return .notAsked
-        }
+              signs.isWhisper || signs.isNobody(firstWords: firstWords) else { return .notAsked }
+        let isGuess = TwoReaders.isGuess(recognized.text, expectsEnglish: expectsEnglish)
+        guard isGuess ? signs.isWhisper : isEnglish || TwoReaders.isUnclear(recognized.text) else { return .notAsked }
         let look = mayRead && signs.isWhisper && source.lipListeners != nil ? look : nil
         let route = TwoReaders.route(signs, firstWords: firstWords)
-        if route == .nobody { return .nobody }
+        if route == .nobody { return isGuess ? .notAsked : .nobody }
         // Only the lips, or the second one while it follows the person's voice, can tell their
         // words from a neighbour's where the first one wrote nothing. After a gap in the sound
         // nobody reads it again, but a refusal stands.
         let unasked: TwiceRead? = switch route {
-        case .blank: .blank
+        case .blank: isGuess ? .notAsked : .blank
         case .today: .notAsked
         case .nobody, .second: mayRead && isEnglish ? nil : .notAsked
         }
         let follow = mayRead && !signs.isAlone ? source.followingEnglish : nil
-        if look == nil, let unasked, unasked != .blank || follow == nil { return unasked }
-        begins()
+        if look == nil, let unasked, route != .blank || follow == nil { return unasked }
+        if !isGuess { begins() }
+        look?.isAsked()
         let asked = ContinuousClock.now, limit = source.limit(samples.count)
         let camera = ReadyLatch<Bool>()
         let looking = look.map { look in
@@ -131,6 +145,11 @@ extension DictationController {
             if !hadTime { look?.cameTooLate() }
             if let unasked { return unasked }
             return hadTime ? .notAsked : .first
+        }
+        if isGuess {
+            guard TwoReaders.isSureOfEnglish(second),
+                  source.language(of: second.map(\.text).joined(separator: " ")) == .english else { return .notAsked }
+            begins()
         }
         if let looking, var look, let listeners = source.lipListeners {
             look.sawNobody = { camera.currentValue == false }

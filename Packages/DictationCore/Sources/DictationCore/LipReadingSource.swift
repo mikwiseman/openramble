@@ -399,6 +399,9 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
     private let lock = NSLock()
     private var phase: Phase = .active
     private var wasFilmRead = false
+    private var seen = LipsReport.Sight()
+
+    var sight: LipsReport.Sight { lock.withLock { seen } }
 
     public init(
         sessionID: DictationSessionID,
@@ -441,9 +444,16 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
         }
         guard isFirst else { return .empty }
         sound.close()
-        guard let take = await camera.value, lock.withLock({ phase == .finishing }) else { return .empty }
+        guard let take = await camera.value, lock.withLock({
+            seen.isOpen = true
+            return phase == .finishing
+        }) else { return .empty }
         let snapshot = await take.finish(audioEndTimestamp: audioEndTimestamp)
-        lock.withLock { if phase == .finishing { phase = .finished } }
+        let faces = snapshot.cuts.count { $0.faceSeen }
+        lock.withLock {
+            seen.face = Double(faces) / Double(max(1, snapshot.cuts.count))
+            if phase == .finishing { phase = .finished }
+        }
         await forwarder.value
         return snapshot
     }
