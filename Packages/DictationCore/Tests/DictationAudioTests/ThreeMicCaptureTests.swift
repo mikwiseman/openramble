@@ -2046,3 +2046,58 @@ final class ThreeMicCaptureTests: XCTestCase {
         XCTAssertEqual(switchOff.routeWatches, 0)
     }
 }
+
+/// The engine that opens the three microphones is stopped and let go. Switching its
+/// voice processing off on the way made macOS build one more audio unit for an engine
+/// that was about to go away, and the app died in it after a very short press.
+final class ThreeMicEngineHolderTests: XCTestCase {
+    private final class FakeEngine: ThreeMicEngine, @unchecked Sendable {
+        let calls: OSAllocatedUnfairLock<[String]>
+        init(_ calls: OSAllocatedUnfairLock<[String]>) { self.calls = calls }
+        var isRunning: Bool { !calls.withLock { $0.contains("stop") } }
+        func removeInputTap() { calls.withLock { $0.append("tap") } }
+        func stop() { calls.withLock { $0.append("stop") } }
+        deinit { calls.withLock { $0.append("gone") } }
+    }
+
+    func testClosingStopsTheEngineOnceAndLetsGoOfIt() {
+        let calls = OSAllocatedUnfairLock<[String]>(initialState: [])
+        let holder = ThreeMicEngineHolder(FakeEngine(calls))
+        XCTAssertTrue(holder.isRunning)
+
+        holder.close()
+
+        // Gone before anything else happens: that is what gives the microphone back.
+        XCTAssertEqual(calls.withLock { $0 }, ["tap", "stop", "gone"])
+        XCTAssertFalse(holder.isRunning)
+        holder.close()
+        XCTAssertEqual(calls.withLock { $0 }, ["tap", "stop", "gone"])
+    }
+
+    func testClosingFromManyThreadsAtOnceStopsItOnce() {
+        for _ in 0..<200 {
+            let calls = OSAllocatedUnfairLock<[String]>(initialState: [])
+            let holder = ThreeMicEngineHolder(FakeEngine(calls))
+            DispatchQueue.concurrentPerform(iterations: 8) { i in
+                if i.isMultiple(of: 2) { holder.close() } else { _ = holder.isRunning }
+            }
+            XCTAssertEqual(calls.withLock { $0 }.filter { $0 == "stop" }.count, 1)
+            XCTAssertEqual(calls.withLock { $0 }.last, "gone")
+        }
+    }
+
+    /// Nothing in this package may switch voice processing off again.
+    func testVoiceProcessingIsNeverSwitchedOff() throws {
+        let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appending(path: "Sources/DictationAudio")
+        let files = try FileManager.default.contentsOfDirectory(at: sources, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "swift" }
+        XCTAssertGreaterThan(files.count, 5)
+        for file in files {
+            for line in try String(contentsOf: file, encoding: .utf8).split(separator: "\n")
+            where !line.trimmingCharacters(in: .whitespaces).hasPrefix("//") {
+                XCTAssertFalse(line.contains("setVoiceProcessingEnabled(false)"), file.lastPathComponent)
+            }
+        }
+    }
+}
