@@ -3,7 +3,7 @@
   <img alt="Ramble. Think out loud. Even in a noisy room." src="docs/images/ramble.svg" width="100%">
 </picture>
 
-**Ramble types what you say, in any app.** Hold a key, talk, let go. It learns your voice, so it can follow you while other people talk. Speech becomes text on your own device: free, open source, no account, no cloud.
+**Ramble types what you say, in any app.** Hold a key, talk or whisper, let go. Read a few lines aloud once, and it can follow your voice while other people talk. Speech becomes text on your own device: free, open source, no account, no cloud.
 
 | | Get it | You need |
 |---|---|---|
@@ -17,7 +17,7 @@ The first start downloads the speech model once: 894 MB on a computer, 489 MB on
 
 **Want new features before everybody else?** On a Mac with Apple silicon you can [try new things early](https://mikwiseman.github.io/openramble/early/).
 
-[Noisy rooms](#noisy-rooms) · [What it does](#what-it-does) · [Privacy](#privacy) · [The engine](#the-engine) · [Build from source](#build-from-source) · [Help and bugs](#help-and-bugs)
+[Noisy rooms](#noisy-rooms) · [Whispers](#whispers) · [What it does](#what-it-does) · [Privacy](#privacy) · [The engine](#the-engine) · [Build from source](#build-from-source) · [Help and bugs](#help-and-bugs)
 
 ## Noisy rooms
 
@@ -34,6 +34,12 @@ We mixed a second person into 500 English and 500 Russian recordings, as loud as
 The other models are Whisper large-v3-turbo in English and Parakeet TDT 0.6B v3 in Russian. They cannot learn a voice, so the table shows what a voice profile does. It does not rank the models. Without a second voice near you others can be better: with a café behind the speaker, Cohere Transcribe gets 7.6% of English words wrong and Ramble 11.8%.
 
 [Every result, with the losses](research/crowded-rooms-2026-12/results/voice-v5.1.md) · [How the test is made](research/crowded-rooms-2026-12/README.md) · [Try two voices yourself](research/crowded-rooms-2026-12/DEMO_TWO_VOICES.md)
+
+## Whispers
+
+On a Mac with Apple silicon and 16 GB of memory, switch on **More accurate English** in Settings → General. It downloads a second speech model once, 995 MB. That is Cohere Transcribe 2.0, which we taught whispered speech, and it runs on your Mac like everything else. Your text then comes a moment later.
+
+Teach Ramble your voice and your whisper in Settings → Dictation → My voice, and it follows you more closely. Whispers got better only in English so far, and we haven't published a number for them yet.
 
 ## What it does
 
