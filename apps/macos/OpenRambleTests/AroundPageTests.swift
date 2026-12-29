@@ -103,6 +103,15 @@ final class AroundPageTests: XCTestCase {
     func testWhatWentWrongIsSaidWithoutTheRecording() {
         let plain = DictationNotice(kind: .info, message: "Nothing. It is in Ramble.", wordsDidNotLand: true)
         XCTAssertEqual(WelcomeTrialRules.missed(plain), L10n.tr("Nothing was recognized, so nothing was inserted."))
+        for told in [
+            L10n.tr("Too quiet to hear. The recording is in Ramble."),
+            L10n.tr("Too quiet to hear. The recording stays only until you quit Ramble."),
+        ] {
+            XCTAssertEqual(
+                WelcomeTrialRules.missed(DictationNotice(kind: .info, message: told, wordsDidNotLand: true)),
+                L10n.mac("That was too quiet. Once more, closer to the Mac.")
+            )
+        }
         let quiet = DictationNotice(
             kind: .info, message: "At 25%.", wordsDidNotLand: true, offersLouderMicrophone: true
         )
@@ -149,6 +158,28 @@ final class AroundPageTests: XCTestCase {
         XCTAssertEqual(state.padSigns?.lips, .without(.tooLong), "why they had no say")
         state.isPadAsking = false
         XCTAssertNil(state.padSigns)
+    }
+
+    /// With "Only me" on no message says it, and the page would stand there as if nobody
+    /// had spoken.
+    func testThePadHearsThatAVoiceWasRefused() throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        let state = harness.makeState(), session = DictationSessionID()
+        let finish = try XCTUnwrap(state.controller?.onFinishedTake)
+        func take(_ session: DictationSessionID, wasRefused: Bool) -> FinishedTake {
+            FinishedTake(
+                session: session, text: "", audio: harness.root.appending(path: "none.wav"), target: nil,
+                leftOutByLock: true, voiceWasRefused: wasRefused, microphone: nil, words: [], isLate: false
+            )
+        }
+        state.practise(session, isForThePad: true)
+        XCTAssertTrue(finish(take(session, wasRefused: false)))
+        XCTAssertNil(state.refusedPractice, "a breath is nobody's voice")
+        XCTAssertTrue(finish(take(session, wasRefused: true)))
+        XCTAssertEqual(state.refusedPractice, session)
+        state.endPractice()
+        XCTAssertNil(state.refusedPractice)
     }
 
     // MARK: The field

@@ -364,9 +364,15 @@ enum WelcomeTrialRules {
     /// Why nothing stands in the pad. Where the recording of an ordinary take went is
     /// no matter here: what is only tried out isn't kept.
     static func missed(_ notice: DictationNotice) -> String {
-        notice.kind == .info && !notice.isOtherVoice && !notice.offersLouderMicrophone
+        let isQuiet = notice.message == L10n.tr("Too quiet to hear. The recording is in Ramble.")
+            || notice.message == L10n.tr("Too quiet to hear. The recording stays only until you quit Ramble.")
+        if isQuiet { return L10n.mac("That was too quiet. Once more, closer to the Mac.") }
+        return notice.kind == .info && !notice.isOtherVoice && !notice.offersLouderMicrophone
             ? L10n.tr("Nothing was recognized, so nothing was inserted.") : notice.message
     }
+
+    /// "Only me" is on, and what was said counted as somebody else's.
+    static var refused: String { L10n.mac("That didn’t sound like you. Once more, a little louder.") }
 
     /// The sentence did what the scene is about, and gets its check mark.
     static func isDone(_ dare: WelcomeDare?, lips: LipsTold?) -> Bool {

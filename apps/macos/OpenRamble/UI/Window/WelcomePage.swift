@@ -394,10 +394,14 @@ struct WelcomeTryItView: View {
         }
     }
 
-    /// Who only moves the lips gets no words, and nothing else here would say why.
-    private var missedBeforeTheCamera: String? {
-        guard dare == .lips, missed != nil, !isDeaf, state.lipsObstacle == .noSound else { return nil }
-        return WelcomeTrialRules.withoutLips(.noSound)
+    /// Why the last try brought no words.
+    private var whyNothingCame: String? {
+        // Who only moves the lips gets none, and nothing else here would say why.
+        if dare == .lips, missed != nil, !isDeaf, state.lipsObstacle == .noSound {
+            return WelcomeTrialRules.withoutLips(.noSound)
+        }
+        if let session = trialTake.session, session == state.refusedPractice, !isBusy { return WelcomeTrialRules.refused }
+        return missed ?? localTrial.miss?.text
     }
 
     private var leadLine: some View {
@@ -408,7 +412,7 @@ struct WelcomeTryItView: View {
                 mode: mode,
                 hasSentence: hasSentence,
                 lips: signs?.lips,
-                missed: missedBeforeTheCamera ?? missed ?? localTrial.miss?.text,
+                missed: whyNothingCame,
                 dictationState: dictationState,
                 isHandsFree: state.isHandsFreeActive,
                 hotkeyInSentence: state.hotkey.titleInSentence,
@@ -418,7 +422,7 @@ struct WelcomeTryItView: View {
             WelcomeTrialRules.lead(
                 mode: mode,
                 hasSentence: hasSentence,
-                missed: missed ?? localTrial.miss?.text,
+                missed: whyNothingCame,
                 dictationState: dictationState,
                 isHandsFree: state.isHandsFreeActive,
                 hotkeyInSentence: state.hotkey.titleInSentence,
