@@ -23,6 +23,7 @@ struct NeedBlock<Repair: View>: View {
         .padding(14)
         .frame(maxWidth: 560, alignment: .leading)
         .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous))
+        .environment(\.pillsLieFlat, true)
         .accessibilityElement(children: .contain)
     }
 }

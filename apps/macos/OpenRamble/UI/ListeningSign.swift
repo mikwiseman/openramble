@@ -131,21 +131,29 @@ struct TakeLine: View {
     }
 }
 
-/// "Listening", on a page where the small window isn't: the same picture as in it.
+/// "Listening", on a page where the small window isn't: the same picture as in it. It says something
+/// and isn't pressed, so it lies on the page and is no glass.
 struct ListeningSign: View {
     /// The microphone is open, which is the one thing that is red.
     let isHearing: Bool
     /// How loud it is now, 0 to 1.
     let level: @MainActor () -> Double
     @State private var reeds = ReedMotion(size: .capsule, seed: 3)
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
+        let outline = GlassShape.capsule.outline
         let content = OverlayContent(
             title: L10n.tr("Listening"), mark: isHearing ? .recording : .starting, accessibilityLabel: L10n.tr("Listening")
         )
         TakeLine(content: content, key: "", isKeyDown: false, motion: reeds, level: level)
             .fixedSize()
-            .glassBlock()
+            .background(Bauspiel.Palette.well, in: outline)
+            .overlay {
+                if contrast == .increased {
+                    outline.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+                }
+            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L10n.tr("Listening"))
     }

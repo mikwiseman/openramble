@@ -129,17 +129,14 @@ struct NumbersPage: View {
 
     private func questions(_ views: [NumbersView], chosen: NumbersView) -> some View {
         let more = views.filter { !$0.isTab }
-        return HStack(spacing: 8) {
+        return QuestionRow(isTab: chosen.isTab, hasMore: !more.isEmpty) {
             TextTabs(
                 name: L10n.tr("Your numbers"), options: views.filter(\.isTab), choice: chosen, title: { $0.title }
             ) { window.numbersView = $0 }
-            if !more.isEmpty {
-                if chosen.isTab {
-                    MoreMenu { rest(more, chosen: chosen) }
-                } else {
-                    OpenQuestion(title: chosen.title) { rest(more, chosen: chosen) }
-                }
-            }
+        } dots: {
+            MoreMenu { rest(more, chosen: chosen) }
+        } open: {
+            OpenQuestion(title: chosen.title) { rest(more, chosen: chosen) }
         }
     }
 
@@ -218,6 +215,32 @@ struct NumbersPage: View {
     }
 }
 
+/// The tabs, and beside them the dots, or the question that was chosen behind them. The glass of the
+/// dots becomes that of the question.
+private struct QuestionRow<Tabs: View, Dots: View, Open: View>: View {
+    private static var gap: CGFloat { 8 }
+
+    let isTab: Bool
+    let hasMore: Bool
+    @ViewBuilder let tabs: () -> Tabs
+    @ViewBuilder let dots: () -> Dots
+    @ViewBuilder let open: () -> Open
+    @Namespace private var glass
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        FloatingGroup(spacing: Self.gap) {
+            HStack(spacing: Self.gap) {
+                tabs().piece("tabs", of: glass)
+                if hasMore {
+                    if isTab { dots().piece("more", of: glass) } else { open().piece("more", of: glass) }
+                }
+            }
+        }
+        .animation(still ? nil : Bauspiel.Motion.move, value: isTab)
+    }
+}
+
 /// Where the dots were while one of the questions behind them is open: its name, marked as a chosen
 /// tab is, and the Mac's own sign for a menu.
 private struct OpenQuestion<Items: View>: View {
@@ -248,7 +271,7 @@ private struct OpenQuestion<Items: View>: View {
         .fixedSize()
         .focused($isFocused)
         .modifier(FocusRing(shape: .capsule, isShown: isFocused))
-        .floats()
+        .floats(answersPress: true)
         .help(L10n.tr("More"))
         .accessibilityLabel(L10n.tr("More"))
         .accessibilityValue(title)
