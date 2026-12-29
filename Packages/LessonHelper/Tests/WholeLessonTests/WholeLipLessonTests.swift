@@ -42,9 +42,13 @@ struct WholeLipLessonTests {
 
     private func names(_ folder: URL) throws -> [String] { try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted() }
 
+    /// Enough for a reader of made-up numbers, which can't read lips: the words got likelier.
+    private static func likelier(_ result: LipLessonResult) -> Bool { result.after < result.plain && result.after <= result.before }
+
     /// A lesson of one step at this rate.
     private func quick(_ job: LipLessonJob, rate: Double) throws -> LipLessonOutcome {
         var lesson = LipLesson(job: job) { _ in }
+        lesson.stays = Self.likelier
         (lesson.recipe.passes, lesson.recipe.fewest, lesson.recipe.pictures, lesson.recipe.rate, lesson.recipe.unlikely) = (0, 1, 60, rate, 99)
         return try lesson.run()
     }
@@ -52,6 +56,7 @@ struct WholeLipLessonTests {
     @Test func aLessonThatPassesItsExamStaysAndAWorseOneChangesNothing() throws {
         try withTakes(12) { job, mark in
             var shares: [Double] = [], lesson = LipLesson(job: job) { if case let .working(share) = $0 { shares.append(share) } }
+            lesson.stays = Self.likelier
             (lesson.recipe.passes, lesson.recipe.fewest, lesson.recipe.pictures, lesson.recipe.rate, lesson.recipe.unlikely) = (1, 20, 240, 2e-2, 99)
             guard case let .better(result) = try lesson.run() else { return #expect(Bool(false), "it learned nothing") }
             #expect(shares == shares.sorted() && shares.first == 0 && shares.last == 1)
@@ -85,6 +90,18 @@ struct WholeLipLessonTests {
         }
     }
 
+    /// The made-up reader learns which four words this person says, and no lips: it does as well with those of another sentence.
+    /// A photo in front of the camera teaches the same. Such a part would write the owner's favourite words for anybody.
+    @Test func whatOnlyLearnedWordsDoesNotStay() throws {
+        try withTakes(12) { job, _ in
+            guard case let .notBetter(result) = try lesson(job, at: 2, stays: \.stays, {}) else { return #expect(Bool(false), "it learned words, not lips") }
+            #expect(result.after < 0.9 * result.plain && Self.likelier(result), "the words did get likelier: \(result)")
+            #expect(abs(result.otherAfter - result.after) < 0.1, "\(result)")
+            let left = try names(personal)
+            #expect(left == [])
+        }
+    }
+
     @Test func onlyWhatThisReaderSawAndWhatWasSaidThenTeaches() throws {
         try withTakes(12) { job, mark in
             let eyes = try EyeNumbers(Data(contentsOf: URL(fileURLWithPath: job.takes[0].eyes)))
@@ -114,13 +131,16 @@ struct WholeLipLessonTests {
     }
 
     /// Runs a lesson that learns at once and does `then` as soon as this share of it is done.
-    private func lesson(_ job: LipLessonJob, at share: Double, _ then: @escaping () -> Void) throws -> LipLessonOutcome {
+    private func lesson(
+        _ job: LipLessonJob, at share: Double, stays: @escaping (LipLessonResult) -> Bool = likelier, _ then: @escaping () -> Void
+    ) throws -> LipLessonOutcome {
         var isDone = false
         var lesson = LipLesson(job: job) {
             guard case let .working(now) = $0, now >= share, !isDone else { return }
             isDone = true
             then()
         }
+        lesson.stays = stays
         (lesson.recipe.passes, lesson.recipe.fewest, lesson.recipe.pictures, lesson.recipe.rate, lesson.recipe.unlikely) = (0, 6, 60, 2e-2, 99)
         return try lesson.run()
     }
@@ -166,6 +186,12 @@ struct WholeLipLessonTests {
 
     @Test func aPriceThatIsNoNumberIsNotTakenForABadOne() {
         #expect(LipLesson.counted(0.5) == 0.5 && LipLesson.counted(7) == 6 && LipLesson.counted(.infinity) == 6 && LipLesson.counted(.nan).isNaN)
+    }
+
+    @Test func otherLipsAreAsLongAndNeverItsOwn() {
+        let films: [[Float]] = [[1, 1, 1, 1, 1, 1, 1], [2, 2], [3, 3, 3]]
+        #expect(LipLesson.others(0, of: films) == [2, 2, 3, 3, 3, 2, 2])
+        #expect(LipLesson.others(1, of: films) == [3, 3] && LipLesson.others(2, of: films) == [1, 1, 1])
     }
 
     @Test func onlyTheNewestPartStays() throws {

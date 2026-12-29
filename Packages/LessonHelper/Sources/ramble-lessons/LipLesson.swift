@@ -9,6 +9,8 @@ import VoiceLessons
 struct LipLesson {
     let job: LipLessonJob
     var recipe = LipRecipe()
+    /// Whether a part stays after its exam. Tests with a made-up reader, which reads no lips, ask for less.
+    var stays: (LipLessonResult) -> Bool = \.stays
     let tell: (LipLessonMessage) -> Void
 
     /// How the time is divided between learning and the exam, about.
@@ -45,8 +47,9 @@ struct LipLesson {
         do { try part.file(for: ear.mark).write(to: personal.candidate) } catch { throw LessonError.broken("personal-folder") }
         let sums = try exam(tests, film, ear, new: LipEar.Part(personal.candidate, for: ear))
         let result = LipLessonResult(
-            taught: taught, tested: tests.reduce(0) { $0 + $1.piece.seconds } / 60, plain: sums.plain, before: sums.before, after: sums.after)
-        guard result.stays else { return .notBetter(result) }
+            taught: taught, tested: tests.reduce(0) { $0 + $1.piece.seconds } / 60, plain: sums[0], before: sums[1], after: sums[2],
+            otherPlain: sums[3], otherAfter: sums[4])
+        guard stays(result) else { return .notBetter(result) }
         try check(used)
         try personal.keep(base: LipPart.name(of: ear.mark))
         personal.deleteOthers()
@@ -76,20 +79,33 @@ struct LipLesson {
         }
     }
 
-    /// By the app's own engine, so that what is judged is what the person would get.
+    /// The pictures of the sentences behind the one at `index`, just as many as it has: a mouth that says something else.
+    static func others(_ index: Int, of films: [[Float]]) -> [Float] {
+        let count = films[index].count
+        var others: [Float] = []
+        while others.count < count { for step in 1..<films.count { others += films[(index + step) % films.count].prefix(count - others.count) } }
+        return others
+    }
+
+    /// By the app's own engine, so that what is judged is what the person would get. Gives the means in the order of
+    /// `LipLessonResult`: the reader of everybody, the part in use, the new one, and with other lips everybody's and the new one.
     private func exam(
         _ tests: [Test], _ film: (LipLessonChooser.Piece) -> [Float], _ ear: LipEar, new: LipEar.Part
-    ) throws -> (plain: Double, before: Double, after: Double) {
+    ) throws -> [Double] {
         // Only the first lesson has no part before it. One that can't be read stays where it is: nothing is judged against less.
         let current = try job.current.map { try LipEar.Part(URL(fileURLWithPath: $0), for: ear) }
-        var (plain, before, after) = (0.0, 0.0, 0.0)
+        let films = tests.map { film($0.piece) }
+        var sums = [Double](repeating: 0, count: 5)
         for (index, test) in tests.enumerated() {
-            let film = film(test.piece), price = { Self.counted(try ear.price(film, test.pieces, with: $0)) }
-            let shipped = try price(nil)
-            (plain, before, after) = (plain + shipped, before + (try current.map(price) ?? shipped), after + (try price(new)))
+            let others = Self.others(index, of: films)
+            let price = { Self.counted(try ear.price($0, test.pieces, with: $1)) }
+            let shipped = try price(films[index], nil)
+            let prices = try [
+                shipped, current.map { try price(films[index], $0) } ?? shipped, price(films[index], new), price(others, nil), price(others, new),
+            ]
+            for part in prices.indices { sums[part] += prices[part] }
             tell(.working(share: Self.learning + (1 - Self.learning) * Double(index + 1) / Double(tests.count)))
         }
-        let count = Double(tests.count)
-        return (plain / count, before / count, after / count)
+        return sums.map { $0 / Double(tests.count) }
     }
 }

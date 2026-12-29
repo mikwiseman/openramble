@@ -32,7 +32,13 @@ before once it is off. A part belongs to one reader (`ore_lips_model_mark`), and
 
 One sentence in five teaches nothing and only tests. Which one follows from the dictation's name, so no sentence ever changes sides. The app's own
 engine reads them with today's reader, with the part in use and with the new one. The new one stays only if the words that were said got likelier
-than with both others. If not, it is deleted and nothing has changed.
+than with both others, and if that comes from the lips. If not, it is deleted and nothing has changed.
+
+**Lips and not words.** A lesson also learns which words somebody likes and how long their sentences are. In a photo that never moves the words get
+likelier too. So the same sentences are read once more while the reader looks at the lips of the sentences after them, just as many pictures. A
+part stays only if the right lips make the words clearly likelier than other lips do (0.5 a piece; a photo has 0, people who can be read about 3)
+and if the lesson brought more certainty with the right lips than with the others. One real person, 2.5 minutes: 64.7 to 67.2 of 100 with the right
+lips, 3.3 to 3.4 with other ones.
 
 The exam knows better and worse, not how much. It is no promise of fewer wrong words. Among the ten people it kept lessons that made one of them
 0.4 wrong words of 100 worse, and none worse than that.

@@ -96,10 +96,24 @@ import Testing
     @Test("A part stays only if it is better than nothing and than the one before")
     func stays() {
         func result(_ plain: Double, _ before: Double, _ after: Double) -> Bool {
-            LipLessonResult(taught: 4, tested: 1, plain: plain, before: before, after: after).stays
+            LipLessonResult(taught: 4, tested: 1, plain: plain, before: before, after: after, otherPlain: 3.4, otherAfter: 3.4).stays
         }
         #expect(result(0.8, 0.8, 0.7) && result(0.8, 0.7, 0.7) && !result(0.8, 0.8, 0.8) && !result(0.8, 0.6, 0.7) && !result(0.8, 0.9, 0.85))
         #expect(!result(0.8, 0.8, .nan) && !result(.infinity, .infinity, 0.7))
+    }
+
+    @Test("What was learned from the words alone doesn't stay")
+    func lipsAndNotWords() {
+        func stays(_ plain: Double, _ after: Double, others otherPlain: Double, _ otherAfter: Double) -> Bool {
+            LipLessonResult(taught: 4, tested: 1, plain: plain, before: plain, after: after, otherPlain: otherPlain, otherAfter: otherAfter).stays
+        }
+        // Measured: one real person, 2.5 minutes.
+        #expect(stays(0.435, 0.397, others: 3.399, 3.379))
+        // A photo in front of the camera: every lip says the same, so the words get likelier with any.
+        #expect(!stays(3.408, 3.323, others: 3.41, 3.325) && !stays(3.408, 2.8, others: 3.41, 2.81))
+        // Lips that can be read, but the lesson brought more to the wrong ones.
+        #expect(!stays(0.8, 0.78, others: 2, 1.6) && stays(0.8, 0.7, others: 2, 1.9))
+        #expect(!stays(0.8, 0.7, others: .nan, 1.9) && !stays(0.8, 0.7, others: 2, .nan))
     }
 
     @Test("Job and answers go through JSON as they are")
