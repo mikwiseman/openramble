@@ -591,6 +591,14 @@
 "That didn’t work." = "No ha funcionado.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Nada ha cambiado. Inténtalo de nuevo más cerca del Mac y con buena luz.";
 "Nothing has changed." = "Nada ha cambiado.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Primero lee seis líneas cortas en inglés, tres de ellas susurrando, para que Ramble te conozca.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Primero susurra tres líneas cortas en inglés para que Ramble conozca tu susurro.";
+"In your usual voice." = "Con tu voz de siempre.";
+"As quietly as you would beside a colleague." = "Tan bajo como lo harías al lado de un colega.";
+"It’s too loud here. Once more, closer to the Mac." = "Aquí hay demasiado ruido. Otra vez, más cerca del Mac.";
+"Ramble knows you now." = "Ramble ya te conoce.";
+"You can whisper now, also while others talk." = "Ya puedes susurrar, también mientras otros hablan.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Nada ha cambiado. Inténtalo de nuevo más cerca del Mac, en un lugar más tranquilo.";
 "Nothing to write yet. Hold the key while you speak." = "Aún no hay nada que escribir. Mantén la tecla mientras hablas.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble no captó ninguna palabra. Otra vez, un poco más alto.";
 "English whispers come out best with “%@”." = "Los susurros en inglés salen mejor con «%@».";

@@ -585,12 +585,12 @@ private struct VoiceModelBlock: View {
 /// The lips are switched on and have no voice to go by: one press puts that right.
 struct VoiceForTheLips: View {
     var state: AppState
-    let teach: () -> Void
+    let teach: (WindowRequest) -> Void
 
     var body: some View {
         if state.lipsNeedVoiceLock, state.lipsCameraRefusal == nil {
             Button(state.knowsVoice ? HearsChoice.onlyMe.title() : HearsChoice.teachTitle()) {
-                if state.writeOnlyMe(true) { teach() }
+                if let first = state.turnOnLips() { teach(first) }
             }
             .buttonStyle(.pill)
             .disabled(state.dictationState != .idle || !state.isDiarizationModelAvailable)

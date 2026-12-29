@@ -430,6 +430,9 @@ public struct FinishedTake: Sendable {
     /// The aimed sound of a whisper that waits for a click: once the person has put it in,
     /// they may let Ramble learn their whisper from it (`WhisperFromTake`).
     public let heldWhisper: [Float]?
+    /// The take's sound at 16 kHz, for a take that is read from the screen (`OneReading`). Nil for
+    /// every other one.
+    public let sound: [Float]?
 
     public init(
         session: DictationSessionID,
@@ -447,7 +450,8 @@ public struct FinishedTake: Sendable {
         isLate: Bool,
         isOtherVoice: Bool = false,
         holdReason: DraftHoldReason? = nil,
-        heldWhisper: [Float]? = nil
+        heldWhisper: [Float]? = nil,
+        sound: [Float]? = nil
     ) {
         self.session = session
         self.text = text
@@ -465,6 +469,7 @@ public struct FinishedTake: Sendable {
         self.isOtherVoice = isOtherVoice || holdReason != nil
         self.holdReason = holdReason
         self.heldWhisper = heldWhisper
+        self.sound = sound
     }
 }
 
@@ -580,6 +585,10 @@ public final class DictationController {
     /// when set so a host can distinguish a late background file handover from
     /// the currently active foreground session.
     public var onFinishedTake: (@MainActor (FinishedTake) -> Bool)?
+    /// Whether a take is a line that the person reads from the screen, to teach Ramble their voice
+    /// (`OneReading`). `onFinishedTake` gets its sound, too, and its words never wait for a click:
+    /// whose they are the lesson finds out.
+    public var isReadFromTheScreen: (@MainActor (DictationSessionID) -> Bool)?
     /// A finished take whose words were written, for the numbers about whispers
     /// and lips. Called after `onFinishedTake`, so its row in the library is
     /// there. The words and the sound are only lent for counting.
@@ -2340,9 +2349,10 @@ public final class DictationController {
         // A short word said softly is no room, and it is kept as every longer take is.
         let isQuiet = SilentTakePolicy.isQuiet(heard)
         let isRoom = isTouch && !leftOutByLock && isQuiet && !SilentTakePolicy.standsOut(heard)
+        let isRead = isReadFromTheScreen?(session) == true
         /// The person moved their lips and nobody was heard. Their guess waits for a click.
         func waitsWithoutASound() async -> Bool {
-            guard interruption == nil, !short, !isTouch, let text = await wordsWithoutASound(
+            guard interruption == nil, !short, !isTouch, !isRead, let text = await wordsWithoutASound(
                 lasting: recording.duration, target: target, session: session
             ) else { return false }
             await holdWordsWithoutASound(text, recording: recording, target: target, session: session)
@@ -2378,7 +2388,7 @@ public final class DictationController {
             var voiceWasRefused = leftOutByLock && !lockCouldNotCheck && hadWords, isOnlyTheRoom = false
             if leftOutByLock, !lockCouldNotCheck, let heard, !heard.isEmpty {
                 let signs = await Task.detached(priority: .userInitiated) { BlankWhisper.signs(of: heard) }.value
-                if !isTap, interruption == nil, let text = await wordsOfABlankWhisper(
+                if !isTap, !isRead, interruption == nil, let text = await wordsOfABlankWhisper(
                     heard, signs: signs, aim: recording.aimSigns, target: target, session: session
                 ) {
                     return await holdBlankWhisper(text, heard, recording: recording, target: target, session: session)
@@ -2617,6 +2627,10 @@ public final class DictationController {
         return max(recording.duration, recordedLength) >= least
     }
 
+    private func sound(of recording: CapturedRecording, for session: DictationSessionID) -> [Float]? {
+        isReadFromTheScreen?(session) == true && !isRunningTakeDeleted ? recording.samples : nil
+    }
+
     /// Hand a take with no words to History, and say whether History kept it.
     ///
     /// With no words the file is all there is, so History must get it whole:
@@ -2688,7 +2702,8 @@ public final class DictationController {
             wasTooQuiet: wasTooQuiet,
             microphone: microphone,
             words: [],
-            isLate: isLate
+            isLate: isLate,
+            sound: sound(of: recording, for: session)
         )
         guard handOverFinishedTake(finished) == true else {
             // Left where automatic recovery looks. A copy rebuilt from the
@@ -5885,6 +5900,7 @@ public final class DictationController {
         cachedAudioSummary: DraftHoldAudioSummary? = nil,
         in scope: TakeScope
     ) async -> DraftHoldReason? {
+        guard isReadFromTheScreen?(scope.id) != true else { return nil }
         switch whisperOwnerOutcome(
             whisperOwnerState,
             acceptedFromCamera: acceptedFromCamera,
@@ -6019,7 +6035,8 @@ public final class DictationController {
                 isOtherVoice: isOtherVoice,
                 holdReason: holdReason,
                 heldWhisper: holdReason == .unverifiedWhisper && !isRunningTakeDeleted
-                    ? blankWhisper ?? (recording.aimSigns?.isWhisper == true ? recording.samples : nil) : nil
+                    ? blankWhisper ?? (recording.aimSigns?.isWhisper == true ? recording.samples : nil) : nil,
+                sound: sound(of: recording, for: session)
             ))
         }
         let deletedBeforeCleanup = recording.disposition.state == .deleteRequested

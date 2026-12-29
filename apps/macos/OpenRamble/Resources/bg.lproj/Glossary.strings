@@ -591,6 +591,14 @@
 "That didn’t work." = "Не се получи.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Нищо не се е променило. Опитайте пак по-близо до Mac и на добра светлина.";
 "Nothing has changed." = "Нищо не се е променило.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Първо прочетете шест кратки реда на английски, три от тях шепнешком, за да ви познава Ramble.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Първо прошепнете три кратки реда на английски, за да познава Ramble шепота ви.";
+"In your usual voice." = "С обичайния си глас.";
+"As quietly as you would beside a colleague." = "Толкова тихо, колкото бихте шепнали до колега.";
+"It’s too loud here. Once more, closer to the Mac." = "Тук е твърде шумно. Още веднъж, по-близо до Mac.";
+"Ramble knows you now." = "Ramble вече ви познава.";
+"You can whisper now, also while others talk." = "Вече можете да шепнете, дори докато други говорят.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Нищо не се е променило. Опитайте пак по-близо до Mac, на по-тихо място.";
 "Nothing to write yet. Hold the key while you speak." = "Още няма какво да се запише. Дръжте клавиша, докато говорите.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble не долови думи. Още веднъж, малко по-силно.";
 "English whispers come out best with “%@”." = "Шепотът на английски излиза най-добре с „%@“.";

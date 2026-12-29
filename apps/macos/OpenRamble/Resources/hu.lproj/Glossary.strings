@@ -591,6 +591,14 @@
 "That didn’t work." = "Ez nem sikerült.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Semmi sem változott. Próbálja újra a Machez közelebb, jó fényben.";
 "Nothing has changed." = "Semmi sem változott.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Előbb olvasson fel hat rövid sort angolul, hármat közülük suttogva, hogy a Ramble megismerje.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Előbb suttogjon el három rövid sort angolul, hogy a Ramble megismerje a suttogását.";
+"In your usual voice." = "A megszokott hangján.";
+"As quietly as you would beside a colleague." = "Olyan halkan, mintha egy kolléga ülne Ön mellett.";
+"It’s too loud here. Once more, closer to the Mac." = "Túl nagy itt a zaj. Még egyszer, közelebb a Machez.";
+"Ramble knows you now." = "A Ramble már ismeri Önt.";
+"You can whisper now, also while others talk." = "Most már suttoghat, akkor is, ha mások beszélnek.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Semmi sem változott. Próbálja újra a Machez közelebb, csendesebb helyen.";
 "Nothing to write yet. Hold the key while you speak." = "Még nincs mit leírni. Tartsa lenyomva a billentyűt, amíg beszél.";
 "Ramble didn’t catch any words. Once more, a little louder." = "A Ramble nem értett szavakat. Még egyszer, egy kicsit hangosabban.";
 "English whispers come out best with “%@”." = "Az angol suttogás a „%@” beállítással sikerül a legjobban.";
