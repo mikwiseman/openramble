@@ -49,8 +49,8 @@ public enum UntaughtWhisperTake {
     public enum Lesson: Sendable, Equatable {
         /// In dBFS, on the same microphone with its input turned up as it is now.
         case sameInput(Double)
-        /// On the same microphone, but nobody knows how far it was turned up. An
-        /// ordinary voice in a cafe is still told by it.
+        /// On the same microphone, but turned up or down since, or nobody knows how far it
+        /// was. An ordinary voice in a cafe is still told by it.
         case sameMicrophone(Double)
         /// On another one, or by a version that kept no loudness: nothing to compare.
         case unknown
@@ -219,10 +219,17 @@ public enum UntaughtWhisperTake {
     /// The same for a take on `microphone`, as `VoiceLockProfileStore.deviceKey` names it.
     /// - Parameter sameInput: `VoiceLockProfile.lessonLoudness`, which is nothing where the
     ///   input isn't turned up as it was in the lesson, or where nobody knows.
-    public static func lesson(of profile: VoiceLockProfile, on microphone: String?, sameInput: Double?) -> Lesson {
+    /// - Parameter level: how far the input is turned up now, in dB. The lesson would have been
+    ///   so much louder or softer. Good enough for an offer, not for taking words away.
+    public static func lesson(
+        of profile: VoiceLockProfile, on microphone: String?, sameInput: Double?, level: Double? = nil
+    ) -> Lesson {
         if let sameInput { return .sameInput(sameInput) }
         guard let microphone, !microphone.isEmpty, profile.enrolledDeviceUID == microphone,
               let kept = keptLessonLoudnessDBFS(of: profile) else { return .unknown }
-        return .sameMicrophone(kept)
+        guard let level, level.isFinite,
+              let then = profile.prototypes.first(where: { $0.slot == .anchorClean })?.inputDecibels
+        else { return .sameMicrophone(kept) }
+        return .sameMicrophone(kept + level - then)
     }
 }

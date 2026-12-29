@@ -173,6 +173,26 @@ final class UntaughtWhisperTakeTests: XCTestCase {
         )
     }
 
+    /// The input turned down by 20 dB makes an ordinary voice as soft as a whisper, and turned
+    /// up it hides one.
+    func testTheLessonIsHeardAsTheInputIsNow() {
+        var known = makeProfile()
+        XCTAssertEqual(lesson(of: known, at: -20), .sameMicrophone(-24), "taught before the level was kept")
+        known.keepInputLevel(0)
+        XCTAssertEqual(lesson(of: known, at: -20), .sameMicrophone(-44))
+        XCTAssertEqual(lesson(of: known, at: 9), .sameMicrophone(-15))
+        XCTAssertEqual(lesson(of: known, at: nil), .sameMicrophone(-24))
+        XCTAssertEqual(lesson(of: known, at: .nan), .sameMicrophone(-24))
+        XCTAssertEqual(UntaughtWhisperTake.lesson(of: known, on: "airpods-mic", sameInput: nil, level: -20), .unknown)
+        XCTAssertEqual(
+            UntaughtWhisperTake.lesson(of: known, on: "built-in-mic", sameInput: -22, level: -20), .sameInput(-22)
+        )
+    }
+
+    private func lesson(of profile: VoiceLockProfile, at level: Double?) -> UntaughtWhisperTake.Lesson {
+        UntaughtWhisperTake.lesson(of: profile, on: "built-in-mic", sameInput: nil, level: level)
+    }
+
     // MARK: - Once a day & never again after "Not now" twice
 
     func testOnceADayAndNeverAgainAfterNotNowTwice() {

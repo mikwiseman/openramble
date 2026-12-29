@@ -133,7 +133,7 @@ extension AppState {
         let own = if let microphone, let level { ownLoudness(on: microphone, level: level) } else { Double?.none }
         let heard = UntaughtWhisperTake.evaluate(
             isVoiceLockOn: voiceLockEnabled, hasWhisperedMark: profile.hasWhisperedMark, samples: samples, fddt: marks,
-            lesson: UntaughtWhisperTake.lesson(of: profile, on: microphone, sameInput: own)
+            lesson: UntaughtWhisperTake.lesson(of: profile, on: microphone, sameInput: own, level: level)
         )
         guard heard.mayBeWhisper else { return false }
         let now = voiceOfferClock()
