@@ -598,7 +598,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble не разобрал слов. Попробуйте ещё раз, чуть громче.";
 "English whispers come out best with “%@”." = "Шёпот на английском лучше всего выходит с «%@».";
 "Aim the microphones at me" = "Направлять микрофоны на меня";
-"When you whisper or others talk beside you, your MacBook hears more of you and less of the room" = "Когда вы шепчете или рядом говорят другие, MacBook слышит вас громче, а комнату тише";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Когда вы диктуете снова в течение минуты, MacBook слышит вас громче, а комнату тише";
 "Without a sound it works only sometimes." = "Без звука получается лишь иногда.";
 "“%@” is on." = "«%@» включено.";
 "“%@” is off." = "«%@» выключено.";

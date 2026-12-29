@@ -89,10 +89,12 @@ take's (`RawChannels.begin(at:)`), the beginning stays as one microphone heard i
 
 Aiming costs something: asking macOS for the three microphones takes most of a second, and other programs hear the MacBook 28 dB quieter while they
 are there. So 0.77.0 asks for them only after a whisper, or while the lips are read. Whoever talked aloud beside others had one microphone again, and
-nothing of the table above reached them. `WhisperHabit` now also asks where others spoke beside the person in the last take, until two takes in a row
-are theirs alone. Ramble asks for them when a take ends, not at a press, and after more than a minute's rest the first take has one microphone. Only a
-press in the second that macOS needs for it begins late. Whoever spoke aloud isn't asked for while the words of that take land, where they
-often go on speaking at once, but when the next one ends.
+nothing of the table above reached them.
+
+Now whoever switched aiming on has the three from the second take on, whatever was heard in the first. Ramble asks for them when a take ends, never at a
+press, and gives them back after a minute, or at once where another program begins to listen. Only a press in the second that macOS needs for it begins
+late, once after each pause of more than a minute. A guess from what the last take sounded like was built first (below) and went out again before
+anybody had it: one microphone does tell a voice beside others, but not a whisper beside louder people, and that is where the three are worth most.
 
 Can one ordinary microphone tell? The small network that aims was made for three. Given the same microphone three times, the first ten seconds of a take,
 computed rooms, films and LibriSpeech, 0.5 as the line, nothing chosen:

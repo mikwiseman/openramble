@@ -434,6 +434,8 @@ final class ThreeMicCaptureTests: XCTestCase {
         private let looksBack: Bool
         private let whispers: Bool
         private let wantsThem: Bool
+        /// What a take that was joined whole is said to be.
+        private let signs: AimSigns?
         private var _heard: [(count: Int, signs: Int)] = []
         let joinsPieces: Bool
         private var _openSessionCalls = 0
@@ -451,8 +453,10 @@ final class ThreeMicCaptureTests: XCTestCase {
             looksBack: Bool = false,
             whispers: Bool = false,
             joinsPieces: Bool = false,
-            wantsThem: Bool = true
+            wantsThem: Bool = true,
+            signs: AimSigns? = nil
         ) {
+            self.signs = signs
             self.joinsPieces = joinsPieces
             self.wantsThem = wantsThem
             self.enabled = enabled
@@ -516,6 +520,10 @@ final class ThreeMicCaptureTests: XCTestCase {
             return ThreeMicMarks(
                 rows: [Float](repeating: 0.7, count: max(1, samples16k.count / 1280) * 4), isWhispered: whispers
             )
+        }
+
+        func joinedWithSigns(planar: [[Float]], fddt: [Float]?) -> (sound: [Float], signs: AimSigns?)? {
+            joinOffline(planar: planar, fddt: fddt).map { ($0, signs) }
         }
 
         func joinOffline(planar: [[Float]], fddt: [Float]?) -> [Float]? {
@@ -604,9 +612,8 @@ final class ThreeMicCaptureTests: XCTestCase {
         _ = try await takeFile(of: recording)
     }
 
-    /// Whoever speaks aloud in a quiet room waits for nothing, and Ramble learns from that
-    /// take whether the next one is worth the three.
-    func testWhoSpeaksAloudHasTheOrdinaryMicrophone() async throws {
+    /// It hears a microphone as it is and waits for nothing.
+    func testALessonHasTheOrdinaryMicrophone() async throws {
         let mono = FakeMonoInput(), asked = Counter()
         let provider = MockThreeMicProvider(enabled: true, wantsThem: false)
         let capture = MicrophoneCapture(
@@ -623,10 +630,8 @@ final class ThreeMicCaptureTests: XCTestCase {
         XCTAssertEqual(asked.count, 0)
         XCTAssertEqual(provider.openSessionCalls, 0)
         XCTAssertEqual(recording.samples?.count, 3_200)
-        for _ in 0..<500 where provider.heardTakes.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
-        XCTAssertEqual(provider.heardTakes.map(\.count), [3_200])
-        XCTAssertEqual(provider.heardTakes.map(\.signs), [0])
         _ = try? await recording.durableURL()
+        XCTAssertTrue(provider.heardTakes.isEmpty, "nobody was aimed at")
     }
 
     /// macOS shows the three microphones and then doesn't let them begin.
@@ -677,21 +682,23 @@ final class ThreeMicCaptureTests: XCTestCase {
 
     /// Takes teach in the order in which they were said, and one thrown away teaches nothing.
     func testATakeThrownAwayTeachesNothing() async throws {
-        let mono = FakeMonoInput(), provider = MockThreeMicProvider(enabled: true, wantsThem: false)
+        let provider = MockThreeMicProvider(enabled: true, signs: AimSigns([1, 0, 0, 0, 0, 0])), input = UncheckedBox(FakeThreeMicInput())
         let capture = MicrophoneCapture(
-            directory: try makeTempDir(), openInput: { _ in mono }, threeMicProvider: provider,
-            openThreeMicInput: { _, _, _ in FakeThreeMicInput() }
+            directory: try makeTempDir(), openInput: { _ in FakeMonoInput() }, threeMicProvider: provider,
+            openThreeMicInput: { _, _, _ in input.value }
         )
-        for (frames, isThrownAway) in [(16_000, false), (19_200, true), (22_400, false)] {
+        for (blocks, isThrownAway) in [(10, false), (12, true), (14, false)] {
+            input.value = FakeThreeMicInput()
             let take = RecordingDisposition(), session = DictationSessionID()
             let url = try await capture.startRecording(session: session, disposition: take)
-            mono.emit(value: 0.4, frames: frames)
+            for _ in 0..<blocks { input.value.emitInterleaved(ch0: 0.1, ch1: 0.2, ch2: 0.3, frames: 4_800) }
             if isThrownAway { take.markDeletedAfterWork() }
             let recording = try await capture.freezeRecording(session: session, expectedURL: url)
             _ = try? await recording.durableURL()
         }
         for _ in 0..<500 where provider.heardTakes.count < 2 { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(provider.heardTakes.map(\.count), [16_000, 22_400])
+        XCTAssertEqual(provider.heardTakes.map(\.signs), [1, 1])
     }
 
     /// With the switch off a take is what one microphone's converter made of it, to

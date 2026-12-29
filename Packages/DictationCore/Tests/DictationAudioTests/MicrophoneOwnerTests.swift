@@ -105,55 +105,46 @@ final class MicrophoneOwnerTests: XCTestCase {
 
     // MARK: - Only after a dictation
 
-    /// A meeting that Ramble recorded an hour after the last dictation.
-    func testARecordingThatEndsMuchLaterBringsNothing() {
-        let mac = Mac(), clock = Clock()
-        let owner = MicrophoneOwner(patience: .milliseconds(20), keep: .milliseconds(40), moment: .milliseconds(10), now: { clock.now })
-        getReady(owner, mac)
+    /// A recording that ends, the switch in Settings, a lesson that is over: nobody dictated.
+    func testOnlyATakeThatEndsAsks() {
+        let mac = Mac(), owner = owner(keep: .milliseconds(40))
+        owner.want(true)
+        XCTAssertNil(owner.aim(mac.microphone, wantsThree: true))
+        owner.sit().leave()
+        wait("asked after the take") { mac.asked == 1 }
         wait("their minute is over") { mac.isOrdinary }
-        pause(0.2)
-        XCTAssertEqual(mac.asked, 1)
-        clock.add(.seconds(3_600))
         let meeting = owner.sit(isRecording: true)
         mac.listen(true)
         pause()
         mac.listen(false)
         meeting.leave()
-        pause(0.3)
-        XCTAssertEqual(mac.asked, 1, "nobody dictated since")
-    }
-
-    /// A lesson that ends, or a switch in Settings, long after the last dictation.
-    func testALessonOrASwitchMuchLaterBringsNothing() {
-        let mac = Mac(), clock = Clock()
-        let owner = MicrophoneOwner(patience: .milliseconds(20), keep: .milliseconds(40), moment: .milliseconds(10), now: { clock.now })
-        getReady(owner, mac)
-        wait("their minute is over") { mac.isOrdinary }
+        owner.want(false)
+        owner.want(true)
         pause(0.2)
         XCTAssertEqual(mac.asked, 1)
-        clock.add(.seconds(3_600))
-        owner.want(false)
-        pause(0.1)
-        owner.want(true)
-        pause(0.3)
-        XCTAssertEqual(mac.asked, 1, "nobody dictated since")
+        owner.sit().leave()
+        wait("asked after the next one") { mac.asked == 2 }
     }
 
-    /// They spoke aloud beside others, and go on speaking as soon as the words are there.
-    func testWhoSpokeAloudIsAskedForOnlyAfterTheNextTake() {
+    /// However it was spoken: one microphone can't tell a whisper beside louder people.
+    func testTheSecondDictationHasThemWhateverWasHeardInTheFirst() throws {
         let mac = Mac(), owner = owner()
-        XCTAssertNil(owner.aim(mac.microphone, isWhisper: false))
+        XCTAssertNil(owner.aim(mac.microphone, wantsThree: true))
         owner.sit().leave()
-        owner.want(true, atOnce: false)
         pause()
-        XCTAssertEqual(mac.asked, 0)
-        XCTAssertNil(owner.aim(mac.microphone, isWhisper: true))
-        let seat = owner.sit()
-        owner.want(true, atOnce: false)
+        XCTAssertEqual(mac.asked, 0, "aiming is off")
+        owner.want(true)
         pause()
-        XCTAssertEqual(mac.asked, 0, "not in the middle of one")
-        seat.leave()
-        wait("asked for the one after it") { mac.asked == 1 && !mac.isOrdinary }
+        XCTAssertEqual(mac.asked, 0, "only a take that ends asks")
+        XCTAssertNil(owner.aim(mac.microphone, wantsThree: true))
+        owner.sit().leave()
+        wait("asked") { mac.asked == 1 && !mac.isOrdinary }
+        let second = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
+        mac.listen(true)
+        mac.listen(false)
+        second.leave()
+        pause()
+        XCTAssertEqual([mac.asked, mac.closed, mac.holes], [1, 0, 0])
     }
 
     // MARK: - A whisper
@@ -162,7 +153,7 @@ final class MicrophoneOwnerTests: XCTestCase {
     func testNobodyAsksAtAPressButRightAfterTheTake() throws {
         let mac = Mac(), owner = owner()
         owner.want(true)
-        XCTAssertNil(owner.aim(mac.microphone, isWhisper: true))
+        XCTAssertNil(owner.aim(mac.microphone, wantsThree: true))
         let first = owner.sit()
         mac.listen(true)
         pause()
@@ -171,36 +162,22 @@ final class MicrophoneOwnerTests: XCTestCase {
         first.leave()
         mac.listen(false)
         wait("there for the next one") { mac.asked == 1 && !mac.isOrdinary }
-        XCTAssertNotNil(owner.aim(mac.microphone, isWhisper: true))
+        XCTAssertNotNil(owner.aim(mac.microphone, wantsThree: true))
         XCTAssertEqual([mac.asked, mac.closed, mac.holes], [1, 0, 0])
-    }
-
-    /// How they spoke is known only when the words are written.
-    func testTheTakeThatWasWhisperedGetsThemReadyForTheNext() {
-        let mac = Mac(), owner = owner()
-        XCTAssertNil(owner.aim(mac.microphone, isWhisper: false))
-        owner.sit().leave()
-        pause()
-        XCTAssertEqual(mac.asked, 0, "nobody who speaks aloud")
-        owner.want(true)
-        wait("asked") { mac.asked == 1 && !mac.isOrdinary }
-        for _ in 0..<3 { owner.want(true) }
-        pause()
-        XCTAssertEqual([mac.asked, mac.closed], [1, 0])
     }
 
     func testAPressWhileTheyAreOnTheirWayWaitsForThem() {
         let gate = Gate(), mac = Mac(takesLong: { gate.pass() }), owner = owner()
         owner.want(true, next: mac.microphone)
         DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) { gate.open() }
-        XCTAssertNotNil(owner.aim(mac.microphone, isWhisper: true))
+        XCTAssertNotNil(owner.aim(mac.microphone, wantsThree: true))
         XCTAssertEqual([mac.asked, mac.holes], [1, 0])
     }
 
     func testATakeOfTheThreeKeepsThemUntilItsEnd() throws {
         let mac = Mac(), owner = owner(keep: .milliseconds(200))
         getReady(owner, mac)
-        let seat = try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true))
+        let seat = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
         mac.listen(true)
         pause(0.3)
         XCTAssertEqual(mac.closed, 0, "never while the take listens, however long it is")
@@ -213,9 +190,9 @@ final class MicrophoneOwnerTests: XCTestCase {
     func testTheNextTakeFindsTheThreeStillThere() throws {
         let mac = Mac(), owner = owner(keep: .milliseconds(200))
         getReady(owner, mac)
-        // Also one spoken aloud: it has them because they are there, and never asks.
+        // Also one that wouldn't have waited: it has them because they are there.
         for isWhispered in [true, true, false, true, false] {
-            let seat = try XCTUnwrap(owner.aim(mac.microphone, isWhisper: isWhispered))
+            let seat = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: isWhispered))
             mac.listen(true)
             pause(0.02)
             mac.listen(false)
@@ -223,15 +200,15 @@ final class MicrophoneOwnerTests: XCTestCase {
         }
         XCTAssertEqual([mac.asked, mac.closed], [1, 0])
         wait("given back once") { mac.closed == 1 }
-        XCTAssertNil(owner.aim(mac.microphone, isWhisper: true))
+        XCTAssertNil(owner.aim(mac.microphone, wantsThree: true))
         XCTAssertEqual([mac.asked, mac.holes], [1, 0])
     }
 
     func testASeatIsGivenUpOnce() throws {
         let mac = Mac(), owner = owner(keep: .milliseconds(100))
         getReady(owner, mac)
-        let first = try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true))
-        let second = try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true))
+        let first = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
+        let second = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
         mac.listen(true)
         first.leave()
         first.leave()
@@ -247,12 +224,12 @@ final class MicrophoneOwnerTests: XCTestCase {
     func testACallInTheMinuteAfterAWhisperGetsTheOrdinaryMicrophoneAtOnce() throws {
         let mac = Mac(), owner = owner()
         getReady(owner, mac)
-        try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true)).leave()
+        try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true)).leave()
         pause()
         XCTAssertEqual(mac.closed, 0, "the next whisper finds them")
         mac.otherListens(true)
         wait("given back") { mac.closed == 1 && mac.isOrdinary }
-        XCTAssertNil(owner.aim(mac.microphone, isWhisper: true), "and nobody asks under a call")
+        XCTAssertNil(owner.aim(mac.microphone, wantsThree: true), "and nobody asks under a call")
         XCTAssertEqual(mac.asked, 1)
     }
 
@@ -260,7 +237,7 @@ final class MicrophoneOwnerTests: XCTestCase {
     func testACallThatBeganUnderAWhisperGetsItRightAfterTheWhisper() throws {
         let mac = Mac(), owner = owner()
         getReady(owner, mac)
-        let seat = try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true))
+        let seat = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
         mac.listen(true)
         mac.otherListens(true)
         pause()
@@ -275,12 +252,12 @@ final class MicrophoneOwnerTests: XCTestCase {
     func testAnotherReaderOfOursHasTheOrdinaryMicrophoneBeforeItOpens() throws {
         let mac = Mac(), owner = owner()
         getReady(owner, mac)
-        try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true)).leave()
+        try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true)).leave()
         let recording = owner.sit(isRecording: true)
         XCTAssertFalse(recording.isQuiet)
         XCTAssertTrue(mac.isOrdinary)
         mac.listen(true)
-        XCTAssertNil(owner.aim(mac.microphone, isWhisper: true), "nothing changes while it listens")
+        XCTAssertNil(owner.aim(mac.microphone, wantsThree: true), "nothing changes while it listens")
         owner.want(false)
         owner.letGo()
         pause()
@@ -288,13 +265,13 @@ final class MicrophoneOwnerTests: XCTestCase {
         mac.listen(false)
         recording.leave()
         getReady(owner, mac)
-        XCTAssertNotNil(owner.aim(mac.microphone, isWhisper: true))
+        XCTAssertNotNil(owner.aim(mac.microphone, wantsThree: true))
     }
 
     func testARecordingUnderAWhisperIsQuietUntilTheWhisperIsOver() throws {
         let mac = Mac(), owner = owner()
         getReady(owner, mac)
-        let whisper = try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true))
+        let whisper = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
         mac.listen(true)
         let recording = owner.sit(isRecording: true)
         XCTAssertTrue(recording.isQuiet, "so it makes itself louder")
@@ -307,10 +284,10 @@ final class MicrophoneOwnerTests: XCTestCase {
 
     // MARK: - Letting go
 
-    func testWhoSpeaksAloudAgainOrSwitchesItOffGivesThemBack() throws {
+    func testWhoSwitchesItOffGivesThemBack() throws {
         let mac = Mac(), owner = owner()
         getReady(owner, mac)
-        var seat = try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true))
+        var seat = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
         mac.listen(true)
         owner.want(false)
         pause()
@@ -318,10 +295,10 @@ final class MicrophoneOwnerTests: XCTestCase {
         mac.listen(false)
         seat.leave()
         wait("given back") { mac.closed == 1 }
-        // The same when Ramble finds out only after the take.
-        owner.want(true)
-        wait("asked again") { mac.asked == 2 }
-        seat = try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true))
+        // The same after the take.
+        getReady(owner, mac)
+        XCTAssertEqual(mac.asked, 2)
+        seat = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
         seat.leave()
         owner.want(false)
         wait("given back") { mac.closed == 2 }
@@ -331,7 +308,7 @@ final class MicrophoneOwnerTests: XCTestCase {
     func testALockedScreenGivesThemBack() throws {
         let mac = Mac(), owner = owner()
         getReady(owner, mac)
-        try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true)).leave()
+        try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true)).leave()
         owner.letGo()
         wait("given back") { mac.closed == 1 }
         // The end of a take that the lock stopped.
@@ -339,7 +316,7 @@ final class MicrophoneOwnerTests: XCTestCase {
         pause()
         XCTAssertEqual(mac.asked, 1, "nobody whispers to a locked Mac")
         getReady(owner, mac)
-        let seat = try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true))
+        let seat = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
         mac.listen(true)
         owner.letGo()
         pause()
@@ -355,7 +332,7 @@ final class MicrophoneOwnerTests: XCTestCase {
         for (hour, isAimed) in [(0, true), (0, false), (1, true), (1, false), (30, false)] {
             clock.set(.seconds(hour * 3_700))
             owner.want(true, next: mac.microphone)
-            let seat = owner.aim(mac.microphone, isWhisper: true)
+            let seat = owner.aim(mac.microphone, wantsThree: true)
             XCTAssertEqual(seat != nil, isAimed, "hour \(hour)")
             guard let seat else { continue }
             owner.heardAHole()
@@ -373,7 +350,7 @@ final class MicrophoneOwnerTests: XCTestCase {
                 clock.runs = true
                 defer { clock.runs = false }
                 owner.want(true, next: mac.microphone)
-                return owner.aim(mac.microphone, isWhisper: true) != nil
+                return owner.aim(mac.microphone, wantsThree: true) != nil
             }
             XCTAssertFalse(press())
             XCTAssertTrue(mac.isOrdinary)
@@ -394,12 +371,12 @@ final class MicrophoneOwnerTests: XCTestCase {
         let gate = Gate(), mac = Mac(takesLong: { gate.pass() })
         let owner = owner(limit: .milliseconds(100), ordinaryLimit: .milliseconds(100))
         owner.want(true, next: mac.microphone)
-        XCTAssertNil(owner.aim(mac.microphone, isWhisper: true))
+        XCTAssertNil(owner.aim(mac.microphone, wantsThree: true))
         let begins = ContinuousClock.now
         var seats: [MicrophoneOwner.Seat] = []
         for _ in 0..<20 {
-            XCTAssertNil(owner.aim(mac.microphone, isWhisper: true))
-            XCTAssertNil(owner.aim(mac.microphone, isWhisper: false))
+            XCTAssertNil(owner.aim(mac.microphone, wantsThree: true))
+            XCTAssertNil(owner.aim(mac.microphone, wantsThree: false))
             seats.append(owner.sit())
             owner.want(true)
         }
@@ -408,7 +385,7 @@ final class MicrophoneOwnerTests: XCTestCase {
         seats.forEach { $0.leave() }
         gate.open()
         wait("given back at once") { mac.asked == 1 && mac.closed == 1 && mac.isOrdinary }
-        XCTAssertNil(owner.aim(mac.microphone, isWhisper: true), "and it rests")
+        XCTAssertNil(owner.aim(mac.microphone, wantsThree: true), "and it rests")
         XCTAssertEqual(mac.asked, 1)
     }
 
@@ -417,12 +394,12 @@ final class MicrophoneOwnerTests: XCTestCase {
         let mac = Mac(), made = Made(), owner = MicrophoneOwner(keep: .zero, makeReady: { made.add($0) })
         owner.want(false)
         owner.want(true)
-        XCTAssertNil(owner.aim(mac.microphone, isWhisper: true))
+        XCTAssertNil(owner.aim(mac.microphone, wantsThree: true))
         owner.sit().leave()
         wait("another one for the next") { made.all == [false, true, true] }
         owner.heardAHole()
         owner.want(true)
-        XCTAssertNil(owner.aim(mac.microphone, isWhisper: true))
+        XCTAssertNil(owner.aim(mac.microphone, wantsThree: true))
         XCTAssertEqual(made.all.count, 3, "nothing is made while it rests")
     }
 
@@ -434,10 +411,10 @@ final class MicrophoneOwnerTests: XCTestCase {
                 patience: .milliseconds(20), keep: .milliseconds(3), moment: .milliseconds(1),
                 limit: .seconds(5), ordinaryLimit: .seconds(5)
             )
-            owner.want(true)
+            owner.want(true, next: mac.microphone)
             for take in 0..<60 {
                 let isWhispered = take == 0 || Bool.random()
-                let aimed = Bool.random() || isWhispered ? owner.aim(mac.microphone, isWhisper: isWhispered) : nil
+                let aimed = Bool.random() || isWhispered ? owner.aim(mac.microphone, wantsThree: isWhispered) : nil
                 let seat = aimed ?? owner.sit()
                 XCTAssertEqual(seat.isQuiet, aimed != nil)
                 XCTAssertEqual(mac.isOrdinary, aimed == nil)
@@ -457,7 +434,7 @@ final class MicrophoneOwnerTests: XCTestCase {
     func testAHoleThatIsToldAfterTheTakeHasLeftGivesThemBack() throws {
         let mac = Mac(), owner = owner()
         getReady(owner, mac)
-        try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true)).leave()
+        try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true)).leave()
         owner.heardAHole()
         wait("given back") { mac.isOrdinary }
     }
@@ -465,10 +442,10 @@ final class MicrophoneOwnerTests: XCTestCase {
     func testAPressWhileATakeWithAHoleClosesHasNone() throws {
         let mac = Mac(), owner = owner()
         getReady(owner, mac)
-        let first = try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true))
+        let first = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
         mac.listen(true)
         owner.heardAHole()
-        let second = try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true))
+        let second = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
         mac.listen(true)
         mac.listen(false)
         first.leave()
@@ -484,7 +461,7 @@ final class MicrophoneOwnerTests: XCTestCase {
         var slow = mac.microphone
         slow.isFree = { gate.pass(); return true }
         owner.want(true, next: slow)
-        XCTAssertNil(owner.aim(slow, isWhisper: true))
+        XCTAssertNil(owner.aim(slow, wantsThree: true))
         let seat = owner.sit()
         mac.listen(true)
         gate.open()
@@ -497,10 +474,10 @@ final class MicrophoneOwnerTests: XCTestCase {
     func testAPressThatGaveUpDoesntKeepThem() throws {
         let gate = Gate(), mac = Mac(), owner = owner(keep: .milliseconds(30), ordinaryLimit: .milliseconds(10))
         getReady(owner, mac)
-        try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true)).leave()
+        try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true)).leave()
         var slow = mac.microphone
         slow.hasThree = { gate.pass(); return true }
-        XCTAssertNil(owner.aim(slow, isWhisper: false))
+        XCTAssertNil(owner.aim(slow, wantsThree: false))
         gate.open()
         wait("given back when their time is over") { mac.isOrdinary }
     }
@@ -509,9 +486,9 @@ final class MicrophoneOwnerTests: XCTestCase {
     func testTheLookAfterOneWhisperDoesntTakeTheNextOneForACall() throws {
         let mac = Mac(), owner = MicrophoneOwner(patience: .milliseconds(20), moment: .milliseconds(400))
         getReady(owner, mac)
-        try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true)).leave()
+        try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true)).leave()
         pause(0.15)
-        let second = try XCTUnwrap(owner.aim(mac.microphone, isWhisper: true))
+        let second = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
         mac.listen(true)
         pause(0.22)
         second.leave()

@@ -598,7 +598,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nije čuo nijednu riječ. Pokušajte ponovno, malo glasnije.";
 "English whispers come out best with “%@”." = "Šapat na engleskom najbolje uspijeva s opcijom „%@”.";
 "Aim the microphones at me" = "Usmjeri mikrofone prema meni";
-"When you whisper or others talk beside you, your MacBook hears more of you and less of the room" = "Kad šapćete ili drugi govore pokraj vas, MacBook više čuje vas, a manje prostoriju";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Kad ponovno diktirate unutar minute, MacBook više čuje vas, a manje prostoriju";
 "Without a sound it works only sometimes." = "Bez zvuka uspijeva samo ponekad.";
 "“%@” is on." = "„%@” je uključeno.";
 "“%@” is off." = "„%@” je isključeno.";

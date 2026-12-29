@@ -281,31 +281,7 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertTrue(state.isOn(.lips))
     }
 
-    /// The lips are asked only about a whisper that the three microphones heard, and those wait
-    /// for a habit otherwise. Where the lips may see, already the first whisper has them.
-    func testWhereTheLipsMaySeeTheThreeMicrophonesComeAtOnce() async throws {
-        harness.lipReadingBuildEnabled = true
-        let state = try await makeState(), microphones = OreThreeMicProvider(isEnabled: { false })
-        state.threeMicProvider = microphones
-        state.voiceLockEnabled = true
-        XCTAssertTrue(state.isVoiceLockActive)
-        XCTAssertFalse(microphones.readsLips, "nobody pays for lips that are off")
-        state.readsMyLips = true
-        XCTAssertTrue(microphones.readsLips)
-        state.voiceLockEnabled = false
-        XCTAssertFalse(microphones.readsLips, "they rest")
-        state.voiceLockEnabled = true
-        XCTAssertTrue(microphones.readsLips)
-
-        // The app starts with them on.
-        let next = OreThreeMicProvider(isEnabled: { false })
-        state.threeMicProvider = next
-        XCTAssertTrue(next.readsLips)
-        state.turnOffLips()
-        XCTAssertFalse(next.readsLips)
-    }
-
-    /// The lesson learns how the microphone hears them. After a whisper it would get three of them.
+    /// The lesson learns how the microphone hears them. After a dictation it would get three of them.
     func testALessonHearsOneMicrophone() async throws {
         let state = try await makeState(), microphones = OreThreeMicProvider(isEnabled: { true })
         state.threeMicProvider = microphones
@@ -317,10 +293,11 @@ final class MainSwitchesTests: XCTestCase {
             keepWhisper: { _ in true }, lips: { _, _ in nil }, meetMouth: {}
         ))
         state.tellMicrophonesOfTheVoice()
-        XCTAssertFalse(microphones.isEnabled())
         XCTAssertFalse(microphones.wantsThreeMicrophones())
+        XCTAssertFalse(microphones.knowsVoice)
         state.leaveReading()
         state.tellMicrophonesOfTheVoice()
+        XCTAssertTrue(microphones.wantsThreeMicrophones())
         XCTAssertTrue(microphones.isEnabled())
     }
 

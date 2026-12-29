@@ -4372,7 +4372,7 @@ public actor MicrophoneCapture: AudioCapturing {
     /// Opens the microphone for one take, at the key-down and never earlier.
     private let openInput: CaptureInputOpener
     private let calledOff = CalledOffStarts()
-    /// Goes through the finished takes one after the other (`noteHowTheySpoke`).
+    /// Goes through the finished takes one after the other (`noteWhoWasAimedAt`).
     private var learning: Task<Void, Never>?
     private static let longestWaitToLearn: Duration = .seconds(60)
     /// Optional live microphone feed published by an active `MeetingCapture`.
@@ -5284,7 +5284,7 @@ public actor MicrophoneCapture: AudioCapturing {
                         preferredDevice: preferred,
                         isFeatureEnabled: enabled,
                         hasSharedFeed: hasShared,
-                        isWhisperer: provider.wantsThreeMicrophones(),
+                        wantsThree: provider.wantsThreeMicrophones(),
                         resolvePreferredDevice: resolvePreferred
                     )
                 }
@@ -6432,18 +6432,16 @@ public actor MicrophoneCapture: AudioCapturing {
         }
 
         context.freezeRecoveryLease.release()
-        noteHowTheySpoke(in: recording, by: context.disposition)
+        noteWhoWasAimedAt(in: recording, by: context.disposition)
         return recording
     }
 
-    /// Whether this take was whispered, or others spoke beside the person, decides about the
-    /// microphones of the next one. Takes count in the order in which they were said, and one
-    /// that the person threw away doesn't.
-    private func noteHowTheySpoke(in recording: CapturedRecording, by take: RecordingDisposition) {
-        guard let provider = threeMicProvider, provider.isEnabled(), recording.microphone?.kind == .builtIn,
-              let samples = recording.samples else { return }
+    /// A take that was aimed can say something about the next one (`LastWhisper`). Takes count in
+    /// the order in which they were said, and one that the person threw away doesn't.
+    private func noteWhoWasAimedAt(in recording: CapturedRecording, by take: RecordingDisposition) {
         let signs = recording.aimSigns.map { [$0] } ?? recording.pieceSigns.map { $0.signs }
-        let isReal = openThreeMicInput == nil
+        guard !signs.isEmpty, let provider = threeMicProvider, provider.isEnabled(),
+              let samples = recording.samples else { return }
         let before = learning
         learning = Task.detached(priority: .utility) {
             await before?.value
@@ -6453,20 +6451,20 @@ public actor MicrophoneCapture: AudioCapturing {
             // Still not written: Esc can take it back, so it doesn't count.
             guard !take.isInWork, !take.isDeleted else { return }
             provider.heard(samples, signs: signs)
-            // Aiming may have been switched off while the words were written.
-            guard isReal, provider.isEnabled() else { return }
-            MicrophoneOwner.shared.want(provider.wantsThreeMicrophones(), atOnce: provider.wantsThemAtOnce())
         }
     }
 
-    /// The next take is expected to be a whisper: what asks macOS for the three microphones
-    /// is made now. Nobody hears it.
-    /// - Parameter forTheNext: Ramble has just asked for one, so they are there when it comes.
-    public static func getThreeMicrophonesReady(forTheNext: Bool = false) {
-        MicrophoneOwner.shared.want(true, next: forTheNext ? ThreeMicCaptureInput.usualMicrophone() : nil)
+    /// Aiming is on: what asks macOS for the three microphones is made now, and nobody hears it.
+    /// macOS is asked when the next take ends.
+    public static func wantThreeMicrophones() { MicrophoneOwner.shared.want(true) }
+
+    /// Ramble has just asked for a whisper, so they are there when it comes.
+    /// - Parameter device: the microphone that was chosen in Ramble. Nil: whichever the Mac has.
+    public static func getThreeMicrophonesReady(on device: AudioDeviceID?) {
+        MicrophoneOwner.shared.want(true, next: ThreeMicCaptureInput.usualMicrophone(device))
     }
 
-    /// Aiming was switched off.
+    /// Aiming was switched off, or a lesson has begun.
     public static func stopWantingThreeMicrophones() { MicrophoneOwner.shared.want(false) }
 
     /// The screen was locked, or the Mac goes to sleep.

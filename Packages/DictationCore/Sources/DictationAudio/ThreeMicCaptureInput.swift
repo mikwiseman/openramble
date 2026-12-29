@@ -123,13 +123,13 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
     /// microphone, which goes on whatever a call does to its channels. `nil` for every
     /// other device, so that capture opens it as always.
     /// - Parameters:
-    ///   - isWhisperer: the person whispers, or speaks beside others (`WhisperHabit`). Nobody asks macOS for the three here: a take has
-    ///     them where they are there already (`MicrophoneOwner`).
+    ///   - wantsThree: no lesson. Nobody asks macOS for the three here: a take has them where they
+    ///     are there already (`MicrophoneOwner`).
     static func openIfEligible(
         preferredDevice: AudioDeviceID?,
         isFeatureEnabled: Bool,
         hasSharedFeed: Bool,
-        isWhisperer: Bool,
+        wantsThree: Bool,
         resolvePreferredDevice: (@Sendable () -> AudioDeviceID?)? = nil,
         owner: MicrophoneOwner = .shared
     ) -> (any CaptureInput)? {
@@ -140,7 +140,7 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         guard let device = preferredDevice ?? MicrophoneAudioSource.defaultInputDevice(), device != 0,
               CaptureInputs.transportType(of: device) == kAudioDeviceTransportTypeBuiltIn else { return nil }
         // Without the three the ordinary microphone has the whole take.
-        if let seat = owner.aim(microphone(device), isWhisper: isWhisperer),
+        if let seat = owner.aim(microphone(device), wantsThree: wantsThree),
            let three = openThree(
                on: device, preferredDevice: preferredDevice, resolvePreferredDevice: resolvePreferredDevice,
                seat: seat, refused: { owner.heardAHole() }
@@ -149,10 +149,10 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         #endif
     }
 
-    /// The MacBook's own microphone where dictations listen to it by themselves.
-    static func usualMicrophone() -> MicrophoneOwner.Microphone? {
+    /// The MacBook's own microphone where dictations listen to it.
+    static func usualMicrophone(_ preferredDevice: AudioDeviceID?) -> MicrophoneOwner.Microphone? {
         #if arch(arm64)
-        guard let device = MicrophoneAudioSource.defaultInputDevice(), device != 0,
+        guard let device = preferredDevice ?? MicrophoneAudioSource.defaultInputDevice(), device != 0,
               CaptureInputs.transportType(of: device) == kAudioDeviceTransportTypeBuiltIn else { return nil }
         return microphone(device)
         #else

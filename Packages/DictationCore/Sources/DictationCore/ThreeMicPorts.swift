@@ -350,15 +350,11 @@ public protocol ThreeMicCaptureProvider: Sendable {
     /// Current state of the hidden whisper experiment and its readiness.
     func isWhisperOwnerEnabled() -> Bool
 
-    /// Whether the next take is worth them (`WhisperHabit`). `true` unless it says otherwise.
+    /// Whether takes are to have them. `true` unless a lesson is heard.
     func wantsThreeMicrophones() -> Bool
 
-    /// Whether they are worth asking for as soon as the words are there. macOS needs most of a
-    /// second for it, and whoever goes on speaking in it loses their first word.
-    func wantsThemAtOnce() -> Bool
-
-    /// A take of the MacBook's own microphone is over: its 16 kHz sound, and what the network
-    /// said of it if it aimed it. Slow without `signs`: not on the way to the words.
+    /// A take that the network aimed is over: its 16 kHz sound, and what the network said of it
+    /// or of each of its pieces.
     func heard(_ samples: [Float], signs: [AimSigns])
 
     /// Registers a hook that immediately frees the active take's raw 48 kHz
@@ -425,7 +421,6 @@ public extension ThreeMicSession {
 
 public extension ThreeMicCaptureProvider {
     func wantsThreeMicrophones() -> Bool { true }
-    func wantsThemAtOnce() -> Bool { wantsThreeMicrophones() }
     func heard(_: [Float], signs _: [AimSigns]) {}
 
     func isWhisperOwnerEnabled() -> Bool { false }

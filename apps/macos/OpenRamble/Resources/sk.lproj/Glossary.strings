@@ -598,7 +598,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nezachytil žiadne slová. Skúste to znova, trochu hlasnejšie.";
 "English whispers come out best with “%@”." = "Anglický šepot vychádza najlepšie s voľbou „%@“.";
 "Aim the microphones at me" = "Namieriť mikrofóny na mňa";
-"When you whisper or others talk beside you, your MacBook hears more of you and less of the room" = "Keď šepkáte alebo vedľa vás niekto hovorí, MacBook počuje viac vás a menej miestnosť";
+"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Keď do minúty diktujete znova, MacBook počuje viac vás a menej miestnosť";
 "Without a sound it works only sometimes." = "Bez hlasu to funguje len niekedy.";
 "“%@” is on." = "„%@“ je zapnuté.";
 "“%@” is off." = "„%@“ je vypnuté.";
