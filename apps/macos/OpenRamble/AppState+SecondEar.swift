@@ -169,6 +169,22 @@ extension AppState {
         voicePack.open(modelsRoot: modelsRoot, downloader: downloader, cleanerOwnerFileURL: cleanerOwnerURL)
     }
 
+    static let lastLanguageKey = "lastDictationLanguage"
+
+    /// The first whisper after a start is read like every other one: Ramble knows which language was
+    /// dictated last, and before the very first dictation it goes by its own.
+    func beginWithTheLastLanguage(_ controller: DictationController) {
+        let start = LastLanguage.atTheStart(
+            kept: defaults.string(forKey: Self.lastLanguageKey),
+            // Words that wait for a click may be somebody else's.
+            newest: history.first { !$0.text.isEmpty && !$0.isHeldForReview && $0.language != nil }?.language,
+            ramble: L10n.shared.language.rawValue
+        )
+        (controller.expectsEnglish, controller.previousTakeLanguage) = (start.expectsEnglish, start.previous)
+        secondEars.last = start.previous ?? (start.expectsEnglish ? .english : nil)
+        controller.onLastLanguage = { [weak self] in self?.defaults.set($0.rawValue, forKey: Self.lastLanguageKey) }
+    }
+
     /// A dictation begins.
     func prepareSecondEars() {
         tellMicrophonesOfTheVoice()

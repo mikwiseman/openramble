@@ -182,7 +182,8 @@ final class SecondEars {
     @ObservationIgnored private var turn = 0
     /// Downloading or being removed: the store's own word is final until then.
     @ObservationIgnored private var busy: Set<SecondEar.Language> = []
-    /// The controller confirms a language only once it has the take's text.
+    /// The controller confirms a language only once it has the take's text. At the start it is the
+    /// last one of the time before (`LastLanguage`).
     @ObservationIgnored var last: SecondEar.Language?
     /// On a small Mac we can keep one reader warm even before the first
     /// confirmation. Having its files open says nothing about the language.
