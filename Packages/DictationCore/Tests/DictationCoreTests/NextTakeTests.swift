@@ -338,38 +338,27 @@ final class NextTakeTests: XCTestCase {
         XCTAssertEqual(done, 1)
     }
 
-    /// The sentence after "Ramble, only me." was over before that took effect. What was read ahead
-    /// of it was read for everybody, so it is read again.
+    /// "Only me" is turned on while the first take still goes into its window. The second is said
+    /// already, and what was read ahead of it was read for everybody, so it is read again.
     func testWhatWasReadAheadOfAFinishedTakeGoesToo() async throws {
         for turns in [false, true] {
-            let controller = makeController(["Ramble, only me.", "Second."])
-            let checked = Gate()
-            controller.isForRamble = { text, _ in
-                SpokenSwitch.asked(in: text).map { what in
-                    ForRamble(
-                        what: what, isByThePerson: { _ in
-                            await checked.pass()
-                            return true
-                        },
-                        carryOut: { [weak controller] in
-                            if turns { controller?.audienceChanged() }
-                            return true
-                        },
-                        whenOver: {}, whenNotSure: {}
-                    )
-                }
-            }
+            let controller = makeController()
+            inserter.holdOn(true)
             try await sayTheFirst(controller)
             press(controller, in: "Chat")
             try await until("the second microphone") { await capture.opened.count == 2 }
             await capture.hear(.startSpeculative(samples: Array(repeating: 2, count: 32_000), baseOffset: 0))
-            await recognizer.letWrite(2)
             await recognizer.letWrite(1)
+            await recognizer.letWrite(2)
             try await until("the second, read ahead") { await recognizer.asked.contains(2) }
             release(controller)
-            await checked.open()
+            try await until("the microphone to close") { await capture.closed.count == 2 }
+            try await until("the first words") { inserter.pasted.count == 1 }
+            XCTAssertEqual(controller.state, .inserting)
+            if turns { controller.audienceChanged() }
+            inserter.holdOn(false)
             try await until("the second words") { controller.state == .idle }
-            XCTAssertEqual(inserter.pasted, ["Second. > Chat"])
+            XCTAssertEqual(inserter.pasted, ["First. > Letter", "Second. > Chat"])
             let asked = await recognizer.asked
             XCTAssertEqual(asked.count { $0 == 2 }, turns ? 2 : 1)
         }
