@@ -684,6 +684,13 @@ public enum LipReadingCoordinator {
         }
     }
 
+    /// Whether the mouth is seen for that part of the sound.
+    static func isSeen(in pictures: LipCutTakeSnapshot, lasting seconds: Double, for share: Double) -> Bool {
+        let film = LipFilm(pictures), start = startOfSound(in: film.snapshot, lasting: seconds)
+        guard case .success = film.crops(ofSoundFrom: start, lasting: seconds, enough: share) else { return false }
+        return true
+    }
+
     /// - Parameters:
     ///   - seen: how much of the take the mouth has to be seen for.
     ///   - fits: whether that mouth made the sound, where there is one.

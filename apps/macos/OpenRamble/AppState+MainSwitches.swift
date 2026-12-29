@@ -87,6 +87,10 @@ extension AppState {
     /// they are off and the camera stays shut, and they come back with "Only me".
     var lipsRest: Bool { knowsVoice && !voiceLockEnabled }
 
+    /// The lips' camera opens for two things only: a dictation in which Ramble follows this one voice, and the
+    /// lines of a lesson that is read right now. The switch alone, without a voice that was taught, opens nothing.
+    var lipsMaySee: Bool { isReadingForLips || (lipsMaySeeForTests ?? isVoiceLockActive) }
+
     /// Turns one of them.
     /// - Returns: Where the person has to go before it can be on, or nil where it is done.
     func turn(_ one: MainSwitch, on: Bool) -> WindowRequest? {
@@ -129,8 +133,9 @@ extension AppState {
             isByThePerson: { [weak self] samples in await self?.isSurelyThePerson(in: samples) ?? false },
             carryOut: { [weak self] in
                 guard let self else { return false }
-                // Lips that only rest are turned off for good when somebody says so.
-                if !isOn(one) || !spoken.isOn { way.first = turnFromAfar(one, on: spoken.isOn) }
+                // Lips that only rest are turned off for good when somebody says so. And whoever asks for what
+                // is on already misses something: a file, or the camera that macOS keeps shut.
+                if !isOn(one) || !spoken.isOn || !turnsAtOnce(one) { way.first = turnFromAfar(one, on: spoken.isOn) }
                 return way.first == nil
             },
             whenOver: { [weak self] in
@@ -186,8 +191,27 @@ extension AppState {
 
     /// What stands beside "Listening": what is on, and what one click can turn on at once.
     /// Whoever has set up neither sees the window as it always was.
-    var switchMarks: [SwitchMark] {
-        MainSwitch.allCases.filter { has($0) && turnsAtOnce($0) }.map { SwitchMark(one: $0, isOn: isOn($0)) }
+    var switchMarks: [SwitchMark] { marks(of: readySwitches) }
+
+    private var readySwitches: [MainSwitch] { MainSwitch.allCases.filter { has($0) && turnsAtOnce($0) } }
+
+    private func marks(of switches: [MainSwitch]) -> [SwitchMark] { switches.map { SwitchMark(one: $0, isOn: isOn($0)) } }
+
+    /// A voice was taught or deleted, or the lips were turned.
+    func switchesMayDiffer() {
+        switchesInTheWindow = nil
+        lookAtSwitchesSoon()
+    }
+
+    /// Which of them can be turned at once is asked of Core Audio and the disk. That is done between two
+    /// dictations, so that the key waits for neither of them.
+    private func lookAtSwitchesSoon() {
+        lookAtSwitches?.cancel()
+        lookAtSwitches = Task(priority: .utility) { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard let self, !Task.isCancelled, dictationState == .idle else { return }
+            switchesInTheWindow = readySwitches
+        }
     }
 
     /// Nothing has to be taught, downloaded or allowed before.
@@ -203,9 +227,15 @@ extension AppState {
     /// A take has begun, or one of them was turned while it runs.
     func showSwitchMarks() {
         guard let marks = overlay as? any SwitchMarksPresenting else { return }
-        guard dictationState == .listening, !isPractice(currentDictationSession) else { return marks.showSwitches([]) }
-        marks.showSwitches(switchMarks)
-        introduceAMark(in: marks)
+        guard dictationState == .listening, !isPractice(currentDictationSession) else {
+            if dictationState == .idle { lookAtSwitchesSoon() }
+            return marks.showSwitches([])
+        }
+        let known = switchesInTheWindow ?? readySwitches
+        switchesInTheWindow = known
+        let shown = self.marks(of: known)
+        marks.showSwitches(shown)
+        introduceAMark(of: shown, in: marks)
     }
 
     /// So many dictations a mark says what it is. Then the person knows it, or points at it.
@@ -215,8 +245,8 @@ extension AppState {
 
     /// Beside "Listening" stands a sign without a word, and nobody has seen it before. One in
     /// each dictation, so that there is time to read.
-    private func introduceAMark(in marks: any SwitchMarksPresenting) {
-        let new = switchMarks.first {
+    private func introduceAMark(of shown: [SwitchMark], in marks: any SwitchMarksPresenting) {
+        let new = shown.first {
             $0.isOn && defaults.integer(forKey: Self.introducedKey($0.one)) < Self.introductions
         }
         guard let key = new.map({ Self.introducedKey($0.one) }), let one = new?.one else { return }
@@ -230,5 +260,6 @@ extension AppState {
     /// opens for the next one.
     func turnFromTheWindow(_ one: MainSwitch) {
         if let first = turnFromAfar(one, on: !isOn(one)) { requestedPlace = first }
+        switchesMayDiffer()
     }
 }

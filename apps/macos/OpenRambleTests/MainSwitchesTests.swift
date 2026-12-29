@@ -196,6 +196,23 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertEqual(state.history.map(\.text), ["Ramble, only me."], "nothing has turned, so nothing is lost")
     }
 
+    /// Whoever asks for what is on already misses something. "Is on" would be no help.
+    func testAskingForLipsThatMaySeeNothingLeadsToWhatHelps() async throws {
+        harness.lipReadingBuildEnabled = true
+        harness.screenCameraPermission = .denied
+        let state = try await makeState()
+        state.refreshScreenRecordingPermissions()
+        state.voiceLockEnabled = true
+        state.readsMyLips = true
+        XCTAssertTrue(state.isOn(.lips))
+        XCTAssertFalse(state.turnsAtOnce(.lips))
+        try speaks(0.6, to: state)
+        try await say("Ramble, read my lips.", to: state)
+        XCTAssertNotNil(state.requestedPlace)
+        XCTAssertNil(overlay.shownTake.outcome)
+        XCTAssertTrue(state.isOn(.lips))
+    }
+
     // MARK: In the menu
 
     func testTheMenuSaysOnceHowToTurnItOff() async throws {

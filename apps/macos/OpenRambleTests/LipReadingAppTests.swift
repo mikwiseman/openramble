@@ -457,7 +457,7 @@ final class LipReadingAppTests: XCTestCase {
         await harness.capture.setDuration(duration)
         await harness.capture.setBufferedSamples(samples ?? makeLoudSpeech(seconds: duration))
         let state = harness.makeState()
-        if switchOn { state.early = Self.aiming }
+        if switchOn { (state.early, state.lipsMaySeeForTests) = (Self.aiming, true) }
         await state.refreshModelState()
         return state
     }
@@ -529,6 +529,41 @@ final class LipReadingAppTests: XCTestCase {
         state.leaveReading()
         XCTAssertNil(state.readingLesson)
         XCTAssertNil(state.lipReadingSource())
+    }
+
+    /// With the switch alone it would light up in every dictation, and nobody would read those lips.
+    func testTheCameraOpensOnlyForAVoiceThatRambleFollowsOrForLinesThatAreRead() async throws {
+        let camera = FakeLipCamera(mode: .normal(delay: 0, duration: 2.0)), clock = ManualClock()
+        let state = try await configureReadyApp(text: "the bat sat", camera: camera, joiner: FakeJoiner { _ in nil }, clock: clock)
+        state.lipsMaySeeForTests = nil
+        let voice = ["mic": VoiceLockProfile(
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+        )]
+        func isShut(_ why: String, line: UInt = #line) {
+            XCTAssertNil(state.lipReadingSource(), why, line: line)
+            XCTAssertNil(state.eyesTakeSource(), why, line: line)
+        }
+        XCTAssertTrue(state.isLipReadingSwitchActive)
+        isShut("nobody taught a voice")
+        _ = try await dictate(state, clock: clock)
+        XCTAssertEqual(camera.starts, 0)
+
+        harness.screenCameraPermission = .granted
+        state.refreshScreenRecordingPermissions()
+        state.readingLesson = try readingLesson()
+        XCTAssertNotNil(state.lipReadingSource(), "lines are read")
+        state.leaveReading()
+        isShut("the page was left")
+
+        state.voiceLockProfiles = voice
+        state.voiceLockEnabled = true
+        XCTAssertNotNil(state.lipReadingSource())
+        state.voiceLockEnabled = false
+        isShut("everybody is written")
+        state.voiceLockEnabled = true
+        state.voiceLockProfiles = [:]
+        isShut("the voice was deleted")
     }
 
     /// What was said into the page of the six lines is judged there, and nothing else is.
@@ -677,13 +712,18 @@ final class LipReadingAppTests: XCTestCase {
         state.early.choices[Experiment.aimAtMe.id] = false
         XCTAssertNil(state.lipReadingSource(), "nor while the MacBook doesn't aim")
         state.early = EarlyAccess(choices: [Experiment.aimAtMe.id: true])
-        XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, EarlyAccess.isOffered ? file.path : nil)
+        XCTAssertNil(state.lipReadingSource(), "nor beside a voice that nobody taught")
         XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(HearsChoice.onlyMe.title()), "the lips need a taught voice")
         XCTAssertTrue(state.lipsNeedVoiceLock)
         XCTAssertTrue(state.writeOnlyMe(true), "the press beside it leads into the lesson")
         state.voiceLockEnabled = true
         XCTAssertTrue(state.lipsNeedVoiceLock, "switched on, but nobody's voice is known")
         XCTAssertNil(state.eyesTakeSource())
+        state.voiceLockProfiles = ["mic": VoiceLockProfile(
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+        )]
+        XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, EarlyAccess.isOffered ? file.path : nil)
 
         try FileManager.default.removeItem(at: file)
         XCTAssertNil(state.lipReadingSource())
@@ -901,6 +941,7 @@ final class LipReadingAppTests: XCTestCase {
         let state = try await configureReadyApp(
             camera: FakeLipCamera(), joiner: FakeJoiner { _ in nil }, clock: ManualClock()
         )
+        state.lipsMaySeeForTests = nil
         state.voiceLockProfiles = ["mic": VoiceLockProfile(
             embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
             enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"

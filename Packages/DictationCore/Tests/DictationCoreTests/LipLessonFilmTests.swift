@@ -41,6 +41,11 @@ final class LipLessonFilmTests: XCTestCase {
         XCTAssertNil(LipLessonFilm(film { $0 >= 25 }, lasting: 4, words: words(0.4...3.6)))
     }
 
+    /// The first word came after the last picture.
+    func testACameraThatStoppedBeforeTheSoundTeachesNothing() {
+        XCTAssertNil(LipLessonFilm(film(), lasting: 4, words: words(4.08...4.2)))
+    }
+
     func testALineTeachesOnlyWhereTheMouthWasSeen() {
         let line = words(0.4...3.6)
         XCTAssertNotNil(LipLessonFilm(film { !(40..<46).contains($0) }, lasting: 4, words: line))
