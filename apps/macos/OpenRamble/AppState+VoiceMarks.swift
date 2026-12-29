@@ -92,15 +92,18 @@ extension AppState {
 
             let ring = VoiceLockTeachingRing()
             let input = self.preferredInputDeviceID
-            await MicrophoneAudioSource.makeReady(preferredInputDeviceID: input)
-            guard !Task.isCancelled else { return }
-            let source = MicrophoneAudioSource(preferredInputDeviceID: input)
+            let source = LessonMicrophone(preferredInputDeviceID: input)
+            self.voiceLockTeachingSource = source
+            defer {
+                source.stop()
+                if self.voiceLockTeachingSource === source {
+                    self.voiceLockTeachingSource = nil
+                }
+            }
             do {
-                try source.start(
-                    onBlock: { block in ring.append(block.samples) },
-                    onFailure: { _ in }
-                )
+                try await source.start { block in ring.append(block.samples) }
             } catch {
+                guard !Task.isCancelled else { return }
                 self.voiceLockTeachingState = .listening(
                     enrolledSeconds: enrolled,
                     requiredSeconds: required,
@@ -110,13 +113,7 @@ extension AppState {
                 )
                 return
             }
-            self.voiceLockTeachingSource = source
-            defer {
-                source.stop()
-                if self.voiceLockTeachingSource === source {
-                    self.voiceLockTeachingSource = nil
-                }
-            }
+            guard !Task.isCancelled else { return }
 
             var lastVoicedAt = Date()
             var piece = VoiceLockLessonPiece()

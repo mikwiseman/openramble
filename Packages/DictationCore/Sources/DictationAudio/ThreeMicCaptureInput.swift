@@ -482,7 +482,7 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
             let request = ThreeMicEngineHolder(engine)
             do {
                 // The engine was made earlier, perhaps while a headset was the microphone.
-                if selected(on: engine.inputNode).map({ $0 != device }) ?? false { try select(device, on: engine.inputNode) }
+                if selected(on: engine.inputNode) != device { try select(device, on: engine.inputNode) }
                 try engine.inputNode.setVoiceProcessingEnabled(true)
                 engine.inputNode.voiceProcessingOtherAudioDuckingConfiguration = .init(
                     enableAdvancedDucking: false,

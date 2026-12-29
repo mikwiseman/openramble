@@ -353,6 +353,70 @@ final class MicrophoneOwnerTests: XCTestCase {
         }
     }
 
+    // MARK: - Orders that are rare
+
+    func testAHoleThatIsToldAfterTheTakeHasLeftGivesThemBack() throws {
+        let mac = Mac(), owner = owner()
+        try XCTUnwrap(owner.aim(mac.microphone, mayAsk: true)).leave()
+        owner.heardAHole()
+        wait("given back") { mac.isOrdinary }
+    }
+
+    func testAPressWhileATakeWithAHoleClosesHasNone() throws {
+        let mac = Mac(), owner = owner()
+        let first = try XCTUnwrap(owner.aim(mac.microphone, mayAsk: true))
+        mac.listen(true)
+        owner.heardAHole()
+        let second = try XCTUnwrap(owner.aim(mac.microphone, mayAsk: true))
+        mac.listen(true)
+        mac.listen(false)
+        first.leave()
+        pause()
+        XCTAssertEqual(mac.holes, 0)
+        mac.listen(false)
+        second.leave()
+        wait("given back after it") { mac.isOrdinary }
+    }
+
+    func testNobodyIsAskedOnceTheTakeListensToTheOrdinaryOne() {
+        let gate = Gate(), mac = Mac(), owner = owner(limit: .milliseconds(50), ordinaryLimit: .milliseconds(10))
+        var slow = mac.microphone
+        slow.isFree = { gate.pass(); return true }
+        XCTAssertNil(owner.aim(slow, mayAsk: true))
+        let seat = owner.sit()
+        mac.listen(true)
+        gate.open()
+        pause()
+        XCTAssertEqual([mac.asked, mac.holes], [0, 0])
+        mac.listen(false)
+        seat.leave()
+    }
+
+    func testAPressThatGaveUpDoesntKeepThem() throws {
+        let gate = Gate(), mac = Mac(), owner = owner(keep: .milliseconds(30), ordinaryLimit: .milliseconds(10))
+        try XCTUnwrap(owner.aim(mac.microphone, mayAsk: true)).leave()
+        var slow = mac.microphone
+        slow.hasThree = { gate.pass(); return true }
+        XCTAssertNil(owner.aim(slow, mayAsk: false))
+        gate.open()
+        wait("given back when their time is over") { mac.isOrdinary }
+    }
+
+    /// Our own input counts as listening for a moment longer than it does.
+    func testTheLookAfterOneWhisperDoesntTakeTheNextOneForACall() throws {
+        let mac = Mac(), owner = MicrophoneOwner(patience: .milliseconds(20), moment: .milliseconds(400))
+        try XCTUnwrap(owner.aim(mac.microphone, mayAsk: true)).leave()
+        pause(0.15)
+        let second = try XCTUnwrap(owner.aim(mac.microphone, mayAsk: true))
+        mac.listen(true)
+        pause(0.22)
+        second.leave()
+        pause(0.06)
+        mac.listen(false)
+        pause()
+        XCTAssertEqual(mac.closed, 0)
+    }
+
     private final class Made: @unchecked Sendable {
         private let lock = NSLock()
         private var _all: [Bool] = []

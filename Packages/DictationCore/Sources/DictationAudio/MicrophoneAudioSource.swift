@@ -137,17 +137,6 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
         return MicrophoneOwner.shared.sit(isRecording: true)
     }
 
-    /// Before `start` on the main thread: after a whisper macOS can take a third of a second
-    /// to give the ordinary microphone back, and the window mustn't stand still for it.
-    public static func makeReady(preferredInputDeviceID: AudioDeviceID?) async {
-        await withCheckedContinuation { done in
-            DispatchQueue.global(qos: .userInteractive).async {
-                sit(for: preferredInputDeviceID)?.leave()
-                done.resume()
-            }
-        }
-    }
-
     // MARK: - HAL
 
     /// - Parameter isQuiet: a take is aiming with the three microphones. When it is over their
@@ -181,6 +170,8 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
         else {
             throw MeetingSourceFailure.startFailed("couldn't describe the microphone's audio format")
         }
+        // The take that aims may have ended since: one channel is loud enough already.
+        let isQuiet = isQuiet && sourceFormat.channelCount == ThreeMicSettings.expectedChannelCount
         let converter: AVAudioConverter?
         do {
             converter = try MicrophoneCapture.converter(from: sourceFormat, to: target) {

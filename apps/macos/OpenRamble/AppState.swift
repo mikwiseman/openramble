@@ -2406,7 +2406,7 @@ public final class AppState {
     @ObservationIgnored var voiceLockTeachingTask: Task<Void, Never>? {
         didSet { if voiceLockTeachingTask == nil { readingVoiceHistory = false } }
     }
-    @ObservationIgnored var voiceLockTeachingSource: MicrophoneAudioSource?
+    @ObservationIgnored var voiceLockTeachingSource: LessonMicrophone?
     @ObservationIgnored var voiceLockResetGeneration: UInt64 = 0
     let speakerDiarizer = CoreMLSpeakerDiarizer()
     /// Turns sound into a voice in place of the speaker model. Only tests set it.
@@ -6106,7 +6106,7 @@ public final class AppState {
             // The microphone may have heard words before it said that it is
             // open, so this is a stop and no cancel. A lock may have released
             // the key already: that stop collects them.
-            if controller?.takeBeingSaid != nil { stopRecordingForSleep() }
+            if controller?.takeBeingSaid != nil || controller?.isNextTakeOpen == true { stopRecordingForSleep() }
         case .transcribing, .inserting:
             // The next take may be open already, with nobody left to end it.
             if controller?.isNextTakeOpen == true { stopRecordingForSleep() }
@@ -10378,15 +10378,18 @@ public final class AppState {
             let inputLevel = await Self.inputLevel(of: input)
             // Stopped meanwhile: the microphone must not open any more.
             guard !Task.isCancelled else { return }
-            await MicrophoneAudioSource.makeReady(preferredInputDeviceID: input)
-            guard !Task.isCancelled else { return }
-            let source = MicrophoneAudioSource(preferredInputDeviceID: input)
+            let source = LessonMicrophone(preferredInputDeviceID: input)
+            self.voiceLockTeachingSource = source
+            defer {
+                source.stop()
+                if self.voiceLockTeachingSource === source {
+                    self.voiceLockTeachingSource = nil
+                }
+            }
             do {
-                try source.start(
-                    onBlock: { block in ring.append(block.samples) },
-                    onFailure: { _ in }
-                )
+                try await source.start { block in ring.append(block.samples) }
             } catch {
+                guard !Task.isCancelled else { return }
                 self.voiceLockTeachingState = .listening(
                     enrolledSeconds: enrolled,
                     requiredSeconds: required,
@@ -10396,13 +10399,7 @@ public final class AppState {
                 )
                 return
             }
-            self.voiceLockTeachingSource = source
-            defer {
-                source.stop()
-                if self.voiceLockTeachingSource === source {
-                    self.voiceLockTeachingSource = nil
-                }
-            }
+            guard !Task.isCancelled else { return }
 
             var lastVoicedAt = Date()
             var piece = VoiceLockLessonPiece()
