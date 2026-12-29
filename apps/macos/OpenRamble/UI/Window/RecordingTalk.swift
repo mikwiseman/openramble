@@ -124,7 +124,8 @@ private struct TalkTime: View {
                 .written(WindowType.tiny, isShown || isFocused ? ink : .clear)
                 .lineLimit(1)
                 .fixedSize()
-                .contentShape(.rect)
+                // The words are 16 high, and what is pressed is at least 24.
+                .contentShape(Rectangle().inset(by: -4))
         }
         .buttonStyle(.plain)
         .focused($isFocused)
@@ -148,6 +149,7 @@ private struct SpeakerName: View {
         if let speaker {
             Button { isNaming = true } label: {
                 label.underline(isHovered || isFocused).lineLimit(2)
+                    .contentShape(Rectangle().inset(by: -4))
             }
             .buttonStyle(.plain)
             .focused($isFocused)
@@ -223,6 +225,8 @@ private struct SpeakerNameForm: View {
         }
         .padding(16)
         .frame(width: 280)
+        // The Mac makes a popover of glass.
+        .environment(\.pillsLieFlat, true)
         .tint(Bauspiel.Palette.ink)
         .onAppear { isFocused = true }
     }
