@@ -76,20 +76,23 @@ enum MenuBarStatus {
     /// side is not arriving, needs you: the audio is safe, half of it is
     /// missing, and one change can still fix the rest of the meeting.
     /// Listening there would say everything is fine.
+    ///
+    /// `isPaused`: a hands-free dictation that waits. It wears the open ring, the sign for "doesn't
+    /// hear you", as while the microphone turns on.
     static func picture(
         state: DictationState,
+        isPaused: Bool = false,
         isRecordingMeeting: Bool = false,
         needsAttention: Bool = false,
         recordingIsDegraded: Bool = false
     ) -> MenuBarPicture {
         if recordingIsDegraded { return .needsYou }
-        if state == .listening { return .listening }
+        if state == .listening, !isPaused { return .listening }
         if isRecordingMeeting { return .recording }
         switch state {
-        case .preparing: return .turningOn
+        case .preparing, .listening: return .turningOn
         case .transcribing, .inserting: return .writing
         case .idle: return needsAttention ? .needsYou : .ready
-        case .listening: return .listening
         }
     }
 
@@ -124,6 +127,7 @@ enum MenuBarStatus {
     /// without the owner.
     static func accessibilityLabel(
         state: DictationState,
+        isPaused: Bool = false,
         isDictationReady: Bool,
         wordsAreWaiting: Bool = false,
         isRecordingMeeting: Bool = false,
@@ -137,7 +141,7 @@ enum MenuBarStatus {
             return L10n.tr("Ramble: recording, but not the others in the call")
         }
         switch state {
-        case .listening: return L10n.tr("Ramble: listening")
+        case .listening: return isPaused ? L10n.tr("Ramble: paused") : L10n.tr("Ramble: listening")
         case .transcribing: return L10n.tr("Ramble: writing")
         case .inserting: return L10n.tr("Ramble: inserting text")
         case .preparing: return L10n.tr("Ramble: turning on the microphone")
@@ -165,6 +169,7 @@ enum MenuBarStatus {
         state: DictationState,
         isDictationReady: Bool,
         isHandsFreeActive: Bool,
+        isPaused: Bool = false,
         hotkeyTitle: String,
         waitingLine: String? = nil,
         voiceLockActive: Bool = false
@@ -183,6 +188,7 @@ enum MenuBarStatus {
             return L10n.mac("Ready. Hold %@ and speak.", String(describing: hotkeyTitle))
         case .preparing: return L10n.tr("Turning on the microphone")
         case .listening:
+            if isPaused { return L10n.mac("Paused. Press %@ to finish.", String(describing: hotkeyTitle)) }
             // In hands-free mode the key is released and recording continues.
             // Not saying so leaves the person with a live microphone and the
             // belief that it is already off.

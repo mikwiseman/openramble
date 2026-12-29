@@ -5,6 +5,7 @@
 "Writing" = "Пишу";
 "Ready. Hold %@ and speak." = "Готово. Утримуйте %@ і говоріть.";
 "Listening. Press %@ to finish." = "Слухаю. Натисніть %@, щоб завершити.";
+"Paused. Press %@ to finish." = "Призупинено. Натисніть %@, щоб завершити.";
 "only your microphone" = "лише ваш мікрофон";
 "not your microphone" = "ваш мікрофон не записується";
 "no sound coming in" = "звуку немає";

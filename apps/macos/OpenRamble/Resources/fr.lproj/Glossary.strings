@@ -5,6 +5,7 @@
 "Writing" = "Transcription";
 "Ready. Hold %@ and speak." = "Prêt. Maintenez %@ et parlez.";
 "Listening. Press %@ to finish." = "À l’écoute. Appuyez sur %@ pour terminer.";
+"Paused. Press %@ to finish." = "En pause. Appuyez sur %@ pour terminer.";
 "only your microphone" = "votre micro uniquement";
 "not your microphone" = "sans votre micro";
 "no sound coming in" = "aucun son reçu";

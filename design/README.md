@@ -57,7 +57,7 @@ The mark in the menu bar and the system tray says the state by its shape, so it 
 | State | Mark | What it draws | Rule |
 | --- | --- | --- | --- |
 | Ready | `mark-ready` | The letter with a filled dot. | The shortcut or the Record action is easy to find. |
-| Turning on | `mark-turning-on` | The dot is an open ring. | Answers the press before sound flows, never in red. |
+| Turning on, or paused | `mark-turning-on` | The dot is an open ring. | Ramble doesn't hear you yet, or waits. Answers the press before sound flows, never in red. |
 | Listening | `mark-listening` | Three bars, in live red. | The bars stand still; the reeds in the capsule show the real loudness. |
 | Recording | `mark-recording` | The letter, with a ring around the dot, in live red. | A meeting or a screen recording never looks like a dictation. |
 | Writing | `mark-writing` | A text cursor between two dots. | Appears only when the words take longer than half a second. |

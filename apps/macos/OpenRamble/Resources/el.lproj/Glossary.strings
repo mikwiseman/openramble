@@ -5,6 +5,7 @@
 "Writing" = "Γράφω";
 "Ready. Hold %@ and speak." = "Έτοιμο. Κρατήστε πατημένο το %@ και μιλήστε.";
 "Listening. Press %@ to finish." = "Ακούω. Πατήστε το %@ για ολοκλήρωση.";
+"Paused. Press %@ to finish." = "Σε παύση. Πατήστε το %@ για ολοκλήρωση.";
 "only your microphone" = "μόνο το μικρόφωνό σας";
 "not your microphone" = "χωρίς το μικρόφωνό σας";
 "no sound coming in" = "δεν έρχεται ήχος";

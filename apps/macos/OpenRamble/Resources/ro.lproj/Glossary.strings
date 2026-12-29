@@ -5,6 +5,7 @@
 "Writing" = "Scriu";
 "Ready. Hold %@ and speak." = "Gata. Țineți apăsat %@ și vorbiți.";
 "Listening. Press %@ to finish." = "Ascult. Apăsați %@ pentru a încheia.";
+"Paused. Press %@ to finish." = "În pauză. Apăsați %@ pentru a încheia.";
 "only your microphone" = "doar microfonul dvs.";
 "not your microphone" = "fără microfonul dvs.";
 "no sound coming in" = "nu vine sunet";

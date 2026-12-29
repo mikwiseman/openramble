@@ -5,6 +5,7 @@
 "Writing" = "כותב";
 "Ready. Hold %@ and speak." = "מוכן. מחזיקים את %@ ומדברים.";
 "Listening. Press %@ to finish." = "מקשיב. לסיום לוחצים על %@.";
+"Paused. Press %@ to finish." = "מושהה. לסיום לוחצים על %@.";
 "only your microphone" = "רק המיקרופון שלך";
 "not your microphone" = "המיקרופון שלך לא מוקלט";
 "no sound coming in" = "לא מגיע שמע";

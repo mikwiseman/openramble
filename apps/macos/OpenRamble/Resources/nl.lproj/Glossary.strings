@@ -5,6 +5,7 @@
 "Writing" = "Schrijft";
 "Ready. Hold %@ and speak." = "Klaar. Houd %@ ingedrukt en praat.";
 "Listening. Press %@ to finish." = "Luistert. Druk op %@ om af te ronden.";
+"Paused. Press %@ to finish." = "Gepauzeerd. Druk op %@ om af te ronden.";
 "only your microphone" = "alleen je microfoon";
 "not your microphone" = "zonder je microfoon";
 "no sound coming in" = "er komt geen geluid binnen";

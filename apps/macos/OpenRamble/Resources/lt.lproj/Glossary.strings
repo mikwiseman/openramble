@@ -5,6 +5,7 @@
 "Writing" = "Užrašau";
 "Ready. Hold %@ and speak." = "Paruošta. Laikykite klavišą %@ ir kalbėkite.";
 "Listening. Press %@ to finish." = "Klausausi. Paspauskite klavišą %@, kad baigtumėte.";
+"Paused. Press %@ to finish." = "Pristabdyta. Paspauskite klavišą %@, kad baigtumėte.";
 "only your microphone" = "tik jūsų mikrofonas";
 "not your microphone" = "be jūsų mikrofono";
 "no sound coming in" = "garso nėra";

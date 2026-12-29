@@ -345,6 +345,7 @@ private struct MenuBarMark: View {
     var body: some View {
         MenuBarLabel(
             state: state.menuBarState,
+            isPaused: state.isRamblePaused,
             isDictationReady: state.isDictationReady,
             wordsAreWaiting: state.waitingWords != nil,
             setupNeedsAttention: MenuBarStatus.setupNeedsUserAction(

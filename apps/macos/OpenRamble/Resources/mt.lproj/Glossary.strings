@@ -5,6 +5,7 @@
 "Writing" = "Qed nikteb";
 "Ready. Hold %@ and speak." = "Lest. Żomm %@ u tkellem.";
 "Listening. Press %@ to finish." = "Qed nisma'. Agħfas %@ biex tispiċċa.";
+"Paused. Press %@ to finish." = "Fil-pawża. Agħfas %@ biex tispiċċa.";
 "only your microphone" = "il-mikrofonu tiegħek biss";
 "not your microphone" = "mingħajr il-mikrofonu tiegħek";
 "no sound coming in" = "mhu ġej l-ebda ħoss";

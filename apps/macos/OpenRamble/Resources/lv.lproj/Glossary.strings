@@ -5,6 +5,7 @@
 "Writing" = "Pierakstu";
 "Ready. Hold %@ and speak." = "Var diktēt. Turiet taustiņu %@ un runājiet.";
 "Listening. Press %@ to finish." = "Klausos. Lai pabeigtu, nospiediet taustiņu %@.";
+"Paused. Press %@ to finish." = "Pauzēts. Lai pabeigtu, nospiediet taustiņu %@.";
 "only your microphone" = "tikai jūsu mikrofons";
 "not your microphone" = "bez jūsu mikrofona";
 "no sound coming in" = "nav skaņas";

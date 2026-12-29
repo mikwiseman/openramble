@@ -5,6 +5,7 @@
 "Writing" = "Kirjoitetaan";
 "Ready. Hold %@ and speak." = "Valmis. Pidä %@ painettuna ja puhu.";
 "Listening. Press %@ to finish." = "Kuunnellaan. Lopeta painamalla näppäintä %@.";
+"Paused. Press %@ to finish." = "Keskeytetty. Lopeta painamalla näppäintä %@.";
 "only your microphone" = "vain mikrofonisi";
 "not your microphone" = "ei mikrofoniasi";
 "no sound coming in" = "ääntä ei tule";

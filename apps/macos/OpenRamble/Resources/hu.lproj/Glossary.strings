@@ -5,6 +5,7 @@
 "Writing" = "Leírom";
 "Ready. Hold %@ and speak." = "Kész. Tartsa nyomva ezt: %@, és beszéljen.";
 "Listening. Press %@ to finish." = "Hallgatom. A befejezéshez nyomja meg ezt: %@.";
+"Paused. Press %@ to finish." = "Szüneteltetve. A befejezéshez nyomja meg ezt: %@.";
 "only your microphone" = "csak a mikrofonja";
 "not your microphone" = "a mikrofonja nem rögzül";
 "no sound coming in" = "nem jön hang";

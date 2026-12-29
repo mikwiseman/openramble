@@ -5,6 +5,7 @@
 "Writing" = "Kirjutan";
 "Ready. Hold %@ and speak." = "Valmis. Hoidke all klahvi %@ ja rääkige.";
 "Listening. Press %@ to finish." = "Kuulan. Lõpetamiseks vajutage klahvi %@.";
+"Paused. Press %@ to finish." = "Pausil. Lõpetamiseks vajutage klahvi %@.";
 "only your microphone" = "ainult teie mikrofon";
 "not your microphone" = "teie mikrofoni ei salvestata";
 "no sound coming in" = "heli ei tule";

@@ -5,6 +5,7 @@
 "Writing" = "Zapisujem";
 "Ready. Hold %@ and speak." = "Spremno. Držite %@ i govorite.";
 "Listening. Press %@ to finish." = "Slušam. Pritisnite %@ za kraj.";
+"Paused. Press %@ to finish." = "Pauzirano. Pritisnite %@ za kraj.";
 "only your microphone" = "samo vaš mikrofon";
 "not your microphone" = "bez vašeg mikrofona";
 "no sound coming in" = "nema zvuka";

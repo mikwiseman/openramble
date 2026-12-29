@@ -5,6 +5,7 @@
 "Writing" = "Skriver ned";
 "Ready. Hold %@ and speak." = "Klar. Hold %@ nede, og tal.";
 "Listening. Press %@ to finish." = "Lytter. Tryk på %@ for at afslutte.";
+"Paused. Press %@ to finish." = "På pause. Tryk på %@ for at afslutte.";
 "only your microphone" = "kun din mikrofon";
 "not your microphone" = "uden din mikrofon";
 "no sound coming in" = "der kommer ingen lyd";
