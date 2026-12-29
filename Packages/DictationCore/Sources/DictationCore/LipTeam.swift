@@ -131,6 +131,18 @@ public enum LipTeam {
         return 2 * own >= locked.split(whereSeparator: \.isWhitespace).count ? .following : .locked
     }
 
+    /// The same where Ramble was taught no voice and follows a whisper (`LastWhisper`). The free
+    /// reading writes down everybody it hears, up to three colleagues, so a far shorter one can
+    /// be right. But of a short sentence nothing may be lost: with less than half of the words
+    /// it has to be a sentence itself, and never less than a quarter.
+    static func heardFromSomebodyNew(free: String, following: String) -> Side {
+        let own = following.split(whereSeparator: \.isWhitespace).count
+        let all = free.split(whereSeparator: \.isWhitespace).count
+        if own == 0 { return .locked }
+        if isNearly(free, following) { return .english }
+        return 2 * own >= all || own >= 5 && 4 * own >= all ? .following : .locked
+    }
+
     /// Whether at most one word in four of `sentence` would have to change to get the other.
     static func isNearly(_ other: String, _ sentence: String) -> Bool {
         let one = words(sentence), other = words(other)
