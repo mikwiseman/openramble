@@ -6441,7 +6441,9 @@ public actor MicrophoneCapture: AudioCapturing {
     private func noteWhoWasAimedAt(in recording: CapturedRecording, by take: RecordingDisposition) {
         let signs = recording.aimSigns.map { [$0] } ?? recording.pieceSigns.map { $0.signs }
         guard !signs.isEmpty, let provider = threeMicProvider, provider.isEnabled(),
-              let samples = recording.samples else { return }
+              let all = recording.samples else { return }
+        // The first piece speaks for its own seconds only: somebody else may talk in the next one.
+        let samples = recording.pieceSigns.first.map { Array(all.prefix($0.range.upperBound)) } ?? all
         let before = learning
         learning = Task.detached(priority: .utility) {
             await before?.value
