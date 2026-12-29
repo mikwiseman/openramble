@@ -129,7 +129,8 @@ A soft hum laid under the sound before the network is asked repairs that for a v
 
 Nothing else in Ramble goes by these two signs. The two that matter don't share the fault (12 practice whisperers, all three microphones, hum 6 to 45 dB
 under the voice): "a whisper" for 45 of 48 whispers alone and 24 of 24 beside colleagues, "nobody spoke" for 47 of 48 takes in which the person is silent
-beside colleagues, and never for a whisper.
+beside colleagues, and never for a whisper. About an ordinary voice in a very quiet room it does say "nobody" now and then, which was known, and Ramble
+catches it by how much of the sound is left (`AimSigns.isNobody`).
 
 ## What stays as it was
 
