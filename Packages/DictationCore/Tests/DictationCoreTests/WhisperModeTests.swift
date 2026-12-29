@@ -404,7 +404,7 @@ final class WhisperModeTests: XCTestCase {
             }
         }
         for (spoken, whispered, isUnlike) in [
-            (0.1, 0.31, true), (0.31, 0.1, true), (0.1, 0.33, false), (0.33, 0.1, false), (0.05, 0.08, true),
+            (0.1, 0.29, true), (0.29, 0.1, true), (0.1, 0.31, false), (0.31, 0.1, false), (0.05, 0.08, true),
         ] as [(Float, Float, Bool)] {
             XCTAssertEqual(WhisperMode.isUnlikeThePerson(steps(spoken, whispered)), isUnlike, "\(spoken) \(whispered)")
         }

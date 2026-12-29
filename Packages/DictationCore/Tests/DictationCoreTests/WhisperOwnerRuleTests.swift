@@ -659,7 +659,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
     /// waits for a click, unless the judge knows it and hears words in its own sound.
     func testAWhisperLikeNeitherMarkWaitsForAClick() async throws {
         for (likeness, judge, typed) in [
-            (0.31, nil, []), (0.33, nil, ["Call him in march"]), (0.31, true, ["Bring me the key"]), (0.31, false, []),
+            (0.29, nil, []), (0.31, nil, ["Call him in march"]), (0.29, true, ["Bring me the key"]), (0.29, false, []),
         ] as [(Float, Bool?, [String])] {
             let out = try await colleagueTake(
                 first: "call them in march", clear: "bring me the key", likeness: likeness,
@@ -748,7 +748,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             for first in ["", "call them in march"] {
                 let out = try await colleagueTake(first: first, likeness: likeness, own: own)
                 let isOthers = likeness == 0.1 && own == -20
-                let isTyped = !first.isEmpty && likeness > 0.32
+                let isTyped = !first.isEmpty && likeness == 0.5
                 XCTAssertEqual(out.typed, isTyped ? ["Call him in march"] : [], "\(likeness) \(own) \(first)")
                 XCTAssertEqual(
                     out.waiting, isTyped || (isOthers && !first.isEmpty) ? nil : "Call him in march",

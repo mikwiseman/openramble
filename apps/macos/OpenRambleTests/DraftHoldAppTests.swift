@@ -225,18 +225,17 @@ final class DraftHoldAppTests: XCTestCase {
 
     /// A whisper that waits, put in by a click, with an overlay that shows what is offered.
     private func putInAWaitingWhisper(
-        teaches: [Float]?, before: @MainActor (AppState) -> Void = { _ in }
+        teaches: [Float]?, seconds: Double = 6, before: @MainActor (AppState) -> Void = { _ in }
     ) async throws -> (AppState, DictationOverlay) {
         let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(5))
         harness.overlayOverride = overlay
         let state = try await enrolledState()
         state.cleanerLikenessOfSound = { _, _ in 0.30 }
         state.voiceOfSound = { _ in teaches }
-        let whisper = Self.whisperNoise(seconds: 3)
-        try await dictate(state, text: "Meet me near the library at five", samples: whisper)
+        try await dictate(state, text: "Meet me near the library at five", samples: Self.whisperNoise(seconds: 3))
         // The network that aims the microphones isn't here, so the test says what it would have.
         let session = try XCTUnwrap(state.waitingWords?.heldSession)
-        state.keepWhisperToLearn(whisper, of: session, on: "BuiltInMic")
+        state.keepWhisperToLearn(Self.whisperNoise(seconds: seconds), of: session, on: "BuiltInMic")
         await state.whisperToLearnTask?.value
         before(state)
         state.performWaitingAction()
@@ -271,8 +270,8 @@ final class DraftHoldAppTests: XCTestCase {
     }
 
     func testAWhisperThatCannotTeachOffersTheLesson() async throws {
-        for teaches in [nil, []] as [[Float]?] {
-            let (state, overlay) = try await putInAWaitingWhisper(teaches: teaches)
+        for (teaches, seconds) in [(nil, 6), ([], 6), (Self.whisperVoiceprint, 4)] as [([Float]?, Double)] {
+            let (state, overlay) = try await putInAWaitingWhisper(teaches: teaches, seconds: seconds)
             XCTAssertEqual(overlay.shownTake.voiceOffer?.actionTitle, "Now whisper it…")
             overlay.shownTake.triggerVoiceOfferAction()
             XCTAssertFalse(state.hasWhisperedVoiceMark)
@@ -293,7 +292,7 @@ final class DraftHoldAppTests: XCTestCase {
         for forget in [{ $0.forgetWhisperToLearn() }, { $0.clearHistory() }, { $0.resetVoiceLockProfile() }] as [@MainActor (AppState) -> Void] {
             state.whisperToLearn = WhisperToLearn(
                 session: DictationSessionID(), microphone: nil, embedding: Self.whisperVoiceprint,
-                stats: VoiceLockGate.analyzeAudio(samples: Self.whisperNoise(seconds: 3))
+                stats: WhisperFromTake.heard(in: Self.whisperNoise(seconds: 6))
             )
             forget(state)
             XCTAssertNil(state.whisperToLearn)

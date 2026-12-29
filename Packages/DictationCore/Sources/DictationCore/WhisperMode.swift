@@ -35,7 +35,7 @@ public enum WhisperMode {
     /// (`isUnlikeThePerson`). A colleague's whisper comes in beside a silent person, too, and the
     /// quarter most like the person is then like neither mark, while one of their own nearly
     /// always is, whether a lesson taught it or one dictation (`WhisperFromTake`).
-    public static let leastLikeness: Double = 0.32
+    public static let leastLikeness: Double = 0.30
 
     /// Minimum word-count share the second model must reach relative to
     /// Voice 5.1 before leading; strictly under half keeps Voice 5.1's text

@@ -142,8 +142,9 @@ extension AppState {
         }
         let generation = voiceLockResetGeneration
         whisperToLearnTask = Task(priority: .utility) { @MainActor [weak self] in
-            let stats = await Task.detached(priority: .utility) { VoiceLockGate.analyzeAudio(samples: samples) }.value
-            guard !Task.isCancelled, let embedding = await voiceOf(samples), !Task.isCancelled,
+            let stats = await Task.detached(priority: .utility) { WhisperFromTake.heard(in: samples) }.value
+            guard !Task.isCancelled, WhisperFromTake.isEnough(stats),
+                  let embedding = await voiceOf(samples), !Task.isCancelled,
                   let self, self.voiceLockResetGeneration == generation else { return }
             self.whisperToLearn = WhisperToLearn(
                 session: session, microphone: microphone, embedding: embedding, stats: stats
