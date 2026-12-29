@@ -253,6 +253,7 @@
 "The export was cancelled." = "Eksportavimas atšauktas.";
 "The file couldn't be opened." = "Nepavyko atidaryti failo.";
 "The key you hold down while dictating" = "Klavišas, kurį laikote diktuodami";
+"The microphone cut out for %@ s. Check the text." = "Mikrofonas neveikė %@ s. Patikrinkite tekstą.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Mikrofonas arba garso įrenginys atjungtas. Diktavimas sustabdytas.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Iš mikrofono negaunama garso. Patikrinkite, ar ausinės prijungtos prie šio Mac kompiuterio.";
 "The microphone stopped (%@)." = "Mikrofonas sustojo (%@).";
@@ -326,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Įrašo išsaugoti nepavyko: %@";
 " The recording couldn't be kept." = " Įrašo išsaugoti nepavyko.";
 " The recording is kept on this Mac for a few days" = " Įrašas kelias dienas saugomas šiame Mac kompiuteryje";
+"Too short. Hold the key a little longer." = "Per trumpai. Palaikykite klavišą nuspaustą kiek ilgiau.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofonas nieko neįrašė. Patikrinkite, ar pasirinktas tinkamas įvesties įrenginys ir ar jo garsas neišjungtas.";
 "The speech model is still getting ready. This dictation was kept." = "Kalbos modelis dar ruošiamas. Šis diktavimas išsaugotas.";
 "Transcribing took too long and was stopped." = "Atpažinimas užtruko per ilgai ir buvo sustabdytas.";

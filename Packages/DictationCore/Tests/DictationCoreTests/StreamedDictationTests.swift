@@ -247,6 +247,7 @@ final class StreamedDictationTests: XCTestCase {
             (true, false, .milliseconds(250), "План.", "Отправь.", "План. Отправь.", 0),
             (false, true, .milliseconds(250), "Draft.", "Press enter.", "Draft. Press enter.", 0),
             (true, true, .milliseconds(21), "План.", "Отправить.", "План. Отправить.", 0),
+            (true, true, .seconds(3), "Draft.", "Send it.", "Draft. Send it.", 0),
             (false, false, .milliseconds(250), "Draft.", "New line.", "Draft.\n", 0),
             (true, true, .zero, "План.", "Отправь.", "План.", 1),
             (false, false, nil, "Ready?", "Send it.", "Ready?", 1),
@@ -281,6 +282,77 @@ final class StreamedDictationTests: XCTestCase {
             XCTAssertEqual(actual, [draft], whole)
             XCTAssertEqual(archived, [draft], whole)
         }
+    }
+
+    func testHalfASecondOfLostAudioGetsOneQuietNoticeAfterInsertion() async {
+        let samples = [Float](repeating: 0.5, count: 5 * 16_000)
+        let cases: [(Duration, String?)] = [
+            (.milliseconds(499), nil),
+            (.milliseconds(500), "The microphone cut out for 1 s. Check the text."),
+            (.milliseconds(2_499), "The microphone cut out for 2 s. Check the text."),
+            (.milliseconds(2_500), "The microphone cut out for 3 s. Check the text."),
+        ]
+        for (gap, message) in cases {
+            let capture = StreamingCapture(samples: samples, segments: [], lostAudio: gap)
+            let inserter = FakeInserter()
+            let controller = makeController(capture: capture, inserter: inserter) { _ in "One whole take." }
+            var notices: [DictationNotice] = []
+            controller.onNotice = { notices.append($0) }
+            controller.amendTakeNotice = { $0 }
+
+            await run(controller)
+
+            let inserted = await inserter.insertedTexts
+            XCTAssertEqual(inserted, ["One whole take."])
+            XCTAssertNil(controller.pendingRecovery)
+            let expected = message.map {
+                [DictationNotice(kind: .info, message: $0, wordsDidNotLand: false)]
+            } ?? []
+            XCTAssertEqual(notices, expected, "\(gap)")
+        }
+    }
+
+    func testLostAudioGivesWayToPasteAndHistoryNotices() async {
+        let samples = [Float](repeating: 0.5, count: 5 * 16_000)
+        for pasteFailed in [true, false] {
+            let capture = StreamingCapture(samples: samples, segments: [], lostAudio: .seconds(3))
+            let inserter = FakeInserter()
+            if pasteFailed { await inserter.setError(.pasteNotRead) }
+            let controller = makeController(capture: capture, inserter: inserter) { _ in "One whole take." }
+            var notices: [DictationNotice] = []
+            controller.onNotice = { notices.append($0) }
+            if !pasteFailed {
+                controller.amendTakeNotice = { notice in
+                    XCTAssertNil(notice)
+                    return DictationNotice(kind: .warning, message: "Not kept.")
+                }
+            }
+
+            await run(controller)
+
+            let expected = pasteFailed ? "The words couldn't be pasted. They are waiting." : "Not kept."
+            XCTAssertEqual(notices.map(\.message), [expected])
+            XCTAssertEqual(controller.pendingRecovery?.text, pasteFailed ? "One whole take." : nil)
+        }
+    }
+
+    func testLostAudioLeavesTheDraftWaitingForReview() async {
+        let samples = [Float](repeating: 0.5, count: 5 * 16_000)
+        let capture = StreamingCapture(samples: samples, segments: [], lostAudio: .seconds(3))
+        let inserter = FakeInserter()
+        let controller = makeController(capture: capture, inserter: inserter) { _ in "One whole take." }
+        controller.draftHoldSource = { _, _ in
+            DraftHoldSource(microphoneChanged: true, usualVoiceProvenOnActiveMic: false, analyzeAudio: { _ in nil })
+        }
+        var notices: [DictationNotice] = []
+        controller.onNotice = { notices.append($0) }
+
+        await run(controller)
+
+        let inserted = await inserter.insertedTexts
+        XCTAssertTrue(inserted.isEmpty)
+        XCTAssertEqual(controller.pendingRecovery?.text, "One whole take.")
+        XCTAssertEqual(notices.map(\.message), [DraftHoldRule.noticeMessage(for: .microphoneChanged)])
     }
 
     /// Audio the device skipped reaches the speed report with the take.

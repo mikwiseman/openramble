@@ -253,6 +253,7 @@
 "The export was cancelled." = "A exportação foi cancelada.";
 "The file couldn't be opened." = "Não foi possível abrir o arquivo.";
 "The key you hold down while dictating" = "A tecla que você segura enquanto dita";
+"The microphone cut out for %@ s. Check the text." = "O microfone falhou por %@ s. Confira o texto.";
 "The microphone or audio device was disconnected. Dictation stopped." = "O microfone ou o dispositivo de áudio foi desconectado. O ditado parou.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Nenhum áudio está chegando do microfone. Verifique se o headset está conectado a este Mac.";
 "The microphone stopped (%@)." = "O microfone parou (%@).";
@@ -326,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Não foi possível manter a gravação: %@";
 " The recording couldn't be kept." = " Não foi possível manter a gravação.";
 " The recording is kept on this Mac for a few days" = " A gravação fica neste Mac por alguns dias";
+"Too short. Hold the key a little longer." = "Muito curto. Segure a tecla por mais um instante.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "O microfone não gravou nada. Verifique se o dispositivo de entrada certo está selecionado e não está silenciado.";
 "The speech model is still getting ready. This dictation was kept." = "O modelo de fala ainda está sendo preparado. Este ditado foi guardado.";
 "Transcribing took too long and was stopped." = "A transcrição demorou demais e foi interrompida.";

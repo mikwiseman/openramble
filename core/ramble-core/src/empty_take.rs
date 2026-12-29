@@ -1,9 +1,11 @@
 //! EmptyTakeFallback.swift and SilentTakePolicy in DictationState.swift.
 //! The caller owns the audio and words. A subset must only restore those
 //! words, even if a larger candidate was previously speaker-conditioned.
+use crate::session::DurationPolicy;
 use crate::voice_lock::{
     VoiceLockDecision, VoiceLockKeepReason, VoiceLockWordFilterResult, DEFAULT_THETA,
 };
+use std::time::Duration;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Cause {
@@ -133,6 +135,19 @@ pub fn decide<'a>(
         }
     }
     stay
+}
+
+/// For a discarded push-to-talk recording. A late microphone can leave
+/// less sound than the length of the press.
+pub fn should_suggest_longer_hold(held: Duration, samples: &[f32], rate: u32) -> bool {
+    const TAP: f64 = 0.250;
+    if rate == 0 {
+        return false;
+    }
+    let recorded = samples.len() as f64 / rate as f64;
+    (TAP..DurationPolicy::MINIMUM_HOLD_FOR_SILENT_INPUT_SECONDS).contains(&held.as_secs_f64())
+        && (TAP..DurationPolicy::MINIMUM_SECONDS).contains(&recorded)
+        && !heard_only_silence(samples)
 }
 
 /// At 16 kHz a complete microphone block can prove that even one step

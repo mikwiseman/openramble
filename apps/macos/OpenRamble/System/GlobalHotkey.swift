@@ -179,8 +179,8 @@ struct HotkeyGestureMachine {
     private(set) var isHeld = false
     private var lastTapAt: Date?
     private var pressedAt: Date?
-    /// The current hold turned out to be a shortcut: releasing it means nothing.
-    private var abortedByShortcut = false
+    /// A shortcut or a press that stopped hands-free has already ended the gesture.
+    private var ignoreUntilRelease = false
 
     init(hotkey: DictationHotkey, doubleTapWindow: TimeInterval = 0.35) {
         self.hotkey = hotkey
@@ -193,14 +193,10 @@ struct HotkeyGestureMachine {
     /// started gesture: events of the old key will not come at all after this, and
     /// there will be no way to release dictation - it will remain turned on forever.
     mutating func setHotkey(_ new: DictationHotkey) -> Action {
-        let wasHeld = isHeld
+        let shouldRelease = isHeld && !ignoreUntilRelease && !isHandsFreeActive
         hotkey = new
-        isHeld = false
-        lastTapAt = nil
-        pressedAt = nil
-        // In non-holding mode, releasing doesn't mean anything anyway: recording is in progress
-        // until the next press, and it will come from a new key.
-        return wasHeld && !isHandsFreeActive ? .release(after: 0) : .none
+        reset()
+        return shouldRelease ? .release(after: 0) : .none
     }
 
     /// Tracking stopped - the started gesture is interrupted.
@@ -208,12 +204,12 @@ struct HotkeyGestureMachine {
         isHeld = false
         lastTapAt = nil
         pressedAt = nil
-        abortedByShortcut = false
+        ignoreUntilRelease = false
     }
 
     /// While holding, press a regular key - early on, this is a shortcut.
     mutating func handleForeignKeyDown(at time: Date) -> Action {
-        guard isHeld, !abortedByShortcut, !isHandsFreeActive else { return .none }
+        guard isHeld, !ignoreUntilRelease, !isHandsFreeActive else { return .none }
         return abortCurrentHold(at: time)
     }
 
@@ -225,7 +221,7 @@ struct HotkeyGestureMachine {
            (time.timeIntervalSince(pressedAt) * 1_000).rounded() >= Self.shortcutWindow * 1_000 {
             return .none
         }
-        abortedByShortcut = true
+        ignoreUntilRelease = true
         lastTapAt = nil
         return .abortShortcut
     }
@@ -235,7 +231,7 @@ struct HotkeyGestureMachine {
             // Someone else's modifier. If the flags turn into
             // chord (⌘ added to the pressed Ctrl) - the person reaches for
             // shortcut, and the gesture ends in the same way as with a regular key.
-            if isHeld, !abortedByShortcut, !isHandsFreeActive,
+            if isHeld, !ignoreUntilRelease, !isHandsFreeActive,
                hotkey.isPressed(in: event.rawFlags),
                !hotkey.isExclusivelyPressed(in: event.rawFlags) {
                 return abortCurrentHold(at: event.at)
@@ -249,14 +245,14 @@ struct HotkeyGestureMachine {
             // Chord from the very beginning (Cmd is already pressed) - does not count as pressing.
             guard hotkey.isExclusivelyPressed(in: event.rawFlags) else { return .none }
             isHeld = true
-            abortedByShortcut = false
-            pressedAt = event.at
 
             if isHandsFreeActive {
+                ignoreUntilRelease = true
                 lastTapAt = nil
                 return .stopHandsFree
             }
 
+            pressedAt = event.at
             if let lastTapAt, event.at.timeIntervalSince(lastTapAt) < doubleTapWindow {
                 self.lastTapAt = nil
                 return .doubleTap
@@ -267,15 +263,11 @@ struct HotkeyGestureMachine {
         }
 
         if !pressed, isHeld {
-            isHeld = false
-            if abortedByShortcut {
-                // Shortcut has already interrupted the gesture: releasing does not insert and does not
-                // opens a double click window.
-                abortedByShortcut = false
-                pressedAt = nil
-                lastTapAt = nil
+            if ignoreUntilRelease {
+                reset()
                 return .none
             }
+            isHeld = false
             let heldFor = pressedAt.map { event.at.timeIntervalSince($0) } ?? doubleTapWindow
             pressedAt = nil
             // In non-hold mode, releasing does not mean anything: recording continues
@@ -591,6 +583,8 @@ public final class GlobalHotkeyMonitor: HotkeyMonitoring {
         switch action {
         case .none: break
         case .press:
+            pendingRelease?.cancel()
+            pendingRelease = nil
             pressedAt = time.map { ContinuousClock.now.advanced(by: .seconds(min(0, $0.timeIntervalSinceNow))) }
             onPress?()
         case let .release(delay):

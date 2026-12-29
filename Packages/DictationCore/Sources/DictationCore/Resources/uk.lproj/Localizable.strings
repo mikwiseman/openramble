@@ -253,6 +253,7 @@
 "The export was cancelled." = "Експорт скасовано.";
 "The file couldn't be opened." = "Не вдалося відкрити файл.";
 "The key you hold down while dictating" = "Клавіша, яку ви тримаєте під час диктування";
+"The microphone cut out for %@ s. Check the text." = "Звук із мікрофона зник на %@ с. Перевірте текст.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Мікрофон або аудіопристрій від’єднано. Диктування зупинено.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Звук із мікрофона не надходить. Перевірте, чи гарнітуру під’єднано до цього Mac.";
 "The microphone stopped (%@)." = "Мікрофон зупинився (%@).";
@@ -326,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Не вдалося зберегти запис: %@";
 " The recording couldn't be kept." = " Не вдалося зберегти запис.";
 " The recording is kept on this Mac for a few days" = " Запис зберігається на цьому Mac кілька днів";
+"Too short. Hold the key a little longer." = "Закоротко. Потримайте клавішу трохи довше.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Мікрофон нічого не записав. Перевірте, чи вибрано правильний пристрій входу і чи не вимкнено на ньому звук.";
 "The speech model is still getting ready. This dictation was kept." = "Модель мовлення ще готується. Це диктування збережено.";
 "Transcribing took too long and was stopped." = "Розпізнавання тривало надто довго, тому його зупинено.";

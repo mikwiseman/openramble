@@ -414,6 +414,16 @@ impl Capture {
         self.sample_rate
     }
 
+    /// Check the audio at release, before the double-tap wait adds more.
+    pub(crate) fn should_suggest_longer_hold(&self, held: std::time::Duration) -> bool {
+        let buffer = self.buffer.lock().unwrap_or_else(|e| e.into_inner());
+        ramble_core::empty_take::should_suggest_longer_hold(
+            held,
+            buffer.samples(),
+            self.sample_rate,
+        )
+    }
+
     /// A reader can fall behind without queuing audio on the microphone
     /// thread. Never drain capture or keep a cancelled take's buffer alive.
     pub(crate) fn follow(&self) -> impl FnMut() -> Vec<f32> + Send + 'static {

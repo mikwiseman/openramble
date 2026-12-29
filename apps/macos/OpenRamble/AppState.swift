@@ -1043,9 +1043,8 @@ public final class AppState {
         }
     }
 
-    /// Words that could not land while the next take was said, kept until that
-    /// one is over.
-    private var unseenWaitingWords: (waiting: WaitingWords, file: RecordingDisposition?, take: TakeSaveNotice?)?
+    /// Words hidden by another take, kept in memory until the block is free.
+    private var unseenWaitingWords = UnseenWaitingWords()
     private var restoredTake: TakeSaveNotice?
     /// Each of these blocks is the only copy of its words. Newest first on screen.
     private var unsavedHolds: [(waiting: WaitingWords, file: RecordingDisposition?)] = []
@@ -1506,11 +1505,13 @@ public final class AppState {
             if let kept = lastDictation?.historyEntryID, !history.contains(where: { $0.id == kept }) {
                 lastDictation = nil
             }
-            if let kept = unseenWaitingWords?.take?.entryID, !history.contains(where: { $0.id == kept }) {
-                unseenWaitingWords = nil
+            unseenWaitingWords.takes.removeAll { unseen in
+                guard let kept = unseen.take?.entryID else { return false }
+                return !history.contains { $0.id == kept }
             }
             if let kept = recoveredEntryID, !history.contains(where: { $0.id == kept }) {
                 recoveredText = nil
+                showUnseenWaitingWords()
             }
             if !isDeletingHistoryWithUndo {
                 retireRemovedRecoveryFiles()
@@ -2038,7 +2039,7 @@ public final class AppState {
     /// runs already keeps them, or nothing could end it.
     private func applyDictationKeys() {
         let isListening = isRecordingShortcut && dictationState == .idle
-        if accessibilityGranted, !isListening, !macIsAsleep {
+        if accessibilityGranted, !isListening, sessionIsAvailable {
             hotkeyMonitor.start()
             hardwareTriggers.startMonitoringIfNeeded(accessibilityTrusted: true)
         } else {
@@ -2600,7 +2601,7 @@ public final class AppState {
     @ObservationIgnored nonisolated(unsafe) private var systemObservers: [(center: NotificationCenter, token: any NSObjectProtocol)] = []
 
     public var isDictationReady: Bool {
-        !terminationPending && !macIsAsleep && accessibilityGranted && microphoneGranted && modelState.isReady
+        !terminationPending && sessionIsAvailable && accessibilityGranted && microphoneGranted && modelState.isReady
             && (isEngineReady || hasEngineBeenReady)
     }
 
@@ -3331,6 +3332,7 @@ public final class AppState {
             }
             controller.onMicrophoneStopped = { [weak self] in
                 self?.microphoneHears = false
+                self?.resetSilenceTimer()
                 self?.quieterSoundController.dictationEnded()
             }
             controller.secondEar = { [weak self] in self?.secondEarSource() }
@@ -3436,12 +3438,11 @@ public final class AppState {
                 // A take that ended without saying anything leaves nothing
                 // for the next one to say.
                 if state == .preparing {
-                    // Keep a block the next take hid before anyone saw it.
-                    // Unsaved holds have their own place.
-                    if !followed {
-                        self?.unseenWaitingWords = nil
-                    } else if let waiting = self?.waitingWords, !waiting.isUnsavedHold {
-                        self?.unseenWaitingWords = (waiting, self?.recoveredFile, self?.takeSaveNotice)
+                    // A hold can interrupt a block that still needs an answer.
+                    if let self, let waiting = self.waitingWords {
+                        self.unseenWaitingWords.keep(
+                            (waiting, self.recoveredFile, self.restoredTake ?? self.takeSaveNotice), interrupted: !followed
+                        )
                     }
                     self?.waitingWords = nil
                     if let requestID = self?.activeListenRequestID,
@@ -3475,7 +3476,6 @@ public final class AppState {
                     self?.clearFieldContext()
                     self?.clearRepoContext()
                     self?.mediaPlaybackController.handleDictationEnded()
-                    self?.spacebarPauseInterceptor.setActive(false)
                     self?.continuingHistoryEntryID = nil
                     self?.continuingSessionID = nil
                     if let requestID = self?.activeListenRequestID {
@@ -3542,14 +3542,16 @@ public final class AppState {
                 if let self, let instruction = self.controller?.pendingEditInstruction {
                     self.recoveredText = nil
                     self.recoveredEntryID = self.takeSaveNotice?.entryID
-                    self.waitingWords = WaitingWords(
+                    let waiting = WaitingWords(
                         words: instruction,
                         cause: notice.isOtherVoice ? .otherVoice : .notPasted,
                         isKeptNowhereElse: notice.reason == .storage,
+                        omittedFromHistory: self.historyRetention == .never,
                         editFailure: notice.message,
                         heldSession: notice.isOtherVoice ? self.controller?.currentSessionID : nil,
                         holdReason: notice.holdReason
                     )
+                    if !self.queueIfNeeded(waiting) { self.waitingWords = waiting }
                 } else if let text = notice.recoverableText {
                     self?.recoveredText = text
                     self?.recoveredEntryID = self?.takeSaveNotice?.entryID
@@ -3575,7 +3577,12 @@ public final class AppState {
                 // The monitor needs to know the mode: in it, a single press means
                 // “stop”, not “start a new dictation”.
                 self?.hotkeyMonitor.isHandsFreeActive = active
-                self?.resetSilenceTimer()
+                if active {
+                    self?.resetSilenceTimer()
+                } else {
+                    // The next microphone can open while the paused take is being written.
+                    self?.isRamblePaused = false
+                }
                 self?.isHandsFreeActive = active
                 self?.spacebarPauseInterceptor.setActive(active)
                 // The panel shows a lock: the key is up and the microphone is
@@ -4153,7 +4160,7 @@ public final class AppState {
     // row still owns it or a deleted entry can still come back.
     private func isWaitingForPaste(_ recording: URL) -> Bool {
         controller?.isProcessingRecording(recording) == true || recoveredFile?.owns(recording) == true
-            || unseenWaitingWords?.file?.owns(recording) == true
+            || unseenWaitingWords.takes.contains { $0.file?.owns(recording) == true }
             || unsavedHolds.contains { $0.file?.owns(recording) == true }
             || recoveryFilesByEntryID.values.contains { $0.owns(recording) }
             || justDeleted?.recoveryFiles.values.contains { $0.owns(recording) } == true
@@ -4375,11 +4382,12 @@ public final class AppState {
     /// reason this app stopped the take, instead of hiding it or being hidden
     /// by it.
     private func takeEndingNotice(_ notice: DictationNotice?) -> DictationNotice? {
-        guard let problem = takeSaveNotice?.takeProblem() else { return notice }
+        let said = notice ?? noticeAfterSession
+        guard let problem = takeSaveNotice?.takeProblem() else { return said }
         let notKept = problem == .dictation
             ? L10n.mac("This dictation couldn’t be saved.")
             : L10n.tr("Couldn't save the audio.")
-        guard let said = notice ?? noticeAfterSession else {
+        guard let said else {
             return DictationNotice(kind: .warning, message: notKept, wordsDidNotLand: false, reason: .storage)
         }
         noticeAfterSession = nil
@@ -4407,7 +4415,9 @@ public final class AppState {
     /// A run that ends otherwise leaves it to the next launch.
     func forgetWhatStaysUntilQuit() {
         forgetDeleted()
-        guard historyRetention == .never, !history.isEmpty else { return }
+        guard historyRetention == .never else { return }
+        forgetPasteHistory()
+        guard !history.isEmpty else { return }
         if spotlightIndexingEnabled {
             SpotlightIndexer.remove(identifiers: history.map { SpotlightIndexer.dictationIdentifier(for: $0.id) })
         }
@@ -4940,8 +4950,8 @@ public final class AppState {
 
     private func retireRecoveryFile(_ file: RecordingDisposition) {
         if recoveredFile === file { recoveredFile = nil }
-        if let unseen = unseenWaitingWords, unseen.file === file {
-            unseenWaitingWords = (unseen.waiting, nil, unseen.take)
+        for index in unseenWaitingWords.takes.indices where unseenWaitingWords.takes[index].file === file {
+            unseenWaitingWords.takes[index].file = nil
         }
         controller?.retryLanded(file)
         if file.state != .deleteRequested { file.requestDelete() }
@@ -4971,7 +4981,7 @@ public final class AppState {
     /// while words wait in a copy of a damaged one, or in a take cut short.
     public var canClearHistory: Bool {
         historyClearFailed || !history.isEmpty || !pendingRecoveryDrafts.isEmpty
-            || lastTakeText != nil || unseenWaitingWords != nil || waitingWords != nil || !unsavedHolds.isEmpty
+            || lastTakeText != nil || !unseenWaitingWords.takes.isEmpty || waitingWords != nil || !unsavedHolds.isEmpty
             || justDeleted != nil || isRecoveryOperationActive
             || recoveredRecordingCount > 0 || controller?.hasStoppedTakes == true
             || historyStore?.holdsMoreThanItsList == true
@@ -5144,7 +5154,7 @@ public final class AppState {
         pasteTask = nil
         pastingEntryID = nil
         dictationState = .idle
-        showUnsavedHold()
+        showUnseenWaitingWords()
         // Every other ending says what happened, and the press goes
         // with it, as it does after a dictation.
         if landed, let press, hotkeyMonitor.isKeyDown {
@@ -5155,9 +5165,9 @@ public final class AppState {
 
     private func forgetPasteHistory() {
         unsavedHolds = []
+        unseenWaitingWords = UnseenWaitingWords()
         invalidatePendingPaste()
         controller?.releaseDeliveredWords()
-        unseenWaitingWords = nil
         lastDictation = nil
         recoveredText = nil
         wordsKeptOnlyHere = nil
@@ -5241,6 +5251,15 @@ public final class AppState {
             notify(DictationNotice(kind: .info, message: L10n.tr("Nothing dictated yet.")))
             return
         }
+        copyMenuTake(text)
+    }
+
+    private func copyMenuTake(_ text: String) {
+        if let waiting = waitingWords, !waiting.hasHistoryCopy, !waiting.isUnsavedHold,
+           waiting.action != .retry, waiting.words == text {
+            copyWaitingWords()
+            return
+        }
         do {
             try copyText(text)
             if text == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
@@ -5316,14 +5335,7 @@ public final class AppState {
     func copyTake(at index: Int) {
         let takes = menuTakes
         guard takes.indices.contains(index) else { return }
-        do {
-            try copyText(takes[index])
-            if takes[index] == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
-            if recoveredFromDeletedTake, takes[index] == recoveredText { recoveredText = nil }
-            notify(DictationNotice(kind: .info, message: L10n.tr("Copied to this Mac only.")))
-        } catch {
-            notify(DictationNotice(kind: .failure, message: L10n.tr("Couldn't copy the dictation."), reason: .clipboard))
-        }
+        copyMenuTake(takes[index])
     }
 
     /// A take that stops being the last one stays on the menu, while History
@@ -5367,22 +5379,24 @@ public final class AppState {
             return
         }
         if waiting.words == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
+        if unseenWaitingWords.hasUnsaved {
+            waitingWords = nil
+            showUnseenWaitingWords()
+            return
+        }
+        var copied = waiting
+        copied.isCopied = true
+        copied.copiedByUser = true
         if waiting.fromDeletedTake {
             // Taken once: leave no second copy behind Paste Last or the menu.
-            var copied = waiting
-            copied.isCopied = true
             recoveredText = nil
-            waitingWords = copied
-        } else {
-            waitingWords?.isCopied = true
         }
+        waitingWords = copied
         scheduleCopiedDismissal(after: copiedDismissDelay)
     }
 
-    /// The words did not land: copy them straight to this Mac's clipboard so
-    /// ⌘V works anywhere, and show a calm preview on the take block. When the
-    /// clipboard itself cannot be written, keep the words waiting with their
-    /// retry action so nothing is ever lost.
+    /// A single failed paste can go straight to this Mac's clipboard.
+    /// When several unsaved takes wait, let the person take each in turn.
     private func wordsWait(
         _ words: String,
         failure: TextInsertionError?,
@@ -5406,26 +5420,15 @@ public final class AppState {
             recoveredEntryID = pastingEntryID
         }
         recoveredFromDeletedTake = fromDeletedTake
-        var isCopied = false
-        // What the person copied last is worth more than somebody else's words.
-        if !isHeld, failure != .clipboardWriteFailed, !fromDeletedTake {
-            do {
-                try copyText(words)
-                isCopied = true
-            } catch {
-                isCopied = false
-            }
-        }
         // A retry after dismissal can outlive this take's deletion flag.
         // A fresh failure still knows whether we skipped the archive.
         let omitted = keptNowhereElse == nil
             ? waitingWords?.omittedFromHistory ?? (recoveredEntryID == nil)
             : fromDeletedTake || historyRetention == .never
         isWaitingHovered = false
-        let waiting = WaitingWords(
+        var waiting = WaitingWords(
             words: words,
             cause: cause,
-            isCopied: isCopied,
             // A paste tried again changes the reason, not where the words are.
             isKeptNowhereElse: keptNowhereElse ?? waitingWords?.isKeptNowhereElse ?? false,
             omittedFromHistory: omitted,
@@ -5433,26 +5436,44 @@ public final class AppState {
             holdReason: holdReason,
             fromDeletedTake: fromDeletedTake
         )
-        if isCopied, words == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
         if waiting.isUnsavedHold {
             recoveredEntryID = nil
             unsavedHolds.append((waiting, recoveredFile))
+            if unseenWaitingWords.hasUnsaved { return }
+        } else if keptNowhereElse != nil, queueIfNeeded(waiting) {
+            return
+        }
+        // A failed retry must not replace the words the person just copied.
+        if !isHeld, failure != .clipboardWriteFailed, !fromDeletedTake,
+           waiting.hasHistoryCopy || restoredTake == nil {
+            do {
+                try copyText(words)
+                waiting.isCopied = true
+                if words == wordsKeptOnlyHere { wordsKeptOnlyHere = nil }
+            } catch {
+                // The block still offers the words.
+            }
         }
         showWaiting(waiting)
     }
 
+    private func queueIfNeeded(_ waiting: WaitingWords) -> Bool {
+        guard unseenWaitingWords.hasUnsaved || (isTakeWaiting && !waiting.hasHistoryCopy) else { return false }
+        unseenWaitingWords.keep((waiting, recoveredFile, takeSaveNotice))
+        return true
+    }
+
     private func showWaiting(_ waiting: WaitingWords) {
-        heldForClick = waiting.cause == .otherVoice ? waiting : nil
+        heldForClick = waiting.cause == .otherVoice && waiting.action != .retry ? waiting : nil
         waitingWords = waiting
         if waiting.leavesByItself { scheduleCopiedDismissal(after: copiedDismissDelay) }
     }
 
-    /// Nobody speaks any more: show what could not land meanwhile. Words of the
-    /// take after it that wait too are the news, and these are in History.
+    /// Once the microphone is free, offer the oldest words that have no other home.
     private func showUnseenWaitingWords() {
+        guard dictationState == .idle, !isTakeWaiting else { return }
         defer { showUnsavedHold() }
-        guard let unseen = unseenWaitingWords, waitingWords == nil, !isTakeWaiting else { return }
-        unseenWaitingWords = nil
+        guard let unseen = unseenWaitingWords.next(blockIsFree: waitingWords == nil) else { return }
         recoveredText = unseen.waiting.action == .retry ? nil : unseen.waiting.words
         restoredTake = unseen.take
         recoveredEntryID = unseen.take?.entryID
@@ -5503,7 +5524,7 @@ public final class AppState {
                   self.waitingWords?.leavesByItself == true
             else { return }
             self.waitingWords = nil
-            self.showUnsavedHold()
+            self.showUnseenWaitingWords()
         }
     }
 
@@ -5541,17 +5562,18 @@ public final class AppState {
     /// Delete All can leave a failed paste waiting without a History entry.
     public func keepWaitingWordsForLater() {
         guard let waiting = waitingWords, !waiting.isUnsavedHold else { return }
-        defer { showUnsavedHold() }
+        defer { showUnseenWaitingWords() }
         copiedDismissal?.cancel()
         copiedDismissal = nil
         isWaitingHovered = false
         waitingWords = nil
         if waiting.action == .retry { return }
         guard !waiting.isCopied else { return }
-        let saved = !waiting.omittedFromHistory && !waiting.isKeptNowhereElse
+        let saved = waiting.hasHistoryCopy
         if !saved {
             wordsKeptOnlyHere = waiting.words
             wordsKeptOnlyHereFromDeletedTake = waiting.fromDeletedTake
+            guard !unseenWaitingWords.hasUnsaved else { return }
             // Without the menu's icon only the shortcut is left. It pastes them then, not the newer take.
             if !presence.showsMenuBarIcon, recoveredText == waiting.words { restoredTake = nil }
         }
@@ -5589,7 +5611,6 @@ public final class AppState {
     private func keyWentDownOverWaitingWords() {
         // Nothing left to press here: the key dictates again.
         guard waitingWords?.keyActs != false else {
-            if waitingWords?.isUnsavedHold != true { waitingWords = nil }
             beginKeyTake()
             return
         }
@@ -5604,8 +5625,7 @@ public final class AppState {
             // A physical release may still be on its way to the tap action.
             guard self.hotkeyMonitor.isKeyDown else { return }
             self.waitingKeyHold = nil
-            // A hold is a new take. The waiting words are already in History.
-            self.waitingWords = nil
+            // Preparing the new take puts aside any words that still need the block.
             self.beginKeyTake { target }
         }
     }
@@ -5648,6 +5668,7 @@ public final class AppState {
     private func paste(
         _ original: String, isLastTake: Bool = true, editing selection: String? = nil, click: WaitingWords? = nil
     ) {
+        guard sessionIsAvailable else { return }
         // The destination is maintained ahead of the click. Querying
         // NSWorkspace synchronously here can wedge MainActor and permanently
         // lock both the paste and the dictation hotkey.
@@ -5697,6 +5718,7 @@ public final class AppState {
             let text = ParagraphBreaks.fit(words, to: PromptModePolicy().mode(for: target))
             @MainActor func waitAgain(_ failure: TextInsertionError?) {
                 if unsaved { return }
+                if !isLastTake, self.waitingWords?.hasHistoryCopy == false { return }
                 if let click { self.showWaiting(click) } else { self.wordsWait(words, failure: failure) }
             }
             do {
@@ -5773,24 +5795,21 @@ public final class AppState {
 
 
     /// Subscribe to what is happening to the computer outside of us.
-    ///
-    /// Both subscriptions exist for the same reason: dictation should not
-    /// stay on when there is nothing else to listen to.
     private func observeSystemEvents() {
         // Invalidate gestures inside the notification. A queued task could
         // otherwise wake behind the hold timer or a successful paste.
-        let sleepToken = workspaceNotifications.addObserver(
-            forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.handleSleep() }
+        func onMain(
+            _ center: NotificationCenter, _ name: Notification.Name,
+            _ handle: @escaping @MainActor @Sendable (AppState) -> Void
+        ) {
+            let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { if let self { handle(self) } }
+            }
+            systemObservers.append((center, token))
         }
-        systemObservers.append((workspaceNotifications, sleepToken))
-        let wakeToken = workspaceNotifications.addObserver(
-            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.handleWake() }
-        }
-        systemObservers.append((workspaceNotifications, wakeToken))
+        onMain(workspaceNotifications, NSWorkspace.willSleepNotification) { $0.handleSleep() }
+        onMain(workspaceNotifications, NSWorkspace.didWakeNotification) { $0.handleWake() }
+        // Hands-free dictation can continue with just the displays asleep.
         observe(workspaceNotifications, NSWorkspace.screensDidSleepNotification) {
             $0.cancelLipCameraCapture()
             $0.audience.displaysAreAsleep = true
@@ -5798,17 +5817,21 @@ public final class AppState {
         observe(workspaceNotifications, NSWorkspace.screensDidWakeNotification) {
             $0.audience.displaysAreAsleep = false
         }
-        observe(workspaceNotifications, NSWorkspace.sessionDidResignActiveNotification) {
-            $0.cancelLipCameraCapture()
+        onMain(workspaceNotifications, NSWorkspace.sessionDidResignActiveNotification) {
             $0.audience.anotherPersonIsLoggedIn = true
+            $0.handleSessionLock()
         }
-        observe(workspaceNotifications, NSWorkspace.sessionDidBecomeActiveNotification) {
+        onMain(workspaceNotifications, NSWorkspace.sessionDidBecomeActiveNotification) {
             $0.audience.anotherPersonIsLoggedIn = false
+            $0.applyDictationKeys()
         }
-        if lipReadingBuildEnabled {
-            observe(keyboardNotifications, Notification.Name("com.apple.screenIsLocked")) {
-                $0.cancelLipCameraCapture()
-            }
+        onMain(keyboardNotifications, Notification.Name("com.apple.screenIsLocked")) {
+            $0.screenIsLocked = true
+            $0.handleSessionLock()
+        }
+        onMain(keyboardNotifications, Notification.Name("com.apple.screenIsUnlocked")) {
+            $0.screenIsLocked = false
+            $0.applyDictationKeys()
         }
         observe(notifications, NSApplication.didBecomeActiveNotification) {
             $0.handleApplicationBecameActive()
@@ -5934,6 +5957,22 @@ public final class AppState {
     }
 
     @ObservationIgnored private var macIsAsleep = false
+    @ObservationIgnored private var screenIsLocked = false
+    private static var screenIsLockedNow: Bool {
+        (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false
+    }
+
+    private var sessionIsAvailable: Bool {
+        !macIsAsleep && !screenIsLocked && !audience.anotherPersonIsLoggedIn
+    }
+
+    private func handleSessionLock() {
+        controller?.stopForSessionLock()
+        if pasteTask != nil { invalidatePendingPaste() }
+        forgetKeyGestures()
+        gameRunner?.interrupt()
+        cancelLipCameraCapture()
+    }
 
     private func forgetKeyGestures() {
         endWaitingKeyHold()
@@ -5941,6 +5980,8 @@ public final class AppState {
         firstTapDestination = nil
         pendingGamePress = nil
         hotkeyMonitor.stop()
+        hotkeyMonitor.isHandsFreeActive = false
+        spacebarPauseInterceptor.setActive(false)
         hardwareTriggers.stopMonitoring()
     }
 
@@ -5960,8 +6001,9 @@ public final class AppState {
         case .listening:
             stopRecordingForSleep()
         case .preparing:
-            // We haven’t had time to write anything down yet - there’s nothing to lose.
-            controller?.cancel()
+            // A lock may have released the key already. Let that stop
+            // collect any sound the microphone opened with.
+            if controller?.takeBeingSaid != nil { controller?.cancel() }
         case .transcribing, .inserting:
             // The next take may be open already, with nobody left to end it.
             if controller?.isNextTakeOpen == true { stopRecordingForSleep() }
@@ -5999,7 +6041,6 @@ public final class AppState {
         screenRecordingShortcutMonitor?.stop()
         editSelectionShortcutMonitor?.stop()
         momentFlagShortcutMonitor?.stop()
-        spacebarPauseInterceptor.setActive(false)
         // Whoever woke the Mac is there, whether or not the displays said so.
         audience.displaysAreAsleep = false
         refreshPermissions()
@@ -6468,14 +6509,16 @@ public final class AppState {
         }
         hardwareTriggers.isRecordingProvider = { [weak self] in
             guard let self else { return false }
-            // Deliver a release or second click even before the grant arrives.
+            // A release or second click can come while the previous take is
+            // being written or before the game gets microphone access.
             return self.dictationState == .listening || self.dictationState == .preparing
+                || self.controller?.isNextTakeOpen == true
                 || self.pendingGamePress?.hardware == true
         }
         hardwareTriggers.onCommand = { [weak self] command in
-            guard let self else { return }
+            guard let self, self.sessionIsAvailable else { return }
             if case let .start(handsFree) = command {
-                guard self.dictationState == .idle, !self.isRecoveryOperationActive else { return }
+                guard !self.macIsAsleep, !self.isRecoveryOperationActive else { return }
                 self.beginKeyTake(handsFree: handsFree, hardware: true)
             } else {
                 if command == .stop, self.pendingGamePress?.hardware == true { self.pendingGamePress = nil }
@@ -6483,7 +6526,7 @@ public final class AppState {
             }
         }
         hotkeyMonitor.onPress = { [weak self] in
-            guard let self, !self.macIsAsleep else { return }
+            guard let self, self.sessionIsAvailable else { return }
             self.firstTapDestination = nil
             // Nothing before `begin`: the microphone start is where the first
             // word lives. A cold engine reloads once the take is listening.
@@ -6524,7 +6567,7 @@ public final class AppState {
             )
         }
         hotkeyMonitor.onDoubleTap = { [weak self] in
-            guard let self, !self.macIsAsleep else { return }
+            guard let self, self.sessionIsAvailable else { return }
             // Hands-free never starts while words wait. The monitor swallowed
             // the first tap's release, so this second tap stands in for it: a
             // hold left running here would open the microphone with the key up.
@@ -6532,10 +6575,7 @@ public final class AppState {
                 self.keyCameUpOverWaitingWords()
                 return
             }
-            if self.waitingWords?.keyActs == false, self.waitingWords?.isUnsavedHold != true {
-                self.waitingWords = nil
-            }
-            guard self.waitingWords == nil || self.waitingWords?.isUnsavedHold == true else { return }
+            guard self.waitingWords?.keyActs != true else { return }
 
             switch self.dictationState {
             case .preparing, .listening:
@@ -8686,6 +8726,11 @@ public final class AppState {
     )
 
     func pollPermissions() {
+        // The news that the screen is open again can get lost. The key must not stay dead for it.
+        if screenIsLocked, !Self.screenIsLockedNow {
+            screenIsLocked = false
+            applyDictationKeys()
+        }
         let reader = permissions
         Self.permissionQueue.async { [weak self, awaitingGameGrant = gamePermissionTask != nil && !microphoneGranted] in
             let accessibility = reader.accessibilityGranted
@@ -11144,10 +11189,8 @@ public final class AppState {
     func registerInputLevel(_ peak: Float, at now: ContinuousClock.Instant = .now) {
         (overlay as? RecordingFeedbackPresenting)?.updateInputLevel(peak)
 
-        // Only hands-free, and only while actually listening (not paused). A held key
-        // means the person has not finished; a paused ramble is deliberately waiting
-        // for Spacebar resume and must not be ended by silence.
-        guard stopsOnSilence, isHandsFreeActive, !isRamblePaused, dictationState == .listening else {
+        // The microphone may already hear the next take while the last one is being written.
+        guard stopsOnSilence, isHandsFreeActive, microphoneHears, !isRamblePaused else {
             silence.reset()
             return
         }

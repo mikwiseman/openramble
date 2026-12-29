@@ -34,6 +34,86 @@ final class SilencePolicyTests: XCTestCase {
         }
     }
 
+    func testSteadyHumEndsNothingUntilAfterSpeechAndTheFullWait() {
+        for wait in SilencePolicy.Wait.allCases {
+            var policy = SilencePolicy()
+            let start = ContinuousClock.now
+            for frame in 0...40 {
+                XCTAssertFalse(policy.observe(peak: 0.032, at: start + .milliseconds(100 * frame), wait: wait))
+            }
+            XCTAssertFalse(policy.observe(peak: 0.24, at: start + .seconds(5), wait: wait))
+            let quiet = start + .seconds(6)
+            let frames = wait == .manual ? 40 : wait.rawValue * 10
+            for frame in 0..<frames {
+                let hum: Float = frame.isMultiple(of: 2) ? 0.032 : 0.029
+                XCTAssertFalse(policy.observe(peak: hum, at: quiet + .milliseconds(100 * frame), wait: wait))
+            }
+            let end = quiet + .milliseconds(100 * frames)
+            XCTAssertEqual(policy.observe(peak: 0.031, at: end, wait: wait), wait != .manual)
+        }
+    }
+
+    func testHumDyingAwayBeforeTheFirstWordCannotEndTheTake() {
+        var policy = SilencePolicy()
+        let start = ContinuousClock.now
+        for frame in 0...30 {
+            XCTAssertFalse(policy.observe(peak: 0.032, at: start + .milliseconds(100 * frame)))
+        }
+        XCTAssertFalse(policy.hasHeardSpeech)
+        XCTAssertFalse(policy.observe(peak: quiet, at: start + .seconds(4)))
+        XCTAssertFalse(policy.observe(peak: quiet, at: start + .seconds(6)))
+    }
+
+    func testASoftFirstWordCanStillEndInAQuietRoom() {
+        var policy = SilencePolicy()
+        let start = ContinuousClock.now
+        XCTAssertFalse(policy.observe(peak: 0.025, at: start))
+        XCTAssertFalse(policy.observe(peak: quiet, at: start + .milliseconds(100)))
+        XCTAssertTrue(policy.observe(peak: quiet, at: start + .milliseconds(2_100)))
+    }
+
+    func testASoftWordAboveTheHumRestartsTheWholePause() {
+        var policy = SilencePolicy()
+        let start = ContinuousClock.now
+        XCTAssertFalse(policy.observe(peak: loud, at: start))
+        for frame in 1...20 {
+            XCTAssertFalse(policy.observe(peak: 0.03, at: start + .milliseconds(100 * frame)))
+        }
+        XCTAssertFalse(policy.observe(peak: 0.045, at: start + .milliseconds(2_100)))
+        for frame in 22...41 {
+            XCTAssertFalse(policy.observe(peak: 0.03, at: start + .milliseconds(100 * frame)))
+        }
+        XCTAssertTrue(policy.observe(peak: 0.03, at: start + .milliseconds(4_200)))
+    }
+
+    func testSoftSpeechIsNotLearnedAsTheRoom() {
+        var policy = SilencePolicy()
+        let start = ContinuousClock.now
+        XCTAssertFalse(policy.observe(peak: loud, at: start))
+        for frame in 1...60 {
+            let voice: Float = frame.isMultiple(of: 3) ? 0.038 : 0.022
+            XCTAssertFalse(policy.observe(peak: voice, at: start + .milliseconds(100 * frame)))
+        }
+        policy.reset()
+        for frame in 1...40 {
+            XCTAssertFalse(policy.observe(peak: 0.03, at: start + .seconds(7) + .milliseconds(100 * frame)))
+        }
+    }
+
+    func testAQuietRoomCannotRiseToMatchASoftVoice() {
+        var policy = SilencePolicy()
+        let start = ContinuousClock.now
+        XCTAssertFalse(policy.observe(peak: loud, at: start))
+        for frame in 1...15 {
+            XCTAssertFalse(policy.observe(peak: 0.019, at: start + .milliseconds(100 * frame)))
+        }
+        for frame in 16...50 {
+            XCTAssertFalse(policy.observe(peak: 0.021, at: start + .milliseconds(100 * frame)))
+        }
+        XCTAssertFalse(policy.observe(peak: quiet, at: start + .seconds(6)))
+        XCTAssertTrue(policy.observe(peak: quiet, at: start + .seconds(8)))
+    }
+
     /// Speech, then a long enough pause, ends the take.
     func testScenario001() {
         var policy = SilencePolicy()

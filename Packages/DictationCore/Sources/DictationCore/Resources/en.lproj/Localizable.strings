@@ -253,6 +253,7 @@
 "The export was cancelled." = "The export was cancelled.";
 "The file couldn't be opened." = "The file couldn't be opened.";
 "The key you hold down while dictating" = "The key you hold down while dictating";
+"The microphone cut out for %@ s. Check the text." = "The microphone cut out for %@ s. Check the text.";
 "The microphone or audio device was disconnected. Dictation stopped." = "The microphone or audio device was disconnected. Dictation stopped.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "No audio is arriving from the microphone. Check that your headset is connected to this Mac.";
 "The microphone stopped (%@)." = "The microphone stopped (%@).";
@@ -326,6 +327,7 @@
 " The recording couldn't be kept: %@" = " The recording couldn't be kept: %@";
 " The recording couldn't be kept." = " The recording couldn't be kept.";
 " The recording is kept on this Mac for a few days" = " The recording is kept on this Mac for a few days";
+"Too short. Hold the key a little longer." = "Too short. Hold the key a little longer.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "The microphone recorded nothing. Check that the right input device is selected and not muted.";
 "The speech model is still getting ready. This dictation was kept." = "The speech model is still getting ready. This dictation was kept.";
 "Transcribing took too long and was stopped." = "Transcribing took too long and was stopped.";

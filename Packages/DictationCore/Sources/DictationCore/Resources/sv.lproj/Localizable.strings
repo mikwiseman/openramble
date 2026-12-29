@@ -253,6 +253,7 @@
 "The export was cancelled." = "Exporten avbröts.";
 "The file couldn't be opened." = "Filen kunde inte öppnas.";
 "The key you hold down while dictating" = "Tangenten du håller ned medan du dikterar";
+"The microphone cut out for %@ s. Check the text." = "Ljudet från mikrofonen försvann i %@ s. Kontrollera texten.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Mikrofonen eller ljudenheten kopplades från. Dikteringen stoppades.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Inget ljud kommer från mikrofonen. Kontrollera att headsetet är anslutet till den här Macen.";
 "The microphone stopped (%@)." = "Mikrofonen stannade (%@).";
@@ -326,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Inspelningen kunde inte sparas: %@";
 " The recording couldn't be kept." = " Inspelningen kunde inte sparas.";
 " The recording is kept on this Mac for a few days" = " Inspelningen sparas på den här Macen i några dagar";
+"Too short. Hold the key a little longer." = "För kort. Håll ned tangenten lite längre.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofonen spelade inte in något. Kontrollera att rätt ingång är vald och att ljudet inte är avstängt.";
 "The speech model is still getting ready. This dictation was kept." = "Talmodellen förbereds fortfarande. Den här dikteringen finns kvar.";
 "Transcribing took too long and was stopped." = "Transkriberingen tog för lång tid och stoppades.";

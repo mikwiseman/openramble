@@ -1012,6 +1012,28 @@ final class GameRunnerTests: XCTestCase {
         try await awaitEvent { state.dictationState == .idle }
     }
 
+    func testUserSwitchForgetsTheKeyWaitingForTheGameGrant() async throws {
+        let source = FakeHotkeyEventSource()
+        let keys = GlobalHotkeyMonitor(source: source)
+        let prompt = GamePermissionPrompt()
+        defer { keys.stop(); prompt.grant() }
+        let state = try await startGamePrompt(prompt, keys: keys)
+        state.gameKeyIsDown = { _ in true }
+        let down = HotkeyEvent(keyCode: keys.hotkey.keyCode, rawFlags: keys.hotkey.sideMask, at: Date())
+        source.sendFlags(down)
+        XCTAssertTrue(state.gameCaptureActive)
+        harness.workspaceNotifications.post(name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        harness.workspaceNotifications.post(name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
+        harness.permissions.microphoneGranted = true
+        state.refreshPermissions()
+        XCTAssertFalse(state.gameCaptureActive)
+        source.sendFlags(down)
+        XCTAssertEqual(state.dictationState, .preparing)
+        XCTAssertFalse(state.isHandsFreeActive)
+        state.cancelCurrentDictation()
+        try await awaitEvent { state.dictationState == .idle }
+    }
+
     func testReleasedKeyCannotTakeGrantInsideDoubleTapWindow() async throws {
         let source = FakeHotkeyEventSource()
         let keys = GlobalHotkeyMonitor(source: source)
@@ -1907,7 +1929,12 @@ final class GameRunnerTests: XCTestCase {
         XCTAssertNotNil(runner.problem)
         XCTAssertLessThanOrEqual(output.volumeCalls.last?.seconds ?? 99, 0.3)
 
-        // 2. Sleep halts the game.
+        // 2. Both screen lock and sleep halt the game.
+        runner.say(.resume)
+        try await wait { runner.view?.scene == .room }
+        harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsLocked"), object: nil)
+        try await wait { runner.view?.scene == .paused && mic.stopCount == mic.startCount }
+        harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
         runner.say(.resume)
         try await wait { runner.view?.scene == .room }
         harness.workspaceNotifications.post(name: NSWorkspace.willSleepNotification, object: nil)

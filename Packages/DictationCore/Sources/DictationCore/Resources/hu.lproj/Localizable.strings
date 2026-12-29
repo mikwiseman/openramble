@@ -253,6 +253,7 @@
 "The export was cancelled." = "Exportálás megszakítva.";
 "The file couldn't be opened." = "Nem sikerült megnyitni a fájlt.";
 "The key you hold down while dictating" = "A billentyű, amelyet diktálás közben nyomva tart";
+"The microphone cut out for %@ s. Check the text." = "A mikrofon %@ másodpercre elnémult. Ellenőrizze a szöveget.";
 "The microphone or audio device was disconnected. Dictation stopped." = "A mikrofon vagy a hangeszköz lecsatlakozott. A diktálás leállt.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Nem érkezik hang a mikrofonból. Ellenőrizze, hogy a fejhallgató csatlakozik-e ehhez a Machez.";
 "The microphone stopped (%@)." = "A mikrofon leállt (%@).";
@@ -326,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Nem sikerült megőrizni a felvételt: %@";
 " The recording couldn't be kept." = " Nem sikerült megőrizni a felvételt.";
 " The recording is kept on this Mac for a few days" = " A felvétel néhány napig ezen a Macen marad";
+"Too short. Hold the key a little longer." = "Túl rövid. Tartsa lenyomva a billentyűt egy kicsit tovább.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "A mikrofon nem rögzített semmit. Ellenőrizze, hogy a megfelelő bemeneti eszköz van-e kiválasztva, és nincs-e lenémítva.";
 "The speech model is still getting ready. This dictation was kept." = "A beszédmodell még készül. Ez a diktálás megmaradt.";
 "Transcribing took too long and was stopped." = "Az átírás túl sokáig tartott, ezért leállt.";

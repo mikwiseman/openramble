@@ -28,6 +28,28 @@ fn keep_quiet_but_not_dead_audio_at_one_wav_step() {
     assert!(!heard_only_silence(&block));
 }
 
+#[test]
+fn only_a_short_hold_with_sound_needs_a_longer_hold() {
+    use std::time::Duration;
+    let sound = [0.0008, -0.0008].repeat(2_800);
+    let suggest = |recorded: usize, held| {
+        should_suggest_longer_hold(Duration::from_millis(held), &sound[..recorded * 16], 16_000)
+    };
+    assert!(!suggest(0, 300));
+    assert!(!suggest(249, 300));
+    assert!(!suggest(300, 249));
+    assert!(suggest(250, 250));
+    assert!(suggest(300, 300));
+    assert!(suggest(349, 1_499));
+    assert!(!suggest(350, 350));
+    assert!(!suggest(300, 1_500));
+    assert!(!should_suggest_longer_hold(
+        Duration::from_millis(300),
+        &[0.; 4_800],
+        16_000
+    ));
+}
+
 fn earlier(evidence: Evidence<'_>) -> Candidate<'_> {
     Candidate {
         has_content: true,

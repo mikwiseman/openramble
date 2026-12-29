@@ -253,6 +253,7 @@
 "The export was cancelled." = "Η εξαγωγή ακυρώθηκε.";
 "The file couldn't be opened." = "Δεν ήταν δυνατό το άνοιγμα του αρχείου.";
 "The key you hold down while dictating" = "Το πλήκτρο που κρατάτε πατημένο κατά την υπαγόρευση";
+"The microphone cut out for %@ s. Check the text." = "Ο ήχος του μικροφώνου κόπηκε για %@ δευτ. Ελέγξτε το κείμενο.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Το μικρόφωνο ή η συσκευή ήχου αποσυνδέθηκε. Η υπαγόρευση σταμάτησε.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Δεν φτάνει ήχος από το μικρόφωνο. Βεβαιωθείτε ότι τα ακουστικά σας είναι συνδεδεμένα σε αυτό το Mac.";
 "The microphone stopped (%@)." = "Το μικρόφωνο σταμάτησε (%@).";
@@ -326,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Δεν ήταν δυνατή η διατήρηση της εγγραφής: %@";
 " The recording couldn't be kept." = " Δεν ήταν δυνατή η διατήρηση της εγγραφής.";
 " The recording is kept on this Mac for a few days" = " Η εγγραφή διατηρείται σε αυτό το Mac για λίγες ημέρες";
+"Too short. Hold the key a little longer." = "Πολύ σύντομο. Κρατήστε το πλήκτρο πατημένο λίγο ακόμα.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Το μικρόφωνο δεν κατέγραψε τίποτα. Βεβαιωθείτε ότι έχει επιλεγεί η σωστή συσκευή εισόδου και ότι δεν είναι σε σίγαση.";
 "The speech model is still getting ready. This dictation was kept." = "Το μοντέλο ομιλίας προετοιμάζεται ακόμη. Αυτή η υπαγόρευση κρατήθηκε.";
 "Transcribing took too long and was stopped." = "Η απομαγνητοφώνηση άργησε πολύ και σταμάτησε.";

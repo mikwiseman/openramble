@@ -253,6 +253,7 @@
 "The export was cancelled." = "Export byl zrušen.";
 "The file couldn't be opened." = "Soubor se nepodařilo otevřít.";
 "The key you hold down while dictating" = "Klávesa, kterou při diktování držíte";
+"The microphone cut out for %@ s. Check the text." = "Mikrofon na %@ s vypadl. Zkontrolujte text.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Mikrofon nebo zvukové zařízení se odpojilo. Diktování se zastavilo.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Z mikrofonu nepřichází žádný zvuk. Zkontrolujte, že jsou sluchátka připojená k tomuto Macu.";
 "The microphone stopped (%@)." = "Mikrofon přestal fungovat (%@).";
@@ -326,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Nahrávku se nepodařilo uchovat: %@";
 " The recording couldn't be kept." = " Nahrávku se nepodařilo uchovat.";
 " The recording is kept on this Mac for a few days" = " Nahrávka zůstane na tomto Macu několik dní";
+"Too short. Hold the key a little longer." = "Moc krátké. Podržte klávesu o něco déle.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofon nic nenahrál. Zkontrolujte, že je vybrané správné vstupní zařízení a není ztlumené.";
 "The speech model is still getting ready. This dictation was kept." = "Řečový model se ještě připravuje. Toto diktování zůstalo uložené.";
 "Transcribing took too long and was stopped." = "Přepis trval příliš dlouho a byl zastaven.";

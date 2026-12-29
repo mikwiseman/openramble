@@ -1017,7 +1017,7 @@ final class LipReadingControllerTests: XCTestCase {
 
     func testShortTakeOf03SecondsIsHandledSafelyWithoutCrashOrLeak() async {
         // 1. Through DictationController: 0.30 s < DictationDurationPolicy.minimum (0.35 s)
-        //    drops silently, stops the camera, never calls reader, pastes nothing.
+        //    stops the camera, never calls the reader, pastes nothing.
         let duration = 0.3
         let samples = makeAudio(seconds: duration, loudRoom: true)
         let capture = ScriptedAudioCapture(duration: duration, samples: samples)

@@ -253,6 +253,7 @@
 "The export was cancelled." = "Eksportiranje je otkazano.";
 "The file couldn't be opened." = "Datoteku nije moguće otvoriti.";
 "The key you hold down while dictating" = "Tipka koju držite dok diktirate";
+"The microphone cut out for %@ s. Check the text." = "Mikrofon nije radio %@ s. Provjerite tekst.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Mikrofon ili audiouređaj je odspojen. Diktat je zaustavljen.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "S mikrofona ne stiže zvuk. Provjerite jesu li slušalice spojene na ovaj Mac.";
 "The microphone stopped (%@)." = "Mikrofon se zaustavio (%@).";
@@ -326,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Snimku nije moguće sačuvati: %@";
 " The recording couldn't be kept." = " Snimku nije moguće sačuvati.";
 " The recording is kept on this Mac for a few days" = " Snimka se čuva na ovom Macu nekoliko dana";
+"Too short. Hold the key a little longer." = "Prekratko. Držite tipku još malo.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofon nije ništa snimio. Provjerite je li odabran pravi ulazni uređaj i nije li utišan.";
 "The speech model is still getting ready. This dictation was kept." = "Govorni model još se priprema. Ovaj je diktat sačuvan.";
 "Transcribing took too long and was stopped." = "Transkripcija je trajala predugo i zaustavljena je.";

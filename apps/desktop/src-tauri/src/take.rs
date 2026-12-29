@@ -164,6 +164,8 @@ pub enum Ending {
     NothingRecognizedHeld,
     /// No words were recognized, because there was nothing to hear.
     OnlySilence,
+    /// A hold with sound ended just before the recognition minimum.
+    TooShort,
     /// The dictation failed. Its sound is in History, and is recognized again
     /// when the person asks or when Ramble next opens.
     Failed,
@@ -191,6 +193,7 @@ impl Ending {
             Ending::VoiceLocked
             | Ending::NothingRecognized
             | Ending::OnlySilence
+            | Ending::TooShort
             | Ending::Truncated => Duration::from_secs(4),
             Ending::Failed
             | Ending::FailedHeld
@@ -472,6 +475,7 @@ impl Phase {
                 | Ending::NothingRecognized
                 | Ending::NothingRecognizedHeld
                 | Ending::OnlySilence
+                | Ending::TooShort
                 | Ending::Failed
                 | Ending::FailedHeld
                 | Ending::NothingToInsert
@@ -701,6 +705,7 @@ mod tests {
             Ending::NothingRecognized,
             Ending::NothingRecognizedHeld,
             Ending::OnlySilence,
+            Ending::TooShort,
             Ending::Failed,
             Ending::FailedHeld,
             Ending::NothingToInsert,
@@ -718,6 +723,7 @@ mod tests {
                 | Ending::NothingRecognized
                 | Ending::NothingRecognizedHeld
                 | Ending::OnlySilence
+                | Ending::TooShort
                 | Ending::Failed
                 | Ending::FailedHeld
                 | Ending::NothingToInsert
@@ -818,6 +824,7 @@ mod tests {
             Ending::NothingRecognized,
             Ending::NothingRecognizedHeld,
             Ending::OnlySilence,
+            Ending::TooShort,
             Ending::Failed,
             Ending::FailedHeld,
             Ending::NothingToInsert,

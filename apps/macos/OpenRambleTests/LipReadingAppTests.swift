@@ -668,6 +668,7 @@ final class LipReadingAppTests: XCTestCase {
 
         XCTAssertNil(state.lipReadingSource())
         harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsLocked"), object: nil)
+        harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
         let pasted = try await dictate(state, clock: clock)
         XCTAssertEqual(pasted, "The bat sat")
         XCTAssertEqual(cameraFactoryCalls.entries, [])
@@ -885,8 +886,8 @@ final class LipReadingAppTests: XCTestCase {
         let beforeLock = camera.cancelAlls
         harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsLocked"), object: nil)
         try await waitUntil { camera.cancelAlls > beforeLock && !camera.isActive }
-        state.controller?.cancel()
         try await waitUntil { state.dictationState == .idle }
+        harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
 
         // 2. Display sleep (`screensDidSleepNotification`)
         harness.monitor.onPress?()
@@ -913,8 +914,8 @@ final class LipReadingAppTests: XCTestCase {
         let beforeSwitch = camera.cancelAlls
         harness.workspaceNotifications.post(name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
         try await waitUntil { camera.cancelAlls > beforeSwitch && !camera.isActive }
-        state.controller?.cancel()
         try await waitUntil { state.dictationState == .idle }
+        harness.workspaceNotifications.post(name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
 
         // 5. Audio recording starts (`startRecording`)
         harness.monitor.onPress?()

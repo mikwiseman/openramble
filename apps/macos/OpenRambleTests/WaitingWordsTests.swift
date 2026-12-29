@@ -225,6 +225,18 @@ final class WaitingWordsTests: XCTestCase {
 
     // MARK: On the block
 
+    func testOnlyTheOldestUnsavedTakeGivesWayAtTen() {
+        var unseen = UnseenWaitingWords()
+        for number in 1...11 {
+            let waiting = WaitingWords(words: String(number), cause: .noTextField, omittedFromHistory: true)
+            unseen.keep((waiting, nil, nil))
+        }
+        for number in 2...11 {
+            XCTAssertEqual(unseen.next(blockIsFree: true)?.waiting.words, String(number))
+        }
+        XCTAssertNil(unseen.next(blockIsFree: true))
+    }
+
     private func content(
         state: DictationState = .idle,
         notice: DictationNotice? = nil,

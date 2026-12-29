@@ -253,6 +253,7 @@
 "The export was cancelled." = "הייצוא בוטל.";
 "The file couldn't be opened." = "לא ניתן היה לפתוח את הקובץ.";
 "The key you hold down while dictating" = "המקש שמחזיקים לחוץ בזמן ההכתבה";
+"The microphone cut out for %@ s. Check the text." = "הקול מהמיקרופון נקטע למשך %@ שנ׳. כדאי לבדוק את הטקסט.";
 "The microphone or audio device was disconnected. Dictation stopped." = "המיקרופון או התקן השמע נותקו. ההכתבה נעצרה.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "לא מתקבל שמע מהמיקרופון. יש לוודא שהאוזניות מחוברות ל-Mac זה.";
 "The microphone stopped (%@)." = "המיקרופון נעצר (%@).";
@@ -326,6 +327,7 @@
 " The recording couldn't be kept: %@" = " לא ניתן היה לשמור את ההקלטה: %@";
 " The recording couldn't be kept." = " לא ניתן היה לשמור את ההקלטה.";
 " The recording is kept on this Mac for a few days" = " ההקלטה נשמרת ב-Mac זה לכמה ימים";
+"Too short. Hold the key a little longer." = "קצר מדי. החזיקו את המקש לחוץ עוד קצת.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "המיקרופון לא הקליט דבר. יש לוודא שנבחר התקן הקלט הנכון ושהוא לא מושתק.";
 "The speech model is still getting ready. This dictation was kept." = "מודל הדיבור עדיין מתכונן. ההכתבה הזו נשמרה.";
 "Transcribing took too long and was stopped." = "התמלול נמשך יותר מדי זמן ונעצר.";

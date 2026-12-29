@@ -36256,5 +36256,89 @@
 
     ],
     "text" : "We could...keep it."
+  },
+  {
+    "afterDictionary" : "Er kommt um acht. Thank you.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Er kommt um acht. Thank you.",
+    "name" : "clean german beside english",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Er kommt um acht. Thank you."
+  },
+  {
+    "afterDictionary" : "Kommt er um neun? You can call me.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Kommt er um neun? You can call me.",
+    "name" : "clean german beside english, asked",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Kommt er um neun? You can call me."
+  },
+  {
+    "afterDictionary" : "Thank you. Er kommt um zwei.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Thank you. Er kommt um zwei.",
+    "name" : "clean german after english",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Thank you. Er kommt um zwei."
+  },
+  {
+    "afterDictionary" : "Tenho um carro. Thank you.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Tenho um carro. Thank you.",
+    "name" : "clean portuguese beside english",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Tenho um carro. Thank you."
+  },
+  {
+    "afterDictionary" : "Um, yes. Thank you.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Um, yes. Thank you.",
+    "name" : "clean a pause beside english",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Yes. Thank you."
+  },
+  {
+    "afterDictionary" : "Um, write to john at example dot com.",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "Um, write to john at example dot com.",
+    "name" : "clean a pause and an address",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Write to john@example.com."
   }
 ]

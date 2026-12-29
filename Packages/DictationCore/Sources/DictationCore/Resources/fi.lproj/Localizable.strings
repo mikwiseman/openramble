@@ -253,6 +253,7 @@
 "The export was cancelled." = "Vienti kumottiin.";
 "The file couldn't be opened." = "Tiedostoa ei voitu avata.";
 "The key you hold down while dictating" = "Näppäin, jota pidät painettuna sanellessasi";
+"The microphone cut out for %@ s. Check the text." = "Mikrofonin ääni katkesi %@ sekunniksi. Tarkista teksti.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Mikrofoni tai äänilaite irrotettiin. Sanelu pysäytettiin.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Mikrofonista ei tule ääntä. Tarkista, että kuulokemikrofoni on liitetty tähän Maciin.";
 "The microphone stopped (%@)." = "Mikrofoni pysähtyi (%@).";
@@ -326,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Ääntä ei voitu säilyttää: %@";
 " The recording couldn't be kept." = " Ääntä ei voitu säilyttää.";
 " The recording is kept on this Mac for a few days" = " Ääni säilyy tällä Macilla muutaman päivän";
+"Too short. Hold the key a little longer." = "Liian lyhyt. Pidä näppäintä pohjassa vähän pidempään.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofoni ei tallentanut mitään. Tarkista, että oikea äänitulo on valittu eikä sitä ole mykistetty.";
 "The speech model is still getting ready. This dictation was kept." = "Puhemalli valmistautuu vielä. Tämä sanelu on tallessa.";
 "Transcribing took too long and was stopped." = "Tekstiksi muuntaminen kesti liian kauan ja pysäytettiin.";

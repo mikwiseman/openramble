@@ -253,6 +253,7 @@
 "The export was cancelled." = "Експортирането е отменено.";
 "The file couldn't be opened." = "Файлът не можа да се отвори.";
 "The key you hold down while dictating" = "Клавишът, който задържате, докато диктувате";
+"The microphone cut out for %@ s. Check the text." = "Микрофонът прекъсна за %@ сек. Проверете текста.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Връзката с микрофона или аудиоустройството прекъсна. Диктовката спря.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "От микрофона не пристига звук. Проверете дали слушалките са свързани с този Mac.";
 "The microphone stopped (%@)." = "Микрофонът спря (%@).";
@@ -326,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Записът не можа да се запази: %@";
 " The recording couldn't be kept." = " Записът не можа да се запази.";
 " The recording is kept on this Mac for a few days" = " Записът се пази на този Mac няколко дни";
+"Too short. Hold the key a little longer." = "Твърде кратко. Задръжте клавиша още малко.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Микрофонът не записа нищо. Проверете дали е избран правилният вход и дали не е заглушен.";
 "The speech model is still getting ready. This dictation was kept." = "Моделът за реч още се подготвя. Тази диктовка е запазена.";
 "Transcribing took too long and was stopped." = "Транскрибирането отне твърде дълго и беше спряно.";

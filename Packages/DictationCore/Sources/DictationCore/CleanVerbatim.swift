@@ -226,12 +226,21 @@ enum CleanVerbatim {
     static let noHeads: Set<String> = ["uh", "nuh"]
 
     /// Words that mark a take as German or Portuguese, where "um" is a word.
+    /// "hat", "will", "war" and "die" would, too, but they are English words.
     static let umIsAWordMarkers: Set<String> = [
         "der", "das", "und", "ist", "nicht", "ich", "wir", "sich", "auch", "ein", "eine", "mit",
         "es", "geht", "dann", "dich", "oder", "aber", "nein", "bitte", "danke",
         "não", "você", "uma", "eu", "quero", "também", "são", "dois", "três", "quatro",
         "por", "favor", "obrigado", "obrigada", "muito", "isso", "está", "para",
-    ]
+        "kommt", "kommst", "ruft", "sagt", "sagte", "macht", "wird", "wurde", "kann", "muss", "soll", "steht",
+        "liegt", "bleibt", "braucht", "arbeitet", "wartet", "habe", "haben", "sind", "dem", "zum", "zur", "vom",
+        "auf", "aus", "bei", "beim", "nach", "noch", "nur", "schon", "wie", "wo", "wann", "warum", "heute",
+        "morgen", "gestern", "abend", "uhr", "eins", "zwei", "drei", "vier", "sechs", "sieben", "acht", "neun",
+        "zehn", "halb", "sie", "ihn", "ihm", "ihr", "mich", "meine", "einen", "einem", "einer",
+        "kein", "keine", "hier", "jetzt", "wenn", "weil", "dass", "immer", "wieder", "alles", "gerade",
+        "treffen", "termin",
+        "tenho", "temos", "tem", "quer", "preciso", "vou", "vai", "foi", "ele", "ela", "meu", "minha",
+        "hoje", "agora", "aqui", "mais", "bom", "depois",     ]
 
     /// Letters that only German or Portuguese write, among the languages here.
     static let umIsAWordLetters: Set<Character> = ["ä", "ö", "ü", "ß", "ã", "õ"]

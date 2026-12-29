@@ -253,6 +253,7 @@
 "The export was cancelled." = "Eksport tühistati.";
 "The file couldn't be opened." = "Faili ei õnnestunud avada.";
 "The key you hold down while dictating" = "Klahv, mida dikteerimise ajal all hoiate";
+"The microphone cut out for %@ s. Check the text." = "Mikrofon ei töötanud %@ s. Vaadake tekst üle.";
 "The microphone or audio device was disconnected. Dictation stopped." = "Mikrofon või heliseade ühendati lahti. Dikteerimine peatus.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Mikrofonist heli ei saabu. Kontrollige, kas peakomplekt on selle Maciga ühendatud.";
 "The microphone stopped (%@)." = "Mikrofon peatus (%@).";
@@ -326,6 +327,7 @@
 " The recording couldn't be kept: %@" = " Salvestist ei õnnestunud säilitada: %@";
 " The recording couldn't be kept." = " Salvestist ei õnnestunud säilitada.";
 " The recording is kept on this Mac for a few days" = " Salvestist säilitatakse selles Macis mõni päev";
+"Too short. Hold the key a little longer." = "Liiga lühike. Hoia klahvi veidi kauem all.";
 "The microphone recorded nothing. Check that the right input device is selected and not muted." = "Mikrofon ei salvestanud midagi. Kontrollige, kas valitud on õige sisendseade ja see pole vaigistatud.";
 "The speech model is still getting ready. This dictation was kept." = "Kõnemudel alles valmistub. See dikteerimine on alles.";
 "Transcribing took too long and was stopped." = "Tekstistamine võttis liiga kaua ja peatati.";
