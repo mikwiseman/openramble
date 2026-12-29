@@ -26,7 +26,7 @@ final class TypedSpacesTests: XCTestCase {
         func type(_ line: String, after wait: TimeInterval = 0.15) {
             for letter in line {
                 now += wait
-                switch keys.hears(KeyPress(letter == " " ? .space(isRepeat: false) : .writes), at: now) {
+                switch keys.hears(PressedKey(letter == " " ? .space(isRepeat: false) : .writes), at: now) {
                 case .passes: text.append(letter)
                 case .isTaken: break
                 case let .passesBehind(spaces): text += String(repeating: " ", count: spaces) + String(letter)
@@ -78,7 +78,7 @@ final class TypedSpacesTests: XCTestCase {
             let event = try XCTUnwrap(CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(code), keyDown: true))
             event.flags = held
             if let sign { event.keyboardSetUnicodeString(stringLength: sign.utf16.count, unicodeString: Array(sign.utf16)) }
-            return KeyPress(event).key
+            return PressedKey(event).key
         }
         for sign in ["a", "я", "9", ".", "ø", "é"] {
             XCTAssertEqual(try press(kVK_ANSI_A, sign), .writes, sign)

@@ -1433,7 +1433,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         for held: CGEventFlags in [.maskCommand, .maskControl, .maskAlternate, .maskShift, []] {
             let event = try XCTUnwrap(CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Space), keyDown: true))
             event.flags = held
-            XCTAssertEqual(KeyPress(event).key == .space(isRepeat: false), held.isEmpty, "\(held)")
+            XCTAssertEqual(PressedKey(event).key == .space(isRepeat: false), held.isEmpty, "\(held)")
         }
 
         // 2. Pausing a hands-free ramble must prevent stopsOnSilence from ending recording.

@@ -30,7 +30,7 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
     private var taken: (at: TimeInterval, app: pid_t?)?
     /// Keys that this app presses are nobody's typing, like the ⌘V that brings the words of the
     /// take before. A test presses them itself.
-    var minds: (_ press: KeyPress) -> Bool = { !$0.isOurs }
+    var minds: (_ press: PressedKey) -> Bool = { !$0.isOurs }
     /// The program in front, and how long ago somebody clicked: a click can have put the cursor
     /// into another window.
     var front: () -> (app: pid_t?, sinceClick: TimeInterval) = {
@@ -72,7 +72,7 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
                 return Unmanaged.passUnretained(event)
             }
             guard type == .keyDown else { return Unmanaged.passUnretained(event) }
-            let press = KeyPress(event)
+            let press = PressedKey(event)
             switch MainActor.assumeIsolated({ interceptor.hears(press) }) {
             case .passes: break
             case .isTaken: return nil
@@ -106,7 +106,7 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
     }
 
     /// What becomes of a key while a hands-free dictation runs.
-    func hears(_ press: KeyPress, at now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> PauseKey.Verdict {
+    func hears(_ press: PressedKey, at now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> PauseKey.Verdict {
         guard minds(press) else { return .passes }
         let space = taken
         var key = pauseKey
@@ -138,7 +138,7 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
 
 /// What a hands-free dictation has to know of a key: whether it is Space, and whether it writes
 /// anything. Never what.
-struct KeyPress: Sendable, Equatable {
+struct PressedKey: Sendable, Equatable {
     var key: PauseKey.Key
     var isOurs = false
 
