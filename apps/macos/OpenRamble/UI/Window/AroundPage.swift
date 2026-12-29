@@ -217,8 +217,8 @@ struct AroundPage: View {
     private var field: some View {
         GameField(
             guests: [], playing: [], peeks: [:],
-            // The sun is the recording light, here as everywhere.
-            isLive: isListening,
+            // The sun is the recording light, here as everywhere. It comes up when the microphone hears.
+            isLive: ear.isOpen || localTrial.phase == .listening || state.microphoneHears,
             wind: { [state, ear, localTrial] in ear.isOpen ? ear.wind : localTrial.wind(orOf: state) },
             loud: { _ in 0 },
             gust: { [gust] in gust.level }

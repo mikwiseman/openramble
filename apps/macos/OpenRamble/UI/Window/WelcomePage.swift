@@ -703,7 +703,7 @@ struct WelcomeTryItView: View {
     }
 
     private var reedPhase: ReedField.Phase {
-        if isListening { return state.isRamblePaused ? .paused : .listening }
+        if isListening { return saysListening && !state.isRamblePaused ? .listening : .paused }
         if isWriting { return .writing }
         return .paused
     }

@@ -97,10 +97,13 @@ public final class ReedMotion {
     /// Reduce Motion: the reeds stand, and only the sun says how loud it is.
     public func move(width: Double, height: Double, at time: TimeInterval, still: Bool = false) {
         guard width > 0, height > 0, isMoving || field != nil else { return }
+        let isNew = field == nil
         if field?.width != width || field?.height != height {
             field = field?.replanted(width: width, height: height, seed: seed)
                 ?? .planted(width: width, height: height, size: size, seed: seed)
         }
+        // The microphone doesn't hear yet, so the reeds grow without a sun, and it comes up when it does.
+        if isNew, phase == .paused { field?.setSun(down: 1) }
         field?.written = written
         if still {
             field?.stand(level: hears ? level : 0, phase: phase)

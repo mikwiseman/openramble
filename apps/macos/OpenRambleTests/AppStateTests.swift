@@ -686,6 +686,7 @@ final class AppStateTests: XCTestCase {
         monitor.onPress?()
         try await Task.sleep(for: .milliseconds(100))
         XCTAssertEqual(state.menuBarState, .preparing)
+        XCTAssertEqual(state.reedPhase, .paused, "no sun on Home yet")
         var shown = await harness.overlay.presentedStates
         XCTAssertFalse(shown.contains(.listening))
         await capture.releaseStarts()
@@ -695,6 +696,7 @@ final class AppStateTests: XCTestCase {
         }
         XCTAssertEqual(state.dictationState, .listening)
         XCTAssertEqual(state.menuBarState, .preparing)
+        XCTAssertEqual(state.reedPhase, .paused)
         shown = await harness.overlay.presentedStates
         XCTAssertFalse(shown.contains(.listening))
 
@@ -704,6 +706,7 @@ final class AppStateTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(2))
         }
         XCTAssertEqual(state.menuBarState, .listening)
+        XCTAssertEqual(state.reedPhase, .listening)
 
         monitor.onRelease?()
         for _ in 0..<500 where state.dictationState != .idle {

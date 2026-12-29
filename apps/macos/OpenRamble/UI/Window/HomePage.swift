@@ -232,20 +232,24 @@ private struct WordsAsTheyCome: View {
 
 // MARK: - The voice
 
-/// The reeds and the sun of one dictation. The sun is red for as long as the
-/// microphone is open, and a new dictation grows a new field.
+/// The reeds and the sun of one dictation. The sun is up for as long as the
+/// microphone hears, and a new dictation grows a new field.
 private struct HomeStage: View {
     var state: AppState
     @State private var reeds = ReedMotion(size: .stage)
 
     var body: some View {
         let take = state.shownTake
-        ReedsView(motion: reeds, phase: phase) { take?.loudness ?? 0 }
+        ReedsView(motion: reeds, phase: state.reedPhase) { take?.loudness ?? 0 }
     }
+}
 
-    private var phase: ReedField.Phase {
-        switch state.dictationState {
-        case .preparing, .listening: state.isRamblePaused ? .paused : .listening
+extension AppState {
+    /// The sun asks the person to speak, as the red picture in the menu bar does. So it comes up when the
+    /// microphone hears, and not with the press.
+    var reedPhase: ReedField.Phase {
+        switch dictationState {
+        case .preparing, .listening: microphoneHears && !isRamblePaused ? .listening : .paused
         case .transcribing, .inserting, .idle: .writing
         }
     }
