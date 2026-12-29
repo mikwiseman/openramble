@@ -48,7 +48,7 @@ final class ReadingLesson {
     var isJudging: Bool { waiting > 0 }
 
     private var waiting = 0
-    @ObservationIgnored private let surroundings: Surroundings
+    @ObservationIgnored let surroundings: Surroundings
     @ObservationIgnored private var heard: Set<DictationSessionID> = []
     /// What was read aloud and counted.
     @ObservationIgnored private var aloud: [Float] = []

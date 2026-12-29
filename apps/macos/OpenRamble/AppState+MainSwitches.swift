@@ -129,15 +129,17 @@ extension AppState {
             isByThePerson: { [weak self] samples in await self?.isSurelyThePerson(in: samples) ?? false },
             carryOut: { [weak self] in
                 guard let self else { return false }
-                // Lips that only rest are turned off for good when somebody says so.
-                if !isOn(one) || !spoken.isOn { way.first = turnFromAfar(one, on: spoken.isOn) }
+                // Lips that only rest are turned off for good when somebody says so, and lips that
+                // macOS keeps from the camera are on and do nothing.
+                let isBlind = one == .lips && lipsHelp == .camera
+                if !isOn(one) || !spoken.isOn || isBlind { way.first = turnFromAfar(one, on: spoken.isOn) }
                 return way.first == nil
             },
             whenOver: { [weak self] in
                 guard let self else { return }
                 // It ends here for the draft that a crash would bring back, too.
                 finishRambleSessionTracking(sessionID: session.rawValue)
-                if let first = way.first { return requestedPlace = first }
+                if let first = way.first { return go(onceSilent: first) }
                 tell(SwitchMark(one: one, isOn: spoken.isOn), hint: alsoOnlyMe(one, wasOn: wasOnlyMe))
             },
             whenNotSure: { [weak self] in
@@ -149,6 +151,20 @@ extension AppState {
 
     /// Where somebody has to go before the switch turns, opened once the take is over.
     @MainActor private final class Way { var first: WindowRequest? }
+
+    /// Nobody asked for a window with the mouse, and whoever says the next sentence already
+    /// speaks into another app. It opens after that one.
+    private func go(onceSilent place: WindowRequest) {
+        guard dictationState == .idle else { return placeOnceSilent = place }
+        requestedPlace = place
+    }
+
+    /// The last take is over.
+    func goWhereItWasAsked() {
+        guard dictationState == .idle, let place = placeOnceSilent else { return }
+        placeOnceSilent = nil
+        requestedPlace = place
+    }
 
     /// Whether it was the person who said it. A colleague's two words beside somebody who holds
     /// the key would turn "Only me" off. Whoever taught no voice can't be told from others, and

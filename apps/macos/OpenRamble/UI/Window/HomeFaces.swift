@@ -120,17 +120,20 @@ struct LipsQuestion: Equatable {
             }
         }
 
-        fileprivate func words(isOnlyMe: Bool, _ language: AppLanguage?) -> String? {
+        fileprivate func words(_ language: AppLanguage?) -> String? {
             switch self {
             case .voice: L10n.mac("First read a few lines aloud, so that Ramble knows you.", language: language)
             case .sixLines:
                 L10n.mac("First read a few short lines in English, some of them whispered, so that Ramble knows you.", language: language)
             case .threeWhispers:
                 L10n.mac("First whisper a few short lines in English, so that Ramble knows your whisper.", language: language)
-            case .nothing:
-                isOnlyMe ? nil : LipsQuestion.alsoOnlyMe(language: language)
+            case .nothing: nil
             }
         }
+
+        /// Whoever teaches their voice now does it for "Only me". Whoever has taught it chose
+        /// "Everyone", and hears what becomes of that.
+        fileprivate var knowsVoice: Bool { self == .nothing || self == .threeWhispers }
     }
 
     let words: String
@@ -147,7 +150,8 @@ struct LipsQuestion: Equatable {
             ReadsMyLipsCopy.whatFor(language: language),
             L10n.mac("The camera is on only while you hold the key, and no picture is saved.", language: language),
             bytes > 0 ? L10n.mac("One download, %@.", size, language: language) : nil,
-            first.words(isOnlyMe: isOnlyMe, language),
+            first.words(language),
+            isOnlyMe || !first.knowsVoice ? nil : Self.alsoOnlyMe(language: language),
         ].compactMap(\.self).joined(separator: " ")
     }
 }

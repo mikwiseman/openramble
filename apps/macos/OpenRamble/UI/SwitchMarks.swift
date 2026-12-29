@@ -39,6 +39,10 @@ struct SwitchMarks: View {
 
 /// One of them, as it stands beside "Listening" and wherever else somebody meets it.
 struct SwitchSign: View {
+    /// Plain half circles. Apple's softer ends are longer than a mark this short, and a line
+    /// along them came apart on both sides.
+    private static let outline = Capsule(style: .circular)
+
     let mark: SwitchMark
     var isPointed = false
 
@@ -46,9 +50,9 @@ struct SwitchSign: View {
         SwitchGlyph(mark: mark, ink: mark.isOn ? Bauspiel.Palette.onInk : Bauspiel.Palette.ink)
             .opacity(mark.isOn || isPointed ? 1 : 0.6)
             .frame(width: SwitchMarks.size.width, height: SwitchMarks.size.height)
-            .background(mark.isOn ? Bauspiel.Palette.ink : .clear, in: .capsule)
+            .background(mark.isOn ? Bauspiel.Palette.ink : .clear, in: Self.outline)
             .overlay {
-                Capsule().strokeBorder(
+                Self.outline.strokeBorder(
                     isPointed ? Bauspiel.Palette.ink : Bauspiel.Palette.divider, lineWidth: mark.isOn ? 0 : 1
                 )
             }

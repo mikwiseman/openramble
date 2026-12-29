@@ -191,8 +191,8 @@ struct AroundPage: View {
                     // Waiting has a row of its own for it.
                     if scene != .wait { AroundDownload(state: state) }
                     Spacer(minLength: 0)
-                    // To try one thing has its way back under the field.
-                    if !window.around.isTrial, scene != .better {
+                    // To try one thing has its way back under the field, and so has the waiting.
+                    if !window.around.isTrial, scene != .better, scene != .wait {
                         Button(isAgain ? L10n.tr("Done") : L10n.mac("Skip setup"), action: leave)
                             .buttonStyle(.pill(.quiet))
                             // Where a sentence is spoken, Escape takes it back.
@@ -503,7 +503,7 @@ private struct AroundButtons: View {
             if isAgain { quiet(L10n.tr("Not now"), leave) }
         case .say: say
         case .typing: skip()
-        case .wait: quiet(L10n.tr("Not now"), leave)
+        case .wait: quiet(L10n.tr("Not now"), leave).keyboardShortcut(.cancelAction)
         case .key, .whisper: key
         case .better: better
         case .lips:

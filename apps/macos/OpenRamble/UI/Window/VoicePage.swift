@@ -253,13 +253,15 @@ struct VoicePage: View {
             if let visit {
                 Button(player.isPlaying ? L10n.tr("Pause") : L10n.tr("Play")) { player.toggle(visit.sound) }
                     .buttonStyle(.pill)
-            }
-            Button(
-                origin == nil ? L10n.mac("Read it again") : L10n.mac("Read it aloud instead"), action: again
-            )
-            .buttonStyle(.pill(.quiet))
-            if let door = gameDoor, let openGame {
-                Button(action: openGame) { Text(verbatim: door) }.buttonStyle(.pill(.quiet))
+            } else {
+                // Under the café they would be one row too many. Both stand in Settings, too.
+                Button(
+                    origin == nil ? L10n.mac("Read it again") : L10n.mac("Read it aloud instead"), action: again
+                )
+                .buttonStyle(.pill(.quiet))
+                if let door = gameDoor, let openGame {
+                    Button(action: openGame) { Text(verbatim: door) }.buttonStyle(.pill(.quiet))
+                }
             }
         case let .extra(mode):
             let offersReadAgain = mode == .whispered && state.canReadAgainAfterWhisperLesson

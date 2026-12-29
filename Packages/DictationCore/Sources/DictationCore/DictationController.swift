@@ -6523,16 +6523,16 @@ public final class DictationController {
         return isDone
     }
 
-    /// Whose words are written has changed. What was read ahead in the takes that somebody
-    /// still speaks was read the old way: a colleague's words would stay in it, or be missing.
-    /// The words that show while one speaks are everybody's, so they end with it.
+    /// Whose words are written has changed. What was read ahead in every take that isn't written
+    /// yet was read the old way: a colleague's words would stay in it, or be missing. The words
+    /// that show while one speaks are everybody's, so they end with it.
     public func audienceChanged() {
         if state == .preparing || state == .listening {
             streamedSegments?.cancelSpeculative()
             earlyReadings?.cancel()
             endLiveWords()
         }
-        for index in nextTakes.indices where nextTakes[index].isOpen {
+        for index in nextTakes.indices {
             nextTakes[index].stream?.cancelSpeculative()
             nextTakes[index].early?.cancel()
             nextTakes[index].live?.stop()

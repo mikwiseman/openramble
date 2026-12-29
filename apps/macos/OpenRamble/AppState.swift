@@ -898,6 +898,8 @@ public final class AppState {
     public private(set) var availableUpgradeName = (try? ModelManifest.bundled().displayName) ?? "OpenRamble Voice v5"
     public private(set) var isVoiceUpgradeOfferPresented = false { didSet { ask(upgradeRequest) } }
     var requestedPlace: WindowRequest? { didSet { ask(requestedPlace) } }
+    /// The same for a sentence that was said to Ramble, while the next one is spoken.
+    @ObservationIgnored var placeOnceSilent: WindowRequest?
     public private(set) var onboardingLaunchRequest: OnboardingLaunchRequest? { didSet { ask(welcomeRequest) } }
     /// Recording currently being diarized on-device, if any.
     public private(set) var diarizingRecordingID: UUID?
@@ -3503,6 +3505,7 @@ public final class AppState {
                 self?.dictationState = state
                 self?.showSwitchMarks()
                 self?.flushNoticeAfterSession(state)
+                self?.goWhereItWasAsked()
                 // A take that ended without saying anything leaves nothing
                 // for the next one to say.
                 if state == .preparing {
@@ -9853,6 +9856,9 @@ public final class AppState {
         pendingWhisperReadAgainSession = nil
         stopVoiceLockTeaching()
         forgetLesson()
+        // The lips count only beside a voice that Ramble knows. Left on, they would be back
+        // with the next one, and nobody turned the camera on for that.
+        if readsMyLips { turnOffLips() }
         voiceLockEnabled = false
         invalidateVoiceLockEnrollment()
         // It proved itself by saying what this voice said.

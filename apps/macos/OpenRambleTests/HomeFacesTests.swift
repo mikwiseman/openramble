@@ -108,6 +108,10 @@ final class HomeFacesTests: XCTestCase {
             )).words
             XCTAssertTrue(read.hasSuffix("no picture is saved. \(end)"), read)
         }
+        let chosen = try XCTUnwrap(LipsQuestion(
+            bytes: 0, asksForCamera: false, isOnlyMe: false, first: .threeWhispers, language: .english
+        )).words
+        XCTAssertTrue(chosen.hasSuffix("knows your whisper. This also turns on “Only me”."), chosen)
         XCTAssertEqual(LipsQuestion.First(nil, knowsVoice: true), .nothing)
         XCTAssertEqual(LipsQuestion.First(.page(.teachVoice), knowsVoice: false), .voice)
         XCTAssertEqual(LipsQuestion.First(.tryIt(.reading), knowsVoice: false), .sixLines)
@@ -260,6 +264,33 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertFalse(state.isReadingLines)
         XCTAssertNil(state.turnOnLips())
         XCTAssertNil(state.turnOnOnlyMe())
+    }
+
+    /// With the last line aloud Ramble knows the voice and "Only me" is on. Whoever turns it off
+    /// while they still read has turned it off: no camera, and the end doesn't turn it on again.
+    func testWhoTurnsOnlyMeOffWhileReadingHasTurnedItOff() async throws {
+        let state = try await makeState(downloader: OneFile(folder: harness.root), knowsVoice: false)
+        state.refreshScreenRecordingPermissions()
+        XCTAssertEqual(state.turnOnLips(), .tryIt(.reading))
+        try await waitUntil { state.voicePack.asked.isEmpty }
+        state.beginReading()
+        let lesson = try XCTUnwrap(state.readingLesson)
+        XCTAssertTrue(state.isReadingForLips)
+        XCTAssertFalse(state.isOn(.onlyMe))
+        XCTAssertTrue(lesson.surroundings.keepVoice(VoiceLockProfile(
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+        ), []))
+        XCTAssertTrue(state.isOn(.onlyMe))
+        XCTAssertTrue(state.isReadingForLips)
+
+        XCTAssertNil(state.turn(.onlyMe, on: false))
+        XCTAssertFalse(state.isOn(.lips), "they rest")
+        XCTAssertTrue(state.isReadingLines, "the whispered lines teach all the same")
+        XCTAssertFalse(state.isReadingForLips)
+        state.leaveReading()
+        XCTAssertTrue(state.knowsVoice)
+        XCTAssertFalse(state.isOn(.onlyMe))
     }
 
     /// Nobody waits for more than a gigabyte that they don't want any more, and what

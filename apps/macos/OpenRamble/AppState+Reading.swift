@@ -47,8 +47,9 @@ extension AppState {
     }
 
     /// The camera looks at whoever reads: the lip reader is here and doesn't know them yet.
+    /// Whoever turns one of the two switches off meanwhile, in the menu, has shut it.
     var isReadingForLips: Bool {
-        isReadingLines && readingLesson?.knowsMouth == false && isLipReadingSwitchActive && lipReader != nil
+        isReadingLines && readingLesson?.knowsMouth == false && isLipReadingSwitchActive && !lipsRest && lipReader != nil
             && LipsCamera(screenCameraPermission, isDictating: false) == .ready
     }
 
@@ -79,13 +80,16 @@ extension AppState {
                 keepVoice: { [weak self] voice, read in
                     guard let self, saveVoice(voice) else { return false }
                     isVoiceFromDictations = false
+                    // Until now everything was heard, because no voice was known. It begins here
+                    // and not at the end, so that nobody's "Everyone" is turned back afterwards.
+                    if isFirst { voiceLockEnabled = true }
                     learnVoiceCleanerOwnerIfEnabled(from: read)
                     return true
                 },
                 keepWhisper: { [weak self] in self?.saveExtraVoiceMark($0) == true },
                 lips: { [weak self] in await self?.sentence(onLips: $0, in: $1) },
                 meetMouth: { [weak self] in self?.resolvedLipTakeCoordinator().meetMouth() },
-                isOver: { [weak self] in self?.endReading($0, isFirst: isFirst) }
+                isOver: { [weak self] in self?.endReading($0) }
             )
         )
         // They hear like the voice page does: one microphone, as it is.
@@ -105,9 +109,7 @@ extension AppState {
         readingLesson = nil
     }
 
-    private func endReading(_ how: ReadingLesson.End, isFirst: Bool) {
-        // Until now everything was heard, because no voice was known in the first lines.
-        if isFirst, knowsVoice { voiceLockEnabled = true }
+    private func endReading(_ how: ReadingLesson.End) {
         if how == .left || how == .notHeard, knowsVoice, !hasWhisperedVoiceMark {
             defaults.set(true, forKey: Self.passedOverWhisperKey)
         }

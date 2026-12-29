@@ -196,6 +196,59 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertEqual(state.history.map(\.text), ["Ramble, only me."], "nothing has turned, so nothing is lost")
     }
 
+    /// They speak the next sentence into another app already. The window with the lesson comes
+    /// after it, not over it.
+    func testTheLessonDoesNotOpenOverTheNextSentence() async throws {
+        let state = try await makeState(knowsVoice: false)
+        harness.transcription.text = "Ramble, only me."
+        harness.transcription.delay = .milliseconds(200)
+        await harness.capture.setBufferedSamples(MadeUpVoice.samples(seconds: 2, seed: 7))
+        harness.monitor.onPress?()
+        try await waitUntil { state.dictationState == .listening }
+        harness.monitor.onRelease?()
+        try await waitUntil { state.dictationState == .transcribing }
+        harness.monitor.onPress?()
+        try await waitUntil { state.history.count == 1 && state.dictationState == .listening }
+        XCTAssertNil(state.requestedPlace)
+        harness.transcription.text = "It was only me."
+        harness.monitor.onRelease?()
+        try await waitUntil { state.dictationState == .idle && state.requestedPlace != nil }
+        XCTAssertEqual(state.requestedPlace, .page(.teachVoice))
+        let written = await harness.inserter.insertedTexts
+        XCTAssertEqual(written.count, 1)
+    }
+
+    /// "Read my lips" is on, and macOS keeps the camera from it: Home opens, with the button
+    /// that helps, and nothing says that it is on.
+    func testSayingItWithACameraThatMayNotLookOpensHome() async throws {
+        harness.lipReadingBuildEnabled = true
+        harness.screenCameraPermission = .denied
+        let state = try await makeState()
+        state.voiceLockEnabled = true
+        state.readsMyLips = true
+        state.refreshScreenRecordingPermissions()
+        XCTAssertEqual(state.lipsHelp, .camera)
+        try speaks(0.6, to: state)
+        try await say("Ramble, read my lips.", to: state)
+        XCTAssertEqual(state.requestedPlace, .page(.home))
+        XCTAssertNil(overlay.shownTake.outcome)
+    }
+
+    /// The camera was turned on for a voice that Ramble knows. Without that voice it is off, and
+    /// a new one doesn't bring it back.
+    func testDeletingTheVoiceTurnsTheLipsOff() async throws {
+        harness.lipReadingBuildEnabled = true
+        let state = try await makeState()
+        state.voiceLockEnabled = true
+        state.readsMyLips = true
+        state.voiceLockEnabled = false
+        XCTAssertFalse(state.isOn(.lips), "they rest")
+        _ = state.resetVoiceLockProfile()
+        XCTAssertFalse(state.isOn(.lips))
+        XCTAssertFalse(state.readsMyLips)
+        XCTAssertNil(state.lipReadingSource())
+    }
+
     // MARK: In the menu
 
     func testTheMenuSaysOnceHowToTurnItOff() async throws {
