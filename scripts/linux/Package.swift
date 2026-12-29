@@ -33,6 +33,13 @@ let package = Package(
             path: "Packages/DictationCore/Tests/DictationCoreTests",
             swiftSettings: settings
         ),
+        // What the Mac writes, for the Rust side to repeat.
+        .executableTarget(
+            name: "GenerateFixtures",
+            dependencies: ["DictationCore"],
+            path: "core/conformance/generator/Sources/GenerateFixtures",
+            swiftSettings: settings
+        ),
         .target(name: "AVFoundation", path: "Packages/LocalASR/Sources/AVFoundation"),
         .target(name: "CoreML", path: "Packages/LocalASR/Sources/CoreML"),
         .target(name: "CryptoKit", path: "Packages/LocalASR/Sources/CryptoKit"),
