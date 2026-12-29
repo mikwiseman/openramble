@@ -1,16 +1,19 @@
 {
   "modelID": "lip-reader-flare-large-q8",
-  "repository": "PLACEHOLDER/openramble-lip-reader",
-  "revision": "0000000000000000000000000000000000000000",
+  "repository": "mikwiseman/openramble-lip-reader",
+  "revision": "ac8cb5014cbd925297c299ac41eb3de0c68ac964",
   "runtimeVersion": "ore 1.0",
   "quantization": "Q8_0",
   "license": "MIT",
-  "isPlaceholder": true,
   "files": [
     {
       "path": "lips.gguf",
       "byteCount": 429905088,
       "sha256": "5f5d13986d2175a6d869bb90d6fe9ac8bd08a7ddcbdb2fd598feb9f208aa61c2"
     }
-  ]
+  ],
+  "mirror": {
+    "repository": "mikwiseman/openramble",
+    "releaseTag": "models-5f5d1398"
+  }
 }
