@@ -512,27 +512,28 @@ private struct PlayedAim: Sendable {
     /// Nobody may have paused for a while.
     mutating func goOn(_ take: [Float]) {
         guard inPieces else { return }
-        while let stretch = places.ended() { pieces.aim(until: stretch.upperBound) { aimed(take, $0) } }
+        while let stretch = places.ended() { pieces.aim(until: stretch.upperBound) { [keeper] in Self.aimed(keeper, take, $0) } }
     }
 
     /// A stretch of the take as it is read.
     mutating func sound(_ take: [Float], _ range: Range<Int>, stays: Bool) -> [Float] {
         let heard = Array(take[range])
         // Up to here the take may still be aimed as a whole.
-        if range.lowerBound == 0, !stays, let whole = aimed(take, range) { return whole.sound }
+        if range.lowerBound == 0, !stays, let whole = Self.aimed(keeper, take, range) { return whole.sound }
         guard inPieces else { return heard }
-        return pieces.sound(heard, from: range.lowerBound, stays: stays) { aimed(take, $0) }
+        return pieces.sound(heard, from: range.lowerBound, stays: stays) { [keeper] in Self.aimed(keeper, take, $0) }
     }
 
     /// After the key: the whole take, or what is left of it.
     func end(_ take: [Float], cut: Int) -> (sound: [Float], signs: AimSigns?)? {
-        if cut == 0, let whole = aimed(take, 0..<take.count) { return whole }
+        if cut == 0, let whole = Self.aimed(keeper, take, 0..<take.count) { return whole }
         guard inPieces else { return nil }
         var pieces = pieces
-        return (pieces.sound(take, from: 0, stays: true) { aimed(take, $0) }, nil)
+        return (pieces.sound(take, from: 0, stays: true) { Self.aimed(keeper, take, $0) }, nil)
     }
 
-    private func aimed(_ take: [Float], _ window: Range<Int>) -> (sound: [Float], signs: AimSigns?)? {
+    /// Static, so that `pieces` can change while this works.
+    private static func aimed(_ keeper: OreKeeper, _ take: [Float], _ window: Range<Int>) -> (sound: [Float], signs: AimSigns?)? {
         let copy = Array(take[window])
         return keeper.aim([copy, copy, copy]).map { ($0.sound, $0.signs) }
     }
