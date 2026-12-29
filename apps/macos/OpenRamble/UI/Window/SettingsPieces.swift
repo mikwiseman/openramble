@@ -7,7 +7,6 @@ import SwiftUI
 /// one needs no line of its own.
 struct SettingsBlock<Rows: View>: View {
     @ViewBuilder let rows: () -> Rows
-    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let outline = RoundedRectangle(cornerRadius: WindowSize.rowRadius + RowGlow.inset, style: .continuous)
@@ -16,11 +15,7 @@ struct SettingsBlock<Rows: View>: View {
             .padding(.bottom, -1)
             .background(Bauspiel.Palette.well.opacity(0.6), in: outline)
             .clipShape(outline)
-            .overlay {
-                if contrast == .increased {
-                    outline.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
-                }
-            }
+            .modifier(ContrastEdge(shape: outline))
     }
 }
 

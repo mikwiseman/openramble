@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kes räägib Ramble’iga";
-"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "„%@“ jätab välja suurema osa teiste jutust, kuid kellegi teise sosin võib teksti sattuda. Salvestatud helis võib nende hääli siiski kuulda olla.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Kui olete read ette lugenud, lülitub sisse „%@“. Seadetes saate valida „%@“ või oma hääle kustutada. Teie hääl jääb sellesse Maci.";
 "My voice" = "Minu hääl";
 "Where the dictation window appears" = "Kuhu dikteerimisaken ilmub";
@@ -619,6 +618,7 @@
 "Ramble, read my lips" = "Ramble, loe huultelt";
 "Ramble, lips off" = "Ramble, ilma huulteta";
 "Leaves out most of what others say." = "Jätab välja suurema osa teiste jutust.";
+"Leaves out most of what others say, but someone else’s whisper can get in." = "Jätab välja suurema osa teiste jutust, kuid kellegi teise sosin võib teksti sattuda.";
 "The saved sound can still have other voices in it." = "Salvestatud helis võib ikkagi olla teiste hääli.";
 "Uses the camera to understand your whisper in English." = "Kasutab kaamerat, et mõista teie ingliskeelset sosinat.";
 "To turn it off, say “%@”." = "Väljalülitamiseks öelge „%@“.";

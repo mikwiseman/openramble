@@ -187,7 +187,7 @@ enum VoiceMenuChoice: CaseIterable, Sendable {
     }
 }
 
-/// "Only me", the same switch as on Home.
+/// "Only me", the same switch as on Home, with what it cannot do.
 struct OnlyMeRow: View {
     var state: AppState
     let window: WindowModel
@@ -195,7 +195,10 @@ struct OnlyMeRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if state.has(.onlyMe) {
-                SettingRow(title: Setting.whoIsHeard.title, hint: L10n.mac("Leaves out most of what others say.")) { turn }
+                SettingRow(
+                    title: Setting.whoIsHeard.title,
+                    hint: L10n.mac("Leaves out most of what others say, but someone else’s whisper can get in.")
+                ) { turn }
             } else {
                 SettingRow(title: Setting.whoIsHeard.title, hint: L10n.tr("Unavailable on this Mac")) { EmptyView() }
             }
@@ -444,11 +447,7 @@ struct ReadsMyLipsRow: View {
         let problem = state.problem(of: .forgetLips)
         let forgetsSums = state.canForgetLips
         let help = state.lipsHelp
-        SettingRow(
-            title: Setting.readsMyLips.title,
-            hint: problem ?? help.words(refusal: state.lipsCameraRefusal)
-                ?? L10n.mac("Uses the camera to understand your whisper in English.")
-        ) {
+        SettingRow(title: Setting.readsMyLips.title, hint: hint) {
             if case let .fetching(download) = help {
                 RowProgress(name: Setting.readsMyLips.title, fraction: download.fraction, label: download.label)
             }
@@ -485,6 +484,16 @@ struct ReadsMyLipsRow: View {
         } message: {
             Text(L10n.mac("What it learned about your lips is deleted from this Mac."))
         }
+    }
+
+    /// What the lips are for or wait for. While Ramble learns them, what it keeps of them stands
+    /// under it.
+    var hint: String {
+        if let problem = state.problem(of: .forgetLips) { return problem }
+        let first = state.lipsHelp.words(refusal: state.lipsCameraRefusal)
+            ?? L10n.mac("Uses the camera to understand your whisper in English.")
+        let learns = state.canLearnLipsFromDictations && state.lipsMayLearn == true
+        return learns ? "\(first)\n\(ReadsMyLipsCopy.learns())" : first
     }
 }
 

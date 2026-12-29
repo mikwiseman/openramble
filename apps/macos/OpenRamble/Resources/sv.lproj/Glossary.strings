@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Vem som dikterar";
-"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "”%@” utelämnar det mesta som andra säger, men någon annans viskning kan komma med i texten. Deras röster kan ändå finnas i det sparade ljudet.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "När du har läst raderna slås ”%@” på. I Inställningar kan du byta till ”%@” eller radera din röst. Den stannar på den här Macen.";
 "My voice" = "Min röst";
 "Where the dictation window appears" = "Var dikteringsfönstret visas";
@@ -619,6 +618,7 @@
 "Ramble, read my lips" = "Ramble, läs mina läppar";
 "Ramble, lips off" = "Ramble, läppar av";
 "Leaves out most of what others say." = "Utelämnar det mesta som andra säger.";
+"Leaves out most of what others say, but someone else’s whisper can get in." = "Utelämnar det mesta som andra säger, men någon annans viskning kan komma med i texten.";
 "The saved sound can still have other voices in it." = "Det kan ändå finnas andra röster i det sparade ljudet.";
 "Uses the camera to understand your whisper in English." = "Använder kameran för att förstå när du viskar på engelska.";
 "To turn it off, say “%@”." = "Stäng av genom att säga ”%@”.";

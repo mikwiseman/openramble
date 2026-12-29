@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Quem o Ramble escuta";
-"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "“%@” deixa de fora a maior parte do que os outros dizem, mas o sussurro de outra pessoa pode entrar no texto. No áudio salvo, as vozes deles ainda podem ser ouvidas.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Quando você terminar de ler as frases, “%@” será ativado. Nos Ajustes, você pode mudar para “%@” ou apagar sua voz. Ela fica neste Mac.";
 "My voice" = "Minha voz";
 "Where the dictation window appears" = "Posição da janela de ditado";
@@ -619,6 +618,7 @@
 "Ramble, read my lips" = "Ramble, lê meus lábios";
 "Ramble, lips off" = "Ramble, sem lábios";
 "Leaves out most of what others say." = "Deixa de fora a maior parte do que os outros dizem.";
+"Leaves out most of what others say, but someone else’s whisper can get in." = "Deixa de fora a maior parte do que os outros dizem, mas o sussurro de outra pessoa pode entrar no texto.";
 "The saved sound can still have other voices in it." = "O áudio salvo ainda pode ter outras vozes.";
 "Uses the camera to understand your whisper in English." = "Usa a câmera para entender você quando sussurra em inglês.";
 "To turn it off, say “%@”." = "Para desativar, diga “%@”.";

@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Кто диктует";
-"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "«%@» не записывает большую часть того, что говорят другие, но чужой шёпот может попасть в текст. В сохранённом звуке их голоса могут остаться.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Когда вы прочитаете строки, включится «%@». В Настройках можно выбрать «%@» или удалить свой голос. Он остаётся на этом Mac.";
 "My voice" = "Мой голос";
 "Where the dictation window appears" = "Где появляется окно диктовки";
@@ -619,6 +618,7 @@
 "Ramble, read my lips" = "Ramble, читай по губам";
 "Ramble, lips off" = "Ramble, выключи губы";
 "Leaves out most of what others say." = "Убирает большую часть чужих слов.";
+"Leaves out most of what others say, but someone else’s whisper can get in." = "Убирает большую часть того, что говорят другие, но чужой шёпот может попасть в текст.";
 "The saved sound can still have other voices in it." = "В сохранённом звуке могут остаться другие голоса.";
 "Uses the camera to understand your whisper in English." = "Использует камеру, чтобы понимать ваш шёпот на английском.";
 "To turn it off, say “%@”." = "Чтобы выключить, скажите «%@».";

@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Cine se aude";
-"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "„%@” omite cea mai mare parte din ce spun alții, dar șoapta altcuiva poate ajunge în text. Vocile lor se pot auzi totuși în sunetul salvat.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "După ce citiți rândurile, se activează „%@”. Din Configurări puteți trece la „%@” sau vă puteți șterge vocea. Ea rămâne pe acest Mac.";
 "My voice" = "Vocea mea";
 "Where the dictation window appears" = "Unde apare fereastra de dictare";
@@ -619,6 +618,7 @@
 "Ramble, read my lips" = "Ramble, citește pe buze";
 "Ramble, lips off" = "Ramble, fără buze";
 "Leaves out most of what others say." = "Omite cea mai mare parte din ce spun alții.";
+"Leaves out most of what others say, but someone else’s whisper can get in." = "Omite cea mai mare parte din ce spun alții, dar șoapta altcuiva poate ajunge în text.";
 "The saved sound can still have other voices in it." = "În sunetul păstrat se pot auzi totuși și alte voci.";
 "Uses the camera to understand your whisper in English." = "Folosește camera ca să vă înțeleagă când șoptiți în engleză.";
 "To turn it off, say “%@”." = "Pentru dezactivare, spuneți „%@”.";

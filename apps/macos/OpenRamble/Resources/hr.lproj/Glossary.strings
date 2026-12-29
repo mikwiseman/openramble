@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Tko se čuje";
-"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "„%@” izostavlja većinu onoga što drugi govore, ali tuđi šapat može dospjeti u tekst. Na spremljenoj snimci njihovi se glasovi i dalje mogu čuti.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Kad pročitate retke, uključuje se „%@”. U Postavkama možete prijeći na „%@” ili obrisati svoj glas. On ostaje na ovom Macu.";
 "My voice" = "Moj glas";
 "Where the dictation window appears" = "Gdje se pojavljuje prozor za diktiranje";
@@ -619,6 +618,7 @@
 "Ramble, read my lips" = "Ramble, čitaj s usana";
 "Ramble, lips off" = "Ramble, isključi usne";
 "Leaves out most of what others say." = "Izostavlja većinu onoga što drugi govore.";
+"Leaves out most of what others say, but someone else’s whisper can get in." = "Izostavlja većinu onoga što drugi govore, ali tuđi šapat može dospjeti u tekst.";
 "The saved sound can still have other voices in it." = "U spremljenom zvuku i dalje se mogu čuti drugi glasovi.";
 "Uses the camera to understand your whisper in English." = "Koristi kameru kako bi razumio vaš šapat na engleskom.";
 "To turn it off, say “%@”." = "Za isključivanje recite „%@”.";

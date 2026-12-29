@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Min jiddetta";
-"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "“%@” iħalli barra l-biċċa l-kbira ta’ dak li jgħidu l-oħrajn, imma t-tpespis ta’ ħaddieħor jista’ jidħol fit-test. Fil-ħoss issejvjat xorta jistgħu jinstemgħu l-ilħna tagħhom.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Meta tkun qrajt il-linji, jinxtegħel “%@”. Fl-Issettjar tista’ taqleb għal “%@” jew tħassar leħnek. Leħnek jibqa’ fuq dan il-Mac.";
 "My voice" = "Leħni";
 "Where the dictation window appears" = "Fejn tidher it-tieqa tad-dettatura";
@@ -619,6 +618,7 @@
 "Ramble, read my lips" = "Ramble, aqra xufftejja";
 "Ramble, lips off" = "Ramble, itfi x-xufftejn";
 "Leaves out most of what others say." = "Iħalli barra l-biċċa l-kbira ta’ dak li jgħidu l-oħrajn.";
+"Leaves out most of what others say, but someone else’s whisper can get in." = "Iħalli barra l-biċċa l-kbira ta’ dak li jgħidu l-oħrajn, imma t-tpespis ta’ ħaddieħor jista’ jidħol fit-test.";
 "The saved sound can still have other voices in it." = "Fil-ħoss miżmum xorta jista’ jkun hemm ilħna oħra.";
 "Uses the camera to understand your whisper in English." = "Juża l-kamera biex jifhem it-tpespis tiegħek bl-Ingliż.";
 "To turn it off, say “%@”." = "Biex titfih, għid “%@”.";

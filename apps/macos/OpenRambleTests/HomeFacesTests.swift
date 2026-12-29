@@ -215,7 +215,10 @@ final class HomeFacesTests: XCTestCase {
         state.lipsMayLearn = false
         XCTAssertFalse(state.asksToLearnLips)
         XCTAssertNotEqual(state.lipsQuestion?.willLearn, true, "a no is a no")
+        let row = ReadsMyLipsRow(state: state, window: WindowModel())
+        XCTAssertFalse(row.hint.contains(ReadsMyLipsCopy.learns()))
         state.lipsMayLearn = true
+        XCTAssertTrue(row.hint.contains(ReadsMyLipsCopy.learns()), "Settings say what is kept while it learns")
         XCTAssertFalse(state.asksToLearnLips)
         state.forgetLearnedLips()
         XCTAssertNil(state.lipsMayLearn, "what was deleted isn't learned anew before the next yes")

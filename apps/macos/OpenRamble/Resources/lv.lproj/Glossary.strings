@@ -222,7 +222,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kas runā ar Ramble";
-"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "Kad ieslēgts „%@”, lielākā daļa no tā, ko saka citi, netiek pierakstīta, bet cita cilvēka čuksti var nokļūt tekstā. Saglabātajā skaņā viņu balsis joprojām var būt dzirdamas.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Kad rindiņas būs nolasītas, ieslēgsies „%@”. Iestatījumos varat izvēlēties „%@” vai dzēst savu balsi. Jūsu balss paliek šajā Mac.";
 "My voice" = "Mana balss";
 "Where the dictation window appears" = "Kur parādās diktēšanas logs";
@@ -619,6 +618,7 @@
 "Ramble, read my lips" = "Ramble, lasi no lūpām";
 "Ramble, lips off" = "Ramble, bez lūpām";
 "Leaves out most of what others say." = "Nepieraksta lielāko daļu no tā, ko saka citi.";
+"Leaves out most of what others say, but someone else’s whisper can get in." = "Nepieraksta lielāko daļu no tā, ko saka citi, bet cita cilvēka čuksti var nokļūt tekstā.";
 "The saved sound can still have other voices in it." = "Saglabātajā skaņā joprojām var būt dzirdamas citas balsis.";
 "Uses the camera to understand your whisper in English." = "Izmanto kameru, lai saprastu jūsu čukstus angliski.";
 "To turn it off, say “%@”." = "Lai izslēgtu, sakiet „%@”.";
