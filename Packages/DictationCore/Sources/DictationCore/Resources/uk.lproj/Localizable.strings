@@ -858,7 +858,7 @@
 "Later" = "Пізніше";
 "Now the same, whispered. It takes about 12 seconds." = "Тепер те саме, пошепки. Це займе близько 12 секунд.";
 "Your voice is saved. You can add your whisper later in Settings." = "Ваш голос збережено. Шепіт можна додати пізніше в Параметрах.";
-"Your whisper isn’t taught yet." = "Ваш шепіт ще не навчено.";
+"Whispers work better beside others once Ramble knows yours." = "Поруч з іншими шепіт розпізнається краще, коли Ramble знає ваш.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble ще не знає ваш шепіт. Ваш запис в Історії.";
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble може вивчити ваш шепіт із цього запису. Усе залишиться на цьому Mac.";
 "Learn it from this one" = "Вивчити з цього запису";

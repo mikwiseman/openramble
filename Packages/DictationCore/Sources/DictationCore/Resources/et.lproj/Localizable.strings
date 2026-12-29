@@ -858,7 +858,7 @@
 "Later" = "Hiljem";
 "Now the same, whispered. It takes about 12 seconds." = "Nüüd sama asi sosinal. See võtab umbes 12 sekundit.";
 "Your voice is saved. You can add your whisper later in Settings." = "Teie hääl on salvestatud. Saate oma sosina hiljem seadetes lisada.";
-"Your whisper isn’t taught yet." = "Teie sosinat pole veel õpetatud.";
+"Whispers work better beside others once Ramble knows yours." = "Teiste kõrval töötab sosin paremini, kui Ramble tunneb teie oma.";
 "Ramble doesn’t know your whisper yet. Your recording is in History." = "Ramble ei tunne veel teie sosinat. Teie salvestis on Ajaloos.";
 "Ramble can learn your whisper from this one. It stays on this Mac." = "Ramble saab teie sosina sellest salvestisest ära õppida. Kõik jääb sellesse Maci.";
 "Learn it from this one" = "Õpi sellest salvestisest";

@@ -382,7 +382,7 @@ struct VoiceRow: View {
         case .all:
             var lines = [knownHint]
             if showsMissingWhisperHint {
-                lines.append(L10n.tr("Your whisper isn’t taught yet."))
+                lines.append(L10n.tr("Whispers work better beside others once Ramble knows yours."))
             }
             if state.cleanerNeedsLesson {
                 lines.append(L10n.mac("To take other voices out, Ramble needs to hear you once more. 15 seconds."))
@@ -397,25 +397,14 @@ struct VoiceRow: View {
     private var knownHint: String {
         switch (state.hasWhisperedVoiceMark, state.hasOtherLanguageVoiceMark) {
         case (true, true):
-            withWhisperHelp(L10n.mac("Voice, whisper and other language. Kept only on this Mac."))
+            L10n.mac("Voice, whisper and other language. Kept only on this Mac.")
         case (true, false):
-            withWhisperHelp(L10n.mac("Voice and whisper. Kept only on this Mac."))
+            L10n.mac("Voice and whisper. Kept only on this Mac.")
         case (false, true):
             L10n.mac("Voice and other language. Kept only on this Mac.")
         case (false, false):
             L10n.mac("Kept only on this Mac")
         }
-    }
-
-    /// The second model leads where the person whispers. If the quiet voice
-    /// files row already names what is missing, do not repeat it here. And say
-    /// nothing of a model that nobody can download yet.
-    private func withWhisperHelp(_ text: String) -> String {
-        guard !state.secondEars.isAnyReady, !state.voicePack.summary.showsQuietRow,
-              SecondEar.Language.allCases.contains(where: { state.secondEars.canDownload($0) }) else { return text }
-        return [
-            text, L10n.mac("Ramble writes whispers best with a second speech model. It isn’t on this Mac."),
-        ].joined(separator: "\n")
     }
 
     private var modelHint: String {
@@ -436,8 +425,8 @@ struct VoiceRow: View {
     }
 }
 
-/// Nobody has to teach a whisper or to switch it on. It is said how it goes, and
-/// where it can be tried.
+/// Nobody has to teach a whisper or to switch it on. It is said how it goes, where it
+/// can be tried, and what makes it better while that isn't here.
 struct WhisperRow: View {
     var state: AppState
     let window: WindowModel
@@ -446,11 +435,24 @@ struct WhisperRow: View {
         if state.aroundFacts.isReady {
             SettingRow(
                 title: L10n.mac("Whisper"),
-                hint: L10n.mac("Hold %@ and whisper.", HomeWords.key(state.hotkey.shortTitle, isFirst: false))
+                hint: [
+                    L10n.mac("Hold %@ and whisper.", HomeWords.key(state.hotkey.shortTitle, isFirst: false)),
+                    english.map { _ in L10n.mac("English whispers come out best with “%@”.", SecondEarWords.title(for: [.english])) },
+                ].compactMap(\.self).joined(separator: "\n")
             ) {
+                if let english {
+                    Button(L10n.mac("Download · %@ MB", String(english))) { state.switchOnModel(for: .english) }
+                        .buttonStyle(.pill)
+                }
                 TryItButton(state: state, window: window, scene: .whisper)
             }
         }
+    }
+
+    /// The size of the better English where this Mac could have it and nobody asked for it.
+    private var english: Int? {
+        guard state.voicePack.canHave(.englishHelper), state.voicePack.model(for: .english) == .off else { return nil }
+        return state.voicePack.megabytes(for: .english)
     }
 }
 
