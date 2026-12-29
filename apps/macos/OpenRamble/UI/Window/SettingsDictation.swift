@@ -221,7 +221,8 @@ struct VoiceRow: View {
                 // What was learned can be deleted in every state.
                 if hasVoice, !isKnownWord { MoreMenu(kind: .quiet) { forget } }
             }
-            if model == nil, state.isVoiceLockActive, state.voicePack.summary.showsQuietRow {
+            // With the lips on, their own row has the button for it.
+            if model == nil, state.isVoiceLockActive, state.lipReaderDownload == nil, state.voicePack.summary.showsQuietRow {
                 VoicePackQuietRow(controller: state.voicePack)
                     .padding(.bottom, 10)
             }
@@ -432,7 +433,18 @@ struct ReadsMyLipsRow: View {
         let refusal = state.lipsCameraRefusal
         let problem = state.problem(of: .forgetLips)
         let forgetsSums = state.learnsYourLipsSummary.hasAnyStoredSums && !state.showsLearnMyLipsSetting
-        SettingRow(title: Setting.readsMyLips.title, hint: problem ?? refusal?.title ?? state.missingLips ?? ReadsMyLipsCopy.hint) {
+        let download = state.lipReaderDownload
+        SettingRow(
+            title: Setting.readsMyLips.title,
+            hint: problem ?? refusal?.title ?? download?.hint ?? state.missingLips ?? ReadsMyLipsCopy.hint
+        ) {
+            if let progress = download?.progress {
+                RowProgress(name: Setting.readsMyLips.title, fraction: progress, label: download?.progressLabel)
+            }
+            if let action = download?.action {
+                Button(action.title) { state.voicePack.perform(action) }
+                    .buttonStyle(.pill)
+            }
             if let settings = refusal?.settingsTitle {
                 Button(settings) { state.openCameraSettings() }
                     .buttonStyle(.pill)

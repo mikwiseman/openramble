@@ -155,7 +155,7 @@ struct VoicePackRowPlan: Equatable {
         case .cleaner: L10n.mac("sound cleaner")
         case .englishHelper: L10n.mac("English")
         case .russianHelper, .otherRussianHelper: L10n.mac("Russian")
-        case .lips: L10n.mac("lip reading")
+        case .lips, .lipReader: L10n.mac("lip reading")
         }
     }
 

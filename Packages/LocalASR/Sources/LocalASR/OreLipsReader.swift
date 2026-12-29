@@ -108,6 +108,15 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         }
     }
 
+    /// Whether the last take was read with what a lesson taught about this person's lips.
+    public func isPersonal() async -> Bool {
+        await withCheckedContinuation { continuation in
+            queue.async { [self] in
+                continuation.resume(returning: open?.isPersonal == true)
+            }
+        }
+    }
+
     /// Whether the opened GGUF (or supplied fallback) carries both the decoder
     /// dictionary and SentencePiece cutter needed for `say` and `choose`.
     public func hasVocabulary() async -> Bool {
@@ -159,6 +168,7 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
                         return
                     }
                     state.clearDecodeCache()
+                    state.wear(PersonalLips(beside: modelPath).part())
                     state.streamingGeneration = nil
                     state.activeStop = stop
                     let status = ore_lips_begin(state.session)
@@ -681,6 +691,10 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         var streamingGeneration: UInt64?
         var activeStop: Stop?
 
+        // What learned this person's lips: the part that was asked for last, and what the engine made of it.
+        private var personal: PersonalLips.Part?
+        private var learned: OpaquePointer?
+
         // Per-model word -> Fairseq token IDs cache (valid for model lifetime).
         var wordIDsCache: [String: [Int]] = [:]
 
@@ -764,8 +778,29 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         }
 
         deinit {
+            takeOff()
             ore_lips_close(session)
             ore_lips_model_close(model)
+        }
+
+        /// Reads with this part from now on, or as everybody does if there is none. One that is
+        /// broken or belongs to another reader is refused, once, until another takes its place.
+        func wear(_ part: PersonalLips.Part?) {
+            guard part != personal else { return }
+            takeOff()
+            personal = part
+            guard let part, part.isWhole(), let learned = ore_lips_learned_open(model, part.file.path, nil) else { return }
+            self.learned = learned
+            if ore_lips_wear(session, learned) != ORE_OK { takeOff() }
+        }
+
+        var isPersonal: Bool { learned != nil }
+
+        private func takeOff() {
+            guard let learned else { return }
+            ore_lips_wear(session, nil)
+            ore_lips_learned_close(learned)
+            self.learned = nil
         }
 
         func clearDecodeCache() {

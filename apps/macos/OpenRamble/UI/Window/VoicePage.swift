@@ -674,18 +674,21 @@ struct VoicePackQuietRow: View {
             }
             Spacer(minLength: 8)
             if let action = plan.action {
-                Button(action.title) { perform(action) }
+                Button(action.title) { controller.perform(action) }
                     .buttonStyle(.pill)
             }
         }
         .frame(maxWidth: 620, alignment: .leading)
         .accessibilityElement(children: .contain)
     }
+}
 
-    private func perform(_ action: VoicePackRowPlan.Action) {
+extension VoicePackController {
+    /// What the button of a row does.
+    func perform(_ action: VoicePackRowPlan.Action) {
         switch action {
-        case .download, .retry: controller.installMissing()
-        case .cancel: controller.cancelInstall()
+        case .download, .retry: installMissing()
+        case .cancel: cancelInstall()
         }
     }
 }

@@ -80,7 +80,7 @@ final class OreLipsReaderTests: XCTestCase {
         let reader = OreLipsReader(modelPath: validPath)
 
         let totalFrames = 6
-        let crops = makeCrops(frameCount: totalFrames)
+        let crops = Self.makeCrops(frameCount: totalFrames)
 
         // 1. All at once + LipJoin.say + LipWordScoring.
         let whole = DictationSessionID()
@@ -145,7 +145,7 @@ final class OreLipsReaderTests: XCTestCase {
     func testCancelledAndOlderTakesAreRefusedAndTheirReaderAnswersNothing() async throws {
         let validPath = try XCTUnwrap(LipReadingPolicy.LocalModelPath(modelURL.path))
         let reader = OreLipsReader(modelPath: validPath)
-        let crops = makeCrops(frameCount: 2)
+        let crops = Self.makeCrops(frameCount: 2)
         func give(_ take: DictationSessionID) async -> Bool {
             await reader.feed(lip: crops.lip, face: crops.face, frameCount: crops.frameCount, for: take)
         }
@@ -188,7 +188,7 @@ final class OreLipsReaderTests: XCTestCase {
         XCTAssertFalse(lateFinished)
     }
 
-    private func makeCrops(frameCount: Int) -> LipCropSequence {
+    static func makeCrops(frameCount: Int) -> LipCropSequence {
         let n = frameCount * LipCropSequence.pixelsPerFrame
         var lip = [UInt8](repeating: 0, count: n)
         var face = [UInt8](repeating: 0, count: n)
@@ -208,7 +208,7 @@ final class OreLipsReaderTests: XCTestCase {
 
 /// Minimal valid `flare-lips` GGUF generator for unit tests (1 enc layer,
 /// 1 dec layer, D=64, vocab=8, F32 weights, embedded dict + spm metadata).
-private enum SyntheticFlareGGUF {
+enum SyntheticFlareGGUF {
     private struct TensorSpec {
         let name: String
         let nIn: Int

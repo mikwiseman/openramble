@@ -7,6 +7,7 @@ final class VoiceChoiceRulesTests: XCTestCase {
         .englishHelper: 994_461_408,
         .russianHelper: 854_955_648,
         .lips: 12_000_000,
+        .lipReader: 429_905_088,
     ]
 
     func testMissingPlaceholderShowsQuietRowWithoutDownloadButton() {
@@ -36,11 +37,11 @@ final class VoiceChoiceRulesTests: XCTestCase {
             plan: plan,
             states: [:],
             byteCounts: byteCounts,
-            canDownload: [.cleaner: true, .lips: true]
+            canDownload: [.cleaner: true, .lipReader: true]
         )
         let row = VoicePackRowPlan(summary)
-        XCTAssertEqual(row.action, .download(megabytes: 43))
-        XCTAssertEqual(row.action?.title, "Download · 43 MB")
+        XCTAssertEqual(row.action, .download(megabytes: 461))
+        XCTAssertEqual(row.action?.title, "Download · 461 MB")
         XCTAssertEqual(row.hint, "Missing: sound cleaner, lip reading. Dictation keeps working without it.")
     }
 

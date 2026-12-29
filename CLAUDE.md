@@ -122,12 +122,15 @@ the public privacy description in `README.md` if this boundary ever changes.
 - `Packages/VoiceLessons` decides everything about "Learn my voice" and does
   none of it: which dictations teach and which only test, when a lesson may
   run, what counts as a mistake, whether a taught version stays, and the words
-  between the app and the helper (`LessonJob`, `LessonMessage`). Pure, no
+  between the app and the helper (`LessonJob`, `LessonMessage`), and the same for
+  a lesson of the lips (`LipLessonJob`, `EyeNumbers`, `LipLessonChooser`), which
+  the app doesn't offer yet; see `docs/lip-lessons.md`. Pure, no
   dependencies, tested on Linux too.
 - `Packages/LessonHelper` is `ramble-lessons`, which gives the lesson: MLX
   Swift, Swift 6.3, Apple silicon only, and a process of its own, so that a
   fault or its 4 GB of memory never touch a dictation. It takes its job on
-  standard input and answers on standard output. The app does not depend on it
+  standard input and answers on standard output; `--lips` takes a `LipLessonJob`
+  and gives a part for the lip reader. The app does not depend on it
   and offers lessons only if it finds it in `Contents/MacOS`.
   `./scripts/build-lesson-helper.sh` builds it, `scripts/build-dmg.sh` puts it
   into the image, and on Linux
@@ -219,7 +222,8 @@ No package depends on the application layer.
   person's devices), `ramble-page` (a recording as one HTML file that asks
   nothing of the internet), `ramble-game` (Reed aloud, the game that proves a
   taught voice: its rules, its noise and its texts, held to `web/voices/game` by
-  a recording), and `ramble-ffi` (the Swift boundary).
+  a recording), and `ramble-ffi` (the Swift boundary), whose Swift side the build
+  writes with `ramble-bindgen`, which is no part of any app.
 - `ramble-core` and `ramble-text` perform no I/O whatsoever: no files, no
   devices, no network, no clock of their own. Time arrives as a parameter and
   effects leave as values. `SessionMachine` is the whole dictation flow in that
@@ -292,6 +296,10 @@ See [docs/release.md](docs/release.md) and [AGENTS.md](AGENTS.md).
 ## Development
 
 - Prefer a failing test before the implementation.
+- Without a Mac, on Linux with Swift 6.4: `scripts/test-on-linux.py` runs 3,100 of
+  the 3,300 tests of `DictationCore` and `LocalASR` in two minutes, and
+  `scripts/test-on-linux.py VoicePack` only those that fit. Run it before you ask
+  for a Mac.
 - Keep policy decisions in small, pure types rather than view models.
 - Before committing, run `./scripts/check.sh` or at minimum all three Swift
   package test suites.

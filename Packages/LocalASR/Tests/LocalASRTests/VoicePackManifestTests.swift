@@ -4,7 +4,7 @@ import XCTest
 @testable import LocalASR
 
 /// Verifies the bundled voice-pack manifests (cleaner, English helper with its
-/// Voice Lock, the two Russian helpers, and camera lips) and the release gate that
+/// Voice Lock, the two Russian helpers, camera lips, and the lip reader) and the release gate that
 /// refuses placeholder addresses.
 final class VoicePackManifestTests: XCTestCase {
     func testAllBundledHelperManifestsDecodeWithExpectedFilesAndSizes() throws {
@@ -43,6 +43,13 @@ final class VoicePackManifestTests: XCTestCase {
             ["mouth.eyes", "mouth-i8.orhint", "mouth.ormine", "ore_sync.bin"]
         )
         XCTAssertEqual(VoiceBundleSummary.megabytes(lips.totalByteCount), 12)
+
+        // Shown before the download starts, and checked after it.
+        let reader = try XCTUnwrap(all[.lipReader])
+        XCTAssertEqual(reader.files.map(\.path), ["lips.gguf"])
+        XCTAssertEqual(VoiceBundleSummary.megabytes(reader.totalByteCount), 430)
+        XCTAssertEqual(reader.files[0].sha256, "5f5d13986d2175a6d869bb90d6fe9ac8bd08a7ddcbdb2fd598feb9f208aa61c2")
+        XCTAssertEqual(reader.license, "MIT")
     }
 
     func testPlaceholderManifestsAreClearlyMarkedAndNeverProduceDownloadURLs() throws {
@@ -83,6 +90,12 @@ final class VoicePackManifestTests: XCTestCase {
         manifests[.lips] = Self.publishedManifest(for: .lips)
         XCTAssertThrowsError(try VoicePackManifests.validateForRelease(manifests, published: offered)) { error in
             XCTAssertEqual(error as? VoicePackManifests.ReleaseValidationError, .offeredTooEarly([.lips]))
+        }
+        // Whoever puts the lip reader's address in says so in `published` too.
+        manifests[.lips] = try VoicePackManifests.bundled(for: .lips)
+        manifests[.lipReader] = Self.publishedManifest(for: .lipReader)
+        XCTAssertThrowsError(try VoicePackManifests.validateForRelease(manifests, published: offered)) { error in
+            XCTAssertEqual(error as? VoicePackManifests.ReleaseValidationError, .offeredTooEarly([.lipReader]))
         }
     }
 
@@ -203,6 +216,16 @@ final class VoicePackManifestTests: XCTestCase {
                     .init(path: "mouth.ormine", byteCount: 1_000_000, sha256: sha),
                     .init(path: "ore_sync.bin", byteCount: 500_000, sha256: sha),
                 ]
+            )
+        case .lipReader:
+            return ModelManifest(
+                modelID: "lip-reader-flare-large-q8",
+                repository: "mikwiseman/openramble-lip-reader",
+                revision: rev,
+                runtimeVersion: "ore 1.0",
+                quantization: "Q8_0",
+                license: "MIT",
+                files: [.init(path: "lips.gguf", byteCount: 429_905_088, sha256: sha)]
             )
         }
     }

@@ -4641,6 +4641,7 @@ public final class DictationController {
                        // A short answer must not grow into a longer one that skipped speaker review.
                        whose == nil || OtherVoice.mayHold(spoken: written.text, isEnglish: isEnglish ?? secondEar.isEnglish),
                        maySuppressEnglish(secondEar), transformBeforeInsert == nil,
+                       secondEar.tongue?.isOne(written.text) != true,
                        let proposal = await offer.improve(
                            hearing.run, audio: written.text, hint: marked, door: door,
                            pipeline: activePipeline, scope: scope

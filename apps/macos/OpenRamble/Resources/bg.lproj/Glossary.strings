@@ -491,7 +491,10 @@
 "You write it and send it yourself. Ramble sends nothing" = "Вие го пишете и изпращате. Ramble не изпраща нищо";
 "Another model for Russian" = "Друг модел за руски";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "Тогава „По-точен руски“ използва TheWhisper вместо GigaAM";
+"Whisper in other languages" = "Шепот на други езици";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "Тогава „По-точен английски“ чува и шепот на италиански, немски, френски и испански. Първо научете Ramble на шепота си";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Другият незадължителен руски модел е TheWhisper large-v3-turbo © TheStage AI, с лиценз CC BY 4.0, създаден от Whisper © OpenAI (MIT). Направихме го по-малък.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Незадължителният модел за четене по устни е FLARE © Jing-Xuan Zhang и други, с лиценз MIT. Направихме го по-малък.";
 "Whisper beside people" = "Шепот сред хора";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook насочва трите си микрофона към вас. Помага най-много, когато шепнете, а други говорят";
 "Tell my whisper from others" = "Различаване на моя шепот от чуждия";

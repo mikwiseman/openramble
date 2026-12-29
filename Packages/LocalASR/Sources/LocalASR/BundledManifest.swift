@@ -137,6 +137,14 @@ extension ModelManifest {
         return try decode(from: LocalFile.read(url))
     }
 
+    /// The optional 430 MB lip reader, FLARE by Jing-Xuan Zhang and others.
+    public static func bundledLipReader() throws -> ModelManifest {
+        guard let url = Bundle.module.url(forResource: "lip-reader-manifest", withExtension: "json") else {
+            throw ModelManifestError.resourceMissing
+        }
+        return try decode(from: LocalFile.read(url))
+    }
+
     /// The optional second recognizer manifest for `language`.
     public static func bundledSecondEar(for language: SecondEar.Language) throws -> ModelManifest {
         guard let url = Bundle.module.url(
@@ -180,6 +188,7 @@ public enum VoicePackManifests {
         case .russianHelper: try ModelManifest.bundledSecondEar(for: .russian)
         case .otherRussianHelper: try ModelManifest.bundledTheWhisper()
         case .lips: try ModelManifest.bundledLips()
+        case .lipReader: try ModelManifest.bundledLipReader()
         }
     }
 

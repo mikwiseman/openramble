@@ -491,7 +491,10 @@
 "You write it and send it yourself. Ramble sends nothing" = "Kirjutate ja saadate ise. Ramble ei saada midagi";
 "Another model for Russian" = "Teine mudel vene keele jaoks";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Täpsem vene keel“ kasutab siis GigaAM-i asemel mudelit TheWhisper";
+"Whisper in other languages" = "Sosistamine teistes keeltes";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "„Täpsem inglise keel“ kuuleb siis ka itaalia-, saksa-, prantsus- ja hispaaniakeelset sosinat. Õpeta Ramble'ile enne oma sosinat";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Teine valikuline vene keele mudel on TheWhisper large-v3-turbo © TheStage AI, litsents CC BY 4.0, loodud mudelist Whisper © OpenAI (MIT). Tegime selle väiksemaks.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Valikuline huultelt lugemise mudel on FLARE © Jing-Xuan Zhang jt, litsents MIT. Tegime selle väiksemaks.";
 "Whisper beside people" = "Sosistamine teiste kõrval";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "MacBook suunab oma kolm mikrofoni sinu poole. Aitab kõige rohkem, kui sosistad ja teised räägivad";
 "Tell my whisper from others" = "Erista minu sosinat teiste omast";

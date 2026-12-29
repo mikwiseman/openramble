@@ -68,6 +68,8 @@ public struct SecondEarSource: Sendable {
     /// when Voice Lock is on and the active profile has a whispered mark.
     /// Always `nil` without a whispered mark, leaving today's rules untouched.
     public var whisperVoice: LeadingEarSource.Listener?
+    /// The English one for a whisper in another language it knows. Nil where nobody switched that on.
+    public var tongue: WhisperTongue?
     /// The English one where it writes the take (`LeadingEnglish`).
     public var leadingEnglish: LeadingEnglishSource?
 

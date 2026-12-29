@@ -716,6 +716,9 @@ final class SecondEarAppTests: XCTestCase {
         for text in ["Wir treffen uns morgen am Bahnhof.", "Nous nous retrouvons demain à la gare.", "Nos vemos mañana en la estación."] {
             XCTAssertFalse(SecondEars.isEnglish(text), text)
         }
+        XCTAssertEqual(SecondEars.language(of: "Ci vediamo domani mattina alla stazione."), "it")
+        XCTAssertEqual(SecondEars.language(of: "Merci beaucoup.", among: ["en", "fr"]), "fr")
+        XCTAssertNil(SecondEars.language(of: "123"))
     }
 
     // MARK: Helpers

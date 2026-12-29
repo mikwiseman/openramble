@@ -16,7 +16,7 @@
 #
 # The first build takes minutes, the next ones use what it left in
 # artifacts/lesson-helper-build. LESSON_HELPER_FRESH=1 forgets that first, and
-# a signed image always does.
+# the signed image of a normal version always does.
 #
 # xcodebuild, because `swift build` makes no Metal library before Swift 6.4
 # (https://github.com/ml-explore/mlx-swift#xcodebuild).

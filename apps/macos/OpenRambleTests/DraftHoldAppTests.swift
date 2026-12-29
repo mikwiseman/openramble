@@ -310,6 +310,30 @@ final class DraftHoldAppTests: XCTestCase {
         XCTAssertNil(state.whisperToLearn)
     }
 
+    /// Two ways lead to the whisper lesson: a click on a waiting whisper, and whispers that went
+    /// in by themselves (`WhispersHeard`). Whichever asks first, the other is quiet for a day.
+    func testTheLessonIsNotOfferedAgainByAClickOnTheSameDay() async throws {
+        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(5))
+        harness.overlayOverride = overlay
+        let state = try await enrolledState()
+        state.cleanerLikenessOfSound = { _, _ in 0.30 }
+        var now = Date(timeIntervalSince1970: 1_798_272_000)
+        state.voiceOfferClock = { now }
+        state.voiceOfferState.recordShown(.firstWhisper, at: now)
+
+        let days: [(later: TimeInterval, offered: VoiceOfferKind?)] = [(3_600, nil), (86_400, .whisper)]
+        for (later, offered) in days {
+            now += later
+            try await dictate(state, text: "Meet me near the library at five", samples: Self.whisperNoise(seconds: 3.0))
+            XCTAssertEqual(state.waitingWords?.holdReason, .unverifiedWhisper)
+            state.performWaitingAction()
+            try await waitUntil { state.dictationState == .idle && state.waitingWords == nil }
+            XCTAssertEqual(overlay.shownTake.voiceOffer?.kind, offered)
+        }
+        XCTAssertEqual(state.voiceOfferState.firstWhisper.shownCount, 1)
+        XCTAssertEqual(state.voiceOfferState.whisper.shownCount, 1)
+    }
+
     /// Any other sentence that waited says nothing about whispers.
     func testAnOrdinaryTakePutInByAClickOffersNothing() async throws {
         let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(5))

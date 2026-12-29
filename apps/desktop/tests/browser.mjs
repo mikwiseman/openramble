@@ -24,6 +24,16 @@ try {
   // no browser here
 }
 
+/**
+ * What was said two minutes ago was said yesterday, when the machine's day has
+ * just begun. In its first two hours the page lives three hours further west.
+ */
+export function eveningZone(now = new Date()) {
+  if (now.getHours() >= 2) return undefined;
+  const west = Math.round(now.getTimezoneOffset() / 60) + 3;
+  return `Etc/GMT${west < 0 ? "-" : "+"}${Math.abs(west)}`;
+}
+
 export function theBrowser() {
   const skip = chromium ? false : "Playwright is not installed";
   const troubles = [];
@@ -46,7 +56,7 @@ export function theBrowser() {
   });
 
   async function go(name, query, isThere, { width = 1080, height = 760, before, ...more }) {
-    const context = await browser.newContext({ viewport: { width, height }, ...more });
+    const context = await browser.newContext({ viewport: { width, height }, timezoneId: eveningZone(), ...more });
     const page = await context.newPage();
     page.on("pageerror", (error) => troubles.push(`${query}: ${error.message}`));
     page.on("console", (line) => {

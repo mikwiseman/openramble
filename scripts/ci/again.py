@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start the jobs again that GitHub dropped because no machine was free.
+"""Start the jobs again that GitHub dropped, though nothing was wrong with them.
 
 GitHub ends a job that waited too long for a machine. It then says "cancelled",
 though nobody cancelled it, and the whole run says "failure". Between 24 and 28
@@ -8,6 +8,9 @@ time somebody had to notice. again.yml calls this after every run of CI that
 didn't succeed:
 
     again.py RUN_ID
+
+Now and then a machine also hangs while it fetches the repository, until the job's
+time is up. On 28 December that ended a whole run before its first test.
 
 A job that ran and was red is a finding, and stays one: then nothing is started
 again. Neither is a run whose branch has moved on.
@@ -28,8 +31,14 @@ FINE = ("success", "skipped", "neutral")
 
 
 def was_dropped(job: dict) -> bool:
-    """No machine ever took it: it has none, and not a single step."""
-    return job["conclusion"] == "cancelled" and not job.get("runner_name") and not job.get("steps")
+    """No machine ever took it, or the machine never got the repository."""
+    if job["conclusion"] != "cancelled":
+        return False
+    steps = job.get("steps") or []
+    if not steps:
+        return not job.get("runner_name")
+    ended = next((step["name"] for step in steps if step["conclusion"] == "cancelled"), "")
+    return ended.startswith("Run actions/checkout@")
 
 
 def verdict(run: dict, jobs: list[dict], head: str | None) -> str | None:

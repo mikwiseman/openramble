@@ -11,7 +11,13 @@ guard lesson_shut_network() == 0 else {
 
 switch CommandLine.arguments.dropFirst().first {
 case nil:
-    learn()
+    teach { (job: LessonJob, mouth) in
+        (.voice(job.personal), LessonMessage.done, LessonOutcome.failed, { try Lesson(job: job, tell: mouth.say).run() })
+    }
+case "--lips":
+    teach { (job: LipLessonJob, mouth) in
+        (.lips(job.personal), LipLessonMessage.done, LipLessonOutcome.failed, { try LipLesson(job: job, tell: mouth.say).run() })
+    }
 case "--check-network":
     // For the test of the finished program, scripts/smoke-installed-artifact.sh.
     let shut = isRefused("127.0.0.1") && isRefused("1.1.1.1")
@@ -27,38 +33,54 @@ default:
 }
 
 /// Reads the job, teaches, and says how it ended. Nothing else is ever printed.
-func learn() -> Never {
+/// - Parameter lesson: for a job its folder, its last message, how it fails, and the lesson itself.
+func teach<Job: Decodable, Outcome, Message: Encodable>(
+    _ lesson: (Job, Mouth) -> (folder: PersonalFolder, last: (Outcome) -> Message, failed: (String) -> Outcome, run: () throws -> Outcome)
+) -> Never {
     let mouth = Mouth()
-    guard let words = try? FileHandle.standardInput.readToEnd(), let job = try? JSONDecoder().decode(LessonJob.self, from: words) else {
-        mouth.say(.done(.failed(reason: "job")))
+    guard let words = try? FileHandle.standardInput.readToEnd(), let job = try? JSONDecoder().decode(Job.self, from: words) else {
+        // Both kinds of lesson say this in the same words.
+        mouth.write(LessonMessage.done(.failed(reason: "job")))
         exit(65)
     }
-    let leaving = Leaving(PersonalFolder(root: URL(fileURLWithPath: job.personal, isDirectory: true)))
-    let outcome: LessonOutcome
+    let (folder, last, failed, run) = lesson(job, mouth), leaving = Leaving(folder)
+    let outcome: Outcome
     do {
-        outcome = try Lesson(job: job, tell: mouth.say).run()
+        outcome = try run()
     } catch let LessonError.broken(reason) {
-        outcome = .failed(reason: reason)
+        outcome = failed(reason)
     } catch is TeacherError {
-        outcome = .failed(reason: "teacher")
+        outcome = failed("teacher")
     } catch {
         // Its own words could hold a path.
-        outcome = .failed(reason: "arithmetic")
+        outcome = failed("arithmetic")
     }
     leaving.isOver()
-    mouth.say(.done(outcome))
+    mouth.write(last(outcome))
     exit(0)
 }
 
 /// One message a line. A share is only worth a line when it has moved.
 final class Mouth {
-    private var last: (step: LessonMessage.Step, share: Double)?
+    private var last: (step: LessonMessage.Step?, share: Double)?
 
     func say(_ message: LessonMessage) {
-        if case let .working(step, share) = message {
-            if let last, last.step == step, share < 1, share - last.share < 0.005 { return }
-            last = (step, share)
-        }
+        if case let .working(step, share) = message, !isNews(step, share) { return }
+        write(message)
+    }
+
+    func say(_ message: LipLessonMessage) {
+        if case let .working(share) = message, !isNews(nil, share) { return }
+        write(message)
+    }
+
+    private func isNews(_ step: LessonMessage.Step?, _ share: Double) -> Bool {
+        if let last, last.step == step, share < 1, share - last.share < 0.005 { return false }
+        last = (step, share)
+        return true
+    }
+
+    func write(_ message: some Encodable) {
         guard var line = try? JSONEncoder().encode(message) else { return }
         line.append(UInt8(ascii: "\n"))
         // Whoever listened may be gone. `Leaving` notices.

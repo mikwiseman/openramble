@@ -491,7 +491,10 @@
 "You write it and send it yourself. Ramble sends nothing" = "Lo scrivi e lo invii tu. Ramble non invia nulla";
 "Another model for Russian" = "Un altro modello per il russo";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "“Russo più preciso” usa allora TheWhisper al posto di GigaAM";
+"Whisper in other languages" = "Sussurrare in altre lingue";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "“Inglese più preciso” sente allora anche i sussurri in italiano, tedesco, francese e spagnolo. Prima insegna a Ramble il tuo sussurro";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "L’altro modello russo facoltativo è TheWhisper large-v3-turbo © TheStage AI, con licenza CC BY 4.0, creato da Whisper © OpenAI (MIT). Lo abbiamo reso più piccolo.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Il modello facoltativo di lettura labiale è FLARE © Jing-Xuan Zhang e altri, con licenza MIT. Lo abbiamo reso più piccolo.";
 "Whisper beside people" = "Sussurrare tra la gente";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "Il MacBook punta i suoi tre microfoni verso di te. Aiuta soprattutto quando sussurri e altri parlano";
 "Tell my whisper from others" = "Distinguere il mio sussurro da quello altrui";

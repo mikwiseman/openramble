@@ -282,6 +282,7 @@ enum LicenceText {
         ("eyo-kernel-MIT", "txt"),
         ("ore-NOTICE", "txt"),
         ("Sparkle-LICENSE", "txt"),
+        ("Rust-LICENSES", "txt"),
         ("Parakeet-CC-BY-4.0", "txt"),
         ("lessons-LICENSES", "txt"),
         ("CC-BY-SA-4.0", "txt"),

@@ -131,6 +131,9 @@ public enum VoicePackInstallOutcome: Sendable, Equatable {
 /// Performs zero network I/O on its own — all transfers go strictly through
 /// `ModelDownloading` after an explicit `install(_:)` call.
 public actor VoicePackStore {
+    /// The lip reader that somebody has put into the models' folder by hand.
+    public static let lipReaderFile = "LipReader/lips.gguf"
+
     private let modelsRoot: URL
     private var checkedHelpers: [URL: (stamp: SecondEarFileStamp, valid: Bool)] = [:]
     private let manifests: [VoiceBundleItem: ModelManifest]
@@ -688,7 +691,7 @@ public actor VoicePackStore {
 
     private func primaryManifestFile(for item: VoiceBundleItem, in manifest: ModelManifest) -> ModelManifest.File? {
         switch item {
-        case .englishHelper, .russianHelper, .otherRussianHelper:
+        case .englishHelper, .russianHelper, .otherRussianHelper, .lipReader:
             return SecondEarModel.primaryModelFile(in: manifest)
         case .cleaner:
             return manifest.files.first { $0.path == OreVoiceCleaner.fileName } ?? manifest.files.first
@@ -735,6 +738,9 @@ public actor VoicePackStore {
                 modelsRoot.appending(path: "mouth.eyes", directoryHint: .notDirectory),
             ]
             return candidates.first { isNonEmptyRegularFile($0) && OreAdapter.hasEyesLayout(at: $0) }
+        case .lipReader:
+            let file = modelsRoot.appending(path: Self.lipReaderFile, directoryHint: .notDirectory)
+            return isNonEmptyRegularFile(file) ? file : nil
         }
     }
 

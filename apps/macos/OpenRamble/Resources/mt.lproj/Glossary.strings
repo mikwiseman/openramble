@@ -491,7 +491,10 @@
 "You write it and send it yourself. Ramble sends nothing" = "Int tiktbu u tibagħtu. Ramble ma jibgħat xejn";
 "Another model for Russian" = "Mudell ieħor għar-Russu";
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "“Russu aktar preċiż” imbagħad juża TheWhisper minflok GigaAM";
+"Whisper in other languages" = "Għid bil-baxx b’lingwi oħra";
+"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "“Ingliż aktar preċiż” imbagħad jisma’ wkoll it-tfesfisa bit-Taljan, bil-Ġermaniż, bil-Franċiż u bl-Ispanjol. L-ewwel għallem lil Ramble t-tfesfisa tiegħek";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Il-mudell Russu l-ieħor mhux obbligatorju huwa TheWhisper large-v3-turbo © TheStage AI, liċenzjat taħt CC BY 4.0, magħmul minn Whisper © OpenAI (MIT). Għamilnieh iżgħar.";
+"The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Il-mudell mhux obbligatorju għall-qari tax-xufftejn huwa FLARE © Jing-Xuan Zhang u oħrajn, liċenzjat taħt MIT. Għamilnieh iżgħar.";
 "Whisper beside people" = "Għid bil-baxx ħdejn in-nies";
 "The MacBook aims its three microphones at you. Helps most when you whisper and others talk" = "Il-MacBook jimmira t-tliet mikrofoni tiegħu lejk. Jgħin l-aktar meta titkellem bil-baxx u ħaddieħor ikun qed jitkellem";
 "Tell my whisper from others" = "Agħraf it-tfesfisa tiegħi minn ta’ ħaddieħor";

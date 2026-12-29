@@ -906,6 +906,8 @@ public final class AppState {
     @ObservationIgnored var offersWhisperOfTake = false
     /// When an empty take last may have been a whisper that was never taught.
     @ObservationIgnored var mayHaveWhisperedAt: Date?
+    /// The same for dictations with words.
+    @ObservationIgnored var whispersHeard = WhispersHeard()
 
     /// The sound of the lesson that was just read, while its page or the first
     /// run is open. It is in memory only.
@@ -6853,12 +6855,17 @@ public final class AppState {
     /// closes, so a preview can never grant access by accident and then leave
     /// the recorder with stale permission state.
     public func requestScreenCameraAccessForPreview() {
-        guard screenCameraPermission == .notDetermined else { return }
+        guard screenCameraPermission == .notDetermined, !isAskingForCamera else { return }
+        // The switch and the engine that has just got ready can both want to know.
+        isAskingForCamera = true
         Task { @MainActor [weak self] in
             _ = await self?.requestCamera()
+            self?.isAskingForCamera = false
             self?.refreshScreenRecordingPermissions()
         }
     }
+
+    @ObservationIgnored private var isAskingForCamera = false
 
     public func openScreenRecordingSettings() {
         screenRecordingSettingsOpened = true

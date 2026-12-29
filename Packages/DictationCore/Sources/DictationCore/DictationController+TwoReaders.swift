@@ -120,7 +120,11 @@ extension DictationController {
             }
             return chosen ?? unasked ?? .first
         }
-        let second = await scope.inTime(upTo: limit) { await sure(samples) }
+        if unasked == nil,
+           let other = await anotherTongue(in: samples, of: recognized, by: source, scope: scope, until: asked + limit) {
+            return keeping(other).map { .text($0, waited: asked.duration(to: .now)) } ?? .first
+        }
+        let second = await scope.inTime(upTo: limit - asked.duration(to: .now)) { await sure(samples) }
         // Who had no time for it now isn't asked the same a second time.
         guard let second else {
             let hadTime = asked.duration(to: .now) < limit
@@ -170,5 +174,23 @@ extension DictationController {
         }
         if look == nil, let answer = await withTheVoice(second) { return answer }
         return withoutLips(second)
+    }
+
+    /// The first one writes a French whisper as English now and then. Where the person tries
+    /// `WhisperTongue`, the second one says first which language it hears.
+    private nonisolated static func anotherTongue(
+        in samples: [Float], of first: ASRResult, by source: SecondEarSource, scope: TakeScope,
+        until end: ContinuousClock.Instant
+    ) async -> String? {
+        guard source.tongue != nil, let listener = source.whisperVoice,
+              let voice = await scope.whisperVoice(samples: samples, limit: ContinuousClock.now.duration(to: end), by: listener),
+              WhisperMode.assess(hasWhisperedMark: true, steps: voice.whisperSteps).isActive,
+              let text = await whisperedTongue(
+                  in: samples, first: first.text, voice: voice, source: source, scope: scope, until: end, door: .open
+              ),
+              WhisperMode.decide(
+                  hasWhisperedMark: true, steps: voice.whisperSteps, firstText: first.text, secondText: text
+              ).source == .second else { return nil }
+        return text
     }
 }
