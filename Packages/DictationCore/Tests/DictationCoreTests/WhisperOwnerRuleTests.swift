@@ -1057,6 +1057,113 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    /// The last dictation was in Russian, or Ramble has just been opened. The first one misses
+    /// a soft English whisper: the lips are asked all the same, and what nobody vouches for waits.
+    func testAfterAnotherLanguageASoftEnglishWhisperIsReadAgain() async throws {
+        let said = "send the blue file", clock = ContinuousClock()
+        for (what, first, lips, certainty, typed, waits, result) in [
+            ("lips", "", said, 0.9, ["Send the blue file"], nil, .hadASay),
+            ("lips after two words", "mend it", said, 0.9, ["Send the blue file"], nil, .hadASay),
+            ("no face", "", nil, 0.9, [], "Send the blue folder", .noSay),
+            ("no face after two words", "mend it", nil, 0.9, [], "Send the blue folder", .noSay),
+            ("a Russian whisper", "", said, 0.3, [], nil, .anotherLanguage),
+            ("a Russian word", "mend it", said, 0.3, ["Mend it"], nil, .anotherLanguage),
+        ] as [(String, String, String?, Double, [String], String?, LipsReport.Outcome)] {
+            var ear = Self.withLips(second: "send the new file", own: "send the blue folder"), told: [LipsReport] = []
+            ear.followingEnglish = { _, _ in "send the blue folder" }
+            ear.sureEnglish = { _ in
+                "send the new file".split(separator: " ").map { .init(text: String($0), certainty: certainty, start: 0, end: 0.1) }
+            }
+            let out = try await runTake(
+                samples: Self.whisperNoise, signs: AimSigns([1, 0, 0, 0, 0, 0]),
+                transcribeSamples: { _ in
+                    ASRResult(text: first, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear,
+                configure: { controller in
+                    Self.lookAtOneFace(controller, says: said, joiner: OneSentence(says: lips), clock: clock)
+                    controller.expectsEnglish = false
+                    // For any other take it goes on as ever.
+                    if certainty > 0.5 { controller.voiceCleaner = { VoiceCleanerSource { UnusedCleaner() } } }
+                    controller.onLipsReport = { told.append($0) }
+                }
+            )
+            XCTAssertEqual(out.typed, typed, what)
+            XCTAssertEqual(out.waiting, waits, what)
+            XCTAssertEqual(told, [LipsReport(.init(isOpen: true, face: 1), result)], what)
+        }
+    }
+
+    /// The reading that was only a guess has the time of an English whisper. Where it was
+    /// none, the ways back from silence end when they always did, 1.3 s after the key.
+    func testAGuessTakesNoTimeFromAnotherLanguage() async throws {
+        for (certainty, isCutOff) in [(0.9, false), (0.3, true)] {
+            let clock = HandClock(), released = MeasurementBox<ContinuousClock.Instant>(), cutOff = MeasurementBox<Bool>()
+            @Sendable func isCutOffLater() async -> Bool {
+                if let released = released.get() { clock.advance(to: released + .milliseconds(1_600)) }
+                try? await Task.sleep(for: .milliseconds(50))
+                return Task.isCancelled
+            }
+            var ear = Self.withLips(second: "", own: nil)
+            ear.sureEnglish = { _ in
+                "send the new file".split(separator: " ").map { .init(text: String($0), certainty: certainty, start: 0, end: 0.1) }
+            }
+            ear.followingEnglish = { _, _ in
+                cutOff.set(await isCutOffLater())
+                return "send the blue folder"
+            }
+            _ = try await runTake(
+                samples: Self.whisperNoise, signs: AimSigns([1, 0, 0, 0, 0, 0]),
+                transcribeSamples: { _ in ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true) },
+                secondEar: ear,
+                whisperVoice: { _ in
+                    if cutOff.get() == nil { cutOff.set(await isCutOffLater()) }
+                    return nil
+                },
+                configure: { controller in
+                    controller.takeClock = clock
+                    controller.voiceCleaner = { VoiceCleanerSource { UnusedCleaner() } }
+                    controller.onStateChange = { if $0 == .transcribing { released.set(.now) } }
+                }
+            )
+            XCTAssertEqual(cutOff.get(), isCutOff, "\(certainty)")
+        }
+    }
+
+    /// One line for every dictation with the camera, also where nobody asked for the lips.
+    func testTheJournalSaysWhyTheLipsWereNotAsked() async throws {
+        struct NoCamera: LipCameraCapturing {
+            func startCapture(session: DictationSessionID, audioStartTimestamp: Double) async -> (any LipCameraTake)? { nil }
+            func cancelAll() {}
+        }
+        for (signs, hasCamera, hasEnglish, result) in [
+            ([0, 0, 1, 0, 0, -0.5], true, true, .spokenAloud), ([0, 0, 0.2, 0, 0.8, -20], true, true, .nobodySpoke),
+            ([1, 0, 0, 0, 0, 0], true, false, .noEnglishModel), ([1, 0, 0, 0, 0, 0], false, true, .noSay), (nil, true, true, .notAimed),
+        ] as [([Double]?, Bool, Bool, LipsReport.Outcome)] {
+            var ear = Self.withLips(second: "send the new file", own: nil), told: [LipsReport] = []
+            if !hasEnglish { ear.sureEnglish = nil }
+            _ = try await runTake(
+                samples: Self.whisperNoise, signs: signs.flatMap { AimSigns($0) },
+                transcribeSamples: { _ in
+                    ASRResult(text: "send the blue file", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear,
+                configure: { controller in
+                    Self.lookAtOneFace(controller, says: "send the blue file")
+                    if !hasCamera {
+                        let withCamera = controller.lipReading
+                        controller.lipReading = {
+                            withCamera?().map { LipReadingSource(config: $0.config, camera: NoCamera(), joiner: $0.joiner, isVoiceLockOn: { true }) }
+                        }
+                    }
+                    controller.onLipsReport = { told.append($0) }
+                }
+            )
+            XCTAssertEqual(told.map(\.outcome), [result])
+            XCTAssertEqual(told.first?.isCameraOpen, hasCamera, "\(result)")
+        }
+    }
+
     /// The words go in without the lips where the Mac has no time for them, and that is told:
     /// nobody could know otherwise. A press of the key or an empty chair is no lack of time.
     func testLipsThatComeTooLateAreTold() async throws {
