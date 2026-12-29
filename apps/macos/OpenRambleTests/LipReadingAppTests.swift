@@ -1267,6 +1267,16 @@ final class LipReadingAppTests: XCTestCase {
             VisionFaceFinder.selectPrimaryFace(from: [largeForeground, smallBackground]),
             largeForeground
         )
+        // The other one is measured as the first one is, also where it has no landmarks.
+        XCTAssertNil(VisionFaceFinder.nextSize(beside: largeForeground, widths: [120]))
+        XCTAssertEqual(
+            try XCTUnwrap(VisionFaceFinder.nextSize(beside: largeForeground, widths: [40, 120, 60])),
+            largeForeground.faceWidth / 2, accuracy: 1e-9
+        )
+        XCTAssertEqual(
+            try XCTUnwrap(VisionFaceFinder.nextSize(beside: largeForeground, widths: [120, 120])),
+            largeForeground.faceWidth, accuracy: 1e-9
+        )
     }
 
     func testGrayImageFromPixelBufferConverts32BGRAUprightWithoutMirroring() throws {

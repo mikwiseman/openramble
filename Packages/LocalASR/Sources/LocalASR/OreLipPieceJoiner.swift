@@ -11,6 +11,7 @@ public protocol LipPieceJoinerResting: Sendable {
 /// one in tests. Every call names its take; see `OreLipsReader` for the rules.
 public protocol LipVisualReading: Sendable, LipJoin.LipDecoding, LipJoin.LipWordScoring {
     func isReady() async -> Bool
+    func isLoaded() async -> Bool
     func begin(_ take: DictationSessionID) async -> Bool
     func feed(lip: [UInt8], face: [UInt8], frameCount: Int, for take: DictationSessionID) async -> Bool
     func finish(_ take: DictationSessionID, within deadline: Duration?) async -> Bool
@@ -24,6 +25,7 @@ public protocol LipVisualReading: Sendable, LipJoin.LipDecoding, LipJoin.LipWord
 
 public extension LipVisualReading {
     func expect(_ sentences: [[String]]) {}
+    func isLoaded() async -> Bool { true }
 }
 
 /// The ear as `OreLipPieceJoiner` uses it: `LocalTranscriberLipEar`, or a
@@ -112,6 +114,8 @@ public final class OreLipPieceJoiner<
             return await ear.isReady
         }
     }
+
+    public var isOpen: Bool { get async { await reader.isLoaded() } }
 
     public func beginTake(session: DictationSessionID, gridStart: Double) async {
         guard let turn = admit(session, isStillSaid: true) else { return }
@@ -338,7 +342,7 @@ private final class LipTurn: @unchecked Sendable {
 ///
 /// The reader starts with the first picture that shows a face. A picture goes to
 /// it when the next one has come, because until then a nearer one may follow; a
-/// gap goes with the picture after it.
+/// gap goes with the picture after it, filled as `LipCropAligner` fills it.
 private struct LiveLipPictures: Sendable {
     struct Pictures: Sendable {
         let lip: [UInt8]
@@ -354,7 +358,11 @@ private struct LiveLipPictures: Sendable {
 
     let grid: LipPictureGrid
     private var newest: (slot: Int, distance: Double, cut: LipCutFrame)?
+    /// The picture before `newest`.
+    private var before: (slot: Int, cut: LipCutFrame)?
     private var first: Int?
+    /// What comes after `seen`. Nil is a place without a face.
+    private var waiting: [LipCutFrame?] = []
     /// What the reader was given from `first` on: a face, or a gap.
     private var seen: [Bool] = []
 
@@ -374,17 +382,30 @@ private struct LiveLipPictures: Sendable {
             return .wait
         }
         newest = picture
-        guard last.cut.faceSeen else { return .wait }
-
+        guard first != nil || last.cut.hasReaderCrops else { return .wait }
         let start = first ?? last.slot
         guard last.slot - start < mostLivePictures else { return .tooLong }
         first = start
-        let gap = last.slot - start - seen.count
-        let blank = [UInt8](repeating: 0, count: gap * LipCropSequence.pixelsPerFrame)
-        let isFirst = seen.isEmpty
-        seen += [Bool](repeating: false, count: gap) + [true]
+        for slot in (start + seen.count + waiting.count)..<last.slot {
+            guard let before, before.cut.hasReaderCrops,
+                  let other = LipPictureGrid.standIn(for: slot, after: before.slot, before: last.slot) else {
+                waiting.append(nil)
+                continue
+            }
+            waiting.append(other == before.slot ? before.cut : last.cut)
+        }
+        waiting.append(last.cut)
+        before = (last.slot, last.cut)
+
+        guard last.cut.hasReaderCrops else { return .wait }
+        let isFirst = seen.isEmpty, blank = [UInt8](repeating: 0, count: LipCropSequence.pixelsPerFrame)
+        let shown = waiting.map { $0.flatMap { $0.hasReaderCrops ? $0 : nil } }
+        waiting = []
+        seen += shown.map { $0 != nil }
         return .feed(
-            Pictures(lip: blank + last.cut.lip, face: blank + last.cut.face, count: gap + 1), isFirst: isFirst
+            Pictures(
+                lip: shown.flatMap { $0?.lip ?? blank }, face: shown.flatMap { $0?.face ?? blank }, count: shown.count
+            ), isFirst: isFirst
         )
     }
 

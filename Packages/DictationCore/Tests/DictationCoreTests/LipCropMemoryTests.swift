@@ -145,31 +145,40 @@ final class LipCropMemoryTests: XCTestCase {
         XCTAssertNil(GridLipCropFinder().alignCrops(from: snapshot, windowStart: 0, windowEnd: 10))
     }
 
-    func testLowFpsFramesAreNeverDuplicatedAcrossAdjacent40msSlots() {
-        // 12.5 fps webcam: 1 picture every 80 ms at 0.04, 0.12, 0.20, 0.28 s.
-        let timestamps = [0.04, 0.12, 0.20, 0.28]
-        let cuts: [LipCutFrame] = timestamps.enumerated().map { idx, t in
-            let v = UInt8(10 + idx)
-            return LipCutFrame(
-                timestampSeconds: t,
-                lip: [UInt8](repeating: v, count: LipCutFrame.pixelsPerCrop),
-                face: [UInt8](repeating: v, count: LipCutFrame.pixelsPerCrop),
-                faceSeen: true
-            )
-        }
-        let seq = LipCropAligner.align(cuts: cuts, windowStart: 0.0, windowEnd: 0.36)
-        XCTAssertNotNil(seq)
-        guard let seq else { return }
+    private func cut(_ value: UInt8?, at time: Double) -> LipCutFrame {
+        guard let value else { return .unseen(at: time) }
+        return LipCutFrame(
+            timestampSeconds: time,
+            lip: [UInt8](repeating: value, count: LipCutFrame.pixelsPerCrop),
+            face: [UInt8](repeating: value, count: LipCutFrame.pixelsPerCrop),
+            faceSeen: true
+        )
+    }
 
-        XCTAssertEqual(seq.frameCount, 9)
-        // Slots: 0(0.00)=F, 1(0.04)=T, 2(0.08)=F, 3(0.12)=T, 4(0.16)=F, 5(0.20)=T, 6(0.24)=F, 7(0.28)=T, 8(0.32)=F
-        XCTAssertEqual(seq.faceSeen, [false, true, false, true, false, true, false, true, false])
-        // Empty slots stay zeroed — never duplicated from a neighbouring slot.
-        for emptySlot in [0, 2, 4, 6, 8] {
-            let start = emptySlot * LipCropSequence.pixelsPerFrame
-            let slice = seq.lip[start..<(start + LipCropSequence.pixelsPerFrame)]
-            XCTAssertTrue(slice.allSatisfy { $0 == 0 }, "slot \(emptySlot) must not hold a frozen face")
-        }
+    private func shown(_ crops: LipCropSequence?) -> [UInt8] {
+        guard let crops else { return [] }
+        return (0..<crops.frameCount).map { crops.lip[$0 * LipCropSequence.pixelsPerFrame] }
+    }
+
+    /// A black picture in every second place cost the reader half of its words.
+    func testASlowCameraShowsTheNearestPictureAndNoBlackOne() {
+        // 12.5 pictures a second: one every 80 ms.
+        let slow = [0.04, 0.12, 0.20, 0.28].enumerated().map { cut(UInt8(10 + $0), at: $1) }
+        let crops = LipCropAligner.align(cuts: slow, windowStart: 0, windowEnd: 0.36)
+        XCTAssertEqual(shown(crops), [0, 10, 10, 11, 11, 12, 12, 13, 13], "nothing was left out before the first")
+        XCTAssertEqual(crops?.face, crops?.lip)
+    }
+
+    func testAGapThatIsTooLongAndAPictureWithoutAFaceStayEmpty() {
+        // Nothing for 280 ms, and then the face is gone for one picture.
+        let gap = [cut(1, at: 0), cut(2, at: 0.28), cut(nil, at: 0.36), cut(3, at: 0.40)]
+        let crops = LipCropAligner.align(cuts: gap, windowStart: 0, windowEnd: 0.44)
+        XCTAssertEqual(shown(crops), [1, 1, 1, 0, 0, 2, 2, 2, 2, 0, 3])
+        XCTAssertEqual(crops?.faceSeen, shown(crops).map { $0 > 0 })
+        // Where the nearer picture shows nobody, a farther one with a face doesn't stand in, and
+        // a face that comes back wasn't there before.
+        let nobody = [cut(1, at: 0), cut(nil, at: 0.12), cut(2, at: 0.24)]
+        XCTAssertEqual(shown(LipCropAligner.align(cuts: nobody, windowStart: 0, windowEnd: 0.28)), [1, 1, 0, 0, 0, 0, 2])
     }
 
     func testCollectorEnforcesHardMemoryBoundAndDiscardClearsImmediately() {

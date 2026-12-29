@@ -212,8 +212,9 @@ public final class OreLipVoiceMatcher: LipVoiceMatching, @unchecked Sendable {
                         for i in avail..<hop { framePCM[i] = 0 }
                     }
 
-                    let isSeen = crops.faceSeen[t]
                     let pt = crops.mouthPoints?[t]
+                    // A picture that only stands in for one the camera left out is no news here.
+                    let isSeen = crops.faceSeen[t] && (crops.mouthPoints == nil || pt != nil)
                     var out = ore_sync_frame()
 
                     let status: ore_status

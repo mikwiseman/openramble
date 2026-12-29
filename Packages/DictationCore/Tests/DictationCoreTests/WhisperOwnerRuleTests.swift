@@ -541,7 +541,9 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(typed, ["Send the new file"])
     }
 
-    func testOneAmbiguousFrameDiscardsOnlyTheFilmEvenAcrossAGap() async throws {
+    /// One picture in which the finder saw a second face, or took something else for one, used to
+    /// cost the whole film. Now it costs that picture, and only a change that stays costs the film.
+    func testOnePictureOfSomethingElseLeavesTheFilmAndAChangeThatStaysDoesNot() async throws {
         let steady = EyesFaceObservation(faceCount: 1, centerX: 100, centerY: 100, size: 100)
         let away = EyesFaceObservation(faceCount: 0, centerX: 0, centerY: 0, size: 0)
         let crowd = EyesFaceObservation(faceCount: 2, centerX: 100, centerY: 100, size: 100)
@@ -549,18 +551,21 @@ final class WhisperOwnerRuleTests: XCTestCase {
         let larger = EyesFaceObservation(faceCount: 1, centerX: 100, centerY: 100, size: 150)
         let slight = EyesFaceObservation(faceCount: 1, centerX: 105, centerY: 103, size: 102)
         for change in [crowd, jump, larger, slight] {
-            let film = WhisperFilm(observation: { i in
-                if (18..<25).contains(i) { return away }
-                return i == 25 ? change : steady
-            })
-            let coordinator = LipTakeCoordinator()
-            let typed = try await whisperWithFilm(film, coordinator)
-            XCTAssertEqual(typed, [change == slight ? "Send the blue file" : "Send the new file"], "\(change)")
-            XCTAssertEqual(coordinator.mouth.isKnown(), change == slight)
+            for stays in [false, true] {
+                let film = WhisperFilm(observation: { i in
+                    if (18..<25).contains(i) { return away }
+                    return i == 25 || stays && i > 25 ? change : steady
+                })
+                let coordinator = LipTakeCoordinator()
+                let typed = try await whisperWithFilm(film, coordinator)
+                let isRead = change == slight || !stays
+                XCTAssertEqual(typed, [isRead ? "Send the blue file" : "Send the new file"], "\(change) \(stays)")
+                XCTAssertEqual(coordinator.mouth.isKnown(), isRead)
+            }
         }
 
         // The English reader following the owner's voice can still rescue the sentence.
-        let two = WhisperFilm(observation: { $0 == 25 ? crowd : steady })
+        let two = WhisperFilm(observation: { $0 >= 25 ? crowd : steady })
         let owner = try await whisperWithFilm(two, LipTakeCoordinator(), following: "move these notes home")
         XCTAssertEqual(owner, ["Move these notes home"])
     }
@@ -1097,8 +1102,8 @@ final class WhisperOwnerRuleTests: XCTestCase {
         for (what, first, lips, certainty, typed, waits, result) in [
             ("lips", "", said, 0.9, ["Send the blue file"], nil, .hadASay),
             ("lips after two words", "mend it", said, 0.9, ["Send the blue file"], nil, .hadASay),
-            ("no face", "", nil, 0.9, [], "Send the blue folder", .noSay),
-            ("no face after two words", "mend it", nil, 0.9, [], "Send the blue folder", .noSay),
+            ("no answer", "", nil, 0.9, [], "Send the blue folder", .noAnswer),
+            ("no answer after two words", "mend it", nil, 0.9, [], "Send the blue folder", .noAnswer),
             ("a Russian whisper", "", said, 0.3, [], nil, .anotherLanguage),
             ("a Russian word", "mend it", said, 0.3, ["Mend it"], nil, .anotherLanguage),
         ] as [(String, String, String?, Double, [String], String?, LipsReport.Outcome)] {
@@ -1123,7 +1128,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             )
             XCTAssertEqual(out.typed, typed, what)
             XCTAssertEqual(out.waiting, waits, what)
-            XCTAssertEqual(told, [LipsReport(.init(isOpen: true, face: 1), result)], what)
+            XCTAssertEqual(told, [LipsReport(.init(isOpen: true, face: 1, pictures: 25), result)], what)
         }
     }
 
@@ -1171,7 +1176,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
         for (signs, hasCamera, hasEnglish, result) in [
             ([0, 0, 1, 0, 0, -0.5], true, true, .spokenAloud), ([0, 0, 0.2, 0, 0.8, -20], true, true, .nobodySpoke),
-            ([1, 0, 0, 0, 0, 0], true, false, .noEnglishModel), ([1, 0, 0, 0, 0, 0], false, true, .noSay), (nil, true, true, .notAimed),
+            ([1, 0, 0, 0, 0, 0], true, false, .noEnglishModel), ([1, 0, 0, 0, 0, 0], false, true, .noPictures), (nil, true, true, .notAimed),
         ] as [([Double]?, Bool, Bool, LipsReport.Outcome)] {
             var ear = Self.withLips(second: "send the new file", own: nil), told: [LipsReport] = []
             if !hasEnglish { ear.sureEnglish = nil }

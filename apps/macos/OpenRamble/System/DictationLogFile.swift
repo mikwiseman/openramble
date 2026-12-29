@@ -43,6 +43,8 @@ final class DictationLogFile: @unchecked Sendable {
     struct Lips: Codable, Sendable, Equatable {
         let cameraOpen: Bool
         let facePercent: Int?
+        /// Few of them where it's dark, or where the Mac is busy.
+        let picturesPerSecond: Int?
         let result: LipsReport.Outcome
     }
 
@@ -114,7 +116,8 @@ final class DictationLogFile: @unchecked Sendable {
 
     func record(_ report: LipsReport) {
         record(.dictationLips, lips: Lips(
-            cameraOpen: report.isCameraOpen, facePercent: report.facePercent, result: report.outcome
+            cameraOpen: report.isCameraOpen, facePercent: report.facePercent,
+            picturesPerSecond: report.pictures, result: report.outcome
         ))
     }
 

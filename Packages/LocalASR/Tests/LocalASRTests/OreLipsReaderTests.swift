@@ -188,6 +188,32 @@ final class OreLipsReaderTests: XCTestCase {
         XCTAssertFalse(lateFinished)
     }
 
+    /// A build in the background is enough for the first of the two warnings. It used to cost
+    /// the whisper that was just being read.
+    func testAWarningAboutMemoryLetsTheTakeEndAndTheLimitDoesNot() async throws {
+        let reader = OreLipsReader(modelPath: try XCTUnwrap(LipReadingPolicy.LocalModelPath(modelURL.path)))
+        let crops = Self.makeCrops(frameCount: 2)
+        for isAtItsLimit in [false, true] {
+            let take = DictationSessionID()
+            let began = await reader.begin(take)
+            let fed = await reader.feed(lip: crops.lip, face: crops.face, frameCount: crops.frameCount, for: take)
+            XCTAssertTrue(began && fed)
+            reader.memoryPressure(isAtItsLimit ? .critical : .warning)
+            let finished = await reader.finish(take)
+            XCTAssertEqual(finished, !isAtItsLimit)
+            reader.cancel(take)
+            let isLoaded = await reader.isLoaded()
+            XCTAssertFalse(isLoaded, "the memory is given back when the take is over")
+            reader.memoryPressure(.normal)
+        }
+        // Nobody is reading: it goes at once.
+        let isOpen = await reader.hasVocabulary()
+        XCTAssertTrue(isOpen)
+        reader.memoryPressure(.warning)
+        let isLoaded = await reader.isLoaded()
+        XCTAssertFalse(isLoaded)
+    }
+
     static func makeCrops(frameCount: Int) -> LipCropSequence {
         let n = frameCount * LipCropSequence.pixelsPerFrame
         var lip = [UInt8](repeating: 0, count: n)

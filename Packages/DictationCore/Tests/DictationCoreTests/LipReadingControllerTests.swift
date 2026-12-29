@@ -1072,8 +1072,8 @@ final class LipReadingControllerTests: XCTestCase {
         XCTAssertEqual(res.text, "cat")
         XCTAssertEqual(res.source, .joined)
         XCTAssertEqual(joiner.requests.count, 1)
-        // The seven pictures, and the blank one the sound ends in.
-        XCTAssertEqual(joiner.requests[0].crops.faceSeen, [Bool](repeating: true, count: 7) + [false])
+        // The seven pictures, and the last one again where the sound ends.
+        XCTAssertEqual(joiner.requests[0].crops.faceSeen, [Bool](repeating: true, count: 8))
         XCTAssertNil(joiner.requests[0].seconds, "all of the sound")
     }
 
