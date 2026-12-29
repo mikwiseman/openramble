@@ -155,6 +155,11 @@ machine, and publishes within a minute and a half of it. The word is a status na
 the commit at GitHub, so only somebody who may push can say it; `word red` stops the version
 and keeps the image. While one waits, the next is built, and each has its own number.
 
+The person at this Mac doesn't have to wait for the whole round. As soon as the first tests are
+green, `./scripts/early.py here` puts the image that waits into Applications, under the number
+the others will get, and opens it. It does nothing while Ramble records, and if the new one
+doesn't stay open, the old one is back.
+
 `--try` does everything but publishing, and `./scripts/early.py --rest-elsewhere` publishes
 that image later, without a word and without standing in line behind a build. An image is kept
 for a day, and built again only if the commit or the image is another one or something newer

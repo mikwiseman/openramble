@@ -10,7 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from unittest import mock
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -529,6 +529,66 @@ class TheWay(unittest.TestCase):
         with mock.patch.object(early, "word_about", side_effect=word), self.assertRaisesRegex(early.Stop, "newer than 153.1"):
             self.run_it("--after-round")
         self.assertEqual(self.offered(), [("153", None), ("153.2", "early")])
+
+    @contextmanager
+    def an_installed_ramble(self, build, new=b"new"):
+        """The Mac's programs that change the app, as scripts/tests/test_swap_in.py has them."""
+        spec = importlib.util.spec_from_file_location("test_swap_in", ROOT / "scripts/tests/test_swap_in.py")
+        theirs = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(theirs)
+        for name in ("ditto", "cp", "pgrep", "swift", "open", "codesign"):
+            self.write(self.place / "bin" / name, f"#!/bin/bash\n{theirs.PROGRAMS[name]}\n")
+            (self.place / "bin" / name).chmod(0o755)
+
+        def program(app, number, words):
+            for file, inside in (("Info.plist", plistlib.dumps({"CFBundleVersion": number})), ("MacOS/OpenRamble", words)):
+                (app / "Contents" / file).parent.mkdir(parents=True, exist_ok=True)
+                (app / "Contents" / file).write_bytes(inside)
+        apps, image, now = self.place / "Applications", self.place / "image/OpenRamble.app", self.place / "open"
+        program(apps / "OpenRamble.app", build, b"old")
+        program(image, "153.1", new)
+        now.mkdir(exist_ok=True)
+        for one in now.iterdir():
+            one.unlink()
+        (now / "4711").write_text(f"{apps}/OpenRamble.app/Contents/MacOS")
+        real = early.swap_in
+
+        def swap_in():
+            with mock.patch.object(early, "ROOT", ROOT):
+                module = real()
+            module.DATA = self.place / "data"
+            return module
+        with mock.patch.multiple(early, APPLICATIONS=apps, app_in=lambda _: nullcontext(image), swap_in=swap_in), \
+             mock.patch.dict(os.environ, {"OPEN": str(now), "HOME": str(self.place)}), mock.patch("time.sleep"):
+            yield lambda: ((apps / "OpenRamble.app/Contents/MacOS/OpenRamble").read_bytes(), len(list(now.iterdir())))
+
+    def test_this_mac_has_it_before_the_others(self):
+        self.run_it("--try")
+        with self.an_installed_ramble("153") as state:
+            self.run_it("here")
+            self.assertEqual(state(), (b"new", 1))
+            self.assertEqual((self.place / "home/before-here/OpenRamble.app/Contents/MacOS/OpenRamble").read_bytes(), b"old")
+        self.assertEqual(self.offered(), [("153", None)])
+        # And it still goes out to the others, as it is.
+        self.run_it("--rest-elsewhere")
+        self.assertEqual((self.built(), self.offered()), (1, [("153", None), ("153.1", "early")]))
+
+    def test_what_does_not_belong_onto_this_mac(self):
+        with self.assertRaisesRegex(early.Stop, "No such image"):
+            self.run_it("here")
+        self.run_it("--try")
+        with self.an_installed_ramble("154") as state, self.assertRaisesRegex(early.Stop, "not newer"):
+            self.run_it("here", "153.1")
+        self.assertEqual(state(), (b"old", 1))
+        # A program that ends at once, and a recording that nobody wants to be asked about.
+        with self.an_installed_ramble("153", new=b"exit(0)") as state:
+            with self.assertRaisesRegex(early.Stop, "153 is back and open"):
+                self.run_it("here")
+            self.assertEqual(state(), (b"old", 1))
+            (self.place / "data/Recordings/.incomplete/one").mkdir(parents=True)
+            with self.assertRaisesRegex(early.Stop, "is recording"):
+                self.run_it("here")
+            self.assertEqual(state(), (b"old", 1))
 
     def test_images_that_nobody_published_go_after_a_day(self):
         self.run_it("--try")
