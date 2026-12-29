@@ -102,9 +102,11 @@ final class EarlyAccessTests: XCTestCase {
     func testWhisperingBesideOthersIsForEverybody() {
         let defaults = harness.defaults
         XCTAssertFalse(EarlyAccess(in: defaults).isOn)
-        XCTAssertTrue(EarlyAccess().tries(.aimAtMe, isOffered: true))
+        XCTAssertFalse(EarlyAccess().tries(.aimAtMe, isOffered: true), "it waits until somebody switches it on")
+        let wanted = EarlyAccess(choices: [Experiment.aimAtMe.id: true])
+        wanted.save(in: defaults)
         XCTAssertEqual(EarlyAccess(in: defaults).tries(.aimAtMe), EarlyAccess.isOffered)
-        XCTAssertFalse(EarlyAccess().tries(.aimAtMe, isOffered: false), "nobody has timed it on an Intel Mac")
+        XCTAssertFalse(wanted.tries(.aimAtMe, isOffered: false), "nobody has timed it on an Intel Mac")
         for early in [Experiment.whisperOwner, .otherRussian, .otherWhispers] {
             XCTAssertFalse(EarlyAccess().tries(early, isOffered: true), early.id)
         }
@@ -204,14 +206,14 @@ final class EarlyAccessTests: XCTestCase {
         XCTAssertTrue(EarlyAccess(choices: ["waiting": true]).tries(waiting, isOffered: true))
     }
 
-    /// Nobody has to find a switch to whisper.
+    /// Nobody has to find a switch to whisper. Only the three microphones wait for one.
     func testWhisperingHasNoSwitch() {
         let whispers: [Experiment] = [.aimAtMe, .whisperOwner, .otherWhispers]
         let early = EarlyAccess(isOn: true)
-        XCTAssertTrue(early.tries(.aimAtMe))
+        XCTAssertFalse(early.tries(.aimAtMe))
         XCTAssertTrue(early.tries(.otherWhispers))
         XCTAssertFalse(early.tries(.whisperOwner), "in a new chair it lets whispers wait for a click")
-        XCTAssertTrue(early.rows(of: whispers).isEmpty)
+        XCTAssertEqual(early.rows(of: whispers).map(\.id), [Experiment.aimAtMe.id])
     }
 
     // MARK: - What worked
