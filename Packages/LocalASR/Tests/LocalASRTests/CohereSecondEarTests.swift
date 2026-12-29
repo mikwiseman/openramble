@@ -278,6 +278,18 @@ final class CohereSecondEarTests: XCTestCase {
         XCTAssertEqual(log.events, ["open", "read", "closed", "open", "read"])
     }
 
+    /// Weighing sentences gives the memory back as well when there was too little of it.
+    func testTooLittleMemoryForWeighingStartsAnew() async throws {
+        try model.write(to: url)
+        let log = Log(), ear = ear(log)
+        log.next = .broken
+        let failed = await ear.judge(["hello"], in: clip)
+        XCTAssertNil(failed)
+        let judged = await ear.judge(["hello"], in: clip)
+        XCTAssertEqual(judged?.map(\.written), ["hello"])
+        XCTAssertEqual(log.events, ["open", "judge", "closed", "open", "judge"])
+    }
+
     // MARK: What can be wrong
 
     func testNoFileGivesNothing() async {
@@ -939,6 +951,12 @@ private final class StandIn: CohereReader {
         log.add("ahead")
         while next == .untilStopped, !stop.isAsked { usleep(1000) }
         return next == .text ? .text("") : .nothing
+    }
+
+    func judge(_ sentences: [String], in _: [Float], until _: CohereSecondEar.Stop) -> (CohereReading, [LipListeners.Judged]?) {
+        let next = log.next
+        log.add("judge")
+        return next == .text ? (.text(""), sentences.map { .init(chances: [-0.1], written: $0) }) : (.broken, nil)
     }
 
     func warmUp() -> CohereReading {

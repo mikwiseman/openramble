@@ -753,9 +753,11 @@ struct ReportRow: View {
 }
 
 struct HowItWorksRow: View {
+    var state: AppState
+
     var body: some View {
         SettingRow(title: Setting.howItWorks.title) {
-            Button(L10n.mac("Show me")) { NSWorkspace.shared.open(RambleLinks.guide) }.buttonStyle(.pill)
+            Button(L10n.mac("Show me around")) { state.startOnboardingReplay() }.buttonStyle(.pill)
         }
     }
 }

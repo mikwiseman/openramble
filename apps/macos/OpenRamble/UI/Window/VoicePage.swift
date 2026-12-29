@@ -99,7 +99,7 @@ struct VoicePage: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
         if let visit {
-            InTheCafe(visit: visit).padding(.top, 20)
+            CafeWords(visit: visit).padding(.top, 20)
         } else {
             LineToRead(line: step.line(at: stage.line), words: stage.isListening ? readWords : nil)
                 .padding(.top, 20)
@@ -190,7 +190,7 @@ struct VoicePage: View {
                 if case let .extra(mode) = step, state.hasVoiceLockMark(mode) {
                     removeExtraButton(for: mode)
                 }
-                MicrophoneWord(state: state)
+                ListeningMicrophone(state: state)
             }
         }
     }
@@ -466,34 +466,6 @@ private struct LineToRead: View {
     }
 }
 
-/// What Ramble writes in the café, and under it what it would have written
-/// without the voice.
-private struct InTheCafe: View {
-    let visit: CafeVisit
-    @Environment(\.windowShape) private var shape
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: visit.withVoice)
-                .written(shape.isNarrow ? WindowType.lead : WindowType.words)
-            if let other = visit.other {
-                Text(other.title)
-                    .written(WindowType.small, Bauspiel.Palette.caption)
-                    .padding(.top, 20)
-                if !other.text.isEmpty {
-                    Text(verbatim: other.text)
-                        .written(WindowType.text, Bauspiel.Palette.secondary)
-                        .padding(.top, 4)
-                }
-            }
-        }
-        .textSelection(.enabled)
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: 760, alignment: .leading)
-        .accessibilityElement(children: .contain)
-    }
-}
-
 /// How much of the voice has been taken in.
 private struct Heard: View {
     let seconds: Double
@@ -509,7 +481,7 @@ private struct Heard: View {
 
 /// The microphone, for the moment when it is the wrong one. It cannot be
 /// changed while it listens.
-private struct MicrophoneWord: View {
+struct ListeningMicrophone: View {
     var state: AppState
     @State private var microphones = Microphones()
 
@@ -581,14 +553,18 @@ private struct VoiceModelBlock: View {
 
 /// One camera choice of its own, because macOS asks for the camera, plus the
 /// separate "Learn my lips" row directly under it where there is one.
-private struct VoiceCameraChoiceRow: View {
+struct VoiceCameraChoiceRow: View {
     var state: AppState
+    /// To the lesson of the voice, from a page that isn't the lesson itself.
+    var teach: (() -> Void)?
     @State private var asksToForget = false
 
     var body: some View {
         let summary = state.learnsYourLipsSummary
         let refusal = state.lipsCameraRefusal
         let problem = state.problem(of: .forgetLips)
+        // Where the learned sums have their button in a row of their own, this one is only the mouth's.
+        let forgetsSums = summary.hasAnyStoredSums && !state.showsLearnMyLipsSetting
         VStack(alignment: .leading, spacing: 12) {
             if state.showsReadsMyLipsSetting {
                 HStack(alignment: .firstTextBaseline, spacing: 16) {
@@ -604,8 +580,10 @@ private struct VoiceCameraChoiceRow: View {
                         Button(settings) { state.openCameraSettings() }
                             .buttonStyle(.pill)
                     }
-                    if summary.hasAnyStoredSums, !state.showsLearnMyLipsSetting {
-                        Button(L10n.tr("Forget")) { asksToForget = true }
+                    if let teach { VoiceForTheLips(state: state, teach: teach) }
+                    if forgetsSums || state.knowsYourMouth {
+                        // A mouth is known again after the next clear whisper, so nobody is asked twice.
+                        Button(L10n.tr("Forget")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }
                             .buttonStyle(.pill)
                     }
                     Toggle(ReadsMyLipsCopy.title, isOn: state.binding(\.readsMyLips))
@@ -649,6 +627,22 @@ private struct VoiceCameraChoiceRow: View {
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
             Text(L10n.mac("The saved lip sums are removed from this Mac."))
+        }
+    }
+}
+
+/// The lips are switched on and have no voice to go by: one press puts that right.
+struct VoiceForTheLips: View {
+    var state: AppState
+    let teach: () -> Void
+
+    var body: some View {
+        if state.lipsNeedVoiceLock, state.lipsCameraRefusal == nil {
+            Button(state.knowsVoice ? HearsChoice.onlyMe.title() : HearsChoice.teachTitle()) {
+                if state.writeOnlyMe(true) { teach() }
+            }
+            .buttonStyle(.pill)
+            .disabled(state.dictationState != .idle || !state.isDiarizationModelAvailable)
         }
     }
 }

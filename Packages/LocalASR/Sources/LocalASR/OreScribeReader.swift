@@ -666,6 +666,50 @@ final class OreScribeReader: CohereReader {
         return (read.reading, words)
     }
 
+    /// What it thinks of each of these sentences (`LipTeam`). The engine judges the
+    /// sound that it heard last, so after another one, or a voice it followed, it hears
+    /// these samples again and writes nothing.
+    func judge(
+        _ sentences: [String], in samples: [Float], until stop: CohereSecondEar.Stop
+    ) -> (CohereReading, [LipListeners.Judged]?) {
+        let heard = hearAhead(samples, speakerConditioning: nil, until: stop)
+        guard case .text = heard else { return (heard, nil) }
+        guard !stop.isAsked, !requireMetal || preEncodedGraphics != 0 else { return (.nothing, nil) }
+        ore_scribe_set_abort(scribe, { stop in
+            guard let stop else { return 0 }
+            return Unmanaged<CohereSecondEar.Stop>.fromOpaque(stop).takeUnretainedValue().isAsked ? 1 : 0
+        }, Unmanaged.passUnretained(stop).toOpaque())
+        defer {
+            ore_scribe_set_abort(scribe, nil, nil)
+            withExtendedLifetime(stop) {}
+        }
+        // A word has at least one letter, and gets at most a mark.
+        let room = (sentences.map(\.utf8.count).max() ?? 0) + 1
+        let texts = sentences.map { strdup($0) }
+        let chances = sentences.map { _ in UnsafeMutablePointer<Float>.allocate(capacity: room) }
+        let written = sentences.map { _ in UnsafeMutablePointer<CChar>.allocate(capacity: 2 * room) }
+        defer {
+            texts.forEach { free($0) }
+            chances.forEach { $0.deallocate() }
+            written.forEach { $0.deallocate() }
+        }
+        guard texts.allSatisfy({ $0 != nil }) else { return (.broken, nil) }
+        var opinions = sentences.indices.map { index in
+            ore_scribe_opinion(
+                sentence: UnsafePointer(texts[index]), chances: chances[index], most: Int32(clamping: room),
+                written: written[index], room: 2 * room, n_words: 0, end: 0
+            )
+        }
+        let status = ore_scribe_judge(scribe, "en", &opinions, Int32(clamping: opinions.count))
+        guard status == ORE_OK else { return (status == ORE_ERR_MEMORY ? .broken : .nothing, nil) }
+        let judged = opinions.map { opinion -> LipListeners.Judged in
+            guard opinion.n_words >= 0 else { return .init(chances: [], written: "") }
+            let words = UnsafeBufferPointer(start: opinion.chances, count: Int(opinion.n_words)).map { Double($0) }
+            return .init(chances: words + [Double(opinion.end)], written: String(cString: opinion.written))
+        }
+        return (heard, judged)
+    }
+
     /// Releases CPU and shared Metal scratch buffers while keeping weights open.
     func trim() {
         preEncodedFingerprint = nil

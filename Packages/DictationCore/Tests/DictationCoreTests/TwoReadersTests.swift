@@ -10,9 +10,30 @@ final class TwoReadersTests: XCTestCase {
     }
 
     func testNobodyIsNobodyWhateverWasRead() throws {
-        XCTAssertEqual(try TwoReaders.route(signs([0.1, 0, 0, 0.4, 0.5, 0]), firstWords: 0), .nobody)
-        XCTAssertEqual(try TwoReaders.route(signs([0, 0.4, 0, 0, 0.6, 0]), firstWords: 7), .nobody)
+        XCTAssertEqual(try TwoReaders.route(signs([0.1, 0, 0, 0.4, 0.5, -14]), firstWords: 0), .nobody)
+        XCTAssertEqual(try TwoReaders.route(signs([0, 0.4, 0, 0, 0.6, -85]), firstWords: 7), .nobody)
         XCTAssertEqual(try TwoReaders.route(signs([0.51, 0, 0, 0, 0.49, 0]), firstWords: 7), .second)
+    }
+
+    /// In a very quiet room the network says "nobody" about an ordinary voice now and then,
+    /// and takes nothing of it away. Whoever is silent leaves next to nothing.
+    func testNobodyLeavesNextToNothingOfTheSound() throws {
+        let limit = AimSigns.mostKeptOfNobody
+        XCTAssertTrue(try signs([0, 0, 0, 0.1, 0.9, limit]).isNobody(firstWords: 7))
+        XCTAssertFalse(try signs([0, 0, 0, 0.1, 0.9, limit + 0.1]).isNobody(firstWords: 7))
+        XCTAssertFalse(try signs([0, 0, 0, 0.1, 0.9, 0]).isNobody(firstWords: 1))
+        XCTAssertFalse(try signs([0, 0, 0, 0.51, 0.49, -85]).isNobody(firstWords: 7))
+        XCTAssertNotEqual(try TwoReaders.route(signs([0, 0, 0, 0.1, 0.9, -4]), firstWords: 7), .nobody)
+        // Voice Lock heard none of the person's words either: that is two against one.
+        XCTAssertEqual(try TwoReaders.route(signs([0, 0, 0, 0.1, 0.9, -4]), firstWords: 0), .nobody)
+    }
+
+    /// Of a stranger it sometimes leaves a lot, but then it is surer than it ever is by mistake.
+    func testWhereTheNetworkIsSureTheRestOfTheSoundIsNotThePersons() throws {
+        let sure = AimSigns.surelyNobody
+        XCTAssertTrue(try signs([0, 0, 0, 1 - sure, sure, -0.6]).isNobody(firstWords: 12))
+        XCTAssertFalse(try signs([0, 0, 0, 0.006, 0.994, -0.6]).isNobody(firstWords: 12))
+        XCTAssertEqual(try TwoReaders.route(signs([0, 0, 0, 0.003, 0.997, -0.6]), firstWords: 12), .nobody)
     }
 
     func testABlankLockStaysBlankBesideOthersOnly() throws {

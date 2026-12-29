@@ -1,5 +1,5 @@
 import CryptoKit
-import DictationCore
+@testable import DictationCore
 import Foundation
 @testable import LocalASR
 import XCTest
@@ -351,6 +351,63 @@ final class LearnLipsAppTests: XCTestCase {
     }
 
     // MARK: - Forget and Delete All clear sums & personal eyes
+
+    /// A yes or no in the settings, gone with every button that forgets lips or the voice.
+    func testAKnownMouthIsKeptAsOneWordAndForgotten() throws {
+        harness.lipReadingBuildEnabled = true
+        let state = harness.makeState()
+        XCTAssertFalse(state.knowsYourMouth)
+        let buttons: [(AppState) -> Void] = [
+            { $0.forgetYourMouth() }, { $0.forgetLearnedLips() }, { $0.clearHistory() }, { $0.resetVoiceLockProfile() },
+        ]
+        for forget in buttons {
+            state.knowsYourMouth = true
+            XCTAssertEqual(harness.defaults.object(forKey: AppState.knowsYourMouthKey) as? Bool, true)
+            XCTAssertTrue(harness.makeState().knowsYourMouth, "after a restart")
+            XCTAssertTrue(state.canClearHistory, "also where nothing else is kept")
+            XCTAssertTrue(state.showsReadsMyLipsSetting, "its row has the button, also without the lip reader's file")
+            forget(state)
+            XCTAssertFalse(state.knowsYourMouth)
+            XCTAssertNil(harness.defaults.object(forKey: AppState.knowsYourMouthKey))
+        }
+    }
+
+    /// A whisper that proves the mouth just before "Forget" doesn't bring it back afterwards.
+    func testForgettingTheMouthBeatsALateProof() async throws {
+        let state = harness.makeState()
+        let mouth = state.resolvedLipTakeCoordinator().mouth
+        let says = "send the new file today"
+        XCTAssertTrue(mouth.mayCount(lips: says, locked: says, english: says, likeness: 0.45))
+        state.forgetYourMouth()
+        for _ in 0..<10 { await Task.yield() }
+        XCTAssertFalse(state.knowsYourMouth)
+        XCTAssertFalse(mouth.mayCount(lips: says, locked: says, english: says, likeness: 0.45))
+        for _ in 0..<10 { await Task.yield() }
+        XCTAssertFalse(state.knowsYourMouth)
+    }
+
+    func testTheLipSwitchBringsAlongWhatTheLipsNeed() throws {
+        harness.lipReadingBuildEnabled = true
+        harness.defaults.set(false, forKey: "checksWordsTwice")
+        let state = harness.makeState()
+        state.readsMyLips = true
+        XCTAssertFalse(state.checksWordsTwice, "without the lip reader's file nothing else changes")
+        XCTAssertFalse(state.isTrying(.aimAtMe))
+        state.readsMyLips = false
+
+        let file = try AppPaths(root: harness.root).models().appending(path: AppState.lipReaderFile)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("lips".utf8).write(to: file)
+        state.readsMyLips = true
+        XCTAssertTrue(state.checksWordsTwice)
+        XCTAssertEqual(state.isTrying(.aimAtMe), EarlyAccess.isOffered)
+        XCTAssertFalse(state.isTrying(.whisperOwner), "it makes whispers wait in a chair that it doesn't know")
+        XCTAssertFalse(state.voiceLockEnabled, "whose voice counts is the person's choice")
+        XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")))
+
+        state.readsMyLips = false
+        XCTAssertTrue(state.checksWordsTwice, "each has a switch of its own")
+    }
 
     func testForgetAndDeleteAllClearLipLearningSumsAndStatus() throws {
         harness.lipReadingBuildEnabled = true

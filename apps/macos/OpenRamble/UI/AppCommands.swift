@@ -42,6 +42,8 @@ struct AppCommands: Commands {
                 Button(label) { show(.voiceControl) }
                     .keyboardShortcut("k", modifiers: [.command, .shift])
             }
+            // The first minutes once more. Nothing of the person's is changed.
+            Button(L10n.mac("Show me around")) { state.startOnboardingReplay() }
             Button(L10n.tr("How Ramble works")) { NSWorkspace.shared.open(RambleLinks.guide) }
             Button(L10n.mac("Give feedback on GitHub…")) { NSWorkspace.shared.open(RambleLinks.feedback) }
         }

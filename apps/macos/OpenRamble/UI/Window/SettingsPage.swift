@@ -344,7 +344,7 @@ private struct SettingsRow: View {
         case .microphone: MicrophoneRow(state: state)
         case .whoIsHeard: HearsRow(state: state, window: window)
         case .voice: VoiceRow(state: state, window: window)
-        case .readsMyLips: ReadsMyLipsRow(state: state)
+        case .readsMyLips: ReadsMyLipsRow(state: state, window: window)
         case .learnMyLips: LearnMyLipsRow(state: state)
         case .liveWords: LiveWordsRow(state: state)
         case .wordsPlace: WordsPlaceRow(state: state)
@@ -383,7 +383,7 @@ private struct SettingsRow: View {
         case .version: VersionRow(updater: state.updater)
         case .problemLog: turn(\.detailedLogging, L10n.mac("Never your words"))
         case .report: ReportRow(state: state)
-        case .howItWorks: HowItWorksRow()
+        case .howItWorks: HowItWorksRow(state: state)
         case .credits: CreditsRow(state: state)
         }
     }

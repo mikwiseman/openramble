@@ -2348,6 +2348,46 @@ static int write_words_cpu_pass(ore_scribe * s, writing * w, int language, float
     return !s->oom;
 }
 
+// The room in which the processor writes, and the sound as every layer of the
+// writer looks at it. 0 when out of memory.
+static int make_room_to_write(ore_scribe * s, const float * sound, int T, writing * w, float ** room) {
+    const ore_scribe_model * m = s->m;
+    const size_t a = (size_t) m->w_head * (size_t) m->w_heads, kv = (size_t) m->w_head * (size_t) m->w_kv, d = (size_t) m->w_width;
+    size_t       wide = 0;
+    for (int i = 0; i < m->n_writers; ++i) wide = ORE_MAX(wide, (size_t) m->writers[i].ff.wide);
+    const size_t inner = ORE_MAX(2 * wide, a + 2 * kv), layers = (size_t) m->n_writers, rows = SCRIBE_AT_ONCE;
+    w->T       = T;
+    w->cross_k = need(s, &s->buf[SB_CROSS_K], layers * (size_t) T * a);
+    w->cross_v = need(s, &s->buf[SB_CROSS_V], layers * (size_t) T * a);
+    w->self_k  = need(s, &s->buf[SB_SELF_K], layers * (size_t) m->longest * kv);
+    w->self_v  = need(s, &s->buf[SB_SELF_V], layers * (size_t) m->longest * kv);
+    w->x       = need(s, &s->buf[SB_WORD], rows * (3 * d + inner + a + (size_t) m->w_head));
+    float * h      = need(s, &s->buf[SB_H], (size_t) T * 2 * a);
+    float * scores = need(s, &s->buf[SB_SCORES], rows * (size_t) m->n_words);
+    for (int t = 0; t < s->threads; ++t) need(s, &s->ts[t].scores, (size_t) ORE_MAX(T, m->longest));
+    if (s->oom) return 0;
+    w->n     = w->x + rows * d;
+    w->y     = w->n + rows * d;
+    w->h     = w->y + rows * d;
+    w->o     = w->h + rows * inner;
+    w->turns = w->o + rows * a;
+
+    const ore_addon * ad = scribe_active_addon(s);
+    for (int i = 0; i < m->n_writers; ++i) {
+        const scribe_writer * l     = &m->writers[i];
+        const part            in[2] = {
+            { &l->cross_k.w, NULL, h, ore_addon_dec(ad, i, ORE_ADDON_DEC_CROSS_K) },
+            { &l->cross_v.w, NULL, h + a, ore_addon_dec(ad, i, ORE_ADDON_DEC_CROSS_V) },
+        };
+        multiply(s, sound, d, T, in, 2, 2 * a);
+        if (s->oom) return 0;
+        listen_job j = { s, h, l->cross_k_norm, w->cross_k + (size_t) i * T * a, w->cross_v + (size_t) i * T * a, T };
+        ore_parallel_for(s->pool, m->w_heads, 1, job_listen, &j);
+    }
+    *room = scores;
+    return 1;
+}
+
 // The likeliest piece after every piece, until the network says it is done. A
 // guess is taken along: pieces that may come next, up to the first that the
 // network itself would not have written. Several pieces together cost about as
@@ -2369,41 +2409,9 @@ static int write_words(ore_scribe * s, const float * sound, int T, int language)
         if (ore_scribe_stopped(s)) return 0;
     }
 #endif
-    const ore_scribe_model * m = s->m;
-    const size_t a = (size_t) m->w_head * (size_t) m->w_heads, kv = (size_t) m->w_head * (size_t) m->w_kv, d = (size_t) m->w_width;
-    size_t       wide = 0;
-    for (int i = 0; i < m->n_writers; ++i) wide = ORE_MAX(wide, (size_t) m->writers[i].ff.wide);
-    const size_t inner = ORE_MAX(2 * wide, a + 2 * kv), layers = (size_t) m->n_writers, rows = SCRIBE_AT_ONCE;
-    writing      w;
-    w.T       = T;
-    w.cross_k = need(s, &s->buf[SB_CROSS_K], layers * (size_t) T * a);
-    w.cross_v = need(s, &s->buf[SB_CROSS_V], layers * (size_t) T * a);
-    w.self_k  = need(s, &s->buf[SB_SELF_K], layers * (size_t) m->longest * kv);
-    w.self_v  = need(s, &s->buf[SB_SELF_V], layers * (size_t) m->longest * kv);
-    w.x       = need(s, &s->buf[SB_WORD], rows * (3 * d + inner + a + (size_t) m->w_head));
-    float * h      = need(s, &s->buf[SB_H], (size_t) T * 2 * a);
-    float * scores = need(s, &s->buf[SB_SCORES], rows * (size_t) m->n_words);
-    for (int t = 0; t < s->threads; ++t) need(s, &s->ts[t].scores, (size_t) ORE_MAX(T, m->longest));
-    if (s->oom) return 0;
-    w.n     = w.x + rows * d;
-    w.y     = w.n + rows * d;
-    w.h     = w.y + rows * d;
-    w.o     = w.h + rows * inner;
-    w.turns = w.o + rows * a;
-
-    const ore_addon * ad = scribe_active_addon(s);
-    for (int i = 0; i < m->n_writers; ++i) {
-        const scribe_writer * l     = &m->writers[i];
-        const part            in[2] = {
-            { &l->cross_k.w, NULL, h, ore_addon_dec(ad, i, ORE_ADDON_DEC_CROSS_K) },
-            { &l->cross_v.w, NULL, h + a, ore_addon_dec(ad, i, ORE_ADDON_DEC_CROSS_V) },
-        };
-        multiply(s, sound, d, T, in, 2, 2 * a);
-        if (s->oom) return 0;
-        listen_job j = { s, h, l->cross_k_norm, w.cross_k + (size_t) i * T * a, w.cross_v + (size_t) i * T * a, T };
-        ore_parallel_for(s->pool, m->w_heads, 1, job_listen, &j);
-    }
-
+    writing w;
+    float * scores;
+    if (!make_room_to_write(s, sound, T, &w, &scores)) return 0;
     if (!write_words_cpu_pass(s, &w, language, scores, 0, NULL)) return 0;
     if (s->must_speak && s->text_len == 0 && !s->hit_limit) {
         const float * seed = (s->timings.pieces == 0) ? s->last_scores : NULL;
@@ -2412,6 +2420,379 @@ static int write_words(ore_scribe * s, const float * sound, int T, int language)
         if (!write_words_cpu_pass(s, &w, language, scores, 1, seed)) return 0;
     }
     return 1;
+}
+
+// ---- what it thinks of somebody else's sentence ----------------------------------
+
+// A sentence is asked for word by word, each in the way this network would write
+// it: as it came, small or with a capital, and with or without a mark before it.
+// Trying every way one after another would take a round for each. So the whole
+// sentence goes in at once as it is guessed to be written, and only from the
+// first word on that is written better in another way it goes in again.
+
+enum { JUDGE_LETTERS = 64, JUDGE_PIECES = 24, JUDGE_WAYS = 3, JUDGE_MARKS = 5, JUDGE_WORDS = 256 };
+static const char * const judge_marks[JUDGE_MARKS] = { "", ",", ".", "?", "!" };
+
+#define JUDGE_NEVER (-99.0f)
+#define JUDGE_MAYBE (-2.5f)  // a mark that is less likely than this isn't tried
+#define JUDGE_NEAR  1.0f     // nor a way whose first piece is that much less likely than the best one's
+#define JUDGE_WORTH 0.7f
+
+typedef struct {
+    int   n_ways;
+    char  way[JUDGE_WAYS][JUDGE_LETTERS];
+    int   piece[JUDGE_WAYS][JUDGE_PIECES], n[JUDGE_WAYS];
+    int   mark, chosen;  // how it is guessed to be written, mark 0: none before it
+    int   opened;        // what follows was measured behind the words that stay
+    // How likely each way is, and until it is measured how likely at best.
+    float value[JUDGE_MARKS][JUDGE_WAYS];
+    int   known[JUDGE_MARKS][JUDGE_WAYS];
+} judged_word;
+
+// What is asked of the scores behind one piece.
+typedef struct {
+    float mark[JUDGE_MARKS], way[JUDGE_WAYS], end, next;
+} judged_place;
+
+typedef struct {
+    ore_scribe *  s;
+    writing *     w;       // NULL: the graphics processor writes
+    float *       scores;
+    int           mark[JUDGE_MARKS];
+    int           rounds;
+} judge;
+
+static float judge_all(const float * x, int n) {
+    float top = x[0];
+    for (int i = 1; i < n; ++i) top = ORE_MAX(top, x[i]);
+    double sum = 0.0;
+    for (int i = 0; i < n; ++i) {
+        if (x[i] > top - 18.0f) sum += exp((double) (x[i] - top));
+    }
+    return top + (float) log(sum);
+}
+
+// The letters of a word between marks, 0 when it has none or is too long.
+static int judge_letters(const char * from, size_t len, char * out) {
+    static const char around[] = ".,?!;:\"";
+    while (len > 0 && strchr(around, from[0])) { ++from; --len; }
+    while (len > 0 && strchr(around, from[len - 1])) --len;
+    if (len == 0 || len >= JUDGE_LETTERS) return 0;
+    memcpy(out, from, len);
+    out[len] = 0;
+    return 1;
+}
+
+// The pieces of a text, 0 when some of it has none or there are more than `most`.
+static int judge_split(const ore_scribe_model * m, const char * letters, int * pieces, int most) {
+    const int n   = split_text(m, letters, pieces, most + 1);
+    size_t    len = 0;
+    for (int i = 0; i < n; ++i) len += m->piece_kind[pieces[i]] == PIECE_BYTE ? 1 : m->piece_len[pieces[i]];
+    return n <= most && len == strlen(letters) + 3 ? n : 0;  // 3: the mark of a word's beginning
+}
+
+static void judge_add_way(const ore_scribe_model * m, judged_word * a, const char * letters) {
+    for (int i = 0; i < a->n_ways; ++i) {
+        if (strcmp(a->way[i], letters) == 0) return;
+    }
+    int       pieces[JUDGE_PIECES + 1];
+    const int n = judge_split(m, letters, pieces, JUDGE_PIECES);
+    if (n < 1) return;
+    const int i = a->n_ways++;
+    snprintf(a->way[i], JUDGE_LETTERS, "%s", letters);
+    memcpy(a->piece[i], pieces, (size_t) n * sizeof(int));
+    a->n[i] = n;
+}
+
+static int judge_is_i(const char * small) {
+    return small[0] == 'i' && (small[1] == 0 || (small[1] == '\'' && small[2] != 0 && small[3] != 's'));
+}
+
+// The words of a sentence and the ways to write each. The way it came is the first.
+static int judge_words(const ore_scribe_model * m, const char * sentence, judged_word * words, int most, int * last_mark) {
+    int n = 0, first_mark = 0;
+    for (const char * p = sentence; *p;) {
+        while (*p == ' ') ++p;
+        const char * from = p;
+        while (*p && *p != ' ') ++p;
+        if (p == from) break;
+        char letters[JUDGE_LETTERS], other[JUDGE_LETTERS];
+        if (!judge_letters(from, (size_t) (p - from), letters)) continue;
+        if (n == most) return -1;
+        judged_word * a = words + n++;
+        memset(a, 0, sizeof(*a));
+        a->mark = n > 1 ? first_mark : 0;
+        snprintf(other, sizeof(other), "%s", letters);
+        for (char * c = other; *c; ++c) {
+            if (*c >= 'A' && *c <= 'Z') *c = (char) (*c + 32);
+        }
+        const int only_big = judge_is_i(other);
+        if (!only_big) judge_add_way(m, a, letters);
+        if (!only_big) judge_add_way(m, a, other);
+        snprintf(other, sizeof(other), "%s", letters);
+        if (other[0] >= 'a' && other[0] <= 'z') other[0] = (char) (other[0] - 32);
+        judge_add_way(m, a, other);
+        // A mark behind it is a guess for the place before the next word.
+        first_mark = 0;
+        for (int i = 1; i < JUDGE_MARKS; ++i) {
+            if (p[-1] == judge_marks[i][0]) first_mark = i;
+        }
+    }
+    *last_mark = first_mark;
+    return n;
+}
+
+// Takes pieces along and tells of each what is asked. 1 done, 0 stopped or out of memory, -1 the graphics processor failed.
+static int judge_take(judge * j, const int * pieces, int n, int at, const judged_word ** next, judged_place * seen) {
+    ore_scribe *             s  = j->s;
+    const ore_scribe_model * m  = s->m;
+    const int                at_once = j->w ? SCRIBE_AT_ONCE : SCRIBE_GPU_AT_ONCE;
+    ++j->rounds;
+    for (int from = 0; from < n; from += at_once) {
+        const int     k      = ORE_MIN(at_once, n - from);
+        const float * scores = j->scores;
+        if (ore_scribe_stopped(s)) return 0;
+        if (j->w) {
+            take_pieces(s, j->w, pieces + from, k, at + from, 0, j->scores, NULL);
+            if (s->oom) return 0;
+        }
+#if ORE_SCRIBE_METAL
+        else {
+            int       argmax[SCRIBE_GPU_AT_ONCE];
+            const int rc = ore_scribe_metal_take_pieces(s, pieces + from, k, at + from, 0, argmax, &scores);
+            if (rc <= 0) return rc;
+        }
+#endif
+        for (int t = 0; seen && t < k; ++t) {
+            const float *       x = scores + (size_t) t * (size_t) m->n_words;
+            const float         z = judge_all(x, m->n_words);
+            judged_place *      o = seen + from + t;
+            const judged_word * a = next[from + t];
+            o->next = from + t + 1 < n ? x[pieces[from + t + 1]] - z : 0.0f;
+            o->end  = x[m->end] - z;
+            for (int i = 1; i < JUDGE_MARKS; ++i) o->mark[i] = j->mark[i] < 0 ? JUDGE_NEVER : x[j->mark[i]] - z;
+            for (int i = 0; a && i < a->n_ways; ++i) o->way[i] = x[a->piece[i][0]] - z;
+        }
+    }
+    return 1;
+}
+
+// Behind this mark, or none, a way is at best as likely as its first piece.
+static void judge_narrow(judged_word * a, int mark, float before, const judged_place * o) {
+    float best = JUDGE_NEVER;
+    for (int i = 0; i < a->n_ways; ++i) best = ORE_MAX(best, o->way[i]);
+    for (int i = 0; i < a->n_ways; ++i) {
+        if (!a->known[mark][i]) a->value[mark][i] = o->way[i] > best - JUDGE_NEAR ? before + o->way[i] : JUDGE_NEVER;
+    }
+}
+
+// How likely each way of a word is at best, from what stands before it.
+static void judge_open(judged_word * a, const judged_place * o) {
+    memset(a->known, 0, sizeof(a->known));
+    for (int k = 1; k < JUDGE_MARKS; ++k) {
+        for (int i = 0; i < a->n_ways; ++i) a->value[k][i] = o->mark[k] > JUDGE_MAYBE ? o->mark[k] : JUDGE_NEVER;
+    }
+    judge_narrow(a, 0, 0.0f, o);
+    a->opened = 1;
+}
+
+// The guess for a word whose neighbours before it may still change.
+static void judge_guess(judged_word * a, const judged_place * o) {
+    int way = 0, mark = 0;
+    for (int i = 1; i < a->n_ways; ++i) {
+        if (o->way[i] > o->way[way]) way = i;
+    }
+    for (int k = 1; k < JUDGE_MARKS; ++k) {
+        if (o->mark[k] > (mark ? o->mark[mark] : o->way[way])) mark = k;
+    }
+    if (mark && mark == a->mark) {  // what stands behind it was seen as well
+        way = 0;
+        for (int i = 1; i < a->n_ways; ++i) {
+            if (o[1].way[i] > o[1].way[way]) way = i;
+        }
+    }
+    a->chosen = way;
+    a->mark   = mark;
+}
+
+static void judge_best(const judged_word * a, int * mark, int * way) {
+    int found = 0;
+    for (int k = 0; k < JUDGE_MARKS; ++k) {
+        for (int i = 0; i < a->n_ways; ++i) {
+            if (a->value[k][i] <= JUDGE_NEVER) continue;
+            if (found && a->value[k][i] <= a->value[*mark][*way]) continue;
+            *mark = k;
+            *way  = i;
+            found = 1;
+        }
+    }
+}
+
+static int judge_sentence(judge * j, ore_scribe_opinion * out) {
+    const ore_scribe_model * m = j->s->m;
+    out->n_words = -1;
+    out->end     = JUDGE_NEVER;
+    if (out->written && out->room) out->written[0] = 0;
+    judged_word * words = (judged_word *) malloc(JUDGE_WORDS * sizeof(*words));
+    const int     room  = m->longest - 2;
+    int *         line  = (int *) malloc((size_t) m->longest * sizeof(int));
+    const judged_word ** next = (const judged_word **) malloc((size_t) m->longest * sizeof(*next));
+    judged_place * seen = (judged_place *) malloc((size_t) m->longest * sizeof(*seen));
+    int            rc   = words && line && next && seen;
+    int            last_mark = 0, tried_mark = 0;
+    int            n    = rc ? judge_words(m, out->sentence ? out->sentence : "", words, JUDGE_WORDS, &last_mark) : 0;
+    if (!rc) j->s->oom = 1;
+    for (int i = 0; i < n; ++i) {
+        if (words[i].n_ways == 0 || j->mark[words[i].mark] < 0) words[i].mark = 0;
+    }
+    if (j->mark[last_mark] < 0) last_mark = 0;
+    // pieces that stay, and the last of them, behind which the next word stands
+    int   stays = m->n_prompt, last = j->s->pieces[m->n_prompt], done = 0;
+    float end_plain = JUDGE_NEVER;
+    if (n < 0 || n > out->most) rc = 2;
+    while (rc == 1) {
+        int k = 0;
+        line[k++] = last;
+        for (int i = done; i < n; ++i) {
+            judged_word * a = words + i;
+            next[k - 1]     = a;
+            if (a->n_ways == 0) continue;
+            if (a->mark) {
+                line[k] = j->mark[a->mark];
+                next[k++] = a;
+            }
+            for (int c = 0; c < a->n[a->chosen]; ++c, ++k) {
+                if (stays + k >= room) { rc = 2; break; }
+                line[k] = a->piece[a->chosen][c];
+                next[k] = NULL;
+            }
+            if (rc != 1) break;
+        }
+        if (rc != 1 || stays + k + 1 >= room) { rc = 2; break; }
+        next[k - 1] = NULL;
+        if (last_mark) {
+            line[k] = j->mark[last_mark];
+            next[k++] = NULL;
+        }
+        rc = judge_take(j, line, k, stays, next, seen);
+        if (rc != 1) break;
+        int at = 0, fits = 1;
+        for (int i = done; i < n; ++i) {
+            judged_word * a = words + i;
+            if (a->n_ways == 0) {
+                if (fits) { out->chances[i] = JUDGE_NEVER; done = i + 1; }
+                continue;
+            }
+            const judged_place * before = seen + at;
+            const int            len    = (a->mark ? 1 : 0) + a->n[a->chosen];
+            if (!fits) {
+                judge_guess(a, before);
+                at += len;  // by the line as it went in
+                continue;
+            }
+            const int mark = a->mark, way = a->chosen;
+            if (!a->opened) judge_open(a, before);
+            float value = 0.0f;
+            for (int c = 0; c < len; ++c) value += seen[at + c].next;
+            if (mark) judge_narrow(a, mark, before->mark[mark], seen + at + 1);
+            a->value[mark][way] = value;
+            a->known[mark][way] = 1;
+            int best_mark = mark, best_way = way;
+            judge_best(a, &best_mark, &best_way);
+            // A way that could only be a little better isn't worth another round.
+            if (a->value[best_mark][best_way] - (a->known[best_mark][best_way] ? 0.0f : JUDGE_WORTH) <= value) {
+                out->chances[i] = value;
+                at   += len;
+                stays += len;
+                last  = line[at];
+                done  = i + 1;
+                continue;
+            }
+            a->mark   = best_mark;
+            a->chosen = best_way;
+            fits      = 0;
+            at       += len;
+        }
+        if (!fits || done < n) continue;
+        // The end, with a mark before it or without.
+        const judged_place * before = seen + at;
+        if (!tried_mark) {
+            tried_mark = 1;
+            end_plain  = before->end;
+            int best = 0;
+            for (int i = 2; i < JUDGE_MARKS; ++i) {  // no sentence ends with a comma
+                if (before->mark[i] > JUDGE_MAYBE && (!best || before->mark[i] > before->mark[best])) best = i;
+            }
+            if (best && best != last_mark) {
+                last_mark = best;
+                continue;
+            }
+            if (!best) last_mark = 0;
+        }
+        out->end = end_plain;
+        if (last_mark) {
+            const float with = before->mark[last_mark] + seen[at + 1].end, top = ORE_MAX(with, end_plain);
+            out->end = top + (float) log(exp((double) (with - top)) + exp((double) (end_plain - top)));
+            if (with < end_plain) last_mark = 0;
+        }
+        break;
+    }
+    if (rc == 1) {
+        out->n_words = n;
+        size_t to = 0;
+        for (int i = 0; i < n && out->written; ++i) {
+            const judged_word * a = words + i;
+            const char *        t = a->n_ways ? a->way[a->chosen] : "";
+            const int           k = snprintf(out->written + to, out->room - to, "%s%s%s", judge_marks[a->mark], to ? " " : "", t);
+            if (k < 0 || (size_t) k >= out->room - to) { out->written[to] = 0; break; }
+            to += (size_t) k;
+        }
+        if (out->written && to + 2 <= out->room) snprintf(out->written + to, out->room - to, "%s", judge_marks[last_mark]);
+    }
+    free(words);
+    free(line);
+    free(next);
+    free(seen);
+    return rc == 2 ? 1 : rc;
+}
+
+ore_status ore_scribe_judge(ore_scribe * s, const char * language, ore_scribe_opinion * opinions, int n) {
+    if (!s || n < 0 || (n > 0 && !opinions)) return ORE_ERR_INVALID;
+    const ore_scribe_model * m      = s->m;
+    const int                spoken = language_piece(m, language);
+    if (spoken < 0 || s->frames <= 0 || !s->sound) return ORE_ERR_INVALID;
+    const double begun = ore_now_ms();
+    writing      w;
+    judge        j;
+    memset(&j, 0, sizeof(j));
+    j.s = s;
+    for (int i = 1; i < JUDGE_MARKS; ++i) {
+        const char text[3] = { 'a', judge_marks[i][0], 0 };
+        int        pieces[4];
+        j.mark[i] = judge_split(m, text, pieces, 3) == 2 ? pieces[1] : -1;
+    }
+    write_prompt(s, s->pieces, spoken);
+    s->last_scores = NULL;
+    int rc = -1;
+#if ORE_SCRIBE_METAL
+    if (s->timings.graphics && ore_scribe_uses_gpu(s) && ore_scribe_metal_can_dec(s->metal)) {
+        rc = judge_take(&j, s->pieces, m->n_prompt, 0, NULL, NULL);
+        for (int i = 0; i < n && rc == 1; ++i) rc = judge_sentence(&j, opinions + i);
+        if (rc < 0) {
+            ++s->metal_failures;
+            if (!keep_sound_for_cpu(s, s->frames)) rc = 0;
+        }
+    }
+#endif
+    if (rc < 0) {
+        j.w = &w;
+        rc  = make_room_to_write(s, s->sound, s->frames, &w, &j.scores) &&
+             judge_take(&j, s->pieces, m->n_prompt, 0, NULL, NULL) == 1;
+        for (int i = 0; i < n && rc == 1; ++i) rc = judge_sentence(&j, opinions + i);
+    }
+    s->timings.judge_ms     = ore_now_ms() - begun;
+    s->timings.judge_rounds = j.rounds;
+    return rc == 1 ? ORE_OK : s->oom ? ORE_ERR_MEMORY : ORE_ERR_ABORTED;
 }
 
 // ---- a session -------------------------------------------------------------------

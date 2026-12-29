@@ -406,7 +406,31 @@ final class SecondEars {
     /// The English one with the certainty of each word, if it is ready.
     var sureEnglish: (@Sendable ([Float]) async -> [TwoReaders.Word]?)? {
         guard isEnabled, ears[.english] is CohereSecondEar, state(of: .english).isReady else { return nil }
-        return { [weak self, turn] samples in await self?.readSure(samples, turn: turn) }
+        return { [weak self, turn] samples in
+            await self?.askSure(turn: turn) { await $0.readWithCertainty(samples) }
+        }
+    }
+
+    /// What the English one thinks of other sentences (`LipTeam`), if it is ready.
+    var englishJudge: (@Sendable ([String], [Float]) async -> [LipListeners.Judged]?)? {
+        guard sureEnglish != nil else { return nil }
+        return { [weak self, turn] sentences, samples in
+            await self?.askSure(turn: turn) { await $0.judge(sentences, in: samples) }
+        }
+    }
+
+    /// What the English one hears while it follows the person's voice (`LipTeam`). Nil
+    /// where it knows no voices.
+    func englishFollowing(
+        _ person: @escaping @Sendable (_ samples: [Float]) async -> SpeakerConditioning?
+    ) -> (@Sendable (_ english: String, _ samples: [Float]) async -> String?)? {
+        guard sureEnglish != nil, hearsVoicesInEnglish else { return nil }
+        return { [weak self, turn] english, samples in
+            guard let whom = await person(samples) else { return nil }
+            return await self?.askSure(turn: turn) {
+                await $0.read(samples, knowing: english, speakerConditioning: whom, isWhispered: true)
+            }
+        }
     }
 
     /// Whisper-only readers that keep non-whisper add-ons (such as the English
@@ -683,13 +707,15 @@ final class SecondEars {
         return text
     }
 
-    private func readSure(_ samples: [Float], turn: Int) async -> [TwoReaders.Word]? {
+    private func askSure<Answer: Sendable>(
+        turn: Int, _ ask: @Sendable (CohereSecondEar) async -> Answer?
+    ) async -> Answer? {
         guard isEnabled, turn == self.turn, let ear = ears[.english] as? CohereSecondEar else { return nil }
         restAllButOne(keeping: .english)
-        let words = await ear.readWithCertainty(samples)
+        let answer = await ask(ear)
         if !isEnabled { ear.rest() }
         guard !Task.isCancelled, turn == self.turn, ears[.english] === ear else { return nil }
-        return words
+        return answer
     }
 
     private var next: SecondEar.Language? {

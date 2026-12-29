@@ -130,6 +130,18 @@ extension AppState {
         return true
     }
 
+    /// Offers the whisper lesson after the person put in a whisper that had waited for their
+    /// click. Voice Lock misses whispers beside others where it only knows the ordinary voice,
+    /// and hardly any once it knows this one. `false` where nothing was offered.
+    func offerToLearnTheWhisper() -> Bool {
+        guard voiceLockEnabled, knowsVoice, !hasWhisperedVoiceMark else { return false }
+        whisperOfferReadAgainSession = nil
+        let isFirst = VoiceOfferPolicy.canOffer(.firstWhisper, state: voiceOfferState, now: voiceOfferClock()) == nil
+        return presentVoiceOfferIfAllowed(
+            anotherVoiceHeard: false, soundsWhispered: true, isFirstWhisper: isFirst, notice: nil
+        )
+    }
+
     @discardableResult
     private func presentVoiceOfferIfAllowed(
         anotherVoiceHeard: Bool,

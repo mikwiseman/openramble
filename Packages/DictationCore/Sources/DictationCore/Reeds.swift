@@ -187,18 +187,24 @@ extension ReedField {
     /// With `winds`, a day also bends: the longer the person spoke in one
     /// breath, the deeper, as in the picture of a year (`YearDay.winds`). The
     /// last ones reach no further than `beyond` over the end of the field.
+    ///
+    /// With `best`, the days are measured against that many words instead of
+    /// their own best day, and one without words has not even a stub: so a part
+    /// of the words can lie over all of them.
     public static func planted(
-        days words: [Int], winds: [Double] = [], width: Double, height: Double, beyond: Double = 0, seed: UInt32 = 7
+        days words: [Int], winds: [Double] = [], best other: Int? = nil, width: Double, height: Double, beyond: Double = 0,
+        seed: UInt32 = 7
     ) -> ReedField {
         var chance = Chance(seed: seed)
-        let best = max(1, words.max() ?? 0)
+        let best = max(1, other ?? words.max() ?? 0)
+        let stub = other == nil ? 5.0 : 0
         let gap = width / Double(max(1, words.count))
         let reeds = words.enumerated().map { day, count in
             let tall = height * (0.1 + 0.78 * (Double(count) / Double(best)).squareRoot())
             let stiff = 60 * (0.85 + 0.3 * chance.next())
             var reed = Reed(
                 x: (Double(day) + 0.5) * gap, across: (Double(day) + 0.5) / Double(words.count), depth: 0,
-                length: count > 0 ? tall : 5,
+                length: count > 0 ? tall : stub,
                 width: min(4, max(1.2, gap * 0.3)) * (count > 0 ? 1 : 0.7),
                 ear: count == best, stiff: stiff, own: chance.next() * 6.28
             )

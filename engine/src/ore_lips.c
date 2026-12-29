@@ -1140,6 +1140,7 @@ ore_status ore_lips_finish(ore_lips * s, float * out_enc) {
 }
 
 int ore_lips_frames(const ore_lips * s) { return s ? s->T : 0; }
+int ore_lips_next_node(const ore_lips * s) { return s && s->T > 0 ? s->n_nodes : 0; }
 const float * ore_lips_enc(const ore_lips * s) { return (s && s->T > 0) ? s->buf[LB_ENC].p : NULL; }
 
 // ---- Transformer decoder ---------------------------------------------------
@@ -1163,125 +1164,215 @@ static void dec_heads(const ore_lips * s, const float * q, const float * const *
     }
 }
 
-ore_status ore_lips_next(ore_lips * s, int parent, int token, float * logp, int * out_node) {
-    if (!s || !logp || s->T <= 0 || parent < -1 || parent >= s->n_nodes || token < 0 || token >= s->m->vocab) {
-        return ORE_ERR_INVALID;
+// One step of the decoder for several sentences at once.
+typedef struct {
+    ore_lips *    s;
+    int           first;  // node of row 0
+    int           most;   // stride of the lists below
+    int           layer;
+    const float * q;      // [rows][D]
+    float *       o;      // [rows][D]
+    float *       logp;   // [rows][vocab]
+} dec_job;
+
+// What a sentence has said so far, looked at by its newest token.
+static void job_dec_self(void * ctx, int a, int b, int th) {
+    dec_job *      j      = (dec_job *) ctx;
+    ore_lips *     s      = j->s;
+    const size_t   D      = (size_t) s->m->d_model;
+    const size_t   stride = (size_t) s->m->dec_layers * 2u * D;
+    const float ** k      = s->dec_k + (size_t) th * (size_t) j->most;
+    const float ** v      = s->dec_v + (size_t) th * (size_t) j->most;
+    for (int r = a; r < b; ++r) {
+        const int len = s->len[j->first + r];
+        for (int u = len, node = j->first + r; u >= 0; --u, node = s->up[node]) {
+            k[u] = s->nodes + (size_t) node * stride + (size_t) j->layer * 2u * D;
+            v[u] = k[u] + D;
+        }
+        dec_heads(s, j->q + (size_t) r * D, k, v, len + 1, s->ts[th].scores.p, j->o + (size_t) r * D);
+    }
+}
+
+// The film, looked at by every sentence's newest token.
+static void job_dec_cross(void * ctx, int a, int b, int th) {
+    dec_job *      j = (dec_job *) ctx;
+    ore_lips *     s = j->s;
+    const size_t   D = (size_t) s->m->d_model;
+    const float ** k = s->dec_k + (size_t) th * (size_t) j->most;
+    const float ** v = s->dec_v + (size_t) th * (size_t) j->most;
+    for (int u = 0; u < s->T; ++u) {
+        k[u] = s->ck[j->layer] + (size_t) u * D;
+        v[u] = s->cv[j->layer] + (size_t) u * D;
+    }
+    for (int r = a; r < b; ++r) {
+        dec_heads(s, j->q + (size_t) r * D, k, v, s->T, s->ts[th].scores.p, j->o + (size_t) r * D);
+    }
+}
+
+static void job_dec_logp(void * ctx, int a, int b, int th) {
+    dec_job *              j = (dec_job *) ctx;
+    const ore_lips_model * m = j->s->m;
+    (void) th;
+    for (int r = a; r < b; ++r) {
+        float * logp = j->logp + (size_t) r * (size_t) m->vocab;
+        j->s->k->gemv_f32(m->emb, m->vocab, m->d_model, j->q + (size_t) r * (size_t) m->d_model, logp);
+        float top = logp[0];
+        for (int i = 1; i < m->vocab; ++i) {
+            if (logp[i] > top) top = logp[i];
+        }
+        float sum = 0.0f;
+        for (int i = 0; i < m->vocab; ++i) sum += ore_expf(logp[i] - top);
+        const float lse = logf(sum) + top;
+        for (int i = 0; i < m->vocab; ++i) logp[i] -= lse;
+    }
+}
+
+// Room for `count` more nodes in the tree. 0 without memory.
+static int need_nodes(ore_lips * s, int count, size_t stride) {
+    if (count <= s->cap_nodes - s->n_nodes) return 1;
+    int new_cap = s->cap_nodes ? s->cap_nodes : 256;
+    while (new_cap - s->n_nodes < count) new_cap *= 2;
+    float * nn = (float *) realloc(s->nodes, (size_t) new_cap * stride * sizeof(float));
+    if (!nn) return 0;
+    s->nodes = nn;
+    int * nu = (int *) realloc(s->up, (size_t) new_cap * sizeof(int));
+    if (!nu) return 0;
+    s->up = nu;
+    int * nl = (int *) realloc(s->len, (size_t) new_cap * sizeof(int));
+    if (!nl) return 0;
+    s->len       = nl;
+    s->cap_nodes = new_cap;
+    return 1;
+}
+
+// Room for one list of `most` keys and values for every thread. 0 without memory.
+static int need_lists(ore_lips * s, int most) {
+    const int want = most * s->threads;
+    if (want <= s->dec_ptrs_cap) return 1;
+    const float ** nk = (const float **) realloc(s->dec_k, (size_t) want * sizeof(float *));
+    if (!nk) return 0;
+    s->dec_k = nk;
+    const float ** nv = (const float **) realloc(s->dec_v, (size_t) want * sizeof(float *));
+    if (!nv) return 0;
+    s->dec_v        = nv;
+    s->dec_ptrs_cap = want;
+    return 1;
+}
+
+static void add_rows(float * x, const float * b, size_t n) {
+    for (size_t i = 0; i < n; ++i) x[i] += b[i];
+}
+
+static void norm_rows(const ore_lips * s, const float * x, float * y, int rows, const float * g, const float * b) {
+    const int D = s->m->d_model;
+    for (int r = 0; r < rows; ++r) s->k->layer_norm(x + (size_t) r * (size_t) D, y + (size_t) r * (size_t) D, D, g, b, 1e-5f);
+}
+
+ore_status ore_lips_next_many(ore_lips * s, int count, const int * parents, const int * tokens, float * logp,
+                              int * out_nodes) {
+    if (!s || !logp || !parents || !tokens || s->T <= 0 || count <= 0 || count > ORE_LIPS_MAX_NEXT) return ORE_ERR_INVALID;
+    for (int r = 0; r < count; ++r) {
+        if (parents[r] < -1 || parents[r] >= s->n_nodes + r || tokens[r] < 0 || tokens[r] >= s->m->vocab) {
+            return ORE_ERR_INVALID;
+        }
     }
     if (ore_lips_stopped(s)) return ORE_ERR_ABORTED;
-    const double           t0   = ore_now_ms();
-    const ore_lips_model * m    = s->m;
-    const int              D    = m->d_model;
-    const int              FF   = m->dec_ff;
-    const size_t           stride = (size_t) m->dec_layers * 2u * (size_t) D;
-    const int              len  = parent < 0 ? 0 : s->len[parent] + 1;
-    const int              most = ORE_MAX(len + 1, s->T);
+    const double           t0    = ore_now_ms();
+    const ore_lips_model * m     = s->m;
+    const int              D     = m->d_model;
+    const int              FF    = m->dec_ff;
+    const size_t           rd    = (size_t) count * (size_t) D;
+    const size_t           rf    = (size_t) count * (size_t) FF;
+    const size_t           pair  = 2u * (size_t) D;
+    const size_t           stride = (size_t) m->dec_layers * pair;
+    const int              first = s->n_nodes;
 
     s->oom = 0;
-    if (s->n_nodes == s->cap_nodes) {
-        const int new_cap = s->cap_nodes ? s->cap_nodes * 2 : 256;
-        float *   nn      = (float *) realloc(s->nodes, (size_t) new_cap * stride * sizeof(float));
-        if (!nn) return ORE_ERR_MEMORY;
-        s->nodes = nn;
-        int * nu = (int *) realloc(s->up, (size_t) new_cap * sizeof(int));
-        if (!nu) return ORE_ERR_MEMORY;
-        s->up = nu;
-        int * nl = (int *) realloc(s->len, (size_t) new_cap * sizeof(int));
-        if (!nl) return ORE_ERR_MEMORY;
-        s->len       = nl;
-        s->cap_nodes = new_cap;
+    if (!need_nodes(s, count, stride)) return ORE_ERR_MEMORY;
+    int most = s->T;
+    for (int r = 0; r < count; ++r) {
+        s->up[first + r]  = parents[r];
+        s->len[first + r] = parents[r] < 0 ? 0 : s->len[parents[r]] + 1;
+        most              = ORE_MAX(most, s->len[first + r] + 1);
     }
-    if (most > s->dec_ptrs_cap) {
-        int * nr = (int *) realloc(s->dec_row, (size_t) most * sizeof(int));
-        if (!nr) return ORE_ERR_MEMORY;
-        s->dec_row = nr;
-        const float ** nk = (const float **) realloc(s->dec_k, (size_t) most * sizeof(float *));
-        if (!nk) return ORE_ERR_MEMORY;
-        s->dec_k = nk;
-        const float ** nv = (const float **) realloc(s->dec_v, (size_t) most * sizeof(float *));
-        if (!nv) return ORE_ERR_MEMORY;
-        s->dec_v        = nv;
-        s->dec_ptrs_cap = most;
-    }
+    if (!need_lists(s, most)) return ORE_ERR_MEMORY;
 
-    float * x      = need_buf(s, &s->buf[LB_DEC_X], (size_t) D);
-    float * a      = need_buf(s, &s->buf[LB_DEC_A], (size_t) D);
-    float * b      = need_buf(s, &s->buf[LB_DEC_B], (size_t) D);
-    float * f      = need_buf(s, &s->buf[LB_DEC_F], (size_t) FF);
-    float * sc_buf = need_buf(s, &s->buf[LB_DEC_SCORES], (size_t) most);
+    float * x  = need_buf(s, &s->buf[LB_DEC_X], rd);
+    float * a  = need_buf(s, &s->buf[LB_DEC_A], rd);
+    float * b  = need_buf(s, &s->buf[LB_DEC_B], rd);
+    float * kv = need_buf(s, &s->buf[LB_DEC_KV], rd);
+    float * f  = need_buf(s, &s->buf[LB_DEC_F], rf);
+    for (int t = 0; t < s->threads; ++t) need_buf(s, &s->ts[t].scores, (size_t) most);
     if (s->oom) return ORE_ERR_MEMORY;
 
-    const int me  = s->n_nodes;
-    s->up[me]     = parent;
-    s->len[me]    = len;
-    for (int i = len, q = me; i >= 0; --i, q = s->up[q]) s->dec_row[i] = q;
-
     // Sinusoidal positional encoding at pos = len + 2.
-    const int    pos  = len + 2;
     const int    half = D / 2;
     const double step = log(10000.0) / (double) (half - 1);
     for (int i = 0; i < half; ++i) {
-        const float ang = (float) pos * (float) exp(-step * (double) i);
-        x[i]            = m->emb[(size_t) token * (size_t) D + (size_t) i] + sinf(ang);
-        x[half + i]     = m->emb[(size_t) token * (size_t) D + (size_t) (half + i)] + cosf(ang);
+        const float rate = (float) exp(-step * (double) i);
+        for (int r = 0; r < count; ++r) {
+            const float * e   = m->emb + (size_t) tokens[r] * (size_t) D;
+            float *       to  = x + (size_t) r * (size_t) D;
+            const float   ang = (float) (s->len[first + r] + 2) * rate;
+            to[i]             = e[i] + sinf(ang);
+            to[half + i]      = e[half + i] + cosf(ang);
+        }
     }
 
     for (int i = 0; i < m->dec_layers; ++i) {
         if (ore_lips_stopped(s)) return ORE_ERR_ABORTED;
         const lips_dec_layer * d    = &m->dec[i];
-        float *                mine = s->nodes + (size_t) me * stride + (size_t) i * 2u * (size_t) D;
+        float *                mine = s->nodes + (size_t) first * stride + (size_t) i * pair;
+        dec_job                j    = { s, first, most, i, b, a, NULL };
 
-        s->k->layer_norm(x, a, D, d->self.g, d->self.b, 1e-5f);
-        multiply(s, &d->self.k, a, 1, mine);
-        multiply(s, &d->self.v, a, 1, mine + D);
-        multiply(s, &d->self.q, a, 1, b);
+        // All keys and values of this layer first: a sentence may stand on another of the same call.
+        norm_rows(s, x, a, count, d->self.g, d->self.b);
+        multiply(s, &d->self.k, a, count, kv);
         if (s->oom) return ORE_ERR_MEMORY;
-        for (int u = 0; u <= len; ++u) {
-            s->dec_k[u] = s->nodes + (size_t) s->dec_row[u] * stride + (size_t) i * 2u * (size_t) D;
-            s->dec_v[u] = s->dec_k[u] + D;
-        }
-        dec_heads(s, b, s->dec_k, s->dec_v, len + 1, sc_buf, a);
-        multiply(s, &d->self.o, a, 1, b);
+        for (int r = 0; r < count; ++r) memcpy(mine + (size_t) r * stride, kv + (size_t) r * (size_t) D, (size_t) D * sizeof(float));
+        multiply(s, &d->self.v, a, count, kv);
         if (s->oom) return ORE_ERR_MEMORY;
-        for (int q = 0; q < D; ++q) x[q] += b[q];
+        for (int r = 0; r < count; ++r) memcpy(mine + (size_t) r * stride + D, kv + (size_t) r * (size_t) D, (size_t) D * sizeof(float));
+        multiply(s, &d->self.q, a, count, b);
+        if (s->oom) return ORE_ERR_MEMORY;
+        ore_parallel_for(s->pool, count, 1, job_dec_self, &j);
+        multiply(s, &d->self.o, a, count, b);
+        if (s->oom) return ORE_ERR_MEMORY;
+        add_rows(x, b, rd);
 
-        s->k->layer_norm(x, a, D, d->cross.g, d->cross.b, 1e-5f);
-        multiply(s, &d->cross.q, a, 1, b);
+        norm_rows(s, x, a, count, d->cross.g, d->cross.b);
+        multiply(s, &d->cross.q, a, count, b);
         if (s->oom) return ORE_ERR_MEMORY;
-        for (int u = 0; u < s->T; ++u) {
-            s->dec_k[u] = s->ck[i] + (size_t) u * (size_t) D;
-            s->dec_v[u] = s->cv[i] + (size_t) u * (size_t) D;
-        }
-        dec_heads(s, b, s->dec_k, s->dec_v, s->T, sc_buf, a);
-        multiply(s, &d->cross.o, a, 1, b);
+        ore_parallel_for(s->pool, count, 1, job_dec_cross, &j);
+        multiply(s, &d->cross.o, a, count, b);
         if (s->oom) return ORE_ERR_MEMORY;
-        for (int q = 0; q < D; ++q) x[q] += b[q];
+        add_rows(x, b, rd);
 
-        s->k->layer_norm(x, a, D, d->g, d->b, 1e-5f);
-        multiply(s, &d->fc1, a, 1, f);
+        norm_rows(s, x, a, count, d->g, d->b);
+        multiply(s, &d->fc1, a, count, f);
         if (s->oom) return ORE_ERR_MEMORY;
-        for (int q = 0; q < FF; ++q) {
+        for (size_t q = 0; q < rf; ++q) {
             if (f[q] < 0.0f) f[q] = 0.0f;
         }
-        multiply(s, &d->fc2, f, 1, b);
+        multiply(s, &d->fc2, f, count, b);
         if (s->oom) return ORE_ERR_MEMORY;
-        for (int q = 0; q < D; ++q) x[q] += b[q];
+        add_rows(x, b, rd);
     }
 
-    s->k->layer_norm(x, a, D, m->dg, m->db, 1e-5f);
-    s->k->gemv_f32(m->emb, m->vocab, D, a, logp);
-    float top = logp[0];
-    for (int i = 1; i < m->vocab; ++i) {
-        if (logp[i] > top) top = logp[i];
-    }
-    float sum = 0.0f;
-    for (int i = 0; i < m->vocab; ++i) sum += ore_expf(logp[i] - top);
-    const float lse = logf(sum) + top;
-    for (int i = 0; i < m->vocab; ++i) logp[i] -= lse;
+    norm_rows(s, x, a, count, m->dg, m->db);
+    dec_job last = { s, first, most, 0, a, NULL, logp };
+    ore_parallel_for(s->pool, count, 1, job_dec_logp, &last);
 
-    s->n_nodes = me + 1;
-    if (out_node) *out_node = me;
+    s->n_nodes = first + count;
+    if (out_nodes) {
+        for (int r = 0; r < count; ++r) out_nodes[r] = first + r;
+    }
     s->timings.decoder_ms += ore_now_ms() - t0;
     return ORE_OK;
+}
+
+ore_status ore_lips_next(ore_lips * s, int parent, int token, float * logp, int * out_node) {
+    return ore_lips_next_many(s, 1, &parent, &token, logp, out_node);
 }
 
 // ---- session lifecycle -----------------------------------------------------
@@ -1340,7 +1431,6 @@ void ore_lips_trim(ore_lips * s) {
     free(s->up);          s->up         = NULL;
     free(s->len);         s->len        = NULL;
     s->n_nodes = s->cap_nodes = 0;
-    free(s->dec_row);     s->dec_row    = NULL;
     free(s->dec_k);       s->dec_k      = NULL;
     free(s->dec_v);       s->dec_v      = NULL;
     s->dec_ptrs_cap = 0;

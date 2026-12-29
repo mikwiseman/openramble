@@ -181,6 +181,10 @@ final class PrivacyInventoryTests: XCTestCase {
         _ = try XCTUnwrap(state.rambleStatsStore).record(
             RambleTakeMetrics(wordCount: 3, audioSeconds: 1.5, recordedAt: sampleDate)
         )
+        state.countSigns(
+            TakeSigns(session: DictationSessionID(), text: "Made up", sawLips: true, isWhispered: true), id: nil, at: sampleDate
+        )
+        await state.signsCounting?.value
         state.diagnostics.record(.dictationCompleted)
         state.diagnostics.flush()
 
@@ -251,6 +255,7 @@ final class PrivacyInventoryTests: XCTestCase {
         XCTAssertTrue(fm.fileExists(atPath: lipSums.path), "Forget my voice leaves LipSums to the lips Forget button")
         XCTAssertTrue(fm.fileExists(atPath: personalRoot.path), "Forget my voice leaves the personal model to its own delete button")
         XCTAssertTrue(fm.fileExists(atPath: support.appending(path: "ramble-stats.json").path))
+        XCTAssertTrue(fm.fileExists(atPath: support.appending(path: WhispersAndLipsStore.fileName).path))
 
         // 8. Lips "Forget" removes LipSums. The compiled copy of the shipped mouth.eyes holds nothing of the person.
         XCTAssertTrue(state.forgetLearnedLips())
@@ -279,6 +284,7 @@ final class PrivacyInventoryTests: XCTestCase {
         XCTAssertNil(harness.defaults.object(forKey: GameRunner.nextStoryPreferenceKey))
         XCTAssertTrue(fm.fileExists(atPath: personalRoot.path))
         XCTAssertTrue(fm.fileExists(atPath: support.appending(path: "ramble-stats.json").path))
+        XCTAssertTrue(fm.fileExists(atPath: support.appending(path: WhispersAndLipsStore.fileName).path))
         XCTAssertEqual(vpStore.load().map(\.name), ["Colleague", "Sister"])
     }
 

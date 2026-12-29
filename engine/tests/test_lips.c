@@ -742,6 +742,36 @@ static void make_frames(uint8_t * lip, uint8_t * face, int T) {
     }
 }
 
+// Several sentences in one call: the very digits of one call for each. The sentences
+// stand on one another within the call, go past 16 rows and are of different lengths.
+static void check_many_are_the_same(ore_lips * s, int vocab, const char * label, const char * table) {
+    enum { ROWS = 37 };
+    int     before[ROWS], tokens[ROWS], parents[ROWS], nodes[ROWS];
+    float * one  = (float *) malloc((size_t) ROWS * (size_t) vocab * sizeof(float));
+    float * many = (float *) malloc((size_t) ROWS * (size_t) vocab * sizeof(float));
+    for (int r = 0; r < ROWS; ++r) {
+        before[r]    = r == 0 ? -1 : r < 20 ? r - 1 : (r * 7) % 20;  // a long one, then branches off it
+        tokens[r]    = r == 0 ? 2 : 4 + (r * 5) % (vocab - 4);
+        const int up = before[r] < 0 ? -1 : nodes[before[r]];
+        CHECK(ore_lips_next(s, up, tokens[r], one + (size_t) r * (size_t) vocab, &nodes[r]) == ORE_OK,
+              "%s/%s: next %d failed", label, table, r);
+    }
+    for (int split = 0; split <= ROWS; split += 17) {
+        for (int at = 0, count; at < ROWS; at += count) {
+            count = at < split ? split - at : ROWS - at;
+            for (int r = at; r < at + count; ++r) {
+                parents[r] = before[r] < 0 ? -1 : before[r] < at ? nodes[before[r]] : ore_lips_next_node(s) + before[r] - at;
+            }
+            CHECK(ore_lips_next_many(s, count, parents + at, tokens + at, many + (size_t) at * (size_t) vocab, nodes + at) == ORE_OK,
+                  "%s/%s: next_many failed at %d", label, table, at);
+        }
+        CHECK(memcmp(one, many, (size_t) ROWS * (size_t) vocab * sizeof(float)) == 0,
+              "%s/%s: many at once (first %d) differ from one by one", label, table, split);
+    }
+    free(one);
+    free(many);
+}
+
 static void check_accuracy_and_pieces(const char * path, uint32_t mtype, const char * label) {
     net * w = make_net(mtype);
     size_t hdr = 0;
@@ -786,6 +816,8 @@ static void check_accuracy_and_pieces(const char * path, uint32_t mtype, const c
             }
             const double lp_err = rel_max_err(lp, ref_lp, (size_t) w->vocab);
             CHECK(lp_err < (exact ? 5e-4 : 0.15), "%s/%s: dec rel err %.5f", label, tables[k], lp_err);
+
+            check_many_are_the_same(s, w->vocab, label, tables[k]);
 
             if (!first_enc) {
                 first_enc = (float *) malloc((size_t) T * (size_t) w->D * sizeof(float));
@@ -1056,6 +1088,17 @@ static void check_broken_files_and_args(const char * path) {
     CHECK(ore_lips_next(s, -1, -1, lp, NULL) == ORE_ERR_INVALID, "bad token -1");
     CHECK(ore_lips_next(s, -1, w->vocab, lp, NULL) == ORE_ERR_INVALID, "bad token >= vocab");
     CHECK(ore_lips_next(s, -1, 2, NULL, NULL) == ORE_ERR_INVALID, "NULL logp");
+    {
+        const int start[2] = { -1, 0 }, bad[2] = { -1, 1 }, toks[2] = { 2, 5 };
+        float     two[2 * 64];
+        CHECK(ore_lips_next_node(s) == 0 && ore_lips_next_node(NULL) == 0, "nodes before the first");
+        CHECK(ore_lips_next_many(s, 0, start, toks, two, NULL) == ORE_ERR_INVALID, "no rows");
+        CHECK(ore_lips_next_many(s, ORE_LIPS_MAX_NEXT + 1, start, toks, two, NULL) == ORE_ERR_INVALID, "too many rows");
+        CHECK(ore_lips_next_many(s, 2, bad, toks, two, NULL) == ORE_ERR_INVALID, "a row that stands on itself");
+        CHECK(ore_lips_next_many(s, 2, NULL, toks, two, NULL) == ORE_ERR_INVALID, "NULL parents");
+        CHECK(ore_lips_next_many(s, 2, start, NULL, two, NULL) == ORE_ERR_INVALID, "NULL tokens");
+        CHECK(ore_lips_next_node(s) == 0, "a refused call left a node");
+    }
 
     // Atomic GPU toggle readback.
     const int had_gpu = ore_lips_uses_gpu(s);

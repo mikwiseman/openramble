@@ -48,6 +48,13 @@ public struct SecondEarSource: Sendable {
     /// The English one with the certainty of each word, for a take that the small
     /// network aimed (`TwoReaders`). Nil where the person didn't switch that on.
     public var sureEnglish: (@Sendable (_ samples: [Float]) async -> [TwoReaders.Word]?)?
+    /// What it hears while it follows the person's voice: whose words they are, for a whisper
+    /// beside others (`LipTeam.heardBesideOthers`). `english` is what it heard without that,
+    /// a help to read faster. Nil where it knows no voices.
+    public var followingEnglish: (@Sendable (_ english: String, _ samples: [Float]) async -> String?)?
+    /// Who weighs the sentences of such a take where the camera saw the person speak
+    /// (`LipTeam`). Nil where the person didn't switch that on.
+    public var lipListeners: LipListeners?
     /// Whether a text in Latin letters is English, as the system sees it.
     let isEnglish: @Sendable (_ text: String) -> Bool
     /// The longest a person waits for so many samples. Tests in which the second

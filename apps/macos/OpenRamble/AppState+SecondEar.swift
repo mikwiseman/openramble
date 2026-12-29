@@ -203,7 +203,13 @@ extension AppState {
         )
         source.russianNeverWritesAlone = secondEars.russianNeverWritesAlone
         source.whisperReaders = secondEars.whisperReaders
-        if voiceLockEnabled, isTrying(.aimAtMe) { source.sureEnglish = secondEars.sureEnglish }
+        if voiceLockEnabled, isTrying(.aimAtMe) {
+            source.sureEnglish = secondEars.sureEnglish
+            source.followingEnglish = secondEars.englishFollowing { [weak self] samples in
+                await self?.voice(in: samples).flatMap { SpeakerConditioning($0) }
+            }
+            source.lipListeners = lipListeners(following: source.followingEnglish)
+        }
         if let limit = secondEars.limit { source.limit = { _ in limit } }
         if voiceLockEnabled {
             source.leading = secondEars.leading { [weak self] samples in await self?.voice(in: samples) }
@@ -219,6 +225,18 @@ extension AppState {
         }
         source.leadingEnglish = cleanEnglish
         return source
+    }
+
+    /// Who weighs the sentences of an English whisper beside the lips (`LipTeam`).
+    private func lipListeners(
+        following follow: (@Sendable (_ english: String, _ samples: [Float]) async -> String?)?
+    ) -> LipListeners? {
+        guard isLipReadingSwitchActive, let judge = secondEars.englishJudge else { return nil }
+        return LipListeners(judge: judge, follow: follow) { [weak self] samples in
+            // The first of the four numbers of each step is the likeness to the person.
+            guard let rows = await self?.voice(in: samples)?.lock else { return nil }
+            return stride(from: 0, to: rows.count, by: 4).map { rows[$0] }
+        }
     }
 
     /// What Voice Lock knows of a take: found already when the take was

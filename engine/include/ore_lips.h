@@ -127,6 +127,18 @@ const float * ore_lips_enc(const ore_lips * lips);
 // new node id in `*out_node` (when non-NULL).
 ore_status ore_lips_next(ore_lips * lips, int parent, int token, float * logp, int * out_node);
 
+// The same for `count` sentences at once, bit for bit what `count` calls of
+// ore_lips_next give, for about the price of one up to 16: the weights go
+// through memory once. A parent may be a node of this same call that stands
+// before it (they are numbered on from ore_lips_next_node), so a sentence that
+// is known already is told in one call. `logp` takes [count][vocab], `nodes`
+// (may be NULL) [count]. After any error no node was added.
+#define ORE_LIPS_MAX_NEXT 256
+ore_status ore_lips_next_many(ore_lips * lips, int count, const int * parents, const int * tokens, float * logp,
+                              int * nodes);
+// The number that the next node gets.
+int        ore_lips_next_node(const ore_lips * lips);
+
 typedef struct {
     double frontend_ms;  // ConvNeXt visual front ends (face + lip) and join
     double encoder_ms;   // Conformer encoder and cross-attention K/V

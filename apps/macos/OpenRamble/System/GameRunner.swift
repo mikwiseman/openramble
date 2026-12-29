@@ -80,6 +80,8 @@ final class GameRunner: GameRunning {
     /// and language-change places). Cleared on `leave()`; never written or sent.
     @ObservationIgnored private(set) var keptMarks: [FfiTakeMark] = []
 
+    /// The round that comes back when a visit to another one is over.
+    @ObservationIgnored private var roundAfterVisit: GameRound?
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let storyKey: String
     @ObservationIgnored private let resolveInput: @Sendable () -> GameInputSelection
@@ -218,6 +220,15 @@ final class GameRunner: GameRunning {
     func chooseRound(_ next: GameRound) {
         guard isOnFront, !isStarting, availableRounds.contains(next) else { return }
         round = next
+        roundAfterVisit = nil
+    }
+
+    /// Shows this round once and leaves the person's own choice as it was: it is
+    /// back as soon as the game is left.
+    func visit(_ next: GameRound) {
+        let own = roundAfterVisit ?? round
+        chooseRound(next)
+        if round != own { roundAfterVisit = own }
     }
 
     func choose(_ index: Int) {
@@ -238,7 +249,7 @@ final class GameRunner: GameRunning {
         let set = whisperSets[whisperSet]
         let previous = whisperView?.lines.first { $0.delivery == .whispered }?.understood?.filter { $0 }.count
         guard let pair = WhisperPair(set: set, previousMatches: previous), isMicrophoneFree() else { return }
-        if !isOnFront { leave() }
+        if !isOnFront { end() }
         runID &+= 1
         round = .whisper
         oneLine = pair
@@ -262,7 +273,7 @@ final class GameRunner: GameRunning {
             guard !stories.isEmpty else { return }
             let targetStory = isNextSet ? (story + 1) % stories.count : story
             if isNextSet {
-                leave()
+                end()
                 story = targetStory
             }
             runID &+= 1
@@ -272,7 +283,7 @@ final class GameRunner: GameRunning {
             guard !whisperSets.isEmpty else { return }
             let targetSet = isNextSet ? (whisperSet + 1) % whisperSets.count : whisperSet
             if isNextSet {
-                leave()
+                end()
                 round = .whisper
                 whisperSet = targetSet
             }
@@ -285,7 +296,7 @@ final class GameRunner: GameRunning {
             guard !twoSets.isEmpty else { return }
             let targetSet = isNextSet ? (twoSet + 1) % twoSets.count : twoSet
             if isNextSet {
-                leave()
+                end()
                 round = .twoLanguages
                 twoSet = targetSet
             }
@@ -366,13 +377,21 @@ final class GameRunner: GameRunning {
     }
 
     func leave() {
+        end()
+        if let roundAfterVisit { round = roundAfterVisit }
+        roundAfterVisit = nil
+        onLeave?()
+    }
+
+    /// This run is over. Another one may follow it on the same page, and then
+    /// the game isn't left.
+    private func end() {
         output.stop()
         runID &+= 1
         stopMicrophone()
         writeTask?.cancel()
         writeTask = nil
         clearRunState()
-        onLeave?()
         story = Self.savedStoryIndex(in: defaults, key: storyKey, count: stories.count)
     }
 

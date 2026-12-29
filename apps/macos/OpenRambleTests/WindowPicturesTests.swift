@@ -1,5 +1,6 @@
 import AppKit
 import CryptoKit
+import DictationAudio
 import DictationCore
 import LocalASR
 import QuartzCore
@@ -314,11 +315,43 @@ final class WindowPicturesTests: XCTestCase {
         let world = try await makeWorld(.wholeYear)
         for look in looks {
             let stage = try await show(world, look)
-            stage.change { $0.go(to: .year) }
+            stage.change { $0.openNumbers(.year) }
             // It is written in front of the person, longer than a page needs to
             // stand.
             try await stage.settle(for: folder != nil)
             try await see("year", on: stage)
+        }
+    }
+
+    /// Every question about how somebody speaks, with its answer and its field.
+    func testTheNumbers() async throws {
+        let world = try await makeWorld(.wellCounted)
+        XCTAssertEqual(world.state.whispersAndLips.looks, 40)
+        let asked = NumbersView.allCases.filter { $0 != .year }
+        for look in looks {
+            let stage = try await show(world, look)
+            for view in asked { try await see("numbers-\(view.rawValue)", on: stage) { $0.openNumbers(view) } }
+        }
+        for language in [AppLanguage.russian, .hebrew, .german] {
+            L10n.shared.language = language
+            let stage = try await show(world, Look(size: Look.narrow, isDark: language == .hebrew))
+            for view in asked { try await see("numbers-\(view.rawValue)-\(language.rawValue)", on: stage) { $0.openNumbers(view) } }
+        }
+    }
+
+    /// Before anything was said, and with old dictations that nobody asked for a
+    /// whisper or for lips.
+    func testTheNumbersOnTheirFirstDay() async throws {
+        for (name, kind) in [("nothing", WindowWorld.Kind.firstDay), ("no-lips", .ordinary)] {
+            let world = try await makeWorld(kind)
+            // The question is there only where Ramble can read lips.
+            world.harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
+            for look in looks {
+                let stage = try await show(world, look)
+                for view in [NumbersView.hours, .word, .whispers, .lips] {
+                    try await see("numbers-\(name)-\(view.rawValue)", on: stage) { $0.openNumbers(view) }
+                }
+            }
         }
     }
 
@@ -376,6 +409,68 @@ final class WindowPicturesTests: XCTestCase {
             for size in [Look.wide, NSSize(width: 1_180, height: 760), Look.narrow] {
                 let stage = try await show(speaks, Look(size: size, isDark: false))
                 try await see("welcome-two-languages-\(language.rawValue)", on: stage) { $0.go(to: .welcome) }
+            }
+        }
+    }
+
+    /// The walk around Ramble, scene by scene. For these pictures alone:
+    /// `scripts/window-pictures.sh <folder> testAround`.
+    func testAround() async throws {
+        let known = try await makeWorld(.ordinary), new = try await makeWorld(.firstRun)
+        let day = try await makeWorld(.firstDay)
+        let mic = TalkingMicrophone()
+        known.state.makeGameMicrophone = { _ in mic }
+        // The lips have a scene only where Ramble can read them.
+        known.harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
+        XCTAssertTrue(known.state.aroundFacts.readsLips)
+        let words = WelcomeTrialRules.samplePrompt.trimmingCharacters(in: CharacterSet(charactersIn: "“”"))
+        for look in looks {
+            var stage = try await show(new, look)
+            try await see("around-hello", on: stage) { $0.walk(to: .hello) }
+            try await see("around-allow-the-microphone", on: stage) { $0.walk(to: .say) }
+            try await see("around-typing", on: stage) { $0.walk(to: .typing) }
+            try await see("around-wait", on: stage) { $0.walk(to: .wait) }
+
+            stage = try await show(known, look)
+            // Somebody speaks, so the sun is up and the reeds bend.
+            stage.change { $0.walk(to: .say) }
+            // This window is never in front, and only there does one open.
+            try await Task.sleep(for: .milliseconds(100))
+            NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
+            try await wait("the microphone is open") { mic.isOpen }
+            try await see("around-there-you-are", on: stage)
+            try await see("around-key", on: stage) { $0.walk(to: .key) }
+            try await wait("the microphone is closed again") { !mic.isOpen }
+            try await see("around-key-done", on: stage) { $0.welcomeTrialText = words }
+            try await see("around-mind", on: stage) {
+                $0.welcomeTrialText = ""
+                $0.walk(to: .mind)
+            }
+            try await see("around-everyone", on: stage) { $0.walk(to: .onlyYou) }
+            let everyone = try stage.picture()
+            try await see("around-only-you", on: stage) { $0.around.isOnlyMe = true }
+            XCTAssertFalse(try stage.picture().isSame(as: everyone, in: stage.page), "the wind took nothing")
+            try await see("around-cafe", on: stage) { $0.walk(to: .cafe) }
+            try await see("around-lips", on: stage) { $0.walk(to: .lips) }
+            try await see("around-done", on: stage) { $0.walk(to: .done) }
+
+            // A new voice is asked for its lesson here.
+            stage = try await show(day, look)
+            try await see("around-new-voice", on: stage) {
+                $0.walk(to: .onlyYou)
+                $0.around.isOnlyMe = true
+            }
+        }
+        // The longest words, the smallest window and the other direction.
+        for language in [AppLanguage.german, .russian, .hebrew] {
+            L10n.shared.language = language
+            for size in [Look.wide, Look.smallest] {
+                let stage = try await show(day, Look(size: size, isDark: language == .hebrew))
+                try await see("around-hello-\(language.rawValue)", on: stage) { $0.walk(to: .hello) }
+                try await see("around-key-\(language.rawValue)", on: stage) { $0.walk(to: .key) }
+                try await see("around-everyone-\(language.rawValue)", on: stage) { $0.walk(to: .onlyYou) }
+                try await see("around-only-you-\(language.rawValue)", on: stage) { $0.around.isOnlyMe = true }
+                try await see("around-done-\(language.rawValue)", on: stage) { $0.walk(to: .done) }
             }
         }
     }
@@ -822,12 +917,52 @@ final class WindowPicturesTests: XCTestCase {
 private struct Look {
     static let wide = NSSize(width: 1_280, height: 800)
     static let narrow = NSSize(width: 760, height: 640)
+    /// What `RambleWindow` asks for at least, and the strip of the window's
+    /// buttons above it. No person can pull it smaller.
+    static let smallest = NSSize(width: 620, height: 560 + WindowSize.bar)
 
     let size: NSSize
     let isDark: Bool
 
     var isNarrow: Bool { size.width < WindowShape.narrow }
     var name: String { "\(Int(size.width))-\(isDark ? "dark" : "light")" }
+}
+
+private extension WindowModel {
+    /// Right to this scene of the walk around Ramble.
+    func walk(to scene: AroundScene) {
+        if page != .welcome { go(to: .welcome) }
+        welcomeStage = .around
+        around = AroundWalk(at: scene)
+    }
+}
+
+/// Somebody says hello to it for as long as it is open. The sound is a sine
+/// wave, and no microphone of this Mac is asked.
+private final class TalkingMicrophone: MeetingAudioSource, @unchecked Sendable {
+    private let lock = NSLock()
+    private var timer: (any DispatchSourceTimer)?
+    var isOpen: Bool { lock.withLock { timer != nil } }
+    var deviceName: String? { nil }
+
+    func start(
+        onBlock: @escaping @Sendable (MeetingAudioBlock) -> Void,
+        onFailure _: @escaping @Sendable (MeetingSourceFailure) -> Void
+    ) throws {
+        let hello = (0..<800).map { 0.3 * sin(Float($0) * 2 * .pi * 200 / 16_000) }
+        let timer = DispatchSource.makeTimerSource(queue: .global(qos: .userInitiated))
+        timer.schedule(deadline: .now(), repeating: .milliseconds(50))
+        timer.setEventHandler { onBlock(MeetingAudioBlock(hostNanoseconds: nil, samples: hello)) }
+        lock.withLock { self.timer = timer }
+        timer.activate()
+    }
+
+    func stop() {
+        lock.withLock {
+            timer?.cancel()
+            timer = nil
+        }
+    }
 }
 
 /// One window far outside the screen, and what is seen in it.

@@ -831,7 +831,7 @@ extension DictationController {
     /// How long a person waits at most for the second model's words of a take that
     /// is known to be a whisper: late is better than wrong. Any other take keeps
     /// `SecondEarSource.limit`.
-    static let whisperPatience: Duration = .milliseconds(2_500)
+    nonisolated static let whisperPatience: Duration = .milliseconds(2_500)
 
     /// Voice 5.1 hears too little of a whisper to have a long one to itself, as
     /// it has a long Russian take.

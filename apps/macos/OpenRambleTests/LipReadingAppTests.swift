@@ -276,8 +276,13 @@ final class LipReadingAppTests: XCTestCase {
         private var _startCount = 0
         private var _stopCount = 0
         private var _runningTokens: Set<Int> = []
+        private var _delegate: (any AVCaptureVideoDataOutputSampleBufferDelegate)?
+        var delegate: (any AVCaptureVideoDataOutputSampleBufferDelegate)? { lock.withLock { _delegate } }
 
-        init(authorized: Bool = true, failStart: Bool = false) {
+        private let checking: @Sendable () -> Void
+
+        init(authorized: Bool = true, failStart: Bool = false, checking: @escaping @Sendable () -> Void = {}) {
+            self.checking = checking
             self._authorized = authorized
             self._failStart = failStart
         }
@@ -289,7 +294,8 @@ final class LipReadingAppTests: XCTestCase {
         func setFailStart(_ value: Bool) { lock.withLock { _failStart = value } }
 
         func isAuthorized() -> Bool {
-            lock.withLock { _authorized }
+            checking()
+            return lock.withLock { _authorized }
         }
 
         func startSession(
@@ -300,6 +306,7 @@ final class LipReadingAppTests: XCTestCase {
                 _startCount += 1
                 if _failStart { return nil }
                 let id = _startCount
+                _delegate = delegate
                 _runningTokens.insert(id)
                 return id
             }
@@ -552,6 +559,51 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertNil(state.lipCameraStorage)
         XCTAssertNil(state.lipJoinerStorage)
         XCTAssertNil(state.lipTakeCoordinatorStorage)
+    }
+
+    /// The lip reader is one file: with it the row is there, without it neither row nor camera.
+    func testTheLipReadersFileBringsAndTakesTheRow() async throws {
+        let state = try await configureReadyApp(
+            camera: FakeLipCamera(), joiner: FakeJoiner { _ in nil }, clock: ManualClock(), switchOn: false
+        )
+        XCTAssertFalse(state.showsReadsMyLipsSetting)
+
+        let file = try AppPaths(root: harness.root).models()
+            .appending(path: AppState.lipReaderFile, directoryHint: .notDirectory)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("GGUF".utf8).write(to: file)
+        XCTAssertTrue(state.showsReadsMyLipsSetting)
+        XCTAssertNil(state.lipReadingSource(), "off until somebody switches it on")
+
+        harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, file.path)
+        XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")), "the lips need a taught voice")
+        XCTAssertTrue(state.lipsNeedVoiceLock)
+        XCTAssertTrue(state.writeOnlyMe(true), "the press beside it leads into the lesson")
+        state.voiceLockEnabled = true
+        XCTAssertTrue(state.lipsNeedVoiceLock, "switched on, but nobody's voice is known")
+        XCTAssertNil(state.eyesTakeSource())
+
+        try FileManager.default.removeItem(at: file)
+        XCTAssertNil(state.lipReadingSource())
+    }
+
+    /// A busy Mac writes a whisper without the lips, and the row says so until they are in time again.
+    func testTheRowKnowsThatTheLipsWereLate() async throws {
+        let state = try await configureReadyApp(
+            camera: FakeLipCamera(), joiner: FakeJoiner { _ in nil }, clock: ManualClock(), switchOn: true
+        )
+        XCTAssertFalse(state.lipsWereLate)
+        state.controller?.onLips?(false)
+        XCTAssertTrue(state.lipsWereLate)
+        state.controller?.onLips?(true)
+        XCTAssertFalse(state.lipsWereLate)
+        state.controller?.onLips?(false)
+        state.readsMyLips = false
+        XCTAssertFalse(state.lipsWereLate)
+        for language in AppLanguage.allCases where language != .english {
+            XCTAssertNotEqual(ReadsMyLipsCopy.tooBusy(language: language), ReadsMyLipsCopy.tooBusy(language: .english), "\(language)")
+        }
     }
 
     func testReleaseBuildIgnoresHiddenSwitchAndDoesZeroWork() async throws {
@@ -890,6 +942,31 @@ final class LipReadingAppTests: XCTestCase {
         noop.cancelAll()
     }
 
+    func testCancelDuringAuthorizationCannotStartHardwareAfterwards() async {
+        let entered = DispatchSemaphore(value: 0), resume = DispatchSemaphore(value: 0)
+        let backend = FakeCameraBackend(checking: {
+            entered.signal()
+            _ = resume.wait(timeout: .now() + 5)
+        })
+        let camera = LipCameraCapture(cutter: SpyPixelCutter(), backend: backend)
+        let take = await camera.startCapture(session: DictationSessionID(), audioStartTimestamp: 0)
+        XCTAssertEqual(entered.wait(timeout: .now() + 2), .success)
+        camera.cancelAll()
+        resume.signal()
+        camera.drainCameraQueueForTesting()
+        XCTAssertEqual(backend.startCount, 0)
+        XCTAssertFalse(backend.isRunning)
+        await take?.cancel()
+
+        resume.signal()
+        let next = await camera.startCapture(session: DictationSessionID(), audioStartTimestamp: 1)
+        camera.drainCameraQueueForTesting()
+        XCTAssertTrue(backend.isRunning)
+        await next?.cancel()
+        camera.drainCameraQueueForTesting()
+        XCTAssertFalse(backend.isRunning)
+    }
+
     func testCancelledStartCannotOpenTheCamera() async {
         let backend = FakeCameraBackend(authorized: true)
         let camera = LipCameraCapture(cutter: SpyPixelCutter(seen: true), backend: backend)
@@ -936,6 +1013,27 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertEqual(backend.startCount, 1)
     }
 
+    func testOldOutputAndPrePressPictureCannotOccupyTheFirstSlotOfTheNextFilm() async throws {
+        let backend = FakeCameraBackend()
+        let camera = LipCameraCapture(cutter: SpyPixelCutter(), backend: backend)
+        let first = await camera.startCapture(session: DictationSessionID(), audioStartTimestamp: 10)
+        camera.drainCameraQueueForTesting()
+        let old = try XCTUnwrap(backend.delegate as? LipCameraCapture.FrameDelegate)
+        let second = await camera.startCapture(session: DictationSessionID(), audioStartTimestamp: 11)
+        camera.drainCameraQueueForTesting()
+        let current = try XCTUnwrap(backend.delegate as? LipCameraCapture.FrameDelegate)
+        await first?.cancel()
+
+        let image = makePixelBuffer()
+        old.processPixelBuffer(image, timestampSeconds: 11.005)
+        current.processPixelBuffer(image, timestampSeconds: 10.99)
+        current.processPixelBuffer(image, timestampSeconds: 11.01)
+        let film = await second?.finish(audioEndTimestamp: 12)
+        camera.drainCameraQueueForTesting()
+        XCTAssertEqual(film?.cuts.map(\.timestampSeconds), [11.01])
+        XCTAssertFalse(backend.isRunning)
+    }
+
     func testLipCameraCaptureDoesNotDrop30FpsTo15FpsAndThrottles60FpsTo30Fps() async {
         let backend = FakeCameraBackend(authorized: true)
         let camera = LipCameraCapture(cutter: SpyPixelCutter(seen: true), backend: backend)
@@ -964,6 +1062,14 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertEqual(snap60?.cuts.count, 30, "60 fps webcam must throttle to 30 fps, not 20")
         let aligned60 = snap60.flatMap { GridLipCropFinder().alignCrops(from: $0, windowStart: 20.0, windowEnd: 21.0) }
         XCTAssertEqual(aligned60?.seenFraction ?? 0, 1.0, accuracy: 1e-9)
+    }
+
+    func testLiveReaderCarriesTheUnsmoothedFaceIntoTheFilm() {
+        let face = makeSyntheticDetection()
+        let cut = LiveVisionFaceFinder().cutReader(frame: makeSyntheticGrayImage(), detection: face, timestampSeconds: 1)
+        XCTAssertEqual(cut.faceObservation, EyesFaceObservation(
+            faceCount: 1, centerX: face.mouthCenter.x, centerY: face.mouthCenter.y, size: face.faceWidth
+        ))
     }
 
     func testLiveVisionFaceFinderSmoothsReaderAnchorsMatchesCropsPyOnTranslationAndResets() async throws {

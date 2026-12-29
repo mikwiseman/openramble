@@ -598,7 +598,17 @@ public struct AppPaths: Sendable {
         else {
             preconditionFailure("The system did not report the Application Support location")
         }
-        return AppPaths(root: base)
+        return AppPaths(root: Self.root(in: base, ownFolder: ownFolder))
+    }
+
+    /// A copy made by `scripts/private-copy.py` stands beside the installed Ramble
+    /// and names a folder of its own in its Info.plist. No published build has the key.
+    static let ownFolder = Bundle.main.object(forInfoDictionaryKey: "RambleOwnFolder") as? String
+
+    static func root(in base: URL, ownFolder: String?) -> URL {
+        guard let ownFolder, !ownFolder.isEmpty else { return base }
+        precondition(!ownFolder.contains("/") && !ownFolder.hasPrefix("."), "Not the name of a folder: \(ownFolder)")
+        return base.appending(path: ownFolder, directoryHint: .isDirectory)
     }
 
     /// Separate from recordings and from the opt-in performance research build.
@@ -636,6 +646,13 @@ public struct AppPaths: Sendable {
         var values = URLResourceValues()
         values.isExcludedFromBackup = false
         try? folder.setResourceValues(values)
+    }
+
+    /// Views can check installed models without creating, migrating or changing backup flags.
+    func installedModel(at relativePath: String) -> String? {
+        let path = root.appending(path: "OpenRamble/Models", directoryHint: .isDirectory)
+            .appending(path: relativePath, directoryHint: .notDirectory).path
+        return FileManager.default.fileExists(atPath: path) ? path : nil
     }
 
     public func models() throws -> URL {
@@ -714,6 +731,15 @@ public struct AppPaths: Sendable {
     }
 }
 
+extension Notification.Name {
+    /// What this Ramble and the command line tell each other (`LocalNotice`). The command
+    /// line belongs to the installed one, so a private copy beside it says the words with
+    /// its own name and hears no others.
+    static func said(_ notice: String, by ownFolder: String? = AppPaths.ownFolder) -> Notification.Name {
+        Notification.Name(ownFolder.map { "\(notice).\($0)" } ?? notice)
+    }
+}
+
 // MARK: - Retired MCP staging cleanup
 
 /// Removes voice files left by the retired 0.6.x MCP helper after an app or
@@ -730,14 +756,13 @@ enum LegacyAgentStagingCleanup {
         temporaryDirectory: URL? = nil,
         fileManager: FileManager = .default
     ) throws {
-        let namespace = bundleIdentifier == developmentNamespace
-            ? developmentNamespace
-            : productionNamespace
+        // A private copy had no agent, and what the installed Ramble's left isn't its own.
+        guard [productionNamespace, developmentNamespace].contains(bundleIdentifier) else { return }
         guard let temporaryDirectory = temporaryDirectory ?? darwinUserTemporaryDirectory()
         else { return }
 
         let runtime = temporaryDirectory.appending(
-            path: namespace,
+            path: bundleIdentifier,
             directoryHint: .isDirectory
         )
         let incoming = runtime.appending(path: "incoming", directoryHint: .isDirectory)
