@@ -575,10 +575,11 @@
 "Whisper this" = "Viska det här";
 "Whisper this in English" = "Viska det här på engelska";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Bara läppar räcker inte än. Viska lite högre.";
-"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "På engelska, med eller utan ljud. Titta in i kameran. Den här Macen spelar upp två personer som pratar.";
 "Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble kunde inte läsa det på dina läppar. En gång till, lite tydligare.";
 "Nothing to write yet. Hold the key while you speak." = "Inget att skriva än. Håll ned tangenten medan du pratar.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble uppfattade inga ord. En gång till, lite högre.";
 "English whispers come out best with “%@”." = "Engelska viskningar blir bäst med ”%@”.";
 "Aim the microphones at me" = "Rikta mikrofonerna mot mig";
 "Your MacBook hears more of you and less of the room" = "Din MacBook hör mer av dig och mindre av rummet";
+"Without a sound it works only sometimes." = "Utan ljud fungerar det bara ibland.";
+"This Mac plays two people talking." = "Den här Macen spelar upp två personer som pratar.";

@@ -575,10 +575,11 @@
 "Whisper this" = "Nočukstiet šo";
 "Whisper this in English" = "Nočukstiet šo angliski";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Ar lūpām vien vēl nepietiek. Čukstiet mazliet skaļāk.";
-"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "Angliski, ar skaņu vai bez tās. Skatieties kamerā. Šis Mac atskaņo divu cilvēku sarunu.";
 "Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble nevarēja to nolasīt no jūsu lūpām. Vēlreiz, mazliet skaidrāk.";
 "Nothing to write yet. Hold the key while you speak." = "Vēl nav ko pierakstīt. Turiet taustiņu, kamēr runājat.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble nesadzirdēja vārdus. Vēlreiz, mazliet skaļāk.";
 "English whispers come out best with “%@”." = "Čuksti angļu valodā vislabāk izdodas ar “%@”.";
 "Aim the microphones at me" = "Pavērst mikrofonus pret mani";
 "Your MacBook hears more of you and less of the room" = "MacBook dzird vairāk jūs un mazāk telpu";
+"Without a sound it works only sometimes." = "Bez skaņas tas izdodas tikai dažreiz.";
+"This Mac plays two people talking." = "Šis Mac atskaņo divu cilvēku sarunu.";

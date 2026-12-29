@@ -575,10 +575,11 @@
 "Whisper this" = "Suttogja ezt";
 "Whisper this in English" = "Suttogja ezt angolul";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Az ajkak egyedül még nem elegek. Suttogjon egy kicsit hangosabban.";
-"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "Angolul, hanggal vagy anélkül. Nézzen a kamerába. Ez a Mac két ember beszélgetését játssza le.";
 "Ramble couldn’t read that from your lips. Once more, a bit clearer." = "A Ramble ezt nem tudta leolvasni az ajkáról. Még egyszer, kicsit tisztábban.";
 "Nothing to write yet. Hold the key while you speak." = "Még nincs mit leírni. Tartsa lenyomva a billentyűt, amíg beszél.";
 "Ramble didn’t catch any words. Once more, a little louder." = "A Ramble nem értett szavakat. Még egyszer, egy kicsit hangosabban.";
 "English whispers come out best with “%@”." = "Az angol suttogás a „%@” beállítással sikerül a legjobban.";
 "Aim the microphones at me" = "Mikrofonok felém irányítása";
 "Your MacBook hears more of you and less of the room" = "A MacBook jobban hallja Önt, és kevésbé a szobát";
+"Without a sound it works only sometimes." = "Hang nélkül csak néha sikerül.";
+"This Mac plays two people talking." = "Ez a Mac két ember beszélgetését játssza le.";

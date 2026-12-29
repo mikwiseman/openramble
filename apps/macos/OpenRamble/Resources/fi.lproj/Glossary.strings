@@ -575,10 +575,11 @@
 "Whisper this" = "Kuiskaa tämä";
 "Whisper this in English" = "Kuiskaa tämä englanniksi";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Pelkät huulet eivät vielä riitä. Kuiskaa hieman kovempaa.";
-"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "Englanniksi, äänellä tai ilman. Katso kameraan. Tämä Mac toistaa kahden ihmisen puhetta.";
 "Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble ei saanut siitä selvää huuliltasi. Vielä kerran, hieman selvemmin.";
 "Nothing to write yet. Hold the key while you speak." = "Ei vielä mitään kirjoitettavaa. Pidä näppäintä painettuna, kun puhut.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble ei saanut selvää sanoista. Vielä kerran, hieman kovempaa.";
 "English whispers come out best with “%@”." = "Englanninkielinen kuiskaus onnistuu parhaiten valinnalla ”%@”.";
 "Aim the microphones at me" = "Suuntaa mikrofonit minuun";
 "Your MacBook hears more of you and less of the room" = "MacBook kuulee sinua enemmän ja huonetta vähemmän";
+"Without a sound it works only sometimes." = "Ilman ääntä se onnistuu vain joskus.";
+"This Mac plays two people talking." = "Tämä Mac toistaa kahden ihmisen puhetta.";

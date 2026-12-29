@@ -23,10 +23,15 @@ enum ReadsMyLipsCopy {
     // experiment (`Experiment.onlyLips`), and elsewhere nothing may sound as if they did.
 
     /// On Home's card and in Settings. What it is comes first, then what to do.
-    static func how(language: AppLanguage? = nil) -> String {
-        let what = L10n.mac("An experiment.", language: language)
+    static func how(isSoundless: Bool = false, language: AppLanguage? = nil) -> String {
+        "\(L10n.mac("An experiment.", language: language)) \(whisper(isSoundless: isSoundless, language: language))"
+    }
+
+    /// Lips alone are worth a try and no promise: most of what they say isn't read yet.
+    private static func whisper(isSoundless: Bool, language: AppLanguage?) -> String {
         let how = L10n.mac("Whisper softly in English and look at the camera.", language: language)
-        return "\(what) \(how)"
+        guard isSoundless else { return how }
+        return "\(how) \(L10n.mac("Without a sound it works only sometimes.", language: language))"
     }
 
     /// Before they are turned on.
@@ -37,10 +42,8 @@ enum ReadsMyLipsCopy {
     /// Where they are tried. `isSoundless`: the experiment is on.
     static func howToTry(isSoundless: Bool = false, language: AppLanguage? = nil) -> String {
         isSoundless
-            ? L10n.mac(
-                "With or without a sound, in English. Look at the camera. This Mac plays two people talking.",
-                language: language
-            )
+            ? "\(whisper(isSoundless: true, language: language)) "
+                + L10n.mac("This Mac plays two people talking.", language: language)
             : L10n.mac(
                 "Softly, but not silently. Look at the camera. This Mac plays two people talking.", language: language
             )
@@ -53,7 +56,7 @@ enum ReadsMyLipsCopy {
             : L10n.mac("Lips alone aren’t enough yet. Whisper a little louder.", language: language)
     }
 
-    static var hint: String { "\(how())\n\(privacyNote)" }
+    static func hint(isSoundless: Bool = false) -> String { "\(how(isSoundless: isSoundless))\n\(privacyNote)" }
 
     /// Nothing is lost then, only nobody would know why a whisper was heard worse.
     static func tooBusy(language: AppLanguage? = nil) -> String {

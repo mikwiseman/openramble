@@ -575,10 +575,11 @@
 "Whisper this" = "Ψιθυρίστε αυτό";
 "Whisper this in English" = "Ψιθυρίστε αυτό στα αγγλικά";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Τα χείλη μόνα τους δεν αρκούν ακόμη. Ψιθυρίστε λίγο πιο δυνατά.";
-"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "Στα αγγλικά, με ήχο ή χωρίς. Κοιτάξτε την κάμερα. Αυτό το Mac παίζει δύο ανθρώπους που μιλούν.";
 "Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Το Ramble δεν μπόρεσε να το διαβάσει από τα χείλη σας. Άλλη μία φορά, λίγο πιο καθαρά.";
 "Nothing to write yet. Hold the key while you speak." = "Δεν υπάρχει τίποτα να γραφτεί ακόμη. Κρατήστε το πλήκτρο όσο μιλάτε.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Το Ramble δεν έπιασε λέξεις. Άλλη μία φορά, λίγο πιο δυνατά.";
 "English whispers come out best with “%@”." = "Οι ψίθυροι στα αγγλικά βγαίνουν καλύτερα με το «%@».";
 "Aim the microphones at me" = "Στρέψε τα μικρόφωνα σε μένα";
 "Your MacBook hears more of you and less of the room" = "Το MacBook ακούει περισσότερο εσάς και λιγότερο τον χώρο";
+"Without a sound it works only sometimes." = "Χωρίς ήχο λειτουργεί μόνο μερικές φορές.";
+"This Mac plays two people talking." = "Αυτό το Mac παίζει δύο ανθρώπους που μιλούν.";
