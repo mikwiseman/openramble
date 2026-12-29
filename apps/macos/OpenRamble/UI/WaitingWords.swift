@@ -248,7 +248,7 @@ enum TakeOutcome: Equatable {
     /// shortcut, when one is set. With no History copy the words last only
     /// until another take replaces them or Ramble quits.
     case kept(inHistory: Bool = true, chord: String?)
-    /// The person let Ramble learn their whisper from the words they had just put in.
+    /// Ramble learned their whisper from the words they had just put in.
     case knowsWhisper
     /// The person wanted a better model, and it is on its way.
     case modelComes

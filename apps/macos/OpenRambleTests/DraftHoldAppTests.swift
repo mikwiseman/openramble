@@ -244,23 +244,27 @@ final class DraftHoldAppTests: XCTestCase {
         return (state, overlay)
     }
 
-    private static let whisperVoiceprint: [Float] = (0..<VoiceLockGate.embeddingDimension).map { $0 == 5 ? 1 : 0 }
+    /// A little like the owner's voice, as their whisper is, and one that isn't like it at all.
+    private static let whisperVoiceprint: [Float] = (0..<VoiceLockGate.embeddingDimension).map { $0 == 0 ? 0.6 : $0 == 5 ? 0.8 : 0 }
+    private static let colleaguesVoiceprint: [Float] = (0..<VoiceLockGate.embeddingDimension).map { $0 == 5 ? 1 : 0 }
 
-    /// "Learn it from this one": one press, and the whisper stands where the lesson would have
-    /// put it. It is taken away in the same place, and all of the voice with "Forget my voice".
-    func testTheWhisperJustPutInTeachesRambleWithOnePress() async throws {
-        let (state, overlay) = try await putInAWaitingWhisper(teaches: Self.whisperVoiceprint)
-        XCTAssertEqual(overlay.shownTake.voiceOffer?.actionTitle, "Learn it from this one")
-        XCTAssertFalse(state.hasWhisperedVoiceMark, "a click on waiting words teaches nothing")
-
-        let opened = state.requestedPlace
-        overlay.shownTake.triggerVoiceOfferAction()
+    /// The click that puts a waiting whisper in teaches it, and nothing more is asked: the
+    /// whisper stands where the lesson would have put it. It is taken away in the same place,
+    /// and all of the voice with "Forget my voice".
+    func testTheClickOnAWaitingWhisperTeachesIt() async throws {
+        let (state, overlay) = try await putInAWaitingWhisper(teaches: Self.whisperVoiceprint) { state in
+            XCTAssertFalse(state.hasWhisperedVoiceMark, "words that only wait teach nothing")
+        }
         XCTAssertTrue(state.hasWhisperedVoiceMark)
-        XCTAssertEqual(state.activeVoiceLockProfile?.mark(in: .whispered)?.embedding, Self.whisperVoiceprint)
+        let mark = try XCTUnwrap(state.activeVoiceLockProfile?.mark(in: .whispered)?.embedding)
+        XCTAssertEqual(SpeakerClustering.cosineSimilarity(mark, Self.whisperVoiceprint), 1, accuracy: 0.000_1)
         XCTAssertEqual(state.activeVoiceLockProfile?.anchorEmbedding, Self.ownerVoiceprint)
         XCTAssertEqual(overlay.shownTake.outcome, .knowsWhisper)
-        XCTAssertEqual(state.requestedPlace, opened, "no window opens")
+        XCTAssertNil(overlay.shownTake.voiceOffer)
         XCTAssertNil(state.whisperToLearn)
+        XCTAssertEqual(state.voiceOfferState.firstWhisper.shownCount, 0)
+        let typed = await harness.inserter.insertedTexts
+        XCTAssertEqual(typed, ["Meet me near the library at five"])
         let file = try AppPaths(root: harness.root).support().appending(path: "voice-lock-profile.json")
         XCTAssertEqual(VoiceLockProfileStore(fileURL: file).load()?.hasWhisperedMark, true)
 
@@ -270,7 +274,9 @@ final class DraftHoldAppTests: XCTestCase {
     }
 
     func testAWhisperThatCannotTeachOffersTheLesson() async throws {
-        for (teaches, seconds) in [(nil, 6), ([], 6), (Self.whisperVoiceprint, 4)] as [([Float]?, Double)] {
+        for (teaches, seconds) in [
+            (nil, 6), ([], 6), (Self.whisperVoiceprint, 4), (Self.colleaguesVoiceprint, 6),
+        ] as [([Float]?, Double)] {
             let (state, overlay) = try await putInAWaitingWhisper(teaches: teaches, seconds: seconds)
             XCTAssertEqual(overlay.shownTake.voiceOffer?.actionTitle, "Now whisper it…")
             overlay.shownTake.triggerVoiceOfferAction()
@@ -281,21 +287,20 @@ final class DraftHoldAppTests: XCTestCase {
         }
     }
 
-    /// The numbers of the whisper live only as long as they may be needed.
-    func testTheWhisperIsForgottenWithoutThePress() async throws {
-        let (state, overlay) = try await putInAWaitingWhisper(teaches: Self.whisperVoiceprint)
-        XCTAssertNotNil(state.whisperToLearn)
-        overlay.shownTake.dismissVoiceOfferAsNotNow()
-        XCTAssertNil(state.whisperToLearn)
-        XCTAssertFalse(state.hasWhisperedVoiceMark)
-
-        for forget in [{ $0.forgetWhisperToLearn() }, { $0.clearHistory() }, { $0.resetVoiceLockProfile() }] as [@MainActor (AppState) -> Void] {
+    /// The numbers of the whisper live only as long as they may be needed. Whoever leaves the
+    /// words alone, or dictates again, teaches nothing.
+    func testAWhisperThatIsLeftAloneIsForgotten() async throws {
+        let state = try await enrolledState()
+        for forget in [
+            { $0.forgetWhisperToLearn() }, { $0.clearHistory() }, { $0.resetVoiceLockProfile() },
+        ] as [@MainActor (AppState) -> Void] {
             state.whisperToLearn = WhisperToLearn(
                 session: DictationSessionID(), microphone: nil, embedding: Self.whisperVoiceprint,
                 stats: WhisperFromTake.heard(in: Self.whisperNoise(seconds: 6))
             )
             forget(state)
             XCTAssertNil(state.whisperToLearn)
+            XCTAssertFalse(state.hasWhisperedVoiceMark)
         }
     }
 
@@ -308,6 +313,7 @@ final class DraftHoldAppTests: XCTestCase {
         }
         XCTAssertEqual(overlay.shownTake.voiceOffer?.actionTitle, "Now whisper it…")
         XCTAssertNil(state.whisperToLearn)
+        XCTAssertFalse(state.hasWhisperedVoiceMark)
     }
 
     /// Two ways lead to the whisper lesson: a click on a waiting whisper, and whispers that went

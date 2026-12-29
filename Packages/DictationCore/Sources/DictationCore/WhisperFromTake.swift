@@ -3,13 +3,19 @@ import Foundation
 /// One whisper as the whisper lesson.
 ///
 /// It had waited for a click, because Ramble couldn't tell whose it was. The person put it in,
-/// and then said "Learn it from this one". Nothing else teaches it: neither the click alone nor
-/// time. Only the numbers of the voice are kept, in the place of the lesson, so that the
-/// lesson replaces them, and what takes the lesson away takes them, too.
+/// and nobody puts somebody else's words in as their own. So that click teaches it, and nothing
+/// else does: a whisper that is left alone is forgotten. Only the numbers of the voice are kept,
+/// in the place of the lesson, so that the lesson replaces them, and what takes the lesson away
+/// takes them, too.
 public enum WhisperFromTake {
     /// The seconds a whisper needs. A voice known from two or three is so little like the
     /// person's later whispers that they wait for a click as often as before.
     public static let shortest: Double = 5
+
+    /// How like the taught voice the whisper has to be. A whisper is little like the voice of the
+    /// same person, so this only keeps away what is clearly somebody else's: a colleague's
+    /// whisper that was put in by mistake.
+    static let leastLikeness: Float = 0.10
 
     /// How long and how loud a whisper was. It counts from its beginning to its end, as a line
     /// of the lesson does.
@@ -25,15 +31,16 @@ public enum WhisperFromTake {
     /// - Parameters:
     ///   - embedding: the voice of the whole take, as the microphones were aimed.
     ///   - stats: how long and how loud it was (`heard`).
-    /// - Returns: the voice that knows this whisper, or nil where it knows one already or the
-    ///   take is no lesson.
+    /// - Returns: the voice that knows this whisper, or nil where it knows one already, the take
+    ///   is no lesson, or it is clearly somebody else's.
     public static func learned(
         _ embedding: [Float], stats: VoiceLockAudioStats, by profile: VoiceLockProfile,
         gate: VoiceLockGate = VoiceLockGate(), now: Date = Date()
     ) -> VoiceLockProfile? {
         guard !profile.hasWhisperedMark, profile.isReady(requiredSeconds: gate.requiredEnrolledSeconds),
               isEnough(stats), embedding.count == VoiceLockGate.embeddingDimension,
-              let mark = SpeakerClustering.l2Normalize(embedding) else { return nil }
+              let mark = SpeakerClustering.l2Normalize(embedding), let voice = profile.anchorEmbedding,
+              SpeakerClustering.cosineSimilarity(mark, voice) >= leastLikeness else { return nil }
         let updated = profile.withMark(
             VoiceLockPrototype(
                 slot: .whispered, embedding: mark,

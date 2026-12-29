@@ -911,11 +911,9 @@ public final class AppState {
     /// `VoicePage` can offer "Read it again" once the whisper lesson finishes.
     var whisperOfferReadAgainSession: DictationSessionID?
     var pendingWhisperReadAgainSession: DictationSessionID?
-    /// The numbers of a whisper that waits for a click, until the next take, and whether the
-    /// small window offers to learn it from them right now.
+    /// The numbers of a whisper that waits for a click, until the click or the next take.
     @ObservationIgnored var whisperToLearn: WhisperToLearn?
     @ObservationIgnored var whisperToLearnTask: Task<Void, Never>?
-    @ObservationIgnored var offersWhisperOfTake = false
     /// When an empty take last may have been a whisper that was never taught.
     @ObservationIgnored var mayHaveWhisperedAt: Date?
     /// The same for dictations with words.
@@ -5714,9 +5712,9 @@ public final class AppState {
                 // Deletion already ended this operation. A new one may own the UI.
                 if generation == self.recoveryGeneration {
                     self.finishPaste(landed: landed)
-                    // Whoever puts a waiting whisper in has said that it is theirs.
+                    // Whoever puts a waiting whisper in has said that it is theirs, and so taught it.
                     if landed, isWhisper, self.dictationState == .idle, self.waitingWords == nil,
-                       !self.offerToLearnTheWhisper(of: whisperSession) {
+                       !self.learnTheWhisperPutIn(of: whisperSession) {
                         self.waitingPresenter?.showOutcome(.pasted(into: target?.localizedName))
                     }
                 }

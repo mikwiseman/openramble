@@ -97,7 +97,7 @@ Use **Only my voice** in the menu when you want to dictate alone in a noisy room
 
 1. In **Settings → Dictation**, find **Ramble hears** and choose **Only me**. Download the speaker model if asked.
 2. For a new profile, choose **Start** and read the lines in your usual voice in a quiet place. Keep reading until Ramble confirms it knows your voice. You can repeat a line. Completing the first spoken step turns on **Only me**.
-3. The whisper step is optional. When the spoken step finishes, choose **Now whisper it**, then choose **Start** and whisper close to the microphone until Ramble stops listening. Choose **Done** (or **Later**) to skip it and come back to **My voice** in Settings later. If a whisper of yours had to wait for a click and took five seconds or more, Ramble can also learn it on the spot: put the words in, then choose **Learn it from this one**. **Remove whisper** takes it back.
+3. The whisper step is optional. When the spoken step finishes, choose **Now whisper it**, then choose **Start** and whisper close to the microphone until Ramble stops listening. Choose **Done** (or **Later**) to skip it and come back to **My voice** in Settings later. If a whisper of yours has to wait for a click and took five seconds or more, that click teaches it, too, and the next ones hardly wait any more. **Remove whisper** takes it back.
 
 Opening **My voice** won’t teach Ramble from your previous dictations. A voice profile stays on this Mac. Teaching a known voice again preserves your choice of whom to include. Under **My voice** in Settings, open **Ramble knows it** and choose **Forget my voice…** to remove the profile.
 

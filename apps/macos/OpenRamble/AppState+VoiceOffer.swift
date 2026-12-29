@@ -152,9 +152,8 @@ extension AppState {
         return true
     }
 
-    /// A whisper waits for a click. The numbers of its voice are looked up now, so that
-    /// "Learn it from this one" can come with the words. They stay in memory and the sound
-    /// doesn't: it is gone with this look.
+    /// A whisper waits for a click. The numbers of its voice are looked up now, so that the
+    /// click can teach it. They stay in memory and the sound doesn't: it is gone with this look.
     func keepWhisperToLearn(_ samples: [Float], of session: DictationSessionID, on microphone: String?) {
         forgetWhisperToLearn()
         guard voiceLockEnabled, knowsVoice, !hasWhisperedVoiceMark, diarizationModelState.isReady,
@@ -178,7 +177,6 @@ extension AppState {
         whisperToLearnTask?.cancel()
         whisperToLearnTask = nil
         whisperToLearn = nil
-        offersWhisperOfTake = false
     }
 
     /// The voice with the whisper of that take, where it says enough and none is known yet.
@@ -190,36 +188,24 @@ extension AppState {
         return WhisperFromTake.learned(whisper.embedding, stats: whisper.stats, by: voice, gate: voiceLockGate)
     }
 
-    /// Offers to learn the whisper after the person put in one that had waited for their
-    /// click. Voice Lock misses whispers beside others where it only knows the ordinary voice,
-    /// and hardly any once it knows this one. It can learn it from the very `session` they put
-    /// in, or else from a lesson. `false` where nothing was offered.
-    func offerToLearnTheWhisper(of session: DictationSessionID? = nil) -> Bool {
-        guard voiceLockEnabled, knowsVoice, !hasWhisperedVoiceMark else {
-            forgetWhisperToLearn()
-            return false
-        }
-        whisperOfferReadAgainSession = nil
-        if whisperToLearn.map({ $0.session != session || voiceKnowing($0) == nil }) ?? true { forgetWhisperToLearn() }
-        let isFirst = VoiceOfferPolicy.canOffer(.firstWhisper, state: voiceOfferState, now: voiceOfferClock()) == nil
-        guard presentVoiceOfferIfAllowed(
-            anotherVoiceHeard: false, soundsWhispered: true, isFirstWhisper: isFirst,
-            fromTake: whisperToLearn != nil, notice: nil
-        ) else {
-            forgetWhisperToLearn()
-            return false
-        }
-        return true
-    }
-
-    /// The person pressed "Learn it from this one". `false` where that isn't possible any
-    /// more: then the lesson opens instead, so no press is for nothing.
-    private func learnTheWhisperOfTheTake() -> Bool {
+    /// The person put in the whisper of `session`, which had waited for their click, and so said
+    /// that it is theirs. Voice Lock misses whispers where it only knows the ordinary voice, and
+    /// hardly any once it knows this one, so it learns it from there and the next ones wait no
+    /// more. Where the take says too little, the lesson is offered. `false` where nothing is said.
+    func learnTheWhisperPutIn(of session: DictationSessionID?) -> Bool {
         defer { forgetWhisperToLearn() }
-        guard offersWhisperOfTake, let whisper = whisperToLearn, let voice = voiceKnowing(whisper),
-              saveExtraVoiceMark(voice) else { return false }
-        waitingPresenter?.showOutcome(.knowsWhisper)
-        return true
+        if let whisper = whisperToLearn, whisper.session == session,
+           let voice = voiceKnowing(whisper), saveExtraVoiceMark(voice) {
+            waitingPresenter?.showOutcome(.knowsWhisper)
+            return true
+        }
+        guard voiceLockEnabled, knowsVoice, !hasWhisperedVoiceMark else { return false }
+        whisperOfferReadAgainSession = nil
+        return presentVoiceOfferIfAllowed(
+            anotherVoiceHeard: false, soundsWhispered: true,
+            isFirstWhisper: VoiceOfferPolicy.canOffer(.firstWhisper, state: voiceOfferState, now: voiceOfferClock()) == nil,
+            notice: nil
+        )
     }
 
     @discardableResult
@@ -228,7 +214,6 @@ extension AppState {
         soundsWhispered: Bool,
         isFirstWhisper: Bool = false,
         lacksModel: SecondEar.Language? = nil,
-        fromTake: Bool = false,
         notice: DictationNotice?
     ) -> Bool {
         let now = voiceOfferClock()
@@ -252,19 +237,16 @@ extension AppState {
             return false
         }
         let offer = VoiceOffer(
-            kind: kind, knowsVoice: knowsVoice, learnsFromTake: fromTake, megabytes: kind.model.map { voicePack.megabytes(for: $0) } ?? 0
+            kind: kind, knowsVoice: knowsVoice, megabytes: kind.model.map { voicePack.megabytes(for: $0) } ?? 0
         )
         guard voiceOfferPresenter?.showVoiceOffer(offer) == true else { return false }
-        offersWhisperOfTake = fromTake
         voiceOfferState.recordShown(kind, at: now)
         return true
     }
 
-    /// Fetches the better model, learns the whisper from the take it was offered with, or leads straight to
-    /// `VoicePage` (spoken lesson or whisper lesson).
+    /// Fetches the better model, or leads straight to `VoicePage` (spoken lesson or whisper lesson).
     func openVoiceOffer(_ kind: VoiceOfferKind) {
         cancelVoiceOfferCheck()
-        if offersWhisperOfTake, learnTheWhisperOfTheTake() { return }
         switch kind {
         case .voice, .firstWhisper:
             pendingVoiceLockExtraMark = kind == .firstWhisper && knowsVoice ? .whispered : nil
@@ -314,7 +296,7 @@ extension AppState {
     }
 }
 
-/// What Ramble would keep of a whisper that waits for a click, if the person says so.
+/// What Ramble keeps of a whisper that waits for a click, once the person puts it in.
 struct WhisperToLearn {
     let session: DictationSessionID
     let microphone: String?
