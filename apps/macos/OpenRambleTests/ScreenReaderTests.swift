@@ -561,7 +561,9 @@ final class ScreenReaderTests: XCTestCase {
     func testAWhisperIsTriedOutAndLeadsBack() async throws {
         let (state, model, host) = try await tryOut(.whisper, saying: "Nobody else has to hear this.")
         let counted = state.rambleStats.totalTakes, kept = state.history.map(\.id)
-        XCTAssertTrue(axStrings().contains { $0.contains("no button of its own") })
+        try await wait("one line about the key") {
+            self.axStrings().contains { $0.contains("no button of its own") }
+        }
         XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), WhatsNew.currentMilestone, "Home needn't offer it")
 
         harness.monitor.onPress?()
@@ -583,7 +585,9 @@ final class ScreenReaderTests: XCTestCase {
     func testTheLipsAreTriedBesideTheNextTable() async throws {
         let table = NextTable()
         let (state, model, host) = try await tryOut(.lips, saying: "Meet me by the liver after seven.", table: table)
-        XCTAssertTrue(axStrings().contains { $0.contains("The next table talks along.") })
+        try await wait("one line about the next table") {
+            self.axStrings().contains { $0.contains("The next table talks along.") }
+        }
         XCTAssertTrue(state.hasNextTable)
         XCTAssertFalse(table.isTalking)
         NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
@@ -602,11 +606,10 @@ final class ScreenReaderTests: XCTestCase {
             session: session, text: "Meet me by the river after seven.",
             withoutLips: "Meet me by the liver after seven.", sawLips: true, isWhispered: true
         ))
-        try await wait("the word of the lips is there, and it says whose it is") {
-            let there = self.axStrings()
-            return there.contains(L10n.mac("The underlined words came from your lips."))
-                && there.contains("Meet me by the river after seven.") && there.contains("river")
+        try await wait("it says which word the lips brought") {
+            self.axStrings().contains("\(L10n.mac("The underlined words came from your lips.")) river")
         }
+        try await wait("and the word is there") { self.axStrings().contains("Meet me by the river after seven.") }
         try await click(L10n.tr("Done"), in: host)
         try await wait("back in Settings") { model.page == .settings && !state.hasNextTable }
         XCTAssertNil(state.padSigns)

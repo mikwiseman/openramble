@@ -59,8 +59,6 @@ struct WindWords: View {
         .task(id: isBlown) { await blow() }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: isBlown ? line.after : line.before))
-        // Who can't see the line under them hears them once more.
-        .accessibilityValue(Text(verbatim: marksNew && isBlown ? line.arrivals : ""))
     }
 
     private func blow() async {

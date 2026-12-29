@@ -415,6 +415,8 @@ struct WelcomeTryItView: View {
         }
         let isDone = hasSentence && !isBusy
             && WelcomeTrialRules.isDone(dare, isGooseAwake: isGooseAwake, lips: signs?.lips)
+        // Who can't see the line under the words of the lips hears them here.
+        let underlined = dare == .lips && hasSentence && signs?.lips == .brought ? signs?.line?.arrivals : nil
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
             if isDone {
                 ToolIcon(symbol: "checkmark", size: 16)
@@ -425,7 +427,8 @@ struct WelcomeTryItView: View {
                 .written(WindowType.lead, hasSentence && !isBusy ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: [text, underlined].compactMap(\.self).joined(separator: " ")))
     }
 
     private func scratchpad(compact: Bool) -> some View {
