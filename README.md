@@ -21,7 +21,7 @@ The first start downloads the speech model once: 894 MB on a computer, 489 MB on
 
 ## Noisy rooms
 
-**Voice Lock** helps keep nearby conversations out of your text. On a Mac, choose **Only me** in Settings and press **Start** to read a few lines aloud. Ramble builds a small voice profile on your device. Opening **My voice** does not enroll you from saved dictations. The first completed spoken lesson turns on **Only me**. Choose **Everyone here** when you want to include other people. You can add a whispered sample later. [The guide](docs/guide.md#voice-lock) covers the lesson.
+**Voice Lock** helps keep nearby conversations out of your text. On a Mac, choose **Only me** in Settings and press **Start** to read a few lines aloud. Ramble builds a small voice profile on your device. Opening **My voice** does not enroll you from saved dictations. The first completed spoken lesson turns on **Only me**. Choose **Everyone here** when you want to include other people. You can add a whispered sample later. Turning on **Read my lips** teaches both at once, with six short lines in English. [The guide](docs/guide.md#voice-lock) covers the lesson.
 
 We mixed a second person into 500 English and 500 Russian recordings, as loud as the speaker or louder. This is how many words came out wrong (word error rate, lower is better):
 
@@ -110,7 +110,7 @@ The source code also includes a sound cleaner and "Learn my voice", which are no
 
 **Usual voice likenesses (`usual-voices.json`).** While Voice Lock is on, Ramble keeps up to nineteen numbers per microphone in `usual-voices.json` (mode `0600`, left out of backups, migrated once from earlier app settings): how much your voice resembled your sample in your last nine dictations, how loud you spoke in the last nine that were surely yours, and how far that microphone was turned up. Joined audio from several microphones cannot teach loudness. No sound, words or voice print are in them, and **Forget my voice** deletes them.
 
-**Whose lips (`knowsYourMouth`).** Where Ramble reads your lips on a Mac, it keeps no picture and nothing about a face. It keeps one yes or no in its settings: whether the mouth in the picture has once said the same as the voice that Voice Lock knows. After a yes the lips may also bring words that the microphones missed. Ramble can't tell faces apart. **Forget** beside the switch removes it, and so do **Delete all** and **Forget my voice**.
+**Whose lips (`knowsYourMouth`).** Where Ramble reads your lips on a Mac, it keeps no picture and nothing about a face. It keeps one yes or no in its settings: whether the mouth in the picture has once said the same as the voice that Voice Lock knows, or a line that Ramble gave you to read. After a yes the lips may also bring words that the microphones missed. Ramble can't tell faces apart. **Forget** beside the switch removes it, and so do **Delete all** and **Forget my voice**.
 
 **A lesson of your lips (`Models/PersonalLips`).** No version offers it yet. Only if you read sixteen lines for **Teach it my lips**, Ramble learns how your lips move. While you read, it keeps what the lip reader made of each moment: numbers, about 5 MB, never a picture or a sound. They are deleted when the lesson ends or you leave the page. What was learned stays (about 19 MB, mode `0600`, left out of backups) until you press **Forget** beside **Read my lips** or choose **Delete all**.
 

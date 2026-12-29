@@ -592,6 +592,14 @@
 "That didn’t work." = "Se ei onnistunut.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Mikään ei muuttunut. Yritä uudelleen lähempänä Macia ja hyvässä valossa.";
 "Nothing has changed." = "Mikään ei muuttunut.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Lue ensin kuusi lyhyttä riviä englanniksi, niistä kolme kuiskaten, jotta Ramble tuntee sinut.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Kuiskaa ensin kolme lyhyttä riviä englanniksi, jotta Ramble tuntee kuiskauksesi.";
+"In your usual voice." = "Tavallisella äänelläsi.";
+"As quietly as you would beside a colleague." = "Yhtä hiljaa kuin työkaverin vieressä.";
+"It’s too loud here. Once more, closer to the Mac." = "Täällä on liian meluisaa. Vielä kerran, lähempänä Macia.";
+"Ramble knows you now." = "Ramble tuntee sinut nyt.";
+"You can whisper now, also while others talk." = "Nyt voit kuiskata myös silloin, kun muut puhuvat.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Mikään ei muuttunut. Yritä uudelleen lähempänä Macia, hiljaisemmassa paikassa.";
 "Nothing to write yet. Hold the key while you speak." = "Ei vielä mitään kirjoitettavaa. Pidä näppäintä painettuna, kun puhut.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble ei saanut selvää sanoista. Vielä kerran, hieman kovempaa.";
 "English whispers come out best with “%@”." = "Englanninkielinen kuiskaus onnistuu parhaiten valinnalla ”%@”.";

@@ -592,6 +592,14 @@
 "That didn’t work." = "Det gick inte.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Inget har ändrats. Försök igen närmare Mac-datorn och i bra ljus.";
 "Nothing has changed." = "Inget har ändrats.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Läs först sex korta rader på engelska, tre av dem viskande, så att Ramble känner dig.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Viska först tre korta rader på engelska, så att Ramble känner din viskning.";
+"In your usual voice." = "Med din vanliga röst.";
+"As quietly as you would beside a colleague." = "Så tyst som du skulle göra bredvid en kollega.";
+"It’s too loud here. Once more, closer to the Mac." = "Det är för högljutt här. En gång till, närmare din Mac.";
+"Ramble knows you now." = "Nu känner Ramble dig.";
+"You can whisper now, also while others talk." = "Nu kan du viska, även när andra pratar.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Inget har ändrats. Försök igen närmare Mac-datorn, på en lugnare plats.";
 "Nothing to write yet. Hold the key while you speak." = "Inget att skriva än. Håll ned tangenten medan du pratar.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble uppfattade inga ord. En gång till, lite högre.";
 "English whispers come out best with “%@”." = "Engelska viskningar blir bäst med ”%@”.";

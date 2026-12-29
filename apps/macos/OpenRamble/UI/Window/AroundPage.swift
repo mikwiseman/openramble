@@ -40,6 +40,7 @@ struct AroundPage: View {
             ear.close()
             neighbour.leave(state)
             if scene == .teachLips { state.leaveLipLesson() }
+            if scene == .reading { state.leaveReading() }
         }
         .onChange(of: window.welcomeTrialText) { _, words in
             guard scene == .whisper || scene == .lips, WelcomeTrialRules.hasFirstSentence(words) else { return }
@@ -111,6 +112,7 @@ struct AroundPage: View {
         // Who came to try just this has found what Home offers. Who only walks past hasn't.
         if window.around.isTrial { state.markWhatsNewSeen() }
         if scene == .teachLips { state.beginLipLesson() } else { state.leaveLipLesson() }
+        if scene == .reading { state.beginReading() } else { state.leaveReading() }
         listen()
     }
 
@@ -177,6 +179,8 @@ struct AroundPage: View {
                 } else if scene == .teachLips, let lesson = state.lipLesson, lesson.stage == .reading {
                     // One for every line that counts.
                     StoryReeds(lines: AroundStage.reeds(standing: lesson.sitting.done), of: LipSitting.enough)
+                } else if scene == .reading, let reading = state.readingLesson?.reading {
+                    StoryReeds(lines: AroundStage.reeds(standing: reading.done), of: reading.all)
                 }
                 HStack(spacing: 12) {
                     // Waiting has a row of its own for it.
@@ -261,6 +265,7 @@ private struct AroundWords: View {
             case .key: key
             case .whisper: whisper
             case .lips: lips
+            case .reading: reading
             case .teachLips: teachLips
             case .over: EmptyView()
             }
@@ -317,12 +322,17 @@ private struct AroundWords: View {
     /// The usual key, and that is all there is to it.
     @ViewBuilder
     private var whisper: some View {
+        holdToWhisper
+        pad(.whisper)
+    }
+
+    @ViewBuilder
+    private var holdToWhisper: some View {
         hold(.whisper)
             .watches(microphones, of: state)
         if microphones.isLow, let level = microphones.level {
             LowMicrophone(microphones: microphones, level: level)
         }
-        pad(.whisper)
     }
 
     @ViewBuilder
@@ -340,7 +350,26 @@ private struct AroundWords: View {
             TypingStep(state: state)
         } else {
             LipsFoot(state: state, window: window, help: state.lipsHelp) {
-                if state.turnOnLips() { window.go(to: .teachVoice) }
+                if let first = state.turnOnLips() { window.carryOut(first) }
+            }
+        }
+    }
+
+    /// Three lines aloud and three whispered, and then Ramble knows who whispers here.
+    @ViewBuilder
+    private var reading: some View {
+        if let lesson = state.readingLesson, let line = lesson.reading.line, lesson.stage == .reading {
+            if lesson.reading.way == .whispered { holdToWhisper } else { hold(.read) }
+            pad(.line(line, lead: ReadingCopy.lead(lesson.reading, looks: state.isReadingForLips)))
+        } else if state.readingLesson != nil || state.lipsNeedFirst != .tryIt(.reading) {
+            let end = state.readingEnd
+            title(ReadingCopy.title(end))
+            lead(ReadingCopy.lead(end, knowsVoice: state.knowsVoice))
+            // A download goes on, or macOS has to allow the camera, or it can be tried now.
+            if end == .done {
+                LipsFoot(state: state, window: window, help: state.lipsHelp) {
+                    if let first = state.turnOnLips() { window.carryOut(first) }
+                }
             }
         }
     }
@@ -464,8 +493,21 @@ private struct AroundButtons: View {
             if state.mayTeachLips, !isTaken {
                 soft(L10n.mac("Teach it my lips")) { window.carryOut(.tryIt(.teachLips)) }
             }
+        case .reading: reading
         case .teachLips: teachLips
         case .over: EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var reading: some View {
+        if state.isReadingLines {
+            skip()
+        } else if state.readingEnd == .done {
+            main(L10n.tr("Done"), goOn)
+        } else {
+            main(L10n.tr("Try again"), state.beginReadingAgain)
+            skip()
         }
     }
 
@@ -564,6 +606,7 @@ extension AroundScene {
         switch self {
         case .key, .whisper: true
         case .lips: state.mayTryLips
+        case .reading: state.isReadingLines
         case .teachLips: state.lipLesson?.stage == .reading
         case .hello, .say, .typing, .wait, .over: false
         }

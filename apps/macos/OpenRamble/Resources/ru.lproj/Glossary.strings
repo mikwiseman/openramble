@@ -592,6 +592,14 @@
 "That didn’t work." = "Не получилось.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Ничего не изменилось. Попробуйте ещё раз, ближе к Mac и при хорошем свете.";
 "Nothing has changed." = "Ничего не изменилось.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Сначала прочитайте шесть коротких строк по-английски, три из них шёпотом, чтобы Ramble вас узнавал.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Сначала прочитайте шёпотом три короткие строки по-английски, чтобы Ramble узнавал ваш шёпот.";
+"In your usual voice." = "Обычным голосом.";
+"As quietly as you would beside a colleague." = "Так тихо, будто рядом сидит коллега.";
+"It’s too loud here. Once more, closer to the Mac." = "Здесь слишком шумно. Ещё раз, ближе к Mac.";
+"Ramble knows you now." = "Теперь Ramble вас знает.";
+"You can whisper now, also while others talk." = "Теперь можно говорить шёпотом, даже когда рядом разговаривают.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Ничего не изменилось. Попробуйте ещё раз, ближе к Mac и в более тихом месте.";
 "Nothing to write yet. Hold the key while you speak." = "Пока нечего записать. Держите клавишу, пока говорите.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble не разобрал слов. Ещё раз, чуть громче.";
 "English whispers come out best with “%@”." = "Шёпот на английском лучше всего выходит с «%@».";

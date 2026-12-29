@@ -592,6 +592,14 @@
 "That didn’t work." = "Ni uspelo.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Nič se ni spremenilo. Poskusite znova bližje Macu in pri dobri svetlobi.";
 "Nothing has changed." = "Nič se ni spremenilo.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Najprej preberite šest kratkih vrstic v angleščini, tri od njih šepetaje, da vas bo Ramble poznal.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Najprej zašepetajte tri kratke vrstice v angleščini, da bo Ramble poznal vaš šepet.";
+"In your usual voice." = "S svojim običajnim glasom.";
+"As quietly as you would beside a colleague." = "Tako tiho kot ob sodelavcu.";
+"It’s too loud here. Once more, closer to the Mac." = "Tukaj je preveč hrupa. Še enkrat, bližje Macu.";
+"Ramble knows you now." = "Ramble vas zdaj pozna.";
+"You can whisper now, also while others talk." = "Zdaj lahko šepetate, tudi ko drugi govorijo.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Nič se ni spremenilo. Poskusite znova bližje Macu, na tišjem mestu.";
 "Nothing to write yet. Hold the key while you speak." = "Še ni kaj zapisati. Držite tipko, medtem ko govorite.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble ni ujel nobene besede. Še enkrat, malo glasneje.";
 "English whispers come out best with “%@”." = "Angleški šepet najbolje uspe z možnostjo »%@«.";

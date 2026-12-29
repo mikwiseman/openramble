@@ -101,6 +101,47 @@ enum TeachLipsCopy {
     }
 }
 
+/// What the page of the six lines says (`ReadingLesson`).
+enum ReadingCopy {
+    /// Under the key, while lines are read.
+    /// - Parameter looks: the camera is on while the key is held.
+    static func lead(_ reading: OneReading, looks: Bool) -> String {
+        if let trouble = reading.trouble { return help(trouble, isWhisper: reading.way == .whispered) }
+        if reading.goesOn { return L10n.mac("Got it. The next one.") }
+        guard reading.way == .whispered else {
+            return looks ? L10n.mac("In your usual voice. Look at the camera.") : L10n.mac("In your usual voice.")
+        }
+        return L10n.mac("As quietly as you would beside a colleague.")
+    }
+
+    private static func help(_ trouble: OneReading.Trouble, isWhisper: Bool) -> String {
+        switch trouble {
+        case .nothing: isWhisper ? VoiceStage.Advice.whisperTooFar.text : WelcomeTrialRules.noWords
+        case .otherWords: L10n.mac("Ramble heard something else. Once more, as it stands.")
+        case .tooQuiet: VoiceStage.Advice.tooQuiet.text
+        case .tooNoisy: L10n.mac("It’s too loud here. Once more, closer to the Mac.")
+        case .anotherVoice: VoiceStage.Advice.anotherVoice.text
+        case .notAWhisper: VoiceStage.Advice.notAWhisper.text
+        case .whisperTooFar: VoiceStage.Advice.whisperTooFar.text
+        }
+    }
+
+    static func title(_ end: ReadingLesson.End) -> String {
+        end == .done ? L10n.mac("Ramble knows you now.") : L10n.mac("That didn’t work.")
+    }
+
+    static func lead(_ end: ReadingLesson.End, knowsVoice: Bool) -> String {
+        switch end {
+        case .done: L10n.mac("You can whisper now, also while others talk.")
+        case .notSaved: VoiceStage.Advice.notSaved.text
+        case .notHeard, .left:
+            knowsVoice
+                ? L10n.tr("Your voice is saved. You can add your whisper later in Settings.")
+                : L10n.mac("Nothing has changed. Try again closer to the Mac, in a quieter place.")
+        }
+    }
+}
+
 /// Plain copy for the separate "Learn my lips" row directly under "Also read my
 /// lips" (off by default, visible only while the camera row is on).
 enum LearnMyLipsCopy {

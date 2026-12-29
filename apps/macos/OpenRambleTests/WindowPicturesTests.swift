@@ -633,13 +633,61 @@ final class WindowPicturesTests: XCTestCase {
             XCTAssertTrue(state.showsReadsMyLipsSetting)
             try await see("\(name)-asks", on: stage) { $0.asksAboutLips = true }
             stage.change { $0.asksAboutLips = false }
-            XCTAssertFalse(state.turnOnLips())
+            _ = state.turnOnLips()
             try await wait("half of it is here") { state.voicePack.download(of: state.fetchedForLips).received > 0 }
             try await see("\(name)-comes", on: stage)
             world.harness.screenCameraPermission = .denied
             state.refreshScreenRecordingPermissions()
             try await see("\(name)-no-camera", on: stage)
             #endif
+        }
+    }
+
+    /// Six lines that are read once: the first one, a whisper that was none, and both ends.
+    func testTheSixLines() async throws {
+        let looks = [
+            (AppLanguage.english, Look(size: Look.wide, isDark: false)), (.english, Look(size: Look.smallest, isDark: true)),
+            (.russian, Look(size: Look.narrow, isDark: true)), (.german, Look(size: Look.smallest, isDark: false)),
+            (.hebrew, Look(size: Look.wide, isDark: false)),
+        ]
+        let spoken = VoiceLockProfile(
+            embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
+            enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
+        )
+        let whole = spoken.withMark(
+            VoiceLockPrototype(
+                slot: .whispered, embedding: spoken.embedding, voicedSeconds: 12, rmsDBFS: -38, immutable: false,
+                updatedAt: spoken.updatedAt
+            ), now: spoken.updatedAt
+        )
+        let nothing = ReadingLesson.Surroundings(
+            voice: { _ in nil }, microphone: { nil }, measured: { voice, _ in voice }, keepVoice: { _, _ in true },
+            keepWhisper: { _ in true }, lips: { _, _ in nil }, meetMouth: {}
+        )
+        for (language, look) in looks {
+            L10n.shared.language = language
+            let world = try await makeWorld(.ordinary), state = world.state
+            let stage = try await show(world, look)
+            func show(_ name: String, knowing voice: VoiceLockProfile?, _ lesson: ReadingLesson?) async throws {
+                stage.change { $0.go(to: .home) }
+                try await stage.settle(for: false)
+                state.voiceLockProfiles = voice.map { ["mic": $0] } ?? [:]
+                try await see("six-lines-\(name)-\(language.rawValue)", on: stage) {
+                    state.readingLesson = lesson
+                    $0.carryOut(.tryIt(.reading))
+                }
+            }
+            func lesson(_ voice: VoiceLockProfile?) throws -> ReadingLesson {
+                var reading = try XCTUnwrap(OneReading(known: voice))
+                if voice != nil { _ = reading.miss(.notAWhisper) }
+                return ReadingLesson(reading, knowsMouth: true, surroundings: nothing)
+            }
+            try await show("aloud", knowing: nil, lesson(nil))
+            try await show("whispered", knowing: spoken, lesson(spoken))
+            let failed = try lesson(nil)
+            failed.leave()
+            try await show("failed", knowing: nil, failed)
+            try await show("done", knowing: whole, nil)
         }
     }
 

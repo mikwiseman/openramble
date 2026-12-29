@@ -623,6 +623,7 @@ public enum StorageInventory {
             DefaultsEntry(name: "momentFlagShortcut", match: .exact("momentFlagShortcut"), what: "Flag moment shortcut", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipReadingEnabled", match: .exact("lipReadingEnabled"), what: "Read my lips switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "knowsYourMouth", match: .exact("knowsYourMouth"), what: "Whether the mouth in front of the camera proved to be the person's, yes or no", deletedBy: [.forgetLips, .deleteAll, .forgetMyVoice]),
+            DefaultsEntry(name: "passedOverWhisperReading", match: .exact("passedOverWhisperReading"), what: "Whether the whispered lines were left, yes or no", deletedBy: [.preferences]),
             DefaultsEntry(name: "teachesLips", match: .exact("teachesLips"), what: "Hidden switch that shows Teach it my lips", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipLessons", match: .exact("lipLessons"), what: "How many lessons of the lips were kept, a number", deletedBy: [.preferences]),
             DefaultsEntry(name: "learnsYourLipsEnabled", match: .exact("learnsYourLipsEnabled"), what: "Learn my lips switch", deletedBy: [.preferences]),

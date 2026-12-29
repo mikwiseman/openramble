@@ -592,6 +592,14 @@
 "That didn’t work." = "Dat lukte niet.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Er is niets veranderd. Probeer het opnieuw, dichter bij de Mac en in goed licht.";
 "Nothing has changed." = "Er is niets veranderd.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Lees eerst zes korte regels in het Engels, waarvan drie fluisterend, zodat Ramble je kent.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Fluister eerst drie korte regels in het Engels, zodat Ramble je gefluister kent.";
+"In your usual voice." = "Met je gewone stem.";
+"As quietly as you would beside a colleague." = "Zo zacht als je naast een collega zou doen.";
+"It’s too loud here. Once more, closer to the Mac." = "Het is hier te lawaaiig. Nog een keer, dichter bij de Mac.";
+"Ramble knows you now." = "Ramble kent je nu.";
+"You can whisper now, also while others talk." = "Je kunt nu fluisteren, ook terwijl anderen praten.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Er is niets veranderd. Probeer het opnieuw, dichter bij de Mac en op een rustigere plek.";
 "Nothing to write yet. Hold the key while you speak." = "Nog niets om op te schrijven. Houd de toets ingedrukt terwijl je praat.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble heeft geen woorden opgevangen. Nog een keer, iets harder.";
 "English whispers come out best with “%@”." = "Engels gefluister lukt het best met ‘%@’.";

@@ -592,6 +592,14 @@
 "That didn’t work." = "Δεν πέτυχε.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Τίποτα δεν άλλαξε. Δοκιμάστε ξανά πιο κοντά στο Mac, με καλό φως.";
 "Nothing has changed." = "Τίποτα δεν άλλαξε.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Πρώτα διαβάστε έξι σύντομες γραμμές στα αγγλικά, τις τρεις ψιθυριστά, για να σας γνωρίζει το Ramble.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Πρώτα ψιθυρίστε τρεις σύντομες γραμμές στα αγγλικά, για να γνωρίζει το Ramble τον ψίθυρό σας.";
+"In your usual voice." = "Με τη συνηθισμένη σας φωνή.";
+"As quietly as you would beside a colleague." = "Τόσο σιγά όσο δίπλα σε έναν συνάδελφο.";
+"It’s too loud here. Once more, closer to the Mac." = "Έχει πολύ θόρυβο εδώ. Άλλη μία φορά, πιο κοντά στο Mac.";
+"Ramble knows you now." = "Το Ramble σας γνωρίζει τώρα.";
+"You can whisper now, also while others talk." = "Τώρα μπορείτε να ψιθυρίζετε, ακόμη κι όταν μιλούν άλλοι.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Τίποτα δεν άλλαξε. Δοκιμάστε ξανά πιο κοντά στο Mac, σε πιο ήσυχο μέρος.";
 "Nothing to write yet. Hold the key while you speak." = "Δεν υπάρχει τίποτα να γραφτεί ακόμη. Κρατήστε το πλήκτρο όσο μιλάτε.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Το Ramble δεν έπιασε λέξεις. Άλλη μία φορά, λίγο πιο δυνατά.";
 "English whispers come out best with “%@”." = "Οι ψίθυροι στα αγγλικά βγαίνουν καλύτερα με το «%@».";

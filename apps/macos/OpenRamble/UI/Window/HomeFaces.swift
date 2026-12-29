@@ -94,18 +94,47 @@ struct OneDownload: Equatable {
 /// What the first click on "Read my lips" says before anything happens: the camera,
 /// how much comes, and what "Only me" has to do with it. Each only where it is so.
 struct LipsQuestion: Equatable {
+    /// What the person does before it helps.
+    enum First: Equatable {
+        case nothing
+        /// The page of the voice, in their own language.
+        case voice
+        /// `ReadingLesson`: the voice, the whisper and the mouth.
+        case sixLines
+        /// The same, and the voice is known.
+        case threeWhispers
+
+        init(_ request: WindowRequest?, knowsVoice: Bool) {
+            self = switch request {
+            case nil: .nothing
+            case .tryIt(.reading): knowsVoice ? .threeWhispers : .sixLines
+            default: .voice
+            }
+        }
+
+        fileprivate func words(isOnlyMe: Bool, _ language: AppLanguage?) -> String? {
+            switch self {
+            case .voice: L10n.mac("First read a few lines aloud, so that Ramble knows you.", language: language)
+            case .sixLines:
+                L10n.mac("First read six short lines in English, three of them whispered, so that Ramble knows you.", language: language)
+            case .threeWhispers:
+                L10n.mac("First whisper three short lines in English, so that Ramble knows your whisper.", language: language)
+            case .nothing:
+                isOnlyMe ? nil : L10n.mac("“%@” goes on, too.", HearsChoice.onlyMe.title(language: language), language: language)
+            }
+        }
+    }
+
     let words: String
 
-    init?(bytes: Int64, asksForCamera: Bool, isOnlyMe: Bool, knowsVoice: Bool, language: AppLanguage? = nil) {
-        guard bytes > 0 || asksForCamera || !isOnlyMe else { return nil }
+    init?(bytes: Int64, asksForCamera: Bool, isOnlyMe: Bool, first: First, language: AppLanguage? = nil) {
+        guard bytes > 0 || asksForCamera || !isOnlyMe || first != .nothing else { return nil }
         let size = bytes.formatted(.byteCount(style: .file).locale((language ?? L10n.shared.language).locale))
         words = [
             ReadsMyLipsCopy.whatFor(language: language),
             L10n.mac("The camera is on only while you hold the key, and no picture is saved.", language: language),
             bytes > 0 ? L10n.mac("One download, %@.", size, language: language) : nil,
-            isOnlyMe ? nil : knowsVoice
-                ? L10n.mac("“%@” goes on, too.", HearsChoice.onlyMe.title(language: language), language: language)
-                : L10n.mac("First read a few lines aloud, so that Ramble knows you.", language: language),
+            first.words(isOnlyMe: isOnlyMe, language),
         ].compactMap(\.self).joined(separator: " ")
     }
 }
@@ -197,7 +226,7 @@ struct HomeFacesView: View {
     }
 
     private func turnOnLips() {
-        if state.turnOnLips() { window.go(to: .teachVoice) }
+        if let first = state.turnOnLips() { window.carryOut(first) }
     }
 }
 
@@ -321,7 +350,7 @@ struct LipsButton: View {
             Button(L10n.tr("Try again"), action: state.fetchLipsModels).buttonStyle(.pill)
         case let .download(megabytes):
             Button(L10n.mac("Download · %@ MB", String(megabytes)), action: state.fetchLipsModels).buttonStyle(.pill)
-        case .onlyMe: VoiceForTheLips(state: state) { window.go(to: .teachVoice) }
+        case .onlyMe: VoiceForTheLips(state: state) { window.carryOut($0) }
         case .ready: TryItButton(state: state, window: window, scene: .lips)
         case .nothing, .fetching, .tooBusy, .other: EmptyView()
         }
