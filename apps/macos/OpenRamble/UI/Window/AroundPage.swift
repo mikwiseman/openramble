@@ -39,6 +39,10 @@ struct AroundPage: View {
             ear.close()
             neighbour.leave(state)
         }
+        .onChange(of: window.welcomeTrialText) { _, words in
+            guard scene == .whisper || scene == .lips, WelcomeTrialRules.hasFirstSentence(words) else { return }
+            state.markWhatsNewSeen()
+        }
         .onChange(of: state.accessibilityGranted) { _, isGranted in
             if isGranted, scene == .typing { goOn() }
         }
@@ -102,8 +106,8 @@ struct AroundPage: View {
     private func arrive() {
         if NSApplication.shared.isActive { isInFront = true }
         if scene != .say { ear.close(forgetting: true) }
-        // What Home offers is found.
-        if scene == .whisper || scene == .lips { state.markWhatsNewSeen() }
+        // Who came to try just this has found what Home offers. Who only walks past hasn't.
+        if window.around.isTrial { state.markWhatsNewSeen() }
         listen()
     }
 
