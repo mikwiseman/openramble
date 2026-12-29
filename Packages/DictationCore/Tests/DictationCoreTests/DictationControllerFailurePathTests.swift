@@ -246,6 +246,18 @@ final class DictationControllerFailurePathTests: XCTestCase {
 
     // MARK: - Press Return
 
+    func testLockBetweenPasteAndReturnDoesNotSendOrRepeatTheText() async {
+        let controller = makeController(recognized: "done. send it", allowPressReturnCommand: true)
+        controller.onTextInserted = { [weak controller] _ in controller?.stopForSessionLock() }
+
+        await runFullDictation(controller)
+
+        let deeds = await inserter.deeds
+        XCTAssertEqual(deeds, ["paste"])
+        XCTAssertNil(controller.pendingRecovery)
+        XCTAssertEqual(controller.state, .idle)
+    }
+
     func testFailedReturnDoesNotPretendTheTextWasLost() async throws {
         // The text was inserted, but pressing Return failed - for example, the user
         // keeps the modifier this way. Say “text is not inserted, it is saved”

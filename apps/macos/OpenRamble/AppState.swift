@@ -2032,7 +2032,7 @@ public final class AppState {
     /// runs already keeps them, or nothing could end it.
     private func applyDictationKeys() {
         let isListening = isRecordingShortcut && dictationState == .idle
-        if accessibilityGranted, !isListening, !macIsAsleep {
+        if accessibilityGranted, !isListening, sessionIsAvailable {
             hotkeyMonitor.start()
             hardwareTriggers.startMonitoringIfNeeded(accessibilityTrusted: true)
         } else {
@@ -2594,7 +2594,7 @@ public final class AppState {
     @ObservationIgnored nonisolated(unsafe) private var systemObservers: [(center: NotificationCenter, token: any NSObjectProtocol)] = []
 
     public var isDictationReady: Bool {
-        !terminationPending && !macIsAsleep && accessibilityGranted && microphoneGranted && modelState.isReady
+        !terminationPending && sessionIsAvailable && accessibilityGranted && microphoneGranted && modelState.isReady
             && (isEngineReady || hasEngineBeenReady)
     }
 
@@ -5644,6 +5644,7 @@ public final class AppState {
     private func paste(
         _ original: String, isLastTake: Bool = true, editing selection: String? = nil, click: WaitingWords? = nil
     ) {
+        guard sessionIsAvailable else { return }
         // The destination is maintained ahead of the click. Querying
         // NSWorkspace synchronously here can wedge MainActor and permanently
         // lock both the paste and the dictation hotkey.
@@ -5769,24 +5770,21 @@ public final class AppState {
 
 
     /// Subscribe to what is happening to the computer outside of us.
-    ///
-    /// Both subscriptions exist for the same reason: dictation should not
-    /// stay on when there is nothing else to listen to.
     private func observeSystemEvents() {
         // Invalidate gestures inside the notification. A queued task could
         // otherwise wake behind the hold timer or a successful paste.
-        let sleepToken = workspaceNotifications.addObserver(
-            forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.handleSleep() }
+        func onMain(
+            _ center: NotificationCenter, _ name: Notification.Name,
+            _ handle: @escaping @MainActor @Sendable (AppState) -> Void
+        ) {
+            let token = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { if let self { handle(self) } }
+            }
+            systemObservers.append((center, token))
         }
-        systemObservers.append((workspaceNotifications, sleepToken))
-        let wakeToken = workspaceNotifications.addObserver(
-            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.handleWake() }
-        }
-        systemObservers.append((workspaceNotifications, wakeToken))
+        onMain(workspaceNotifications, NSWorkspace.willSleepNotification) { $0.handleSleep() }
+        onMain(workspaceNotifications, NSWorkspace.didWakeNotification) { $0.handleWake() }
+        // Hands-free dictation can continue with just the displays asleep.
         observe(workspaceNotifications, NSWorkspace.screensDidSleepNotification) {
             $0.cancelLipCameraCapture()
             $0.audience.displaysAreAsleep = true
@@ -5794,17 +5792,21 @@ public final class AppState {
         observe(workspaceNotifications, NSWorkspace.screensDidWakeNotification) {
             $0.audience.displaysAreAsleep = false
         }
-        observe(workspaceNotifications, NSWorkspace.sessionDidResignActiveNotification) {
-            $0.cancelLipCameraCapture()
+        onMain(workspaceNotifications, NSWorkspace.sessionDidResignActiveNotification) {
             $0.audience.anotherPersonIsLoggedIn = true
+            $0.handleSessionLock()
         }
-        observe(workspaceNotifications, NSWorkspace.sessionDidBecomeActiveNotification) {
+        onMain(workspaceNotifications, NSWorkspace.sessionDidBecomeActiveNotification) {
             $0.audience.anotherPersonIsLoggedIn = false
+            $0.applyDictationKeys()
         }
-        if lipReadingBuildEnabled {
-            observe(keyboardNotifications, Notification.Name("com.apple.screenIsLocked")) {
-                $0.cancelLipCameraCapture()
-            }
+        onMain(keyboardNotifications, Notification.Name("com.apple.screenIsLocked")) {
+            $0.screenIsLocked = true
+            $0.handleSessionLock()
+        }
+        onMain(keyboardNotifications, Notification.Name("com.apple.screenIsUnlocked")) {
+            $0.screenIsLocked = false
+            $0.applyDictationKeys()
         }
         observe(notifications, NSApplication.didBecomeActiveNotification) {
             $0.handleApplicationBecameActive()
@@ -5930,6 +5932,19 @@ public final class AppState {
     }
 
     @ObservationIgnored private var macIsAsleep = false
+    @ObservationIgnored private var screenIsLocked = false
+
+    private var sessionIsAvailable: Bool {
+        !macIsAsleep && !screenIsLocked && !audience.anotherPersonIsLoggedIn
+    }
+
+    private func handleSessionLock() {
+        controller?.stopForSessionLock()
+        if pasteTask != nil { invalidatePendingPaste() }
+        forgetKeyGestures()
+        gameRunner?.interrupt()
+        cancelLipCameraCapture()
+    }
 
     private func forgetKeyGestures() {
         endWaitingKeyHold()
@@ -5937,6 +5952,8 @@ public final class AppState {
         firstTapDestination = nil
         pendingGamePress = nil
         hotkeyMonitor.stop()
+        hotkeyMonitor.isHandsFreeActive = false
+        spacebarPauseInterceptor.setActive(false)
         hardwareTriggers.stopMonitoring()
     }
 
@@ -5956,8 +5973,9 @@ public final class AppState {
         case .listening:
             stopRecordingForSleep()
         case .preparing:
-            // We haven’t had time to write anything down yet - there’s nothing to lose.
-            controller?.cancel()
+            // A lock may have released the key already. Let that stop
+            // collect any sound the microphone opened with.
+            if controller?.takeBeingSaid != nil { controller?.cancel() }
         case .transcribing, .inserting:
             // The next take may be open already, with nobody left to end it.
             if controller?.isNextTakeOpen == true { stopRecordingForSleep() }
@@ -5995,7 +6013,6 @@ public final class AppState {
         screenRecordingShortcutMonitor?.stop()
         editSelectionShortcutMonitor?.stop()
         momentFlagShortcutMonitor?.stop()
-        spacebarPauseInterceptor.setActive(false)
         // Whoever woke the Mac is there, whether or not the displays said so.
         audience.displaysAreAsleep = false
         refreshPermissions()
@@ -6472,7 +6489,7 @@ public final class AppState {
                 || self.pendingGamePress?.hardware == true
         }
         hardwareTriggers.onCommand = { [weak self] command in
-            guard let self else { return }
+            guard let self, self.sessionIsAvailable else { return }
             if case let .start(handsFree) = command {
                 guard !self.macIsAsleep, !self.isRecoveryOperationActive else { return }
                 self.beginKeyTake(handsFree: handsFree, hardware: true)
@@ -6482,7 +6499,7 @@ public final class AppState {
             }
         }
         hotkeyMonitor.onPress = { [weak self] in
-            guard let self, !self.macIsAsleep else { return }
+            guard let self, self.sessionIsAvailable else { return }
             self.firstTapDestination = nil
             // Nothing before `begin`: the microphone start is where the first
             // word lives. A cold engine reloads once the take is listening.
@@ -6523,7 +6540,7 @@ public final class AppState {
             )
         }
         hotkeyMonitor.onDoubleTap = { [weak self] in
-            guard let self, !self.macIsAsleep else { return }
+            guard let self, self.sessionIsAvailable else { return }
             // Hands-free never starts while words wait. The monitor swallowed
             // the first tap's release, so this second tap stands in for it: a
             // hold left running here would open the microphone with the key up.

@@ -127,6 +127,9 @@ public final class HardwareTriggerController: ObservableObject {
         if let localKeyMonitor { NSEvent.removeMonitor(localKeyMonitor) }
         globalKeyMonitor = nil
         localKeyMonitor = nil
+        // A button released after a lock must not stop a new take.
+        let reset = HardwareTriggerPolicy(bindings: policy.bindings, doubleTapWindowSeconds: policy.doubleTapWindowSeconds)
+        if policy != reset { policy = reset }
     }
 
     private func reconcileMonitors() {

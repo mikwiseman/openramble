@@ -126,6 +126,7 @@ public func withTranscriptionDeadline<T: Sendable>(
 /// instant, even if the watchdog itself starts late.
 func withTranscriptionDeadline<T: Sendable>(
     _ deadline: Duration,
+    tasks: DeadlineTasks = DeadlineTasks(),
     sleep: @escaping @Sendable () async throws -> Void,
     operation: @escaping @Sendable () async throws -> T
 ) async throws -> T {
@@ -134,7 +135,6 @@ func withTranscriptionDeadline<T: Sendable>(
     try Task.checkCancellation()
 
     let claim = ResumeClaim()
-    let tasks = DeadlineTasks()
 
     return try await withTaskCancellationHandler {
         try await withCheckedThrowingContinuation { continuation in

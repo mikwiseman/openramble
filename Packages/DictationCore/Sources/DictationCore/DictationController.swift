@@ -1070,11 +1070,7 @@ public final class DictationController {
     public var isQuitting = false {
         didSet {
             guard isQuitting, !oldValue else { return }
-            for index in nextTakes.indices.reversed() {
-                if case .taken = nextTakes[index].microphone { forgetNextTake(at: index) }
-            }
-            stopHandsFree()
-            stop()
+            finishOpenTakes()
         }
     }
 
@@ -1086,6 +1082,34 @@ public final class DictationController {
     // A queued take is already new work. Promoting it, or finishing only part
     // of the queue, must not change the identity seen by a second Quit.
     private var lastAdmission: DictationSessionID?
+
+    private var heldThrough: DictationSessionID?
+    private var insertionTasks: DeadlineTasks?
+
+    /// A lock also covers takes queued behind the one being recognized.
+    /// Unlocking before their words are ready must never send them on.
+    public func stopForSessionLock() {
+        heldThrough = lastAdmission
+        // A paste may still be waiting for a modifier. Leave recognition
+        // and the handover to History running.
+        insertionTasks?.cancelWork()
+        finishOpenTakes()
+    }
+
+    private func finishOpenTakes() {
+        // A press still waiting for the microphone has heard nothing.
+        // Never open it after a lock or quit.
+        for index in nextTakes.indices.reversed() {
+            if case .taken = nextTakes[index].microphone { forgetNextTake(at: index) }
+        }
+        stopHandsFree()
+        stop()
+    }
+
+    private func holdsInsertion(for session: DictationSessionID) -> Bool {
+        guard let heldThrough else { return false }
+        return session <= heldThrough
+    }
 
     @MainActor
     public struct DeclinedQuit {
@@ -5391,7 +5415,7 @@ public final class DictationController {
         func insertTheWords() async {
             // While that wait lasts, a press begins the next take as in recognition,
             // and these words then wait for its key to come up.
-            await inserter.waitOutAClick()
+            if !holdsInsertion(for: session) { await inserter.waitOutAClick() }
             await handOverToTheNextTake()
             guard shouldContinue(session) else {
                 await discard(recording.url, session: session)
@@ -5628,7 +5652,8 @@ public final class DictationController {
                 pendingRecovery = RecoveredDictation(text: text)
             }
             // A press that only ended the wait for a paste nobody read is no take.
-            if notice?.insertionFailure == .pasteNotRead, let last = nextTakes.last, case .taken = last.microphone {
+            if notice?.insertionFailure == .pasteNotRead, !holdsInsertion(for: session),
+               let last = nextTakes.last, case .taken = last.microphone {
                 forgetNextTake(at: nextTakes.count - 1)
             }
             let finalNotice = await end(
@@ -6022,6 +6047,23 @@ public final class DictationController {
         )
     }
 
+    private func withInsertionDeadline<T: Sendable>(
+        _ deadline: Duration, for session: DictationSessionID,
+        _ operation: @escaping @Sendable () async throws -> T
+    ) async throws -> T {
+        guard !holdsInsertion(for: session) else { throw TextInsertionError.pasteNotRead }
+        let tasks = DeadlineTasks()
+        insertionTasks = tasks
+        defer { if insertionTasks === tasks { insertionTasks = nil } }
+        do {
+            return try await withTranscriptionDeadline(deadline, tasks: tasks, sleep: {
+                try await Task.sleep(for: deadline)
+            }, operation: operation)
+        } catch is CancellationError where holdsInsertion(for: session) {
+            throw TextInsertionError.pasteNotRead
+        }
+    }
+
     private func insert(
         _ output: TextPipeline.Output,
         provenance: PipelineProvenance,
@@ -6043,7 +6085,7 @@ public final class DictationController {
         do {
             let inserter = inserter
             let deadline = insertionDeadline + inserter.extraTime(for: output.text, into: target)
-            marks = try await withTranscriptionDeadline(deadline) {
+            marks = try await withInsertionDeadline(deadline, for: session) {
                 try await inserter.insertReportingMarks(output.text, into: target)
             }
         } catch is TranscriptionTimeout {
@@ -6075,7 +6117,7 @@ public final class DictationController {
         if output.command == .pressReturn {
             do {
                 let inserter = inserter
-                try await withTranscriptionDeadline(returnDeadline) {
+                try await withInsertionDeadline(returnDeadline, for: session) {
                     try await inserter.pressReturn(into: target)
                 }
             } catch {
