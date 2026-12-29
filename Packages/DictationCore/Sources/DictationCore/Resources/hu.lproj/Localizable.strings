@@ -864,3 +864,5 @@
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "A Ramble nem biztos benne, hogy Ön volt az. Nincs beillesztve.";
 "Read from your lips alone. Not pasted." = "Csak az ajkáról olvasva. Nincs beillesztve.";
+"Someone else was talking. Ramble can leave out most of that." = "Valaki más beszélt. A Ramble ki tudja hagyni a szavai nagy részét.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Valaki más beszélt. Adja hozzá a hangját, és a Ramble kihagyja mások szavainak nagy részét.";

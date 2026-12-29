@@ -307,6 +307,29 @@ final class NextTakeTests: XCTestCase {
         XCTAssertNil(controller.pendingRecovery)
     }
 
+    /// "Ramble, only me." and at once the sentence itself.
+    func testATakeThatWasForRambleLetsTheNextOneGoOn() async throws {
+        let controller = makeController(["Ramble, only me.", "Second."])
+        var done = 0
+        controller.isForRamble = { text, _ in
+            guard SpokenSwitch.asked(in: text) != nil else { return nil }
+            return { done += 1 }
+        }
+        try await sayTheFirst(controller)
+        press(controller, in: "Chat")
+        try await until("the second microphone") { await capture.opened.count == 2 }
+        await recognizer.letWrite(1)
+        // Nothing has to be pasted, so nobody waits for the key.
+        try await until("the first to be done") { done == 1 }
+        XCTAssertEqual(controller.state, .listening)
+        release(controller)
+        await recognizer.letWrite(2)
+        try await until("the second words") { controller.state == .idle }
+        XCTAssertEqual(inserter.pasted, ["Second. > Chat"])
+        XCTAssertEqual(notices, [])
+        XCTAssertEqual(done, 1)
+    }
+
     /// The first one has the microphone until its last word is in memory.
     func testTheNextTakeOpensTheMicrophoneTheMomentTheLastOneLetsGo() async throws {
         let controller = makeController()

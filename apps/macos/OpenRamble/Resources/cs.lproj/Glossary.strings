@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "Tohle už v Ramble není.";
 
 /* MenuContent */
-"Only my voice" = "Jen můj hlas";
 "Mark this moment" = "Označit tento okamžik";
 "Quit" = "Ukončit";
 
@@ -550,10 +549,8 @@
 "Turn it up" = "Zesílit";
 "Too quiet to hear. Your microphone is at %@." = "Moc potichu, není slyšet. Mikrofon je na %@.";
 "Hold %@ and speak, or whisper." = "Podržte %@ a mluvte, nebo šeptejte.";
-"Helps keep other voices out." = "Pomáhá nepustit dovnitř cizí hlasy.";
 "The camera is on only while you hold the key, and no picture is saved." = "Kamera běží, jen když držíte klávesu, a žádný obrázek se neukládá.";
 "One download, %@." = "Jedno stažení, %@.";
-"“%@” goes on, too." = "Zapne se i „%@“.";
 "First read a few lines aloud, so that Ramble knows you." = "Nejdřív přečtěte nahlas pár řádků, ať vás Ramble pozná.";
 "Works together with “%@”." = "Funguje společně s „%@“.";
 "Get it" = "Stáhnout";
@@ -606,3 +603,13 @@
 "Your MacBook hears more of you and less of the room" = "MacBook slyší víc vás a míň místnost";
 "Without a sound it works only sometimes." = "Bez hlasu to funguje jen někdy.";
 "This Mac plays two people talking." = "Tento Mac přehrává rozhovor dvou lidí.";
+"“%@” is on." = "„%@“ je zapnuto.";
+"“%@” is off." = "„%@“ je vypnuto.";
+"You can also say “%@”." = "Můžete také říct „%@“.";
+"Ramble, only me" = "Ramble, jen já";
+"Ramble, everyone" = "Ramble, poslouchej všechny";
+"Ramble, read my lips" = "Ramble, odezírej ze rtů";
+"Ramble, lips off" = "Ramble, přestaň odezírat";
+"Leaves out most of what others say." = "Vynechává většinu toho, co říkají ostatní.";
+"This also turns on “%@”." = "Zapne se tím i „%@“.";
+"Whispering works. With this download it gets better." = "Šeptat můžete už teď. Po tomto stažení to bude ještě lepší.";

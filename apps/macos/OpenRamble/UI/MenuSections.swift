@@ -22,9 +22,9 @@ enum MenuRow: Hashable {
     /// 0.65, and it was missed: words are often needed a second time.
     case copyLast
     case microphonePicker
-    /// Whether only the owner's words are written. One click, beside the
-    /// microphone, because both answer what this Mac is listening to.
-    case onlyMyVoice
+    /// "Only me" and "Read my lips". One click, beside the microphone, because
+    /// all three answer what this Mac goes by.
+    case turn(MainSwitch)
     case recoverDrafts
     case pauseRecording
     case resumeRecording
@@ -53,11 +53,11 @@ enum MenuRow: Hashable {
 ///   recovery-storage fault, when safe cleanup cannot be persisted, the row
 ///   stays until that is resolved: hiding voice data would break the privacy
 ///   promise.
-/// - At rest the menu is seven rows: what can be started, the last dictation to
-///   copy, what is being listened to, and the way into the window or out of the
-///   app. Settings and everything else that was said are in the window, one
+/// - At rest the menu is seven rows, and one more where there are lips to read:
+///   what can be started, the last dictation to copy, what is being listened to,
+///   and the way into the window or out of the app. Settings and everything else that was said are in the window, one
 ///   click further.
-/// - A row above those seven is something that needs the person: words that
+/// - A row above those is something that needs the person: words that
 ///   could not land, an unfinished dictation, kept audio, setup, a new voice.
 ///   It goes when it is dealt with. Settings has a row only then too, while
 ///   setup is not done, and it opens at what is missing.
@@ -77,7 +77,7 @@ enum MenuSections {
         take: Int? = nil,
         recordingState: AppState.MeetingState = .idle,
         hasVoiceUpgrade: Bool = false,
-        canTellVoicesApart: Bool = false,
+        switches: [MainSwitch] = [],
         pendingRecoveryDrafts: Int = 0
     ) -> [[MenuRow]] {
         var sections: [[MenuRow]] = []
@@ -126,7 +126,7 @@ enum MenuSections {
             }
             if recordingState == .idle {
                 sections.append([.startRecording, .startScreenRecording, .copyLast])
-                sections.append([.microphonePicker] + (canTellVoicesApart ? [.onlyMyVoice] : []))
+                sections.append([.microphonePicker] + switches.map(MenuRow.turn))
             }
         }
 

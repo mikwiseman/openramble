@@ -34,6 +34,7 @@ struct VoiceOffer: Equatable, Sendable {
         language: AppLanguage = L10n.shared.language
     ) -> String {
         if kind.model != nil { return L10n.mac("Get it", language: language) }
+        if kind == .onlyMe { return HearsChoice.onlyMe.title(language: language) }
         // The lesson begins with the voice and asks for the whisper behind it.
         if kind == .voice || kind == .firstWhisper && !knowsVoice {
             return L10n.mac("Teach it my voice…", language: language)

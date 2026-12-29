@@ -864,3 +864,5 @@
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble nije siguran da ste to bili vi. Nije zalijepljeno.";
 "Read from your lips alone. Not pasted." = "Pročitano samo s vaših usana. Nije zalijepljeno.";
+"Someone else was talking. Ramble can leave out most of that." = "Netko drugi je govorio. Ramble može izostaviti većinu toga.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Netko drugi je govorio. Dodajte svoj glas i Ramble će izostaviti većinu onoga što drugi govore.";

@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "Dit staat niet meer in Ramble.";
 
 /* MenuContent */
-"Only my voice" = "Alleen mijn stem";
 "Mark this moment" = "Markeer dit moment";
 "Quit" = "Stop Ramble";
 
@@ -550,10 +549,8 @@
 "Turn it up" = "Zet hem hoger";
 "Too quiet to hear. Your microphone is at %@." = "Te zacht om te horen. Je microfoon staat op %@.";
 "Hold %@ and speak, or whisper." = "Houd %@ ingedrukt en praat, of fluister.";
-"Helps keep other voices out." = "Helpt andere stemmen buiten te houden.";
 "The camera is on only while you hold the key, and no picture is saved." = "De camera staat alleen aan zolang je de toets ingedrukt houdt, en er wordt geen beeld bewaard.";
 "One download, %@." = "Eén download, %@.";
-"“%@” goes on, too." = "‘%@’ gaat ook aan.";
 "First read a few lines aloud, so that Ramble knows you." = "Lees eerst een paar regels hardop, zodat Ramble je kent.";
 "Works together with “%@”." = "Werkt samen met ‘%@’.";
 "Get it" = "Downloaden";
@@ -606,3 +603,13 @@
 "Your MacBook hears more of you and less of the room" = "Je MacBook hoort meer van jou en minder van de kamer";
 "Without a sound it works only sometimes." = "Zonder geluid lukt het maar soms.";
 "This Mac plays two people talking." = "Deze Mac speelt twee pratende mensen af.";
+"“%@” is on." = "“%@” staat aan.";
+"“%@” is off." = "“%@” staat uit.";
+"You can also say “%@”." = "Je kunt ook “%@” zeggen.";
+"Ramble, only me" = "Ramble, alleen ik";
+"Ramble, everyone" = "Ramble, luister naar iedereen";
+"Ramble, read my lips" = "Ramble, lees mijn lippen";
+"Ramble, lips off" = "Ramble, liplezen uit";
+"Leaves out most of what others say." = "Laat het meeste weg van wat anderen zeggen.";
+"This also turns on “%@”." = "Dit zet ook “%@” aan.";
+"Whispering works. With this download it gets better." = "Fluisteren werkt al. Met deze download gaat het nog beter.";

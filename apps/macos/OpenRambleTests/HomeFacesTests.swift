@@ -80,19 +80,24 @@ final class HomeFacesTests: XCTestCase {
     /// The camera and the download are said before the first of them, and nobody is
     /// asked twice about what they have.
     func testTheQuestionSaysOnlyWhatIsNew() throws {
-        XCTAssertNil(LipsQuestion(bytes: 0, asksForCamera: false, isOnlyMe: true, first: .nothing, language: .english))
+        for isOnlyMe in [true, false] {
+            XCTAssertNil(
+                LipsQuestion(bytes: 0, asksForCamera: false, isOnlyMe: isOnlyMe, first: .nothing, language: .english),
+                "both switches are seen to go on"
+            )
+        }
         let all = try XCTUnwrap(LipsQuestion(
             bytes: 1_424_000_000, asksForCamera: true, isOnlyMe: false, first: .voice, language: .english
         )).words
         XCTAssertTrue(all.hasPrefix("Your lips can help Ramble hear your whisper while others talk. The camera is on only while you hold the key, and no picture is saved. One download, 1.42"), all)
         XCTAssertTrue(all.hasSuffix("First read a few lines aloud, so that Ramble knows you."), all)
         let known = try XCTUnwrap(LipsQuestion(
-            bytes: 0, asksForCamera: false, isOnlyMe: false, first: .nothing, language: .english
+            bytes: 0, asksForCamera: true, isOnlyMe: false, first: .nothing, language: .english
         )).words
         XCTAssertEqual(
             known,
             "Your lips can help Ramble hear your whisper while others talk. The camera is on only while you hold the key, "
-                + "and no picture is saved. “Only me” goes on, too."
+                + "and no picture is saved. This also turns on “Only me”."
         )
         for (first, end) in [
             (LipsQuestion.First.sixLines, "First read six short lines in English, three of them whispered, so that Ramble knows you."),
@@ -369,6 +374,27 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertEqual(inks(2.5), [1, 1, 1, 1], "all of it is said before the picture rests")
         XCTAssertEqual(inks(0, life: 0), [1, 1, 1, 1], "at rest the whole sentence stands there")
         XCTAssertEqual(inks(2.5, on: 0), [0, 0, 0, 0])
+    }
+
+    // MARK: At the end of the first steps
+
+    func testTheFirstStepsOfferTheBetterEnglishUntilItIsHereOrSomebodySaysNo() async throws {
+        let state = try await makeState(downloader: OneFile(folder: harness.root))
+        XCTAssertTrue(state.aroundFacts.canGetEnglish)
+        state.dismissVoiceOfferAsNotNow(.betterEnglish)
+        XCTAssertFalse(state.aroundFacts.canGetEnglish, "“Not now” is an answer")
+
+        let other = try await makeState(downloader: OneFile(folder: harness.root))
+        other.voiceOfferState = VoiceOfferState()
+        other.noteEnglishWasOffered()
+        XCTAssertEqual(other.voiceOfferState.betterEnglish.shownCount, 1)
+        XCTAssertFalse(other.aroundFacts.canGetEnglish, "not twice in one day")
+        other.voiceOfferState = VoiceOfferState()
+        XCTAssertTrue(other.aroundFacts.canGetEnglish)
+        other.switchOnModel(for: .english)
+        XCTAssertFalse(other.aroundFacts.canGetEnglish, "it is on its way")
+        try await waitUntil { other.voicePack.asked.isEmpty }
+        XCTAssertFalse(other.aroundFacts.canGetEnglish)
     }
 
     // MARK: Helpers

@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "Това вече го няма в Ramble.";
 
 /* MenuContent */
-"Only my voice" = "Само моят глас";
 "Mark this moment" = "Отбележи този момент";
 "Quit" = "Изход";
 
@@ -550,10 +549,8 @@
 "Turn it up" = "Усили";
 "Too quiet to hear. Your microphone is at %@." = "Твърде тихо, не се чува. Микрофонът ви е на %@.";
 "Hold %@ and speak, or whisper." = "Задръжте %@ и говорете или шепнете.";
-"Helps keep other voices out." = "Помага чуждите гласове да останат навън.";
 "The camera is on only while you hold the key, and no picture is saved." = "Камерата работи само докато държите клавиша и не се запазва нито една снимка.";
 "One download, %@." = "Едно изтегляне, %@.";
-"“%@” goes on, too." = "Включва се и „%@“.";
 "First read a few lines aloud, so that Ramble knows you." = "Първо прочетете няколко реда на глас, за да ви познава Ramble.";
 "Works together with “%@”." = "Работи заедно с „%@“.";
 "Get it" = "Изтегляне";
@@ -606,3 +603,13 @@
 "Your MacBook hears more of you and less of the room" = "MacBook чува повече вас и по-малко стаята";
 "Without a sound it works only sometimes." = "Без звук се получава само понякога.";
 "This Mac plays two people talking." = "Този Mac пуска разговор на двама души.";
+"“%@” is on." = "„%@“ е включено.";
+"“%@” is off." = "„%@“ е изключено.";
+"You can also say “%@”." = "Можете и да кажете „%@“.";
+"Ramble, only me" = "Ramble, само аз";
+"Ramble, everyone" = "Ramble, слушай всички";
+"Ramble, read my lips" = "Ramble, чети по устните";
+"Ramble, lips off" = "Ramble, изключи устните";
+"Leaves out most of what others say." = "Пропуска повечето от това, което казват другите.";
+"This also turns on “%@”." = "Така се включва и „%@“.";
+"Whispering works. With this download it gets better." = "Вече можете да шепнете. С това изтегляне ще е още по-добре.";

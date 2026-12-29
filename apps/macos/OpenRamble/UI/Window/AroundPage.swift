@@ -43,6 +43,7 @@ struct AroundPage: View {
             if scene == .reading { state.leaveReading() }
         }
         .onChange(of: window.welcomeTrialText) { _, words in
+            window.around.hear(SecondEar.language(of: words, isEnglish: SecondEars.isEnglish))
             guard scene == .whisper || scene == .lips, WelcomeTrialRules.hasFirstSentence(words) else { return }
             state.markWhatsNewSeen()
         }
@@ -113,6 +114,7 @@ struct AroundPage: View {
         if window.around.isTrial { state.markWhatsNewSeen() }
         if scene == .teachLips { state.beginLipLesson() } else { state.leaveLipLesson() }
         if scene == .reading { state.beginReading() } else { state.leaveReading() }
+        if scene == .better { state.noteEnglishWasOffered() }
         listen()
     }
 
@@ -187,7 +189,7 @@ struct AroundPage: View {
                     if scene != .wait { AroundDownload(state: state) }
                     Spacer(minLength: 0)
                     // To try one thing has its way back under the field.
-                    if !window.around.isTrial {
+                    if !window.around.isTrial, scene != .better {
                         Button(L10n.mac("Finish"), action: leave)
                             .buttonStyle(.pill(.quiet))
                             // Where a sentence is spoken, Escape takes it back.
@@ -264,6 +266,7 @@ private struct AroundWords: View {
             case .wait: wait
             case .key: key
             case .whisper: whisper
+            case .better: better
             case .lips: lips
             case .reading: reading
             case .teachLips: teachLips
@@ -333,6 +336,13 @@ private struct AroundWords: View {
         if microphones.isLow, let level = microphones.level {
             LowMicrophone(microphones: microphones, level: level)
         }
+    }
+
+    /// The same words as in the small window after somebody's first whisper.
+    @ViewBuilder
+    private var better: some View {
+        title(VoiceOfferCopy.message(for: .betterEnglish))
+        lead(L10n.mac("One download, %@.", "\(state.voicePack.megabytes(for: .english)) MB"))
     }
 
     @ViewBuilder
@@ -488,6 +498,7 @@ private struct AroundButtons: View {
         case .typing: skip()
         case .wait: quiet(L10n.tr("Not now"), leave)
         case .key, .whisper: key
+        case .better: better
         case .lips:
             if scene.hasPad(state) { key } else { skip() }
             if state.mayTeachLips, !isTaken {
@@ -520,6 +531,21 @@ private struct AroundButtons: View {
             if state.mayTeachLips { main(L10n.tr("Try again")) { state.beginLipLessonAgain() } }
             skip()
         }
+    }
+
+    /// Return went from page to page until here, so it must not begin a download.
+    @ViewBuilder
+    private var better: some View {
+        Button(VoiceOffer.actionTitle(for: .betterEnglish)) {
+            state.switchOnModel(for: .english)
+            goOn()
+        }
+        .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
+        quiet(L10n.tr("Not now")) {
+            state.dismissVoiceOfferAsNotNow(.betterEnglish)
+            goOn()
+        }
+        .keyboardShortcut(.cancelAction)
     }
 
     private var onwards: String { window.around.isLast(state.aroundFacts) ? L10n.tr("Done") : L10n.mac("Next") }
@@ -608,7 +634,7 @@ extension AroundScene {
         case .lips: state.mayTryLips
         case .reading: state.isReadingLines
         case .teachLips: state.lipLesson?.stage == .reading
-        case .hello, .say, .typing, .wait, .over: false
+        case .hello, .say, .typing, .wait, .better, .over: false
         }
     }
 }
@@ -770,8 +796,20 @@ final class AroundNeighbour {
 extension AppState {
     var aroundFacts: AroundFacts {
         AroundFacts(
-            hearsYou: microphoneGranted, typesForYou: accessibilityGranted, knowsTheWords: modelState.isReady
+            hearsYou: microphoneGranted, typesForYou: accessibilityGranted, knowsTheWords: modelState.isReady,
+            canGetEnglish: mayOfferEnglish, isInEnglish: L10n.shared.language == .english
         )
+    }
+
+    private var mayOfferEnglish: Bool {
+        !secondEars.readyLanguages.contains(.english) && voicePack.canHave(.englishHelper)
+            && voicePack.model(for: .english) == .off
+            && VoiceOfferPolicy.canOffer(.betterEnglish, state: voiceOfferState, now: voiceOfferClock()) == nil
+    }
+
+    /// Offered in the first steps counts like offered after a dictation.
+    func noteEnglishWasOffered() {
+        voiceOfferState.recordShown(.betterEnglish, at: voiceOfferClock())
     }
 }
 

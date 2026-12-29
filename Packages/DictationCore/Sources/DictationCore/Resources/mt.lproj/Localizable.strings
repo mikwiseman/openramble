@@ -864,3 +864,5 @@
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble mhux ċert li kont int. Mhux imwaħħal.";
 "Read from your lips alone. Not pasted." = "Moqri minn xufftejk biss. Mhux imwaħħal.";
+"Someone else was talking. Ramble can leave out most of that." = "Kien qed jitkellem ħaddieħor. Ramble jista’ jħalli barra l-biċċa l-kbira ta’ dak li qal.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Kien qed jitkellem ħaddieħor. Żid leħnek, u Ramble iħalli barra l-biċċa l-kbira ta’ dak li jgħidu l-oħrajn.";

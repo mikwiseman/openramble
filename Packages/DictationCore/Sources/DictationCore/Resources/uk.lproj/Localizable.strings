@@ -864,3 +864,5 @@
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble не впевнений, що це були ви. Не вставлено.";
 "Read from your lips alone. Not pasted." = "Прочитано лише по губах. Не вставлено.";
+"Someone else was talking. Ramble can leave out most of that." = "Говорив ще хтось. Ramble може відсіяти більшість його слів.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Говорив ще хтось. Додайте свій голос, і Ramble відсіюватиме більшість того, що кажуть інші.";

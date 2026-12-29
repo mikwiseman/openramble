@@ -35,6 +35,7 @@ struct HomePage: View {
                     VStack(alignment: .leading, spacing: 0) {
                         HomeSentence(state: state)
                         UnderSentence(state: state, microphones: microphones, isTaking: isTaking)
+                        if !isTaking { WhispersGetBetter(state: state) }
                         if showsWhatsNew {
                             WhatsNewCard(state: state, window: window)
                                 .padding(.top, 24)

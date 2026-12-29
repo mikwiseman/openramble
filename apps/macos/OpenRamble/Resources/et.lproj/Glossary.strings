@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "Seda ei ole enam Ramble'is.";
 
 /* MenuContent */
-"Only my voice" = "Ainult minu hääl";
 "Mark this moment" = "Märgi see hetk";
 "Quit" = "Sulge Ramble";
 
@@ -550,10 +549,8 @@
 "Turn it up" = "Keera juurde";
 "Too quiet to hear. Your microphone is at %@." = "Liiga vaikne, ei ole kuulda. Mikrofon on tasemel %@.";
 "Hold %@ and speak, or whisper." = "Hoidke klahvi %@ all ja rääkige või sosistage.";
-"Helps keep other voices out." = "Aitab teised hääled välja jätta.";
 "The camera is on only while you hold the key, and no picture is saved." = "Kaamera töötab ainult seni, kuni klahvi all hoiate, ja ühtki pilti ei salvestata.";
 "One download, %@." = "Üks allalaadimine, %@.";
-"“%@” goes on, too." = "Ka „%@“ lülitub sisse.";
 "First read a few lines aloud, so that Ramble knows you." = "Lugege esmalt mõni rida ette, et Ramble teid tunneks.";
 "Works together with “%@”." = "Töötab koos valikuga „%@“.";
 "Get it" = "Laadi alla";
@@ -606,3 +603,13 @@
 "Your MacBook hears more of you and less of the room" = "MacBook kuuleb teid rohkem ja ruumi vähem";
 "Without a sound it works only sometimes." = "Ilma hääleta õnnestub see ainult vahel.";
 "This Mac plays two people talking." = "See Mac mängib kahe inimese juttu.";
+"“%@” is on." = "„%@“ on sees.";
+"“%@” is off." = "„%@“ on väljas.";
+"You can also say “%@”." = "Võite öelda ka „%@“.";
+"Ramble, only me" = "Ramble, ainult mina";
+"Ramble, everyone" = "Ramble, kuula kõiki";
+"Ramble, read my lips" = "Ramble, loe huultelt";
+"Ramble, lips off" = "Ramble, ilma huulteta";
+"Leaves out most of what others say." = "Jätab välja suurema osa teiste jutust.";
+"This also turns on “%@”." = "See lülitab sisse ka valiku „%@“.";
+"Whispering works. With this download it gets better." = "Sosistada saab juba praegu. Pärast seda allalaadimist läheb veel paremini.";

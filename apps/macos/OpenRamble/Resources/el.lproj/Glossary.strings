@@ -45,7 +45,6 @@
 "It is no longer in Ramble." = "Δεν υπάρχει πια στο Ramble.";
 
 /* MenuContent */
-"Only my voice" = "Μόνο η φωνή μου";
 "Mark this moment" = "Σήμανση αυτής της στιγμής";
 "Quit" = "Έξοδος";
 
@@ -550,10 +549,8 @@
 "Turn it up" = "Ανέβασμα";
 "Too quiet to hear. Your microphone is at %@." = "Πολύ σιγά, δεν ακούγεται. Το μικρόφωνο είναι στο %@.";
 "Hold %@ and speak, or whisper." = "Κρατήστε το %@ και μιλήστε ή ψιθυρίστε.";
-"Helps keep other voices out." = "Βοηθά να μένουν έξω οι άλλες φωνές.";
 "The camera is on only while you hold the key, and no picture is saved." = "Η κάμερα είναι ανοιχτή μόνο όσο κρατάτε το πλήκτρο και καμία εικόνα δεν αποθηκεύεται.";
 "One download, %@." = "Μία λήψη, %@.";
-"“%@” goes on, too." = "Ενεργοποιείται και το «%@».";
 "First read a few lines aloud, so that Ramble knows you." = "Πρώτα διαβάστε δυνατά μερικές γραμμές, για να σας γνωρίζει το Ramble.";
 "Works together with “%@”." = "Λειτουργεί μαζί με το «%@».";
 "Get it" = "Λήψη";
@@ -606,3 +603,13 @@
 "Your MacBook hears more of you and less of the room" = "Το MacBook ακούει περισσότερο εσάς και λιγότερο τον χώρο";
 "Without a sound it works only sometimes." = "Χωρίς ήχο λειτουργεί μόνο μερικές φορές.";
 "This Mac plays two people talking." = "Αυτό το Mac παίζει δύο ανθρώπους που μιλούν.";
+"“%@” is on." = "Το «%@» είναι ενεργό.";
+"“%@” is off." = "Το «%@» είναι ανενεργό.";
+"You can also say “%@”." = "Μπορείτε να πείτε και «%@».";
+"Ramble, only me" = "Ramble, μόνο εγώ";
+"Ramble, everyone" = "Ramble, άκου όλους";
+"Ramble, read my lips" = "Ramble, διάβασε τα χείλη μου";
+"Ramble, lips off" = "Ramble, χωρίς χείλη";
+"Leaves out most of what others say." = "Αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι.";
+"This also turns on “%@”." = "Μαζί ενεργοποιείται και το «%@».";
+"Whispering works. With this download it gets better." = "Μπορείτε ήδη να ψιθυρίζετε. Με αυτή τη λήψη θα είναι ακόμη καλύτερα.";

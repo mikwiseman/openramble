@@ -742,6 +742,11 @@ public final class DictationController {
     /// went. Nothing of it is in History, so no message about it may say so.
     public var isOnlyTried: (@MainActor (DictationSessionID) -> Bool)?
 
+    /// Asked with the words of a take before they are written: what to carry out once it is
+    /// over, where the person spoke to Ramble itself ("Ramble, only me."). Nothing of such a
+    /// take is written or kept. Asked again where a second reading brought other words.
+    public var isForRamble: (@MainActor (_ text: String, _ session: DictationSessionID) -> (@MainActor () -> Void)?)?
+
     /// Called when the recognizer goes over to a take that was said while the one
     /// before it was written: before its first piece, and once for each. Every
     /// other take has the recognizer from its beginning.
@@ -4046,6 +4051,26 @@ public final class DictationController {
         }
         guard await filterWords() else { return }
 
+        /// Whether the person spoke to Ramble itself, and the take has ended here. What they
+        /// asked for is done once this take is over: it may change Voice Lock, which the take
+        /// was still read with, and it says so in the small window, which the take leaves first.
+        func wasForRamble() async -> Bool {
+            guard !suppressedByVoiceLock, transformBeforeInsert == nil, isOnlyTried?(session) != true,
+                  shouldContinue(session), !isRunningTakeDeleted,
+                  let carryOut = isForRamble?(effectiveText, session) else { return false }
+            writing?.cancel()
+            endEyes(for: session)
+            endLips(for: session)
+            endCleaner(for: session)
+            await discard(recording.url, session: session)
+            let stands = shouldContinue(session)
+            await finishWithoutInsertion(session: session)
+            if stands { carryOut() }
+            return true
+        }
+        // At once, before anybody reads the take a second time.
+        if await wasForRamble() { return }
+
         let refused = RefusedSound(refusedPiece.get())
         let door = SecondReadingDoor(refused)
         let lostWordsRefused = filteredOutRanges.reduce(refused) { $0.adding($1) }
@@ -5296,6 +5321,9 @@ public final class DictationController {
             return true
         }
         guard await endIfNothingIsLeft() else { return }
+
+        // Only a second reading writes many a whisper.
+        if await wasForRamble() { return }
 
         // The lips, where the hidden switch is on, check the text that came out
         // of the second ear (or Voice 5.1 if the second ear was late or absent)
