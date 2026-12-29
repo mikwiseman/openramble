@@ -90,6 +90,8 @@ final class TypedSpacesTests: XCTestCase {
         XCTAssertEqual(try press(kVK_LeftArrow, "\u{F702}"), .other)
         XCTAssertEqual(try press(kVK_Space, " "), .space(isRepeat: false))
         XCTAssertEqual(try press(kVK_Space, " ", .maskCommand), .other, "Spotlight")
+        XCTAssertEqual(try press(kVK_Space, "\u{A0}", .maskAlternate), .other, "a launcher")
+        XCTAssertEqual(try press(kVK_Space, " ", .maskShift), .other, "a page up")
     }
 
     /// The real way: macOS itself, with somebody who types as fast as it can take it. The keys
@@ -98,7 +100,8 @@ final class TypedSpacesTests: XCTestCase {
         guard AXIsProcessTrusted() else { throw XCTSkip("needs the permission for Accessibility") }
         let caught = CaughtKeys()
         defer { caught.stop() }
-        XCTAssertTrue(caught.start(), "a second tap")
+        // Without it the keys below would be typed into whatever is in front.
+        guard caught.start() else { return XCTFail("a second tap") }
         let keys = SystemSpacebarPauseInterceptor()
         keys.minds = { _ in true }
         var isPaused = false

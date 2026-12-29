@@ -147,8 +147,9 @@ struct PressedKey: Sendable, Equatable {
     init(_ event: CGEvent) {
         isOurs = event.getIntegerValueField(.eventSourceUnixProcessID) == Int64(getpid())
         let held = event.flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift])
-        if event.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Space), held.isEmpty {
-            key = .space(isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0)
+        if event.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Space) {
+            // ⌥Space opens many a program and ⇧Space scrolls up, right after a pause, too.
+            key = held.isEmpty ? .space(isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0) : .other
             return
         }
         guard held.isDisjoint(with: [.maskCommand, .maskControl]) else {
