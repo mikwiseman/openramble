@@ -291,6 +291,9 @@ public struct CapturedRecording: Sendable {
     public var holdsSeveralMicrophones = false
     /// What the small network said of the whole take, where it aimed it (`OreKeeper`).
     public var aimSigns: AimSigns?
+    /// The same of a take aimed piece by piece (`AimedPieces`), for each piece and where
+    /// it lies. `aimSigns` has nothing then: no sign is true of all of it.
+    public var pieceSigns: [(range: Range<Int>, signs: AimSigns)] = []
     /// One-shot in-memory enroller attached only to an unbroken, unpaused, quiet,
     /// non-whispered built-in three-microphone take so verified solo owner speech
     /// can update the stored numeric direction prior (~51 KB POD, zero audio saved).

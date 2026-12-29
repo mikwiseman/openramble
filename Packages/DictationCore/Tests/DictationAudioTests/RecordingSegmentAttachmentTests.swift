@@ -43,6 +43,67 @@ final class RecordingSegmentAttachmentTests: XCTestCase {
         }
     }
 
+    /// Makes twice of everything, and notes what it was asked for.
+    private final class Doubling: PieceJoining, @unchecked Sendable {
+        private let lock = NSLock()
+        private var ends: [Int] = [], pieces: [String] = []
+        var joined: [Int] { lock.withLock { ends } }
+        var read: [String] { lock.withLock { pieces } }
+        func join(until end: Int) { lock.withLock { ends.append(end) } }
+        func piece(_ heard: [Float], from start: Int, stays: Bool) -> [Float] {
+            lock.withLock { pieces.append("\(start)+\(heard.count)\(stays ? "" : "?")") }
+            return heard.map { $0 * 2 }
+        }
+    }
+
+    /// Whoever reads a piece reads it from all the microphones, a pause behind it too.
+    func testEveryPieceIsReadFromTheJoinedSound() {
+        let events = CollectedEvents(), joining = Doubling()
+        let attachment = RecordingSegmentAttachment(segmenter: mechanism, liveSink: { events.append($0) })
+        attachment.setEarlySound { $0.map { $0 * 3 } }
+        attachment.setPieces(joining)
+        feed(attachment, 0.1, seconds: 5)
+        feed(attachment, 0, seconds: 1)
+        feed(attachment, 0.1, seconds: 5)
+        feed(attachment, 0, seconds: 0.5)
+        let left = attachment.drainConsumedSampleCount()
+        XCTAssertGreaterThan(left, 5 * 16_000)
+        var kinds: [String] = []
+        for event in events.events {
+            switch event {
+            case let .startSpeculative(samples, base):
+                kinds.append("pause")
+                XCTAssertEqual(samples.max() ?? 0, base == 0 ? 0.3 : 0.2, accuracy: 1e-6, "the first may end a take that is joined as a whole")
+            case let .commit(samples):
+                kinds.append("piece")
+                XCTAssertEqual(samples.count, left)
+                XCTAssertEqual(samples.max() ?? 0, 0.2, accuracy: 1e-6)
+            default: break
+            }
+        }
+        XCTAssertEqual(kinds, ["pause", "piece", "pause"])
+        XCTAssertEqual(joining.read.first, "0+\(left)")
+        XCTAssertEqual(joining.read.last?.hasPrefix("\(left)+"), true)
+        XCTAssertEqual(joining.read.last?.last, "?")
+        XCTAssertEqual(joining.joined, [], "nobody spoke for long without a pause")
+    }
+
+    /// Nobody pauses, so nothing leaves. The take is joined on its way all the same, or
+    /// all of it would have to be when the key goes up.
+    func testUnbrokenSpeechIsJoinedOnItsWay() {
+        let joining = Doubling()
+        let attachment = RecordingSegmentAttachment(segmenter: mechanism, liveSink: { _ in })
+        attachment.setPieces(joining)
+        feed(attachment, 0.1, seconds: 40)
+        XCTAssertEqual(attachment.drainConsumedSampleCount(), 0)
+        XCTAssertEqual(joining.read, [])
+        XCTAssertGreaterThanOrEqual(joining.joined.last ?? 0, 28 * 16_000)
+        for (before, after) in zip([0] + joining.joined, joining.joined) {
+            XCTAssertGreaterThanOrEqual(after - before, 6 * 16_000)
+            XCTAssertLessThanOrEqual(after - before, 12 * 16_000)
+        }
+    }
+
     /// The pause rule was measured on frames of about 100 ms, and a frame
     /// holding any speech counts as speech, so those frames are part of what
     /// "700 ms" means. Fed 10.7 ms cycles one by one, the same rule cut at

@@ -1,6 +1,16 @@
 import DictationCore
 import Foundation
 
+/// Joins several microphones while the take grows. Called on one queue, in order.
+protocol PieceJoining: AnyObject, Sendable {
+    /// Joins what was heard since the last piece, up to a moment of the take.
+    func join(until end: Int)
+    /// What one microphone `heard` from `start` on, as it is to be read.
+    ///
+    /// - Parameter stays: false for a pause that may not be the end of anything.
+    func piece(_ heard: [Float], from start: Int, stays: Bool) -> [Float]
+}
+
 /// Hands finished pieces of a running recording to the engine, so the person is
 /// not waiting at the end for work that could have happened while they spoke.
 ///
@@ -12,6 +22,9 @@ import Foundation
 ///
 /// The cut rule itself lives in `SpeechSegmenter`, which is pure and tested
 /// without a microphone. This type is only the plumbing around it.
+///
+/// A take of several microphones is heard with the first one, and its pieces are
+/// read from all of them where `PieceJoining` joins them on the way.
 final class RecordingSegmentAttachment: @unchecked Sendable {
     /// Its own serial queue, which is also what keeps frames in order.
     ///
@@ -33,6 +46,10 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
     private var liveSink: (@Sendable (LiveSegmentEvent) -> Void)?
     /// A better sound of the take's first samples, see `setEarlySound`.
     private var earlySound: (@Sendable (_ heard: [Float]) -> [Float]?)?
+    /// A better sound of every piece, see `setPieces`.
+    private var joining: (any PieceJoining)?
+    /// Where a piece is joined on the way because nobody pauses.
+    private var stretches: QuietestPlace?
     private var segmenter: SpeechSegmenter
     /// Audio for the next pause and live looks. Once the front has left this
     /// window, the whole uncommitted range belongs to the frozen PCM or WAV.
@@ -137,6 +154,22 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
         lock.withLock { earlySound = sound }
     }
 
+    /// Where every piece that leaves gets its sound, and the pauses behind the first one.
+    func setPieces(_ joining: any PieceJoining) {
+        lock.withLock { self.joining = joining }
+        queue.sync { stretches = AimedPieces.places }
+    }
+
+    /// A piece as it is to be read.
+    ///
+    /// - Parameter stays: false for a pause that may not be the end of anything.
+    private func sound(of heard: [Float], from start: Int, stays: Bool) -> [Float] {
+        let (early, joining) = lock.withLock { (earlySound, self.joining) }
+        // Up to here the take may still be joined as a whole.
+        if start == 0, !stays, let better = early?(heard), better.count == heard.count { return better }
+        return joining?.piece(heard, from: start, stays: stays) ?? heard
+    }
+
     private var hasSink: Bool { lock.withLock { !detached && (sink != nil || liveSink != nil) } }
 
     /// Called inside the sequenced lossless commit, on the audio thread.
@@ -168,10 +201,12 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
         offerLook(peak: peak, count: count, unless: event, paused: paused)
         quietest?.hear(pending.suffix(count))
         places?.hear(pending.suffix(count))
+        stretches?.hear(pending.suffix(count))
         if places != nil, quietest != nil { unended.samples += pending.suffix(count) }
         pass(event)
         endUnbrokenSpeech()
         streamUnbrokenSpeech()
+        while let stretch = stretches?.ended() { lock.withLock({ joining })?.join(until: stretch.upperBound) }
 
         // Keep a full search window, including any overlap for the next
         // stretch. Move it in batches, off the audio thread.
@@ -192,10 +227,8 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
             // emit a zero-overlap speculative snapshot from that seam.
             guard overlapTail.isEmpty else { return }
             guard endOffset > 0, endOffset <= pending.count else { return }
-            let (liveSink, earlySound) = lock.withLock { (self.liveSink, self.earlySound) }
-            guard let liveSink else { return }
-            let heard = Array(pending[0..<endOffset]), better = consumed == 0 ? earlySound?(heard) : nil
-            let snapshot = better?.count == endOffset ? better! : heard
+            guard let liveSink = lock.withLock({ self.liveSink }) else { return }
+            let snapshot = sound(of: Array(pending[0..<endOffset]), from: consumed, stays: false)
             liveSink(.startSpeculative(samples: snapshot, baseOffset: consumed))
         case .cancelSpeculative:
             let liveSink = lock.withLock { self.liveSink }
@@ -206,12 +239,13 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
             guard cut > 0, cut <= pending.count else { return }
 
             let baseOffset = consumed
-            let segment = Array(pending[0..<cut])
+            let segment = sound(of: Array(pending[0..<cut]), from: consumed, stays: true)
             pending = Array(pending.dropFirst(cut))
             consumed += cut
             pendingStart = consumed
             quietest?.paused(at: consumed)
             places?.paused(at: consumed)
+            stretches?.paused(at: consumed)
             forget(before: consumed)
 
             let (sink, liveSink) = lock.withLock { (self.sink, self.liveSink) }
@@ -242,7 +276,9 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
             let samples = places == nil
                 ? Array(pending[(stretch.lowerBound - pendingStart)..<(stretch.upperBound - pendingStart)])
                 : Array(unended.samples[(stretch.lowerBound - unended.start)..<(stretch.upperBound - unended.start)])
-            liveSink(.unbroken(samples: samples, baseOffset: stretch.lowerBound))
+            liveSink(.unbroken(
+                samples: sound(of: samples, from: stretch.lowerBound, stays: true), baseOffset: stretch.lowerBound
+            ))
             forget(before: stretch.upperBound)
         }
     }
@@ -258,7 +294,8 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
             guard let liveSink = lock.withLock({ self.liveSink }) else { return }
             let end = stretch.upperBound - consumed
             guard pendingStart == consumed, stretch.lowerBound == consumed, end > 0, end <= pending.count else { continue }
-            let core = Array(pending[0..<end]), overlap = overlapTail.count, samples = overlapTail + core
+            let core = sound(of: Array(pending[0..<end]), from: consumed, stays: true)
+            let overlap = overlapTail.count, samples = overlapTail + core
             pending.removeFirst(end)
             consumed += end
             pendingStart = consumed
