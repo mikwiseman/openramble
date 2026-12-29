@@ -407,6 +407,21 @@ class ReleaseGate(unittest.TestCase):
             self.assertEqual(run.stderr, "")
             return run.stdout
 
+    def test_no_version_without_the_real_voice(self):
+        begin = self.SCRIPT.index("# A version has dictated for real")
+        part = self.SCRIPT[begin:self.SCRIPT.index("# Evidence that this commit was tested")]
+        with tempfile.TemporaryDirectory() as folder:
+            def said(**environment):
+                return subprocess.run(
+                    ["bash", "-c", 'set -euo pipefail\nfail() { echo "STOPPED $1"; exit 1; }\n' + part + "echo GOES ON"],
+                    capture_output=True, text=True, timeout=20, env={"PATH": os.environ["PATH"], **environment}).stdout
+
+            self.assertIn("STOPPED The real voice isn't here", said())
+            self.assertIn("STOPPED", said(WAI_MODELS_ROOT=folder))
+            (Path(folder) / "voice").mkdir()
+            (Path(folder) / "voice/saying.gguf").touch()
+            self.assertEqual(said(WAI_MODELS_ROOT=folder), "GOES ON\n")
+
     def test_everything_proven_goes_straight_to_the_build(self):
         said = self.gate([""])
         self.assertNotIn("TESTED", said)

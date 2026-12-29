@@ -75,6 +75,12 @@ assert_release_source_unchanged() {
     || fail "Tracked release inputs changed $checkpoint; restart from a clean tree."
 }
 
+# A version has dictated for real before anybody gets it. Without the voice those
+# tests skip themselves, and a row of skipped tests looks green.
+[[ -n "$(find "${WAI_MODELS_ROOT:-/nowhere}" -name '*.gguf' -print -quit 2>/dev/null)" ]] \
+  || fail "The real voice isn't here, and a version has to dictate with it first.
+Say where it lies: WAI_MODELS_ROOT=~/.openramble/release-models"
+
 # Evidence that this commit was tested, and nothing tested twice.
 #
 # A job that was green at GitHub leaves a proof for exactly these files, compiler

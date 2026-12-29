@@ -156,6 +156,8 @@ run_core() {
   wait "$packages" || red=1
   [[ "$red" == 0 ]] || exit 1
   test_side_by_side "The core" --core app DictationCore LocalASR
+  [[ -n "${WAI_MODELS_ROOT:-}" ]] \
+    || echo "  Nothing dictated with the real voice: WAI_MODELS_ROOT would say where it lies."
 }
 
 run_voice() {
