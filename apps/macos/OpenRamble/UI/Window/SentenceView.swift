@@ -1,7 +1,7 @@
 import DictationCore
 import SwiftUI
 
-/// "Hold [right ⌘] and speak, or whisper."
+/// "Hold [right ⌘], talk, let go."
 ///
 /// What Ramble does, said in one sentence. Everything else it arranges by itself, but
 /// for the two switches below.
@@ -11,8 +11,11 @@ struct HomeSentence: View {
 
     var body: some View {
         let role = shape.isNarrow ? WindowType.sentenceNarrow : WindowType.sentence
-        let hold = Sentence(L10n.mac("Hold %@ and speak, or whisper."))
-        SentenceLine(sentence: hold, role: role, spoken: hold.spoken([state.hotkey.title])) { _ in
+        let hold = Sentence(L10n.mac("Hold %@, talk, let go."))
+        SentenceLine(
+            sentence: hold, role: role, spoken: hold.spoken([state.hotkey.title]),
+            ink: Bauspiel.Palette.ink, isCentred: true
+        ) { _ in
             KeyWord(state: state, name: HomeWords.key(state.hotkey.shortTitle, isFirst: hold.isFirst(0)), role: role)
         }
     }
@@ -97,6 +100,32 @@ struct SentenceLayout: Layout {
             }
             y += role.lineHeight
         }
+    }
+}
+
+/// Puts one group a little above the middle of the page, and at its top when it has no room there.
+struct AboveTheMiddle: Layout {
+    let page: CGFloat
+    let top: CGFloat
+    let under: CGFloat
+    /// It stands as if it were as tall as this.
+    var standsAs: CGFloat?
+
+    private func start(of height: CGFloat) -> CGFloat {
+        HomeLayout.start(of: standsAs ?? height, in: page, top: top, under: under)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let group = subviews.first else { return .zero }
+        let size = group.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: proposal.width ?? size.width, height: max(page, start(of: size.height) + size.height + under))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let group = subviews.first else { return }
+        let offer = ProposedViewSize(width: bounds.width, height: nil)
+        let height = group.sizeThatFits(offer).height
+        group.place(at: CGPoint(x: bounds.midX, y: bounds.minY + start(of: height)), anchor: .top, proposal: offer)
     }
 }
 

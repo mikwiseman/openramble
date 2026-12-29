@@ -143,6 +143,13 @@ enum HomeWords {
         }
     }
 
+    /// "12,480 words · 3 h 44 min saved", in one line on Home.
+    static func numbers(words: Int, minutesSaved: Double) -> String {
+        let said = L10n.tr("%lld words", words).withSpacesInSight
+        guard minutesSaved >= 1 else { return said }
+        return said + " · " + L10n.mac("%@ saved", RecordingTime.brief(minutesSaved * 60))
+    }
+
     /// "3 h 44 min saved, compared with typing · 12 days in a row". What is still nothing
     /// is not said.
     static func facts(minutesSaved: Double, daysInARow: Int, locale: Locale = L10n.shared.language.locale) -> String {
@@ -248,30 +255,49 @@ struct LiveTail: Equatable {
 
 // MARK: - Where the parts stand
 
-/// How much of the sheet the numbers have at the foot of Home.
+/// Home is one group, as wide as its two cards.
 enum HomeLayout {
-    /// The numbers, and what is free under them.
-    static func foot(lift: CGFloat) -> CGFloat { numbers + under(lift: lift) }
+    static let width: CGFloat = 692
+    /// Between the sentence, the cards and what waits for the person.
+    static let betweenParts: CGFloat = 32
+    static let overNumbers: CGFloat = 28
 
-    /// From the bottom of the sheet to the numbers. Without the list the Record button lies
-    /// there, and `lift` is what it takes.
-    static func under(lift: CGFloat) -> CGFloat { 36 + lift }
+    /// Free at the foot of the page. Without the list Record lies there, and `lift` is what it takes.
+    static func under(lift: CGFloat) -> CGFloat { 24 + lift }
 
-    /// Whether words as tall as these stand clear of the numbers, also with the Record button
-    /// under those.
-    static func hasRoom(for words: CGFloat, in sheet: CGFloat) -> Bool { words + foot(lift: most) <= sheet }
+    /// What the page can hold over that. A little less than there is: a scroll bar that takes room
+    /// makes the words taller, and rounding alone may not bring one.
+    static func room(in page: CGFloat, top: CGFloat, lift: CGFloat) -> CGFloat {
+        max(0, page - top - under(lift: lift) - 2)
+    }
 
-    /// What the page can take over the numbers. A little less than there is: a scroll bar that
-    /// takes room makes the words taller, and rounding alone may not bring one.
-    static func room(in sheet: CGFloat) -> CGFloat { sheet - foot(lift: most) - 2 }
+    /// Where a group as tall as this begins. Its middle stands a little above the middle of the
+    /// page, where the eye looks for it. One that has no room for that begins at the top.
+    static func start(of group: CGFloat, in page: CGFloat, top: CGFloat, under: CGFloat) -> CGFloat {
+        max(top, min(page * 0.44 - group / 2, page - under - group))
+    }
+}
 
-    /// Under the last thing on the page, where it fades.
-    static let end: CGFloat = 24
+/// What of Home has room. The pictures give way first, then the numbers, and the words never.
+struct HomeFit: Equatable {
+    /// How tall the pictures are, or `nil` where they would show nothing.
+    let picture: CGFloat?
+    let showsNumbers: Bool
 
-    /// `WindowShape.lift` where it takes the most.
-    private static let most: CGFloat = 72
-    /// Two lines.
-    private static let numbers: CGFloat = 80
+    /// `above` is how tall the page is over the cards, and `cards` how tall those are without their
+    /// pictures, once both are known.
+    init(room: CGFloat, above: CGFloat?, cards: CGFloat?, hasNumbers: Bool) {
+        guard let above, let cards else {
+            picture = HomeFaces.tallest
+            showsNumbers = hasNumbers
+            return
+        }
+        let left = room - above - cards
+        let numbers = HomeLayout.overNumbers + WindowSize.pill
+        showsNumbers = hasNumbers && left >= numbers
+        let forPicture = (left - (showsNumbers ? numbers : 0) - HomeFaces.underPicture).rounded(.down)
+        picture = forPicture < HomeFaces.lowest ? nil : min(HomeFaces.tallest, forPicture)
+    }
 }
 
 /// The way from a day in the numbers to what was said on it.

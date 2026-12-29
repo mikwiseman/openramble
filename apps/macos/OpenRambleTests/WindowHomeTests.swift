@@ -55,7 +55,7 @@ final class WindowHomeTests: XCTestCase {
     /// Every translation has to keep the places, or a control is gone.
     func testNoLanguageLosesAControl() {
         for language in AppLanguage.allCases {
-            let hold = Sentence(L10n.mac("Hold %@ and speak, or whisper.", language: language))
+            let hold = Sentence(L10n.mac("Hold %@, talk, let go.", language: language))
             XCTAssertEqual(slots(hold), [0], language.rawValue)
         }
     }
@@ -164,19 +164,24 @@ final class WindowHomeTests: XCTestCase {
 
     // MARK: - The numbers
 
-    /// Without the list the Record button lies on the foot of the page.
-    func testTheNumbersStandClearOfTheRecordButton() {
+    /// Without the list Record lies on the foot of the page. What fits stands clear of it, and a
+    /// little above the middle.
+    func testHomeStandsClearOfTheRecordButton() {
         let shapes = [WindowShape(width: 700, isListHidden: true), WindowShape(width: 1_200, isListHidden: false)]
         XCTAssertEqual(shapes.map(\.lift), [72, 0])
-        for lift in shapes.map(\.lift) {
-            XCTAssertGreaterThan(HomeLayout.under(lift: lift), lift)
-            XCTAssertGreaterThan(HomeLayout.foot(lift: lift), HomeLayout.under(lift: lift))
-            // What is asked for room counts with the button, whether it is there or not.
-            for sheet in stride(from: CGFloat(596), through: 1_400, by: 7) {
-                XCTAssertTrue(HomeLayout.hasRoom(for: HomeLayout.room(in: sheet), in: sheet))
-                XCTAssertLessThan(HomeLayout.room(in: sheet) + HomeLayout.foot(lift: lift), sheet)
+        for shape in shapes {
+            let under = HomeLayout.under(lift: shape.lift)
+            XCTAssertGreaterThan(under, shape.lift)
+            for page in stride(from: CGFloat(612), through: 1_400, by: 7) {
+                for group in [200, HomeLayout.room(in: page, top: shape.top, lift: shape.lift)] {
+                    let start = HomeLayout.start(of: group, in: page, top: shape.top, under: under)
+                    XCTAssertGreaterThanOrEqual(start, shape.top)
+                    XCTAssertLessThanOrEqual(start + group, page - under)
+                    XCTAssertLessThan(start + group / 2, page / 2 + shape.top)
+                }
             }
         }
+        XCTAssertEqual(HomeLayout.start(of: 900, in: 612, top: 80, under: 96), 80, "what is too tall begins at the top")
     }
 
     func testADayLeadsToTheFirstOfItInTheList() throws {
@@ -202,9 +207,7 @@ final class WindowHomeTests: XCTestCase {
         XCTAssertEqual(days.numbers.words, 12, "the number is about all of it")
         XCTAssertEqual(days.words.count, 56)
         XCTAssertEqual(days.words.last, 5)
-        XCTAssertEqual(days.winds.count, 56, "every reed has its bend")
-        XCTAssertGreaterThan(days.winds.last ?? 0, 0)
-        XCTAssertEqual(days.winds[54], 0, "nothing was said yesterday")
+        XCTAssertEqual(days.words[54], 0, "nothing was said yesterday")
         XCTAssertTrue(Calendar.current.isDateInToday(days.date(of: 55)))
     }
 
@@ -217,6 +220,8 @@ final class WindowHomeTests: XCTestCase {
         XCTAssertEqual(HomeWords.facts(minutesSaved: 60, daysInARow: 1, locale: locale), "1 h saved, compared with typing")
         XCTAssertEqual(HomeWords.facts(minutesSaved: 0.5, daysInARow: 2, locale: locale), "2 days in a row")
         XCTAssertEqual(HomeWords.facts(minutesSaved: 0, daysInARow: 0, locale: locale), "")
+        XCTAssertEqual(HomeWords.numbers(words: 12_480, minutesSaved: 224.9), "12,480 words · 3 h 44 min saved")
+        XCTAssertEqual(HomeWords.numbers(words: 12, minutesSaved: 0.5), "12 words")
     }
 
     // MARK: - What needs the person

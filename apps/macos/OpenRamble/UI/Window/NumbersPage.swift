@@ -3,14 +3,17 @@ import DictationCore
 import SwiftUI
 
 /// Seven questions about how somebody speaks: when, how fast, with which words,
-/// how quietly, and what the lips had to do with it. A tab asks, a sentence
-/// answers, and the bars under it show the same. The one under the pointer says
-/// the rest.
+/// how quietly, and what the lips had to do with it. Three of them are tabs and
+/// the rest is behind the dots beside those. A sentence answers, and the bars
+/// under it show the same. The one under the pointer says the rest.
 ///
 /// The days and the year are the totals that stay when a dictation goes. The
 /// hours, the pace and the words are counted anew from the dictations that are
 /// here, and whispers and lips from the day this page came.
 struct NumbersPage: View {
+    /// The words, the bars and the tabs end at one edge.
+    static let width: CGFloat = 748
+
     var state: AppState
     let window: WindowModel
 
@@ -27,15 +30,20 @@ struct NumbersPage: View {
     var body: some View {
         let views = NumbersView.shown(
             isCovered: state.coverHistoryText,
-            readsLips: state.lipReadingBuildEnabled && (state.showsReadsMyLipsSetting || state.whispersAndLips.looks > 0),
+            counted: state.whispersAndLips,
             hasYear: days?.year != nil || days == nil
         )
         let view = views.contains(window.numbersView) ? window.numbersView : .days
         VStack(alignment: .leading, spacing: 0) {
-            tabs(views, chosen: view)
+            head(views, chosen: view)
+                .frame(maxWidth: Self.width, alignment: .leading)
+                .padding(.horizontal, shape.side)
             if view == .year {
                 if let year = days?.year {
-                    YearSheet(year: year).padding(.top, 28)
+                    YearSheet(year: year)
+                        .frame(maxWidth: Self.width)
+                        .padding(.top, 28)
+                        .padding(.horizontal, shape.side)
                 } else {
                     Spacer(minLength: 0)
                 }
@@ -53,7 +61,7 @@ struct NumbersPage: View {
                 Spacer(minLength: 0)
             }
         }
-        .padding(.horizontal, shape.side)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, shape.top)
         .onChange(of: state.allNumbers, initial: true) { _, numbers in days = HomeDays(numbers) }
         .onReceive(HomeDays.newTimes().receive(on: DispatchQueue.main)) { _ in
@@ -91,15 +99,47 @@ struct NumbersPage: View {
         (spoken, counted) = (facts, wanted)
     }
 
-    private func tabs(_ views: [NumbersView], chosen: NumbersView) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
-            TextTabs(name: L10n.tr("Your numbers"), options: views, choice: chosen, title: { $0.title }) {
-                window.numbersView = $0
+    /// The way back, the name of the page and the questions, in one line where they fit.
+    private func head(_ views: [NumbersView], chosen: NumbersView) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) {
+                name
+                Spacer(minLength: 0)
+                questions(views, chosen: chosen)
             }
-            Spacer(minLength: 0)
-            Button(L10n.tr("Done"), action: window.leave)
-                .buttonStyle(.pill(.quiet))
+            VStack(alignment: .leading, spacing: 16) {
+                name
+                questions(views, chosen: chosen)
+            }
+        }
+    }
+
+    private var name: some View {
+        HStack(spacing: 12) {
+            Button(action: window.leave) { ToolIcon(symbol: "chevron.left", size: 18) }
+                .buttonStyle(.pill(.soft, round: true))
                 .keyboardShortcut(window.key(.cancelAction))
+                .help(L10n.mac("Back"))
+                .accessibilityLabel(L10n.mac("Back"))
+            PageTitle(L10n.mac("Numbers"))
+        }
+    }
+
+    private func questions(_ views: [NumbersView], chosen: NumbersView) -> some View {
+        let more = views.filter { !$0.isTab }
+        return HStack(spacing: 8) {
+            TextTabs(
+                name: L10n.tr("Your numbers"), options: views.filter(\.isTab), choice: chosen, title: { $0.title }
+            ) { window.numbersView = $0 }
+            if !more.isEmpty {
+                MoreMenu {
+                    ForEach(more, id: \.self) { view in
+                        Toggle(view.title, isOn: Binding(
+                            get: { view == chosen }, set: { if $0 { window.numbersView = view } }
+                        ))
+                    }
+                }
+            }
         }
     }
 
@@ -113,7 +153,7 @@ struct NumbersPage: View {
         case .pace: spoken.map(NumbersAnswers.pace)
         case .word: spoken.map { NumbersAnswers.word(chosenWord(in: $0), canAsk: !$0.isEmpty) }
         case .whispers: NumbersAnswers.whispers(state.whispersAndLips)
-        case .lips: NumbersAnswers.lips(state.whispersAndLips, isOn: state.readsMyLips)
+        case .lips: NumbersAnswers.lips(state.whispersAndLips)
         case .year: nil
         }
     }
@@ -192,23 +232,22 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     private var reading: String? { shown.map(field.reading).flatMap { $0.isEmpty ? nil : $0 } }
 
     var body: some View {
+        let under = HomeLayout.under(lift: shape.lift)
         GeometryReader { sheet in
-            VStack(alignment: .leading, spacing: 0) {
-                words
-                    .frame(maxWidth: 760, alignment: .leading)
-                    .padding(.top, 28)
-                Spacer(minLength: 16)
-                bars
-                    .frame(height: Self.height(in: sheet.size.height, hasParts: field.below != nil))
-                    // The Record button may not lie on the darker parts.
-                    .padding(.bottom, field.below == nil ? 0 : 16 + shape.lift)
+            ScrollView {
+                BarsUnderWords(page: sheet.size.height - 28 - under) {
+                    words
+                    if !answer.isEmpty { chart }
+                }
+                .frame(maxWidth: NumbersPage.width, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, shape.side)
+                .padding(.top, 28)
+                .padding(.bottom, under)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .overlay(alignment: .bottom) { SheetFade(edge: .bottom, height: under) }
         }
-    }
-
-    /// The bars take what the words leave.
-    static func height(in sheet: CGFloat, hasParts: Bool) -> CGFloat {
-        min(hasParts ? 420 : 380, max(120, sheet - (hasParts ? 330 : 270)))
     }
 
     private var words: some View {
@@ -234,11 +273,26 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
         }
     }
 
+    /// The bars, and what the first, the middle and the last of them stand for.
+    private var chart: some View {
+        VStack(spacing: 8) {
+            bars
+            HStack(spacing: 8) {
+                Text(field.marks.first).frame(maxWidth: .infinity, alignment: .leading)
+                Text(field.marks.middle).frame(maxWidth: .infinity)
+                Text(field.marks.last).frame(maxWidth: .infinity, alignment: .trailing)
+            }
+            .lineLimit(1)
+            .written(WindowType.tiny, Bauspiel.Palette.secondary)
+            .accessibilityHidden(true)
+        }
+    }
+
     private var bars: some View {
-        NumbersBars(values: field.values, parts: field.below, resting: field.resting, place: $place)
+        NumbersBars(values: field.values, below: field.below, resting: field.resting, place: $place)
         .contentShape(.rect)
         .onTapGesture(perform: openShown)
-        .focusable(!answer.isEmpty, interactions: .activate)
+        .focusable(interactions: .activate)
         .focused($isFocused)
         .modifier(FocusRing(shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous), isShown: isFocused))
         .onMoveCommand(perform: move)
@@ -258,7 +312,6 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
             }
         }
         .accessibilityAction { openShown() }
-        .accessibilityHidden(answer.isEmpty)
     }
 
     private func openShown() {
@@ -275,49 +328,103 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     private func go(_ step: Int) { place = min(last, max(0, (shown ?? field.resting ?? last) + step)) }
 }
 
+/// The words, and right under them the bars. Those take what is left of the page, up to where a bar
+/// is easily compared with another.
+private struct BarsUnderWords: Layout {
+    /// What the page has for both.
+    let page: CGFloat
+
+    private static let gap: CGFloat = 36, least: CGFloat = 120, most: CGFloat = 240
+
+    private func heights(_ subviews: Subviews, in width: CGFloat?) -> (words: CGFloat, bars: CGFloat) {
+        let words = subviews.first?.sizeThatFits(ProposedViewSize(width: width, height: nil)).height ?? 0
+        guard subviews.count > 1 else { return (words, 0) }
+        return (words, min(Self.most, max(Self.least, page - words - Self.gap)))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let tall = heights(subviews, in: proposal.width)
+        return CGSize(width: proposal.width ?? 0, height: tall.words + (tall.bars > 0 ? Self.gap + tall.bars : 0))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let tall = heights(subviews, in: bounds.width)
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: nil))
+        guard subviews.count > 1 else { return }
+        subviews[1].place(
+            at: CGPoint(x: bounds.minX, y: bounds.minY + tall.words + Self.gap),
+            proposal: ProposedViewSize(width: bounds.width, height: tall.bars)
+        )
+    }
+}
+
 /// An ordinary bar chart that stands still: one bar for each place, as tall as its value. The one
-/// that is read out is in full ink, and with nobody there that is the one the sentence speaks of.
+/// that is read out is in ink, and with nobody there that is the one the sentence speaks of, or the
+/// newest. Under the pointer it says its number.
 private struct NumbersBars: View {
     let values: [Int]
-    /// A part of each of them, darker at its foot.
-    let parts: [Int]?
+    /// A part of each of them, under the line on which they stand.
+    let below: [Int]?
     let resting: Int?
     @Binding var place: Int?
 
-    /// The widest a bar gets, its share of the room it has, and what a place with nothing keeps.
-    private static let widest: CGFloat = 14, share: CGFloat = 0.6, least: CGFloat = 3
+    /// The widest a bar gets, its share of the room it has, the lowest that is seen, and what the
+    /// number over the tallest one takes.
+    private static let widest: CGFloat = 18, share: CGFloat = 0.6, least: CGFloat = 3, label: CGFloat = 20
 
     var body: some View {
         GeometryReader { room in
-            let most = CGFloat(max(1, values.max() ?? 1))
+            let up = CGFloat(max(1, values.max() ?? 1)), down = CGFloat(below?.max() ?? 0)
+            // How tall one word is, over the line and under it.
+            let unit = max(0, room.size.height - Self.label - 1) / (up + down)
             let width = min(Self.widest, max(2, room.size.width / CGFloat(max(1, values.count)) * Self.share))
             let chosen = place ?? resting ?? values.indices.last
-            HStack(alignment: .bottom, spacing: 0) {
-                ForEach(values.indices, id: \.self) { index in
-                    bar(at: index, isChosen: index == chosen, width: width, tall: room.size.height / most)
+            VStack(spacing: 0) {
+                HStack(alignment: .bottom, spacing: 0) {
+                    ForEach(values.indices, id: \.self) { index in
+                        VStack(spacing: 4) {
+                            if index == place { number(values[index]) }
+                            bar(values[index], width: width, unit: unit, isChosen: index == chosen, hangs: false)
+                        }
                         .frame(maxWidth: .infinity)
+                    }
+                }
+                .frame(height: Self.label + up * unit, alignment: .bottom)
+                Rectangle().fill(Bauspiel.Palette.hairline).frame(height: 1)
+                if let below {
+                    HStack(alignment: .top, spacing: 0) {
+                        ForEach(below.indices, id: \.self) { index in
+                            bar(below[index], width: width, unit: unit, isChosen: index == chosen, hangs: true)
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .frame(height: down * unit, alignment: .top)
                 }
             }
-            .frame(width: room.size.width, height: room.size.height, alignment: .bottom)
             .contentShape(.rect)
             .modifier(Strokes { stroke in point(stroke?.x, width: room.size.width) })
         }
     }
 
-    /// `tall` is how tall one word is.
-    private func bar(at index: Int, isChosen: Bool, width: CGFloat, tall: CGFloat) -> some View {
-        let round = RoundedRectangle(cornerRadius: min(4, width / 2), style: .continuous)
-        let part = parts.flatMap { $0.indices.contains(index) ? $0[index] : nil } ?? 0
-        return round
-            .fill(Bauspiel.Palette.ink.opacity(parts == nil ? (isChosen ? 1 : 0.3) : (isChosen ? 0.32 : 0.16)))
-            .frame(width: width, height: max(Self.least, CGFloat(values[index]) * tall))
-            .overlay(alignment: .bottom) {
-                if part > 0 {
-                    round
-                        .fill(Bauspiel.Palette.ink.opacity(isChosen ? 1 : 0.6))
-                        .frame(height: max(Self.least, CGFloat(part) * tall))
-                }
-            }
+    /// It is wider than a bar, and takes no room from those beside it.
+    private func number(_ value: Int) -> some View {
+        Text(verbatim: NumbersAnswers.number(value))
+            .bauspiel(WindowType.tiny, weight: .medium)
+            .foregroundStyle(Bauspiel.Palette.ink)
+            .fixedSize()
+            .frame(width: 0, height: Self.label - 4)
+    }
+
+    /// Round where it ends, and flat where it stands on the line or hangs from it. Of nothing there
+    /// is no bar.
+    private func bar(_ value: Int, width: CGFloat, unit: CGFloat, isChosen: Bool, hangs: Bool) -> some View {
+        let round = min(4, width / 2)
+        return UnevenRoundedRectangle(
+            topLeadingRadius: hangs ? 0 : round, bottomLeadingRadius: hangs ? round : 0,
+            bottomTrailingRadius: hangs ? round : 0, topTrailingRadius: hangs ? 0 : round, style: .continuous
+        )
+        .fill(isChosen ? Bauspiel.Palette.ink : Bauspiel.Palette.edge)
+        .frame(width: width, height: value > 0 ? max(Self.least, CGFloat(value) * unit) : 0)
     }
 
     private func point(_ x: CGFloat?, width: CGFloat) {

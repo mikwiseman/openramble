@@ -15,7 +15,7 @@ struct WhatsNewCard: View {
         // long the sentence is.
         HStack(spacing: 14) {
             Text(L10n.mac("Whisper, and Ramble writes it."))
-                .written(WindowType.wordsLong)
+                .written(WindowType.lead)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(L10n.mac("Try it")) { window.carryOut(.tryIt(.whisper)) }
@@ -30,9 +30,8 @@ struct WhatsNewCard: View {
             .accessibilityLabel(L10n.tr("Dismiss"))
             .help(L10n.tr("Dismiss"))
         }
-        .padding(EdgeInsets(top: 16, leading: 20, bottom: 16, trailing: 14))
-        .background(Bauspiel.Palette.well, in: .rect(cornerRadius: 24, style: .continuous))
-        .frame(maxWidth: 620, alignment: .leading)
+        .padding(EdgeInsets(top: 14, leading: 20, bottom: 14, trailing: 14))
+        .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.mac("What’s New in Ramble"))
     }

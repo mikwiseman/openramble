@@ -343,18 +343,13 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
-    /// Before anything was said, and with old dictations that nobody asked for a
-    /// whisper or for lips.
+    /// Before anything was said.
     func testTheNumbersOnTheirFirstDay() async throws {
-        for (name, kind) in [("nothing", WindowWorld.Kind.firstDay), ("no-lips", .ordinary)] {
-            let world = try await makeWorld(kind)
-            // The question is there only where Ramble can read lips.
-            world.harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
-            for look in looks {
-                let stage = try await show(world, look)
-                for view in [NumbersView.hours, .word, .whispers, .lips] {
-                    try await see("numbers-\(name)-\(view.rawValue)", on: stage) { $0.openNumbers(view) }
-                }
+        let world = try await makeWorld(.firstDay)
+        for look in looks {
+            let stage = try await show(world, look)
+            for view in [NumbersView.days, .hours, .word] {
+                try await see("numbers-nothing-\(view.rawValue)", on: stage) { $0.openNumbers(view) }
             }
         }
     }

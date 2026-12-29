@@ -17,33 +17,28 @@ final class NumbersPageTests: XCTestCase {
     // MARK: - The questions
 
     func testOnlyQuestionsThatHaveAnAnswerHereAreShown() {
+        var counted = WhispersAndLips()
         XCTAssertEqual(
-            NumbersView.shown(isCovered: false, readsLips: true, hasYear: true), NumbersView.allCases
-        )
-        XCTAssertEqual(
-            NumbersView.shown(isCovered: true, readsLips: false, hasYear: false), [.days, .hours, .pace, .whispers],
+            NumbersView.shown(isCovered: true, counted: counted, hasYear: false), [.days, .hours, .pace],
             "a word is a word of a dictation, and those are covered"
         )
+        counted.add(CountedSigns(words: 20, isWhispered: true, lipWords: 0, date: noon), id: nil, timeZone: .gmt)
+        XCTAssertEqual(NumbersView.shown(isCovered: false, counted: counted, hasYear: true), NumbersView.allCases)
+        XCTAssertEqual(NumbersView.allCases.filter(\.isTab), [.days, .hours, .pace])
     }
 
     func testNothingSaidIsNoZeroButAWayToBegin() {
         let empty = SpokenFacts([])
-        for answer in [NumbersAnswers.hours(empty), NumbersAnswers.pace(empty), NumbersAnswers.word(nil)] {
+        let uncounted = WhispersAndLips()
+        for answer in [
+            NumbersAnswers.hours(empty), NumbersAnswers.pace(empty), NumbersAnswers.word(nil),
+            NumbersAnswers.whispers(uncounted), NumbersAnswers.lips(uncounted),
+        ] {
             XCTAssertTrue(answer.isEmpty)
             XCTAssertEqual(answer.sentence, "Nothing to count here yet.")
             XCTAssertEqual(answer.lines.count, 1)
             XCTAssertNil(answer.field.opens(0))
         }
-        XCTAssertEqual(NumbersAnswers.whispers(WhispersAndLips()).sentence, "No whispers yet.")
-        XCTAssertEqual(NumbersAnswers.lips(WhispersAndLips(), isOn: true).sentence, "No lip reading yet.")
-        for isOn in [true, false] {
-            let line = NumbersAnswers.lips(WhispersAndLips(), isOn: isOn).lines[0]
-            XCTAssertTrue(line.contains("when I whisper in English"), "only a whisper in English has them read: \(line)")
-        }
-        XCTAssertNotEqual(
-            NumbersAnswers.lips(WhispersAndLips(), isOn: true).lines, NumbersAnswers.lips(WhispersAndLips(), isOn: false).lines,
-            "while they are off, nothing is counted from now on"
-        )
     }
 
     func testOnlyWhatIsCountedFromTheDictationsReadsThem() {
@@ -98,6 +93,8 @@ final class NumbersPageTests: XCTestCase {
         let word = try XCTUnwrap(facts.word("Lantern"))
         let answer = NumbersAnswers.word(word)
         XCTAssertEqual(answer.field.values.last, 6)
+        XCTAssertEqual(answer.field.marks.last, "Today")
+        XCTAssertNotEqual(answer.field.marks.first, answer.field.marks.middle)
         XCTAssertEqual(answer.field.resting, answer.field.values.count - 1)
         XCTAssertTrue(answer.lines[0].hasSuffix(" · 6 ×"), answer.lines[0])
         XCTAssertEqual(NumbersAnswers.times(214), "214 ×")
@@ -137,10 +134,12 @@ final class NumbersPageTests: XCTestCase {
         let id = UUID()
         counted.add(CountedSigns(words: 20, isWhispered: false, lipWords: 0, date: fixture(at: 9)), id: nil, timeZone: .gmt)
         counted.add(CountedSigns(words: 30, isWhispered: false, lipWords: 4, date: fixture(at: 10)), id: id, timeZone: .gmt)
-        let answer = NumbersAnswers.lips(counted, isOn: true)
+        let answer = NumbersAnswers.lips(counted)
         XCTAssertEqual(answer.sentence, "%@ changed by lip reading.")
         XCTAssertEqual(answer.value, "4 words")
-        XCTAssertEqual(answer.field.values.count, NumbersField.least, "two reeds alone would be trees")
+        XCTAssertEqual(answer.field.values.count, NumbersField.least, "two bars alone would stand far apart")
+        XCTAssertEqual(answer.field.marks.first, "", "nothing stands there yet")
+        XCTAssertNotEqual(answer.field.marks.last, "")
         XCTAssertEqual(answer.field.values.suffix(2), [20, 30])
         XCTAssertEqual(answer.field.below?.suffix(2), [0, 4])
         XCTAssertEqual(answer.field.opens(NumbersField.least - 1), .entry(id))

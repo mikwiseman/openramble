@@ -2,12 +2,15 @@ import DictationCore
 import Foundation
 
 // What the page of numbers can be asked, and what it answers. Every answer is a
-// sentence and one field of reeds that shows the same thing. No view and no
-// state of the app, so a test can ask for every case.
+// sentence and one chart that shows the same thing. No view and no state of the
+// app, so a test can ask for every case.
 
 /// The questions, in the order of the page.
 enum NumbersView: String, CaseIterable, Sendable {
     case days, hours, pace, word, whispers, lips, year
+
+    /// These three stand side by side. The others are behind the three dots.
+    var isTab: Bool { self == .days || self == .hours || self == .pace }
 
     /// Its answer is counted from the dictations themselves.
     var readsTheLibrary: Bool { self == .hours || self == .pace || self == .word }
@@ -25,20 +28,22 @@ enum NumbersView: String, CaseIterable, Sendable {
     }
 
     /// `isCovered`: the words of the dictations are not to be shown, and a word
-    /// is one of them. The lips are there where Ramble can read them or has.
-    static func shown(isCovered: Bool, readsLips: Bool, hasYear: Bool) -> [NumbersView] {
+    /// is one of them. Whispers and lips are there once there is something to
+    /// count.
+    static func shown(isCovered: Bool, counted: WhispersAndLips, hasYear: Bool) -> [NumbersView] {
         allCases.filter { view in
             switch view {
             case .word: !isCovered
-            case .lips: readsLips
+            case .whispers: counted.whisperedTakes > 0
+            case .lips: counted.looks > 0
             case .year: hasYear
-            case .days, .hours, .pace, .whispers: true
+            case .days, .hours, .pace: true
             }
         }
     }
 }
 
-/// What a click on a reed opens.
+/// What a click on a bar opens.
 enum NumbersPlace: Equatable {
     case day(Date)
     case entry(UUID)
@@ -54,38 +59,51 @@ struct NumbersAnswer {
     var lines: [String] = []
     var field = NumbersField.bare
 
-    /// Nothing was counted. The ground is bare, and the lines say how it grows.
+    /// Nothing was counted. There is no chart, and the lines say how it begins.
     var isEmpty: Bool { field.values.allSatisfy { $0 == 0 } }
 }
 
-/// The reeds of an answer.
+/// The bars of an answer.
 struct NumbersField {
+    /// What stands under the first bar, the one in the middle and the last.
+    struct Marks: Equatable {
+        var first = ""
+        var middle = ""
+        var last = ""
+    }
+
     var values: [Int]
-    var winds: [Double] = []
-    /// The part of them that lies in the water.
+    /// The part of them that hangs under the line.
     var below: [Int]?
+    var marks = Marks()
     /// The one the sentence speaks of.
     var resting: Int?
-    /// What one of them says under a hand.
+    /// What one of them says under the pointer.
     var reading: (Int) -> String = { _ in "" }
     var opens: (Int) -> NumbersPlace? = { _ in nil }
 
-    /// Four weeks in which nothing grew yet, as on the first Home.
+    /// Four weeks in which nothing was said yet.
     static var bare: NumbersField { NumbersField(values: [Int](repeating: 0, count: least)) }
-    /// A few reeds alone would be as thick as trees: the places before them are
-    /// still free.
+    /// A few bars alone would stand far apart: the places before them are still
+    /// free.
     static let least = 28
 
-    /// Things in a row, the newest at the end, one reed for each.
+    /// Things in a row, the newest at the end, one bar for each.
     static func row<Thing>(
-        _ things: [Thing], value: (Thing) -> Int, below: ((Thing) -> Int)? = nil,
+        _ things: [Thing], value: (Thing) -> Int, below: ((Thing) -> Int)? = nil, mark: (Thing) -> String,
         reading: @escaping (Thing) -> String, opens: @escaping (Thing) -> NumbersPlace?
     ) -> NumbersField {
         let free = max(0, least - things.count)
         let empty = [Int](repeating: 0, count: free)
         func thing(_ place: Int) -> Thing? { things.indices.contains(place - free) ? things[place - free] : nil }
+        let first = things.count < least ? "" : things.first.map(mark) ?? ""
+        let half = (free + things.count) / 2 - free
+        let middle = things.indices.contains(half) ? mark(things[half]) : ""
+        let last = things.last.map(mark) ?? ""
         return NumbersField(
             values: empty + things.map(value), below: below.map { empty + things.map($0) },
+            // Of several on one day only the newest says which.
+            marks: Marks(first: first == last ? "" : first, middle: middle == last || middle == first ? "" : middle, last: last),
             reading: { thing($0).map(reading) ?? "" }, opens: { thing($0).flatMap(opens) }
         )
     }
@@ -100,10 +118,10 @@ enum NumbersAnswers {
         guard days.numbers.words > 0 else { return nothing }
         let facts = HomeWords.facts(minutesSaved: days.numbers.minutesSaved, daysInARow: days.numbers.daysInARow)
         return NumbersAnswer(
-            sentence: L10n.mac("%@ spoken, not typed."), value: L10n.tr("%lld words", days.numbers.words),
+            sentence: L10n.mac("%@ spoken, not typed."), value: words(days.numbers.words),
             lines: [book(words: days.numbers.words) ?? "", facts].filter { !$0.isEmpty },
             field: NumbersField(
-                values: days.words, winds: days.winds,
+                values: days.words, marks: marks(days.words.count, days.date),
                 reading: { said(days.words[$0], on: longDay(days.date(of: $0))) },
                 opens: { .day(days.date(of: $0)) }
             )
@@ -116,7 +134,8 @@ enum NumbersAnswers {
             sentence: L10n.mac("I talk most around %@."), value: hour(busiest),
             lines: [L10n.mac("Each line is one hour of the day. Only dictations still saved in Ramble count.")],
             field: NumbersField(
-                values: spoken.hours, resting: busiest,
+                values: spoken.hours,
+                marks: NumbersField.Marks(first: hour(0), middle: hour(12), last: hour(23)), resting: busiest,
                 reading: { said(spoken.hours[$0], on: hour($0)) },
                 opens: { spoken.newestOfHour[$0].map(NumbersPlace.entry) }
             )
@@ -126,7 +145,7 @@ enum NumbersAnswers {
     static func pace(_ spoken: SpokenFacts) -> NumbersAnswer {
         guard let fastest = spoken.fastest, let usual = spoken.usualPace else { return nothing }
         var field = NumbersField.row(
-            spoken.paces, value: \.wordsPerMinute,
+            spoken.paces, value: \.wordsPerMinute, mark: { day($0.date) },
             reading: { longDay($0.date) + " · " + aMinute($0.wordsPerMinute) }, opens: { .entry($0.id) }
         )
         // It may have been long ago: then the newest one stands in ink.
@@ -163,7 +182,8 @@ enum NumbersAnswers {
         return NumbersAnswer(
             sentence: L10n.mac("How often do I say %@?"), value: word.text, lines: [line],
             field: NumbersField(
-                values: word.days, resting: best > 0 ? day : nil,
+                values: word.days, marks: marks(word.days.count) { SpokenFacts.date(of: $0) },
+                resting: best > 0 ? day : nil,
                 reading: { longDay(SpokenFacts.date(of: $0)) + " · " + times(word.days[$0]) },
                 opens: { .day(SpokenFacts.date(of: $0)) }
             )
@@ -171,21 +191,16 @@ enum NumbersAnswers {
     }
 
     static func whispers(_ counted: WhispersAndLips) -> NumbersAnswer {
-        guard counted.whisperedTakes > 0 else {
-            return NumbersAnswer(
-                sentence: L10n.mac("No whispers yet."),
-                lines: [L10n.mac("Hold the key and whisper something. Ramble counts from now on.")]
-            )
-        }
+        guard counted.whisperedTakes > 0 else { return nothing }
         let days = counted.whisperedDays()
         return NumbersAnswer(
-            sentence: L10n.mac("%@ whispered."), value: L10n.tr("%lld words", counted.whisperedWords),
+            sentence: L10n.mac("%@ whispered."), value: words(counted.whisperedWords),
             lines: [facts(
                 L10n.mac("Dictations: %@", counted.whisperedTakes.formatted(.number.locale(locale))),
                 since(counted.whispers.first?.dayKey)
             )],
             field: NumbersField(
-                values: days,
+                values: days, marks: marks(days.count) { SpokenFacts.date(of: $0) },
                 reading: { said(days[$0], on: longDay(SpokenFacts.date(of: $0))) },
                 opens: { .day(SpokenFacts.date(of: $0)) }
             )
@@ -194,18 +209,10 @@ enum NumbersAnswers {
 
     /// "Changed" is all that can be counted. Which of the two was right only the
     /// person knows, so nothing here says that a mistake was avoided.
-    static func lips(_ counted: WhispersAndLips, isOn: Bool) -> NumbersAnswer {
-        guard counted.looks > 0 else {
-            return NumbersAnswer(
-                sentence: L10n.mac("No lip reading yet."),
-                lines: [
-                    isOn ? L10n.mac("Ramble reads my lips when I whisper in English, and counts from now on.")
-                        : L10n.mac("Ramble can read my lips when I whisper in English."),
-                ]
-            )
-        }
+    static func lips(_ counted: WhispersAndLips) -> NumbersAnswer {
+        guard counted.looks > 0 else { return nothing }
         return NumbersAnswer(
-            sentence: L10n.mac("%@ changed by lip reading."), value: L10n.tr("%lld words", counted.changedWords),
+            sentence: L10n.mac("%@ changed by lip reading."), value: words(counted.changedWords),
             lines: [
                 L10n.mac("Above the line: the words I said. Below it: the words lip reading changed."),
                 facts(
@@ -216,8 +223,9 @@ enum NumbersAnswers {
             ],
             field: .row(
                 counted.lastLooks, value: \.words, below: { $0.changed },
+                mark: { WhispersAndLips.date(of: $0.dayKey).map(day) ?? "" },
                 reading: { look in
-                    let said = L10n.tr("%lld words", look.words) + " · " + L10n.mac("Changed: %@", look.changed.formatted(.number.locale(locale)))
+                    let said = words(look.words) + " · " + L10n.mac("Changed: %@", look.changed.formatted(.number.locale(locale)))
                     return [WhispersAndLips.date(of: look.dayKey).map(longDay), said].compactMap(\.self).joined(separator: " · ")
                 },
                 opens: { $0.id.map(NumbersPlace.entry) }
@@ -249,8 +257,10 @@ enum NumbersAnswers {
         return words >= alice / 2 ? said(words / alice, L10n.mac("Alice in Wonderland")) : nil
     }
 
+    static func words(_ count: Int) -> String { L10n.tr("%lld words", count).withSpacesInSight }
+    static func number(_ count: Int) -> String { count.formatted(.number.locale(locale)).withSpacesInSight }
     /// "214 ×", in every language without a plural.
-    static func times(_ count: Int) -> String { count.formatted(.number.locale(locale)) + " ×" }
+    static func times(_ count: Int) -> String { number(count) + " ×" }
 
     /// "11 PM", and "23:00" where nobody says it like that.
     static func hour(_ hour: Int) -> String {
@@ -258,7 +268,19 @@ enum NumbersAnswers {
         // A day without a change of the clocks.
         let date = calendar.date(from: DateComponents(year: 2026, month: 1, day: 15, hour: hour)) ?? .now
         let style = Date.FormatStyle.dateTime.hour()
-        return date.formatted((L10n.shared.language == .english ? style : style.minute()).locale(locale))
+        return date.formatted((L10n.shared.language == .english ? style : style.minute()).locale(locale)).withSpacesInSight
+    }
+
+    /// "Dec 3", or "Today".
+    static func day(_ date: Date) -> String {
+        if Calendar.current.isDateInToday(date) { return L10n.tr("Today") }
+        return date.formatted(.dateTime.day().month(.abbreviated).locale(locale))
+    }
+
+    /// Under as many days as these, one bar for each.
+    private static func marks(_ count: Int, _ date: (Int) -> Date) -> NumbersField.Marks {
+        guard count > 0 else { return NumbersField.Marks() }
+        return NumbersField.Marks(first: day(date(0)), middle: day(date(count / 2)), last: day(date(count - 1)))
     }
 
     /// "Thursday, December 3".
@@ -266,7 +288,7 @@ enum NumbersAnswers {
         date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale).startingALine)
     }
 
-    private static func said(_ words: Int, on day: String) -> String { day + " · " + L10n.tr("%lld words", words) }
+    private static func said(_ count: Int, on day: String) -> String { day + " · " + words(count) }
     private static func aMinute(_ words: Int) -> String { L10n.mac("%@ words a minute", words.formatted(.number.locale(locale))) }
     private static func facts(_ facts: String?...) -> String { facts.compactMap(\.self).joined(separator: " · ") }
 

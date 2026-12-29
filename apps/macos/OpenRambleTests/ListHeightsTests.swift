@@ -211,9 +211,8 @@ final class ListHeightsTests: XCTestCase {
         XCTAssertGreaterThan(list.contentView.bounds.minY, 550)
     }
 
-    /// A heading is as high as its words need, and all but the first keep 13
-    /// points from the part above. The table would make no row lower than 32, or
-    /// 40 for a person who has large icons in sidebars.
+    /// A heading is as high as its words and the air over them, also for a person who has large
+    /// icons in sidebars: there the table by itself makes no row lower than 40.
     func testAHeadingIsNoHigherThanItsWords() async throws {
         let state = harness.makeState()
         state.history = said(2, daysAgo: 0) + said(1, daysAgo: 1)
@@ -222,7 +221,7 @@ final class ListHeightsTests: XCTestCase {
             defer { window.close() }
             try await Task.sleep(for: .milliseconds(900))
             let table = try XCTUnwrap(self.table(in: window.contentView))
-            XCTAssertEqual(heights(in: table), [26, 62, 62, 39, 62], "\(icons) icons")
+            XCTAssertEqual(heights(in: table), [34, 52, 52, 34, 52], "\(icons) icons")
         }
     }
 
