@@ -218,7 +218,7 @@ public final class OreLipPieceJoiner<
         return await withTaskCancellationHandler {
             let seen = await look(at: request.crops, turn: turn, until: end)
             guard !turn.isStopped, let best = seen.first(where: { !$0.text.allSatisfy(\.isWhitespace) }) else { return nil }
-            return LipReading(sentence: best.text) { [weak self] in await self?.chances(of: $0, turn: turn) }
+            return LipReading(sentence: best.text, sureness: best.sureness) { [weak self] in await self?.chances(of: $0, turn: turn) }
         } onCancel: {
             self.end(request.sessionID)
         }

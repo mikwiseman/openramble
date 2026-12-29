@@ -408,7 +408,8 @@ struct WelcomeTryItView: View {
         let empty = state.emptyTake
         return WelcomeTrialRules.whyNothingCame(
             dare, notice: missed, hasTried: hasTried,
-            why: empty.flatMap { $0.session == trialTake.session ? $0.why : nil }, obstacle: state.lipsObstacle
+            why: empty.flatMap { $0.session == trialTake.session ? $0.why : nil }, obstacle: state.lipsObstacle,
+            isSoundless: state.isTrying(.onlyLips)
         ) ?? localTrial.miss?.text
     }
 
@@ -420,6 +421,7 @@ struct WelcomeTryItView: View {
                 mode: mode,
                 hasSentence: hasSentence,
                 lips: signs?.lips,
+                isSoundless: state.isTrying(.onlyLips),
                 missed: whyNothingCame,
                 dictationState: dictationState,
                 isHandsFree: state.isHandsFreeActive,

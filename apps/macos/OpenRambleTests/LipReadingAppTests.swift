@@ -480,6 +480,20 @@ final class LipReadingAppTests: XCTestCase {
         return inserted.last
     }
 
+    /// Whoever tries new things early has it with "Read my lips", and nobody else.
+    func testDictatingWithoutASoundIsOnlyForWhoTriesItEarly() async throws {
+        let state = harness.makeState()
+        await state.refreshModelState()
+        XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), false)
+        state.early = Self.aiming
+        XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), true)
+        state.early.choices[Experiment.onlyLips.id] = false
+        XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), false)
+        state.early.choices[Experiment.onlyLips.id] = true
+        state.early.isOn = false
+        XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), false)
+    }
+
     // MARK: - The camera's permission
 
     func testTheLipsAskForTheCameraOnceAndNeverDuringADictation() {

@@ -193,7 +193,8 @@ private enum CaptureStartOutcome: Sendable {
 public enum Unheard: Sendable {
     /// The microphone gave no sound at all, which only a muted one explains.
     case deadSilent
-    /// Only the room, and the camera saw the person's face: the lips moved without a sound.
+    /// Only the room, and the camera saw the person's face, or the lips were asked alone and
+    /// weren't clear enough (`OnlyLips`): they moved without a sound.
     case onlyLips
     case other
 }
@@ -244,6 +245,17 @@ private struct LipTake {
             if case let .failure(why) = read { handle.lipsGaveNothing(why) }
             return try? read.get()
         }
+    }
+
+    /// Reads the lips of a take in which nobody was heard (`OnlyLips`).
+    func readAlone(lasting seconds: Double, until end: ContinuousClock.Instant) async -> LipReading? {
+        if let reading { return await reading.value }
+        guard let pictures, handle.filmMayBeRead() else { return nil }
+        let read = await LipReadingCoordinator.look(
+            at: { await pictures.value }, lasting: seconds, seen: OnlyLips.mostlySeen, source: source, sessionID: session, until: end
+        )
+        if case let .failure(why) = read { handle.lipsGaveNothing(why) }
+        return try? read.get()
     }
 
     /// The key is up: whoever waits for the first recognizer's words loses the time it takes.
@@ -632,8 +644,11 @@ public final class DictationController {
     public var onSecondEar: (@MainActor (SecondEarReport) -> Void)?
     /// Whether the lips of a whisper had their say, or the Mac had no time for them.
     public var onLips: (@MainActor (_ inTime: Bool) -> Void)?
-    /// Once for every take with the camera, when the camera and the reader are done with it.
+    /// Once for every take with the camera, when the camera and the reader are done with it, and
+    /// once more where the lips are asked about a take in which nobody was heard.
     public var onLipsReport: (@MainActor (LipsReport) -> Void)?
+    /// Whether a take without a sound may be read from the lips alone (`OnlyLips`).
+    public var readsLipsWithoutASound: (@MainActor () -> Bool)?
     /// How far the input of the microphone that just opened is turned up, in dB. The
     /// system may be slow to answer, so it is asked early, and no take waits for it.
     public var inputLevel: (@MainActor () async -> Double?)?
@@ -812,6 +827,9 @@ public final class DictationController {
     /// The camera of the running take. Nil while the hidden switch is off.
     private var lips: LipTake?
     private var lastSight: (session: DictationSessionID, report: LipsReport)?
+    /// The film of the take that is being written, where the lips may be asked once more at
+    /// its end. It is gone with the take, like every other one.
+    private var filmOfNoWords: LipTake?
     /// Eyes encoder-hints session of the running take. Nil when off or model has no hints.
     private var eyes: EyesTake?
     /// Lazily created only when hidden lip reading is enabled and the caller did
@@ -923,7 +941,10 @@ public final class DictationController {
 
     /// Takes said while the running one is written, the oldest first. Only the
     /// last of them can still be open.
-    private var nextTakes: [NextTake] = []
+    private var nextTakes: [NextTake] = [] {
+        didSet { if !nextTakes.isEmpty { askingOnlyTheLips?.cancel() } }
+    }
+    private var askingOnlyTheLips: Task<LipReading?, Never>?
     /// The take that has the microphone. There is one, and it closes in no time,
     /// but the next take cannot open it before.
     private var microphoneOwner: DictationSessionID?
@@ -2028,6 +2049,56 @@ public final class DictationController {
         return EmptyTakeFallback.hasSpokenContent(written) && canGoOn(session) ? written : nil
     }
 
+    /// What only the lips said in a take of `seconds` in which nobody was heard, or nothing.
+    /// Whoever goes on dictating at once never waits for it.
+    private func wordsWithoutASound(
+        lasting seconds: Double, target: TargetApplication?, session: DictationSessionID
+    ) async -> String? {
+        guard readsLipsWithoutASound?() == true, nextTakes.isEmpty, canGoOn(session) else { return nil }
+        endLips(for: session)
+        guard let film = filmOfNoWords, film.session == session else { return nil }
+        let end = ContinuousClock.now + OnlyLips.patience, take = currentTake
+        let question = Task { () -> LipReading? in
+            let read = try? await withTranscriptionDeadline(OnlyLips.patience) { await film.readAlone(lasting: seconds, until: end) }
+            return read ?? nil
+        }
+        askingOnlyTheLips = question
+        let cancel = take?.addCancelHandler { question.cancel() }
+        defer {
+            askingOnlyTheLips = nil
+            if let cancel { take?.removeCancelHandler(cancel) }
+        }
+        let said = await question.value
+        guard canGoOn(session), nextTakes.isEmpty else { return nil }
+        let isSure = said.map(OnlyLips.isSure) == true
+        var written = ""
+        if isSure, let said {
+            written = await Self.processed(
+                ParagraphBreaks.mark(said.sentence, words: []), words: [], by: pipeline(target), scorer: nil, displaced: false
+            ).output.text
+            guard canGoOn(session) else { return nil }
+        }
+        let isOffered = EmptyTakeFallback.hasSpokenContent(written)
+        let report = LipsReport(film.sight, isOffered ? .onlyLips : said == nil ? film.sight.problem ?? .noAnswer : .notSure)
+        lastSight = (session, report)
+        onLipsReport?(report)
+        return isOffered ? written : nil
+    }
+
+    /// Keeps such a guess for the person's click.
+    private func holdWordsWithoutASound(
+        _ text: String, recording: CapturedRecording, target: TargetApplication?, session: DictationSessionID
+    ) async {
+        guard let archive = await archiveTake(
+            text: text, recording: recording, words: [], target: target, wordsLeftOut: false, lockCouldNotCheck: false,
+            keepForRecoveryOnLoss: true, trackRetryFile: true, session: session, isOtherVoice: true, holdReason: .onlyLips
+        ) else { return }
+        await end(
+            session, saying: otherVoiceNotice(text: text, saved: archive != .notKept, reason: .onlyLips),
+            audioNotSaved: archive == .textOnly
+        )
+    }
+
     private func canGoOn(_ session: DictationSessionID) -> Bool { shouldContinue(session) && !isRunningTakeDeleted }
 
     /// Keeps the words of such a whisper for the person's click.
@@ -2224,7 +2295,16 @@ public final class DictationController {
         // A short word said softly is no room, and it is kept as every longer take is.
         let isQuiet = SilentTakePolicy.isQuiet(heard)
         let isRoom = isTouch && !leftOutByLock && isQuiet && !SilentTakePolicy.standsOut(heard)
+        /// The person moved their lips and nobody was heard. Their guess waits for a click.
+        func waitsWithoutASound() async -> Bool {
+            guard interruption == nil, !short, !isTouch, let text = await wordsWithoutASound(
+                lasting: recording.duration, target: target, session: session
+            ) else { return false }
+            await holdWordsWithoutASound(text, recording: recording, target: target, session: session)
+            return true
+        }
         if !hadWords, empty || silent || isRoom || (isTouch && short) {
+            if await waitsWithoutASound() { return }
             await discard(recording.url, session: session)
             if interruption == nil, isEmptyTap(recording) {
                 return await finishWithoutInsertion(session: session)
@@ -2261,6 +2341,7 @@ public final class DictationController {
                 isOnlyTheRoom = BlankWhisper.isOnlyTheRoom(signs)
                 voiceWasRefused = !isOnlyTheRoom && (hadWords || BlankWhisper.isAVoice(signs))
             }
+            if await waitsWithoutASound() { return }
             guard shouldContinue(session) else {
                 await discard(recording.url, session: session)
                 await finishWithoutInsertion(session: session)
@@ -2344,7 +2425,7 @@ public final class DictationController {
                 }
                 let usual = usualNotice(source, kept: kept)
                 guard kept, !isTap, !lockCouldNotCheck, usual?.readAgainSession == nil else { return usual }
-                return explainSilence?(usual, isOnlyTheRoom && sawTheFace(in: session) ? .onlyLips : .other) ?? usual
+                return explainSilence?(usual, isOnlyTheRoom && sawTheFace(in: session) || lipsWereUnclear(in: session) ? .onlyLips : .other) ?? usual
             }
             func usualNotice(
                 _ source: Result<(url: URL, rebuiltFromPCM: Bool), any Error>,
@@ -6584,6 +6665,8 @@ public final class DictationController {
         earlyReadings?.cancel()
         earlyReadings = nil
         endLips(for: session)
+        filmOfNoWords?.end()
+        filmOfNoWords = nil
         endEyes(for: session)
         endCleaner(for: session)
         takeFollower?.forget()
@@ -7011,10 +7094,19 @@ public final class DictationController {
     private func endLips(for session: DictationSessionID? = nil, unasked: LipsReport.Outcome = .notAsked) {
         guard let lips, session == nil || lips.session == session else { return }
         let report = LipsReport(lips.sight, lips.outcome ?? unasked)
-        lips.end()
+        if lips.released != nil, isCurrent(lips.session), readsLipsWithoutASound?() == true {
+            filmOfNoWords = lips
+        } else {
+            lips.end()
+        }
         self.lips = nil
         lastSight = (lips.session, report)
         onLipsReport?(report)
+    }
+
+    /// They were asked alone and moved, but not clearly enough for a guess.
+    private func lipsWereUnclear(in session: DictationSessionID) -> Bool {
+        lastSight?.session == session && lastSight?.report.outcome == .notSure
     }
 
     /// The camera had the person in the picture for half of the take.

@@ -74,11 +74,26 @@ struct Experiment: Identifiable, Sendable {
         startsOn: true
     )
 
+    /// Where nobody was heard the lips are asked alone, and their guess waits for a click
+    /// (`OnlyLips`). Such a take had no words at all, so it can lose none.
+    static let onlyLips = Experiment(
+        id: "onlyLips",
+        title: { L10n.mac("Dictate without a sound", language: $0) },
+        sentence: {
+            L10n.mac(
+                "Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”",
+                language: $0
+            )
+        },
+        startsOn: true
+    )
+
     /// What this version has, in the order of the page.
     /// Nobody sees a switch whose file this copy doesn't have.
     static let all: [Experiment] = (OreKeeper.bundledModelURL() == nil ? [] : [aimAtMe])
         + (OreWhisperOwner.bundledModelURL() == nil ? [] : [whisperOwner])
         + [otherWhispers]
+        + (VoicePackManifests.published.contains(.lipReader) ? [onlyLips] : [])
         + (SecondEarModel.readsTheWhisper && VoicePackManifests.published.contains(.otherRussianHelper) ? [otherRussian] : [])
 }
 

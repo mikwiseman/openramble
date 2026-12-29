@@ -478,6 +478,8 @@
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Přesnější ruština“ pak používá TheWhisper místo GigaAM";
 "Whisper in other languages" = "Šeptání v jiných jazycích";
 "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "„Přesnější angličtina“ pak slyší i šepot v italštině, němčině, francouzštině a španělštině. Nejdřív naučte Ramble svůj šepot";
+"Dictate without a sound" = "Diktování bez hlasu";
+"Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Pohybujte rty anglicky bez hlasu. Ramble hádá a vy kliknete, pokud to sedí. Funguje společně s „Odezírat ze rtů“";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Druhý volitelný ruský model je TheWhisper large-v3-turbo © TheStage AI, licence CC BY 4.0, vytvořený z modelu Whisper © OpenAI (MIT). Zmenšili jsme ho.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Volitelný model pro odezírání ze rtů je FLARE © Jing-Xuan Zhang a další, licence MIT. Zmenšili jsme ho.";
 "Whisper beside people" = "Šeptání mezi lidmi";
@@ -575,6 +577,8 @@
 "Whisper this" = "Zašeptejte";
 "Whisper this in English" = "Zašeptejte anglicky";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Samotné rty zatím nestačí. Šeptejte trochu hlasitěji.";
+"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "Anglicky, se zvukem i bez něj. Dívejte se do kamery. Tento Mac přehrává rozhovor dvou lidí.";
+"Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble to z vašich rtů nevyčetl. Ještě jednou, trochu zřetelněji.";
 "Nothing to write yet. Hold the key while you speak." = "Zatím není co zapsat. Držte klávesu, dokud mluvíte.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble nezachytil žádná slova. Ještě jednou, trochu hlasitěji.";
 "English whispers come out best with “%@”." = "Anglický šepot vychází nejlépe s volbou „%@“.";

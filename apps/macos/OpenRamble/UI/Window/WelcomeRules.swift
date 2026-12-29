@@ -307,6 +307,7 @@ enum WelcomeTrialRules {
         mode: Mode,
         hasSentence: Bool,
         lips: LipsTold? = nil,
+        isSoundless: Bool = false,
         missed: String? = nil,
         dictationState: DictationState,
         isHandsFree: Bool,
@@ -329,7 +330,7 @@ enum WelcomeTrialRules {
             case .tookAway: return L10n.mac("Your lips sent some words away.")
             case .nothing: return L10n.mac("Your lips changed nothing this time.")
             case let .without(obstacle): return withoutLips(obstacle)
-            case nil: return ReadsMyLipsCopy.howToTry()
+            case nil: return ReadsMyLipsCopy.howToTry(isSoundless: isSoundless)
             }
         case .speak:
             if hasSentence, mode == .dictation {
@@ -348,6 +349,7 @@ enum WelcomeTrialRules {
         case nil: L10n.mac("Written without your lips this time. Once more.")
         case .aloud: L10n.mac("Ramble heard a voice and no whisper. Once more, softer.")
         case .noSound: ReadsMyLipsCopy.louder()
+        case .unclear: ReadsMyLipsCopy.louder(isSoundless: true)
         case .noCamera: L10n.mac("The camera wasn’t ready. Once more.")
         case .noFace: L10n.mac("Ramble couldn’t see your face. Look at the camera, and once more.")
         case .severalFaces: L10n.mac("Somebody is as close to the camera as you. Come nearer, and once more.")
@@ -375,7 +377,7 @@ enum WelcomeTrialRules {
     /// long as nothing was tried. `why` is nil where the key was hardly held.
     static func whyNothingCame(
         _ dare: WelcomeDare?, notice: DictationNotice? = nil, hasTried: Bool, why: AppState.EmptyTake.Why? = nil,
-        obstacle: LipsReport.Obstacle? = nil
+        obstacle: LipsReport.Obstacle? = nil, isSoundless: Bool = false
     ) -> String? {
         // Something to press or to repair comes first: without it nothing else helps.
         if let notice, notice.kind != .info || notice.offersLouderMicrophone || notice.isOtherVoice {
@@ -386,7 +388,7 @@ enum WelcomeTrialRules {
         if dare == .lips {
             switch obstacle {
             // The two who talk out of this Mac may have been heard instead.
-            case nil, .noSound, .aloud, .notEnglish: return ReadsMyLipsCopy.louder()
+            case nil, .noSound, .aloud, .notEnglish: return ReadsMyLipsCopy.louder(isSoundless: isSoundless)
             default: return withoutLips(obstacle)
             }
         }

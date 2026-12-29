@@ -478,6 +478,8 @@
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Točniji ruski” tada koristi TheWhisper umjesto modela GigaAM";
 "Whisper in other languages" = "Šaptanje na drugim jezicima";
 "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "„Točniji engleski” tada čuje i šapat na talijanskom, njemačkom, francuskom i španjolskom. Prvo naučite Ramble svoj šapat";
+"Dictate without a sound" = "Diktiranje bez zvuka";
+"Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Mičite usnama na engleskom bez zvuka. Ramble pogađa, a vi kliknete ako je točno. Radi zajedno s opcijom „Čitaj s mojih usana”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Drugi neobavezni ruski model je TheWhisper large-v3-turbo © TheStage AI, licenca CC BY 4.0, nastao iz modela Whisper © OpenAI (MIT). Smanjili smo ga.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Neobavezni model za čitanje s usana je FLARE © Jing-Xuan Zhang i drugi, licenca MIT. Smanjili smo ga.";
 "Whisper beside people" = "Šaptanje među ljudima";
@@ -575,6 +577,8 @@
 "Whisper this" = "Šapnite ovo";
 "Whisper this in English" = "Šapnite ovo na engleskom";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Same usne još nisu dovoljne. Šapćite malo glasnije.";
+"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "Na engleskom, sa zvukom ili bez njega. Gledajte u kameru. Ovaj Mac pušta razgovor dvoje ljudi.";
+"Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble to nije uspio pročitati s vaših usana. Još jednom, malo jasnije.";
 "Nothing to write yet. Hold the key while you speak." = "Još nema što zapisati. Držite tipku dok govorite.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble nije čuo nijednu riječ. Još jednom, malo glasnije.";
 "English whispers come out best with “%@”." = "Šapat na engleskom najbolje uspijeva s opcijom „%@”.";

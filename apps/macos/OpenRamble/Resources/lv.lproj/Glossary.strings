@@ -478,6 +478,8 @@
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Precīzāka krievu valoda” tad izmanto TheWhisper, nevis GigaAM";
 "Whisper in other languages" = "Čuksti citās valodās";
 "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "„Precīzāka angļu valoda” tad dzird arī čukstus itāļu, vācu, franču un spāņu valodā. Vispirms iemāciet Ramble savus čukstus";
+"Dictate without a sound" = "Diktēt bez skaņas";
+"Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Kustiniet lūpas angliski bez skaņas. Ramble min, un jūs noklikšķināt, ja ir pareizi. Darbojas kopā ar „Lasīt no lūpām”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Otrs izvēles krievu valodas modelis ir TheWhisper large-v3-turbo © TheStage AI, licence CC BY 4.0, veidots no Whisper © OpenAI (MIT). Mēs to padarījām mazāku.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Izvēles modelis lasīšanai no lūpām ir FLARE © Jing-Xuan Zhang un citi, licence MIT. Mēs to padarījām mazāku.";
 "Whisper beside people" = "Čuksti blakus citiem";
@@ -575,6 +577,8 @@
 "Whisper this" = "Nočukstiet šo";
 "Whisper this in English" = "Nočukstiet šo angliski";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Ar lūpām vien vēl nepietiek. Čukstiet mazliet skaļāk.";
+"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "Angliski, ar skaņu vai bez tās. Skatieties kamerā. Šis Mac atskaņo divu cilvēku sarunu.";
+"Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble nevarēja to nolasīt no jūsu lūpām. Vēlreiz, mazliet skaidrāk.";
 "Nothing to write yet. Hold the key while you speak." = "Vēl nav ko pierakstīt. Turiet taustiņu, kamēr runājat.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble nesadzirdēja vārdus. Vēlreiz, mazliet skaļāk.";
 "English whispers come out best with “%@”." = "Čuksti angļu valodā vislabāk izdodas ar “%@”.";

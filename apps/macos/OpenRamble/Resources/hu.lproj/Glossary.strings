@@ -478,6 +478,8 @@
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "A „Pontosabb orosz” ekkor a GigaAM helyett a TheWhisper modellt használja";
 "Whisper in other languages" = "Suttogás más nyelveken";
 "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "A „Pontosabb angol” ekkor az olasz, német, francia és spanyol suttogást is hallja. Előbb tanítsa meg a Ramble-nek a suttogását";
+"Dictate without a sound" = "Diktálás hang nélkül";
+"Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Mozgassa az ajkát angolul, hang nélkül. A Ramble tippel, Ön pedig kattint, ha jó. A „Szájról olvasás” beállítással együtt működik";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "A másik választható orosz modell a TheWhisper large-v3-turbo © TheStage AI, CC BY 4.0 licenc alatt, amely a Whisper © OpenAI (MIT) modellből készült. Kisebbre vettük.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "A választható szájról olvasó modell a FLARE © Jing-Xuan Zhang és mások, MIT licenc alatt. Kisebbre vettük.";
 "Whisper beside people" = "Suttogás mások mellett";
@@ -575,6 +577,8 @@
 "Whisper this" = "Suttogja ezt";
 "Whisper this in English" = "Suttogja ezt angolul";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Az ajkak egyedül még nem elegek. Suttogjon egy kicsit hangosabban.";
+"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "Angolul, hanggal vagy anélkül. Nézzen a kamerába. Ez a Mac két ember beszélgetését játssza le.";
+"Ramble couldn’t read that from your lips. Once more, a bit clearer." = "A Ramble ezt nem tudta leolvasni az ajkáról. Még egyszer, kicsit tisztábban.";
 "Nothing to write yet. Hold the key while you speak." = "Még nincs mit leírni. Tartsa lenyomva a billentyűt, amíg beszél.";
 "Ramble didn’t catch any words. Once more, a little louder." = "A Ramble nem értett szavakat. Még egyszer, egy kicsit hangosabban.";
 "English whispers come out best with “%@”." = "Az angol suttogás a „%@” beállítással sikerül a legjobban.";

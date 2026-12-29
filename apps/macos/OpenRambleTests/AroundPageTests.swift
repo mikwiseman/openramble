@@ -185,6 +185,11 @@ final class AroundPageTests: XCTestCase {
             }
         }
         XCTAssertEqual(why(.lips, .refused, .noFace), WelcomeTrialRules.withoutLips(.noFace))
+        XCTAssertEqual(why(.lips, .tooQuiet, .unclear), ReadsMyLipsCopy.louder(isSoundless: true))
+        XCTAssertEqual(
+            WelcomeTrialRules.whyNothingCame(.lips, hasTried: true, why: .tooQuiet, isSoundless: true),
+            ReadsMyLipsCopy.louder(isSoundless: true)
+        )
 
         // What can be pressed or repaired comes before all of it.
         let quiet = DictationNotice(kind: .info, message: "At 25%.", wordsDidNotLand: true, offersLouderMicrophone: true)

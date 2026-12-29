@@ -478,6 +478,8 @@
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "”Mer exakt ryska” använder då TheWhisper i stället för GigaAM";
 "Whisper in other languages" = "Viska på andra språk";
 "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "”Mer exakt engelska” hör då även viskningar på italienska, tyska, franska och spanska. Lär först Ramble din viskning";
+"Dictate without a sound" = "Diktera utan ljud";
+"Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Rör läpparna på engelska utan ljud. Ramble gissar, och du klickar om det stämmer. Fungerar ihop med ”Läs på mina läppar”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Den andra valfria ryska modellen är TheWhisper large-v3-turbo © TheStage AI, licensierad under CC BY 4.0 och gjord av Whisper © OpenAI (MIT). Vi har gjort den mindre.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Den valfria läppläsaren är FLARE © Jing-Xuan Zhang m.fl., licensierad under MIT. Vi har gjort den mindre.";
 "Whisper beside people" = "Viska bland andra";
@@ -575,6 +577,8 @@
 "Whisper this" = "Viska det här";
 "Whisper this in English" = "Viska det här på engelska";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Bara läppar räcker inte än. Viska lite högre.";
+"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "På engelska, med eller utan ljud. Titta in i kameran. Den här Macen spelar upp två personer som pratar.";
+"Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble kunde inte läsa det på dina läppar. En gång till, lite tydligare.";
 "Nothing to write yet. Hold the key while you speak." = "Inget att skriva än. Håll ned tangenten medan du pratar.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble uppfattade inga ord. En gång till, lite högre.";
 "English whispers come out best with “%@”." = "Engelska viskningar blir bäst med ”%@”.";

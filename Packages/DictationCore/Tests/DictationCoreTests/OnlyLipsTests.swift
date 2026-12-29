@@ -1,10 +1,22 @@
 @testable import DictationCore
 import XCTest
 
-/// Somebody sits before the camera and moves their lips without a sound.
+/// A dictation without a sound: the lips' guess waits for a click, or nothing comes of it.
 @MainActor
 final class OnlyLipsTests: XCTestCase {
     private nonisolated static let guess = "send the blue folder to the printer"
+
+    func testOneOrTwoWordsAndAnUnsureReaderAreNoGuess() {
+        func isSure(_ sentence: String, _ sureness: Double) -> Bool {
+            OnlyLips.isSure(LipReading(sentence: sentence, sureness: sureness) { _ in nil })
+        }
+        XCTAssertTrue(isSure("call him tomorrow", -0.32))
+        XCTAssertFalse(isSure("call him tomorrow", -0.33))
+        XCTAssertFalse(isSure("call him", -0.01))
+        XCTAssertFalse(OnlyLips.isSure(LipReading(sentence: Self.guess) { _ in nil }), "a reader that doesn't say how sure it is")
+    }
+
+    // MARK: - In a dictation
 
     /// A Mac's microphone in a still room: all zeros, or the evenness of the room.
     private actor Microphone: AudioCapturing {
@@ -32,6 +44,7 @@ final class OnlyLipsTests: XCTestCase {
         /// The first pictures without a face, of a hundred.
         var hidden = 0
         var says = OnlyLipsTests.guess
+        var sureness = -0.2
         var asked = Asked()
         var reading: @Sendable () async -> Void = {}
         var isReady: Bool { true }
@@ -58,7 +71,7 @@ final class OnlyLipsTests: XCTestCase {
         func look(_: LipLookRequest) async -> LipReading? {
             asked.add()
             await reading()
-            return LipReading(sentence: says) { _ in nil }
+            return LipReading(sentence: says, sureness: sureness) { _ in nil }
         }
     }
 
@@ -74,7 +87,7 @@ final class OnlyLipsTests: XCTestCase {
     private nonisolated static let room: [Float] = (0..<64_000).map { 0.0004 * sin(Float($0) * 1.7) }
 
     private func dictate(
-        _ film: Film, heard: String = "", isLocked: Bool = true, withCamera: Bool = true, samples: [Float] = room, seconds: Double = 4,
+        _ film: Film, heard: String = "", isLocked: Bool = true, isOn: Bool = true, withCamera: Bool = true, samples: [Float] = room, seconds: Double = 4,
         whileWriting: (@MainActor (DictationController) async throws -> Void)? = nil
     ) async throws -> Take {
         let inserter = FakeInserter(), overlay = FakeOverlay()
@@ -92,6 +105,7 @@ final class OnlyLipsTests: XCTestCase {
         controller.onNotice = { out.notices.append($0) }
         controller.onLipsReport = { out.reports.append($0.outcome) }
         controller.onTakeFinishedAudio = { _, _, _ in out.lessons += 1 }
+        controller.readsLipsWithoutASound = { isOn }
         controller.explainSilence = { _, unheard in
             out.unheard.append(unheard)
             return nil
@@ -113,21 +127,96 @@ final class OnlyLipsTests: XCTestCase {
         return out
     }
 
+    /// In a still room, in one that is dead silent for the microphone, and beside a colleague
+    /// whose words Voice Lock took out.
+    func testWhatTheLipsSaidWaitsForAClick() async throws {
+        for (samples, locked) in [(Self.room, true), (Self.room, false), ([Float](repeating: 0, count: 64_000), true)] {
+            let film = Film()
+            let out = try await dictate(film, isLocked: locked, samples: samples)
+            XCTAssertEqual(film.asked.count, 1)
+            XCTAssertEqual(out.typed, [])
+            XCTAssertEqual(out.finished.map { $0.text.lowercased() }, [Self.guess])
+            XCTAssertEqual(out.finished.map(\.holdReason), [.onlyLips])
+            XCTAssertEqual(out.finished.map(\.isOtherVoice), [true], "nothing learns from it")
+            XCTAssertEqual(out.notices.map(\.message), ["Read from your lips alone. Not pasted."])
+            XCTAssertEqual(out.notices.first?.recoverableText?.lowercased(), Self.guess)
+            XCTAssertEqual(out.reports.last, .onlyLips)
+            XCTAssertEqual(out.lessons, 0)
+        }
+    }
+
+    func testWithoutASureGuessTheTakeEndsAsBefore() async throws {
+        let usual = try await dictate(Film(), isOn: false)
+        XCTAssertEqual(usual.finished.map(\.text), [""])
+        for (film, reason) in [
+            (Film(sureness: -0.5), LipsReport.Outcome.notSure), (Film(says: "you know"), .notSure), (Film(hidden: 25), .noFace),
+        ] {
+            let out = try await dictate(film)
+            XCTAssertEqual(out.typed, [])
+            XCTAssertEqual(out.finished.map(\.text), [""])
+            XCTAssertEqual(out.finished.map(\.holdReason), [nil])
+            XCTAssertEqual(out.notices.map(\.message), usual.notices.map(\.message))
+            XCTAssertEqual(out.reports.last, reason)
+            XCTAssertEqual(out.unheard, [reason == .notSure ? .onlyLips : .other])
+        }
+    }
+
+    func testNobodyAsksThemWhereItIsOffOrSomebodyWasHeard() async throws {
+        let off = Film()
+        let without = try await dictate(off, isOn: false)
+        XCTAssertEqual(off.asked.count, 0)
+        XCTAssertEqual(without.reports.count, 1)
+
+        let heard = Film()
+        let out = try await dictate(heard, heard: "Send the green folder to Peter.")
+        XCTAssertEqual(out.typed, ["Send the green folder to Peter."])
+        XCTAssertFalse(out.reports.contains(.onlyLips) || out.reports.contains(.notSure))
+
+        // A key that was only touched.
+        let touched = Film()
+        _ = try await dictate(touched, samples: Array(Self.room.prefix(8_000)), seconds: 0.5)
+        XCTAssertEqual(touched.asked.count, 0)
+    }
+
     func testTheReasonIsNamedOnlyWhereTheCameraSawThemAndNobodyWasLoud() async throws {
         let room = BlankWhisperTests.sound(breath: 0, voice: 0), loudRoom = BlankWhisperTests.sound(breath: 0, voice: 0, room: 0.05)
         for samples in [room, loudRoom] {
-            let out = try await dictate(Film(), samples: samples)
+            let out = try await dictate(Film(), isOn: false, samples: samples)
             XCTAssertEqual(out.unheard, [.onlyLips])
             XCTAssertEqual(out.notices.map(\.message), ["Too quiet to hear. The recording is in Ramble."])
             XCTAssertEqual(out.finished.map(\.wasTooQuiet), [true])
             XCTAssertEqual(out.finished.map(\.voiceWasRefused), [false])
         }
-        let looksAway = try await dictate(Film(hidden: 60), samples: room)
+        let looksAway = try await dictate(Film(hidden: 60), isOn: false, samples: room)
         XCTAssertEqual(looksAway.unheard, [.other])
-        let withoutCamera = try await dictate(Film(), withCamera: false, samples: room)
+        let withoutCamera = try await dictate(Film(), isOn: false, withCamera: false, samples: room)
         XCTAssertEqual(withoutCamera.unheard, [.other])
-        let colleague = try await dictate(Film(), samples: BlankWhisperTests.sound(breath: 0.01, voice: 0.05))
+        let colleague = try await dictate(Film(), isOn: false, samples: BlankWhisperTests.sound(breath: 0.01, voice: 0.05))
         XCTAssertEqual(colleague.unheard, [.other])
         XCTAssertEqual(colleague.finished.map(\.voiceWasRefused), [true])
+    }
+
+    func testTheNextDictationEndsTheirReading() async throws {
+        let film = Film(reading: { try? await Task.sleep(for: .seconds(60)) })
+        let began = ContinuousClock.now
+        let out = try await dictate(film) { controller in
+            for _ in 0..<1_000 where film.asked.count == 0 { try await Task.sleep(for: .milliseconds(3)) }
+            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            for _ in 0..<1_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
+            controller.cancel()
+        }
+        XCTAssertLessThan(began.duration(to: .now), .seconds(4))
+        XCTAssertEqual(out.typed, [])
+        XCTAssertFalse(out.finished.contains { $0.holdReason == .onlyLips })
+    }
+
+    func testEscapeEndsTheirReading() async throws {
+        let film = Film(reading: { try? await Task.sleep(for: .seconds(60)) })
+        let out = try await dictate(film) { controller in
+            for _ in 0..<1_000 where film.asked.count == 0 { try await Task.sleep(for: .milliseconds(3)) }
+            controller.cancel()
+        }
+        XCTAssertEqual(out.typed, [])
+        XCTAssertEqual(out.finished.map(\.text), [])
     }
 }

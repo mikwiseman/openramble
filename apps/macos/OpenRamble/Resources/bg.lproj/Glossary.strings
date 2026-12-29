@@ -478,6 +478,8 @@
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "Тогава „По-точен руски“ използва TheWhisper вместо GigaAM";
 "Whisper in other languages" = "Шепот на други езици";
 "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "Тогава „По-точен английски“ чува и шепот на италиански, немски, френски и испански. Първо научете Ramble на шепота си";
+"Dictate without a sound" = "Диктуване без звук";
+"Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Движете устните си на английски без звук. Ramble прави предположение, а вие щраквате, ако е вярно. Работи заедно с „Чети по устните ми“";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Другият незадължителен руски модел е TheWhisper large-v3-turbo © TheStage AI, с лиценз CC BY 4.0, създаден от Whisper © OpenAI (MIT). Направихме го по-малък.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Незадължителният модел за четене по устни е FLARE © Jing-Xuan Zhang и други, с лиценз MIT. Направихме го по-малък.";
 "Whisper beside people" = "Шепот сред хора";
@@ -575,6 +577,8 @@
 "Whisper this" = "Прошепнете това";
 "Whisper this in English" = "Прошепнете това на английски";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Само устните още не стигат. Шепнете малко по-силно.";
+"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "На английски, със звук или без. Гледайте в камерата. Този Mac пуска разговор на двама души.";
+"Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble не успя да разчете това по устните ви. Още веднъж, малко по-ясно.";
 "Nothing to write yet. Hold the key while you speak." = "Още няма какво да се запише. Дръжте клавиша, докато говорите.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble не долови думи. Още веднъж, малко по-силно.";
 "English whispers come out best with “%@”." = "Шепотът на английски излиза най-добре с „%@“.";

@@ -112,6 +112,9 @@ final class VoiceChoiceRulesTests: XCTestCase {
         XCTAssertTrue(ReadsMyLipsCopy.whatFor().contains("hear your whisper"))
         XCTAssertTrue(ReadsMyLipsCopy.howToTry().hasPrefix("Softly, but not silently. Look at the camera."))
         XCTAssertTrue(ReadsMyLipsCopy.louder().hasPrefix("Lips alone aren’t enough yet."))
+        // With the experiment they do, and nothing says otherwise.
+        XCTAssertTrue(ReadsMyLipsCopy.howToTry(isSoundless: true).hasPrefix("With or without a sound, in English."))
+        XCTAssertTrue(ReadsMyLipsCopy.louder(isSoundless: true).hasPrefix("Ramble couldn’t read that from your lips."))
         XCTAssertEqual(LearnMyLipsCopy.title, "Learn my lips")
         XCTAssertEqual(
             LearnMyLipsCopy.whatIsKept,

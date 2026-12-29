@@ -19,8 +19,8 @@ enum ReadsMyLipsCopy {
         L10n.mac("Camera pictures stay in memory on this Mac and are never saved.", language: language)
     }
 
-    // What the person does for them. Lips without any sound bring nothing yet, and nothing
-    // here may sound as if they did: the day they work, these four sentences change.
+    // What the person does for them. Lips without any sound bring something only in an
+    // experiment (`Experiment.onlyLips`), and elsewhere nothing may sound as if they did.
 
     /// On Home's card and in Settings. What it is comes first, then what to do.
     static func how(language: AppLanguage? = nil) -> String {
@@ -34,16 +34,23 @@ enum ReadsMyLipsCopy {
         L10n.mac("Your lips can help Ramble hear your whisper while others talk.", language: language)
     }
 
-    /// Where they are tried.
-    static func howToTry(language: AppLanguage? = nil) -> String {
-        L10n.mac(
-            "Softly, but not silently. Look at the camera. This Mac plays two people talking.", language: language
-        )
+    /// Where they are tried. `isSoundless`: the experiment is on.
+    static func howToTry(isSoundless: Bool = false, language: AppLanguage? = nil) -> String {
+        isSoundless
+            ? L10n.mac(
+                "With or without a sound, in English. Look at the camera. This Mac plays two people talking.",
+                language: language
+            )
+            : L10n.mac(
+                "Softly, but not silently. Look at the camera. This Mac plays two people talking.", language: language
+            )
     }
 
-    /// Nothing was heard.
-    static func louder(language: AppLanguage? = nil) -> String {
-        L10n.mac("Lips alone aren’t enough yet. Whisper a little louder.", language: language)
+    /// Nothing was heard, and with the experiment nothing could be read either.
+    static func louder(isSoundless: Bool = false, language: AppLanguage? = nil) -> String {
+        isSoundless
+            ? L10n.mac("Ramble couldn’t read that from your lips. Once more, a bit clearer.", language: language)
+            : L10n.mac("Lips alone aren’t enough yet. Whisper a little louder.", language: language)
     }
 
     static var hint: String { "\(how())\n\(privacyNote)" }

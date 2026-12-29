@@ -478,6 +478,8 @@
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "“Nauwkeuriger Russisch” gebruikt dan TheWhisper in plaats van GigaAM";
 "Whisper in other languages" = "Fluisteren in andere talen";
 "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "“Nauwkeuriger Engels” hoort dan ook gefluister in het Italiaans, Duits, Frans en Spaans. Leer Ramble eerst je gefluister";
+"Dictate without a sound" = "Dicteren zonder geluid";
+"Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Beweeg je lippen in het Engels zonder geluid. Ramble raadt, en jij klikt als het klopt. Werkt samen met “Liplezen”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Het andere optionele Russische model is TheWhisper large-v3-turbo © TheStage AI, met licentie CC BY 4.0, gemaakt van Whisper © OpenAI (MIT). We maakten het kleiner.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "De optionele liplezer is FLARE © Jing-Xuan Zhang en anderen, met licentie MIT. We maakten hem kleiner.";
 "Whisper beside people" = "Fluisteren tussen mensen";
@@ -575,6 +577,8 @@
 "Whisper this" = "Fluister dit";
 "Whisper this in English" = "Fluister dit in het Engels";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Alleen lippen is nog niet genoeg. Fluister iets harder.";
+"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "In het Engels, met of zonder geluid. Kijk in de camera. Deze Mac speelt twee pratende mensen af.";
+"Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble kon dat niet van je lippen lezen. Nog een keer, iets duidelijker.";
 "Nothing to write yet. Hold the key while you speak." = "Nog niets om op te schrijven. Houd de toets ingedrukt terwijl je praat.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble heeft geen woorden opgevangen. Nog een keer, iets harder.";
 "English whispers come out best with “%@”." = "Engels gefluister lukt het best met ‘%@’.";

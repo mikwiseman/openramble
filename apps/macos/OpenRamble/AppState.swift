@@ -3398,6 +3398,7 @@ public final class AppState {
                 }
             }
             controller.lipReading = { [weak self] in self?.lipReadingSource() }
+            controller.readsLipsWithoutASound = { [weak self] in self?.isTrying(.onlyLips) == true }
             controller.encoderHints = { [weak self] in self?.eyesTakeSource() }
             controller.voiceCleaner = { [weak self] in self?.voiceCleanerSource() }
             controller.otherVoiceWaits = { [weak self] in self?.otherVoiceWaits == true }

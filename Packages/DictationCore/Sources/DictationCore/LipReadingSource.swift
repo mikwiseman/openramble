@@ -668,22 +668,41 @@ public enum LipReadingCoordinator {
         sessionID: DictationSessionID,
         until end: ContinuousClock.Instant
     ) async -> Result<LipReading, LipsReport.Outcome> {
+        await look(
+            at: pictures, lasting: Double(samples.count) / Double(defaultSampleRate), seen: LipFilm.isEnough, source: source,
+            sessionID: sessionID, until: end
+        ) { film in
+            guard source.voiceMatcher?.isAvailable == true else { return true }
+            guard case .ready = await prepare(
+                samples: samples, sampleRate: defaultSampleRate, usedVoiceLock: usedVoiceLock, isWhisper: true,
+                pictures: { film }, source: source
+            ) else { return false }
+            return true
+        }
+    }
+
+    /// - Parameters:
+    ///   - seen: how much of the take the mouth has to be seen for.
+    ///   - fits: whether that mouth made the sound, where there is one.
+    static func look(
+        at pictures: @Sendable () async -> LipCutTakeSnapshot,
+        lasting seconds: Double,
+        seen: Double,
+        source: LipReadingSource,
+        sessionID: DictationSessionID,
+        until end: ContinuousClock.Instant,
+        fits: (_ film: LipCutTakeSnapshot) async -> Bool = { _ in true }
+    ) async -> Result<LipReading, LipsReport.Outcome> {
         guard LipReadingPolicy.shouldCapture(source.config) == .capture else { return .failure(.notAsked) }
-        let seconds = Double(samples.count) / Double(defaultSampleRate)
         guard seconds <= LipReadingPolicy.longestTakeSeconds else { return .failure(.tooLong) }
         let film = LipFilm(await pictures())
         let start = startOfSound(in: film.snapshot, lasting: seconds)
         let crops: LipCropSequence
-        switch film.crops(ofSoundFrom: start, lasting: seconds) {
+        switch film.crops(ofSoundFrom: start, lasting: seconds, enough: seen) {
         case let .success(found): crops = found
         case let .failure(why): return .failure(why)
         }
-        if source.voiceMatcher?.isAvailable == true {
-            guard case .ready = await prepare(
-                samples: samples, sampleRate: defaultSampleRate, usedVoiceLock: usedVoiceLock, isWhisper: true,
-                pictures: { film.snapshot }, source: source
-            ) else { return .failure(.noSay) }
-        }
+        guard await fits(film.snapshot) else { return .failure(.noSay) }
         let left = source.deadlineClock.now.duration(to: end)
         guard left > .zero, !Task.isCancelled else { return .failure(.noAnswer) }
         if let reading = await source.joiner.look(LipLookRequest(crops: crops, sessionID: sessionID, deadline: left)) {

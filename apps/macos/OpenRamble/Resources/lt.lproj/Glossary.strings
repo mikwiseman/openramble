@@ -478,6 +478,8 @@
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "Tada „Tikslesnė rusų kalba“ naudoja „TheWhisper“ vietoj „GigaAM“";
 "Whisper in other languages" = "Šnabždesys kitomis kalbomis";
 "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "Tada „Tikslesnė anglų kalba“ girdi ir šnabždesį italų, vokiečių, prancūzų ir ispanų kalbomis. Pirma išmokykite „Ramble“ atpažinti savo šnabždesį";
+"Dictate without a sound" = "Diktuoti be garso";
+"Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Judinkite lūpas angliškai be garso. „Ramble“ spėja, o jūs spustelite, jei teisingai. Veikia kartu su „Skaityti iš lūpų“";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Kitas pasirenkamas rusų kalbos modelis yra TheWhisper large-v3-turbo © TheStage AI, licencija CC BY 4.0, sukurtas iš Whisper © OpenAI (MIT). Mes jį sumažinome.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Pasirenkamas skaitymo iš lūpų modelis yra FLARE © Jing-Xuan Zhang ir kiti, licencija MIT. Mes jį sumažinome.";
 "Whisper beside people" = "Šnabždesys tarp žmonių";
@@ -575,6 +577,8 @@
 "Whisper this" = "Sušnabždėkite tai";
 "Whisper this in English" = "Sušnabždėkite tai angliškai";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Vien lūpų dar nepakanka. Šnabždėkite truputį garsiau.";
+"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "Angliškai, su garsu arba be jo. Žiūrėkite į kamerą. Šis „Mac“ leidžia dviejų žmonių pokalbį.";
+"Ramble couldn’t read that from your lips. Once more, a bit clearer." = "„Ramble“ nepavyko to perskaityti iš jūsų lūpų. Dar kartą, šiek tiek aiškiau.";
 "Nothing to write yet. Hold the key while you speak." = "Dar nėra ko užrašyti. Laikykite klavišą, kol kalbate.";
 "Ramble didn’t catch any words. Once more, a little louder." = "„Ramble“ neišgirdo žodžių. Dar kartą, truputį garsiau.";
 "English whispers come out best with “%@”." = "Angliškas šnabždesys geriausiai pavyksta su „%@“.";

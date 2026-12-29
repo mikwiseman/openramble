@@ -478,6 +478,8 @@
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "»Natančnejša ruščina« potem uporablja TheWhisper namesto GigaAM";
 "Whisper in other languages" = "Šepetanje v drugih jezikih";
 "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "»Natančnejša angleščina« potem sliši tudi šepet v italijanščini, nemščini, francoščini in španščini. Najprej naučite Ramble svojega šepeta";
+"Dictate without a sound" = "Narekovanje brez zvoka";
+"Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Premikajte ustnice v angleščini brez zvoka. Ramble ugiba, vi pa kliknete, če je prav. Deluje skupaj z »Beri z ustnic«";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Drugi neobvezni ruski model je TheWhisper large-v3-turbo © TheStage AI, z licenco CC BY 4.0, narejen iz modela Whisper © OpenAI (MIT). Pomanjšali smo ga.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Neobvezni model za branje z ustnic je FLARE © Jing-Xuan Zhang in drugi, z licenco MIT. Pomanjšali smo ga.";
 "Whisper beside people" = "Šepetanje med ljudmi";
@@ -575,6 +577,8 @@
 "Whisper this" = "Zašepetajte to";
 "Whisper this in English" = "Zašepetajte to v angleščini";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Samo ustnice še niso dovolj. Šepetajte malo glasneje.";
+"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "V angleščini, z zvokom ali brez. Glejte v kamero. Ta Mac predvaja pogovor dveh ljudi.";
+"Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble tega ni mogel prebrati z vaših ustnic. Še enkrat, malo razločneje.";
 "Nothing to write yet. Hold the key while you speak." = "Še ni kaj zapisati. Držite tipko, medtem ko govorite.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble ni ujel nobene besede. Še enkrat, malo glasneje.";
 "English whispers come out best with “%@”." = "Angleški šepet najbolje uspe z možnostjo »%@«.";

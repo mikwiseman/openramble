@@ -478,6 +478,8 @@
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "« Russe plus précis » utilise alors TheWhisper au lieu de GigaAM";
 "Whisper in other languages" = "Chuchoter dans d’autres langues";
 "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "« Anglais plus précis » entend alors aussi les chuchotements en italien, allemand, français et espagnol. Apprenez d’abord votre chuchotement à Ramble";
+"Dictate without a sound" = "Dicter sans un son";
+"Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Bougez les lèvres en anglais, sans un son. Ramble devine, et vous cliquez si c’est juste. Fonctionne avec « Lire sur mes lèvres »";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "L’autre modèle russe facultatif est TheWhisper large-v3-turbo © TheStage AI, sous licence CC BY 4.0, créé à partir de Whisper © OpenAI (MIT). Nous l’avons réduit.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Le modèle facultatif de lecture sur les lèvres est FLARE © Jing-Xuan Zhang et d’autres, sous licence MIT. Nous l’avons réduit.";
 "Whisper beside people" = "Chuchoter près des autres";
@@ -575,6 +577,8 @@
 "Whisper this" = "Chuchotez ceci";
 "Whisper this in English" = "Chuchotez ceci en anglais";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Les lèvres seules ne suffisent pas encore. Chuchotez un peu plus fort.";
+"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "En anglais, avec ou sans son. Regardez la caméra. Ce Mac fait entendre deux personnes qui parlent.";
+"Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble n’a pas pu lire cela sur vos lèvres. Encore une fois, un peu plus nettement.";
 "Nothing to write yet. Hold the key while you speak." = "Rien à écrire pour l’instant. Maintenez la touche pendant que vous parlez.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble n’a saisi aucun mot. Encore une fois, un peu plus fort.";
 "English whispers come out best with “%@”." = "Les chuchotements en anglais sont mieux compris avec « %@ ».";

@@ -478,6 +478,8 @@
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Rusă mai precisă” folosește atunci TheWhisper în loc de GigaAM";
 "Whisper in other languages" = "Șoptit în alte limbi";
 "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "„Engleză mai precisă” aude atunci și șoaptele în italiană, germană, franceză și spaniolă. Învață-l mai întâi pe Ramble șoapta ta";
+"Dictate without a sound" = "Dictare fără sunet";
+"Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Mișcați buzele în engleză, fără sunet. Ramble ghicește, iar dvs. faceți clic dacă e corect. Funcționează împreună cu „Citiți pe buzele mele”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Celălalt model opțional pentru rusă este TheWhisper large-v3-turbo © TheStage AI, sub licența CC BY 4.0, creat din Whisper © OpenAI (MIT). L-am făcut mai mic.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Modelul opțional pentru citirea pe buze este FLARE © Jing-Xuan Zhang și alții, sub licența MIT. L-am făcut mai mic.";
 "Whisper beside people" = "Șoptit printre oameni";
@@ -575,6 +577,8 @@
 "Whisper this" = "Șoptiți asta";
 "Whisper this in English" = "Șoptiți asta în engleză";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Doar buzele nu ajung încă. Șoptiți puțin mai tare.";
+"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "În engleză, cu sau fără sunet. Priviți spre cameră. Acest Mac redă doi oameni care vorbesc.";
+"Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble nu a putut citi asta de pe buzele dvs. Încă o dată, puțin mai clar.";
 "Nothing to write yet. Hold the key while you speak." = "Încă nu e nimic de scris. Țineți tasta apăsată cât vorbiți.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble nu a prins niciun cuvânt. Încă o dată, puțin mai tare.";
 "English whispers come out best with “%@”." = "Șoaptele în engleză ies cel mai bine cu „%@”.";

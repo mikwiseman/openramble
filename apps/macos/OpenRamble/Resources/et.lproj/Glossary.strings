@@ -478,6 +478,8 @@
 "“More accurate Russian” then uses TheWhisper instead of GigaAM" = "„Täpsem vene keel“ kasutab siis GigaAM-i asemel mudelit TheWhisper";
 "Whisper in other languages" = "Sosistamine teistes keeltes";
 "“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "„Täpsem inglise keel“ kuuleb siis ka itaalia-, saksa-, prantsus- ja hispaaniakeelset sosinat. Õpeta Ramble'ile enne oma sosinat";
+"Dictate without a sound" = "Dikteeri hääletult";
+"Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Liigutage huuli inglise keeles ilma hääleta. Ramble pakub oletuse ja teie klõpsate, kui see on õige. Töötab koos valikuga „Loe huultelt“";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Teine valikuline vene keele mudel on TheWhisper large-v3-turbo © TheStage AI, litsents CC BY 4.0, loodud mudelist Whisper © OpenAI (MIT). Tegime selle väiksemaks.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Valikuline huultelt lugemise mudel on FLARE © Jing-Xuan Zhang jt, litsents MIT. Tegime selle väiksemaks.";
 "Whisper beside people" = "Sosistamine teiste kõrval";
@@ -575,6 +577,8 @@
 "Whisper this" = "Sosistage seda";
 "Whisper this in English" = "Sosistage seda inglise keeles";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Ainult huultest veel ei piisa. Sosistage veidi valjemini.";
+"With or without a sound, in English. Look at the camera. This Mac plays two people talking." = "Inglise keeles, häälega või ilma. Vaadake kaamerasse. See Mac mängib kahe inimese juttu.";
+"Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble ei suutnud seda teie huultelt lugeda. Veel kord, veidi selgemalt.";
 "Nothing to write yet. Hold the key while you speak." = "Veel pole midagi kirjutada. Hoidke klahvi all, kuni räägite.";
 "Ramble didn’t catch any words. Once more, a little louder." = "Ramble ei kuulnud ühtegi sõna. Veel kord, veidi valjemini.";
 "English whispers come out best with “%@”." = "Ingliskeelne sosin õnnestub kõige paremini valikuga „%@“.";

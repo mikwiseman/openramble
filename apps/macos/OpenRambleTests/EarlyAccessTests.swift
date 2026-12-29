@@ -143,7 +143,7 @@ final class EarlyAccessTests: XCTestCase {
     func testEveryExperimentIsNamedInEveryLanguage() {
         XCTAssertEqual(Set(Experiment.all.map(\.id)).count, Experiment.all.count, "two share one switch")
         // Each is seen only in a copy that has its file, and has its words in every copy.
-        let known: [Experiment] = [.aimAtMe, .whisperOwner, .otherWhispers, .otherRussian]
+        let known: [Experiment] = [.aimAtMe, .whisperOwner, .otherWhispers, .otherRussian, .onlyLips]
         XCTAssertTrue(Set(Experiment.all.map(\.id)).isSubset(of: known.map(\.id)))
         for experiment in known {
             for language in AppLanguage.allCases {
