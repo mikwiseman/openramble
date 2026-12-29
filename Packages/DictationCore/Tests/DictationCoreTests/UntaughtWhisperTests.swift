@@ -20,6 +20,17 @@ final class UntaughtWhisperTests: XCTestCase {
         func abortRecording() async {}
     }
 
+    /// The first signs decide whether a whisper teaches its voice, and somebody else may speak in the next piece.
+    func testAWhisperTeachesItsVoiceOnlyFromItsOwnPiece() throws {
+        let signs = try XCTUnwrap(AimSigns([0, 1, 0, 0, 0, 0]))
+        var take = CapturedRecording(url: URL(fileURLWithPath: "/tmp/fake-take.wav"), duration: 4, samples: [0.1, 0.2, 0.3, 0.4])
+        XCTAssertEqual(take.firstPiece, [0.1, 0.2, 0.3, 0.4], "aimed as a whole")
+        take.pieceSigns = [(0..<3, signs), (3..<4, signs)]
+        XCTAssertEqual(take.firstPiece, [0.1, 0.2, 0.3])
+        take.pieceSigns = [(0..<9, signs)]
+        XCTAssertEqual(take.firstPiece, [0.1, 0.2, 0.3, 0.4], "never more than there is")
+    }
+
     private struct Take {
         var typed: [String] = [], finished: [FinishedTake] = [], notices: [DictationNotice] = []
     }

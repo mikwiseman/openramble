@@ -178,6 +178,28 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertNil(state.everydayLips)
     }
 
+    func testAYesCanBeTakenBackBeforeAnythingWasLearned() async throws {
+        let state = try await makeState(downloader: OneFile(folder: harness.root))
+        XCTAssertFalse(state.canForgetLips)
+        state.lipsMayLearn = true
+        XCTAssertTrue(state.canForgetLips)
+        state.forgetLearnedLips()
+        XCTAssertNil(state.lipsMayLearn)
+        XCTAssertFalse(state.canForgetLips)
+    }
+
+    /// With "Everyone" the switch shows the lips as off, and what is off doesn't learn.
+    func testWithEveryoneNoLessonOfTheLipsBegins() async throws {
+        let state = try await makeState(downloader: OneFile(folder: harness.root))
+        _ = state.turnOnLips()
+        XCTAssertTrue(state.isOn(.lips))
+        XCTAssertGreaterThan(state.nightForLips(beside: harness.root).sinceDictation, 0)
+        state.voiceLockEnabled = false
+        XCTAssertTrue(state.readsMyLips, "it comes back with \"Only me\"")
+        XCTAssertFalse(state.isOn(.lips))
+        XCTAssertEqual(state.nightForLips(beside: harness.root).sinceDictation, 0)
+    }
+
     /// Whoever had them on before there was anything to learn is asked once, and "No" is an answer, too.
     func testNobodysLipsAreLearnedWithoutTheirYes() async throws {
         let state = try await makeState(downloader: OneFile(folder: harness.root))

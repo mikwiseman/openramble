@@ -298,6 +298,10 @@ public struct CapturedRecording: Sendable {
     /// The same of a take aimed piece by piece (`AimedPieces`), for each piece and where
     /// it lies. `aimSigns` has nothing then: no sign is true of all of it.
     public var pieceSigns: [(range: Range<Int>, signs: AimSigns)] = []
+    /// What the first of all signs speaks for. The next piece may be somebody else's.
+    public var firstPiece: [Float]? {
+        samples.map { all in pieceSigns.first.map { Array(all.prefix($0.range.upperBound)) } ?? all }
+    }
     /// One-shot in-memory enroller attached only to an unbroken, unpaused, quiet,
     /// non-whispered built-in three-microphone take so verified solo owner speech
     /// can update the stored numeric direction prior (~51 KB POD, zero audio saved).

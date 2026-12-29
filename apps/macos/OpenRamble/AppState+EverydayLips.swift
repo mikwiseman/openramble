@@ -68,7 +68,10 @@ extension AppState {
         }
     }
 
-    private func nightForLips(beside folder: URL) -> LessonNight {
+    /// "Delete" beside the switch: also the yes to learning goes, where nothing was learned yet.
+    var canForgetLips: Bool { (learnsYourLipsSummary.hasAnyStoredSums || lipsMayLearn == true) && !showsLearnMyLipsSetting }
+
+    func nightForLips(beside folder: URL) -> LessonNight {
         var night = LessonCenter.Surroundings.nightNow(disk: folder.deletingLastPathComponent())
         night.isBusy = isInUse || lessons?.lesson != nil
         // Switched off, the lips keep what they know, and nothing new is learned.
