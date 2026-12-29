@@ -27,6 +27,10 @@ final class UntaughtWhisperTests: XCTestCase {
         XCTAssertEqual(take.firstPiece, [0.1, 0.2, 0.3, 0.4], "aimed as a whole")
         take.pieceSigns = [(0..<3, signs), (3..<4, signs)]
         XCTAssertEqual(take.firstPiece, [0.1, 0.2, 0.3])
+        take.pieceSigns = [(1..<3, signs), (3..<4, signs)]
+        XCTAssertEqual(take.firstPiece, [0.2, 0.3], "the piece before it has no signs: nobody knows whose it is")
+        take.pieceSigns = [(5..<9, signs)]
+        XCTAssertNil(take.firstPiece)
         take.pieceSigns = [(0..<9, signs)]
         XCTAssertEqual(take.firstPiece, [0.1, 0.2, 0.3, 0.4], "never more than there is")
     }

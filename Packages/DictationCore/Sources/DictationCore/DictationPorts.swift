@@ -298,9 +298,12 @@ public struct CapturedRecording: Sendable {
     /// The same of a take aimed piece by piece (`AimedPieces`), for each piece and where
     /// it lies. `aimSigns` has nothing then: no sign is true of all of it.
     public var pieceSigns: [(range: Range<Int>, signs: AimSigns)] = []
-    /// What the first of all signs speaks for. The next piece may be somebody else's.
+    /// What the first of all signs speaks for. The next piece may be somebody else's, and so may the one
+    /// before it, which has none.
     public var firstPiece: [Float]? {
-        samples.map { all in pieceSigns.first.map { Array(all.prefix($0.range.upperBound)) } ?? all }
+        guard let samples, let first = pieceSigns.first else { return samples }
+        let range = first.range.clamped(to: samples.indices)
+        return range.isEmpty ? nil : Array(samples[range])
     }
     /// One-shot in-memory enroller attached only to an unbroken, unpaused, quiet,
     /// non-whispered built-in three-microphone take so verified solo owner speech
