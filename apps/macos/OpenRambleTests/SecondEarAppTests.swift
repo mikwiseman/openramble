@@ -726,7 +726,7 @@ final class SecondEarAppTests: XCTestCase {
     func testTheEnglishOneHearsAQuietTakeTurnedUp() {
         var random = SystemRandomNumberGenerator()
         func noise(_ level: Float, _ seconds: Double) -> [Float] {
-            (0 ..< Int(seconds * 16_000)).map { _ in Float.random(in: -1 ... 1, using: &random) * level * 3.squareRoot() }
+            (0 ..< Int(seconds * 16_000)).map { _ in Float.random(in: -1 ... 1, using: &random) * level * Float(3).squareRoot() }
         }
         func loudness(_ samples: ArraySlice<Float>) -> Float {
             10 * log10(samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count))
