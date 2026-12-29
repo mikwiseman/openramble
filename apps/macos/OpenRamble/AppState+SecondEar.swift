@@ -205,7 +205,10 @@ extension AppState {
         source.whisperReaders = secondEars.whisperReaders
         if voiceLockEnabled, isTrying(.aimAtMe) {
             source.sureEnglish = secondEars.sureEnglish
-            source.lipListeners = lipListeners
+            source.followingEnglish = secondEars.englishFollowing { [weak self] samples in
+                await self?.voice(in: samples).flatMap { SpeakerConditioning($0) }
+            }
+            source.lipListeners = lipListeners(following: source.followingEnglish)
         }
         if let limit = secondEars.limit { source.limit = { _ in limit } }
         if voiceLockEnabled {
@@ -219,11 +222,10 @@ extension AppState {
     }
 
     /// Who weighs the sentences of an English whisper beside the lips (`LipTeam`).
-    private var lipListeners: LipListeners? {
+    private func lipListeners(
+        following follow: (@Sendable (_ english: String, _ samples: [Float]) async -> String?)?
+    ) -> LipListeners? {
         guard isLipReadingSwitchActive, let judge = secondEars.englishJudge else { return nil }
-        let follow = secondEars.englishFollowing { [weak self] samples in
-            await self?.voice(in: samples).flatMap { SpeakerConditioning($0) }
-        }
         return LipListeners(judge: judge, follow: follow) { [weak self] samples in
             // The first of the four numbers of each step is the likeness to the person.
             guard let rows = await self?.voice(in: samples)?.lock else { return nil }

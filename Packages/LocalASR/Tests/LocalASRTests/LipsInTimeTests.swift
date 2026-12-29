@@ -56,14 +56,67 @@ final class LipsInTimeTests: XCTestCase {
         }
     }
 
+    /// What it costs to read a whisper beside others once more, following the person's voice
+    /// (`SecondEarSource.followingEnglish`), for people without a camera. It needs no lips and
+    /// of a film only the sound.
+    func testHowMuchLongerTheReadingThatFollowsTheVoiceTakes() async throws {
+        let named = ProcessInfo.processInfo.environment
+        guard let voice = named["OPENRAMBLE_TEST_VOICE"], let english = named["OPENRAMBLE_TEST_ENGLISH_EAR"],
+              let folder = named["OPENRAMBLE_TEST_FILMS"] else {
+            throw XCTSkip("set OPENRAMBLE_TEST_VOICE, _ENGLISH_EAR and _FILMS")
+        }
+        let transcriber = LocalTranscriber()
+        let ear = CohereSecondEar(file: URL(fileURLWithPath: english), published: CohereSecondEar.published) { OreScribeReader($0) }
+        try await transcriber.prepare(modelDirectory: URL(fileURLWithPath: voice))
+        let isWhole = await withCheckedContinuation { done in ear.prepare { done.resume(returning: $0) } }
+        XCTAssertTrue(isWhole, "not a published English model")
+        let films = try FileManager.default.contentsOfDirectory(atPath: folder).filter { $0.hasSuffix(".f32") }.sorted()
+        XCTAssertFalse(films.isEmpty)
+        for name in films {
+            let film = try Film(folder: URL(fileURLWithPath: folder), name: String(name.dropLast(4)))
+            // Each reading by itself, for a machine on which the time is over before both are there.
+            let begun = ContinuousClock.now
+            let free = await ear.readWithCertainty(film.sound)?.map(\.text).joined(separator: " ")
+            let between = ContinuousClock.now, somebody = try Self.somebody(in: film.sound)
+            let own = await ear.read(film.sound, knowing: free ?? "", speakerConditioning: somebody, isWhispered: true)
+            XCTAssertNotNil(free)
+            XCTAssertNotNil(own, "the English model knows no voices")
+            print(String(
+                format: "whisper of %.1f s, ms for a reading by itself: free %.0f, following the voice %.0f", film.seconds,
+                begun.duration(to: between) / .milliseconds(1), between.duration(to: .now) / .milliseconds(1)
+            ))
+            for n in 0...2 {
+                // The engine keeps the last sound it heard. Each take has one of its own.
+                let today = try await take(film.softer(2 * n + 1), transcriber: transcriber, ear: ear, follows: false)
+                let new = try await take(film.softer(2 * n + 2), transcriber: transcriber, ear: ear, follows: true)
+                print(String(
+                    format: "whisper of %.1f s without a camera, ms after the key: Voice 5.1 %.0f, today %.0f, following the voice %.0f, it was %@%@",
+                    film.seconds, new.voice, today.text, new.text, new.followed ?? "not asked", n == 0 ? " (warming up)" : ""
+                ))
+                guard n > 0 else { continue }
+                let longest = SecondEarSource.limit(forSamples: film.sound.count) / .milliseconds(1)
+                XCTAssertLessThan(new.text, new.voice + max(longest, 2_500) + 300, "`whisperPatience`")
+            }
+        }
+    }
+
+    /// A made-up voice, heard in every 80 ms. Without those steps the reading that follows a
+    /// voice gives no answer at all.
+    private static func somebody(in sound: [Float]) throws -> SpeakerConditioning {
+        try XCTUnwrap(SpeakerConditioning(
+            ownerEmbedding: .init(repeating: 0.0625, count: 256),
+            fddt: (0...sound.count / 1_280).flatMap { _ in [0.4, 0.1, 0.1, 1] as [Float] }
+        ))
+    }
+
     private struct Took {
-        var voice = 0.0, lips: Double?, text = 0.0, sawLips = false
+        var voice = 0.0, lips: Double?, text = 0.0, sawLips = false, followed: String?
     }
 
     private func take(
-        _ film: Film, transcriber: LocalTranscriber, ear: CohereSecondEar, joiner: NotingJoiner
+        _ film: Film, transcriber: LocalTranscriber, ear: CohereSecondEar, joiner: NotingJoiner? = nil, follows: Bool = true
     ) async throws -> Took {
-        let inserter = Inserter(), camera = FilmCamera(film: film), heard = Moment()
+        let inserter = Inserter(), camera = FilmCamera(film: film), heard = Moment(), asked = Moment(), followed = Moment()
         let controller = DictationController(
             capture: FilmCapture(film: film), transcribe: { _ in throw CancellationError() },
             transcribeSamples: { samples in
@@ -77,14 +130,20 @@ final class LipsInTimeTests: XCTestCase {
             },
             inserter: inserter, overlay: NoOverlay(), sounds: NoSounds()
         )
-        let somebody = SpeakerConditioning(ownerEmbedding: .init(repeating: 0.0625, count: 256))
+        let somebody = try Self.somebody(in: film.sound)
         var source = SecondEarSource(
             taught: [], readers: [.english: { samples, first in await ear.read(samples, knowing: first) }], isEnglish: { _ in true }
         )
         source.sureEnglish = { await ear.readWithCertainty($0) }
+        let follow: @Sendable (String, [Float]) async -> String? = {
+            asked.note()
+            let own = await ear.read($1, knowing: $0, speakerConditioning: somebody, isWhispered: true)
+            if own != nil { followed.note() }
+            return own
+        }
+        source.followingEnglish = follows ? follow : nil
         source.lipListeners = LipListeners(
-            judge: { await ear.judge($0, in: $1) },
-            follow: { await ear.read($1, knowing: $0, speakerConditioning: somebody, isWhispered: true) },
+            judge: { await ear.judge($0, in: $1) }, follow: follow,
             // Somebody as loud as the person: the voice doesn't sound like theirs. If it did, both
             // ears that hear the same would be believed, and not a mouth that says something else.
             likeness: { _ in [0.1] }
@@ -93,29 +152,32 @@ final class LipsInTimeTests: XCTestCase {
         controller.expectsEnglish = true
         controller.voiceCleaner = { VoiceCleanerSource { NoCleaner() } }
         controller.takeMicrophone = { "built-in" }
-        controller.lipReading = {
-            LipReadingSource(
-                config: .init(
-                    isSwitchOn: true, developerModelPath: "/tmp/lips.gguf", isModelFilePresent: true,
-                    isPlatformSupported: true, deadline: .seconds(5)
-                ),
-                camera: camera, joiner: joiner, acoustics: Whispered(), isVoiceLockOn: { true },
-                coordinator: LipTakeCoordinator(knowsMouth: true)
-            )
+        if let joiner {
+            controller.lipReading = {
+                LipReadingSource(
+                    config: .init(
+                        isSwitchOn: true, developerModelPath: "/tmp/lips.gguf", isModelFilePresent: true,
+                        isPlatformSupported: true, deadline: .seconds(5)
+                    ),
+                    camera: camera, joiner: joiner, acoustics: Whispered(), isVoiceLockOn: { true },
+                    coordinator: LipTakeCoordinator(knowsMouth: true)
+                )
+            }
         }
         var took = Took(), written: ContinuousClock.Instant?
         controller.onTakeSigns = { took.sawLips = $0.sawLips }
         controller.onStateChange = { if $0 == .inserting, written == nil { written = .now } }
-        joiner.answered.clear()
+        joiner?.answered.clear()
         ear.prepare()
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        try await until(camera.isOver)
+        try await until { joiner == nil ? controller.state == .listening : camera.isOver() }
         let key = ContinuousClock.now
         controller.stop(releasedAt: key)
         try await until { controller.state == .idle }
         func after(_ instant: ContinuousClock.Instant?) -> Double? { instant.map { key.duration(to: $0) / .milliseconds(1) } }
         took.voice = after(heard.at) ?? 0
-        took.lips = after(joiner.answered.at)
+        took.lips = after(joiner?.answered.at)
+        took.followed = asked.at.map { _ in followed.at == nil ? "too late" : "in time" }
         // A sentence that waits for a click is never inserted: it is there when all is over.
         took.text = after(written) ?? after(.now) ?? 0
         return took
@@ -135,9 +197,15 @@ private struct Film: Sendable {
     var seconds: Double { Double(sound.count) / 16_000 }
     var pictures: Int { min(lip.count, face.count) / LipCutFrame.pixelsPerCrop }
 
+    /// The same by so many ten thousandths softer.
+    func softer(_ steps: Int) -> Film { Film(sound: sound.map { $0 * (1 - Float(steps) * 0.0001) }, lip: lip, face: face) }
+
+    private init(sound: [Float], lip: [UInt8], face: [UInt8]) { (self.sound, self.lip, self.face) = (sound, lip, face) }
+
     init(folder: URL, name: String) throws {
         func bytes(_ kind: String) throws -> Data { try Data(contentsOf: folder.appending(path: "\(name).\(kind)")) }
-        (lip, face) = try ([UInt8](bytes("lip")), [UInt8](bytes("face")))
+        // Without a camera nobody asks for them.
+        (lip, face) = ([UInt8]((try? bytes("lip")) ?? Data()), [UInt8]((try? bytes("face")) ?? Data()))
         sound = try bytes("f32").withUnsafeBytes { raw in
             (0..<raw.count / 4).map { raw.loadUnaligned(fromByteOffset: 4 * $0, as: Float.self) }
         }

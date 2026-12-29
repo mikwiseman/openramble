@@ -43,6 +43,30 @@ practice takes of the 29 people, with colleagues as loud as the whisper, softer 
 Its numbers were chosen on these takes, so they flatter it. With the setting chosen on one half and counted on the other it is 10.3 beside loud
 colleagues. The 13 new people were read with three sentences only.
 
+## Without a camera
+
+The reading that follows the person's voice helps by itself, too, and since 29 December every whisper beside others is read that way behind the
+switch "Whisper beside people", with or without a camera (`SecondEarSource.followingEnglish`, `LipTeam.heardBesideOthers`): where the two English
+readings differ in at most a quarter of the words, the free one is written, else the one that follows the voice, else what Voice Lock heard. The rule
+was frozen before 83 new people (267 whispers, computed rooms) were read, once. Wrong words of 100:
+
+| | colleagues as loud | softer | both | alone |
+|---|---:|---:|---:|---:|
+| today's Ramble with Voice Lock | 61.9 | 22.1 | 42.0 | 8.8 |
+| 0.73, the English model unless it says far less | 15.8 | 4.8 | 10.3 | 2.0 |
+| **the new rule, no camera** | **10.3** | **3.9** | **7.1** | **2.0** |
+| four sentences, a mouth that is known | 7.7 | 3.1 | 5.4 | 2.0 |
+
+Against 0.73 that is 31% fewer (14 to 46), so proven. The camera's part on top, 25% fewer (5 to 40) beside loud colleagues, missed its own line of 20
+on the second way of counting (18%, 1 to 33), so it is undecided. Most of the new rule's gain sits in whispers in which Voice Lock heard nothing, 24
+of 267. They are written without a click, because the third reading is asked only where the small network hears a whisper beside others: in 147 takes
+in which 27 people were silent while others spoke or whispered it would have written nothing that 0.73 doesn't. Asked about everything, it would write
+a stranger's words in 95 of them.
+
+What it costs is one more reading, about as long as the English model's first: a whisper of 2.4 s is there 0.8 s after the key instead of 0.55, one of
+8 s after 1.8 s instead of 1.2, on four processor cores without a graphics chip. It has until 2.5 s after the key. Where the first reading was so slow
+that this can't be enough, or where both ears wrote the same words, it isn't asked (`LipsInTimeTests` measures it).
+
 ## Whose mouth it is
 
 With somebody else in front of the camera the rule writes what that person says: 72 to 84 wrong words of 100. So a mouth has to prove itself, with

@@ -72,6 +72,9 @@ public struct LipListeners: Sendable {
         /// The person's lips said it, too, and the same as their voice: nobody has to ask
         /// whose take it is.
         let byMouth: Bool
+        /// Beside others: it is what the English model heard while it followed the person's voice,
+        /// or nearly. Alone that says nothing: there it follows whoever whispers.
+        var byVoice = false
         /// Set where the lips were read: the numbers count what they changed.
         var lips: LipsSaid?
     }
@@ -104,7 +107,10 @@ public struct LipListeners: Sendable {
             case .locked, .lips: first
             }
         }
-        let withoutLips = (earsAgree ? second : possible(heard, in: samples)).map { Said(text: $0, byMouth: false) }
+        func said(_ text: String, byMouth: Bool = false, lips: LipsSaid? = nil) -> Said {
+            Said(text: text, byMouth: byMouth, byVoice: !isAlone && own.map { LipTeam.isNearly(text, $0) } == true, lips: lips)
+        }
+        let withoutLips = (earsAgree ? second : possible(heard, in: samples)).map { said($0) }
         if let withoutLips { look.hasHeard(withoutLips) }
         guard let near = await likeness(samples).flatMap(Self.middle), let seen = await look.read() else { return withoutLips }
         let mayCount = look.mouth.mayCount(
@@ -119,13 +125,13 @@ public struct LipListeners: Sendable {
         let lips = LipsSaid(without: withoutLips?.text, evidence: mayCount ? .init(
             lips: seen.sentence, locked: first, english: second, following: own, likeness: near
         ) : nil)
-        let unchanged = withoutLips.map { Said(text: $0.text, byMouth: false, lips: lips) }
+        let unchanged = withoutLips.map { said($0.text, lips: lips) }
         guard mayCount else { return unchanged }
         if isSettled {
-            return vouches(second) ? possible(second, in: samples).map { Said(text: $0, byMouth: true, lips: lips) } : unchanged
+            return vouches(second) ? possible(second, in: samples).map { said($0, byMouth: true, lips: lips) } : unchanged
         }
         guard let chosen = await choose(first, second, own, seen, near, in: samples) else { return unchanged }
-        return possible(chosen, in: samples).map { Said(text: $0, byMouth: vouches(chosen), lips: lips) }
+        return possible(chosen, in: samples).map { said($0, byMouth: vouches(chosen), lips: lips) }
     }
 
     /// Asks the lips and the English model about every sentence on the table.
