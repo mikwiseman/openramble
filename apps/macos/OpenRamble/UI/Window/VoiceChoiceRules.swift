@@ -42,12 +42,7 @@ enum ReadsMyLipsCopy {
 
     /// Where they are tried. `isSoundless`: the experiment is on.
     static func howToTry(isSoundless: Bool = false, language: AppLanguage? = nil) -> String {
-        isSoundless
-            ? "\(whisper(isSoundless: true, language: language)) "
-                + L10n.mac("Meanwhile this Mac plays two people talking, as a test.", language: language)
-            : L10n.mac(
-                "Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test.", language: language
-            )
+        whisper(isSoundless: isSoundless, language: language)
     }
 
     /// Nothing was heard, and with the experiment nothing could be read either.

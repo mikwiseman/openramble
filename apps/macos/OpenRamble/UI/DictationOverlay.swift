@@ -100,13 +100,12 @@ protocol VoiceOfferPresenting: AnyObject {
     func dismissVoiceOffer()
 }
 
-/// The two switches beside "Listening". A click turns one while somebody speaks.
+/// The two switches under "Listening", while the pointer rests there. A click turns one while
+/// somebody speaks.
 @MainActor
 protocol SwitchMarksPresenting: AnyObject {
     var onSwitchMark: ((MainSwitch) -> Void)? { get set }
     func showSwitches(_ marks: [SwitchMark])
-    /// A mark says its name by itself for a moment, once in a take. `shown` is called when it does.
-    func introduce(_ one: MainSwitch, shown: @escaping @MainActor () -> Void)
 }
 
 /// A small panel showing what's happening with dictation.
@@ -155,6 +154,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
 
     var placement: DictationOverlayPlacement = .top {
         didSet {
+            model.growsUp = placement == .bottom
             guard oldValue != placement, panel?.isVisible == true else { return }
             position()
         }
@@ -425,14 +425,16 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
         panel?.orderOut(nil)
     }
 
-    // MARK: The marks of the two switches
+    // MARK: The two switches
 
-    /// The block lets every click through to the app below it, also beside "Listening". Only
-    /// right on a mark it takes one, and it knows from the pointer when that is.
+    /// They come while the pointer rests on the block. The block lets every click through to the
+    /// app below it, also on "Listening". Only right on a switch it takes one, and it knows from
+    /// the pointer when that is.
     func pointerMoved(to place: CGPoint) {
         guard let panel, panel.isVisible else { return }
         // SwiftUI counts from the top of the block, AppKit from the foot of the screen.
         let inBlock = CGPoint(x: place.x - panel.frame.minX, y: panel.frame.maxY - place.y)
+        model.setPointed(panel.frame.contains(place))
         let pointed = model.switchMark(at: inBlock)
         guard pointed != model.pointedSwitch else { return }
         model.pointedSwitch = pointed
@@ -483,7 +485,6 @@ extension DictationOverlay: SwitchMarksPresenting {
         applyWordsMode()
     }
 
-    func introduce(_ one: MainSwitch, shown: @escaping @MainActor () -> Void) { model.introduce(one, shown: shown) }
 }
 
 /// Where the pointer is, also over other apps. macOS tells everybody who asks; only keys need a
@@ -668,17 +669,17 @@ final class OverlayModel: ObservableObject {
     var onLouderMicrophone: (() -> Void)?
     var onVoiceOfferAction: ((VoiceOfferKind) -> Void)?
     var onVoiceOfferNotNow: ((VoiceOfferKind) -> Void)?
-    /// What stands beside "Listening".
+    /// The switches this person has. They show themselves only while the pointer rests on the block.
     @Published private(set) var switches: [SwitchMark] = []
-    /// The mark under the pointer. Its name stands in the place of "Listening" then.
+    @Published private(set) var showsSwitches = false
+    /// The one under the pointer.
     @Published var pointedSwitch: MainSwitch?
-    /// The mark that says its name by itself, because the person can't know it yet.
-    @Published private(set) var introducedSwitch: MainSwitch?
-    var namedSwitch: MainSwitch? { pointedSwitch ?? introducedSwitch }
-    private var introduction: Task<Void, Never>?
-    /// "Listening" is read first, and then the name long enough to find its mark.
-    var introductionTimes = (comes: Duration.milliseconds(600), stays: Duration.seconds(2))
-    /// Where the marks are, from the top left of the block.
+    /// At the foot of the screen the switches stand over the block, or it would move away.
+    @Published var growsUp = false
+    /// Who only passes on the way to another app gets no switches in the way.
+    var rest = Duration.milliseconds(150)
+    private var resting: Task<Void, Never>?
+    /// Where they are, from the top left of the panel.
     private var switchPlaces: [MainSwitch: CGRect] = [:]
     var onSwitchMark: ((MainSwitch) -> Void)?
     /// The block started or stopped showing dictated words.
@@ -709,35 +710,33 @@ final class OverlayModel: ObservableObject {
     }
 
     func showSwitches(_ marks: [SwitchMark]) {
-        if marks.isEmpty {
-            introduction?.cancel()
-            introduction = nil
-        }
-        // The name alone would say that it is on.
-        if let one = introducedSwitch, !marks.contains(SwitchMark(one: one, isOn: true)) { introducedSwitch = nil }
         guard switches != marks else { return }
         switches = marks
-        if marks.isEmpty { pointedSwitch = nil }
+        if marks.isEmpty { setPointed(false) }
     }
 
-    func introduce(_ one: MainSwitch, shown: @escaping @MainActor () -> Void) {
-        guard introduction == nil else { return }
-        let times = introductionTimes
-        introduction = Task { [weak self] in
-            try? await Task.sleep(for: times.comes)
-            guard let self, !Task.isCancelled, self.isVisible,
-                  self.content.switches.contains(SwitchMark(one: one, isOn: true)) else { return }
-            introducedSwitch = one
-            shown()
-            try? await Task.sleep(for: times.stays)
-            if !Task.isCancelled { introducedSwitch = nil }
+    /// The pointer came to the block, or left it.
+    func setPointed(_ isThere: Bool) {
+        guard isThere, !switches.isEmpty else {
+            resting?.cancel()
+            resting = nil
+            if showsSwitches { showsSwitches = false }
+            if pointedSwitch != nil { pointedSwitch = nil }
+            return
+        }
+        guard !showsSwitches, resting == nil else { return }
+        let rest = rest
+        resting = Task { [weak self] in
+            try? await Task.sleep(for: rest)
+            guard let self, !Task.isCancelled else { return }
+            showsSwitches = true
         }
     }
 
     func place(_ one: MainSwitch, at frame: CGRect) { switchPlaces[one] = frame }
 
     func switchMark(at point: CGPoint) -> MainSwitch? {
-        guard isVisible else { return nil }
+        guard isVisible, showsSwitches else { return nil }
         return content.switches.first { switchPlaces[$0.one]?.contains(point) == true }?.one
     }
 
@@ -803,6 +802,7 @@ final class OverlayModel: ObservableObject {
         sampleHide?.cancel()
         offerHide?.cancel()
         reveal?.cancel()
+        resting?.cancel()
     }
 
     /// Nothing but waiting words, their outcome, a quiet offer, or a sample
@@ -1301,10 +1301,34 @@ struct OverlayView: View {
         }
     }
 
-    /// Regular glass, nearly opaque. One line is the capsule, as wide as what
-    /// it holds; more than a line is a panel.
+    /// The block, and while the pointer rests on it the two switches in one of their own beside
+    /// it. So the block itself neither moves nor changes.
     @ViewBuilder
     private func block(_ content: OverlayContent) -> some View {
+        let shown = model.showsSwitches ? content.switches : []
+        VStack(spacing: 6) {
+            if model.growsUp, !shown.isEmpty { named(shown) }
+            onlyBlock(content)
+                .accessibilityValue(content.switches.map(\.sentence).joined(separator: " "))
+                .accessibilityActions {
+                    // Without a mouse nobody points there.
+                    ForEach(content.switches, id: \.one) { mark in
+                        Button(mark.one.title()) { model.onSwitchMark?(mark.one) }
+                    }
+                }
+            if !model.growsUp, !shown.isEmpty { named(shown) }
+        }
+    }
+
+    private func named(_ switches: [SwitchMark]) -> some View {
+        NamedSwitches(switches: switches, pointed: model.pointedSwitch) { model.place($0, at: $1) }
+            .glassBlock(.capsule)
+    }
+
+    /// Solid, so that nothing behind it can be read. One line is the capsule, as wide as what it
+    /// holds; more than a line is a panel.
+    @ViewBuilder
+    private func onlyBlock(_ content: OverlayContent) -> some View {
         let isInteractive = content.waiting != nil || content.noticeActionTitle != nil || content.voiceOffer != nil
         let inner = Group {
             if let waiting = content.waiting {
@@ -1333,16 +1357,27 @@ struct OverlayView: View {
 
     // MARK: A take
 
-    /// One field for the whole take: it grows as the key goes down, bends to the
-    /// voice, and lies down as a line of writing when the microphone closes.
-    private func reeds(_ content: OverlayContent) -> some View {
-        let field = content.size.reeds
-        return ReedsView(
-            motion: model.reeds, phase: content.reeds,
-            ink: content.hearsYou ? Bauspiel.Palette.live : Bauspiel.Palette.ink,
-            sides: field.sides, zoom: field.zoom, written: field.written
-        ) { [model] in model.loudness }
-            .frame(width: field.width, height: field.size.height)
+    /// The grass while Ramble listens, because there it shows the voice. While it writes three
+    /// calm dots, and in a pause the two bars that everybody knows.
+    @ViewBuilder
+    private func sign(_ content: OverlayContent) -> some View {
+        let field = content.size.reeds, saysIt = content.size.saysWhatHappens
+        let place = CGSize(width: saysIt ? WritingDots.size.width : field.width, height: field.size.height)
+        switch content.reeds {
+        case .listening:
+            ReedsView(
+                motion: model.reeds, phase: .listening,
+                ink: content.hearsYou ? Bauspiel.Palette.live : Bauspiel.Palette.ink,
+                sides: field.sides, zoom: field.zoom
+            ) { [model] in model.loudness }
+                .frame(width: field.width, height: field.size.height)
+        case .writing:
+            WritingDots(dot: content.size == .tiny ? 4 : 6).frame(width: place.width, height: place.height)
+        case .paused:
+            PauseBars(height: content.size == .tiny ? 9 : 14).frame(width: place.width, height: place.height)
+        case .resting:
+            Color.clear.frame(width: place.width, height: place.height)
+        }
     }
 
     @ViewBuilder
@@ -1360,7 +1395,7 @@ struct OverlayView: View {
         let preview = content.livePreview ?? ""
         return HStack(alignment: preview.isEmpty ? .center : .top, spacing: 0) {
             Group {
-                reeds(content)
+                sign(content)
                 if content.showsKeyCap {
                     KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown).padding(.trailing, 8)
                 }
@@ -1385,16 +1420,12 @@ struct OverlayView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 // A loud voice bends the reeds towards the words beside them.
-                reeds(content).padding(.trailing, 4)
+                sign(content).padding(.trailing, 4)
                 if let title = content.title {
-                    if content.switches.isEmpty {
-                        LabelText(title, role: Bauspiel.Typography.labelCompact)
-                            .foregroundStyle(Bauspiel.Palette.ink)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                    } else {
-                        SwitchNames(title: title, switches: content.switches, named: model.namedSwitch)
-                    }
+                    LabelText(title, role: Bauspiel.Typography.labelCompact)
+                        .foregroundStyle(Bauspiel.Palette.ink)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let timer = content.elapsedTimer {
                     Text(timer)
@@ -1410,15 +1441,8 @@ struct OverlayView: View {
                 if let resumeKey = content.resumeKey {
                     KeyCap(title: resumeKey).accessibilityHidden(true)
                 }
-                if !content.switches.isEmpty {
-                    SwitchMarks(
-                        switches: content.switches, pointed: model.pointedSwitch, introduced: model.introducedSwitch,
-                        place: { model.place($0, at: $1) }
-                    )
-                }
             }
-            .padding(.leading, 16)
-            .padding(.trailing, content.switches.isEmpty ? 16 : (Bauspiel.Size.capsuleHeight - SwitchMarks.size.height) / 2)
+            .padding(.horizontal, 16)
             .frame(minHeight: Bauspiel.Size.capsuleHeight)
 
             if let preview = content.livePreview, !preview.isEmpty {
@@ -1444,7 +1468,7 @@ struct OverlayView: View {
         let words = content.title ?? content.outcome?.message ?? ""
         if case let .switched(mark, hint) = content.outcome {
             HStack(spacing: 12) {
-                SwitchGlyph(mark: mark)
+                SmallSwitch(isOn: mark.isOn)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(words)
                         .bauspiel(Bauspiel.Typography.body)

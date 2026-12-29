@@ -866,28 +866,35 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
-    /// The two marks beside "Listening", off, on and under the pointer, and what the small
-    /// window says once one of them was turned.
+    /// The small window while it listens, writes and is paused, with the two switches under it
+    /// where the pointer rests there, and what it says once one of them was turned.
     func testTheTwoMarksInTheSmallWindow() async throws {
         let off = MainSwitch.allCases.map { SwitchMark(one: $0, isOn: false) }
         let on = MainSwitch.allCases.map { SwitchMark(one: $0, isOn: true) }
         for language in [AppLanguage.english, .russian, .german, .hebrew] {
             L10n.shared.language = language
-            for name in ["off", "on", "one", "pointed", "named", "said", "told", "not-you"] {
+            for name in ["alone", "off", "on", "one", "pointed", "writing", "paused", "said", "told", "not-you"] {
                 let model = OverlayModel(announcer: FakeAnnouncer())
                 switch name {
                 case "said": model.showOutcome(.switched(off[0], hint: nil))
                 case "told": model.showOutcome(.switched(on[0], hint: MainSwitch.onlyMe.howToTurnOff()))
                 case "not-you": model.showOutcome(.switched(on[0], hint: MainSwitch.onlyMe.wasThatYou()))
+                case "writing":
+                    model.show(.transcribing, elapsed: 14)
+                    try await wait("the word") { model.hasLingered }
+                case "paused":
+                    model.show(.listening, elapsed: 14)
+                    model.setHandsFree(finishKey: "Right Command")
+                    model.setRamblePaused(true)
                 default:
-                    model.show(.listening, elapsed: 3)
+                    model.rest = .zero
+                    model.show(.listening, elapsed: 14)
                     model.showSwitches(name == "off" ? off : name == "one" ? [on[0]] : on)
-                    if name == "pointed" { model.pointedSwitch = .lips }
-                    if name == "named" {
-                        model.introductionTimes = (.zero, .seconds(60))
-                        model.introduce(.onlyMe) {}
-                        try await wait("the name") { model.introducedSwitch != nil }
+                    if name != "alone" {
+                        model.setPointed(true)
+                        try await wait("the switches") { model.showsSwitches }
                     }
+                    if name == "pointed" { model.pointedSwitch = .lips }
                 }
                 for isDark in [false, true] {
                     let card = NSHostingView(rootView: OverlayView(model: model).padding(24)

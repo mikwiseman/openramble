@@ -196,9 +196,15 @@ struct PictureClock: Equatable {
 struct ReedPictureDrawing: ReedDrawing {
     let picture: ReedPicture
     let moment: ReedPicture.Moment
+    /// Of the picture as it is drawn on Home.
     let size: CGSize
+    /// Above 1 the same picture is seen from closer, with thicker strokes.
+    var zoom: CGFloat = 1
 
     func draw(in context: CGContext, paint: ReedField.Paint) {
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.scaleBy(x: zoom, y: zoom)
         context.setLineWidth(ReedPicture.width)
         context.setLineCap(.round)
         for row in picture.rows(in: size, moment) {
@@ -250,7 +256,7 @@ private final class LipWordsType: @unchecked Sendable {
     let font = OnestCascade.ctFont(Bauspiel.Typography.labelFace, size: WindowType.textStrong.size)
 }
 
-private extension CGColor {
+extension CGColor {
     func faded(to share: Double) -> CGColor { copy(alpha: alpha * CGFloat(share)) ?? self }
 }
 
@@ -261,12 +267,14 @@ struct ReedPictureView: View {
     let picture: ReedPicture
     let isOn: Bool
     let isHovered: Bool
+    let zoom: CGFloat
     @State private var clock: PictureClock
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.layoutDirection) private var direction
 
-    init(_ picture: ReedPicture, isOn: Bool, isHovered: Bool) {
+    init(_ picture: ReedPicture, isOn: Bool, isHovered: Bool, zoom: CGFloat = 1) {
         self.picture = picture
+        self.zoom = zoom
         self.isOn = isOn
         self.isHovered = isHovered
         _clock = State(initialValue: PictureClock(isOn: isOn))
@@ -275,11 +283,11 @@ struct ReedPictureView: View {
     var body: some View {
         FieldSurface(ink: Bauspiel.Palette.ink) { [clock, still] in
             !still && clock.isAwake(at: .now) ? 30 : 0
-        } picture: { [picture, isOn, clock, still] width, height, _ in
+        } picture: { [picture, isOn, clock, still, zoom] width, height, _ in
             ReedPictureDrawing(
                 picture: picture,
                 moment: still ? ReedPicture.Moment(on: isOn ? 1 : 0) : clock.moment(at: .now),
-                size: CGSize(width: width, height: height)
+                size: CGSize(width: width / zoom, height: height / zoom), zoom: zoom
             )
         }
         // The words of the lips are English, and written from the left.

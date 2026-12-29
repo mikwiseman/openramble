@@ -567,7 +567,6 @@
 "Whisper softly in English and look at the camera." = "Тихо шепочіть англійською і дивіться в камеру.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble дивиться і на ваші губи, щоб краще розуміти ваш шепіт, коли говорять інші.";
 "An experiment." = "Експеримент.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Шепочіть тихо й дивіться в камеру. Для проби цей Mac тим часом відтворить розмову двох людей.";
 "Whisper this" = "Прошепочіть";
 "Whisper this in English" = "Прошепочіть англійською";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Самих губ поки замало. Шепочіть трохи гучніше.";
@@ -609,7 +608,6 @@
 "Ramble, read my lips" = "Ramble, читай по губах";
 "Ramble, lips off" = "Ramble, вимкни читання по губах";
 "Leaves out most of what others say." = "Відсіює більшість того, що кажуть інші.";
-"Meanwhile this Mac plays two people talking, as a test." = "Для проби цей Mac тим часом відтворить розмову двох людей.";
 "To turn it off, say “%@”." = "Щоб вимкнути, скажіть «%@».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble не впевнений, що це були ви. Натисніть «%@» у Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Якщо вставити, Ramble запам’ятає і ваш шепіт.";

@@ -567,7 +567,6 @@
 "Whisper softly in English and look at the camera." = "Шепнете тихо на английски и гледайте в камерата.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble гледа и устните ви, за да разбира по-добре шепота ви, когато други говорят.";
 "An experiment." = "Експеримент.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Шепнете тихо и гледайте в камерата. През това време този Mac пуска за проба разговор на двама души.";
 "Whisper this" = "Прошепнете това";
 "Whisper this in English" = "Прошепнете това на английски";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Само устните още не стигат. Шепнете малко по-силно.";
@@ -609,7 +608,6 @@
 "Ramble, read my lips" = "Ramble, чети по устните";
 "Ramble, lips off" = "Ramble, изключи устните";
 "Leaves out most of what others say." = "Пропуска повечето от това, което казват другите.";
-"Meanwhile this Mac plays two people talking, as a test." = "През това време този Mac пуска за проба разговор на двама души.";
 "To turn it off, say “%@”." = "За да го изключите, кажете „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble не е сигурен, че бяхте вие. Щракнете върху „%@“ в Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Ако го поставите, Ramble ще научи и шепота ви.";

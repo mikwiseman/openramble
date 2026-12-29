@@ -107,27 +107,6 @@ final class AppStateNextTakeTests: XCTestCase {
         try await until("the new volume") { speakers.current == 0.7 && state.dictationState == .idle }
     }
 
-    /// On the walk around Ramble somebody whispers beside the next table, which
-    /// comes out of these speakers.
-    func testTheNextTableStaysAsLoudAsItIs() async throws {
-        let speakers = TestSpeakers()
-        let state = try await startHandsFree(on: speakers)
-        try await until("quieter sound") { speakers.current < 0.8 }
-        harness.monitor.onSingleTapWhileHandsFree?()
-        try await until("the old volume") { speakers.current == 0.8 && state.dictationState == .idle }
-
-        state.hasNextTable = true
-        let checks = speakers.checks
-        harness.monitor.onDoubleTap?()
-        try await until("hands-free again") { state.isHandsFreeActive && state.dictationState == .listening }
-        state.turnSoundDown()
-        state.quieterSoundController.settleForTests()
-        XCTAssertEqual(speakers.current, 0.8)
-        XCTAssertEqual(speakers.checks, checks)
-        harness.monitor.onSingleTapWhileHandsFree?()
-        try await until("the end") { state.dictationState == .idle }
-    }
-
     func testMicrophoneWakingDuringAPauseLeavesSoundAloneUntilResume() async throws {
         let speakers = TestSpeakers()
         await harness.capture.holdWake()
@@ -484,7 +463,6 @@ final class AppStateNextTakeTests: XCTestCase {
         try await until("the second microphone to hear") { state.microphoneHears }
         XCTAssertEqual(state.dictationState, .transcribing)
         XCTAssertFalse(overlay.shownTake.isRamblePaused)
-        XCTAssertEqual(state.reedPhase, .listening, "the sun on Home")
         harness.monitor.onRelease?()
         try await until("both takes") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
     }

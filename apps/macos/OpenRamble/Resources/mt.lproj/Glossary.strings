@@ -567,7 +567,6 @@
 "Whisper softly in English and look at the camera." = "Fesfes bil-mod bl-Ingliż u ħares lejn il-kamera.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble iħares ukoll lejn xufftejk, biex jifhem aħjar it-tpespis tiegħek meta jitkellmu l-oħrajn.";
 "An experiment." = "Esperiment.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Pespes bil-mod u ħares lejn il-kamera. Sadanittant, bħala prova, dan il-Mac idoqq żewġ persuni jitkellmu.";
 "Whisper this" = "Fesfes dan";
 "Whisper this in English" = "Fesfes dan bl-Ingliż";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Ix-xufftejn waħidhom għadhom mhumiex biżżejjed. Fesfes ftit ogħla.";
@@ -609,7 +608,6 @@
 "Ramble, read my lips" = "Ramble, aqra xufftejja";
 "Ramble, lips off" = "Ramble, itfi x-xufftejn";
 "Leaves out most of what others say." = "Iħalli barra l-biċċa l-kbira ta’ dak li jgħidu l-oħrajn.";
-"Meanwhile this Mac plays two people talking, as a test." = "Sadanittant, bħala prova, dan il-Mac idoqq żewġ persuni jitkellmu.";
 "To turn it off, say “%@”." = "Biex titfih, għid “%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble mhux ċert li kont int. Minflok ikklikkja fuq “%@” f’Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Jekk twaħħalha, Ramble jitgħallem ukoll it-tpespis tiegħek.";

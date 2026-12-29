@@ -567,7 +567,6 @@
 "Whisper softly in English and look at the camera." = "Sosistage vaikselt inglise keeles ja vaadake kaamerasse.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble vaatab ka teie huuli, et teie sosinast paremini aru saada, kui teised räägivad.";
 "An experiment." = "Katsetus.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Sosistage vaikselt ja vaadake kaamerasse. Samal ajal mängib see Mac prooviks kahe inimese juttu.";
 "Whisper this" = "Sosistage seda";
 "Whisper this in English" = "Sosistage seda inglise keeles";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Ainult huultest veel ei piisa. Sosistage veidi valjemini.";
@@ -609,7 +608,6 @@
 "Ramble, read my lips" = "Ramble, loe huultelt";
 "Ramble, lips off" = "Ramble, ilma huulteta";
 "Leaves out most of what others say." = "Jätab välja suurema osa teiste jutust.";
-"Meanwhile this Mac plays two people talking, as a test." = "Samal ajal mängib see Mac prooviks kahe inimese juttu.";
 "To turn it off, say “%@”." = "Väljalülitamiseks öelge „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble pole kindel, et see olite teie. Klõpsake selle asemel Ramble’is „%@“.";
 "If you paste it, Ramble also learns your whisper." = "Kui selle kleebite, õpib Ramble ka teie sosinat.";

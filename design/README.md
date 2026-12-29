@@ -29,7 +29,7 @@ Onest has no Greek or Hebrew letters, so their face is chosen, never left to cha
 
 ## Movement
 
-The reeds are the one picture that moves, and they always mean something real: how loud the microphone hears you, or how many words a day had. One drawing serves the recording, the welcome and the page of numbers on every platform. Its rules, and how to change it, are in [motion/README.md](motion/README.md).
+The reeds are the one picture that moves, and they move in one place: the dictation window, while Ramble listens, because there they show how loud the microphone hears you. Nothing else is decorated with them. The Mac follows this from 0.78, the other platforms when each is next worked on. The rule is in [system/book/README.md](system/book/README.md), and the drawing and how to change it in [motion/README.md](motion/README.md).
 
 Everything else moves only to show what happened: a button goes down 1 point, the capsule arrives in 150 ms and is gone in 200. Nothing moves to decorate, and Reduce Motion turns a movement into a short fade.
 

@@ -2,8 +2,7 @@ import DictationCore
 import SwiftUI
 
 /// What Ramble does in one sentence, the two things that are the person's own choice,
-/// and the days below. While the person speaks the words come under the sentence, and
-/// the reeds and the red sun stand where the days were.
+/// and how much was said so far. While the person speaks the words come under the sentence.
 struct HomePage: View {
     var state: AppState
     let window: WindowModel
@@ -27,13 +26,12 @@ struct HomePage: View {
                 needsHelp: need != nil
             )
             let hasCard = need != nil || showsWhatsNew
-            let field = HomeLayout.days(in: sheet, hasCard: true, words: words?.height)
             // A question is read to its end, and its buttons are seen: in a low window
-            // the days wait for the answer.
+            // the numbers wait for the answer.
             let asks = window.asksAboutLips || state.has(.lips) && state.lipsHelp.needsTheClick
-            let showsDays = !asks || isTaking
+            let showsNumbers = !asks || isTaking
                 || HomeLayout.hasRoom(for: words?.height ?? 0, in: sheet)
-            PageWithFoot(foot: showsDays ? HomeLayout.foot(days: field) : max(24, shape.lift)) {
+            PageWithFoot(foot: showsNumbers ? HomeLayout.foot(lift: shape.lift) : max(24, shape.lift)) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
                         VStack(alignment: .leading, spacing: 0) {
@@ -74,9 +72,9 @@ struct HomePage: View {
                     // gone meanwhile.
                     .onGeometryChange(for: CGSize?.self) { isTaking ? nil : $0.size } action: { new in
                         guard let new, new != words else { return }
-                        // At the same width a card came or went, and the days
-                        // go along with it. At another one the page opens, or
-                        // the window is drawn wider, and they keep up at once.
+                        // At the same width a card came or went. At another one the
+                        // page opens, or the window is drawn wider, and the page keeps
+                        // up at once.
                         withAnimation(still || new.width != words?.width ? nil : Bauspiel.Motion.move) { words = new }
                     }
                 }
@@ -84,25 +82,12 @@ struct HomePage: View {
                 .overlay(alignment: .bottom) { SheetFade(edge: .bottom) }
             } bottom: {
                 ZStack(alignment: .bottom) {
-                    if showsDays {
-                        // It stays where it is while the person speaks, so the reeds of
-                        // the days do not grow again after every dictation.
-                        HomeFoot(state: state, window: window, field: field)
-                            .opacity(isTaking ? 0 : 1)
-                            .allowsHitTesting(!isTaking)
-                            .accessibilityHidden(isTaking)
-                            .transition(.opacity)
+                    if showsNumbers {
+                        HomeFoot(state: state, window: window).transition(.opacity)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .animation(still ? nil : Bauspiel.Motion.move, value: showsDays)
-            }
-            .overlay(alignment: .bottom) {
-                if isTaking {
-                    HomeStage(state: state)
-                        .frame(height: HomeLayout.live(in: sheet))
-                        .transition(.opacity)
-                }
+                .animation(still ? nil : Bauspiel.Motion.move, value: showsNumbers)
             }
         }
         .animation(still ? nil : Bauspiel.Motion.move, value: isTaking)
@@ -227,29 +212,6 @@ private struct WordsAsTheyCome: View {
         let quiet: Text = Text(verbatim: tail.quiet).foregroundStyle(Bauspiel.Palette.caption)
         let fresh: Text = Text(verbatim: tail.fresh).foregroundStyle(Bauspiel.Palette.ink)
         return quiet + fresh
-    }
-}
-
-// MARK: - The voice
-
-/// The reeds and the sun of one dictation. The sun is up for as long as the
-/// microphone hears, and a new dictation grows a new field.
-private struct HomeStage: View {
-    var state: AppState
-    @State private var reeds = ReedMotion(size: .stage)
-
-    var body: some View {
-        let take = state.shownTake
-        ReedsView(motion: reeds, phase: state.reedPhase) { take?.loudness ?? 0 }
-    }
-}
-
-extension AppState {
-    /// The sun asks the person to speak, as the red picture in the menu bar does. So it comes up when the
-    /// microphone hears, and not with the press. It can hear the next dictation while the last one is written.
-    var reedPhase: ReedField.Phase {
-        if microphoneHears { return isRamblePaused ? .paused : .listening }
-        return dictationState == .preparing || dictationState == .listening ? .paused : .writing
     }
 }
 

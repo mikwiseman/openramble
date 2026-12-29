@@ -567,7 +567,6 @@
 "Whisper softly in English and look at the camera." = "Suttogjon halkan angolul, és nézzen a kamerába.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "A Ramble az ajkait is figyeli, hogy jobban értse a suttogását, amikor mások beszélnek.";
 "An experiment." = "Kísérlet.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Suttogjon halkan, és nézzen a kamerába. Közben ez a Mac próbaképpen két ember beszélgetését játssza le.";
 "Whisper this" = "Suttogja ezt";
 "Whisper this in English" = "Suttogja ezt angolul";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Az ajkak egyedül még nem elegek. Suttogjon egy kicsit hangosabban.";
@@ -609,7 +608,6 @@
 "Ramble, read my lips" = "Ramble, olvass a számról";
 "Ramble, lips off" = "Ramble, szájról olvasás ki";
 "Leaves out most of what others say." = "Kihagyja mások szavainak nagy részét.";
-"Meanwhile this Mac plays two people talking, as a test." = "Közben ez a Mac próbaképpen két ember beszélgetését játssza le.";
 "To turn it off, say “%@”." = "Kikapcsoláshoz mondja ezt: „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "A Ramble nem biztos benne, hogy Ön volt az. Kattintson inkább a Ramble-ben erre: „%@”.";
 "If you paste it, Ramble also learns your whisper." = "Ha beilleszti, a Ramble a suttogását is megtanulja.";

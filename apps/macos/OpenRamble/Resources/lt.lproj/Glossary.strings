@@ -567,7 +567,6 @@
 "Whisper softly in English and look at the camera." = "Tyliai šnabždėkite angliškai ir žiūrėkite į kamerą.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble žiūri ir į jūsų lūpas, kad geriau suprastų jūsų šnabždesį, kai kalba kiti.";
 "An experiment." = "Eksperimentas.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Šnabždėkite tyliai ir žiūrėkite į kamerą. Tuo metu šis Mac bandymui leidžia dviejų žmonių pokalbį.";
 "Whisper this" = "Sušnabždėkite tai";
 "Whisper this in English" = "Sušnabždėkite tai angliškai";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Vien lūpų dar nepakanka. Šnabždėkite truputį garsiau.";
@@ -609,7 +608,6 @@
 "Ramble, read my lips" = "Ramble, skaityk iš lūpų";
 "Ramble, lips off" = "Ramble, be lūpų";
 "Leaves out most of what others say." = "Neužrašo didžiosios dalies to, ką sako kiti.";
-"Meanwhile this Mac plays two people talking, as a test." = "Tuo metu šis Mac bandymui leidžia dviejų žmonių pokalbį.";
 "To turn it off, say “%@”." = "Kad išjungtumėte, pasakykite „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nėra tikras, kad tai buvote jūs. Spustelėkite „%@“ Ramble programoje.";
 "If you paste it, Ramble also learns your whisper." = "Jei įklijuosite, Ramble išmoks ir jūsų šnabždesį.";

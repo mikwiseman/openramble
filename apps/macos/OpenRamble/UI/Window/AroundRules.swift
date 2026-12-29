@@ -2,7 +2,7 @@ import DictationCore
 import Foundation
 
 // The first minutes with Ramble are played, not read: every scene asks for one
-// thing, and the field answers. What comes next is decided here, out of what
+// thing, and Ramble answers. What comes next is decided here, out of what
 // this Mac can do by now.
 
 /// One moment of the walk around Ramble, in the order they come.
@@ -21,7 +21,7 @@ enum AroundScene: CaseIterable, Hashable, Sendable {
     /// The better English is offered, once, to somebody who speaks it on a Mac that can
     /// have it. Whispers gain most from it.
     case better
-    /// Two people talk along, and the lips tell whose words are the person's. Nobody
+    /// A whisper with the camera on. Nobody
     /// comes here by walking: "Try it" leads here, once the lips can be read.
     case lips
     /// Six lines, three of them whispered, and Ramble knows the person. The switch of the

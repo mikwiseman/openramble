@@ -2,10 +2,10 @@ import Combine
 import DictationCore
 import SwiftUI
 
-/// One field of reeds that answers seven questions about how somebody speaks:
-/// when, how fast, with which words, how quietly, and what the lips had to do
-/// with it. A tab asks, a sentence answers, and a hand in the grass hears the
-/// rest.
+/// Seven questions about how somebody speaks: when, how fast, with which words,
+/// how quietly, and what the lips had to do with it. A tab asks, a sentence
+/// answers, and the bars under it show the same. The one under the pointer says
+/// the rest.
 ///
 /// The days and the year are the totals that stay when a dictation goes. The
 /// hours, the pace and the words are counted anew from the dictations that are
@@ -47,8 +47,7 @@ struct NumbersPage: View {
                 } extra: {
                     extra(view)
                 }
-                // Another question is another field, and it grows in front of the
-                // person.
+                // Another question is another chart.
                 .id(view)
             } else {
                 Spacer(minLength: 0)
@@ -157,9 +156,9 @@ struct NumbersPage: View {
         }
     }
 
-    // MARK: - From a reed to what was said
+    // MARK: - From a bar to what was said
 
-    /// What was deleted still counts, so a reed can have nothing to open.
+    /// What was deleted still counts, so a bar can have nothing to open.
     private func open(_ place: NumbersPlace) {
         switch place {
         case let .day(date): window.openFirst(of: date, in: state)
@@ -171,7 +170,7 @@ struct NumbersPage: View {
     }
 }
 
-/// The sentence, what else is true, and the field that shows the same.
+/// The sentence, what else is true, and the bars that show the same.
 private struct NumbersAnswerView<Value: View, Extra: View>: View {
     let answer: NumbersAnswer
     /// The question, for a screen reader.
@@ -180,7 +179,7 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     let open: (NumbersPlace) -> Void
     @ViewBuilder let value: () -> Value
     @ViewBuilder let extra: () -> Extra
-    /// The reed under the pointer, or the one the arrow keys reached.
+    /// The bar under the pointer, or the one the arrow keys reached.
     @State private var place: Int?
     @FocusState private var isFocused: Bool
     @Environment(\.windowShape) private var shape
@@ -199,18 +198,17 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
                     .frame(maxWidth: 760, alignment: .leading)
                     .padding(.top, 28)
                 Spacer(minLength: 16)
-                reeds
-                    .frame(height: Self.height(in: sheet.size.height, isPond: field.below != nil))
-                    // The Record button may not lie in the water.
+                bars
+                    .frame(height: Self.height(in: sheet.size.height, hasParts: field.below != nil))
+                    // The Record button may not lie on the darker parts.
                     .padding(.bottom, field.below == nil ? 0 : 16 + shape.lift)
             }
         }
     }
 
-    /// The field takes what the words leave. At the water it stands on its
-    /// middle, so it is taller.
-    static func height(in sheet: CGFloat, isPond: Bool) -> CGFloat {
-        min(isPond ? 420 : 380, max(120, sheet - (isPond ? 330 : 270)))
+    /// The bars take what the words leave.
+    static func height(in sheet: CGFloat, hasParts: Bool) -> CGFloat {
+        min(hasParts ? 420 : 380, max(120, sheet - (hasParts ? 330 : 270)))
     }
 
     private var words: some View {
@@ -236,10 +234,8 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
         }
     }
 
-    private var reeds: some View {
-        DayField(
-            words: field.values, winds: field.winds, day: $place, sides: shape.side - 12, resting: field.resting, below: field.below
-        )
+    private var bars: some View {
+        NumbersBars(values: field.values, parts: field.below, resting: field.resting, place: $place)
         .contentShape(.rect)
         .onTapGesture(perform: openShown)
         .focusable(!answer.isEmpty, interactions: .activate)
@@ -277,4 +273,59 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     }
 
     private func go(_ step: Int) { place = min(last, max(0, (shown ?? field.resting ?? last) + step)) }
+}
+
+/// An ordinary bar chart that stands still: one bar for each place, as tall as its value. The one
+/// that is read out is in full ink, and with nobody there that is the one the sentence speaks of.
+private struct NumbersBars: View {
+    let values: [Int]
+    /// A part of each of them, darker at its foot.
+    let parts: [Int]?
+    let resting: Int?
+    @Binding var place: Int?
+
+    /// The widest a bar gets, its share of the room it has, and what a place with nothing keeps.
+    private static let widest: CGFloat = 14, share: CGFloat = 0.6, least: CGFloat = 3
+
+    var body: some View {
+        GeometryReader { room in
+            let most = CGFloat(max(1, values.max() ?? 1))
+            let width = min(Self.widest, max(2, room.size.width / CGFloat(max(1, values.count)) * Self.share))
+            let chosen = place ?? resting ?? values.indices.last
+            HStack(alignment: .bottom, spacing: 0) {
+                ForEach(values.indices, id: \.self) { index in
+                    bar(at: index, isChosen: index == chosen, width: width, tall: room.size.height / most)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(width: room.size.width, height: room.size.height, alignment: .bottom)
+            .contentShape(.rect)
+            .modifier(Strokes { stroke in point(stroke?.x, width: room.size.width) })
+        }
+    }
+
+    /// `tall` is how tall one word is.
+    private func bar(at index: Int, isChosen: Bool, width: CGFloat, tall: CGFloat) -> some View {
+        let round = RoundedRectangle(cornerRadius: min(4, width / 2), style: .continuous)
+        let part = parts.flatMap { $0.indices.contains(index) ? $0[index] : nil } ?? 0
+        return round
+            .fill(Bauspiel.Palette.ink.opacity(parts == nil ? (isChosen ? 1 : 0.3) : (isChosen ? 0.32 : 0.16)))
+            .frame(width: width, height: max(Self.least, CGFloat(values[index]) * tall))
+            .overlay(alignment: .bottom) {
+                if part > 0 {
+                    round
+                        .fill(Bauspiel.Palette.ink.opacity(isChosen ? 1 : 0.6))
+                        .frame(height: max(Self.least, CGFloat(part) * tall))
+                }
+            }
+    }
+
+    private func point(_ x: CGFloat?, width: CGFloat) {
+        guard let x, width > 0, !values.isEmpty else {
+            place = nil
+            return
+        }
+        let under = Int(min(x / width, 0.9999) * CGFloat(values.count))
+        if place != under { place = under }
+    }
 }

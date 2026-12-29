@@ -567,7 +567,6 @@
 "Whisper softly in English and look at the camera." = "Sussurre baixinho em inglês e olhe para a câmera.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "O Ramble também olha para os seus lábios, para entender melhor seu sussurro quando outros falam.";
 "An experiment." = "Uma experiência.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Sussurre baixinho e olhe para a câmera. Enquanto isso, como teste, este Mac reproduz duas pessoas falando.";
 "Whisper this" = "Sussurre isto";
 "Whisper this in English" = "Sussurre isto em inglês";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Só os lábios ainda não bastam. Sussurre um pouco mais alto.";
@@ -609,7 +608,6 @@
 "Ramble, read my lips" = "Ramble, lê meus lábios";
 "Ramble, lips off" = "Ramble, sem lábios";
 "Leaves out most of what others say." = "Deixa de fora a maior parte do que os outros dizem.";
-"Meanwhile this Mac plays two people talking, as a test." = "Enquanto isso, como teste, este Mac reproduz duas pessoas falando.";
 "To turn it off, say “%@”." = "Para desativar, diga “%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "O Ramble não tem certeza de que era você. Clique em “%@” no Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Se você colar, o Ramble também aprende seu sussurro.";

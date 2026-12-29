@@ -567,7 +567,6 @@
 "Whisper softly in English and look at the camera." = "Hvisk stille på engelsk, og kig på kameraet.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble ser også på dine læber for bedre at forstå din hvisken, når andre taler.";
 "An experiment." = "Et eksperiment.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Hvisk stille, og kig på kameraet. Som en test afspiller denne Mac imens to personer, der taler.";
 "Whisper this" = "Hvisk dette";
 "Whisper this in English" = "Hvisk dette på engelsk";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Læberne alene er ikke nok endnu. Hvisk lidt højere.";
@@ -609,7 +608,6 @@
 "Ramble, read my lips" = "Ramble, læs mine læber";
 "Ramble, lips off" = "Ramble, slå læber fra";
 "Leaves out most of what others say." = "Udelader det meste af det, andre siger.";
-"Meanwhile this Mac plays two people talking, as a test." = "Som en test afspiller denne Mac imens to personer, der taler.";
 "To turn it off, say “%@”." = "Slå det fra ved at sige »%@«.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble er ikke sikker på, at det var dig. Klik i stedet på »%@« i Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Hvis du indsætter det, lærer Ramble også din hvisken.";

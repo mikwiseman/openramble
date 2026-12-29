@@ -567,7 +567,6 @@
 "Whisper softly in English and look at the camera." = "Ψιθυρίστε σιγά στα αγγλικά και κοιτάξτε την κάμερα.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Το Ramble κοιτάζει και τα χείλη σας, για να καταλαβαίνει καλύτερα τον ψίθυρό σας όταν μιλούν άλλοι.";
 "An experiment." = "Ένα πείραμα.";
-"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Ψιθυρίστε σιγά και κοιτάξτε την κάμερα. Στο μεταξύ, για δοκιμή, αυτό το Mac παίζει δύο ανθρώπους που μιλούν.";
 "Whisper this" = "Ψιθυρίστε αυτό";
 "Whisper this in English" = "Ψιθυρίστε αυτό στα αγγλικά";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Τα χείλη μόνα τους δεν αρκούν ακόμη. Ψιθυρίστε λίγο πιο δυνατά.";
@@ -609,7 +608,6 @@
 "Ramble, read my lips" = "Ramble, διάβασε τα χείλη μου";
 "Ramble, lips off" = "Ramble, χωρίς χείλη";
 "Leaves out most of what others say." = "Αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι.";
-"Meanwhile this Mac plays two people talking, as a test." = "Στο μεταξύ, για δοκιμή, αυτό το Mac παίζει δύο ανθρώπους που μιλούν.";
 "To turn it off, say “%@”." = "Για απενεργοποίηση πείτε «%@».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Το Ramble δεν είναι σίγουρο ότι ήσασταν εσείς. Κάντε κλικ στο «%@» στο Ramble.";
 "If you paste it, Ramble also learns your whisper." = "Αν το επικολλήσετε, το Ramble μαθαίνει και τον ψίθυρό σας.";

@@ -723,23 +723,22 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertFalse(axStrings().contains("The key is under the mat."), "nobody asked to see these")
     }
 
-    /// The next table talks while the key is held. What the lips changed is told
+    /// Nothing comes out of this Mac while the lips are tried. What they changed is told
     /// as it was, and a sentence they had no part in says so, too.
-    func testTheLipsAreTriedBesideTheNextTable() async throws {
+    func testTheLipsAreTriedInSilence() async throws {
         let table = NextTable()
         let (state, model, host) = try await tryOut(.lips, saying: "Meet me by the liver after seven.", table: table)
-        try await wait("one line about the two who talk") {
-            self.axStrings().contains { $0.contains("this Mac plays two people talking") }
-        }
-        XCTAssertTrue(state.hasNextTable)
-        XCTAssertFalse(table.isTalking)
+        try await wait("what to do") { self.axStrings().contains(ReadsMyLipsCopy.howToTry()) }
+        try await wait("and what to say") { self.axStrings().contains(WelcomeTrialRules.sampleForTheLips) }
         NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
         try await Task.sleep(for: .milliseconds(100))
 
         harness.monitor.onPress?()
-        try await wait("the next table talks") { state.dictationState == .listening && table.isTalking }
+        try await wait("the key is held") { state.dictationState == .listening }
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertFalse(table.isWatched || table.isTalking, "a voice out of the Mac frightened who tried it")
         harness.monitor.onRelease?()
-        try await wait("and is quiet again") { state.dictationState == .idle && !table.isTalking }
+        try await wait("and let go") { state.dictationState == .idle }
         try await wait("nobody whispered") {
             self.axStrings().contains(L10n.mac("That was your normal voice, not a whisper. Try again, softer."))
         }
@@ -754,7 +753,7 @@ final class ScreenReaderTests: XCTestCase {
         }
         try await wait("and the word is there") { self.axStrings().contains("Meet me by the river after seven.") }
         try await click(L10n.tr("Done"), in: host)
-        try await wait("back in Settings") { model.page == .settings && !state.hasNextTable }
+        try await wait("back in Settings") { model.page == .settings }
         XCTAssertNil(state.padSigns)
         XCTAssertFalse(table.isWatched)
     }

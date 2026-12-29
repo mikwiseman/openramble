@@ -112,14 +112,7 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertEqual(why(12.4)?.title, "Transcribing, about 12 seconds behind.")
     }
 
-    // MARK: - The field and its sun
-
-    func testTheFieldLeavesRoomForTheWords() {
-        XCTAssertEqual(LiveField.height(in: 784, hasTrouble: false), 480)
-        XCTAssertEqual(LiveField.height(in: 544, hasTrouble: false), 280)
-        XCTAssertEqual(LiveField.height(in: 544, hasTrouble: true), 160)
-        XCTAssertLessThanOrEqual(LiveField.height(in: 4_000, hasTrouble: true), 480)
-    }
+    // MARK: - Where the words stand
 
     /// The three lines of a low window all fit, and no window shows a part of a
     /// line below the fade.
@@ -133,61 +126,16 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertEqual(LiveField.rest(under: 40), 0, "no room for a line: nothing is taken from it")
     }
 
-    func testRedIsThereOnlyWhileTheMicrophoneIsOpen() {
-        XCTAssertEqual(LiveField.phase(.recording), .listening)
-        for closed in [AppState.MeetingState.idle, .starting, .paused, .stopping] {
-            XCTAssertNotEqual(LiveField.phase(closed), .listening)
-        }
+    func testAFilmWithoutAMicrophoneDoesNotSayThatItListens() {
         func film(_ options: ScreenRecordingOptions?) -> MeetingRecordingMetadata {
             MeetingRecordingMetadata(
                 startedAt: Date(timeIntervalSince1970: 0), systemAudio: SystemAudioSummary(wasRequested: true),
                 transcriptionState: .live, captureKind: .screen, screenOptions: options
             )
         }
-        XCTAssertFalse(LiveField.hasSun(film(ScreenRecordingOptions(microphoneEnabled: false))))
-        XCTAssertTrue(LiveField.hasSun(film(ScreenRecordingOptions(microphoneEnabled: true))))
-        XCTAssertTrue(LiveField.hasSun(nil))
-    }
-
-    /// The button that stops the recording has no face of its own, so it has to
-    /// lie where the field draws the sun.
-    func testTheButtonLiesOverTheDrawnSun() throws {
-        for size in [CGSize(width: 984, height: 480), CGSize(width: 560, height: 280), CGSize(width: 300, height: 480)] {
-            let drawn = try XCTUnwrap(sun(in: size))
-            let place = SunPlace(in: size)
-            XCTAssertEqual(drawn.midX, place.center.x, accuracy: 2)
-            XCTAssertEqual(drawn.midY, place.center.y, accuracy: 2)
-            XCTAssertEqual(drawn.width, place.diameter, accuracy: 3)
-            XCTAssertEqual(drawn.height, place.diameter, accuracy: 3)
-        }
-        XCTAssertEqual(SunPlace(in: CGSize(width: 984, height: 480)).diameter, WindowSize.sun, accuracy: 8)
-    }
-
-    /// The box round everything that is as red as the sun. The reeds are black.
-    private func sun(in size: CGSize) throws -> CGRect? {
-        var field = ReedField.planted(width: size.width, height: size.height)
-        for _ in 0..<30 { field.step(0.1, level: 0, phase: .listening) }
-        let (width, height) = (Int(size.width), Int(size.height))
-        var pixels = [UInt8](repeating: 0, count: width * height * 4)
-        try pixels.withUnsafeMutableBytes { bytes in
-            let context = try XCTUnwrap(CGContext(
-                data: bytes.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
-                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ))
-            // The field is drawn from the top left corner.
-            context.translateBy(x: 0, y: size.height)
-            context.scaleBy(x: 1, y: -1)
-            let red = CGColor(red: 1, green: 0, blue: 0, alpha: 1)
-            field.draw(in: context, paint: .init(ink: CGColor(red: 0, green: 0, blue: 0, alpha: 1), sun: red, sunHigh: red))
-        }
-        var box: CGRect?
-        for y in 0..<height {
-            for x in 0..<width where pixels[(y * width + x) * 4] > 200 {
-                let pixel = CGRect(x: x, y: y, width: 1, height: 1)
-                box = box?.union(pixel) ?? pixel
-            }
-        }
-        return box
+        XCTAssertFalse(LiveField.hasMicrophone(film(ScreenRecordingOptions(microphoneEnabled: false))))
+        XCTAssertTrue(LiveField.hasMicrophone(film(ScreenRecordingOptions(microphoneEnabled: true))))
+        XCTAssertTrue(LiveField.hasMicrophone(nil))
     }
 
     // MARK: - Teaching a voice
@@ -573,15 +521,6 @@ final class WindowMomentsTests: XCTestCase {
         }
     }
 
-    func testTheReedsGrowWithTheDownload() {
-        XCTAssertEqual(WelcomeModel.growth(.notInstalled), 0.25)
-        XCTAssertEqual(WelcomeModel.growth(.downloading(receivedBytes: 1, totalBytes: 2)), 0.625, accuracy: 0.001)
-        XCTAssertEqual(WelcomeModel.growth(.verifying(checked: 0, total: 4)), 1)
-        XCTAssertEqual(WelcomeModel.growth(.ready(directory: URL(fileURLWithPath: "/"))), 1)
-        let steps = Set((0...1_000).map { WelcomeModel.growth(.downloading(receivedBytes: $0, totalBytes: 1_000)) })
-        XCTAssertLessThanOrEqual(steps.count, 51, "the field is not planted again for every packet")
-    }
-
     func testWelcomeExitTransitionsIntoTryItAndNeverTrapsThePerson() {
         func exit(_ hears: Bool, _ types: Bool, _ knows: Bool, again: Bool = false) -> WelcomeExit {
             WelcomeExit(isAgain: again, hearsYou: hears, typesForYou: types, knowsTheWords: knows)
@@ -629,23 +568,16 @@ final class WindowMomentsTests: XCTestCase {
 
     func testTheWelcomeFitsTheSmallestWindow() {
         // The three rows, the title and Start.
-        let words: CGFloat = 401 + 16
-        for sheet: CGFloat in [624, 744, 1_000] {
-            let place = WelcomePlace(sheet: sheet)
-            XCTAssertGreaterThanOrEqual(sheet - place.foot, place.top + words)
+        let words: CGFloat = 401 + 24
+        // And the fourth, which is offered while the speech model comes, and the model for
+        // one language more in the window as it opens first.
+        for (sheet, rows) in [(CGFloat(624), 1), (760, 2), (1_000, 2)] {
+            for moreRows in 0...rows {
+                let place = WelcomePlace(sheet: sheet, moreRows: moreRows)
+                XCTAssertGreaterThanOrEqual(sheet - place.top, words + CGFloat(moreRows) * (60 + 14))
+            }
         }
-        // And the fourth, which is offered while the speech model comes.
-        for sheet: CGFloat in [624, 744, 1_000] {
-            let place = WelcomePlace(sheet: sheet, moreRows: 1)
-            XCTAssertGreaterThanOrEqual(sheet - place.foot, place.top + words + 60 + 14)
-        }
-        // And the model for one language more, in the window as it opens first.
-        let two = WelcomePlace(sheet: 744, moreRows: 2)
-        XCTAssertGreaterThanOrEqual(744 - two.foot, two.top + words + 2 * (60 + 14))
-        XCTAssertGreaterThan(WelcomePlace(sheet: 544, moreRows: 5).foot, 0)
-        XCTAssertEqual(WelcomePlace(sheet: 744).top, 104)
-        XCTAssertEqual(WelcomePlace(sheet: 744).field, 300)
-        XCTAssertGreaterThan(WelcomePlace(sheet: 544).foot, 0)
+        XCTAssertEqual(WelcomePlace(sheet: 760).top, 104)
         // The language stands in the corner, in the strip under the window's
         // own buttons, and the title begins below it.
         XCTAssertGreaterThanOrEqual(WelcomePlace(sheet: 544).top, WindowSize.bar + 28)

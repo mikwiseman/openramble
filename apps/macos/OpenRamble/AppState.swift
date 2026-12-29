@@ -2070,8 +2070,6 @@ public final class AppState {
     @ObservationIgnored public var offlineTranslator: any OfflineTranslating = SystemOfflineTranslator()
 
     let mediaPlaybackController: MediaPlaybackController
-    /// The next table talks into a whisper that is only tried out (`AroundPage`).
-    @ObservationIgnored var hasNextTable = false
     let quieterSoundController: QuieterSoundController
     let spacebarPauseInterceptor: any SpacebarPauseIntercepting
     let protectedInputDevice: @Sendable (AudioRoutingPolicy) -> AudioDeviceID?
@@ -3793,8 +3791,8 @@ public final class AppState {
                 if text.isEmpty { self.emptyTake = EmptyTake(finished) }
                 if self.cancelledContinuingSessions.contains(finished.session) { return true }
 
-                // One that is only tried teaches as well as any other, but not the one beside
-                // the two people whom the Mac plays for the lips.
+                // One that is only tried teaches as well as any other, but not one that was
+                // said to try the lips.
                 if let whisper = finished.heldWhisper, !self.isPadAsking, !self.isReadingLines {
                     self.keepWhisperToLearn(whisper, of: finished.session, on: microphone)
                 }

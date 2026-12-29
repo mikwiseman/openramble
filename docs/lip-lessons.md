@@ -1,8 +1,8 @@
 # Lessons for the lip reader
 
 Ramble's lip reader knows many faces and not yours. A lesson teaches it one mouth: yours, from your own dictations, on your own Mac.
-This page says what a lesson takes, what comes out, and how the app gives one: quietly, from everyday dictations. It can also give one at a
-sitting, sixteen lines read aloud, but offers that to nobody (below).
+This page says what a lesson takes, what comes out, and how the app can give one: at a sitting, sixteen lines read
+aloud, which it offers to nobody yet (below).
 
 What it brought to ten people who had chosen nothing, and everything that didn't help: [research/lip-lessons-2026-12](../research/lip-lessons-2026-12/README.md).
 

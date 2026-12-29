@@ -43,13 +43,7 @@ struct VoicePage: View {
     private var visit: CafeVisit? { step == .spoken && stage == .taught ? state.cafeVisit : nil }
 
     var body: some View {
-        GeometryReader { place in
-            PageWithFoot(foot: foot(in: place.size.height)) {
-                PageScroll(spacing: 0) { page }
-            } bottom: {
-                VoiceField(state: state, isListening: stage.isListening, isWhisper: step == .extra(.whispered))
-            }
-        }
+        PageScroll(spacing: 0) { page }
         .background { VoiceWatch(state: state, hear: hear) }
         .watches(microphones, of: state)
         .onAppear(perform: arrive)
@@ -86,16 +80,6 @@ struct VoicePage: View {
             let said = lead
             SystemAccessibilityAnnouncer().announce([said, origin].compactMap(\.self).joined(separator: " "), urgent: true)
         }
-    }
-
-    /// The field gives way in a low window, so the line, its buttons and what stands
-    /// under them always have room.
-    private func foot(in sheet: CGFloat) -> CGFloat {
-        let sheet = sheet - (saysItIsOn ? 76 : 0)
-        guard visit == nil else { return min(380, max(72, sheet - 530)) }
-        return VoiceStage.field(
-            in: sheet, showsLowMicrophone: showsMicrophone && microphones.isLow, showsLevel: showsLevel
-        )
     }
 
     /// What the reading was for, said once it is done.
@@ -212,6 +196,9 @@ struct VoicePage: View {
             case let .listening(enrolled, _, _):
                 Button(L10n.tr("Stop")) { state.stopVoiceLockTeaching() }.buttonStyle(.pill(.ink))
                 cancelOrSkip
+                ListeningSign(isHearing: true) { [state, isWhisper = step == .extra(.whispered)] in
+                    VoiceStage.loudness(of: state.voiceLockTeachingState, isWhisper: isWhisper)
+                }
                 Heard(seconds: enrolled, step: step)
             case .taught:
                 taughtButtons
@@ -651,34 +638,5 @@ extension VoicePackController {
         case .download, .retry: installMissing()
         case .cancel: cancelInstall()
         }
-    }
-}
-
-// MARK: - The voice
-
-/// Before the first Start there is only a light breeze. Then the sun comes up,
-/// and goes down again when the microphone closes.
-private struct VoiceField: View {
-    var state: AppState
-    let isListening: Bool
-    let isWhisper: Bool
-    @State private var hasListened = false
-    @State private var voice = ReedMotion(size: .stage)
-    @Environment(\.accessibilityReduceMotion) private var still
-
-    var body: some View {
-        let isVoice = isListening || hasListened
-        ZStack {
-            if isVoice {
-                ReedsView(motion: voice, phase: isListening ? .listening : .paused) { [state, isWhisper] in
-                    VoiceStage.loudness(of: state.voiceLockTeachingState, isWhisper: isWhisper)
-                }
-                .transition(.opacity)
-            } else {
-                QuietReeds().transition(.opacity)
-            }
-        }
-        .animation(still ? nil : Bauspiel.Motion.move, value: isVoice)
-        .onChange(of: isListening) { _, isListening in if isListening { hasListened = true } }
     }
 }

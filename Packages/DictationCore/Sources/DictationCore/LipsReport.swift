@@ -98,10 +98,17 @@ public struct LipsReport: Sendable, Equatable {
         case tooBusy
     }
 
+    private static let blamesTheWhisper: [Outcome] = [.notSure, .nobodySpoke, .spokenAloud, .anotherLanguage]
+
+    /// The camera was open and no face was in its pictures, or only for a moment.
+    private var sawNobody: Bool { isCameraOpen && face.map { $0 < 0.05 } ?? false }
+
     /// Nil where they had a say, or where nobody can tell the person what to change.
     public var obstacle: Obstacle? {
         switch outcome {
         case .hadASay, .onlyLips: nil
+        // Another way to whisper helps nobody whom the camera doesn't see.
+        case _ where sawNobody && Self.blamesTheWhisper.contains(outcome): .noFace
         case .notSure: .unclear
         case .nobodySpoke: .noSound
         case .spokenAloud: .aloud

@@ -253,30 +253,10 @@ extension AppState {
         }
         let known = switchesInTheWindow ?? readySwitches
         switchesInTheWindow = known
-        let shown = self.marks(of: known)
-        marks.showSwitches(shown)
-        introduceAMark(of: shown, in: marks)
+        marks.showSwitches(self.marks(of: known))
     }
 
-    /// So many dictations a mark says what it is. Then the person knows it, or points at it.
-    static let introductions = 3
-
-    static func introducedKey(_ one: MainSwitch) -> String { "introducedMark.\(one)" }
-
-    /// Beside "Listening" stands a sign without a word, and nobody has seen it before. One in
-    /// each dictation, so that there is time to read.
-    private func introduceAMark(of shown: [SwitchMark], in marks: any SwitchMarksPresenting) {
-        let new = shown.first {
-            $0.isOn && defaults.integer(forKey: Self.introducedKey($0.one)) < Self.introductions
-        }
-        guard let key = new.map({ Self.introducedKey($0.one) }), let one = new?.one else { return }
-        marks.introduce(one) { [weak self] in
-            guard let self else { return }
-            defaults.set(defaults.integer(forKey: key) + 1, forKey: key)
-        }
-    }
-
-    /// A click on a mark. The take that runs is written the new way already, and the camera
+    /// A click on one of them. The take that runs is written the new way already, and the camera
     /// opens for the next one.
     func turnFromTheWindow(_ one: MainSwitch) {
         if let first = turnFromAfar(one, on: !isOn(one)) { requestedPlace = first }
