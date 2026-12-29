@@ -1,6 +1,6 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/ramble-night.svg">
-  <img alt="Ramble. Think out loud. Even in a noisy room." src="docs/images/ramble.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/opening-night.png">
+  <img alt="Ramble. Whisper instead of typing. Free, open source, offline. Somebody at a long desk whispers: i got the job, don't tell anyone yet. Ramble types into a message to Anna: I got the job. Don't tell anyone yet." src="docs/images/opening.png" width="100%">
 </picture>
 
 **Ramble types what you say, in any app.** Hold a key, speak or whisper, let go. Your voice never leaves your device, so it works without the internet, too. Free, open source, no account.
@@ -8,32 +8,32 @@
 [**Mac**](https://github.com/mikwiseman/openramble/releases/latest) · [**iPhone and iPad**](https://apps.apple.com/app/openramble/id6841435208) · [**Android**](https://play.google.com/store/apps/details?id=is.waiwai.dictation) · [**Windows and Linux**](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) · [**Try it in the browser**](https://ramble.is/talk)
 
 <a id="noisy-rooms"></a>
-## When somebody talks over you, Ramble makes the fewest mistakes
+## When somebody talks over you, Ramble still hears you
 
-We gave Ramble and other open speech models the same recordings, and counted the wrong words. Here somebody talks over you:
+We gave Ramble and seven other open speech models the same recordings, and counted the wrong words. Here somebody talks over you:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/numbers/talk-over-night.svg">
-  <img alt="Somebody talks over you. Ramble gets 13 of 100 words wrong, the best other model we tested gets 54 wrong." src="docs/images/numbers/talk-over.svg" width="100%">
+  <img alt="Somebody talks over you. Ramble gets 13 of 100 words wrong, the best of seven others gets 54 wrong." src="docs/images/numbers/talk-over.svg" width="100%">
 </picture>
 
 **Four times fewer wrong words.** Ramble can do this because it knows your voice. Turn on **Only me** and read a few lines aloud, once. It makes all the difference: without it, Ramble gets 80 words of 100 wrong here.
 
-| Wrong words of 100 | Ramble | Best other model |
+| Wrong words of 100 | Ramble | Best of the others |
 |:---|---:|---:|
 | **Somebody talks over you**<br>4 times fewer wrong words | **13** | 54 |
 | **You stop to think, and others keep talking**<br>3 times fewer | **6** | 18 |
 | **Two people talk at once in a meeting room**<br>A third fewer | **5** | 8 |
 | **Somebody talks over you in Russian**<br>Less than half | **30** | 71 |
 
-| Their words in your text, each minute | Ramble | Best other model |
+| Their words in your text, each minute | Ramble | Best of the others |
 |:---|---:|---:|
 | **You say nothing, and somebody near you talks**<br>Almost 7 times fewer | **23** | 153 |
 | **The same in Russian**<br>7 times fewer | **12** | 86 |
 
 **Where others are better:** in a loud café Cohere Transcribe gets 8 words of 100 wrong, and Ramble 12. In a quiet room it's 2.0 and 2.6. We're working on both.
 
-<sub>December 2026, 500 recordings for each test, people speaking aloud. We mixed the voices ourselves; in the meeting room they came from loudspeakers. Ramble had heard a short sample of each voice before, which the other models can't use. We tested open speech models, not apps.</sub>
+<sub>December 2026, 500 recordings for each test, people speaking aloud. We mixed the voices ourselves; in the meeting room they came from loudspeakers, and three of the others took part. In Russian there were eight. Ramble had heard a short sample of each voice before, which none of them can use. CocktailASR-1 can, but wasn't in these tests: in a smaller one it made fewer mistakes than Ramble, and it needs 17 GB of memory. We tested open speech models, not apps.</sub>
 
 [**All our tests, also the ones we lose**](docs/benchmarks.md) · [Try two voices yourself](research/crowded-rooms-2026-12/DEMO_TWO_VOICES.md)
 

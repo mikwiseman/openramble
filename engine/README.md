@@ -4,12 +4,7 @@
 
 Because `ore` is built specifically for the FastConformer TDT architecture, it carries no tensor framework, no graph interpreter, and no extra models.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/numbers/engine-night.svg">
-  <img alt="Time for ten seconds of speech on a Mac with an M4 Pro, with the same speech model. Ramble 53 milliseconds, FluidAudio 60, transcribe.cpp 100, parakeet-mlx 162." src="../docs/images/numbers/engine.svg" width="100%">
-</picture>
-
-<sub>Ten seconds of speech on a Mac with an M4 Pro, with the same speech model in every engine.</sub>
+![OpenRamble ORE speech engine benchmark overview](../docs/images/ore-engine-benchmarks.png)
 
 ## Benchmarks (identical Parakeet v3 weights)
 

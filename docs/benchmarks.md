@@ -1,10 +1,10 @@
 # Our tests
 
-We gave Ramble and other open speech models the same recordings, and counted the wrong words. **When somebody talks over you, Ramble makes the fewest mistakes.** In a loud café and in a quiet room others are better, and you find that here, too.
+We gave Ramble and seven other open speech models the same recordings, and counted the wrong words. **When somebody talks over you, Ramble still hears you:** it gets four times fewer words wrong than the best of the seven. In a loud café and in a quiet room others are better, and you find that here, too.
 
-[Where Ramble is best](#where-ramble-is-best) · [Where it's level](#where-its-level) · [Where others are better](#where-others-are-better) · [Speed](#speed) · [How we test](#how-we-test) · [Measure it yourself](#measure-it-yourself)
+[Where Ramble is ahead](#where-ramble-is-ahead) · [Where it's level](#where-its-level) · [Where others are better](#where-others-are-better) · [Speed](#speed) · [How we test](#how-we-test) · [Measure it yourself](#measure-it-yourself)
 
-## Where Ramble is best
+## Where Ramble is ahead
 
 In all these tests Ramble knows whose words to write: you turn on **Only me** and read a few lines aloud, once.
 
@@ -14,10 +14,10 @@ A second person talks at the same time, as loud as you or louder.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/talk-over-night.svg">
-  <img alt="Ramble gets 13 of 100 words wrong, the best other model we tested gets 54 wrong." src="images/numbers/talk-over.svg" width="100%">
+  <img alt="Ramble gets 13 of 100 words wrong, the best of seven others gets 54 wrong." src="images/numbers/talk-over.svg" width="100%">
 </picture>
 
-That's four times fewer wrong words. The best other model here is Whisper large-v3-turbo. In Russian, Ramble gets 30 words of 100 wrong, and the best other model, Parakeet TDT 0.6B v3, 71.
+That's four times fewer wrong words. The best of the seven here is Whisper large-v3-turbo. In Russian, Ramble gets 30 words of 100 wrong, and the best of eight others, Parakeet TDT 0.6B v3, 71.
 
 Without the few lines you read aloud, Ramble can't know which of the two is you. Then it gets 80 words of 100 wrong in English and 90 in Russian.
 
@@ -27,10 +27,10 @@ You say a sentence, stop for a few seconds and go on. Other people don't stop.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/pause-night.svg">
-  <img alt="Ramble gets 6 of 100 words wrong, the best other model we tested gets 18 wrong." src="images/numbers/pause.svg" width="100%">
+  <img alt="Ramble gets 6 of 100 words wrong, the best of seven others gets 18 wrong." src="images/numbers/pause.svg" width="100%">
 </picture>
 
-Three times fewer. The best other model is Whisper large-v3-turbo.
+Three times fewer. The best of the seven is Whisper large-v3-turbo again.
 
 ### Two people talk at once in a meeting room
 
@@ -38,10 +38,10 @@ These recordings, called LibriCSS, were made in a real meeting room. The voices 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/meeting-room-night.svg">
-  <img alt="Ramble gets 5 of 100 words wrong, the best other model we tested gets 8 wrong." src="images/numbers/meeting-room.svg" width="100%">
+  <img alt="Ramble gets 5 of 100 words wrong, the best of three others gets 8 wrong." src="images/numbers/meeting-room.svg" width="100%">
 </picture>
 
-A third fewer: 4.96 against 7.55. The best other model is Cohere Transcribe 2.
+A third fewer: 4.96 against 7.55. Three others read this test, and the best of them is Cohere Transcribe 2.
 
 ### You say nothing, and somebody near you talks
 
@@ -49,16 +49,16 @@ The right text is an empty one.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/silent-night.svg">
-  <img alt="Ramble writes 23 words a minute of the other person, the best other model we tested writes 153." src="images/numbers/silent.svg" width="100%">
+  <img alt="Ramble writes 23 words a minute of the other person, the best of seven others writes 153." src="images/numbers/silent.svg" width="100%">
 </picture>
 
-The other models write down everything they hear, because nobody can tell them whose voice to follow. In Russian it's 12 words a minute for Ramble, and 86 for the best other model, GigaAM v4.
+The other models write down everything they hear, because nobody can tell them whose voice to follow. In Russian it's 12 words a minute for Ramble, and 86 for the best of eight others, GigaAM v4.
 
 ## Where it's level
 
 The difference is so small here that it could be chance.
 
-| Wrong words of 100 | Ramble | Best other model |
+| Wrong words of 100 | Ramble | Best of the others |
 |:---|---:|:---|
 | You stop to think, and others keep talking, in Russian | 20.1 | 21.5, GigaAM v4 |
 | English and Russian in one dictation, without **Only me** | 7.6 | 7.2, GigaAM v4. The best model for many languages gets 15.6 |
@@ -72,7 +72,7 @@ You speak, with four people talking behind you and the noise of a café. We adde
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/cafe-night.svg">
-  <img alt="Ramble gets 12 of 100 words wrong, the best other model we tested gets 8 wrong." src="images/numbers/cafe.svg" width="100%">
+  <img alt="Ramble gets 12 of 100 words wrong, the best of seven others gets 8 wrong." src="images/numbers/cafe.svg" width="100%">
 </picture>
 
 Cohere Transcribe 2 is better in English. In Russian it's GigaAM v4, with 18 words of 100 wrong against 29.
@@ -81,7 +81,7 @@ Cohere Transcribe 2 is better in English. In Russian it's GigaAM v4, with 18 wor
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/numbers/quiet-night.svg">
-  <img alt="Ramble gets 2.6 of 100 words wrong, the best other model we tested gets 2.0 wrong." src="images/numbers/quiet.svg" width="100%">
+  <img alt="Ramble gets 2.6 of 100 words wrong, the best of seven others gets 2.0 wrong." src="images/numbers/quiet.svg" width="100%">
 </picture>
 
 Cohere Transcribe 2 is a little better in English. In Russian, GigaAM v4 gets 2.5 words of 100 wrong. Ramble gets 5.0, or 7.1 with **Only me**.
@@ -92,7 +92,7 @@ Cohere Transcribe 2 gets 4.3 words of 100 wrong in English, and Ramble 6.4. In R
 
 ### More tests we lose
 
-| Wrong words of 100 | Ramble | Best other model |
+| Wrong words of 100 | Ramble | Best of the others |
 |:---|---:|:---|
 | One more recorded room with noise, VOiCES | 11.1 | 7.7, Cohere Transcribe 2 |
 | Questions with voices behind them, Google SVQ, in English, without **Only me** | 15.1 | 7.7, Qwen3-ASR |
@@ -126,10 +126,11 @@ FluidAudio is close behind, on another part of the same chip. Without a graphics
 ## How we test
 
 - **What we compare.** Open speech models, not finished apps: Whisper large-v3 and large-v3-turbo, Parakeet TDT 0.6B v3, Parakeet Ultra, Cohere Transcribe 2, Qwen3-ASR, TheWhisper, and GigaAM v4 in Russian. In the meeting room and beside music it was Whisper large-v3-turbo, Cohere Transcribe 2, TheWhisper and, in Russian, GigaAM v4.
+- **One that knows a voice, too.** CocktailASR-1, from Xiaomi, takes a voice sample like Ramble. It wasn't in these tests. In a smaller one of ours, with 160 recordings, it made fewer mistakes than Ramble when somebody talks over you. In recordings of real meetings it made more. It needs about 17 GB of memory.
 - **What Ramble brings.** Its own speech model, Voice 5.1, which comes with every app. The extra English and Russian models were not part of these tests.
-- **What Ramble knows and the others don't.** It heard about twelve seconds of each voice before. The other models have no way to use that. So the tests show what knowing your voice is worth, not who has the better model.
+- **What Ramble knows and the others don't.** It heard about twelve seconds of each voice before. None of the others has a way to use that. So the tests show what knowing your voice is worth, not who has the better model.
 - **How many.** 500 recordings for each test, from open collections. None of them was used to teach Ramble. December 2026.
-- **What we call best.** The distance to the best other model is larger than chance can explain, with 95% certainty.
+- **What we call ahead.** The distance to the best of the others is larger than chance can explain, with 95% certainty.
 - **What's missing.** A real café, a real office, and the finished apps.
 
 | Read more | |

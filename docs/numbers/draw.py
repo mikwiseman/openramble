@@ -23,6 +23,7 @@ OUT = ROOT / "docs/images/numbers"
 TOKENS = json.loads((ROOT / "design/tokens.json").read_text(encoding="utf-8"))
 NUMBERS = json.loads((HERE / "numbers.json").read_text(encoding="utf-8"))
 WIDTH = 1000
+COUNT = {3: "three", 7: "seven", 8: "eight"}
 LEFT, RIGHT = 6, 22  # room at both ends of a row: the reeds lean to the right, and none is cut
 
 
@@ -107,9 +108,9 @@ def picture(name, title, height, parts):
 
 
 def pair(name, test):
-    """Two rows, Ramble and the best other model."""
+    """Two rows, Ramble and the best of the others."""
     minute = test.get("unit") == "words a minute"
-    figures = [("Ramble", test["ramble"]), ("Best other model we tested", test["other"])]
+    figures = [("Ramble", test["ramble"]), (f"Best of {COUNT[test['others']]} others", test["other"])]
     small = max(value for _, value in figures) < 10 and round(figures[0][1]) + 1 >= round(figures[1][1])
     places = round(max(value for _, value in figures)) if minute else 100
     unit = "of their words a minute" if minute else "of 100 words wrong"
