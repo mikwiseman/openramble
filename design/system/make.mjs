@@ -53,10 +53,9 @@ const THEMES = [
   { id: "dark-contrast", name: "Dark, more contrast" },
 ];
 const paints = [...named(tokens.colour).map(([name, value]) => [kebab(name), value]), ...named(tokens.brand).map(([name, value]) => [`brand-${kebab(name)}`, value])];
-const left = new Set(notes.leftOut.names);
 const paintOf = new Map(paints);
-for (const name of [...Object.keys(notes.colour), ...left]) if (!paintOf.has(name)) throw new Error(`notes.json has ${name}, and design/tokens.json has not`);
-for (const [name] of paints) if (!left.has(name) && !notes.colour[name]) throw new Error(`notes.json does not say what ${name} is for`);
+for (const name of Object.keys(notes.colour)) if (!paintOf.has(name)) throw new Error(`notes.json has ${name}, and design/tokens.json has not`);
+for (const [name] of paints) if (!notes.colour[name]) throw new Error(`notes.json does not say what ${name} is for`);
 const colours = Object.entries(notes.colour).map(([name, usage]) => {
   const { light, dark, lightContrast = light, darkContrast = dark } = paintOf.get(name);
   return { name, value: { light, dark, "light-contrast": lightContrast, "dark-contrast": darkContrast }, usage };
@@ -140,7 +139,7 @@ const rest = read("apps/desktop/ui/tokens.css")
   .split("\n")
   .filter((line) => {
     const name = line.match(/^\s+--([\w-]+):/)?.[1];
-    return !name || !(known.has(name) || left.has(name) || name.endsWith("-hc"));
+    return !name || !(known.has(name) || name.endsWith("-hc"));
   })
   .join("\n");
 const SHEETS = [...read("apps/desktop/ui/index.html").matchAll(/rel="stylesheet" href="([^"]+)"/g)].map(([, href]) => href).filter((href) => href !== "tokens.css");

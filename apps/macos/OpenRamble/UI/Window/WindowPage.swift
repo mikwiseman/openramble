@@ -120,8 +120,6 @@ struct WindowShape: Equatable {
     /// Under this width the list lies over the page instead of beside it.
     static let narrow: CGFloat = 860
     static let listWidth: CGFloat = 288
-    /// What Record takes of the lower corner of the page while the list is away.
-    static let recordCorner: CGFloat = 92
 
     let isNarrow: Bool
     /// The list is beside the page or over it.

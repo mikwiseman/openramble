@@ -35,7 +35,6 @@ class PaperTests(unittest.TestCase):
             for fill in ("ink", "ink2", "ink3"):
                 check("onInk", fill)
             check("danger", "dangerTint")
-            check("onYellow", "yellow")
             check("ink", "keyFace")
             check("onKeyEdge", "keyEdge")
 

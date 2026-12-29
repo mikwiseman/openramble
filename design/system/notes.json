@@ -41,10 +41,6 @@
     "brand-letter": "The letter on the tile. It is never drawn in another colour on gold.",
     "brand-dot": "The dot of the mark, the dot in Record at rest, and the sun of the picture of a year."
   },
-  "leftOut": {
-    "$comment": "Old names in design/tokens.json. Red is live, and the others are painted nowhere. They are not for new work.",
-    "names": ["red", "red-rim", "blue", "green", "yellow", "yellow-rim", "yellow-edge", "on-yellow", "live-hi", "glass-press", "playback"]
-  },
   "type": {
     "$comment": "The window writes in these. `is` is the name in WindowType.swift, `track` the letter spacing in em there.",
     "w-sentence": { "is": "sentence", "for": "The sentence on Home, and what is read aloud to teach a voice.", "sample": "Hold right Ctrl and speak." },
