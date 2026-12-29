@@ -43,6 +43,25 @@ final class WindowRequestsTests: XCTestCase {
         XCTAssertEqual(window.page, page)
     }
 
+    /// The row in the View menu does what the button at the top does.
+    func testTheListIsTurnedFromTheMenu() {
+        let window = WindowModel()
+        window.carryOut(.turnTheList)
+        XCTAssertEqual(window.isListHidden, true)
+        window.carryOut(.turnTheList)
+        XCTAssertEqual(window.isListHidden, false)
+        window.isListHidden = nil
+        window.isNarrow = true
+        window.carryOut(.turnTheList)
+        XCTAssertEqual(window.isListHidden, false, "a narrow window hides it by itself")
+        window.carryOut(.turnTheList, from: WindowVisit(wasClosed: true, from: nil))
+        XCTAssertEqual(window.isListHidden, false, "a window that was closed only opens")
+        window.isListHidden = nil
+        window.go(to: .welcome)
+        window.carryOut(.turnTheList)
+        XCTAssertNil(window.isListHidden, "the first run has no list")
+    }
+
     /// Keys pressed in another app open the window only to ask what to record.
     /// Then it goes back to how it was, unless the person went on in it.
     func testTheWindowRemembersThatItCameOnlyToAsk() {

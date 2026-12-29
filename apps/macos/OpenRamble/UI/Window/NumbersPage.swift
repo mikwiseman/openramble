@@ -314,7 +314,6 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
                 .padding(.bottom, under)
             }
             .scrollBounceBehavior(.basedOnSize)
-            .overlay(alignment: .bottom) { SheetFade(edge: .bottom, height: under) }
         }
     }
 

@@ -33,9 +33,6 @@ struct HomePage: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .overlay(alignment: .bottom) {
-                SheetFade(edge: .bottom, height: shape.lift > 0 ? HomeLayout.under(lift: shape.lift) : 28)
-            }
             .animation(still ? nil : Bauspiel.Motion.move, value: fit)
             .animation(still ? nil : Bauspiel.Motion.move, value: said)
         }

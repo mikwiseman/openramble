@@ -58,17 +58,17 @@ private struct Floats<Outline: InsettableShape>: ViewModifier {
             // turns light over something white.
             content
                 .background {
-                    if isOnGlass { sheet(paper ?? Bauspiel.Palette.raised) } else { outline.fill(paper ?? .clear) }
+                    if isOnGlass { paperWithEdge(paper ?? Bauspiel.Palette.raised) } else { outline.fill(paper ?? .clear) }
                 }
                 // One modifier for both, so that what is held down stays the same view on its way
                 // from the list to the page.
                 .glassEffect(isOnGlass ? Glass.identity : Glass.regular.tint(tint).interactive(answersPress), in: outline)
         } else {
-            content.background { sheet(tint ?? Bauspiel.Palette.raised) }
+            content.background { paperWithEdge(tint ?? Bauspiel.Palette.raised) }
         }
     }
 
-    private func sheet(_ colour: Color) -> some View {
+    private func paperWithEdge(_ colour: Color) -> some View {
         let shade = scheme == .light ? 1.0 : 0
         return outline
             .fill(colour)
@@ -200,7 +200,8 @@ private struct HasDock<Bar: View>: ViewModifier {
 }
 
 /// The words grow pale as they come near to what floats at the foot, and behind it there are none:
-/// half a line under glass would still be read.
+/// half a line under glass would still be read. Where nothing floats there is no fade, and nowhere
+/// are there two.
 struct DockFade: View {
     /// Room for something that floats over the dock.
     var over: CGFloat = 0
