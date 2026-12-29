@@ -8,14 +8,14 @@ from an automated test. Restore every system setting and clipboard value changed
 for the check.
 
 1. Launch Ramble from Finder and confirm its window opens on Welcome, with
-   three lines (Hear you, Type for you, Know the words), fits without clipping,
-   and can be completed using only the keyboard. Start waits for all three; Not
-   now leaves at once.
+   three lines (Hear you, Type for you, Understand you), fits without clipping,
+   and can be completed using only the keyboard. The button at the foot waits
+   for all three; Not now leaves at once.
 2. Grant Microphone and Accessibility access. Confirm the state refreshes after
    returning from System Settings and the app never requests Input Monitoring.
 3. Download the model, cancel and resume once, then restart the app. Confirm
    it remains ready and recognition still works with Wi-Fi off.
-4. Check Welcome, Home, all five groups of Settings, the menu, permission
+4. Check Welcome, Home, Settings with its four doors, the menu, permission
    errors, model progress/errors, an empty/populated dictionary, and the
    recovery menu in light and dark appearances at the smallest supported
    display scale, with the window wide and at its narrowest. Repeat
@@ -146,7 +146,7 @@ for the check.
     you on the left and the other side on the right, that a degraded recording
     says so inside the Markdown, and that cancelling a long export leaves no
     file behind. Share… opens the system's share menu with the transcript.
-    All of it stands under Share on the page of the recording. Choose "A page
+    All of it stands under Share on the page of the recording. Choose "Web page
     with words and sound": one HTML file appears in Downloads and opens in the
     browser. With Wi-Fi off it still shows the words and plays the sound.
 19. Force-quit during a recording. Confirm the next launch repairs the file,
@@ -211,7 +211,8 @@ for the check.
     the same six digits and that answering No on one shares nothing. Pair them,
     add a word on one and find it on the other within a few seconds. Switch
     Wi-Fi off on one, add a word on both, switch it on again: both have both
-    words. Choose Forget and confirm the next word stays where it was added.
+    words. Click the name of the device beside My devices, choose Remove, and
+    confirm the next word stays where it was added.
 
 Do not attach recordings or dictated text to bug reports. Record only the app
 version, macOS version, hardware, step number, and observed behavior.

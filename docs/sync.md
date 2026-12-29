@@ -14,7 +14,7 @@ After that nothing needs to be pressed. When both devices are on the same networ
 
 Add only devices of your own. A device you added can change every word and snippet of your dictionary, and with that what Ramble writes on this one.
 
-**Forget** removes the device. The words it brought stay in your dictionary, and what you said on it stays counted. Ten minutes later your other devices may hear of it: each one does the next time it meets this one, and forgets the device too. So a lost phone has to be forgotten once, on a device that still meets the others. Look at the list on each of them all the same: a device shares with those it shows, and with nobody else.
+**Forget** removes the device (in Settings on the Mac: **Remove** and its name). The words it brought stay in your dictionary, and what you said on it stays counted. Ten minutes later your other devices may hear of it: each one does the next time it meets this one, and forgets the device too. So a lost phone has to be forgotten once, on a device that still meets the others. Look at the list on each of them all the same: a device shares with those it shows, and with nobody else.
 
 A forgotten device cannot come back by itself. It is added again like a new one, with the six digits. It hears nothing about it: it keeps the words it already has, and still shows your devices until you choose Forget there too.
 

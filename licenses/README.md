@@ -1,7 +1,7 @@
 # Licence texts
 
 The full texts of other people's licences, as their authors publish them. The Mac app
-carries them and shows them in **Settings → Ramble → Credits → All licenses…**
+carries them and shows them in **Settings → Advanced → Made with → All licenses…**
 (`LicenceText.bundledFiles`).
 
 | File | For | From |

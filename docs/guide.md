@@ -22,7 +22,7 @@ You can choose another key in Settings. On the Mac, Escape cancels the dictation
 
 Ramble measures microphone volume. After a loud enough sound, it counts seconds of quiet. A whisper can count as quiet, and background noise can restart the timer. Choose **Off** to finish by hand. The timer never runs while you hold the key to dictate.
 
-While you talk, a small window shows that Ramble listens. If it is too much, make it smaller: **Size of the dictation window** in Settings, on the Mac, Windows and Linux. **Small** shows the moving lines and, when you talk without holding the key, which key to press. **Tiny** is the moving lines alone, hardly larger than a word. It gets bigger when you need to do something, such as when a microphone was unplugged.
+While you talk, a small window shows that Ramble listens. If it is too much, make it smaller: **Size of the dictation window** in Settings, on the Mac under Advanced, and on Windows and Linux. **Small** shows the moving lines and, when you talk without holding the key, which key to press. **Tiny** is the moving lines alone, hardly larger than a word. It gets bigger when you need to do something, such as when a microphone was unplugged.
 
 **No right Ctrl on your keyboard?** On Windows or Linux, click **right Ctrl** in the sentence on Home. Choose **left Ctrl**, **right Shift** or **right Alt**. Home shows the new key.
 
@@ -130,12 +130,12 @@ On Windows and Linux, use **Only me** in the menu or **Who Ramble listens to** i
 ## History and your numbers
 
 - **The line of a dictation** (new in 0.67). A dictation shows how it was said: a tall stroke where you were loud, a short one where you paused. On the Mac the line stands on the page of the dictation, elsewhere also beside each dictation in the list. On a computer and on Android, open the dictation and press on its line to play from there. A dictation without its sound has no line.
-- **Your numbers.** On the Mac, Windows and Linux they stand on Home. On a phone the word count beside the title of History opens them. On the Mac, press the number for each day.
-- **Your year as a picture** (new in 0.67). At the end of your numbers: one reed for every day, a line for every month, and a red sun on your best day. It says how much you said and in which months, and nothing of what you said. On a phone, Share gives it away. On the Mac, **Save picture** opens a Save dialog; on Windows and Linux it puts the picture into Downloads.
+- **Your numbers.** On Windows and Linux they stand on Home. On the Mac, one line under the two cards on Home says how much you have said. A click on it opens the days, the hours and your speed. On a phone the word count beside the title of History opens them.
+- **Your year as a picture** (new in 0.67). At the end of your numbers, on the Mac behind their three dots: one reed for every day, a line for every month, and a red sun on your best day. It says how much you said and in which months, and nothing of what you said. On a phone, Share gives it away. On the Mac, **Save picture** opens a Save dialog; on Windows and Linux it puts the picture into Downloads.
 
 ## Command-line tool (`openramble`)
 
-On the Mac, install it in Settings, beside Command line. It appears as `~/.local/bin/openramble`.
+On the Mac, open **Settings → Advanced** and choose **Install** beside **Terminal command**. It appears as `~/.local/bin/openramble`.
 
 ```bash
 openramble interview.m4a > transcript.txt
@@ -239,7 +239,7 @@ New features for the Mac can reach you before they are proven. In **Settings →
 
 - Early versions then come as updates, and each one waits for your click. They need a Mac with Apple silicon.
 - What is new in it simply works. There is nothing to choose.
-- **What worked, what didn’t?** opens a form on GitHub, which is public, or a letter in your mail app. You write it and send it yourself. Ramble sends nothing.
+- **Tell us what works and what doesn’t** stands under the switch. It opens a form on GitHub, which is public, or a letter in your mail app. You write it and send it yourself. Ramble sends nothing.
 - Turn it off, and everything that is new stops at once. The next normal version takes the place of the early one.
 
 If your Ramble doesn't have the switch yet, get your first early version [here](https://mikwiseman.github.io/openramble/early/).

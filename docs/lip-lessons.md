@@ -96,7 +96,7 @@ asked once on Home (`AppState.lipsMayLearn`). A no stays a no, and **Learn my li
 3. They lie in `Models/PersonalLips/dictations` (`LipLessonShelf`), the newest 15 minutes, and go with their dictation.
 4. A lesson comes with 3 minutes, and again with 3 new ones, once a day at most: Mac on power, nobody at it for ten minutes, half a gigabyte free
    (`LipLessonNight`). It stands still while somebody dictates and ends when the power goes.
-5. **Delete** beside **Read my lips** and **Delete all** end it and take the numbers, what was learned and the yes. **Delete my voice** leaves them, as it
+5. **Delete what it learned…**, behind the three dots beside **Read my lips**, and **Delete all** end it and take the numbers, what was learned and the yes. **Delete my voice** leaves them, as it
    leaves what was learned of the voice, but nothing new is learned before Ramble knows the mouth again.
 
 ## What isn't known yet
