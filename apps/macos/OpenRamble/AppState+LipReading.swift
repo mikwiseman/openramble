@@ -55,6 +55,16 @@ extension AppState {
         return VoicePackRowPlan(summary)
     }
 
+    /// The lips only take part beside the better English. Whoever has to download that, too,
+    /// learns it before the first download and not after it.
+    var lipReaderAlsoNeeds: String? {
+        guard case .download = lipReaderDownload?.action, voicePack.readyFiles[.englishHelper] == nil,
+              voicePack.canHave(.englishHelper) else { return nil }
+        return ReadsMyLipsCopy.alsoNeeds(
+            SecondEarWords.title(for: [.english]), megabytes: voicePack.megabytes(for: .english)
+        )
+    }
+
     /// Local absolute developer path to the "Eyes" `.eyes` model file
     /// (`SPEC.md`). Optional when a sidecar `.eyes` file sits beside the active
     /// Voice 5.1 model inside `currentEngineDirectory`.
@@ -79,15 +89,12 @@ extension AppState {
 
     /// The lip reader only takes part in a whisper that is read twice, at which the MacBook
     /// aims and which the better English hears, too (`LipTeam`). So its switch turns these on,
-    /// in rows where each can be turned off again. Whose voice counts stays the person's choice.
+    /// in rows where each can be turned off again. Whose voice counts stays the person's choice,
+    /// and so does "Try new things early", which would bring early versions, too.
     func switchOnWhatTheLipsNeed() {
         guard isLipReadingSwitchActive, installedLipReader != nil else { return }
         checksWordsTwice = true
-        guard !isTrying(.aimAtMe), EarlyAccess.isOffered else { return }
-        var early = early
-        early.isOn = true
-        early.choices[Experiment.aimAtMe.id] = true
-        self.early = early
+        if early.isOn { early.choices[Experiment.aimAtMe.id] = true }
     }
 
     /// The lips' own camera never asks macOS, so that no question comes up while
@@ -125,6 +132,7 @@ extension AppState {
         guard installedLipReader == nil else {
             if lipsNeedVoiceLock { return ReadsMyLipsCopy.missing(L10n.tr("Voice Lock")) }
             if secondEars.englishJudge == nil { return ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.englishHelper)) }
+            if !isTrying(.aimAtMe) { return ReadsMyLipsCopy.missing(Experiment.aimAtMe.title(nil)) }
             return lipsWereLate ? ReadsMyLipsCopy.tooBusy() : nil
         }
         let lips = VoicePackRowPlan.itemName(.lipReader)
@@ -581,7 +589,11 @@ extension AppState {
         if let makeLipJoiner {
             created = makeLipJoiner(modelPath)
         } else if let localTranscriber = transcriber as? LocalTranscriber {
-            created = makeOreLipPieceJoiner(modelPath: modelPath, transcriber: localTranscriber)
+            created = makeOreLipPieceJoiner(
+                modelPath: modelPath,
+                personal: (try? paths.models()).map(PersonalLips.init(inModels:)),
+                transcriber: localTranscriber
+            )
         } else {
             created = UnavailableLipPieceJoiner()
         }

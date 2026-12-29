@@ -84,6 +84,32 @@ final class VoiceChoiceRulesTests: XCTestCase {
         XCTAssertTrue(readyRow.canRemove)
         XCTAssertEqual(readyRow.removableMegabytes, 31)
         XCTAssertFalse(readyManaged.showsQuietRow)
+        XCTAssertTrue(readyRow.comesBack)
+
+        let leftBehind = VoicePackRowPlan(VoiceBundleSummary.evaluate(
+            plan: VoiceBundlePlan(onlyMyVoice: false, readsMyLips: false),
+            states: [:],
+            byteCounts: byteCounts,
+            canDownload: [:],
+            leftovers: [.cleaner]
+        ))
+        XCTAssertTrue(leftBehind.canRemove)
+        XCTAssertFalse(leftBehind.isReady, "it only takes up room")
+        XCTAssertFalse(leftBehind.comesBack)
+    }
+
+    func testWhatTheLipsAlsoNeedIsSaidWithItsSizeInEveryLanguage() {
+        XCTAssertEqual(
+            ReadsMyLipsCopy.alsoNeeds("More accurate English", megabytes: 994, language: .english),
+            "Also needed: “More accurate English”, another 994 MB."
+        )
+        for language in AppLanguage.allCases {
+            let words = ReadsMyLipsCopy.alsoNeeds("NAME", megabytes: 994, language: language)
+            XCTAssertTrue(words.contains("NAME") && words.contains("994"), "\(language): \(words)")
+            if language != .english {
+                XCTAssertFalse(words.hasPrefix("Also needed"), "\(language)")
+            }
+        }
     }
 
     func testReadsMyLipsAndLearnMyLipsCopyHavePlainSentencesAndNoDashes() {

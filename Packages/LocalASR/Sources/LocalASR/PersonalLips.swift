@@ -3,7 +3,7 @@ import Foundation
 
 /// What a lesson taught the lip reader about one person, if there is such a thing on this Mac.
 ///
-/// `ramble-lessons --lips` writes it into `Models/PersonalLips`, beside the reader's own folder. `lips.json` there names the part in use, and
+/// `ramble-lessons --lips` writes it into `Models/PersonalLips`, never into the reader's own folder. `lips.json` there names the part in use, and
 /// every part has a folder of its own, so a new one never changes a file under a running engine:
 ///
 ///     {"base": "<the reader it belongs to>", "sha256": "<of its own file>", "byteCount": 19074944}
@@ -31,14 +31,9 @@ public struct PersonalLips: Sendable, Equatable {
 
     public let root: URL
 
-    /// - Parameter reader: `Models/LipReader/lips.gguf`, or `Models/<model>/<revision>/<repository>/lips.gguf` where Ramble downloaded it.
-    public init(beside reader: LipReadingPolicy.LocalModelPath) {
-        let folder = URL(filePath: reader.path, directoryHint: .notDirectory).deletingLastPathComponent()
-        // A lesson must outlive the download, which goes with everything in its folder.
-        let revision = folder.deletingLastPathComponent().lastPathComponent
-        let isDownloaded = revision.count == 40 && revision.allSatisfy(\.isHexDigit)
-        let own = isDownloaded ? folder.deletingLastPathComponent().deletingLastPathComponent() : folder
-        root = own.deletingLastPathComponent().appending(path: "PersonalLips", directoryHint: .isDirectory)
+    /// A lesson outlives the reader, which goes with everything in its own folder when it is deleted.
+    public init(inModels models: URL) {
+        root = models.appending(path: "PersonalLips", directoryHint: .isDirectory)
     }
 
     /// The part in use. Cheap enough to be asked at every dictation.

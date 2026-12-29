@@ -254,6 +254,35 @@ final class VoiceBundlePolicyTests: XCTestCase {
         XCTAssertEqual(summary.removableMegabytes, 0)
     }
 
+    /// A later Ramble may have no address for a file, or another version of it. What the
+    /// earlier one loaded still takes its room, and there must be a way to get rid of it.
+    func testWhatAnotherVersionLeftBehindCanBeRemoved() {
+        for wanted in [false, true] {
+            let summary = VoiceBundleSummary.evaluate(
+                plan: VoiceBundlePlan(onlyMyVoice: false, readsMyLips: wanted),
+                states: [.lipReader: .notInstalled],
+                byteCounts: sizes,
+                canDownload: [:],
+                leftovers: [.lipReader]
+            )
+            XCTAssertEqual(summary.removableItems, [.lipReader])
+            XCTAssertTrue(summary.showsInModelsList)
+            XCTAssertFalse(summary.someRemovableWorks)
+            XCTAssertFalse(summary.removableComesBack)
+            XCTAssertEqual(summary.phase == .idle, !wanted)
+        }
+        let damaged = VoiceBundleSummary.evaluate(
+            plan: VoiceBundlePlan(onlyMyVoice: false, readsMyLips: false),
+            states: [.cleaner: .ready(isManagedDownload: true), .lipReader: .repairRequired("bad")],
+            byteCounts: sizes,
+            canDownload: [.cleaner: true, .lipReader: true],
+            leftovers: [.lipReader]
+        )
+        XCTAssertEqual(damaged.removableItems, [.cleaner, .lipReader])
+        XCTAssertTrue(damaged.someRemovableWorks)
+        XCTAssertTrue(damaged.removableComesBack)
+    }
+
     func testDownloadingAndFailureStatesSurfaceCleanly() {
         let plan = VoiceBundlePlan(
             onlyMyVoice: true,

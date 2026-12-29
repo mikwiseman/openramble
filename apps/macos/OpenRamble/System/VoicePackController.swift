@@ -30,7 +30,7 @@ final class VoicePackController {
 
     /// Of the helpers alone. A language's model has its own row and its own switch.
     var summary: VoiceBundleSummary {
-        let helpers = snapshot.only(Set(Self.helpers))
+        let helpers = offered.only(Set(Self.helpers))
         let wait = asked.first { !Set(Self.helpers).isDisjoint(with: $0) && $0 != fetched }
         return (wait.map(helpers.waiting) ?? helpers).summary(for: obtainable, formatError: ModelStatus.message(for:))
     }
@@ -74,16 +74,23 @@ final class VoicePackController {
 
     /// The plan without the files that nobody can get yet.
     private var obtainable: VoiceBundlePlan {
-        plan.obtainable(states: snapshot.states, canDownload: snapshot.canDownload)
+        plan.obtainable(states: offered.states, canDownload: offered.canDownload)
     }
 
     /// Whether a file is on this Mac or can be downloaded.
     func canHave(_ item: VoiceBundleItem) -> Bool {
-        // A lip reader that would never be asked is not offered.
-        item.isObtainable(
-            states: snapshot.states, canDownload: item == .lipReader && !isMacBook ? [:] : snapshot.canDownload
-        )
+        item.isObtainable(states: offered.states, canDownload: offered.canDownload)
     }
+
+    /// A lip reader that would never be asked is not offered. What is here already
+    /// can be repaired anywhere.
+    private var offered: VoicePackSnapshot {
+        let isHere = (snapshot.states[.lipReader] ?? .notInstalled) != .notInstalled
+        return isHere || isMacBook && offersLipReader() ? snapshot : snapshot.withoutOffering(.lipReader)
+    }
+
+    /// An experiment: only for who tries new things early.
+    @ObservationIgnored var offersLipReader: @MainActor () -> Bool = { true }
 
     /// The lips only take part in a whisper that the MacBook's own three microphones heard.
     @ObservationIgnored var isMacBook: Bool = {

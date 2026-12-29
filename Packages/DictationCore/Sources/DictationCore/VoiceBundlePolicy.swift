@@ -207,6 +207,11 @@ public struct VoiceBundleSummary: Sendable, Equatable {
     public let missingBytes: Int64
     public let downloadableMissingItems: [VoiceBundleItem]
     public let removableItems: [VoiceBundleItem]
+    /// Whether some of the removable ones work. The others only take up room:
+    /// they are damaged, or left over from another version of Ramble.
+    public let someRemovableWorks: Bool
+    /// Whether all of the removable ones could be downloaded again.
+    public let removableComesBack: Bool
     public let removableBytes: Int64
     public let phase: Phase
 
@@ -275,7 +280,8 @@ public struct VoiceBundleSummary: Sendable, Equatable {
         isBatchVerifying: Bool = false,
         isBatchDeleting: Bool = false,
         removalFailure: String? = nil,
-        batchFailure: String? = nil
+        batchFailure: String? = nil,
+        leftovers: Set<VoiceBundleItem> = []
     ) -> VoiceBundleSummary {
         let wanted = plan.wanted
         let missing = wanted.filter { !(states[$0]?.isReady ?? false) }
@@ -285,8 +291,8 @@ public struct VoiceBundleSummary: Sendable, Equatable {
         let removable = VoiceBundleItem.allCases.filter { item in
             switch states[item] {
             case .ready(true): return true
-            case .repairRequired: return canDownload[item] == true
-            default: return false
+            case .repairRequired where canDownload[item] == true: return true
+            default: return leftovers.contains(item)
             }
         }
         let removableBytes = removable.reduce(Int64(0)) { $0 + max(0, byteCounts[$1] ?? 0) }
@@ -323,6 +329,8 @@ public struct VoiceBundleSummary: Sendable, Equatable {
             missingBytes: missingBytes,
             downloadableMissingItems: downloadableMissing,
             removableItems: removable,
+            someRemovableWorks: !removable.allSatisfy(leftovers.contains),
+            removableComesBack: removable.allSatisfy { canDownload[$0] == true },
             removableBytes: removableBytes,
             phase: phase
         )

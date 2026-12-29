@@ -436,7 +436,9 @@ struct ReadsMyLipsRow: View {
         let download = state.lipReaderDownload
         SettingRow(
             title: Setting.readsMyLips.title,
-            hint: problem ?? refusal?.title ?? download?.hint ?? state.missingLips ?? ReadsMyLipsCopy.hint
+            hint: problem ?? refusal?.title
+                ?? download?.hint.map { [$0, state.lipReaderAlsoNeeds].compactMap(\.self).joined(separator: "\n") }
+                ?? state.missingLips ?? ReadsMyLipsCopy.hint
         ) {
             if let progress = download?.progress {
                 RowProgress(name: Setting.readsMyLips.title, fraction: progress, label: download?.progressLabel)

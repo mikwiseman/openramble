@@ -564,3 +564,4 @@
 "Go and ramble." = "À vous de parler.";
 "Play it again any time: Help menu, “%@”." = "À refaire quand vous voulez : menu Aide, « %@ ».";
 "Show me around" = "Faire le tour";
+"Also needed: “%@”, another %@ MB." = "Il faut aussi « %@ », soit %@ Mo de plus.";

@@ -158,6 +158,7 @@ extension AppState {
         voicePack.onExtraModelsRemoved = { [weak self] in
             self?.clearVoiceCleanerOwner()
         }
+        voicePack.offersLipReader = { [weak self] in self?.early.isOn == true }
         voicePack.onLipReader = { [weak self] isHere in
             if isHere { self?.switchOnWhatTheLipsNeed() } else { self?.restLipJoiner() }
         }

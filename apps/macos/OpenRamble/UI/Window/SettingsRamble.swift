@@ -415,10 +415,12 @@ private struct VoicePackRow: View {
             Button(L10n.tr("Remove"), role: .destructive) { controller.removeInstalled() }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
-            Text(L10n.mac(
-                "Dictation keeps working without it. Getting it back is another %@ MB over the network.",
-                String(plan.removableMegabytes)
-            ))
+            Text(plan.comesBack
+                ? L10n.mac(
+                    "Dictation keeps working without it. Getting it back is another %@ MB over the network.",
+                    String(plan.removableMegabytes)
+                )
+                : L10n.tr("Dictation keeps working without it."))
         }
     }
 }
