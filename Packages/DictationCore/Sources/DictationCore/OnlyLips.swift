@@ -79,8 +79,11 @@ enum OnlyLips {
         if ear.isCertain, moved(said, with: ear.english, besideAVoice: ear.isBesideAVoice) { return ear.english }
         if isSure(said) { return said.sentence }
         guard talked(said) else { return nil }
-        if isComparable(said), let near = heard.first(where: { LipTeam.agreement(said.sentence, $0) >= alike }) { return near }
-        if ear.heardOneWhisper, let guess = heard.first(where: isAGuess) { return guess }
+        // After another language the English model writes English for that one, too, and doubts it.
+        let isDoubted = !ear.expectsEnglish && !TwoReaders.isSureOfEnglish(ear.words)
+        let guesses = isDoubted ? [ear.text ?? ""] : heard
+        if isComparable(said), let near = guesses.first(where: { LipTeam.agreement(said.sentence, $0) >= alike }) { return near }
+        if ear.heardOneWhisper, let guess = guesses.first(where: isAGuess) { return guess }
         return ear.expectsEnglish ? said.sentence : nil
     }
 

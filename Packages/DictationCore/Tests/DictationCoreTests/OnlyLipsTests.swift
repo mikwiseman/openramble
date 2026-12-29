@@ -73,6 +73,9 @@ final class OnlyLipsTests: XCTestCase {
         // A whisper in another language, read without Voice Lock.
         XCTAssertEqual(written("", "Встретимся завтра у реки", afterRussian: true), "Встретимся завтра у реки")
         XCTAssertNil(written("", afterRussian: true))
+        // The English model writes English for that one, too, and doubts it.
+        XCTAssertEqual(written(heard, "Встретимся завтра у реки", afterRussian: true), "Встретимся завтра у реки")
+        XCTAssertNil(written(heard, afterRussian: true))
     }
 
     /// An ear that is certain of a whisper only needs a mouth that moved. The two may have little in common then.
