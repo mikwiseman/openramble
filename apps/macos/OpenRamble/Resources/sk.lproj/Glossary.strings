@@ -493,8 +493,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "„Presnejšia ruština“ potom používa iný rečový model, TheWhisper";
 "Whisper in other languages" = "Šepkanie v iných jazykoch";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "„Presnejšia angličtina“ potom rozumie aj šepotu v taliančine, nemčine, francúzštine a španielčine. Najprv pridajte svoj šepot";
-"Dictate without a sound" = "Diktovanie bez hlasu";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Pohybujte perami po anglicky, bez hlasu. Ramble háda slová a vy kliknete, ak sú správne. Potrebuje „Odčítavať z pier“";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Druhý voliteľný ruský model je TheWhisper large-v3-turbo © TheStage AI, licencia CC BY 4.0, vytvorený z modelu Whisper © OpenAI (MIT). Zmenšili sme ho.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Voliteľný model na odčítavanie z pier je FLARE © Jing-Xuan Zhang a ďalší, licencia MIT. Zmenšili sme ho.";
 "Leave out other people’s whispers" = "Vynechať cudzí šepot";
@@ -559,7 +557,9 @@
 "Microphone level" = "Úroveň mikrofónu";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofón je na %@. Zosilnite ho alebo hovorte bližšie.";
 "Turn it up" = "Zosilniť";
-"Too quiet to hear. Your microphone is at %@." = "Príliš potichu, nepočuť. Mikrofón je na %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Príliš potichu, nepočuť. Mikrofón je na %@. Zosilnite ho a skúste to znova.";
+"Click where the words are and press ⌘Z." = "Kliknite tam, kde sú slová, a stlačte ⌘Z.";
+"Your microphone is now at %@. Try again." = "Mikrofón je teraz na %@. Skúste to znova.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera beží, len kým diktujete, a žiadny obrázok sa neukladá.";
 "One download, %@." = "Jedno stiahnutie, %@.";
 "This also turns on “%@”." = "Zapne sa tým aj „%@“.";
@@ -576,12 +576,13 @@
 "That was too long for lip reading. Try a shorter sentence." = "Na odčítavanie z pier to bolo príliš dlhé. Skúste kratšiu vetu.";
 "Lip reading works only in English. Try again in English." = "Odčítavanie z pier funguje len v angličtine. Skúste to znova, po anglicky.";
 "That was too quiet. Try again, closer to the Mac." = "Bolo to príliš tiché. Skúste to znova, bližšie k Macu.";
-"That didn’t sound like you. Try again, a little louder." = "Neznelo to ako vy. Skúste to znova, trochu hlasnejšie.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "„%@“ nespoznalo váš hlas. Hovorte bližšie alebo to vypnite.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "„%@“ nespoznalo váš hlas. Hovorte bližšie a skúste to znova.";
+"Turn off “%@”" = "Vypnúť „%@“";
 "Whisper softly in English and look at the camera." = "Šepkajte ticho po anglicky a pozerajte sa do kamery.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble sa pozerá aj na vaše pery, aby lepšie rozumel vášmu šepotu, keď hovoria ostatní.";
 "An experiment." = "Experiment.";
 "Whisper this" = "Zašepkajte";
-"Lips alone aren’t enough yet. Whisper a little louder." = "Samotné pery zatiaľ nestačia. Šepkajte trochu hlasnejšie.";
 "Let Ramble learn my lips" = "Naučiť Ramble moje pery";
 "Hold %@ and read aloud." = "Podržte %@ a čítajte nahlas.";
 "Read this aloud" = "Prečítajte toto nahlas";
@@ -609,7 +610,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Zatiaľ nie je čo zapísať. Držte kláves, kým hovoríte.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nezachytil žiadne slová. Skúste to znova, trochu hlasnejšie.";
 "Aim the microphones at me" = "Namieriť mikrofóny na mňa";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Keď do minúty diktujete znova, MacBook počuje viac vás a menej miestnosť";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Keď do piatich minút diktujete znova, MacBook počuje viac vás a menej miestnosť";
 "Without a sound it works only sometimes." = "Bez hlasu to funguje len niekedy.";
 "“%@” is on." = "„%@“ je zapnuté.";
 "“%@” is off." = "„%@“ je vypnuté.";

@@ -493,8 +493,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "„Täpsem vene keel“ kasutab siis teist kõnemudelit, mille nimi on TheWhisper";
 "Whisper in other languages" = "Sosistamine teistes keeltes";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "„Täpsem inglise keel“ mõistab siis ka itaalia-, saksa-, prantsus- ja hispaaniakeelset sosinat. Lisage esmalt oma sosin";
-"Dictate without a sound" = "Dikteeri hääletult";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Liigutage huuli inglise keeles, ilma hääleta. Ramble pakub sõnad ja teie klõpsate, kui need on õiged. Vajab valikut „Loe huultelt“";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Teine valikuline vene keele mudel on TheWhisper large-v3-turbo © TheStage AI, litsents CC BY 4.0, loodud mudelist Whisper © OpenAI (MIT). Tegime selle väiksemaks.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Valikuline huultelt lugemise mudel on FLARE © Jing-Xuan Zhang jt, litsents MIT. Tegime selle väiksemaks.";
 "Leave out other people’s whispers" = "Jäta teiste sosin välja";
@@ -559,7 +557,9 @@
 "Microphone level" = "Mikrofoni tase";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofon on tasemel %@. Keerake juurde või tulge lähemale.";
 "Turn it up" = "Keera juurde";
-"Too quiet to hear. Your microphone is at %@." = "Liiga vaikne, ei ole kuulda. Mikrofon on tasemel %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Liiga vaikne, ei ole kuulda. Mikrofon on tasemel %@. Keerake juurde ja proovige uuesti.";
+"Click where the words are and press ⌘Z." = "Klõpsake seal, kus sõnad on, ja vajutage ⌘Z.";
+"Your microphone is now at %@. Try again." = "Mikrofon on nüüd tasemel %@. Proovige uuesti.";
 "The camera is on only while you dictate, and no picture is saved." = "Kaamera töötab ainult dikteerimise ajal ja ühtki pilti ei salvestata.";
 "One download, %@." = "Üks allalaadimine, %@.";
 "This also turns on “%@”." = "See lülitab sisse ka valiku „%@“.";
@@ -576,12 +576,13 @@
 "That was too long for lip reading. Try a shorter sentence." = "See oli huultelt lugemiseks liiga pikk. Proovige lühemat lauset.";
 "Lip reading works only in English. Try again in English." = "Huultelt lugemine töötab ainult inglise keeles. Proovige uuesti inglise keeles.";
 "That was too quiet. Try again, closer to the Mac." = "See oli liiga vaikne. Proovige uuesti, Macile lähemal.";
-"That didn’t sound like you. Try again, a little louder." = "See ei kõlanud teie moodi. Proovige uuesti, veidi valjemini.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "„%@“ ei tundnud teie häält ära. Tulge lähemale või lülitage see välja.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "„%@“ ei tundnud teie häält ära. Tulge lähemale ja proovige uuesti.";
+"Turn off “%@”" = "Lülita „%@“ välja";
 "Whisper softly in English and look at the camera." = "Sosistage vaikselt inglise keeles ja vaadake kaamerasse.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble vaatab ka teie huuli, et teie sosinast paremini aru saada, kui teised räägivad.";
 "An experiment." = "Katsetus.";
 "Whisper this" = "Sosistage seda";
-"Lips alone aren’t enough yet. Whisper a little louder." = "Ainult huultest veel ei piisa. Sosistage veidi valjemini.";
 "Let Ramble learn my lips" = "Õpeta Ramble'ile minu huuli";
 "Hold %@ and read aloud." = "Hoidke klahvi %@ all ja lugege valjusti.";
 "Read this aloud" = "Lugege seda valjusti";
@@ -609,7 +610,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Veel pole midagi kirjutada. Hoidke klahvi all, kuni räägite.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ei saanud sõnadest aru. Proovige uuesti, veidi valjemini.";
 "Aim the microphones at me" = "Suuna mikrofonid minu poole";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Kui dikteerite minuti jooksul uuesti, kuuleb MacBook teid rohkem ja ruumi vähem";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Kui dikteerite viie minuti jooksul uuesti, kuuleb MacBook teid rohkem ja ruumi vähem";
 "Without a sound it works only sometimes." = "Ilma hääleta õnnestub see ainult vahel.";
 "“%@” is on." = "„%@“ on sees.";
 "“%@” is off." = "„%@“ on väljas.";

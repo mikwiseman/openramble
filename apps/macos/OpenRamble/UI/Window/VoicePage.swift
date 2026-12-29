@@ -154,7 +154,7 @@ struct VoicePage: View {
         }
         .frame(minHeight: AroundStage.sign)
         if showsMicrophone, let level = microphones.level {
-            if microphones.isLow { LowMicrophone(microphones: microphones, level: level) }
+            LowMicrophone(state: state, microphones: microphones)
             if showsLevel { MicrophoneLevelSlider(microphones: microphones, level: level) }
         }
     }

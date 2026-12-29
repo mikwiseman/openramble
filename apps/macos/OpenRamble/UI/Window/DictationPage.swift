@@ -98,9 +98,7 @@ struct DictationPage: View {
             }
             // As far under the tabs as on the page of a recording.
             words.padding(.top, tabs.isEmpty ? 0 : 17)
-            if entry.text.isEmpty, microphones.isLow, let level = microphones.level {
-                LowMicrophone(microphones: microphones, level: level)
-            }
+            if entry.text.isEmpty { LowMicrophone(state: state, microphones: microphones) }
             if let problem = state.shapeProblem, problem.entryID == entry.id {
                 SaidWarning(text: problem.message)
             }

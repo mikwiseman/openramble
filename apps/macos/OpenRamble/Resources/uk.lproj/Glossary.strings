@@ -493,8 +493,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "Тоді «Точніша російська» використовує іншу модель мовлення, TheWhisper";
 "Whisper in other languages" = "Шепіт іншими мовами";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "Тоді «Точніша англійська» розуміє і шепіт італійською, німецькою, французькою та іспанською. Спершу додайте свій шепіт";
-"Dictate without a sound" = "Диктувати без звуку";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Ворушіть губами англійською, без звуку. Ramble вгадує слова, а ви натискаєте, якщо вони правильні. Потрібне «Читати по губах»";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Інша необов’язкова російська модель — TheWhisper large-v3-turbo © TheStage AI, ліцензія CC BY 4.0, створена на основі Whisper © OpenAI (MIT). Ми зробили її меншою.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Необов’язкова модель читання по губах — FLARE © Jing-Xuan Zhang та інші, ліцензія MIT. Ми зробили її меншою.";
 "Leave out other people’s whispers" = "Відсіювати чужий шепіт";
@@ -559,7 +557,9 @@
 "Microphone level" = "Рівень мікрофона";
 "Your microphone is at %@. Turn it up, or come closer." = "Мікрофон стоїть на %@. Додайте або говоріть ближче.";
 "Turn it up" = "Додати";
-"Too quiet to hear. Your microphone is at %@." = "Надто тихо, не чути. Мікрофон стоїть на %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Надто тихо, не чути. Мікрофон стоїть на %@. Додайте і спробуйте ще раз.";
+"Click where the words are and press ⌘Z." = "Клацніть там, де стоять слова, і натисніть ⌘Z.";
+"Your microphone is now at %@. Try again." = "Тепер мікрофон стоїть на %@. Спробуйте ще раз.";
 "The camera is on only while you dictate, and no picture is saved." = "Камера увімкнена, лише поки ви диктуєте, і жоден кадр не зберігається.";
 "One download, %@." = "Одне завантаження, %@.";
 "This also turns on “%@”." = "Це також увімкне «%@».";
@@ -576,12 +576,13 @@
 "That was too long for lip reading. Try a shorter sentence." = "Для читання по губах це задовго. Спробуйте коротше речення.";
 "Lip reading works only in English. Try again in English." = "Читання по губах працює лише англійською. Спробуйте ще раз, англійською.";
 "That was too quiet. Try again, closer to the Mac." = "Було затихо. Спробуйте ще раз, ближче до Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Не схоже на ваш голос. Спробуйте ще раз, трохи гучніше.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "Режим «%@» не впізнав ваш голос. Говоріть ближче або вимкніть його.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "Режим «%@» не впізнав ваш голос. Говоріть ближче і спробуйте ще раз.";
+"Turn off “%@”" = "Вимкнути «%@»";
 "Whisper softly in English and look at the camera." = "Тихо шепочіть англійською і дивіться в камеру.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble дивиться і на ваші губи, щоб краще розуміти ваш шепіт, коли говорять інші.";
 "An experiment." = "Експеримент.";
 "Whisper this" = "Прошепочіть";
-"Lips alone aren’t enough yet. Whisper a little louder." = "Самих губ поки замало. Шепочіть трохи гучніше.";
 "Let Ramble learn my lips" = "Навчити Ramble моїх губ";
 "Hold %@ and read aloud." = "Утримуйте %@ і читайте вголос.";
 "Read this aloud" = "Прочитайте це вголос";
@@ -609,7 +610,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Поки нема чого записати. Тримайте клавішу, поки говорите.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble не розібрав слів. Спробуйте ще раз, трохи гучніше.";
 "Aim the microphones at me" = "Спрямовувати мікрофони на мене";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Коли ви знову диктуєте протягом хвилини, MacBook чує вас голосніше, а кімнату тихіше";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Коли ви знову диктуєте протягом п’яти хвилин, MacBook чує вас голосніше, а кімнату тихіше";
 "Without a sound it works only sometimes." = "Без звуку виходить лише іноді.";
 "“%@” is on." = "«%@» увімкнено.";
 "“%@” is off." = "«%@» вимкнено.";

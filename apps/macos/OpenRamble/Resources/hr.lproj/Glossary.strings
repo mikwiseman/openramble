@@ -493,8 +493,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "„Točniji ruski” tada koristi drugi govorni model, TheWhisper";
 "Whisper in other languages" = "Šaptanje na drugim jezicima";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "„Točniji engleski” tada razumije i šapat na talijanskom, njemačkom, francuskom i španjolskom. Najprije dodajte svoj šapat";
-"Dictate without a sound" = "Diktiranje bez zvuka";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Mičite usnama na engleskom, bez zvuka. Ramble pogađa riječi, a vi kliknete ako su točne. Mora biti uključeno „Čitaj s mojih usana”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Drugi neobavezni ruski model je TheWhisper large-v3-turbo © TheStage AI, licenca CC BY 4.0, nastao iz modela Whisper © OpenAI (MIT). Smanjili smo ga.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Neobavezni model za čitanje s usana je FLARE © Jing-Xuan Zhang i drugi, licenca MIT. Smanjili smo ga.";
 "Leave out other people’s whispers" = "Izostavi tuđi šapat";
@@ -559,7 +557,9 @@
 "Microphone level" = "Razina mikrofona";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofon je na %@. Pojačajte ga ili priđite bliže.";
 "Turn it up" = "Pojačaj";
-"Too quiet to hear. Your microphone is at %@." = "Pretiho, ne čuje se. Mikrofon je na %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Pretiho, ne čuje se. Mikrofon je na %@. Pojačajte ga i pokušajte ponovno.";
+"Click where the words are and press ⌘Z." = "Kliknite ondje gdje su riječi i pritisnite ⌘Z.";
+"Your microphone is now at %@. Try again." = "Mikrofon je sada na %@. Pokušajte ponovno.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera je uključena samo dok diktirate i nijedna se slika ne sprema.";
 "One download, %@." = "Jedno preuzimanje, %@.";
 "This also turns on “%@”." = "Time se uključuje i „%@”.";
@@ -576,12 +576,13 @@
 "That was too long for lip reading. Try a shorter sentence." = "To je bilo predugo za čitanje s usana. Pokušajte s kraćom rečenicom.";
 "Lip reading works only in English. Try again in English." = "Čitanje s usana radi samo na engleskom. Pokušajte ponovno na engleskom.";
 "That was too quiet. Try again, closer to the Mac." = "To je bilo pretiho. Pokušajte ponovno, bliže Macu.";
-"That didn’t sound like you. Try again, a little louder." = "To nije zvučalo kao vi. Pokušajte ponovno, malo glasnije.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "„%@” nije prepoznalo vaš glas. Priđite bliže ili ga isključite.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "„%@” nije prepoznalo vaš glas. Priđite bliže i pokušajte ponovno.";
+"Turn off “%@”" = "Isključi „%@”";
 "Whisper softly in English and look at the camera." = "Šapćite tiho na engleskom i gledajte u kameru.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble gleda i vaše usne kako bi bolje razumio vaš šapat dok drugi govore.";
 "An experiment." = "Eksperiment.";
 "Whisper this" = "Šapnite ovo";
-"Lips alone aren’t enough yet. Whisper a little louder." = "Same usne još nisu dovoljne. Šapćite malo glasnije.";
 "Let Ramble learn my lips" = "Nauči Ramble moje usne";
 "Hold %@ and read aloud." = "Držite %@ i čitajte naglas.";
 "Read this aloud" = "Pročitajte ovo naglas";
@@ -609,7 +610,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Još nema što zapisati. Držite tipku dok govorite.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nije čuo nijednu riječ. Pokušajte ponovno, malo glasnije.";
 "Aim the microphones at me" = "Usmjeri mikrofone prema meni";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Kad ponovno diktirate unutar minute, MacBook više čuje vas, a manje prostoriju";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Kad ponovno diktirate unutar pet minuta, MacBook više čuje vas, a manje prostoriju";
 "Without a sound it works only sometimes." = "Bez zvuka uspijeva samo ponekad.";
 "“%@” is on." = "„%@” je uključeno.";
 "“%@” is off." = "„%@” je isključeno.";

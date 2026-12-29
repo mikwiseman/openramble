@@ -435,7 +435,7 @@ struct ReadsMyLipsRow: View {
         SettingRow(
             title: Setting.readsMyLips.title,
             hint: problem ?? help.words(refusal: state.lipsCameraRefusal)
-                ?? ReadsMyLipsCopy.hint(isSoundless: state.isTrying(.onlyLips), learns: state.canLearnLipsFromDictations && state.lipsMayLearn == true)
+                ?? ReadsMyLipsCopy.hint(learns: state.canLearnLipsFromDictations && state.lipsMayLearn == true)
         ) {
             if case let .fetching(download) = help {
                 RowProgress(name: Setting.readsMyLips.title, fraction: download.fraction, label: download.label)

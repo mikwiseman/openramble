@@ -493,8 +493,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "„Precīzāka krievu valoda” tad izmanto citu runas modeli, TheWhisper";
 "Whisper in other languages" = "Čuksti citās valodās";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "„Precīzāka angļu valoda” tad saprot arī čukstus itāļu, vācu, franču un spāņu valodā. Vispirms pievienojiet savus čukstus";
-"Dictate without a sound" = "Diktēt bez skaņas";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Kustiniet lūpas angliski, bez skaņas. Ramble min vārdus, un jūs noklikšķināt, ja tie ir pareizi. Jābūt ieslēgtam „Lasīt no lūpām”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Otrs izvēles krievu valodas modelis ir TheWhisper large-v3-turbo © TheStage AI, licence CC BY 4.0, veidots no Whisper © OpenAI (MIT). Mēs to padarījām mazāku.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Izvēles modelis lasīšanai no lūpām ir FLARE © Jing-Xuan Zhang un citi, licence MIT. Mēs to padarījām mazāku.";
 "Leave out other people’s whispers" = "Nepierakstīt citu cilvēku čukstus";
@@ -559,7 +557,9 @@
 "Microphone level" = "Mikrofona līmenis";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofona līmenis ir %@. Palieliniet to vai pienāciet tuvāk.";
 "Turn it up" = "Palielināt";
-"Too quiet to hear. Your microphone is at %@." = "Pārāk klusu, nevar dzirdēt. Mikrofona līmenis ir %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Pārāk klusu, nevar dzirdēt. Mikrofona līmenis ir %@. Palieliniet to un mēģiniet vēlreiz.";
+"Click where the words are and press ⌘Z." = "Noklikšķiniet tur, kur ir vārdi, un nospiediet ⌘Z.";
+"Your microphone is now at %@. Try again." = "Mikrofona līmenis tagad ir %@. Mēģiniet vēlreiz.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera ir ieslēgta tikai, kamēr diktējat, un neviens attēls netiek saglabāts.";
 "One download, %@." = "Viena lejupielāde, %@.";
 "This also turns on “%@”." = "Tas ieslēdz arī „%@”.";
@@ -576,12 +576,13 @@
 "That was too long for lip reading. Try a shorter sentence." = "Lasīšanai no lūpām tas bija par garu. Mēģiniet īsāku teikumu.";
 "Lip reading works only in English. Try again in English." = "Lasīšana no lūpām darbojas tikai angliski. Mēģiniet vēlreiz angliski.";
 "That was too quiet. Try again, closer to the Mac." = "Bija pārāk klusu. Mēģiniet vēlreiz, tuvāk Mac datoram.";
-"That didn’t sound like you. Try again, a little louder." = "Tas neizklausījās pēc jums. Mēģiniet vēlreiz, mazliet skaļāk.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "„%@” neatpazina jūsu balsi. Pienāciet tuvāk vai izslēdziet to.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "„%@” neatpazina jūsu balsi. Pienāciet tuvāk un mēģiniet vēlreiz.";
+"Turn off “%@”" = "Izslēgt „%@”";
 "Whisper softly in English and look at the camera." = "Čukstiet klusi angliski un skatieties kamerā.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble skatās arī uz jūsu lūpām, lai labāk saprastu jūsu čukstus, kad citi runā.";
 "An experiment." = "Eksperiments.";
 "Whisper this" = "Nočukstiet šo";
-"Lips alone aren’t enough yet. Whisper a little louder." = "Ar lūpām vien vēl nepietiek. Čukstiet mazliet skaļāk.";
 "Let Ramble learn my lips" = "Iemācīt Ramble manas lūpas";
 "Hold %@ and read aloud." = "Turiet taustiņu %@ un lasiet skaļi.";
 "Read this aloud" = "Izlasiet šo skaļi";
@@ -609,7 +610,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Vēl nav ko pierakstīt. Turiet taustiņu, kamēr runājat.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nesadzirdēja vārdus. Mēģiniet vēlreiz, mazliet skaļāk.";
 "Aim the microphones at me" = "Pavērst mikrofonus pret mani";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Kad minūtes laikā diktējat vēlreiz, MacBook dzird vairāk jūs un mazāk telpu";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Kad piecu minūšu laikā diktējat vēlreiz, MacBook dzird vairāk jūs un mazāk telpu";
 "Without a sound it works only sometimes." = "Bez skaņas tas izdodas tikai dažreiz.";
 "“%@” is on." = "„%@” ir ieslēgts.";
 "“%@” is off." = "„%@” ir izslēgts.";

@@ -33,6 +33,37 @@ final class TextInserterTests: XCTestCase {
         system.setFrontmost(target)
     }
 
+    // MARK: - Taking words back
+
+    func testUndoGoesToTheFieldWhereTheWordsAre() async throws {
+        system.setUndoKeyCode(44)
+        try await inserter.takeBack(from: target, writtenAt: .now)
+        XCTAssertEqual(system.postedKeys.map(\.keyCode), [44])
+        XCTAssertEqual(system.postedKeys.map(\.flags), [.maskCommand])
+        XCTAssertFalse(log.entries.contains("activate"), "nothing is brought forward")
+    }
+
+    /// It would take something else back there.
+    func testUndoLeavesEverythingElseAlone() async {
+        let writtenAt = ContinuousClock.now
+        XCTAssertFalse(inserter.hasTyped(since: writtenAt))
+        system.typeALetter()
+        XCTAssertTrue(inserter.hasTyped(since: writtenAt))
+        await XCTAssertThrowsErrorAsync(
+            try await inserter.takeBack(from: target, writtenAt: writtenAt), expected: .targetChanged
+        )
+
+        let afterwards = ContinuousClock.now
+        system.setFrontmost(TargetApplication(
+            bundleIdentifier: "com.apple.mail", processIdentifier: 7, localizedName: "Mail"
+        ))
+        do {
+            try await inserter.takeBack(from: target, writtenAt: afterwards)
+            XCTFail("the words are in another app")
+        } catch {}
+        XCTAssertTrue(system.postedKeys.isEmpty)
+    }
+
     // MARK: - Failures before writing to buffer
 
     /// Protected typing: a password field, a terminal with Secure Keyboard
@@ -1798,6 +1829,13 @@ final class PasteKeyTests: XCTestCase {
         if !missing.isEmpty {
             throw XCTSkip("not installed on this Mac: \(missing.joined(separator: ", "))")
         }
+    }
+
+    /// On a German keyboard Z and Y have changed places.
+    func testTheUndoKeyIsTheKeyThatTypesZ() {
+        let german = PasteKey.keyCode(for: "z", ansi: CGKeyCode(kVK_ANSI_Z)) { $0 == 16 ? "z" : $0 == 6 ? "y" : "x" }
+        XCTAssertEqual(german, 16)
+        XCTAssertEqual(PasteKey.keyCode(for: "z", ansi: CGKeyCode(kVK_ANSI_Z)) { _ in "ж" }, CGKeyCode(kVK_ANSI_Z))
     }
 
     func testTheANSIVKeyWinsWhenItTypesV() {

@@ -510,26 +510,35 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
 
     private static let useQueue = DispatchQueue(label: "is.waiwai.dictation.three-mic-use")
 
-    /// Tells each time the microphone begins or ends to run for somebody.
+    /// Tells each time the microphone begins or ends to run for somebody, and when the Mac's
+    /// sound goes to or comes from another device.
     private static func watchUse(
-        of device: AudioDeviceID, _ tell: @escaping @Sendable () -> Void
+        of device: AudioDeviceID, _ tell: @escaping @Sendable (MicrophoneOwner.Change) -> Void
+    ) -> @Sendable () -> Void {
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        let ends = [
+            listen(to: kAudioDevicePropertyDeviceIsRunningSomewhere, of: device) { tell(.use) },
+            listen(to: kAudioHardwarePropertyDefaultInputDevice, of: system) { tell(.devices) },
+            listen(to: kAudioHardwarePropertyDefaultOutputDevice, of: system) { tell(.devices) },
+        ]
+        return { ends.forEach { $0() } }
+    }
+
+    private static func listen(
+        to selector: AudioObjectPropertySelector, of object: AudioObjectID, _ tell: @escaping @Sendable () -> Void
     ) -> @Sendable () -> Void {
         let block: AudioObjectPropertyListenerBlock = { _, _ in tell() }
         var address = AudioObjectPropertyAddress(
-            mSelector: kAudioDevicePropertyDeviceIsRunningSomewhere,
-            mScope: kAudioObjectPropertyScopeGlobal,
-            mElement: kAudioObjectPropertyElementMain
+            mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain
         )
-        AudioObjectAddPropertyListenerBlock(device, &address, useQueue, block)
+        AudioObjectAddPropertyListenerBlock(object, &address, useQueue, block)
         // Always the same block: only that one ends the calls.
         nonisolated(unsafe) let mine = block
         return {
             var address = AudioObjectPropertyAddress(
-                mSelector: kAudioDevicePropertyDeviceIsRunningSomewhere,
-                mScope: kAudioObjectPropertyScopeGlobal,
-                mElement: kAudioObjectPropertyElementMain
+                mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain
             )
-            AudioObjectRemovePropertyListenerBlock(device, &address, useQueue, mine)
+            AudioObjectRemovePropertyListenerBlock(object, &address, useQueue, mine)
         }
     }
 

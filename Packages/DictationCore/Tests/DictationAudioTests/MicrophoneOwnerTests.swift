@@ -14,13 +14,17 @@ final class MicrophoneOwnerTests: XCTestCase {
 
         private let lock = NSLock()
         private var ours = 0, others = 0, hasThree = false
-        private var tell: (@Sendable () -> Void)?
-        private var _holes = 0, _asked = 0, _closed = 0
-        private let refuses: Bool, brings: Bool, takesLong: @Sendable () -> Void
+        private var tell: (@Sendable (MicrophoneOwner.Change) -> Void)?
+        private var _holes = 0, _asked = 0, _closed = 0, _refuses: Bool
+        private let brings: Bool, takesLong: @Sendable () -> Void
         init(refuses: Bool = false, brings: Bool = true, takesLong: @escaping @Sendable () -> Void = {}) {
-            (self.refuses, self.brings, self.takesLong) = (refuses, brings, takesLong)
+            (_refuses, self.brings, self.takesLong) = (refuses, brings, takesLong)
         }
 
+        var refuses: Bool {
+            get { lock.withLock { _refuses } }
+            set { lock.withLock { _refuses = newValue } }
+        }
         var holes: Int { lock.withLock { _holes } }
         var asked: Int { lock.withLock { _asked } }
         var closed: Int { lock.withLock { _closed } }
@@ -42,12 +46,15 @@ final class MicrophoneOwnerTests: XCTestCase {
         /// macOS tells of the first one who listens and of the last one who stops, and of
         /// nobody between them.
         private func change(_ who: () -> Void) {
-            lock.withLock { () -> (@Sendable () -> Void)? in
+            lock.withLock { () -> (@Sendable (MicrophoneOwner.Change) -> Void)? in
                 let before = ours + others > 0
                 who()
                 return (ours + others > 0) == before ? nil : tell
-            }?()
+            }?(.use)
         }
+
+        /// The Mac's sound goes to a headset.
+        func headsetComes() { lock.withLock { tell }?(.devices) }
 
         var microphone: MicrophoneOwner.Microphone {
             .init(
@@ -94,7 +101,8 @@ final class MicrophoneOwnerTests: XCTestCase {
         ordinaryLimit: Duration = .seconds(5), slip: Duration = .zero
     ) -> MicrophoneOwner {
         MicrophoneOwner(
-            patience: .milliseconds(20), keep: keep, moment: moment, limit: limit, ordinaryLimit: ordinaryLimit, slip: slip
+            patience: .milliseconds(20), keep: keep, moment: moment, limit: limit, ordinaryLimit: ordinaryLimit, slip: slip,
+            settling: .milliseconds(40)
         )
     }
 
@@ -292,6 +300,32 @@ final class MicrophoneOwnerTests: XCTestCase {
         XCTAssertEqual(mac.holes, 0)
     }
 
+    /// macOS moves what asks for the three to the headset by itself. Let go meanwhile, it
+    /// ended the app once.
+    func testAHeadsetEndsThemOnceTheSoundHasMoved() throws {
+        let mac = Mac(), owner = owner()
+        getReady(owner, mac)
+        mac.headsetComes()
+        mac.headsetComes()
+        pause(0.01)
+        XCTAssertEqual(mac.closed, 0, "macOS is busy with it")
+        wait("given back") { mac.closed == 1 && mac.isOrdinary }
+        pause(0.1)
+        XCTAssertEqual(mac.closed, 1)
+
+        // Under a take they stay until it is over.
+        getReady(owner, mac)
+        let seat = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
+        mac.listen(true)
+        mac.headsetComes()
+        pause(0.1)
+        XCTAssertEqual(mac.closed, 1)
+        mac.listen(false)
+        seat.leave()
+        wait("right after it") { mac.closed == 2 }
+        XCTAssertEqual(mac.holes, 0)
+    }
+
     /// A recording, a lesson, a dictation with no use for the three.
     func testAnotherReaderOfOursHasTheOrdinaryMicrophoneBeforeItOpens() throws {
         let mac = Mac(), owner = owner()
@@ -387,7 +421,9 @@ final class MicrophoneOwnerTests: XCTestCase {
 
     // MARK: - A Mac that doesn't bring them, or not in time
 
-    func testAMacThatDoesntBringThemIsAskedTwiceAtMost() {
+    /// Nobody listens when macOS is asked, so a refusal costs no word. An hour without the three
+    /// costs the next whispers far more.
+    func testAMacThatDoesntBringThemIsAskedAgainAFewMinutesLaterButNotForEver() {
         for mac in [Mac(refuses: true), Mac(brings: false)] {
             let clock = Clock(), owner = MicrophoneOwner(patience: .milliseconds(5), keep: .zero, now: { clock.now })
             func press() -> Bool {
@@ -396,16 +432,38 @@ final class MicrophoneOwnerTests: XCTestCase {
                 owner.want(true, next: mac.microphone)
                 return owner.aim(mac.microphone, wantsThree: true) != nil
             }
-            XCTAssertFalse(press())
-            XCTAssertTrue(mac.isOrdinary)
-            XCTAssertFalse(press())
-            XCTAssertEqual(mac.asked, 1, "the next take isn't kept waiting for it")
-            clock.add(MicrophoneOwner.rest + .seconds(1))
-            XCTAssertFalse(press())
-            XCTAssertEqual(mac.asked, 2)
-            clock.add(MicrophoneOwner.rest + .seconds(1))
-            XCTAssertFalse(press())
-            XCTAssertEqual(mac.asked, 2, "and after the second time never again")
+            for time in 1...MicrophoneOwner.mostRefusals + 3 {
+                XCTAssertFalse(press())
+                XCTAssertTrue(mac.isOrdinary)
+                XCTAssertFalse(press())
+                XCTAssertEqual(mac.asked, min(time, MicrophoneOwner.mostRefusals), "the next take isn't kept waiting for it")
+                clock.add(MicrophoneOwner.shortRest + .seconds(1))
+            }
+        }
+        XCTAssertLessThanOrEqual(MicrophoneOwner.shortRest, .seconds(300))
+    }
+
+    /// Only refusals in a row count. A Mac that was busy now and then keeps its three.
+    func testAMacThatBringsThemAfterAllStartsAnew() {
+        let mac = Mac(refuses: true), clock = Clock(), owner = MicrophoneOwner(patience: .milliseconds(5), now: { clock.now })
+        func press() -> Bool {
+            clock.runs = true
+            defer { clock.runs = false }
+            owner.want(true, next: mac.microphone)
+            guard let seat = owner.aim(mac.microphone, wantsThree: true) else { return false }
+            seat.leave()
+            owner.letGo()
+            wait("given back") { mac.isOrdinary }
+            return true
+        }
+        for _ in 0..<3 {
+            for _ in 1..<MicrophoneOwner.mostRefusals {
+                XCTAssertFalse(press())
+                clock.add(MicrophoneOwner.shortRest + .seconds(1))
+            }
+            mac.refuses = false
+            XCTAssertTrue(press())
+            mac.refuses = true
         }
     }
 

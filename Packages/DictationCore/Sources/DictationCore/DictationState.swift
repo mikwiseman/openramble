@@ -165,6 +165,16 @@ public enum SilentTakePolicy {
         return !samples.contains { abs($0) >= floor }
     }
 
+    /// The same, but for moments: a key that is pressed clicks louder than a whisper beside it.
+    static func isSoft(_ samples: [Float]?) -> Bool {
+        let step = 320
+        guard let samples, samples.count >= step * leastSteps else { return isQuiet(samples) }
+        let loud = stride(from: 0, to: samples.count, by: step).count { start in
+            samples[start..<min(start + step, samples.count)].contains { abs($0) >= floor }
+        }
+        return loud < leastSteps
+    }
+
     /// Something in the take stands out from the rest of it for as long as a short word, however
     /// quiet it is. A room goes on evenly, and a key that is pressed clicks for a moment only.
     static func standsOut(_ samples: [Float]?) -> Bool {

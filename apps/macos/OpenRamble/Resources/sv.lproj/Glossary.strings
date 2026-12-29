@@ -493,8 +493,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "”Mer exakt ryska” använder då en annan talmodell, TheWhisper";
 "Whisper in other languages" = "Viska på andra språk";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "”Mer exakt engelska” förstår då även viskningar på italienska, tyska, franska och spanska. Lägg först till din viskning";
-"Dictate without a sound" = "Diktera utan ljud";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Rör läpparna på engelska, utan ljud. Ramble gissar orden, och du klickar om de stämmer. Kräver ”Läs på mina läppar”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Den andra valfria ryska modellen är TheWhisper large-v3-turbo © TheStage AI, licensierad under CC BY 4.0 och gjord av Whisper © OpenAI (MIT). Vi har gjort den mindre.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Den valfria läppläsaren är FLARE © Jing-Xuan Zhang m.fl., licensierad under MIT. Vi har gjort den mindre.";
 "Leave out other people’s whispers" = "Utelämna andras viskningar";
@@ -559,7 +557,9 @@
 "Microphone level" = "Mikrofonens nivå";
 "Your microphone is at %@. Turn it up, or come closer." = "Din mikrofon står på %@. Höj den eller kom närmare.";
 "Turn it up" = "Höj den";
-"Too quiet to hear. Your microphone is at %@." = "För tyst för att höra. Din mikrofon står på %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "För tyst för att höra. Din mikrofon står på %@. Höj den och försök igen.";
+"Click where the words are and press ⌘Z." = "Klicka där orden står och tryck på ⌘Z.";
+"Your microphone is now at %@. Try again." = "Din mikrofon står nu på %@. Försök igen.";
 "The camera is on only while you dictate, and no picture is saved." = "Kameran är bara på medan du dikterar, och ingen bild sparas.";
 "One download, %@." = "En hämtning, %@.";
 "This also turns on “%@”." = "Det här slår också på ”%@”.";
@@ -576,12 +576,13 @@
 "That was too long for lip reading. Try a shorter sentence." = "Det var för långt för läppläsning. Försök med en kortare mening.";
 "Lip reading works only in English. Try again in English." = "Läppläsning fungerar bara på engelska. Försök igen på engelska.";
 "That was too quiet. Try again, closer to the Mac." = "Det var för tyst. Försök igen, närmare din Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Det lät inte som du. Försök igen, lite högre.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "”%@” kände inte igen din röst. Kom närmare eller slå av det.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "”%@” kände inte igen din röst. Kom närmare och försök igen.";
+"Turn off “%@”" = "Slå av ”%@”";
 "Whisper softly in English and look at the camera." = "Viska tyst på engelska och titta in i kameran.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble tittar också på dina läppar, för att förstå din viskning bättre när andra pratar.";
 "An experiment." = "Ett experiment.";
 "Whisper this" = "Viska det här";
-"Lips alone aren’t enough yet. Whisper a little louder." = "Bara läppar räcker inte än. Viska lite högre.";
 "Let Ramble learn my lips" = "Lär Ramble mina läppar";
 "Hold %@ and read aloud." = "Håll ned %@ och läs högt.";
 "Read this aloud" = "Läs det här högt";
@@ -609,7 +610,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Inget att skriva än. Håll ned tangenten medan du pratar.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble uppfattade inga ord. Försök igen, lite högre.";
 "Aim the microphones at me" = "Rikta mikrofonerna mot mig";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "När du dikterar igen inom en minut hör din MacBook mer av dig och mindre av rummet";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "När du dikterar igen inom fem minuter hör din MacBook mer av dig och mindre av rummet";
 "Without a sound it works only sometimes." = "Utan ljud fungerar det bara ibland.";
 "“%@” is on." = "”%@” är på.";
 "“%@” is off." = "”%@” är av.";

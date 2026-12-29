@@ -811,6 +811,13 @@ public protocol TextInserting: Sendable {
     /// for. A person who was looking at another window gets it back.
     func goBack(to lookedAt: TargetApplication, from target: TargetApplication?) async
 
+    /// Take back what was just put in: the target's own Undo, in the same field, and only as
+    /// long as nothing has been typed there since `writtenAt`.
+    func takeBack(from target: TargetApplication?, writtenAt: ContinuousClock.Instant) async throws
+
+    /// Whether somebody has typed since, and Undo would take that instead.
+    func hasTyped(since writtenAt: ContinuousClock.Instant) -> Bool
+
     /// The application that was active at the time the hotkey was pressed.
     ///
     /// Filmed at the beginning of the session, and not at the end: while recognition is in progress, focus
@@ -853,6 +860,12 @@ extension TextInserting {
     public func goBack(to lookedAt: TargetApplication, from target: TargetApplication?) async {}
 
     public func waitOutAClick() async {}
+
+    public func takeBack(from target: TargetApplication?, writtenAt: ContinuousClock.Instant) async throws {
+        throw TextInsertionError.targetUnavailable
+    }
+
+    public func hasTyped(since writtenAt: ContinuousClock.Instant) -> Bool { false }
 
     /// Inserters that do not wait for a read have nothing to end.
     public func endTheReadWait() {}

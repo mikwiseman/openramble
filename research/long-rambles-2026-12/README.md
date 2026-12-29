@@ -108,8 +108,8 @@ take's (`RawChannels.begin(at:)`), the beginning stays as one microphone heard i
 
 Aiming costs something: asking macOS for the three microphones takes most of a second, and other programs hear the MacBook 28 dB quieter while they
 are there. So 0.77.0 asks for them only after a whisper, or while the lips are read. Whoever talked aloud beside others had one microphone again, and
-nothing of the table above reached them. Ramble asks for them after a take, so none begins later, and after more than a minute's rest the first take has
-one microphone. The numbers here hold for a take that begins within that minute.
+nothing of the table above reached them. Ramble asks for them after a take, so none begins later, and after more than five minutes' rest the first take
+has one microphone. The numbers here hold for a take that begins within them.
 
 Can one ordinary microphone tell? We said yes at first, and it was wrong. In our computed rooms the small network that aims said "a voice beside others"
 in 132 of 132 takes beside colleagues and in 2 of 113 alone. In the real app on a Mac it then said so of all 8 people in a quiet room. Our rooms had made
