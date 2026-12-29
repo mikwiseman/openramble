@@ -112,6 +112,32 @@ final class WhisperModeTests: XCTestCase {
         XCTAssertEqual(ordinary.reason, .belowMargin)
     }
 
+    /// Colleagues as loud as a whisper hide it from the voice alone, although the small network
+    /// hears it. Then a taught whisper would be there for nothing.
+    func testTheNetworksWhisperSignLetsTheTaughtWhisperDecide() {
+        let beside = [row(0.20, 0.24, loudness: 0.2), row(0.10, 0.05, loudness: 0.4)]
+        XCTAssertEqual(WhisperMode.marks(steps: beside, networkHearsWhisper: false), .spoken)
+        XCTAssertEqual(WhisperMode.marks(steps: beside, networkHearsWhisper: true), .whispered)
+        // The colleagues are a little more like the ordinary voice, and it is nobody's.
+        let strangers = [row(0.30, 0.22, loudness: 0.2)]
+        XCTAssertEqual(WhisperMode.marks(steps: strangers, networkHearsWhisper: true), .whispered)
+        // Without the network everything stays as it was.
+        let clear = [row(0.20, 0.55, loudness: 0.2)]
+        XCTAssertEqual(WhisperMode.marks(steps: clear, networkHearsWhisper: false), .all)
+        XCTAssertEqual(WhisperMode.marks(steps: clear, networkHearsWhisper: true), .whispered)
+        XCTAssertEqual(WhisperMode.marks(steps: [], networkHearsWhisper: false), .spoken)
+        XCTAssertEqual(WhisperMode.marks(steps: [], networkHearsWhisper: true), .whispered)
+    }
+
+    /// The network took their ordinary voice for a whisper. The voice knows better.
+    func testAnOrdinaryVoiceStaysOneWhateverTheNetworkSays() {
+        let aloud = [row(0.52, 0.31, loudness: 0.2), row(0.10, 0.05, loudness: 0.4)]
+        XCTAssertEqual(WhisperMode.marks(steps: aloud, networkHearsWhisper: true), .spoken)
+        XCTAssertEqual(WhisperMode.marks(steps: [row(0.36, 0.35, loudness: 0)], networkHearsWhisper: true), .spoken)
+        // A whisper that is like both of them is a whisper.
+        XCTAssertEqual(WhisperMode.marks(steps: [row(0.40, 0.42, loudness: 0)], networkHearsWhisper: true), .whispered)
+    }
+
     func testWhisperModeWordRatioBranches() {
         let rows = [
             row(0.20, 0.48, loudness: -0.2),

@@ -159,6 +159,20 @@ final class UsualVoiceTests: XCTestCase {
         return usual["desk"]?.loudness(for: sample, level: takes.last?.level)
     }
 
+    /// Its numbers say how like their taught whisper it is, not how like their usual voice.
+    func testATakeTheNetworkCallsAWhisperTeachesNothingOfTheUsualVoice() {
+        var usual: [String: UsualVoice] = [:]
+        for isWhispered in [true, false] {
+            let reading = UsualVoice.Reading(microphone: "desk", sample: sample)
+            reading.inputLevel.set(-6)
+            if isWhispered { reading.heardWhisper.set(true) }
+            XCTAssertEqual(reading.isWhispered, isWhispered)
+            reading.record(said(0.65), of: sound(-30))
+            XCTAssertEqual(reading.teach(&usual, ifCurrent: sample), !isWhispered)
+            XCTAssertEqual(reading.isVerifiedSoloOwner, !isWhispered)
+        }
+    }
+
     func testFiveSureTakesSayHowLoudThePersonIs() {
         let sure = said(0.65)
         XCTAssertNil(loudness(after: .init(repeating: (sure, sound(-30), -6), count: 4)))

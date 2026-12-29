@@ -11,7 +11,7 @@ public final class TakeVoice: @unchecked Sendable {
     private var last: (sum: Int, voice: LeadingEarSource.Voice)?
     /// The looks at the sounds that were asked about last, done or not: the take,
     /// and what was made of it.
-    private var looks: [(sum: Int, profile: VoiceLockProfile, answer: Task<SpeakerConditioning?, Never>)] = []
+    private var looks: [(sum: Int, profile: VoiceLockProfile, asWhisper: Bool, answer: Task<SpeakerConditioning?, Never>)] = []
     private static let kept = 4
 
     public init() {}
@@ -36,15 +36,18 @@ public final class TakeVoice: @unchecked Sendable {
     /// What Voice Lock finds of `profile` in a stretch. The recognizers and the
     /// sound cleaner ask about the same one at the same time: whoever comes
     /// first has it looked at, and the others wait for the same answer.
+    /// - Parameter asWhisper: the small network heard a whisper in it (`WhisperMode.marks`).
+    ///   Who doesn't know that gets what was found with it.
     public func look(
-        at samples: [Float], for profile: VoiceLockProfile,
+        at samples: [Float], for profile: VoiceLockProfile, asWhisper: Bool = false,
         _ ask: @escaping @Sendable () async -> SpeakerConditioning?
     ) async -> SpeakerConditioning? {
         let sum = Self.sum(of: samples)
         let answer = lock.withLock {
-            if let known = looks.first(where: { $0.sum == sum && $0.profile == profile }) { return known.answer }
+            let same = looks.filter { $0.sum == sum && $0.profile == profile }
+            if let known = same.first(where: \.asWhisper) ?? (asWhisper ? nil : same.first) { return known.answer }
             let answer = Task.detached(priority: .userInitiated) { await ask() }
-            looks = looks.suffix(Self.kept - 1) + [(sum, profile, answer)]
+            looks = looks.suffix(Self.kept - 1) + [(sum, profile, asWhisper, answer)]
             return answer
         }
         return await answer.value

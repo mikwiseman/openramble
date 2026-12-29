@@ -246,8 +246,10 @@ extension DictationController {
     ) async -> WhisperOwnerClearestReading {
         let clearScope = Self.makeClearestScope(from: scope)
         if let transcribeSamples {
+            // The same whisper, so Voice Lock follows the same mark.
+            let whisper = scope.voiceReading.flatMap { $0.isWhispered ? $0 : nil }
             let clearResult: ASRResult? = await clearScope.inTime(upTo: Self.whisperPatience) {
-                try? await transcribeSamples(clearest)
+                try? await UsualVoice.Reading.$current.withValue(whisper) { try await transcribeSamples(clearest) }
             }
             if let clearResult, !requiresVoiceLock || clearResult.usedSpeakerConditioning,
                EmptyTakeFallback.hasSpokenContent(clearResult.text) {

@@ -2975,6 +2975,7 @@ public final class DictationController {
                 }
                 recording = try await freezeCapture(session: session, expectedURL: expectedURL)
                 if recording.holdsSeveralMicrophones { currentTake?.voiceReading?.isJoined.set(true) }
+                if recording.aimSigns?.isWhisper == true { currentTake?.voiceReading?.heardWhisper.set(true) }
             } catch let timeout as RecordingFinalizationTimeout where timeout.stage == .freeze {
                 guard shouldContinue(session) else {
                     await finishWithoutInsertion(session: session)

@@ -24,6 +24,10 @@ public struct UsualVoice: Codable, Sendable, Equatable {
         /// softer than one of them, and one of them heard the lesson: how loud the person
         /// was in it is held against nothing and not learned.
         let isJoined = MeasurementBox<Bool>()
+        /// Whether the small network that aimed the microphones heard a whisper. Known before
+        /// Voice Lock listens, which then follows the taught whisper (`WhisperMode.marks`).
+        let heardWhisper = MeasurementBox<Bool>()
+        public var isWhispered: Bool { heardWhisper.get() == true }
         var level: Double? { isJoined.get() == true ? nil : inputLevel.get() }
         private let heard = MeasurementBox<(voice: LeadingEarSource.Voice, loudness: Double?)>()
 
@@ -34,6 +38,8 @@ public struct UsualVoice: Codable, Sendable, Equatable {
 
         /// - Parameter samples: the sound as it was recorded, 16 kHz.
         public func record(_ voice: LeadingEarSource.Voice, of samples: [Float] = []) {
+            // It says nothing of their usual voice, and may be held against the other mark.
+            guard !isWhispered else { return }
             heard.set((voice, UsualVoice.ordinary(in: voice).flatMap { PersonsQuarter.loudness(of: samples, by: $0) }))
         }
 

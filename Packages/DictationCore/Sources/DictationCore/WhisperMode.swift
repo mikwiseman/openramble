@@ -217,6 +217,27 @@ public enum WhisperMode {
         )
     }
 
+    /// Which of the person's marks Voice Lock follows in a take.
+    public enum Marks: Sendable, Equatable {
+        /// All but the whispered one, as if no whisper had been taught.
+        case spoken
+        /// All of them, whichever is nearer.
+        case all
+        /// The whispered one and no other.
+        case whispered
+    }
+
+    /// The voice alone finds a whisper only where nobody is as loud: beside colleagues it is
+    /// hardly like its own mark. The small network that aims the microphones hears it there, too,
+    /// so its sign counts, unless the take is clearly in the person's ordinary voice.
+    public static func marks(steps: [Step], networkHearsWhisper: Bool) -> Marks {
+        let found = assess(hasWhisperedMark: true, steps: steps)
+        guard networkHearsWhisper else { return found.isActive ? .all : .spoken }
+        let isSpokenAloud = found.meanSpokenLong >= PersonsQuarter.leastLikeness
+            && found.meanSpokenLong > found.meanWhisperedLong
+        return isSpokenAloud ? .spoken : .whispered
+    }
+
     /// Selects which second recognizer leads inside whisper mode for `language`.
     /// English uses `OreScribe`; Russian uses the taught ear if present, else the ear.
     public static func leader(
