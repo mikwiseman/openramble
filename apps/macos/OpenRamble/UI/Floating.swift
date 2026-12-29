@@ -179,8 +179,9 @@ struct DockFade: View {
 /// enough to read on. Before macOS 26, and for whoever asked for less to see through, it is the
 /// Mac's own ground for a sidebar, which turns solid by itself.
 struct SidebarGround: View {
-    /// How much of the window's own colour is in the glass.
-    private static let paper = 0.5
+    /// How much of the window's own colour is in the glass. With less, the small grey lines are
+    /// under 4.5:1 where a dark or a glaring part of the desk lies behind them.
+    static let paper = 0.65
 
     @Environment(\.accessibilityReduceTransparency) private var isOpaque
     @Environment(\.colorSchemeContrast) private var contrast

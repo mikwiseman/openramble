@@ -41,7 +41,7 @@ struct ListRow: View {
             } else {
                 RowHead(words: words, covered: entry.text)
             }
-            RowFoot(words: words, isPlaceWhole: false)
+            RowFoot(words: words, isPlaceWhole: false, id: entry.id, window: window)
         }
         .modifier(RowFrame(id: entry.id, date: entry.date, list: list))
         .contextMenu {
@@ -93,7 +93,7 @@ struct ListRow: View {
                     BlockProgress(fraction: state.importActivity.fraction)
                 }
             } else {
-                RowFoot(words: words, isPlaceWhole: true)
+                RowFoot(words: words, isPlaceWhole: true, id: recording.id, window: window)
             }
             if let warning = words.warning { RowWarning(text: warning) }
         }
@@ -212,6 +212,15 @@ private struct RowFoot: View {
     let words: RowWords
     /// A length says nothing when its end is cut off. The name of an app does.
     let isPlaceWhole: Bool
+    let id: UUID
+    let window: WindowModel
+
+    /// The block under the chosen row takes some of the light behind it, so there it is a step
+    /// stronger. It looks by itself, as `RowGround` does.
+    @MainActor
+    static func ink(of id: UUID, in window: WindowModel) -> Color {
+        window.page.chosen.contains(id) ? Bauspiel.Palette.ink3 : Bauspiel.Palette.secondary
+    }
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
@@ -224,7 +233,7 @@ private struct RowFoot: View {
                 .padding(.leading, 8)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .written(WindowType.tiny, Bauspiel.Palette.caption)
+        .written(WindowType.tiny, Self.ink(of: id, in: window))
         .frame(height: Self.height)
     }
 }
@@ -269,7 +278,7 @@ private struct MarkedWords: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             if let start = passage.startSeconds {
                 Text(RecordingTime.clock(start))
-                    .written(WindowType.tiny, Bauspiel.Palette.caption)
+                    .written(WindowType.tiny, Bauspiel.Palette.secondary)
                     .fixedSize()
             }
             Text(words)
@@ -292,7 +301,7 @@ private struct NameField: View {
         let title = L10n.tr("Recording name")
         TextField(
             title, text: $list.name,
-            prompt: Text(RecordingTime.moment(recording.startedAt)).foregroundStyle(Bauspiel.Palette.caption)
+            prompt: Text(RecordingTime.moment(recording.startedAt)).foregroundStyle(Bauspiel.Palette.secondary)
         )
         .textFieldStyle(.plain)
         .written(WindowType.row)
@@ -318,6 +327,8 @@ private struct NameField: View {
 /// the Record button right under the list.
 struct LiveRow: View {
     var state: AppState
+    let window: WindowModel
+    let id: UUID
     let started: Date
 
     var body: some View {
@@ -331,7 +342,7 @@ struct LiveRow: View {
                 Text(title).written(WindowType.row).lineLimit(1)
             }
             Text(RowWords.time(of: started))
-                .written(WindowType.tiny, Bauspiel.Palette.caption)
+                .written(WindowType.tiny, RowFoot.ink(of: id, in: window))
                 .frame(height: RowFoot.height)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -381,7 +392,7 @@ struct FindRow: View {
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
                 Text(find.place)
-                    .written(WindowType.tiny, Bauspiel.Palette.caption)
+                    .written(WindowType.tiny, Bauspiel.Palette.secondary)
                     .fixedSize()
             }
             .padding(.horizontal, ListRow.inset)

@@ -12,7 +12,7 @@ import SwiftUI
 /// here, and whispers and lips from the day this page came.
 struct NumbersPage: View {
     /// The words, the bars and the tabs end at one edge.
-    static let width: CGFloat = 748
+    static let width = HomeLayout.width
 
     var state: AppState
     let window: WindowModel
@@ -37,11 +37,13 @@ struct NumbersPage: View {
         VStack(alignment: .leading, spacing: 0) {
             head(views, chosen: view)
                 .frame(maxWidth: Self.width, alignment: .leading)
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, shape.side)
             if view == .year {
                 if let year = days?.year {
                     YearSheet(year: year)
                         .frame(maxWidth: Self.width)
+                        .frame(maxWidth: .infinity)
                         .padding(.top, 28)
                         .padding(.horizontal, shape.side)
                 } else {
@@ -132,14 +134,20 @@ struct NumbersPage: View {
                 name: L10n.tr("Your numbers"), options: views.filter(\.isTab), choice: chosen, title: { $0.title }
             ) { window.numbersView = $0 }
             if !more.isEmpty {
-                MoreMenu {
-                    ForEach(more, id: \.self) { view in
-                        Toggle(view.title, isOn: Binding(
-                            get: { view == chosen }, set: { if $0 { window.numbersView = view } }
-                        ))
-                    }
+                if chosen.isTab {
+                    MoreMenu { rest(more, chosen: chosen) }
+                } else {
+                    OpenQuestion(title: chosen.title) { rest(more, chosen: chosen) }
                 }
             }
+        }
+    }
+
+    private func rest(_ more: [NumbersView], chosen: NumbersView) -> some View {
+        ForEach(more, id: \.self) { view in
+            Toggle(view.title, isOn: Binding(
+                get: { view == chosen }, set: { if $0 { window.numbersView = view } }
+            ))
         }
     }
 
@@ -210,6 +218,43 @@ struct NumbersPage: View {
     }
 }
 
+/// Where the dots were while one of the questions behind them is open: its name, marked as a chosen
+/// tab is, and the Mac's own sign for a menu.
+private struct OpenQuestion<Items: View>: View {
+    let title: String
+    @ViewBuilder let items: () -> Items
+    @FocusState private var isFocused: Bool
+
+    /// Between the mark and the edge of the glass, as in the tabs beside it.
+    private var inset: CGFloat { 4 }
+
+    var body: some View {
+        Menu(content: items) {
+            HStack(spacing: 6) {
+                Text(title).bauspiel(WindowType.button, weight: .medium).lineLimit(1)
+                ToolIcon(symbol: "chevron.up.chevron.down", size: 12)
+            }
+            .foregroundStyle(Bauspiel.Palette.ink)
+            .padding(.leading, 12)
+            .padding(.trailing, 8)
+            .frame(height: WindowSize.pill - 2 * inset)
+            .background(Bauspiel.Palette.wellHi, in: Capsule(style: .circular))
+            .padding(inset)
+            .contentShape(.capsule)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .focused($isFocused)
+        .modifier(FocusRing(shape: .capsule, isShown: isFocused))
+        .floats()
+        .help(L10n.tr("More"))
+        .accessibilityLabel(L10n.tr("More"))
+        .accessibilityValue(title)
+    }
+}
+
 /// The sentence, what else is true, and the bars that show the same.
 private struct NumbersAnswerView<Value: View, Extra: View>: View {
     let answer: NumbersAnswer
@@ -240,7 +285,7 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
                     if !answer.isEmpty { chart }
                 }
                 .frame(maxWidth: NumbersPage.width, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, shape.side)
                 .padding(.top, 28)
                 .padding(.bottom, under)
@@ -277,10 +322,10 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     private var chart: some View {
         VStack(spacing: 8) {
             bars
-            HStack(spacing: 8) {
-                Text(field.marks.first).frame(maxWidth: .infinity, alignment: .leading)
-                Text(field.marks.middle).frame(maxWidth: .infinity)
-                Text(field.marks.last).frame(maxWidth: .infinity, alignment: .trailing)
+            UnderBars(count: field.values.count) {
+                Text(field.marks.first)
+                Text(field.marks.middle)
+                Text(field.marks.last)
             }
             .lineLimit(1)
             .written(WindowType.tiny, Bauspiel.Palette.secondary)
@@ -326,6 +371,29 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     }
 
     private func go(_ step: Int) { place = min(last, max(0, (shown ?? field.resting ?? last) + step)) }
+}
+
+/// The first mark begins where the bars do, the last ends with them, and the middle one stands under
+/// the bar it speaks of. Of an even number of bars that is not the middle of the page.
+private struct UnderBars: Layout {
+    let count: Int
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let tallest = subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0
+        return CGSize(width: proposal.width ?? 0, height: tallest)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 3 else { return }
+        let middle = (CGFloat(count / 2) + 0.5) / CGFloat(max(1, count))
+        for (mark, x, anchor) in [
+            (subviews[0], bounds.minX, UnitPoint.topLeading),
+            (subviews[1], bounds.minX + bounds.width * middle, .top),
+            (subviews[2], bounds.maxX, .topTrailing),
+        ] {
+            mark.place(at: CGPoint(x: x, y: bounds.minY), anchor: anchor, proposal: .unspecified)
+        }
+    }
 }
 
 /// The words, and right under them the bars. Those take what is left of the page, up to where a bar

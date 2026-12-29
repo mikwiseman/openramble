@@ -180,10 +180,11 @@ struct RambleWindow: View {
             WindowSidebar(state: state, window: window, player: player)
                 .frame(width: WindowShape.listWidth)
                 .clipShape(.rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
-                // Dense enough that a page full of words does not mix with the list.
+                // The same glass as beside the page. With the white of the page in it, it was a
+                // white card: over something light the Mac makes its glass white by itself.
                 .floats(
                     in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous),
-                    tint: Bauspiel.Palette.sheet.opacity(0.7)
+                    tint: Bauspiel.Palette.ground.opacity(SidebarGround.paper)
                 )
                 .padding(WindowSize.paneInset)
                 .transition(.move(edge: .leading))

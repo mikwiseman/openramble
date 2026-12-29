@@ -255,9 +255,9 @@ struct LiveTail: Equatable {
 
 // MARK: - Where the parts stand
 
-/// Home is one group, as wide as its two cards.
+/// Home is one group, as wide as the column of every other page.
 enum HomeLayout {
-    static let width: CGFloat = 692
+    static let width: CGFloat = 748
     /// Between the sentence, the cards and what waits for the person.
     static let betweenParts: CGFloat = 32
     static let overNumbers: CGFloat = 28
@@ -273,8 +273,13 @@ enum HomeLayout {
 
     /// Where a group as tall as this begins. Its middle stands a little above the middle of the
     /// page, where the eye looks for it. One that has no room for that begins at the top.
-    static func start(of group: CGFloat, in page: CGFloat, top: CGFloat, under: CGFloat) -> CGFloat {
-        max(top, min(page * 0.44 - group / 2, page - under - group))
+    ///
+    /// `passing` is the part of it that comes and goes, such as a line about the microphone. It
+    /// pushes what is under it down, and the sentence over it stays where it is.
+    static func start(
+        of group: CGFloat, passing: CGFloat = 0, in page: CGFloat, top: CGFloat, under: CGFloat
+    ) -> CGFloat {
+        max(top, min(page * 0.46 - (group - passing) / 2, page - under - group))
     }
 }
 
