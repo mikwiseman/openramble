@@ -157,6 +157,12 @@ the commit at GitHub, so only somebody who may push can say it; `word red` stops
 and keeps the image. While one waits, the next is built, and each has its own number.
 A number is given once, also when its image was never published: somebody may have it.
 
+The person at this Mac can have it as soon as the first tests are green. `./scripts/bring.py`
+waits for a quiet moment, without a dictation, a recording, a waiting draft, a call or an app
+that listens, keeps the program with its settings and data in `~/.openramble/before-156.2`, and
+puts the finished image into Applications under the number that the others will get.
+`./scripts/bring.py back` is the way back.
+
 `--try` does everything but publishing, and `./scripts/early.py --rest-elsewhere` publishes
 that image later, without a word and without standing in line behind a build. An image is kept
 for a day, and built again only if the commit or the image is another one or something newer
