@@ -70,7 +70,7 @@ extension AppState {
             guard unheard == .onlyLips else { return nil }
             return DictationNotice(
                 kind: usual?.kind ?? .info,
-                message: [saysMore, ReadsMyLipsCopy.louder(isSoundless: true)].compactMap(\.self).joined(separator: " "),
+                message: [saysMore, ReadsMyLipsCopy.clearer()].compactMap(\.self).joined(separator: " "),
                 wordsDidNotLand: true
             )
         }

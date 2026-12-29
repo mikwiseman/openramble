@@ -106,22 +106,15 @@ final class VoiceChoiceRulesTests: XCTestCase {
         )
         XCTAssertEqual(
             ReadsMyLipsCopy.hint(),
-            "An experiment. Whisper softly in English and look at the camera.\nCamera pictures stay in memory on this Mac and are never saved."
+            "An experiment. Whisper softly in English and look at the camera. Without a sound it works only sometimes.\nCamera pictures stay in memory on this Mac and are never saved."
         )
-        // Whoever only moves the lips gets no words yet, and has to know it before and after.
         XCTAssertTrue(ReadsMyLipsCopy.whatFor().contains("understand your whisper"))
-        XCTAssertTrue(ReadsMyLipsCopy.howToTry().hasPrefix("Whisper softly in English and look at the camera."))
-        XCTAssertTrue(ReadsMyLipsCopy.louder().hasPrefix("Lips alone aren’t enough yet."))
-        // With the experiment they do now and then. It is said as a try and not as a promise.
+        // Lips alone bring words now and then. It is said as a try and not as a promise.
         XCTAssertEqual(
-            ReadsMyLipsCopy.how(isSoundless: true),
-            "An experiment. Whisper softly in English and look at the camera. Without a sound it works only sometimes."
-        )
-        XCTAssertEqual(
-            ReadsMyLipsCopy.howToTry(isSoundless: true),
+            ReadsMyLipsCopy.howToTry(),
             "Whisper softly in English and look at the camera. Without a sound it works only sometimes."
         )
-        XCTAssertTrue(ReadsMyLipsCopy.louder(isSoundless: true).hasPrefix("Ramble couldn’t read that from your lips."))
+        XCTAssertTrue(ReadsMyLipsCopy.clearer().hasPrefix("Ramble couldn’t read that from your lips."))
         XCTAssertEqual(LearnMyLipsCopy.title, "Learn my lips")
         XCTAssertEqual(
             LearnMyLipsCopy.whatIsKept,

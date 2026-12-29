@@ -209,7 +209,7 @@ final class AroundPageTests: XCTestCase {
         }
         for obstacle in [nil, LipsReport.Obstacle.noSound, .aloud, .notEnglish] {
             for reason in [AppState.EmptyTake.Why.nothing, .tooQuiet] {
-                XCTAssertEqual(why(.lips, reason, obstacle), "Lips alone aren’t enough yet. Whisper a little louder.")
+                XCTAssertEqual(why(.lips, reason, obstacle), "Ramble couldn’t read that from your lips. Try again, a bit more clearly.")
             }
             // Without "Only me" the lips rest, so nobody is told to turn it off here.
             XCTAssertEqual(
@@ -217,11 +217,7 @@ final class AroundPageTests: XCTestCase {
             )
         }
         XCTAssertEqual(why(.lips, .refused, .noFace), WelcomeTrialRules.withoutLips(.noFace))
-        XCTAssertEqual(why(.lips, .tooQuiet, .unclear), ReadsMyLipsCopy.louder(isSoundless: true))
-        XCTAssertEqual(
-            WelcomeTrialRules.whyNothingCame(.lips, hasTried: true, why: .tooQuiet, isSoundless: true),
-            ReadsMyLipsCopy.louder(isSoundless: true)
-        )
+        XCTAssertEqual(why(.lips, .tooQuiet, .unclear), ReadsMyLipsCopy.clearer())
 
         // What can be pressed or repaired comes before all of it.
         let quiet = DictationNotice(kind: .info, message: "At 25%.", wordsDidNotLand: true, offersLouderMicrophone: true)
@@ -229,7 +225,7 @@ final class AroundPageTests: XCTestCase {
         let lock = DictationNotice(kind: .warning, message: "Look at My voice.", wordsDidNotLand: true)
         XCTAssertEqual(why(.lips, .nothing, .noSound, notice: lock), "Look at My voice.")
         let plain = DictationNotice(kind: .info, message: "It is in Ramble.", wordsDidNotLand: true)
-        XCTAssertEqual(why(.lips, .nothing, .noSound, notice: plain), ReadsMyLipsCopy.louder())
+        XCTAssertEqual(why(.lips, .nothing, .noSound, notice: plain), ReadsMyLipsCopy.clearer())
         XCTAssertEqual(why(.speak, .nothing, notice: plain), WelcomeTrialRules.noWords)
     }
 

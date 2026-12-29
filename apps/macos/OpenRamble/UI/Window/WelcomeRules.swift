@@ -308,7 +308,6 @@ enum WelcomeTrialRules {
         mode: Mode,
         hasSentence: Bool,
         lips: LipsTold? = nil,
-        isSoundless: Bool = false,
         missed: String? = nil,
         dictationState: DictationState,
         isHandsFree: Bool,
@@ -331,7 +330,7 @@ enum WelcomeTrialRules {
             case .tookAway: return L10n.mac("Lip reading took out words that someone else said.")
             case .nothing: return L10n.mac("Lip reading changed nothing this time.")
             case let .without(obstacle): return withoutLips(obstacle)
-            case nil: return ReadsMyLipsCopy.howToTry(isSoundless: isSoundless)
+            case nil: return ReadsMyLipsCopy.howToTry()
             }
         case let .line(_, lead, _): return lead
         case .speak:
@@ -350,8 +349,7 @@ enum WelcomeTrialRules {
         switch obstacle {
         case nil: L10n.mac("This was written without lip reading. Try again.")
         case .aloud: L10n.mac("That was your normal voice, not a whisper. Try again, softer.")
-        case .noSound: ReadsMyLipsCopy.louder()
-        case .unclear: ReadsMyLipsCopy.louder(isSoundless: true)
+        case .noSound, .unclear: ReadsMyLipsCopy.clearer()
         case .noCamera: L10n.mac("The camera wasn’t ready. Try again.")
         case .noFace: L10n.mac("Ramble couldn’t see your face. Look at the camera and try again.")
         case .severalFaces: L10n.mac("Someone else is just as close to the camera. Move closer and try again.")
@@ -379,7 +377,7 @@ enum WelcomeTrialRules {
     /// long as nothing was tried. `why` is nil where the key was hardly held.
     static func whyNothingCame(
         _ dare: WelcomeDare?, notice: DictationNotice? = nil, hasTried: Bool, why: AppState.EmptyTake.Why? = nil,
-        obstacle: LipsReport.Obstacle? = nil, isSoundless: Bool = false
+        obstacle: LipsReport.Obstacle? = nil
     ) -> String? {
         // Something to press or to repair comes first: without it nothing else helps.
         if let notice, notice.kind != .info || notice.offersLouderMicrophone || notice.isOtherVoice {
@@ -390,7 +388,7 @@ enum WelcomeTrialRules {
         if dare == .lips {
             switch obstacle {
             case nil, .noSound, .aloud, .notEnglish:
-                return why == .refused ? onlyMeLeftItOut(dare) : ReadsMyLipsCopy.louder(isSoundless: isSoundless)
+                return why == .refused ? onlyMeLeftItOut(dare) : ReadsMyLipsCopy.clearer()
             default: return withoutLips(obstacle)
             }
         }

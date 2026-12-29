@@ -444,8 +444,7 @@ struct WelcomeTryItView: View {
             return missed.flatMap { $0.kind == .info && !$0.offersLouderMicrophone ? nil : WelcomeTrialRules.missed($0) }
         }
         return WelcomeTrialRules.whyNothingCame(
-            dare, notice: missed, hasTried: hasTried, why: whyEmpty, obstacle: state.lipsObstacle,
-            isSoundless: true
+            dare, notice: missed, hasTried: hasTried, why: whyEmpty, obstacle: state.lipsObstacle
         ) ?? localTrial.miss?.text
     }
 
@@ -457,7 +456,6 @@ struct WelcomeTryItView: View {
                 mode: mode,
                 hasSentence: hasSentence,
                 lips: signs?.lips,
-                isSoundless: true,
                 missed: whyNothingCame,
                 dictationState: dictationState,
                 isHandsFree: state.isHandsFreeActive,
