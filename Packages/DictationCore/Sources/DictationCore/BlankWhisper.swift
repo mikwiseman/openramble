@@ -29,8 +29,19 @@ public enum BlankWhisper {
     /// a voice nothing was compared, and "Your voice wasn't heard" would be a guess.
     static func isAVoice(_ signs: VoiceLockWhisperSigns) -> Bool {
         guard let pitch = signs.pitch, pitch.isFinite else { return false }
-        return pitch >= VoiceLockGate.defaultMostPitchOfAWhisper
+        return pitch >= VoiceLockGate.defaultMostPitchOfAWhisper && !isTheHumOfTheRoom(signs)
             && signs.breathRiseDB >= VoiceLockGate.defaultMinWhisperBreathRiseDB
+    }
+
+    /// Whoever talks without a pause leaves no quiet part to compare with. They stand further
+    /// than this over what is there, and a whisper that is lost in the hum stands far less.
+    static let mostOverRoomInTheHumDB = 6.0
+
+    /// Whether the pitch in the take is that of a fan or the mains: the loud part has no more of
+    /// it than the quiet one. A whisper in such a room was called somebody else's voice.
+    static func isTheHumOfTheRoom(_ signs: VoiceLockWhisperSigns) -> Bool {
+        guard let more = signs.pitchOverRoom, let over = signs.overRoomDB, over.isFinite else { return false }
+        return more <= 0 && over < mostOverRoomInTheHumDB
     }
 
     /// With less than this over the room, and no pitch, nobody was loud enough to be heard:

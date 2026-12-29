@@ -73,6 +73,11 @@ struct AroundPage: View {
             // The lips are asked only about what the three microphones heard, also here.
             if isTheir { state.expectWhisper() }
         }
+        // They stay for a few minutes only, or until another program listens. Whoever comes back
+        // to the page is asked for a whisper once more.
+        .onChange(of: isInFront) { _, isIn in
+            if isIn, scene == .whisper || scene == .lips && state.mayTryLips { state.expectWhisper() }
+        }
     }
 
     /// A dictation, a recording and whatever lies over the page have the

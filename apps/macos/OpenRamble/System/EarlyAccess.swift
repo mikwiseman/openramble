@@ -30,7 +30,7 @@ struct Experiment: Identifiable, Sendable {
 
     /// The small network aims the MacBook's three microphones at the person
     /// (`OreKeeper`), and an English whisper is read twice (`TwoReaders`). macOS gives the three
-    /// when a take is over, for a minute, so the first take after a pause has the ordinary
+    /// when a take is over, for five minutes, so the first take after a pause has the ordinary
     /// microphone (`MicrophoneOwner`). Everybody can have it, but it waits for them until real
     /// takes on a MacBook show no hole and no lost first word.
     static let aimAtMe = Experiment(

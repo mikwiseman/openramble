@@ -435,6 +435,16 @@ enum WelcomeTrialRules {
     /// Lips are read in English alone, so that one is English in every language.
     static let sampleForTheLips = "“Meet me by the river after seven.”"
 
+    /// Whether the sentence over the pad is an English one. Then a whisper is read as English,
+    /// also after a dictation in another language.
+    static func isInEnglish(_ dare: WelcomeDare?, language: AppLanguage = L10n.shared.language) -> Bool {
+        switch dare {
+        case .lips: true
+        case .whisper: language == .english
+        case .speak, .line, nil: false
+        }
+    }
+
     static func samplePrompt(for dare: WelcomeDare, language: AppLanguage = L10n.shared.language) -> String {
         switch dare {
         case .speak: samplePrompt

@@ -684,6 +684,10 @@ struct WelcomeTryItView: View {
         if isAgain || dare?.line != nil, let session = state.currentDictationSession {
             state.practise(session, isForThePad: updated.session == session)
         }
+        if let session = state.currentDictationSession {
+            let isAsked = updated.session == session && WelcomeTrialRules.isInEnglish(dare)
+            if isAsked { state.askedForEnglish = session } else if state.askedForEnglish == session { state.askedForEnglish = nil }
+        }
         return updated.isActive(
             dictationState: state.dictationState,
             currentSession: state.currentDictationSession

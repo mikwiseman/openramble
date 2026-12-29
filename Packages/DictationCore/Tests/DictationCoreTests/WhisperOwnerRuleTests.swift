@@ -474,6 +474,35 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertNil(out.finished.first?.holdReason)
     }
 
+    // MARK: - Asked for an English sentence
+
+    /// The page says "Whisper this in English", and the last dictation was a Russian one. The second
+    /// one heard the sentence and wasn't sure of it: it counts all the same, and nothing is a guess.
+    func testAWhisperThatWasAskedForInEnglishIsNoGuess() async throws {
+        for isAsked in [false, true] {
+            var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+            ear.sureEnglish = { _ in
+                "meet me by the river after seven".split(separator: " ").map { .init(text: String($0), certainty: 0.5, start: 0, end: 0.1) }
+            }
+            ear.followingEnglish = { _, _ in "meet me by the river after seven" }
+            var reports: [LipsReport] = []
+            let out = try await runTake(
+                samples: Self.whisperNoise, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+                transcribeSamples: { _ in
+                    ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear,
+                configure: { controller in
+                    controller.expectsEnglish = false
+                    controller.isAskedForEnglish = { _ in isAsked }
+                    controller.onLipsReport = { reports.append($0) }
+                }
+            )
+            let words = out.typed.first ?? out.waiting ?? out.finished.last?.text
+            XCTAssertEqual(words?.contains("river") == true, isAsked, "\(out.typed), \(out.waiting ?? "")")
+        }
+    }
+
     // MARK: - Does not land
 
     func testAimedEnglishCannotSetAsideAnUnverifiedWhisper() async throws {
