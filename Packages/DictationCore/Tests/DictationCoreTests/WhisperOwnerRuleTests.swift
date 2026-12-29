@@ -638,11 +638,12 @@ final class WhisperOwnerRuleTests: XCTestCase {
     }
 
     /// The English model that follows the person's voice hears a whisper that Voice Lock gave
-    /// up. Often half of its words are somebody else's then, so they wait for a click, unless the
-    /// judge knows the whisper. Beside words of Voice Lock's it goes in like any other.
+    /// up. Often half of its words are somebody else's then, so they wait for a click, also where
+    /// the judge knows the whisper and its own sound has no words. Beside words of Voice Lock's
+    /// it goes in like any other.
     func testWhatOnlyTheReadingThatFollowsTheVoiceHeardWaitsForAClick() async throws {
         for (first, lands, typed) in [
-            ("", nil, []), ("...", nil, []), ("", true, ["Call him in march"]), ("", false, []),
+            ("", nil, []), ("...", nil, []), ("", true, []), ("", false, []),
             ("call them in march", nil, ["Call him in march"]), ("call them in march", false, []),
         ] as [(String, Bool?, [String])] {
             let out = try await colleagueTake(first: first, judge: lands.map { Self.judge(lands: $0) })
@@ -653,15 +654,42 @@ final class WhisperOwnerRuleTests: XCTestCase {
     }
 
     /// Where the judge knows the whisper and Voice Lock heard nobody, the sound the judge calls the
-    /// person's is read once more, as before there was a reading that follows the voice.
+    /// person's is read once more, as before there was a reading that follows the voice. Without
+    /// words in it, or with words that come too late, the judge may be wrong and the sentence a
+    /// whispering colleague's: it waits.
     func testTheSoundOfTheJudgeSaysMoreThanAReadingOnlyTheSecondHas() async throws {
         for (first, clear, lands, typed) in [
-            ("", "bring me the key", true, "Bring me the key"), ("", "", true, "Call him in march"),
+            ("", "bring me the key", true, "Bring me the key"), ("", "", true, nil), ("", "...", true, nil),
             ("", "bring me the key", false, nil), ("call them in march", "bring me the key", true, "Call him in march"),
         ] as [(String, String, Bool, String?)] {
             let out = try await colleagueTake(first: first, clear: clear, judge: Self.judge(lands: lands))
             XCTAssertEqual(out.typed, typed.map { [$0] } ?? [], "\(first) \(clear)")
             XCTAssertEqual(out.waiting, typed == nil ? "Call him in march" : nil)
+        }
+        let late = try await colleagueTake(first: "", clear: "bring me the key", isLate: true, judge: Self.judge(lands: true))
+        XCTAssertEqual(late.typed, [])
+        XCTAssertEqual(late.waiting, "Call him in march")
+    }
+
+    /// In the sound the judge calls the person's they take their words back. The other sentence,
+    /// which Voice Lock didn't hear, doesn't come in their place. History keeps what was said.
+    func testAfterATakeBackInTheJudgesSoundNothingComesInItsPlace() async throws {
+        let said = "Take the bus. Scratch that."
+        let out = try await colleagueTake(first: "", clear: said, judge: Self.judge(lands: true))
+        XCTAssertEqual(out.typed, [])
+        XCTAssertNil(out.waiting)
+        XCTAssertEqual(out.finished.map(\.text), [said])
+    }
+
+    /// The judge says yes and has no sound to show for it.
+    func testAYesOfTheJudgeWithoutASoundWritesNothing() async throws {
+        let judge = WhisperOwnerSource(judge: PretendJudge { _, _ in
+            WhisperOwnerAnswer(lands: true, score: 0.9, spoken: false, clearest: [])
+        })
+        for (first, typed) in [("", []), ("call them in march", ["Call him in march"])] {
+            let out = try await colleagueTake(first: first, judge: judge)
+            XCTAssertEqual(out.typed, typed, first)
+            XCTAssertEqual(out.waiting, first.isEmpty ? "Call him in march" : nil, first)
         }
     }
 
@@ -685,7 +713,8 @@ final class WhisperOwnerRuleTests: XCTestCase {
     /// A whisper beside others: `first` is what Voice Lock heard, `clear` what it hears in the
     /// judge's sound. The free English reading writes the neighbour, the other one follows the voice.
     private func colleagueTake(
-        first: String, clear: String = "", likeness: Float? = nil, own: Double? = nil, judge: WhisperOwnerSource? = nil
+        first: String, clear: String = "", isLate: Bool = false, likeness: Float? = nil, own: Double? = nil,
+        judge: WhisperOwnerSource? = nil
     ) async throws -> RunOutcome {
         var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
         ear.limit = { _ in .seconds(10) }
@@ -703,7 +732,8 @@ final class WhisperOwnerRuleTests: XCTestCase {
             samples: likeness == nil ? Self.whisperNoise : [Float](repeating: 0.01, count: 80 * 1_280),
             rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
             transcribeSamples: { samples in
-                ASRResult(
+                if isLate, samples == Self.clearestAudio { try? await Task.sleep(for: .seconds(4)) }
+                return ASRResult(
                     text: samples == Self.clearestAudio ? clear : first, audioDuration: 2, processingDuration: 0,
                     usedSpeakerConditioning: true
                 )
@@ -811,12 +841,13 @@ final class WhisperOwnerRuleTests: XCTestCase {
     }
 
     /// Voice Lock heard none of the person's words. What a known mouth or the English model
-    /// says there waits for a click, however alike the voices are. The judge's yes spares it.
+    /// says there waits for a click, however alike the voices are, and also after a yes of the
+    /// judge whose own sound has no words.
     func testARefusedTakeIsTypedOnlyIfItIsShownToBeThePersons() async throws {
         for signs in [[1.0, 0, 0, 0, 0, -0.5], [0, 1, 0, 0, 0, 0]] {
             for (own, review, judge, typed) in [
                 ("call me later", true, nil, false), ("call me later", false, nil, false), ("call him in march", false, nil, true),
-                ("call me later", true, false, false), ("call me later", true, true, true)
+                ("call me later", true, false, false), ("call me later", true, true, false)
             ] as [(String, Bool, Bool?, Bool)] {
                 let out = try await runTake(
                     samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000), signs: AimSigns(signs),
@@ -1775,7 +1806,8 @@ final class WhisperOwnerRuleTests: XCTestCase {
 
     /// Beside a loud neighbour the free reading writes the neighbour. When the next dictation
     /// is said before the lips are through, the reading that follows the person's voice counts,
-    /// and the judge says as ever whether it needs a click.
+    /// and the judge says as ever whether it needs a click. Where Voice Lock heard nothing it
+    /// needs one: the judge's sound isn't read any more then.
     func testTheNextReleaseLeavesTheWordsInThePersonsVoice() async throws {
         for (first, isThePersons) in [("so I told him", true), ("", true), ("so I told him", false), ("", false)] {
             let gate = Gate(), reading = ReadyLatch<Bool>()
@@ -1805,7 +1837,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             await gate.open()
             let what = "\(first), the person's \(isThePersons), typed \(out.typed)"
             XCTAssertEqual(out.finished.first?.text, "Send the blue file", what)
-            XCTAssertEqual(out.finished.first?.holdReason, isThePersons ? nil : .unverifiedWhisper, what)
+            XCTAssertEqual(out.finished.first?.holdReason, isThePersons && !first.isEmpty ? nil : .unverifiedWhisper, what)
         }
     }
 
