@@ -122,7 +122,7 @@ struct VoicePage: View {
         if step == .spoken, stage == .taught, state.knowsVoice { extras }
         if let note {
             Text(note)
-                .written(WindowType.small, Bauspiel.Palette.caption)
+                .written(WindowType.small, Bauspiel.Palette.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)

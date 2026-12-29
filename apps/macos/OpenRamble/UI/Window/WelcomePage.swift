@@ -34,9 +34,9 @@ struct WelcomePage: View {
             }
         }
         .animation(still ? nil : Bauspiel.Motion.move, value: window.welcomeStage)
-        // No list is beside it, so the whole window is the Mac's own ground. Words of the
-        // person lie on paper.
-        .background { SidebarGround().ignoresSafeArea() }
+        // No list is beside it, so the whole window is glass, clearer than under a list: what is
+        // small here is written in the darker grey. Words of the person lie on paper.
+        .background { SidebarGround(paper: 0.35).ignoresSafeArea() }
         .onAppear {
             if state.hasCompletedOnboarding { isAgain = true }
         }
@@ -91,7 +91,7 @@ struct WelcomePage: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .multilineTextAlignment(.center)
-        .padding(.bottom, isCompact ? 0 : 18)
+        .padding(.bottom, isCompact ? 8 : 18)
 
         VStack(alignment: .leading, spacing: 8) {
             // The one to press now is dark.
@@ -113,8 +113,6 @@ struct WelcomePage: View {
             }
             MoreModels(state: state)
         }
-        // What stands in a row lies flat.
-        .environment(\.pillsLieFlat, true)
     }
 
     // MARK: - Beat 2: Live "Try dictation"
@@ -246,7 +244,7 @@ struct WelcomeTryItView: View {
         scratchpad
         if dare == .lips {
             Text(L10n.mac("The camera is on only while you dictate, and no picture is saved."))
-                .written(WindowType.small, Bauspiel.Palette.caption)
+                .written(WindowType.small, Bauspiel.Palette.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -486,7 +484,7 @@ struct WelcomeTryItView: View {
     private func sentenceToSay(compact: Bool) -> some View {
         VStack(spacing: 4) {
             Text(WelcomeTrialRules.askFor(dare ?? .speak))
-                .written(WindowType.smallStrong, Bauspiel.Palette.caption)
+                .written(WindowType.smallStrong, Bauspiel.Palette.secondary)
             Text(WelcomeTrialRules.samplePrompt(for: dare ?? .speak))
                 .written(compact ? WindowType.wordsLong : WindowType.words)
                 .multilineTextAlignment(.center)
@@ -659,7 +657,6 @@ struct WelcomeTryItView: View {
             }
             .buttonStyle(.pill(.soft, height: 28))
         }
-        .environment(\.pillsLieFlat, true)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -937,7 +934,7 @@ private struct StepRow<Control: View>: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).written(Self.name)
                 Text(hint)
-                    .written(WindowType.small, Bauspiel.Palette.caption)
+                    .written(WindowType.small, Bauspiel.Palette.secondary)
                     .monospacedDigit()
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -948,7 +945,6 @@ private struct StepRow<Control: View>: View {
                 if isDone {
                     ToolIcon(symbol: "checkmark", size: 22)
                         .foregroundStyle(Bauspiel.Palette.ink)
-                        .padding(.trailing, 14)
                         .accessibilityHidden(true)
                 }
             }
@@ -1130,8 +1126,7 @@ private struct ModelControls: View {
     }
 
     private func kind(_ act: ModelStatus.Action) -> PillButtonStyle.Kind {
-        if act == .cancel { return .quiet }
-        return isMain ? .ink : .soft
+        isMain && act != .cancel ? .ink : .soft
     }
 }
 
@@ -1153,8 +1148,8 @@ private struct ShareBar: View {
 }
 
 /// Models that are offered and not needed: a newer one, while the old one goes
-/// on writing, Hebrew for a Mac with a Hebrew keyboard, and a better one for each
-/// language the person speaks. Nobody is asked which: their keyboards tell.
+/// on writing, and Hebrew for a Mac with a Hebrew keyboard. A better one for a language isn't
+/// here: the walk offers it, a take that would have needed it does, and Settings have it.
 private struct MoreModels: View {
     var state: AppState
 
@@ -1182,12 +1177,6 @@ private struct MoreModels: View {
                 case .keyboardSettings: state.openKeyboardSettings()
                 case .install, .upgrade, .retry, .repair, .delete: state.installHebrewModel()
                 }
-            }
-        }
-        ForEach(state.secondEars.shown, id: \.self) { language in
-            let plan = state.modelPlan(for: language, isFirstStart: true)
-            StepRow(title: plan.title, hint: plan.hint, isDone: false) {
-                LanguageModelSwitch(state: state, language: language)
             }
         }
     }

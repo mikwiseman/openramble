@@ -171,11 +171,13 @@ struct SidebarGround: View {
 
     @Environment(\.accessibilityReduceTransparency) private var isOpaque
     @Environment(\.colorSchemeContrast) private var contrast
+    /// The first run has no small grey lines, so more of the desk may show.
+    var paper = SidebarGround.paper
 
     var body: some View {
         if #available(macOS 26.0, *), Floating.isGlass(isOpaque: isOpaque, contrast: contrast) {
             Color.clear
-                .glassEffect(Glass.regular.tint(Bauspiel.Palette.ground.opacity(Self.paper)), in: .rect)
+                .glassEffect(Glass.regular.tint(Bauspiel.Palette.ground.opacity(paper)), in: .rect)
                 .accessibilityHidden(true)
         } else {
             SystemGround().accessibilityHidden(true)

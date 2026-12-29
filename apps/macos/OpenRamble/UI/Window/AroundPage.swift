@@ -145,11 +145,6 @@ struct AroundPage: View {
                 )
             }
         }
-        .overlay(alignment: .topTrailing) {
-            if scene == .hello {
-                LanguageWord().padding(.top, WindowSize.bar).padding(.trailing, 32)
-            }
-        }
     }
 
     private func words(isCompact: Bool) -> some View {
@@ -170,7 +165,9 @@ struct AroundPage: View {
     /// How far it is, in the middle at every width, and the way out in the corner.
     @ViewBuilder
     private var head: some View {
-        if scene != .hello {
+        if scene == .hello {
+            LanguageWord().frame(maxWidth: .infinity, alignment: .trailing).padding(.trailing, 32)
+        } else {
             progress
                 .overlay(alignment: .bottom) {
                     // Waiting is about nothing else.
@@ -224,7 +221,7 @@ private struct AroundDownload: View {
             let share = (state.modelState.progress ?? 0)
                 .formatted(.percent.precision(.fractionLength(0)).locale(L10n.shared.language.locale))
             Text(L10n.mac("Downloading the speech model, %@", share))
-                .written(WindowType.small, Bauspiel.Palette.caption)
+                .written(WindowType.small, Bauspiel.Palette.secondary)
                 .monospacedDigit()
                 .lineLimit(1)
         }
@@ -268,11 +265,17 @@ private struct AroundWords: View {
 
     // MARK: The scenes
 
+    /// The picture has air of its own over the lips and under them, so what is under it comes closer.
+    private func mouth(isMoving: Bool) -> some View {
+        ReedPictureView(.mouthAlone, isOn: true, isHovered: isMoving, zoom: AroundStage.mouthZoom)
+            .frame(width: AroundStage.mouth.width, height: AroundStage.mouth.height)
+            .padding(.vertical, -20)
+    }
+
     /// Somebody talks. It says it once and then rests.
     @ViewBuilder
     private var hello: some View {
-        ReedPictureView(.mouthAlone, isOn: true, isHovered: false, zoom: AroundStage.mouthZoom)
-            .frame(width: AroundStage.mouth.width, height: AroundStage.mouth.height)
+        mouth(isMoving: false)
         Text(L10n.mac("Talk instead of typing."))
             .written(isCompact ? WindowType.sentence : WindowType.welcome)
             .multilineTextAlignment(.center)
@@ -354,10 +357,7 @@ private struct AroundWords: View {
 
     @ViewBuilder
     private var lips: some View {
-        if !isCompact {
-            ReedPictureView(.mouthAlone, isOn: true, isHovered: isWhispering, zoom: AroundStage.mouthZoom)
-                .frame(width: AroundStage.mouth.width, height: AroundStage.mouth.height)
-        }
+        if !isCompact { mouth(isMoving: isWhispering) }
         hold(.whisper)
         if AroundScene.lips.hasPad(state) {
             pad(.lips)
@@ -583,7 +583,7 @@ private struct AroundButtons: View {
         case .hello:
             if let note {
                 Text(note)
-                    .written(WindowType.small, Bauspiel.Palette.caption)
+                    .written(WindowType.small, Bauspiel.Palette.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
