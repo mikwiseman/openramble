@@ -133,7 +133,7 @@ final class OnboardingScreenshotsTests: XCTestCase {
         size: NSSize,
         isDark: Bool
     ) async throws -> NSBitmapImageRep {
-        let host = NSHostingView(rootView: content)
+        let host = NSHostingView(rootView: content.environment(\._accessibilityReduceTransparency, true))
         let window = NeverVisibleWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: .borderless,
@@ -161,7 +161,7 @@ final class OnboardingScreenshotsTests: XCTestCase {
         isDark: Bool,
         maxHeight: CGFloat = 680
     ) async throws -> NSBitmapImageRep {
-        let host = NSHostingView(rootView: content)
+        let host = NSHostingView(rootView: content.environment(\._accessibilityReduceTransparency, true))
         let window = NeverVisibleWindow(
             contentRect: NSRect(origin: .zero, size: NSSize(width: width, height: maxHeight)),
             styleMask: .borderless,
