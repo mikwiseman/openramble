@@ -400,7 +400,7 @@ final class TwiceReadTests: XCTestCase {
 
     /// A film of 22 seconds, read in as many stretches as there are sentences, 4 seconds each.
     /// - Parameter asked: gets what the lips are asked about in each of them.
-    private func longLook(_ sentences: [String], asked: @escaping @Sendable (Int, [String]) -> Void = { _, _ in }) -> LipLook {
+    private func longLook(_ sentences: [String], sureness: Double = -0.1, asked: @escaping @Sendable (Int, [String]) -> Void = { _, _ in }) -> LipLook {
         let mouth = KnownMouth()
         _ = mouth.mayCount(lips: "see you tomorrow", locked: "see you tomorrow", english: "", likeness: 0.4)
         mouth.accept(.forAWhile)
@@ -413,7 +413,7 @@ final class TwiceReadTests: XCTestCase {
                         return Array(repeating: text == sentence ? -0.1 : -4, count: text.split(separator: " ").count + 1)
                     }
                 }
-            }, sureness: -0.1)
+            }, sureness: sureness)
         }
     }
 
@@ -460,6 +460,18 @@ final class TwiceReadTests: XCTestCase {
             longLook(["call him in march", ""]), signs: [0, 1, 0, 0, 0, 0], samples: 224_000
         )
         XCTAssertEqual(LipTeam.words(read.words(orFirst: all) ?? ""), LipTeam.words(all))
+    }
+
+    /// Over 18 seconds a hand and a turned head made the reader guess, and its guesses replaced a sentence that the
+    /// ears had right.
+    func testAGuessOfTheLipsLeavesALongWhisperToTheEars() async throws {
+        for (sureness, expected) in [(-0.6, "call him in marsh bring the green cup"), (-0.3, "call him in march bring the green cup")] {
+            let read = try await read(
+                "", source(hears: "so I told him that we go now", likeness: 0.4, following: "call him in marsh bring the green cup"),
+                longLook(["call him in march", "bring the green cup"], sureness: sureness), samples: 352_000
+            )
+            XCTAssertEqual(LipTeam.words(read.words(orFirst: "") ?? ""), LipTeam.words(expected))
+        }
     }
 
     /// Beside a loud colleague only the reading that follows the voice has the person, and the lips
