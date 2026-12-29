@@ -186,6 +186,14 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertNil(state.secondEarSource()?.sureEnglish)
         XCTAssertFalse(EarlyAccess(in: harness.defaults).tries(.aimAtMe))
         XCTAssertFalse(harness.makeState().isTrying(.aimAtMe), "it stays off")
+
+        // Without "Only me" the English model reads the aimed sound all the same, and follows nobody.
+        state.early.choices[Experiment.aimAtMe.id] = true
+        state.voiceLockEnabled = false
+        let untaught = try XCTUnwrap(state.secondEarSource())
+        XCTAssertNotNil(untaught.sureEnglish)
+        XCTAssertNil(untaught.followingEnglish)
+        XCTAssertNil(untaught.lipListeners)
     }
 
     func testAVoiceThatNobodyTaughtIsTaughtFirst() async throws {
@@ -222,6 +230,34 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertFalse(problem.isEmpty)
         state.fetchLipsModels()
         guard case .fetching = state.lipsHelp else { return XCTFail("\(state.lipsHelp)") }
+    }
+
+    /// The better English comes for whispers, too: one bar, wherever it was asked for.
+    func testWhatMakesWhispersBetterIsSaidOnlyWhileItComes() async throws {
+        let state = try await makeState(downloader: OneFile(folder: harness.root))
+        XCTAssertNil(state.whisperGetsBetter, "nobody asked for it")
+        state.openVoiceOffer(.betterEnglish)
+        XCTAssertEqual(state.whisperGetsBetter?.isOnItsWay, true)
+        XCTAssertEqual(state.whisperGetsBetter?.total, 4)
+        try await waitUntil { state.voicePack.readyFiles[.englishHelper] != nil }
+        XCTAssertNil(state.whisperGetsBetter, "it is here")
+    }
+
+    func testTheCardOfTheLipsShowsThatDownloadAlone() async throws {
+        let state = try await makeState(downloader: harness.downloader)
+        _ = state.turnOnLips()
+        XCTAssertTrue(state.voicePack.isOnItsWay(.englishHelper))
+        XCTAssertNil(state.whisperGetsBetter, "one bar is enough")
+        state.turnOffLips()
+        XCTAssertNil(state.whisperGetsBetter)
+    }
+
+    func testABetterEnglishThatDidNotComeSaysWhy() async throws {
+        let state = try await makeState(downloader: harness.downloader)
+        harness.downloader.release(throwing: .httpStatus(404))
+        state.switchOnModel(for: .english)
+        try await waitUntil { state.voicePack.asked.isEmpty }
+        XCTAssertNotNil(state.whisperGetsBetter?.problem)
     }
 
     // MARK: The pictures

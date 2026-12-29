@@ -10,6 +10,9 @@ public enum LipLessonChooser {
     /// people, but its exam kept only 4 of the lessons; 5 minutes brought twice
     /// as much, 15 half as much again. More was not tried.
     public static let least = 2.0, most = 15.0
+    /// Enough where every line was shown (`LipSitting`), for who reads fast: the lines are counted there.
+    /// One film with a minute and a half of reading aloud taught as well as twice as much.
+    public static let leastShown = 0.75
     /// The exam has to hold so many sentences.
     public static let leastTests = 4
     /// A piece is 2 to 12 seconds long, as in the lessons that were measured.
@@ -79,7 +82,10 @@ public enum LipLessonChooser {
         return out
     }
 
-    /// 3 words or more in letters that the reader knows, at 1 to 5.5 words a second.
+    /// Words a second that somebody can say. More: a part of the sentence isn't in the film.
+    public static let speeds = 1...5.5
+
+    /// 3 words or more in letters that the reader knows, at a speed that somebody can say.
     private static func teaching(_ words: ArraySlice<Substring>, pictures: Int) -> [String]? {
         guard pictures >= shortest else { return nil }
         var out: [String] = []
@@ -88,7 +94,7 @@ public enum LipLessonChooser {
             if !word.isEmpty { out.append(word) }
         }
         let speed = Double(out.count) * rate / Double(pictures)
-        return out.count >= 3 && (1...5.5).contains(speed) ? out : nil
+        return out.count >= 3 && speeds.contains(speed) ? out : nil
     }
 
     /// Whether a piece only tests. It follows from the dictation's name and the piece's place alone, so a
@@ -113,10 +119,11 @@ public enum LipLessonChooser {
             guard seconds < most * 60 else { break }
             for piece in pieces(index) where seconds < most * 60 {
                 seconds += piece.seconds
-                if onlyTests(id: takes[index].id, from: piece.pictures.lowerBound) { tests.append(piece) } else { lessons.append(piece) }
+                if takes[index].onlyTests ?? onlyTests(id: takes[index].id, from: piece.pictures.lowerBound) { tests.append(piece) } else { lessons.append(piece) }
             }
         }
-        guard seconds >= least * 60, tests.count >= leastTests, !lessons.isEmpty else { return (seconds / 60, nil) }
+        let enough = takes.allSatisfy { $0.onlyTests != nil } ? leastShown : least
+        guard seconds >= enough * 60, tests.count >= leastTests, !lessons.isEmpty else { return (seconds / 60, nil) }
         return (seconds / 60, (lessons, tests))
     }
 }

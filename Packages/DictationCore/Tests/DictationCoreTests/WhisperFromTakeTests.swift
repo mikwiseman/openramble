@@ -38,6 +38,25 @@ final class WhisperFromTakeTests: XCTestCase {
         XCTAssertNil(WhisperFromTake.learned(whisper(5), stats: stats(6), by: learned), "nor is what was learned")
     }
 
+    /// Short whispers add up, each for its seconds.
+    func testTwoShortWhispersAreOneLongOne() throws {
+        let one = (embedding: whisper(3), stats: stats(3, loudness: -40)), other = (embedding: whisper(5), stats: stats(1.5, loudness: -46))
+        XCTAssertNil(WhisperFromTake.learned(one.embedding, stats: one.stats, by: taught))
+        let both = try XCTUnwrap(WhisperFromTake.joined(one, other))
+        XCTAssertEqual(both.stats.voicedSeconds, 4.5)
+        XCTAssertEqual(both.stats.rmsDBFS, -42, accuracy: 0.001)
+        XCTAssertGreaterThan(both.embedding[3], 1.9 * both.embedding[5], "it said twice as much")
+        XCTAssertNil(WhisperFromTake.learned(both.embedding, stats: both.stats, by: taught), "still too little")
+        let three = try XCTUnwrap(WhisperFromTake.joined(both, one))
+        let learned = try XCTUnwrap(WhisperFromTake.learned(three.embedding, stats: three.stats, by: taught))
+        XCTAssertEqual(learned.mark(in: .whispered)?.voicedSeconds, 7.5)
+
+        XCTAssertNil(WhisperFromTake.joined(one, (whisper(5), stats(1.4))), "a word is no piece")
+        XCTAssertNil(WhisperFromTake.joined(one, (whisper(5), stats(.nan))))
+        XCTAssertNil(WhisperFromTake.joined(one, ([], stats(3))))
+        XCTAssertNil(WhisperFromTake.joined(one, ([Float](repeating: 0, count: 256), stats(3))))
+    }
+
     /// A colleague's whisper, put in by mistake.
     func testSomebodyElsesWhisperTeachesNothing() {
         for (like, teaches) in [(0.5, true), (0.11, true), (0.09, false), (0, false), (-0.2, false)] as [(Float, Bool)] {

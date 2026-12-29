@@ -480,16 +480,36 @@ final class LipReadingAppTests: XCTestCase {
         return inserted.last
     }
 
-    /// Whoever tries new things early has it with "Read my lips", and nobody else.
-    func testDictatingWithoutASoundIsOnlyForWhoTriesItEarly() async throws {
+    /// The film of a line comes out of the dictation's own camera, and only while lines are read.
+    func testALessonOfTheLipsSeesWhatTheDictationSees() async throws {
+        let state = try await configureReadyApp(
+            camera: FakeLipCamera(), joiner: FakeJoiner { _ in nil }, clock: ManualClock(), switchOn: true
+        )
+        XCTAssertFalse(state.mayTeachLips, "nobody is offered one yet")
+        XCTAssertFalse(try XCTUnwrap(state.lipReadingSource()).camera is LipLessonCamera)
+        let lesson = try LipLesson(
+            turn: 0, reader: "/reader", lips: XCTUnwrap(state.personalLips),
+            surroundings: .init(look: { _ in nil }, rest: {}, start: { _ in throw CocoaError(.fileNoSuchFile) })
+        )
+        state.lipLesson = lesson
+        XCTAssertTrue(state.needsTheMac, "a lesson of the voice stands still meanwhile")
+        XCTAssertTrue(try XCTUnwrap(state.lipReadingSource()).camera is LipLessonCamera)
+        state.leaveLipLesson()
+        XCTAssertNil(state.lipLesson)
+        XCTAssertFalse(state.needsTheMac)
+        XCTAssertEqual(lesson.stage, .over(.left))
+        XCTAssertFalse(try XCTUnwrap(state.lipReadingSource()).camera is LipLessonCamera)
+    }
+
+    /// Whoever tries new things early can switch it on for "Read my lips", and nobody else.
+    func testDictatingWithoutASoundIsOnlyForWhoSwitchedItOn() async throws {
         let state = harness.makeState()
         await state.refreshModelState()
         XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), false)
         state.early = Self.aiming
-        XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), true)
-        state.early.choices[Experiment.onlyLips.id] = false
         XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), false)
         state.early.choices[Experiment.onlyLips.id] = true
+        XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), true)
         state.early.isOn = false
         XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), false)
     }

@@ -5,6 +5,7 @@ import LocalASR
 import Observation
 import RambleCore
 import SwiftUI
+import VoiceLessons
 
 /// The first minutes with Ramble. Nothing is explained that can be done: the
 /// person says hello and the reeds bend, lets Ramble type, holds the key and
@@ -38,6 +39,7 @@ struct AroundPage: View {
         .onDisappear {
             ear.close()
             neighbour.leave(state)
+            if scene == .teachLips { state.leaveLipLesson() }
         }
         .onChange(of: window.welcomeTrialText) { _, words in
             guard scene == .whisper || scene == .lips, WelcomeTrialRules.hasFirstSentence(words) else { return }
@@ -108,6 +110,7 @@ struct AroundPage: View {
         if scene != .say { ear.close(forgetting: true) }
         // Who came to try just this has found what Home offers. Who only walks past hasn't.
         if window.around.isTrial { state.markWhatsNewSeen() }
+        if scene == .teachLips { state.beginLipLesson() } else { state.leaveLipLesson() }
         listen()
     }
 
@@ -171,6 +174,9 @@ struct AroundPage: View {
                 if !window.around.isTrial {
                     let steps = window.around.steps(state.aroundFacts)
                     StoryReeds(lines: AroundStage.reeds(standing: steps.stand), of: steps.of)
+                } else if scene == .teachLips, let lesson = state.lipLesson, lesson.stage == .reading {
+                    // One for every line that counts.
+                    StoryReeds(lines: AroundStage.reeds(standing: lesson.sitting.done), of: LipSitting.enough)
                 }
                 HStack(spacing: 12) {
                     // Waiting has a row of its own for it.
@@ -255,6 +261,7 @@ private struct AroundWords: View {
             case .key: key
             case .whisper: whisper
             case .lips: lips
+            case .teachLips: teachLips
             case .over: EmptyView()
             }
         }
@@ -310,7 +317,7 @@ private struct AroundWords: View {
     /// The usual key, and that is all there is to it.
     @ViewBuilder
     private var whisper: some View {
-        hold(isWhispered: true)
+        hold(.whisper)
             .watches(microphones, of: state)
         if microphones.isLow, let level = microphones.level {
             LowMicrophone(microphones: microphones, level: level)
@@ -326,7 +333,7 @@ private struct AroundWords: View {
                 // The mouth stands over the first word.
                 .padding(.leading, -46)
         }
-        hold(isWhispered: true)
+        hold(.whisper)
         if AroundScene.lips.hasPad(state) {
             pad(.lips)
         } else if !state.accessibilityGranted {
@@ -338,13 +345,36 @@ private struct AroundWords: View {
         }
     }
 
+    /// Line after line, and then what came of them.
+    @ViewBuilder
+    private var teachLips: some View {
+        if let lesson = state.lipLesson {
+            if lesson.stage == .reading {
+                hold(.read)
+                pad(.line(lesson.sitting.line ?? "", lead: TeachLipsCopy.lead(after: lesson.last, wasSeen: lesson.wasSeen)))
+            } else {
+                title(TeachLipsCopy.title(lesson.stage))
+                lead(TeachLipsCopy.lead(lesson.stage))
+                if case let .learning(share) = lesson.stage {
+                    BlockProgress(fraction: share)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(TeachLipsCopy.title(lesson.stage))
+                        .accessibilityValue(share.formatted(.percent.precision(.fractionLength(0))))
+                }
+            }
+        } else {
+            title(TeachLipsCopy.title(.over(.failed)))
+            lead(TeachLipsCopy.lead(.over(.failed)))
+        }
+    }
+
     // MARK: Parts
 
     private var role: WindowType.Role { isCompact ? WindowType.sentenceNarrow : WindowType.sentence }
 
-    private func hold(isWhispered: Bool = false) -> some View {
-        HoldAndSpeak(state: state, role: role, isWhispered: isWhispered)
-            .onAppear { tell(HoldAndSpeak.spoken(in: state, isWhispered: isWhispered)) }
+    private func hold(_ how: HoldAndSpeak.How = .speak) -> some View {
+        HoldAndSpeak(state: state, role: role, how: how)
+            .onAppear { tell(HoldAndSpeak.spoken(in: state, how)) }
     }
 
     private func pad(_ dare: WelcomeDare) -> some View {
@@ -429,8 +459,24 @@ private struct AroundButtons: View {
         case .typing: skip()
         case .wait: quiet(L10n.tr("Not now"), leave)
         case .key, .whisper: key
-        case .lips: if scene.hasPad(state) { key } else { skip() }
+        case .lips:
+            if scene.hasPad(state) { key } else { skip() }
+            if state.mayTeachLips, !isTaken {
+                soft(L10n.mac("Let Ramble learn my lips")) { window.carryOut(.tryIt(.teachLips)) }
+            }
+        case .teachLips: teachLips
         case .over: EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var teachLips: some View {
+        switch state.lipLesson?.stage {
+        case .reading: skip()
+        case .learning, .over(.better): main(L10n.tr("Done"), goOn)
+        case .over, nil:
+            if state.mayTeachLips { main(L10n.tr("Try again")) { state.beginLipLessonAgain() } }
+            skip()
         }
     }
 
@@ -518,6 +564,7 @@ extension AroundScene {
         switch self {
         case .key, .whisper: true
         case .lips: state.mayTryLips
+        case .teachLips: state.lipLesson?.stage == .reading
         case .hello, .say, .typing, .wait, .over: false
         }
     }

@@ -231,7 +231,8 @@ extension AppState {
         guard lipReadingBuildEnabled else { return false }
         let ownFile = defaults.string(forKey: Self.eyesModelPathKey)?.trimmingCharacters(in: .whitespacesAndNewlines)
         return readsMyLips || knowsYourMouth || voicePack.canHave(.lips) || voicePack.canHave(.lipReader)
-            || installedLipReader != nil || ownFile?.isEmpty == false || transcriber?.resolvedEyesModelPath != nil
+            || learnsYourLipsSummary.hasAnyStoredSums || installedLipReader != nil || ownFile?.isEmpty == false
+            || transcriber?.resolvedEyesModelPath != nil
     }
 
     /// Whether Settings shows the separate "Learn my lips" row directly under
@@ -539,7 +540,7 @@ extension AppState {
             return nil
         }
 
-        let camera = resolvedLipCamera(for: .legacyLipReader)
+        let camera = lessonCamera(resolvedLipCamera(for: .legacyLipReader))
         let offsetTracker = resolvedCameraOffsetTracker()
         let cameraClockOffset = currentCameraClockOffsetSeconds(using: offsetTracker)
         let joiner = resolvedLipJoiner(for: modelPath)
@@ -665,7 +666,7 @@ extension AppState {
         } else if let localTranscriber = transcriber as? LocalTranscriber {
             created = makeOreLipPieceJoiner(
                 modelPath: modelPath,
-                personal: (try? paths.models()).map(PersonalLips.init(inModels:)),
+                personal: personalLips,
                 transcriber: localTranscriber
             )
         } else {
@@ -846,7 +847,12 @@ extension AppState {
         }
         // The folder holds nothing else, and an engine that was stopped while it
         // wrote its cache leaves a piece there that no list of names knows.
-        let isDone = (try? paths.lipSums()).map { delete(files: [], folders: [$0], keys: [], for: .forgetLips) } ?? false
+        lipLesson?.leave()
+        lipLesson = nil
+        let lesson = [personalLips?.root].compactMap(\.self)
+        let isDone = (try? paths.lipSums()).map {
+            delete(files: [], folders: [$0] + lesson, keys: [], for: .forgetLips)
+        } ?? false
         if !isDone {
             // Nothing may go on from what is still there.
             (lipLearnerStorage, lipLearnCoordinatorStorage, cameraOffsetTrackerStorage) = (nil, nil, nil)
@@ -874,7 +880,7 @@ extension AppState {
         learnsYourLipsSummary = LearnLipsSummary(
             learnedSeconds: base.learnedSeconds,
             isPersonalMapInUse: base.isPersonalMapInUse && mayPersonalizeLips && lipLearningConfiguration().isActive,
-            hasAnyStoredSums: base.hasAnyStoredSums || anyOnDisk
+            hasAnyStoredSums: base.hasAnyStoredSums || anyOnDisk || personalLips?.isThere == true
         )
     }
 

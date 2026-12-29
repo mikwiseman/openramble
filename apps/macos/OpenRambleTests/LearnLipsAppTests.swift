@@ -899,6 +899,8 @@ final class LearnLipsAppTests: XCTestCase {
     func testStoredLipSumsKeepStandaloneForgetAvailableWithoutModelOrSwitch() throws {
         let lipSumsDir = try AppPaths(root: harness.root).lipSums()
 
+        // Where the camera row can be shown, what was learned keeps it in sight, and its own Forget
+        // takes everything. Where it can't, a row of its own does.
         for buildEnabled in [true, false] {
             try FileManager.default.createDirectory(at: lipSumsDir, withIntermediateDirectories: true)
             let sumsURL = lipSumsDir.appending(path: "cam-0123456789abcdef-normal.ormsum", directoryHint: .notDirectory)
@@ -911,9 +913,9 @@ final class LearnLipsAppTests: XCTestCase {
 
             let state = harness.makeState()
             XCTAssertTrue(state.learnsYourLipsSummary.hasAnyStoredSums)
-            XCTAssertFalse(state.showsReadsMyLipsSetting)
+            XCTAssertEqual(state.showsReadsMyLipsSetting, buildEnabled)
             XCTAssertFalse(state.showsLearnMyLipsSetting)
-            XCTAssertTrue(state.showsForgetLearnedLipsSetting)
+            XCTAssertEqual(state.showsForgetLearnedLipsSetting, !buildEnabled)
 
             let rows = SettingsPlan.rows(
                 of: .dictation,
@@ -922,8 +924,8 @@ final class LearnLipsAppTests: XCTestCase {
                 showsForgetLips: state.showsForgetLearnedLipsSetting,
                 hasAudioProcesses: true
             )
-            XCTAssertFalse(rows.contains(.readsMyLips))
-            XCTAssertTrue(rows.contains(.learnMyLips))
+            XCTAssertEqual(rows.contains(.readsMyLips), buildEnabled)
+            XCTAssertEqual(rows.contains(.learnMyLips), !buildEnabled)
 
             let matches = Setting.matching(
                 "lips",
@@ -931,8 +933,8 @@ final class LearnLipsAppTests: XCTestCase {
                 showsLearnMyLips: state.showsLearnMyLipsSetting,
                 showsForgetLips: state.showsForgetLearnedLipsSetting
             )
-            XCTAssertFalse(matches.contains(.readsMyLips))
-            XCTAssertTrue(matches.contains(.learnMyLips))
+            XCTAssertEqual(matches.contains(.readsMyLips), buildEnabled)
+            XCTAssertEqual(matches.contains(.learnMyLips), !buildEnabled)
 
             let finds = ListFind.matching(
                 "lips",
@@ -942,8 +944,8 @@ final class LearnLipsAppTests: XCTestCase {
                 showsLearnMyLips: state.showsLearnMyLipsSetting,
                 showsForgetLips: state.showsForgetLearnedLipsSetting
             )
-            XCTAssertFalse(finds.contains(.setting(.readsMyLips)))
-            XCTAssertTrue(finds.contains(.setting(.learnMyLips)))
+            XCTAssertEqual(finds.contains(.setting(.readsMyLips)), buildEnabled)
+            XCTAssertEqual(finds.contains(.setting(.learnMyLips)), !buildEnabled)
 
             let voiceHits = VoiceCommand.parse(
                 "Show me learn my lips",
@@ -951,10 +953,11 @@ final class LearnLipsAppTests: XCTestCase {
                 showsLearnMyLips: state.showsLearnMyLipsSetting,
                 showsForgetLips: state.showsForgetLearnedLipsSetting
             )
-            XCTAssertTrue(voiceHits.contains(.setting(.learnMyLips)))
+            XCTAssertEqual(voiceHits.contains(.setting(.learnMyLips)), !buildEnabled)
 
             XCTAssertTrue(state.forgetLearnedLips())
             XCTAssertFalse(state.learnsYourLipsSummary.hasAnyStoredSums)
+            XCTAssertFalse(state.showsReadsMyLipsSetting)
             XCTAssertFalse(state.showsForgetLearnedLipsSetting)
             let afterForget = SettingsPlan.rows(
                 of: .dictation,

@@ -215,6 +215,11 @@ enum WelcomeDare: Equatable, Sendable {
     case whisper
     /// A whisper while two people talk, with the camera on.
     case lips
+    /// This one, aloud. What was heard isn't shown: the next line stands there at once.
+    case line(String, lead: String)
+
+    /// What stands in the pad to be read.
+    var line: String? { if case let .line(line, _) = self { line } else { nil } }
 }
 
 /// Why a try brought no words where Ramble may not type yet.
@@ -332,6 +337,7 @@ enum WelcomeTrialRules {
             case let .without(obstacle): return withoutLips(obstacle)
             case nil: return ReadsMyLipsCopy.howToTry(isSoundless: isSoundless)
             }
+        case let .line(_, lead): return lead
         case .speak:
             if hasSentence, mode == .dictation {
                 return L10n.mac("Ramble types where your cursor is, in any app.")
@@ -407,6 +413,7 @@ enum WelcomeTrialRules {
         switch dare {
         case .lips: lips?.isDone == true
         case .speak, .whisper, nil: true
+        case .line: false
         }
     }
 
@@ -416,6 +423,7 @@ enum WelcomeTrialRules {
         case .speak: L10n.mac("Try saying")
         case .whisper: L10n.mac("Whisper this")
         case .lips: L10n.mac("Whisper this in English")
+        case .line: L10n.mac("Read this aloud")
         }
     }
 
@@ -427,6 +435,7 @@ enum WelcomeTrialRules {
         case .speak: samplePrompt
         case .whisper: L10n.mac("“Nobody else has to hear this.”", language: language)
         case .lips: sampleForTheLips
+        case let .line(line, _): line
         }
     }
 

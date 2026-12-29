@@ -216,6 +216,17 @@ final class EarlyAccessTests: XCTestCase {
         XCTAssertEqual(early.rows(of: whispers).map(\.id), [Experiment.aimAtMe.id])
     }
 
+    /// It works only sometimes. So nobody gets a guess of the lips without asking for it, the
+    /// switch stands there for whoever wants them, and their own yes stays.
+    func testDictatingWithoutASoundWaitsUntilSomebodySwitchesItOn() {
+        let early = EarlyAccess(isOn: true)
+        XCTAssertFalse(early.tries(.onlyLips))
+        XCTAssertEqual(early.rows(of: [.onlyLips]).map(\.id), [Experiment.onlyLips.id])
+        EarlyAccess(isOn: true, choices: [Experiment.onlyLips.id: true]).save(in: harness.defaults)
+        XCTAssertEqual(EarlyAccess(in: harness.defaults).tries(.onlyLips), EarlyAccess.isOffered)
+        XCTAssertFalse(EarlyAccess().tries(.onlyLips, isOffered: true), "a normal version has no such guesses")
+    }
+
     // MARK: - What worked
 
     /// The form is public. Neither the Mac nor what was tried travels with it.

@@ -89,6 +89,15 @@ final class PrivacyInventoryTests: XCTestCase {
         try Data("{}".utf8).write(to: personalVer.appending(path: ".checked.json", directoryHint: .notDirectory))
         try Data("wip".utf8).write(to: personalUnfinished.appending(path: "voice.gguf", directoryHint: .notDirectory))
 
+        // A lesson of the lips that Ramble was quit in the middle of, and what an earlier one had learned.
+        let lipLesson = try LipLessonDesk(in: PersonalLips(inModels: models).root)
+        let personalLips = models.appending(path: "PersonalLips", directoryHint: .isDirectory)
+        try lipLesson.lay(
+            EyeNumbers(reader: 1, width: 1, words: [], numbers: [1]), said: "a line", onlyTests: false, at: sampleDate
+        )
+        try PersonalFilePrivacy.writeOutOfBackup(Data("{}".utf8), to: personalLips.appending(path: "lips.json"))
+        try PersonalFilePrivacy.writeOutOfBackup(Data("gguf".utf8), to: personalLips.appending(path: "abcdef123456/lips.gguf"))
+
         // 2b. Seed History and Voiceprints BEFORE launch so AppState loads them into memory too.
         let spoken = basis(0)
         let whispered = basis(1)
@@ -253,6 +262,8 @@ final class PrivacyInventoryTests: XCTestCase {
         XCTAssertFalse(fm.fileExists(atPath: placeURL.path))
         XCTAssertEqual(state.voiceprints.map(\.name), ["Colleague", "Sister"])
         XCTAssertTrue(fm.fileExists(atPath: lipSums.path), "Delete my voice leaves LipSums to the lips’ own Delete button")
+        XCTAssertTrue(fm.fileExists(atPath: personalLips.appending(path: "lips.json").path))
+        XCTAssertFalse(fm.fileExists(atPath: personalLips.appending(path: LipLessonDesk.name).path), "gone since the start")
         XCTAssertTrue(fm.fileExists(atPath: personalRoot.path), "Delete my voice leaves the personal model to its own delete button")
         XCTAssertTrue(fm.fileExists(atPath: support.appending(path: "ramble-stats.json").path))
         XCTAssertTrue(fm.fileExists(atPath: support.appending(path: WhispersAndLipsStore.fileName).path))
@@ -261,6 +272,7 @@ final class PrivacyInventoryTests: XCTestCase {
         XCTAssertTrue(state.forgetLearnedLips())
         XCTAssertNil(state.problem(of: .forgetLips))
         XCTAssertFalse(fm.fileExists(atPath: lipSums.path))
+        XCTAssertFalse(fm.fileExists(atPath: personalLips.path))
         XCTAssertTrue(fm.fileExists(atPath: manualMouthE1.path))
 
         // 9. "Delete all" removes dictations, drafts, LipSums, offer counts, three-mic direction prior, and game's next story,

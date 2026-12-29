@@ -1,0 +1,73 @@
+"""A number that Ramble shows in public is the one that was measured: docs/numbers/numbers.json, the results, the README and docs/benchmarks.md agree."""
+import json
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+NUMBERS = json.loads((ROOT / "docs/numbers/numbers.json").read_text(encoding="utf-8"))
+PICTURES = ROOT / "docs/images/numbers"
+
+
+def read(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+def line(path, start):
+    return next(row for row in read(path).splitlines() if re.match(rf"\| (\*\*)?`?{re.escape(start)}\b", row))
+
+
+def shown(value):
+    return str(round(value))
+
+
+class NumbersTests(unittest.TestCase):
+    def test_every_number_stands_in_its_results(self):
+        for name, test in NUMBERS["tests"].items():
+            with self.subTest(test=name):
+                self.assertRegex(line(test["from"], test["row"]), rf"(?<![\d.]){test['ramble']:.2f}(?![\d])")
+                other = read(test["other-from"]) if "other-from" in test else line(test["from"], test["row"])
+                self.assertRegex(other, rf"(?<![\d.]){test['other']:.2f}(?![\d])")
+        board = read(NUMBERS["engine"]["from"])
+        for _, milliseconds in NUMBERS["engine"]["rows"]:
+            self.assertRegex(board, rf"(?<![\d.]){milliseconds}(?![\d])")
+
+    def test_no_other_model_in_the_same_line_is_better_than_the_one_named_best(self):
+        """The columns after Ramble's own two or four are the other models; its older versions stand among them, last."""
+        for name, test in NUMBERS["tests"].items():
+            with self.subTest(test=name):
+                head = next(row for row in read(test["from"]).splitlines() if row.startswith("| Suite") and row.count("|") == line(test["from"], test["row"]).count("|"))
+                cells = zip(head.split("|"), line(test["from"], test["row"]).split("|"))
+                others = [float(cell) for title, cell in cells
+                          if re.search(r"Cohere|TheStage|Whisper|GigaAM", title) and re.fullmatch(r"\s*[\d.]+\s*", cell)]
+                self.assertGreaterEqual(len(others), 3)
+                self.assertLessEqual(test["other"], min(others) + 0.005)
+
+    def test_the_readme_and_the_page_of_tests_show_these_numbers(self):
+        readme, page = read("README.md"), read("docs/benchmarks.md")
+        for name in ("talk-over", "talk-over-russian", "pause", "meeting-room", "silent", "silent-russian"):
+            test = NUMBERS["tests"][name]
+            self.assertIn(f"| **{shown(test['ramble'])}** | {shown(test['other'])} |", readme, name)
+        cafe, quiet = NUMBERS["tests"]["cafe"], NUMBERS["tests"]["quiet"]
+        self.assertIn(f"gets {shown(cafe['other'])} words of 100 wrong, and Ramble {shown(cafe['ramble'])}", readme)
+        self.assertIn(f"{quiet['other']:.1f} and {quiet['ramble']:.1f}", readme)
+        for text in (readme, page):
+            for _, milliseconds in NUMBERS["engine"]["rows"]:
+                self.assertRegex(text, rf"(?<!\d){round(milliseconds)}(?!\d)")
+
+    def test_the_pictures_are_drawn_from_these_numbers(self):
+        drawn = {name for name, test in NUMBERS["tests"].items() if test.get("drawn")} | {"engine"}
+        self.assertEqual({path.name for path in PICTURES.iterdir()}, {f"{name}{look}.svg" for name in drawn for look in ("", "-night")})
+        for name in drawn - {"engine"}:
+            test = NUMBERS["tests"][name]
+            for look in ("", "-night"):
+                picture = (PICTURES / f"{name}{look}.svg").read_text(encoding="utf-8")
+                title = re.search(r"<title>(.*)</title>", picture)[1]
+                strokes = [red.count("M") for red in re.findall(r'<path class="red" d="([^"]*)"', picture)]
+                self.assertEqual(strokes, [round(test["ramble"]), round(test["other"])], name)
+                self.assertIn(f"{test['ramble']:.1f} ", title)
+                self.assertIn(f"{test['who']}: {test['other']:.1f}.", title)
+
+
+if __name__ == "__main__":
+    unittest.main()

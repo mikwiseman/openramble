@@ -479,7 +479,7 @@ final class TwiceReadTests: XCTestCase {
     /// The second one has 600 seconds, the lips 2,000. The clock stands until somebody sleeps
     /// until `sleeper`, and goes to `then` in one step.
     private func readSlowly(
-        lipsAfter: Duration, followedAfter: Duration = .zero, sees: Bool = true, sleeper: Duration, then: Duration
+        _ first: String = "so I told him that", lipsAfter: Duration, followedAfter: Duration = .zero, sees: Bool = true, sleeper: Duration, then: Duration
     ) async throws -> TwiceRead {
         let clock = HandClock(), own = "call him in march"
         var source = source(hears: "so I told him", likeness: 0.1, following: own)
@@ -499,7 +499,7 @@ final class TwiceReadTests: XCTestCase {
             try? await clock.sleep(until: clock.start + lipsAfter, tolerance: nil)
             return Task.isCancelled ? nil : await quick.read()
         }, left: { .seconds(2_000) })
-        let reading = Task { [whisper, source, first = take("so I told him that")] in
+        let reading = Task { [whisper, source, first = take(first)] in
             try await DictationController.readTwice(
                 XCTUnwrap(AimSigns(whisper)), recognized: first, samples: [Float](repeating: 0.1, count: 32_000), by: source,
                 expectsEnglish: true, scope: TakeScope(id: .init(), clock: clock), look: look, begins: {}
@@ -613,12 +613,22 @@ final class TwiceReadTests: XCTestCase {
         }
     }
 
-    /// No face in the picture: today's limit holds for all that is still being read.
-    func testWithoutAFaceNobodyWaitsLonger() async throws {
-        let read = try await readSlowly(
-            lipsAfter: .zero, followedAfter: .seconds(900), sees: false, sleeper: .seconds(900), then: .seconds(700)
-        )
-        guard case .text("so I told him", _, false, _) = read else { return XCTFail("\(read)") }
+    /// No face in the picture is as good as no camera: the reading that follows the person's voice
+    /// has as long as it has there, and where Voice Lock heard nothing its words aren't lost.
+    func testWithoutAFaceTheReadingThatFollowsTheVoiceHasItsTime() async throws {
+        for (first, after, then, words) in [
+            ("so I told him that", 900, 900, "call him in march"), ("", 900, 900, "call him in march"),
+            ("so I told him that", 9_000, 2_000, "so I told him"), ("", 9_000, 2_000, nil),
+        ] as [(String, Int, Int, String?)] {
+            let read = try await readSlowly(
+                first, lipsAfter: .zero, followedAfter: .seconds(after), sees: false, sleeper: .seconds(after), then: .seconds(then)
+            )
+            if let words {
+                guard case .text(words, _, false, _) = read else { XCTFail("\(first), \(after): \(read)"); continue }
+            } else {
+                XCTAssertEqual(read, .blank)
+            }
+        }
     }
 
     /// Whoever else sits in front of the camera says something else.

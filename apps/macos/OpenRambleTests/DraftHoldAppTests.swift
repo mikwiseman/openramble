@@ -273,6 +273,25 @@ final class DraftHoldAppTests: XCTestCase {
         XCTAssertTrue(state.knowsVoice)
     }
 
+    /// Short whispers add up, each put in by its own click. A colleague's between them doesn't count.
+    func testTwoShortWhispersTeachAsOneLongOne() async throws {
+        let (state, overlay) = try await putInAWaitingWhisper(teaches: Self.whisperVoiceprint, seconds: 3)
+        XCTAssertFalse(state.hasWhisperedVoiceMark)
+        XCTAssertNotNil(state.shortWhispers)
+        for (voice, isTaught) in [(Self.colleaguesVoiceprint, false), (Self.whisperVoiceprint, true)] {
+            state.voiceOfSound = { _ in voice }
+            try await dictate(state, text: "Meet me near the library at five", samples: Self.whisperNoise(seconds: 3))
+            let session = try XCTUnwrap(state.waitingWords?.heldSession)
+            state.keepWhisperToLearn(Self.whisperNoise(seconds: 3), of: session, on: "BuiltInMic")
+            await state.whisperToLearnTask?.value
+            state.performWaitingAction()
+            try await waitUntil { state.dictationState == .idle && state.waitingWords == nil }
+            XCTAssertEqual(state.hasWhisperedVoiceMark, isTaught)
+        }
+        XCTAssertEqual(overlay.shownTake.outcome, .knowsWhisper)
+        XCTAssertNil(state.shortWhispers)
+    }
+
     func testAWhisperThatCannotTeachOffersTheLesson() async throws {
         for (teaches, seconds) in [
             (nil, 6), ([], 6), (Self.whisperVoiceprint, 4), (Self.colleaguesVoiceprint, 6),
@@ -301,6 +320,14 @@ final class DraftHoldAppTests: XCTestCase {
             forget(state)
             XCTAssertNil(state.whisperToLearn)
             XCTAssertFalse(state.hasWhisperedVoiceMark)
+        }
+        for forget in [{ $0.clearHistory() }, { $0.resetVoiceLockProfile() }] as [@MainActor (AppState) -> Void] {
+            state.shortWhispers = WhisperToLearn(
+                session: DictationSessionID(), microphone: nil, embedding: Self.whisperVoiceprint,
+                stats: WhisperFromTake.heard(in: Self.whisperNoise(seconds: 3))
+            )
+            forget(state)
+            XCTAssertNil(state.shortWhispers)
         }
     }
 

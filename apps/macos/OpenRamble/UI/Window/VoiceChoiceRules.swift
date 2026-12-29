@@ -1,5 +1,6 @@
 import DictationCore
 import Foundation
+import VoiceLessons
 
 /// Plain copy and visibility rules for the unified Voice page choice, the
 /// "Read my lips" camera row, and the one quiet missing-files row.
@@ -65,6 +66,41 @@ enum ReadsMyLipsCopy {
 
     static func missing(_ name: String) -> String {
         "\(L10n.mac("Missing: %@", name)). \(L10n.tr("Dictation keeps working without it."))"
+    }
+}
+
+/// What the page says while Ramble learns the person's lips (`LipLesson`).
+enum TeachLipsCopy {
+    /// Under the key, while lines are read.
+    static func lead(after last: LipSitting.Answer?, wasSeen: Bool) -> String {
+        switch last {
+        case .counts: L10n.mac("Got it. Here’s the next one.")
+        case .again:
+            wasSeen
+                ? L10n.mac("Ramble heard something else. Read it again, word for word.")
+                : WelcomeTrialRules.withoutLips(.noFace)
+        case .passedOver, nil: L10n.mac("In your usual voice. Look at the camera.")
+        }
+    }
+
+    static func title(_ stage: LipLesson.Stage) -> String {
+        switch stage {
+        case .reading, .learning: L10n.mac("Ramble is learning your lips.")
+        case .over(.better): L10n.mac("Ramble knows your lips now.")
+        case .over(.notBetter): L10n.mac("It didn’t help this time.")
+        case .over(.tooLittle): L10n.mac("That wasn’t enough to learn from.")
+        case .over(.failed), .over(.left): L10n.mac("That didn’t work.")
+        }
+    }
+
+    static func lead(_ stage: LipLesson.Stage) -> String {
+        switch stage {
+        case .reading, .learning: L10n.mac("It takes about two minutes. You can go on working.")
+        case .over(.better): L10n.mac("Ramble reads them better, starting with your next whisper.")
+        case .over(.notBetter), .over(.tooLittle):
+            L10n.mac("Nothing has changed. Try again closer to the Mac, in good light.")
+        case .over(.failed), .over(.left): L10n.mac("Nothing has changed.")
+        }
     }
 }
 

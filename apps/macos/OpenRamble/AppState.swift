@@ -8,6 +8,7 @@ import Foundation
 import LocalASR
 import RambleDevices
 import SwiftUI
+import VoiceLessons
 import os
 
 /// Field diagnostics for the engine — numbers and reasons only, never words.
@@ -917,6 +918,9 @@ public final class AppState {
     /// The numbers of a whisper that waits for a click, until the click or the next take.
     @ObservationIgnored var whisperToLearn: WhisperToLearn?
     @ObservationIgnored var whisperToLearnTask: Task<Void, Never>?
+    /// The whispers that were put in and are too short to teach, as one. Only in memory, until
+    /// the next one makes it long enough.
+    @ObservationIgnored var shortWhispers: WhisperToLearn?
     /// When an empty take last may have been a whisper that was never taught.
     @ObservationIgnored var mayHaveWhisperedAt: Date?
     /// The same for dictations with words.
@@ -2440,6 +2444,8 @@ public final class AppState {
     @ObservationIgnored var lipTakeCoordinatorStorage: LipTakeCoordinator?
     @ObservationIgnored var lipLearnerStorage: (path: String, learner: any LipMapAdapting)?
     @ObservationIgnored var lipLearnCoordinatorStorage: LearnLipsCoordinator?
+    /// "Let Ramble learn my lips", from its first line until the page has told how it ended.
+    var lipLesson: LipLesson?
     @ObservationIgnored var lipSyncScorerStorage: (path: String, scorer: OreLipSyncScorer)?
     @ObservationIgnored var cameraOffsetTrackerStorage: (path: String, tracker: any CameraOffsetTracking)?
     @ObservationIgnored var lipLearningPrepTask: Task<Void, Never>?
@@ -3127,6 +3133,11 @@ public final class AppState {
                 LocalFile.hardenPrivateDirectoryContents(at: lipSumsDir)
                 _ = OreCameraOffsetTracker.pruneIfExpired(in: lipSumsDir, now: lipLearningDateProvider())
             }
+            // The lines of a lesson that Ramble was quit in the middle of.
+            if let lips = personalLips, lips.isThere {
+                LipLessonDesk.sweep(lips.root)
+                LocalFile.hardenPrivateTree(at: lips.root)
+            }
             refreshLipLearningSummaryFromDiskIfNeeded()
 
             publishRemainingDownload(main: modelState, speaker: diarizationModelState)
@@ -3354,6 +3365,7 @@ public final class AppState {
                 self?.quieterSoundController.dictationEnded()
             }
             controller.secondEar = { [weak self] in self?.secondEarSource() }
+            controller.knowsVoice = { [weak self] in self?.isVoiceLockActive ?? true }
             controller.onConfirmedLanguage = { [weak self] in self?.secondEars.last = $0 }
             controller.onLips = { [weak self] inTime in
                 self?.lipsWereLate = !inTime
@@ -3397,15 +3409,17 @@ public final class AppState {
                 }
             }
             if let transcriber {
-                controller.readWithoutVoiceLock = { [weak self] samples in
+                controller.readWithoutVoiceLock = { [weak self] samples, besidePeople in
                     let own = try? await transcriber.transcribeTimed(
                         samples: quietTake.raised(samples), speakerConditioning: nil, marks: true, shouldYield: { false }
                     )
                     guard !Task.isCancelled else { return nil }
                     guard let own, EmptyTakeFallback.hasSpokenContent(own.text) else {
-                        return await self?.readAloneWithHelper(samples)
+                        return besidePeople ? nil : await self?.readAloneWithHelper(samples)
                     }
-                    return await LoudEmptyTake.whisper(own.text, isEnglish: SecondEars.isEnglish) {
+                    return await LoudEmptyTake.whisper(
+                        own.text, besidePeople: besidePeople, isEnglish: SecondEars.isEnglish
+                    ) {
                         await self?.readAloneWithHelper(samples, in: [$0], for: AppState.whisperHelperPatience)
                     }
                 }
@@ -3713,7 +3727,10 @@ public final class AppState {
                 if let whisper = finished.heldWhisper, !self.isPadAsking {
                     self.keepWhisperToLearn(whisper, of: finished.session, on: microphone)
                 }
-                if self.isPractice(finished.session) { return true }
+                if self.isPractice(finished.session) {
+                    self.lipLesson?.heard(finished, isTheirs: !lockCouldNotCompare)
+                    return true
+                }
 
                 // Nothing heard while the lock was on counts as left out too:
                 // a second look may find words, and they may be somebody else's.
@@ -5020,6 +5037,7 @@ public final class AppState {
 
     public func clearHistory() {
         forgetWhisperToLearn()
+        shortWhispers = nil
         whisperOfferReadAgainSession = nil
         pendingWhisperReadAgainSession = nil
         cancelRetranscription()
@@ -9791,6 +9809,7 @@ public final class AppState {
         voiceOfferPresenter?.dismissVoiceOffer()
         pendingVoiceLockExtraMark = nil
         forgetWhisperToLearn()
+        shortWhispers = nil
         whisperOfferReadAgainSession = nil
         pendingWhisperReadAgainSession = nil
         stopVoiceLockTeaching()

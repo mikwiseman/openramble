@@ -95,14 +95,19 @@ public enum LoudEmptyTake {
     ///
     /// The Russian one knows no other language, so a sentence with an English word in it stays
     /// as it is. So does one of which the helper has less than half.
+    ///
+    /// `besidePeople` is a take in which only the aimed microphones heard a whisper, because the
+    /// others in the room are in it, too. Voice 5.1 writes some of their words, and so does the
+    /// English helper. The Russian one writes the whisper alone, so there it is the Russian
+    /// one's words or none.
     public static func whisper(
-        _ own: String, isEnglish: (String) -> Bool, isolation: isolated (any Actor)? = #isolation,
+        _ own: String, besidePeople: Bool = false, isEnglish: (String) -> Bool, isolation: isolated (any Actor)? = #isolation,
         helper: (SecondEar.Language) async -> String?
-    ) async -> String {
-        guard let language = SecondEar.language(of: own, isEnglish: isEnglish),
+    ) async -> String? {
+        guard let language = SecondEar.language(of: own, isEnglish: isEnglish), !besidePeople || language == .russian,
               language != .russian || !own.contains(where: { $0.isASCII && $0.isLetter }),
               let helped = await helper(language), acceptsHelperText(helped, for: language),
-              2 * TwoReaders.wordCount(helped) >= TwoReaders.wordCount(own) else { return own }
+              2 * TwoReaders.wordCount(helped) >= TwoReaders.wordCount(own) else { return besidePeople ? nil : own }
         return helped
     }
 
