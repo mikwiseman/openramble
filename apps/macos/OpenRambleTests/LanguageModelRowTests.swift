@@ -331,10 +331,6 @@ final class LanguageModelRowTests: XCTestCase {
         pack.updatePlan()
         XCTAssertNil(VoicePackRowPlan(pack.summary).action, "also with the switch on there is no button")
         pack.isMacBook = true
-        pack.offersLipReader = { false }
-        XCTAssertFalse(pack.canHave(.lipReader), "an experiment is only for who tries new things early")
-        XCTAssertNil(VoicePackRowPlan(pack.summary).action)
-        pack.offersLipReader = { true }
 
         XCTAssertEqual(VoicePackRowPlan(pack.summary).action, .download(megabytes: 1))
         try await Task.sleep(for: .milliseconds(50))
@@ -349,10 +345,10 @@ final class LanguageModelRowTests: XCTestCase {
         XCTAssertFalse(pack.summary.showsQuietRow)
         XCTAssertEqual(pack.summary.removableItems, [.lipReader])
         let file = try XCTUnwrap(pack.readyFiles[.lipReader])
-        pack.offersLipReader = { false }
+        pack.isMacBook = false
         XCTAssertTrue(pack.canHave(.lipReader), "who has it keeps it")
         XCTAssertEqual(pack.summary.removableItems, [.lipReader])
-        pack.offersLipReader = { true }
+        pack.isMacBook = true
 
         pack.removeInstalled()
         try await waitUntil { pack.readyFiles[.lipReader] == nil && news.value == [true, false] }
