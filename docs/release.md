@@ -138,7 +138,8 @@ a job and drops it, `again.yml` starts it again.
 
 GitHub gives the account five Macs at a time, for all branches together. A pull
 request that can wait gets the label `no mac`: it runs everything but the Mac
-jobs, and taking the label off starts them.
+jobs, and taking the label off starts them. The label counts from the next push
+on, so a new pull request asks for Macs until something is pushed to it again.
 
 ### Early versions
 
