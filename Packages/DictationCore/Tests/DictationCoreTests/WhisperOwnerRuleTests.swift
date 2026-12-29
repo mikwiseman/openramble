@@ -654,6 +654,37 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    /// A whispering colleague beside a silent person: Voice Lock writes their words now and then.
+    /// Where Ramble knows the person's whisper and this one is like neither of their marks, it
+    /// waits for a click, unless the judge knows it and hears words in its own sound.
+    func testAWhisperLikeNeitherMarkWaitsForAClick() async throws {
+        for (likeness, judge, typed) in [
+            (0.31, nil, []), (0.33, nil, ["Call him in march"]), (0.31, true, ["Bring me the key"]), (0.31, false, []),
+        ] as [(Float, Bool?, [String])] {
+            let out = try await colleagueTake(
+                first: "call them in march", clear: "bring me the key", likeness: likeness,
+                judge: judge.map { Self.judge(lands: $0) }
+            )
+            XCTAssertEqual(out.typed, typed, "\(likeness) \(String(describing: judge))")
+            XCTAssertEqual(out.finished.first?.holdReason, typed.isEmpty ? .unverifiedWhisper : nil)
+            XCTAssertEqual(out.waiting, typed.isEmpty ? "Call him in march" : nil, "nothing is lost")
+        }
+        // The same without a second model, and only for what the network calls a whisper.
+        for (signs, typed) in [([1, 0, 0, 0, 0, -0.5], []), ([0, 0, 1, 0, 0, -0.5], ["Call him in march"])] as [([Double], [String])] {
+            let out = try await runTake(
+                samples: Self.whisperNoise, signs: AimSigns(signs),
+                transcribeSamples: { _ in
+                    ASRResult(text: "call him in march", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                whisperVoice: { _ in
+                    LeadingEarSource.Voice(mark: [], lock: [], whisperSteps: Self.whisperSteps(spoken: 0.2, whispered: 0.25))
+                }
+            )
+            XCTAssertEqual(out.typed, typed, "\(signs)")
+            XCTAssertEqual(out.waiting, typed.isEmpty ? "Call him in march" : nil)
+        }
+    }
+
     /// A whisper that waits brings its sound along, so that the person can say "learn it from this
     /// one" once they have put it in. No other take does.
     func testAWaitingWhisperBringsItsSoundForTheLesson() async throws {
@@ -709,15 +740,20 @@ final class WhisperOwnerRuleTests: XCTestCase {
     /// network calls it a whisper to this Mac, and the reading that follows the person's voice
     /// writes the colleague's words. Where Voice Lock heard nobody they wait for a click. Where
     /// it wrote something, too, what is far softer than the person speaks and hardly like them
-    /// stays out as ever (`OthersOnly`). It doesn't take away what waits already: a true whisper
-    /// can be as soft and as little like the person.
+    /// stays out as ever (`OthersOnly`), and what is only hardly like them waits. `OthersOnly`
+    /// doesn't take away what waits because Voice Lock heard nobody: a true whisper can be as
+    /// soft and as little like the person.
     func testAWhisperingColleagueIsNotWritten() async throws {
         for (likeness, own) in [(0.1, -20.0), (0.1, -45.0), (0.5, -20.0)] as [(Float, Double)] {
             for first in ["", "call them in march"] {
                 let out = try await colleagueTake(first: first, likeness: likeness, own: own)
                 let isOthers = likeness == 0.1 && own == -20
-                XCTAssertEqual(out.typed, first.isEmpty || isOthers ? [] : ["Call him in march"], "\(likeness) \(own) \(first)")
-                XCTAssertEqual(out.waiting, first.isEmpty ? "Call him in march" : nil, "\(likeness) \(own) \(first)")
+                let isTyped = !first.isEmpty && likeness > 0.32
+                XCTAssertEqual(out.typed, isTyped ? ["Call him in march"] : [], "\(likeness) \(own) \(first)")
+                XCTAssertEqual(
+                    out.waiting, isTyped || (isOthers && !first.isEmpty) ? nil : "Call him in march",
+                    "\(likeness) \(own) \(first)"
+                )
             }
         }
     }

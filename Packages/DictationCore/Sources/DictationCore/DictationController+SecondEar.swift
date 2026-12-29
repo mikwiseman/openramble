@@ -799,6 +799,17 @@ extension DictationController {
         return WhisperMode.assess(hasWhisperedMark: true, steps: voice.whisperSteps).isActive
     }
 
+    /// Whether a whisper is most likely somebody else's: `WhisperMode.isUnlikeThePerson`. Asked
+    /// only where Ramble knows the person's whisper: nobody else has a `listener`.
+    static func isSomebodyElsesWhisper(
+        _ samples: [Float], by listener: LeadingEarSource.Listener?, in scope: TakeScope, refused: RefusedSound
+    ) async -> Bool {
+        guard let listener, let voice = await wholeVoice(
+            of: samples, by: listener, in: scope, limit: whisperPatience, refused: refused
+        ) else { return false }
+        return WhisperMode.isUnlikeThePerson(voice.whisperSteps)
+    }
+
     /// Whether others talk in a take and the person doesn't: `OthersOnly`.
     static func holdsOnlyOthers(
         _ samples: [Float], heard text: String, own: Double, by source: SecondEarSource?, refused: RefusedSound
@@ -817,13 +828,23 @@ extension DictationController {
         of samples: [Float], by listener: @escaping LeadingEarSource.Listener, for source: SecondEarSource,
         refused: RefusedSound
     ) async -> LeadingEarSource.Voice? {
+        await wholeVoice(
+            of: samples, by: listener, in: source.scope ?? TakeScope(),
+            limit: source.limit(min(samples.count, SecondEarSource.longestTake)), refused: refused
+        )
+    }
+
+    private static func wholeVoice(
+        of samples: [Float], by listener: @escaping LeadingEarSource.Listener, in scope: TakeScope,
+        limit: Duration, refused: RefusedSound
+    ) async -> LeadingEarSource.Voice? {
         let door = SecondReadingDoor(refused)
         let allowed = door.allowedAudio(in: samples)
         guard !allowed.isEmpty, samples.count <= longestWhisper else { return nil }
-        return await (source.scope ?? TakeScope()).whisperVoice(
+        return await scope.whisperVoice(
             samples: allowed,
             ranges: door.allowedRanges(in: samples.indices),
-            limit: source.limit(min(samples.count, SecondEarSource.longestTake)),
+            limit: limit,
             by: listener
         )
     }
