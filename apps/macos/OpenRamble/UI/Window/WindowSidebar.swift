@@ -23,8 +23,7 @@ struct WindowSidebar: View {
                 text: Binding(get: { window.search.query }, set: { window.search.query = $0 }),
                 focus: $focus,
                 focusedValue: .search,
-                // On Settings the keys lead to the search there.
-                showsKeys: window.page != .settings,
+                filter: Binding(get: { window.scope }, set: { window.scope = $0 }),
                 onSubmit: { list.openFirst(state, window, player) { focus = .list } },
                 onDownArrow: {
                     focus = .list
@@ -35,19 +34,13 @@ struct WindowSidebar: View {
             .padding(.horizontal, 12)
             PlaceRows(window: window)
                 .padding(.horizontal, 12)
-                .padding(.top, 10)
-            TextTabs(
-                name: L10n.tr("Show"),
-                options: LibraryScope.allCases,
-                choice: window.scope,
-                role: WindowType.small,
-                title: { $0.title },
-                choose: { window.scope = $0 }
-            )
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 24)
-            .padding(.top, 16)
-            .padding(.bottom, 4)
+                .padding(.top, 8)
+            if window.scope != .all {
+                FilterPill(title: window.scope.title) { window.scope = .all }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    .padding(.top, 12)
+            }
             WindowList(state: state, window: window, player: player, list: list, focus: $focus)
         }
         .background { if shape.isListBeside { SidebarGround() } }
@@ -96,8 +89,8 @@ struct SearchWell<Focus: Hashable>: View {
     @Binding var text: String
     let focus: FocusState<Focus>.Binding
     let focusedValue: Focus
-    /// ⌘F leads to this field.
-    var showsKeys = true
+    /// Which half of the list is shown. A field without one says which keys lead to it.
+    var filter: Binding<LibraryScope>?
     /// Return.
     var onSubmit: (() -> Void)?
     /// Down arrow while the caret is in the field.
@@ -123,18 +116,24 @@ struct SearchWell<Focus: Hashable>: View {
             .onKeyPress(.downArrow) { onDownArrow?() ?? .ignored }
             .onExitCommand { leave() }
             .accessibilityLabel(title)
-            if text.isEmpty, showsKeys {
-                Text(verbatim: "⌘F")
-                    .written(WindowType.tiny, Bauspiel.Palette.secondary)
-                    .accessibilityHidden(true)
-            } else if !text.isEmpty {
-                ClearSearch {
-                    text = ""
-                    focus.wrappedValue = focusedValue
+            HStack(spacing: 4) {
+                if !text.isEmpty {
+                    ClearSearch {
+                        text = ""
+                        focus.wrappedValue = focusedValue
+                    }
+                } else if filter == nil {
+                    Text(verbatim: "⌘F")
+                        .written(WindowType.tiny, Bauspiel.Palette.secondary)
+                        .padding(.trailing, 4)
+                        .accessibilityHidden(true)
                 }
+                if let filter { FilterMenu(scope: filter) }
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.leading, 12)
+        // The signs at the end stand in rounds of their own.
+        .padding(.trailing, 8)
         .frame(height: WindowSize.row)
         .background(Bauspiel.Palette.well, in: shape)
         .modifier(FocusRing(shape: shape, isShown: focus.wrappedValue == focusedValue))
@@ -167,8 +166,62 @@ private struct ClearSearch: View {
         .onHover { isHovered = $0 }
         .help(label)
         .accessibilityLabel(label)
-        // Its sign ends where the ⌘F did.
-        .padding(.trailing, -4)
+    }
+}
+
+/// Everything, or only the dictations or the recordings.
+private struct FilterMenu: View {
+    @Binding var scope: LibraryScope
+    @State private var isHovered = false
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        let name = L10n.tr("Show")
+        Menu {
+            Picker(name, selection: $scope) {
+                ForEach(LibraryScope.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            // An icon hides itself from a screen reader, and a menu whose whole
+            // label is hidden goes with it.
+            ToolIcon(symbol: "line.3.horizontal.decrease", size: 16)
+                .accessibilityHidden(false)
+                .foregroundStyle(isHovered || scope != .all ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
+                .frame(width: 24, height: 24)
+                .contentShape(.circle)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .focused($isFocused)
+        .modifier(FocusRing(shape: .circle, isShown: isFocused))
+        .onHover { isHovered = $0 }
+        .help("\(name): \(scope.title)")
+        .accessibilityLabel(name)
+        .accessibilityValue(scope.title)
+    }
+}
+
+/// Only a part of the list is shown, and a press shows the rest again.
+private struct FilterPill: View {
+    let title: String
+    let act: () -> Void
+
+    var body: some View {
+        Button(action: act) {
+            HStack(spacing: 6) {
+                Text(title)
+                ToolIcon(symbol: "xmark", size: 12).foregroundStyle(Bauspiel.Palette.secondary)
+            }
+        }
+        .buttonStyle(.pill(.soft, height: 28))
+        // It stands in the list, which is glass itself where it lies over the page.
+        .environment(\.pillsLieFlat, true)
+        .help(L10n.tr("Show all"))
+        .accessibilityHint(L10n.tr("Show all"))
     }
 }
 
@@ -185,13 +238,20 @@ private struct PlaceRows: View {
     var body: some View {
         VStack(spacing: 2) {
             ForEach(Place.allCases, id: \.self) { place in
-                PlaceRow(title: title(of: place), isChosen: window.page == page(of: place)) {
+                PlaceRow(title: title(of: place), isChosen: isOpen(place)) {
                     open(place)
                 } icon: {
                     icon(of: place)
                 }
             }
         }
+    }
+
+    /// While the list shows what a search found, no place is marked. The numbers belong to Home,
+    /// where they are opened.
+    private func isOpen(_ place: Place) -> Bool {
+        guard window.search.isBlank else { return false }
+        return window.page == page(of: place) || place == .home && window.page == .numbers
     }
 
     private func title(of place: Place) -> String {
@@ -247,7 +307,7 @@ private struct PlaceRow<Icon: View>: View {
             }
             .foregroundStyle(Bauspiel.Palette.ink)
             .padding(.horizontal, 12)
-            .frame(height: WindowSize.row)
+            .frame(height: 32)
             .background { RowBlock(isChosen: isChosen, isHovered: isHovered) }
             .contentShape(.rect)
         }

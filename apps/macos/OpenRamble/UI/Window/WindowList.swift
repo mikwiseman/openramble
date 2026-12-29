@@ -205,8 +205,8 @@ extension WindowModel {
 /// Everything that was said, the running recording first. What a search finds
 /// elsewhere in the window stands above it.
 struct WindowList: View {
-    /// Free at the end for the Record button.
-    static let end: CGFloat = 88
+    /// Free at the end for Record, which reaches 66 points up from the edge, and for the air over it.
+    static let end: CGFloat = 96
 
     var state: AppState
     let window: WindowModel
@@ -231,7 +231,7 @@ struct WindowList: View {
             .scrollContentBackground(.hidden)
             .environment(\.defaultMinListRowHeight, 10)
             // The table makes no row lower than 32 points, or 40 where the icons
-            // of sidebars are large in System Settings. A heading is 26.
+            // of sidebars are large in System Settings. A heading is 34.
             .environment(\.sidebarRowSize, .small)
             .background(TendsTheTable(
                 state: state, window: window, list: list,
@@ -438,12 +438,17 @@ private struct ListRows: View {
         found
         running
         if let note {
-            Text(note)
-                .written(WindowType.row, Bauspiel.Palette.caption)
-                .padding(.horizontal, ListRow.inset)
-                .padding(.vertical, 12)
-                .selectionDisabled()
-                .listRowSeparator(.hidden)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(note).written(WindowType.row, Bauspiel.Palette.secondary)
+                if !window.search.isBlank {
+                    Text(L10n.mac("Try one word, or part of it.")).written(WindowType.tiny, Bauspiel.Palette.caption)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, ListRow.inset)
+            .padding(.vertical, 12)
+            .selectionDisabled()
+            .listRowSeparator(.hidden)
         }
         said
     }
@@ -453,7 +458,6 @@ private struct ListRows: View {
     /// long list takes seconds.
     private var said: some View {
         let passages = list.passages, saysSeconds = list.contents.saysSeconds
-        let first = list.finds.isEmpty && state.liveRecording == nil ? list.lines.first?.id : nil
         let identity: KeyPath<ListLine, ListLine.ID> = list.showsResults ? \.resultID : \.id
         // A long first layout reenters AppKit's table delegate, even for
         // plain text. Start with a screenful and append to those same rows.
@@ -462,8 +466,7 @@ private struct ListRows: View {
             row(
                 line,
                 passage: line.item.flatMap { passages[$0.id] },
-                saysSeconds: line.item.map { saysSeconds.contains($0.id) } ?? false,
-                isFirst: line.id == first
+                saysSeconds: line.item.map { saysSeconds.contains($0.id) } ?? false
             )
         }
     }
@@ -472,7 +475,7 @@ private struct ListRows: View {
     @ViewBuilder
     private var found: some View {
         if !list.finds.isEmpty {
-            ListHeading(title: L10n.mac("Settings and dictionary"), isFirst: true)
+            ListHeading(title: L10n.mac("Settings and dictionary"))
                 .selectionDisabled()
                 .listRowInsets(ListHeading.room)
                 .listRowSeparator(.hidden)
@@ -498,10 +501,10 @@ private struct ListRows: View {
     /// A heading has everything that a row has, so that every line is a view of
     /// one kind and the table can count them without making them. It just can't
     /// be chosen.
-    private func row(_ line: ListLine, passage: RecallPassage?, saysSeconds: Bool, isFirst: Bool) -> some View {
+    private func row(_ line: ListLine, passage: RecallPassage?, saysSeconds: Bool) -> some View {
         let item = line.item
         return LineRow(
-            line: line, passage: passage, saysSeconds: saysSeconds, isFirst: isFirst,
+            line: line, passage: passage, saysSeconds: saysSeconds,
             state: state, window: window, player: player, list: list
         )
         .tag(item?.id ?? Self.nothing)
@@ -532,8 +535,6 @@ private struct LineRow: View {
     let line: ListLine
     let passage: RecallPassage?
     let saysSeconds: Bool
-    /// Nothing stands above it in the list.
-    let isFirst: Bool
     var state: AppState
     let window: WindowModel
     let player: RecordingPlayer
@@ -543,7 +544,7 @@ private struct LineRow: View {
         VStack(alignment: .leading, spacing: 0) {
             switch line {
             case let .heading(kind):
-                ListHeading(title: kind.title, isFirst: isFirst)
+                ListHeading(title: kind.title)
             case let .item(item):
                 ListRow(
                     item: item, passage: passage, saysSeconds: saysSeconds,
@@ -568,22 +569,23 @@ private struct ListHeading: View {
     static let room = EdgeInsets()
 
     let title: String
-    /// Every other one keeps a distance from the part above it.
-    let isFirst: Bool
 
     var body: some View {
         Text(title)
             .written(WindowType.tiny, Bauspiel.Palette.caption)
             .textCase(nil)
             .padding(.leading, ListRow.inset)
-            .padding(.top, isFirst ? 8 : 21)
+            // With the room a row keeps round its words, 24 points from those above and 8 from
+            // those below.
+            .padding(.top, 16)
             .padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)
     }
 }
 
 /// The rows go away without a hard edge: at the top before they touch what stands there, and at
-/// the bottom behind the glass of Record, where they are faint already.
+/// the bottom behind the glass of Record. Where that begins they are a quarter there, too faint to
+/// be read as words cut in half.
 private struct ListEdges: View {
     var body: some View {
         VStack(spacing: 0) {
@@ -596,12 +598,12 @@ private struct ListEdges: View {
             LinearGradient(
                 stops: [
                     .init(color: .black, location: 0),
-                    .init(color: .black.opacity(0.35), location: 0.45),
-                    .init(color: .clear, location: 1),
+                    .init(color: .black.opacity(0.25), location: 0.3),
+                    .init(color: .clear, location: 0.6),
                 ],
                 startPoint: .top, endPoint: .bottom
             )
-            .frame(height: 84)
+            .frame(height: WindowList.end)
         }
     }
 }
