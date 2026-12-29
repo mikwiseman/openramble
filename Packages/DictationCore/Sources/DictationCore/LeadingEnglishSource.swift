@@ -23,21 +23,9 @@ public struct LeadingEnglishSource: Sendable {
         /// of it is read once after the key, with the lesson. Of 57 such practice takes
         /// eight got another text than from `nearer`, and it was the better one.
         case early
-        /// The same, and more where three microphones were aimed at the person: a text that
-        /// says something else than the first one is written once more for the person, and
-        /// that one is the take unless it is much shorter (`TaughtEnglish.saysEnough`). A take
-        /// too long for two readings is written for the person at once where somebody else
-        /// may be the loudest. On 50 practice sentences beside louder people half of the
-        /// wrong words were gone, and where the person was the louder one nothing changed.
-        case aimed
     }
 
-    public var door = Door.aimed
-
-    /// Whether three microphones were aimed at the person of this take.
-    var isAimed = false
-    /// Whether what it writes for the person counts for more than the first one's words.
-    var trustsAim: Bool { isAimed && door == .aimed }
+    public var door = Door.early
 
     /// Whom it listens for.
     public enum Person: Sendable, Equatable {
@@ -157,7 +145,7 @@ public struct LeadingEnglishSource: Sendable {
         }
         guard !Task.isCancelled else { return Reading(text: nil) }
         let recordedAudio = isRecorded ?? (samples == recorded)
-        if let voice, listensAtOnce(voice, in: samples) {
+        if let voice, listensAtOnce(voice) {
             return await locked(samples, knowing: first, voice, isRecorded: recordedAudio)
         }
         if let voice, forHim == true {
@@ -189,15 +177,11 @@ public struct LeadingEnglishSource: Sendable {
             && (TaughtEnglish.isUnsure(voice) || door != .loudest && TaughtEnglish.saysMore(text, than: first))
         let clearStranger = TaughtEnglish.hasClearStranger(voice)
             && (allStrangers || TaughtEnglish.hasExtraWord(text, than: refFirst))
-        let aimed = trustsAim && TaughtEnglish.isFar(text, from: first)
-        guard standard || clearStranger || aimed else { return free }
+        guard standard || clearStranger else { return free }
         meanwhile(free)
         let locked = await locked(samples, knowing: first, voice, isRecorded: isRecorded ?? (samples == recorded))
         guard let lockedText = locked.text else { return free }
         if allStrangers, !TaughtEnglish.hasWords(lockedText) { return locked }
-        if aimed, TaughtEnglish.saysEnough(lockedText, beside: first.split(whereSeparator: \.isWhitespace).map(String.init)) {
-            return locked
-        }
         if TaughtEnglish.isNearer(lockedText, than: text, to: refFirst) { return locked }
         if clearStranger {
             let tieRef: String
@@ -277,14 +261,13 @@ public struct LeadingEnglishSource: Sendable {
         }
         let recordedAudio = isRecorded ?? (samples == recorded)
         await ahead(samples, voice.flatMap {
-            listensAtOnce($0, in: samples) || forHim == true ? person(in: samples, $0, isRecorded: recordedAudio) : nil
+            listensAtOnce($0) || forHim == true ? person(in: samples, $0, isRecorded: recordedAudio) : nil
         })
     }
 
-    private func listensAtOnce(_ voice: LeadingEarSource.Voice, in samples: [Float]) -> Bool {
-        if trustsAim, samples.count > Self.readsTwice, TaughtEnglish.isUnsure(voice) { return true }
-        return switch door {
-        case .loudest, .nearer, .early, .aimed: TaughtEnglish.isStrangers(voice)
+    private func listensAtOnce(_ voice: LeadingEarSource.Voice) -> Bool {
+        switch door {
+        case .loudest, .nearer, .early: TaughtEnglish.isStrangers(voice)
         case .wide: TaughtEnglish.hearsOthers(voice)
         }
     }
@@ -294,7 +277,7 @@ public struct LeadingEnglishSource: Sendable {
         switch door {
         case .loudest: TaughtEnglish.isUnsure(voice)
         case .wide: false
-        case .nearer, .early, .aimed: TaughtEnglish.isLongEnough(voice)
+        case .nearer, .early: TaughtEnglish.isLongEnough(voice)
         }
     }
 
@@ -399,7 +382,7 @@ final class EarlyEnglish: @unchecked Sendable {
     private var spoken = 0
     private var ahead: Ahead?
     private var isOver = false
-    /// How to read the take, asked on what is there of it (from `LeadingEnglishSource.Door.early` on):
+    /// How to read the take, asked on what is there of it (`LeadingEnglishSource.Door.early`):
     /// first at six seconds and then every four, where a piece of the cleaned sound ends.
     private var trials: [TaughtEnglish.Trial] = []
     private var trying: Task<Void, Never>?
@@ -653,7 +636,7 @@ final class EarlyEnglish: @unchecked Sendable {
 
     /// Only where somebody else is heard: otherwise nobody cleans the take, and there is no question.
     private func tryBothWays() {
-        guard source.door == .early || source.door == .aimed, !isOver, trying == nil, soundStart == 0, sound.count >= nextTrial,
+        guard source.door == .early, !isOver, trying == nil, soundStart == 0, sound.count >= nextTrial,
               Double(nextTrial) / 16_000 <= EnglishWriting.readsWhole,
               words.isEmpty ? expectsEnglish : isEnglish(words.map(\.text).joined(separator: " ")),
               // That is known already.
@@ -1211,8 +1194,7 @@ final class EnglishWriting: @unchecked Sendable {
         let reading = Task<LeadingEnglishSource.Reading, Never> { [early, samples, ahead] in
             let sound = await sound.value
             guard !Task.isCancelled else { return .init(text: nil) }
-            let readsAll = isAll && (sound.isMix || leading.trustsAim)
-            let isWhole = piece == samples.indices || readsAll
+            let isWhole = piece == samples.indices || isAll && sound.isMix
             // Whoever listens to this very sound for the same person already is half
             // through: the reading goes on from there. Any other look only costs time.
             if !isWhole || lock.withLock({ aheadIsWhisper || listensFor != .some(sound.isMix ? forHim : nil) }) {
@@ -1221,7 +1203,7 @@ final class EnglishWriting: @unchecked Sendable {
             let meanwhile = { [self] (reading: LeadingEnglishSource.Reading) in
                 lock.withLock { if !Task.isCancelled { free[piece] = .init(text: reading.text, isFromMix: sound.isMix) } }
             }
-            let piece = readsAll ? samples.indices : piece
+            let piece = isAll && sound.isMix ? samples.indices : piece
             if !sound.isMix, piece == sound.samples.indices, let early {
                 let words = ending(piece) { early.isStillWhole($0) }
                 let first = words.map(\.text).joined(separator: " ")
@@ -1344,8 +1326,7 @@ final class EnglishWriting: @unchecked Sendable {
                TaughtEnglish.isSomebodyElses(text, voice) {
                 return leaveOut(first, isFromMix: draft.isFromMix)
             }
-            draft.writer.take(read?.text, isLocked: first.usedSpeakerConditioning, isTaught: isTaught,
-                              isAimed: leading.trustsAim, lock: read?.lock ?? [])
+            draft.writer.take(read?.text, isLocked: first.usedSpeakerConditioning, isTaught: isTaught, lock: read?.lock ?? [])
         }
     }
 

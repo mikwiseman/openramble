@@ -3090,10 +3090,7 @@ public final class DictationController {
 
         // An English take is written by the second recognizer, which begins as
         // soon as the first one has heard it once.
-        var writers = readers
-        // A whisper has a way of its own, and where that isn't asked it is written as ever.
-        writers?.leadingEnglish?.isAimed = recording.aimSigns.map { !$0.isWhisper } ?? false
-        let writing = startWriting(bufferedSamples, source: writers, session: session)
+        let writing = startWriting(bufferedSamples, source: readers, session: session)
         if let writing {
             currentTake?.addCancelHandler { [weak writing] in writing?.cancel() }
         } else {

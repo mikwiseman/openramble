@@ -18,11 +18,11 @@ import NaturalLanguage
 /// Usage:
 ///   asr-bench time-take <clip.wav>… --voice <lesson.wav> --cleaner <bin> (--helper <gguf> | --leader <gguf>)
 ///     [--seconds 5,10,20] [--ways today,lock,helper,cleaner,both] [--runs 11]
-///     [--ends whole] [--stream-long] [--mics one,live,aimed] [--door early,aimed] [--whisper <lesson.wav>] [--speaker-dir <dir>] [--model-dir <dir>]
+///     [--ends whole] [--stream-long] [--mics one,live,aimed] [--whisper <lesson.wav>] [--speaker-dir <dir>] [--model-dir <dir>]
 ///
 /// A take ends in the middle of a word as often as not, so each run leaves out
 /// a little more of the end. `--ends whole` leaves it out at the beginning, for
-/// a take whose last pause is what is timed. `--door loudest,nearer,early,aimed` has
+/// a take whose last pause is what is timed. `--door loudest,nearer,early` has
 /// the English helper listen for the person by each of these rules in turn.
 ///
 /// `today` is the Lock without looking at the voice while the key is held.
@@ -38,7 +38,7 @@ import NaturalLanguage
 /// key. With `one,live` both take turns, and the wait of every take is printed.
 /// `--mics aimed` aims them at the person once the key is up, as the app does with
 /// "aims at me": three copies again, so the sound stays about the same and only the
-/// time counts. `--door aimed` does something only there.
+/// time counts.
 @MainActor
 func timeTake(_ args: [String]) async -> Never {
     let options = parseTakeTimingArgs(args)
@@ -65,9 +65,11 @@ func timeTake(_ args: [String]) async -> Never {
     } catch {
         stopTiming("could not prepare the local models", 69)
     }
-    guard transcriber.hasSpeakerConditioning,
-          let voiceprint = await lock.voiceEmbedding(samples: voice.full, modelDirectory: speakerDirectory),
-          let owner = await cleaner.owner(from: voice.prefix10s) else { stopTiming("no Voice Lock or no cleaner", 69) }
+    let cleans = options.ways.contains(where: \.hasCleaner)
+    let owner = cleans ? await cleaner.owner(from: voice.prefix10s) : nil
+    guard transcriber.hasSpeakerConditioning, !cleans || owner != nil,
+          let voiceprint = await lock.voiceEmbedding(samples: voice.full, modelDirectory: speakerDirectory)
+    else { stopTiming("no Voice Lock or no cleaner", 69) }
     let spoken = VoiceLockProfile(
         embedding: voiceprint, enrolledSeconds: Double(voice.full.count) / 16_000, sampleCount: 1, enrolledDeviceUID: nil
     )
@@ -257,7 +259,7 @@ func timeTake(_ args: [String]) async -> Never {
                 VoiceCleanerSource {
                     VoiceCleanerSession(
                         canRead: { transcriber.hasSpeakerConditioning },
-                        lookUp: { (cleaner, owner) },
+                        lookUp: { owner.map { (cleaner, $0) } },
                         isOwnerStillValid: { true },
                         hearTake: { samples, isReadWhole in
                             await takeVoice.look(at: samples, for: profile) {
@@ -326,10 +328,10 @@ func timeTake(_ args: [String]) async -> Never {
         guard samples.count >= seconds * 16_000 else { stopTiming("the clips are shorter than \(seconds) s", 65) }
         // One after the other in turn, so that a busy minute hits them all.
         var runs: [String: [TakeTimingRun]] = [:]
-        // The rules differ only where the helper and the cleaner work together.
+        // The rules differ only where the helper writes.
         let turns = options.ways.flatMap { way in
-            (way == .both ? options.doors : Array(options.doors.prefix(1))).flatMap { door in
-                let name = way == .both && options.doors.count > 1 ? "\(way.rawValue) \(door.rawValue)" : way.rawValue
+            (way.hasHelper ? options.doors : Array(options.doors.prefix(1))).flatMap { door in
+                let name = way.hasHelper && options.doors.count > 1 ? "\(way.rawValue) \(door.rawValue)" : way.rawValue
                 return options.mics.map { mics in
                     (way, door, mics, name: options.mics.count > 1 ? "\(name) \(mics.rawValue)" : name)
                 }

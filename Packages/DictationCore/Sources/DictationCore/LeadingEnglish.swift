@@ -143,19 +143,14 @@ public struct LeadingEnglish: Sendable {
     ///     one's words.
     ///   - isTaught: whether the second one listened for the person alone. Then
     ///     its text stands as it is where that is near enough (`TaughtEnglish`).
-    ///   - isAimed: whether three microphones were aimed at the person. Then near enough
-    ///     is any text that isn't much shorter.
     ///   - ending: where its text ends.
     public mutating func take(
-        _ text: String?, isLocked: Bool = false, isTaught: Bool = false, isAimed: Bool = false,
-        ending: Border = .open, lock: [Float] = []
+        _ text: String?, isLocked: Bool = false, isTaught: Bool = false, ending: Border = .open, lock: [Float] = []
     ) {
         guard let end, end > next else { return }
         defer { self.end = nil }
         var tokens = Self.tokens(of: text ?? "")
-        let heard = first[next..<end].map(\.text)
-        let stands = isTaught && (TaughtEnglish.isNear(text ?? "", to: heard)
-            || isAimed && TaughtEnglish.saysEnough(text ?? "", beside: heard))
+        let stands = isTaught && TaughtEnglish.isNear(text ?? "", to: first[next..<end].map(\.text))
         pair(&tokens, with: next..<end)
         leaveNumbers(&tokens, with: next..<end)
         // Who said a word is asked of the text as it came: a number put in would make

@@ -13,14 +13,9 @@ final class LeadingEnglishTakeTests: XCTestCase {
         private var live: (@Sendable ([Float]) -> Void)?
         private let file = URL(fileURLWithPath: "/tmp/leading-english-take.wav")
         private let isHeard: @Sendable (_ stretches: Int) async -> Void
-        private let signs: AimSigns?
-        private let lost: Duration?
 
-        init(
-            seconds: Double, pieces: [Int], signs: AimSigns?, lost: Duration?,
-            isHeard: @escaping @Sendable (_ stretches: Int) async -> Void
-        ) {
-            (self.isHeard, self.signs, self.lost) = (isHeard, signs, lost)
+        init(seconds: Double, pieces: [Int], isHeard: @escaping @Sendable (_ stretches: Int) async -> Void) {
+            self.isHeard = isHeard
             // Louder with each word, so that a reader can tell which ones it hears.
             samples = (0..<Int(seconds * 16_000)).map { Float($0 / 6_400 + 1) / 1_000 }
             self.pieces = pieces.map { $0 * 16_000 }
@@ -43,12 +38,10 @@ final class LeadingEnglishTakeTests: XCTestCase {
         func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (file, Double(samples.count) / 16_000) }
         func takeBufferedSamples() async -> [Float]? { samples }
         func freezeRecording() async throws -> CapturedRecording {
-            var recording = CapturedRecording(
+            CapturedRecording(
                 url: file, duration: Double(samples.count) / 16_000, samples: samples,
-                lostAudio: lost, consumedSampleCount: pieces.reduce(0, +)
+                consumedSampleCount: pieces.reduce(0, +)
             )
-            recording.aimSigns = signs
-            return recording
         }
         func abortRecording() async {}
         func readSamples() -> [Float] { samples }
@@ -80,14 +73,6 @@ final class LeadingEnglishTakeTests: XCTestCase {
         /// How much the voice is the person's, where the second one listens for him
         /// because somebody else is louder.
         var likeness: Float?
-        /// How much the loudest one is his.
-        var loudest: Float = 0.1
-        /// What it writes where it listens for him, if that is another text.
-        var forHim: String?
-        /// What the network said that aimed three microphones at him.
-        var signs: AimSigns?
-        /// How much of the sound never came.
-        var lost: Duration?
         var seconds = 8.0
         var pieces: [Int] = []
         var taught: [DictionaryReplacement] = []
@@ -147,7 +132,7 @@ final class LeadingEnglishTakeTests: XCTestCase {
     private func write(_ take: Take, atTheKey: () -> Void = {}) async -> Written {
         let inserter = FakeInserter()
         let calls = MeasurementBox<Int>()
-        let capture = Capture(seconds: take.seconds, pieces: take.pieces, signs: take.signs, lost: take.lost) { count in
+        let capture = Capture(seconds: take.seconds, pieces: take.pieces) { count in
             for _ in 0..<500 where (calls.get() ?? 0) < count { try? await Task.sleep(for: .milliseconds(2)) }
             try? await Task.sleep(for: .milliseconds(10))
         }
@@ -196,14 +181,12 @@ final class LeadingEnglishTakeTests: XCTestCase {
             guard take.leads else { return source }
             var voice: LeadingEarSource.Listener?
             if let likeness = take.likeness {
-                voice = { _ in .init(mark: [1], lock: (0..<25).flatMap { _ in [2 * likeness - take.loudest, take.loudest, 0, 1] }) }
+                voice = { _ in .init(mark: [1], lock: (0..<25).flatMap { _ in [2 * likeness - 0.1, 0.1, 0, 1] }) }
             }
-            source.leadingEnglish = LeadingEnglishSource(voice: voice, hearAhead: { _, _ in }) { samples, first, person in
-                let what = person != nil && take.forHim != nil ? "for him" : "clean"
-                asked.note(what)
-                await take.wait?(what)
+            source.leadingEnglish = LeadingEnglishSource(voice: voice, hearAhead: { _, _ in }) { samples, first, _ in
+                asked.note("clean")
+                await take.wait?("clean")
                 if take.isSlowAtTheEnd, asked.order.contains("key") { try? await Task.sleep(for: .seconds(30)) }
-                if person != nil, let text = take.forHim { return text }
                 guard let hears = take.hears else { return take.clean(first) }
                 let counts = Dictionary(grouping: samples) { Int(($0 * 1_000).rounded()) - 1 }.mapValues(\.count)
                 asked.note("\(samples.count / 16_000) s")
@@ -292,65 +275,6 @@ final class LeadingEnglishTakeTests: XCTestCase {
         take.isLocked = false
         await assertAsToday(take, "a stranger's words")
         XCTAssertEqual(asked.order, ["key", "clean"])
-    }
-
-    /// Three microphones were aimed at him. The first one missed half of what he said,
-    /// and that isn't cut out of the text as a stranger's.
-    func testAimedAtHimWhatWasWrittenForHimStands() async {
-        let all = "We should call the printer tomorrow, and ask about the paper."
-        var take = printer
-        (take.first, take.likeness, take.loudest) = (["we should call the printer"], 0.6, 0.5)
-        (take.clean, take.forHim) = ({ _ in all + " The bus stops there." }, all)
-        take.signs = AimSigns([0, 0, 1, 0, 0, -3])
-        let written = await write(take)
-        XCTAssertEqual(written.inserted, [all])
-        XCTAssertEqual(asked.order, ["key", "clean", "for him"])
-        // Both heard the same: nobody waits for another reading.
-        take.clean = { _ in "We should call the printer." }
-        let same = await write(take)
-        XCTAssertEqual(same.inserted, ["We should call the printer."])
-        XCTAssertEqual(asked.order, ["key", "clean"])
-        // One microphone: as ever.
-        (take.clean, take.signs) = ({ _ in all + " The bus stops there." }, nil)
-        let one = await write(take)
-        XCTAssertEqual(one.inserted, ["We should call the printer."])
-    }
-
-    /// Both readings don't fit into the time: the one for everybody stands, cut as ever.
-    func testAimedAtHimTheReadingForHimMayComeTooLate() async {
-        let all = "We should call the printer tomorrow, and ask about the paper."
-        var take = printer
-        (take.first, take.likeness, take.loudest) = (["we should call the printer"], 0.6, 0.5)
-        take.limit = .milliseconds(400)
-        (take.clean, take.forHim) = ({ _ in all + " The bus stops there." }, all)
-        take.signs = AimSigns([0, 0, 1, 0, 0, -3])
-        take.wait = { if $0 == "for him" { try? await Task.sleep(for: .seconds(5)) } }
-        let written = await write(take)
-        XCTAssertEqual(written.inserted, ["We should call the printer."])
-    }
-
-    /// A whisper with a gap in its sound isn't read as a whisper (`TwoReaders`). It is
-    /// written as before, and somebody else's sentence is cut out.
-    func testAimedAtHimAWhisperWithAGapIsWrittenAsEver() async {
-        let all = "We should call the printer. Has anybody seen where the bus to the station stops on a Sunday?"
-        var take = printer
-        (take.first, take.likeness, take.loudest) = (["we should call the printer"], 0.6, 0.5)
-        (take.clean, take.forHim, take.lost) = ({ _ in all }, all, .milliseconds(100))
-        take.signs = AimSigns([1, 0, 0, 0, 0, -3])
-        let written = await write(take)
-        XCTAssertEqual(written.inserted, ["We should call the printer."])
-    }
-
-    /// He says nothing, and others talk: whatever the second one writes, nothing goes in.
-    func testAimedAtHimWhereTheFirstOneHearsNobodyNothingIsWritten() async {
-        var take = printer
-        (take.first, take.likeness, take.plain) = ([""], 0, "Has anybody seen where the bus stops?")
-        (take.clean, take.forHim) = ({ _ in "Has anybody seen where the bus stops?" }, "Has anybody seen where the bus stops?")
-        for signs in [[0, 0, 1, 0, 0, -3], [0, 0, 0, 0, 1, -20]] as [[Double]] {
-            take.signs = AimSigns(signs)
-            let written = await write(take)
-            XCTAssertEqual(written.inserted, [])
-        }
     }
 
     /// Whoever was asked for the whole take and wrote another one isn't asked for

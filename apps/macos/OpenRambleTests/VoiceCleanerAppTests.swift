@@ -43,7 +43,7 @@ final class VoiceCleanerAppTests: XCTestCase {
         XCTAssertFalse(harness.defaults.bool(forKey: AppState.streamLongTakesKey))
         XCTAssertFalse(take.readsWordlessTakes)
         // Listening for the person by parts of the take came on in build 142.
-        XCTAssertEqual(LeadingEnglishSource(read: { _, _ in nil }).door, .aimed)
+        XCTAssertEqual(LeadingEnglishSource(read: { _, _ in nil }).door, .early)
         XCTAssertFalse(state.readsMyLips)
         let camera = state.eyesTakeSource()
         XCTAssertNil(camera)
