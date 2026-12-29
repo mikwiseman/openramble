@@ -143,9 +143,18 @@ jobs, and taking the label off starts them.
 ### Early versions
 
 ```bash
-./scripts/early.py --try      # everything but publishing
-./scripts/early.py            # and out it goes
+git push origin COMMIT:refs/heads/early/NAME   # GitHub tests it, beside all others
+./scripts/early.py --try                       # everything but publishing
+./scripts/early.py                             # and out it goes
 ```
+
+The quickest way for a small change: push it to a branch of its own under `early/`, start
+`--try` at the same moment, and call `early.py` when everybody has said yes. It publishes the
+image that `--try` made, in about a minute, and builds again only if the commit, its number or
+the image is another one. On a branch under `early/` GitHub runs only what an early version
+waits for, the dictation tests on Linux, so no Mac is needed, and ten commits are tested at
+once. A push to a pull request, however, ends the tests of the push before it. `early.py`
+deletes the branch when its version is out: the tag holds the commit from then on.
 
 For the people who switched on early versions in Settings. It is made of any commit that
 is on GitHub, needs no merge, and is for Apple silicon only. It stands in the same feed
@@ -156,6 +165,8 @@ the normal way by themselves. On GitHub it is a pre-release with the tag `early-
 It is built in `~/.openramble/early/folder`, wherever it was asked for, so only what has
 changed since the last one is compiled; a fresh checkout compiles for ten minutes and more.
 The folder it was asked from can be worked in at once. Two at a time wait for each other.
+Everything runs with the lowest priority, so whoever works on that Mac goes first, their
+dictation above all.
 `./scripts/early.py --from-nothing` compiles all of it again.
 
 Before anybody gets it, three questions are asked, because nothing repairs them later: are

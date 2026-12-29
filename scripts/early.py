@@ -2,7 +2,7 @@
 """An early version for the Mac: from a finished change to the people who want it, in minutes.
 
     early.py                    build, check and publish the commit that is checked out here
-    early.py --try              everything but publishing
+    early.py --try              everything but publishing; the next call without it publishes that image
     early.py --from-nothing     first forget what was compiled for the versions before
     early.py --rest-elsewhere   another Mac runs the tests that come afterwards
     early.py back early-153.1   put an older version out again, or v0.72.0
@@ -11,8 +11,17 @@
 It runs on the Mac that holds the signing keys. The commit has to be on GitHub, on any
 branch of ours, and is built in a folder of its own, always the same: what was compiled
 there for the last version stays, so a new one costs what has changed, and the folder it
-was asked from is free again at once. Three things are asked before anybody gets it, because nothing else can
-repair them afterwards:
+was asked from is free again at once.
+
+Several small versions are tested side by side if each commit has a branch of its own:
+
+    git push origin COMMIT:refs/heads/early/NAME
+
+GitHub then runs only what is waited for here, and no push stops the test of another. The
+branch is deleted when its version is out; the version's tag holds the commit from then on.
+
+Three things are asked before anybody gets it, because nothing else can repair them
+afterwards:
 
 - the tests of dictation, which run beside the build: no words get lost;
 - the finished, signed app dictates a sentence with the network shut, and opens in an
@@ -28,6 +37,7 @@ from __future__ import annotations
 
 import argparse
 import fcntl
+import hashlib
 import json
 import os
 import plistlib
@@ -55,6 +65,8 @@ LSREGISTER = ("/System/Library/Frameworks/CoreServices.framework/Frameworks/Laun
               "/Support/lsregister")
 HOME = Path.home() / ".openramble/early"
 FOLDER = HOME / "folder"
+# What --try made: its symbols, and which image it was.
+TRIED = HOME / "tried"
 # Two weights that git ignores; scripts/ci/proof.py has their names.
 NOT_PUBLIC = "Packages/LocalASR/Sources/LocalASR/Resources"
 # An experiment of early versions: with this file in it, the app reads another model for
@@ -377,7 +389,8 @@ def ready() -> tuple[str, str]:
     said("git", "fetch", "--quiet", "origin")
     sha = said("git", "rev-parse", "HEAD")
     if not said("git", "branch", "--remotes", "--contains", sha):
-        raise Stop("This commit is not on GitHub. Push it first: the program is public, and so is its source.")
+        raise Stop("This commit is not on GitHub. Push it first: the program is public, and so is its source."
+                   "\n  git push origin HEAD:refs/heads/early/NAME   also tests it there, beside all others")
     check_keys()
     if (ROOT / READS_WITH_TRANSCRIBE).exists() and not shutil.which("cmake"):
         raise Stop("This version compiles transcribe.cpp, and cmake is not installed (brew install cmake).")
@@ -483,6 +496,64 @@ def check_finished(steps: Steps, image: Path, feed: str) -> str:
     return signature
 
 
+def fingerprint(file: Path) -> str:
+    return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
+def keep_tried(number: str, sha: str, image: Path, symbols: Path) -> None:
+    shutil.rmtree(TRIED, ignore_errors=True)
+    TRIED.mkdir(parents=True)
+    kept = shutil.copy(symbols, TRIED)
+    (TRIED / "made.json").write_text(json.dumps({
+        "build": number, "commit": sha, "image": str(image), "sha256": fingerprint(image), "symbols": str(kept)}))
+
+
+def tried_before(number: str, sha: str) -> tuple[Path, Path] | None:
+    """The image that --try made of this commit under this number, and its symbols. All that is asked
+    before a version goes out was green for it, so it goes out as it is."""
+    try:
+        made = json.loads((TRIED / "made.json").read_text())
+        image, symbols = Path(made["image"]), Path(made["symbols"])
+        same = (made["build"], made["commit"], made["sha256"]) == (number, sha, fingerprint(image))
+    except (OSError, ValueError, KeyError):
+        return None
+    return (image, symbols) if same and symbols.exists() else None
+
+
+def make(steps: Steps, number: str, sha: str, version: str, folder: str) -> tuple[Path, Path]:
+    """The signed image and its symbols, with the tests of dictation and the first start beside them."""
+    parts, more = ["build-ffi.sh", "build-dmg.sh"], {}
+    if (ROOT / READS_WITH_TRANSCRIBE).exists():
+        parts, more = ["build-ffi.sh", "build-cohere-ear.sh", "build-dmg.sh"], {"WITH_TRANSCRIBE_CPP": "1"}
+    try:
+        steps.start("surfaces", "bash", "-c", "./scripts/check-network-surface.sh && ./scripts/check-diagnostics-surface.sh")
+        test_dictation(steps, sha)
+        image = packed(steps, version)
+        steps.start_after(image, "its symbols", sys.executable, "scripts/archive-release-symbols.py",
+                          str(ARCHIVE), folder, "--commit", sha)
+        steps.start("the signed image", "bash", "-c", " && ".join(f"./scripts/{part}" for part in parts),
+                    FFI_PLATFORMS="macos", APPLE_SILICON_ONLY="1", BUILD_NUMBER_OVERRIDE=number,
+                    REQUIRE_NOTARIZATION="1", **more)
+        steps.finish()
+    finally:
+        steps.stop()
+    if said("git", "rev-parse", "HEAD") != sha or said("git", "status", "--porcelain"):
+        raise Stop("The files changed while it was built. Start again.")
+    return image, next(Path(folder).glob("*.zip"))
+
+
+def branches_are_done(number: str, sha: str) -> None:
+    """A branch early/... held the commit while GitHub tested it. Now the version's tag does."""
+    def at_github(what: str) -> list[list[str]]:
+        return [line.split("\t") for line in said("git", "ls-remote", "origin", what).splitlines()]
+    with suppress(Stop):
+        if [sha, f"refs/tags/early-{number}"] not in at_github(f"refs/tags/early-{number}"):
+            return
+        for held, branch in at_github("refs/heads/early/*"):
+            if held == sha:  # And only if nobody has pushed something else to it since.
+                said("git", "push", "--quiet", f"--force-with-lease={branch}:{sha}", "origin", f":{branch}")
+
+
 def forward(trying: bool, say: str, rest_elsewhere: bool = False) -> None:
     sha, feed = ready()
     project = (ROOT / "apps/macos/project.yml").read_text()
@@ -494,36 +565,26 @@ def forward(trying: bool, say: str, rest_elsewhere: bool = False) -> None:
     notes = (f"{say.strip()}\n\n" if say else "") + written.read_text()
     print(f"→ {version}, early version {number}, from {sha[:8]}")
 
-    parts, more = ["build-ffi.sh", "build-dmg.sh"], {}
-    if (ROOT / READS_WITH_TRANSCRIBE).exists():
-        parts, more = ["build-ffi.sh", "build-cohere-ear.sh", "build-dmg.sh"], {"WITH_TRANSCRIBE_CPP": "1"}
     steps = Steps(HOME / f"logs/{number}")
     begun = time.monotonic()
     # The symbols are kept with the pre-release only. A copy here would refuse the second try after
     # a failed one: the same number, and a program that was signed a minute later.
     with tempfile.TemporaryDirectory() as folder:
-        try:
-            steps.start("surfaces", "bash", "-c", "./scripts/check-network-surface.sh && ./scripts/check-diagnostics-surface.sh")
-            test_dictation(steps, sha)
-            image = packed(steps, version)
-            steps.start_after(image, "its symbols", sys.executable, "scripts/archive-release-symbols.py",
-                              str(ARCHIVE), folder, "--commit", sha)
-            steps.start("the signed image", "bash", "-c", " && ".join(f"./scripts/{part}" for part in parts),
-                        FFI_PLATFORMS="macos", APPLE_SILICON_ONLY="1", BUILD_NUMBER_OVERRIDE=number,
-                        REQUIRE_NOTARIZATION="1", **more)
-            steps.finish()
-        finally:
-            steps.stop()
-        if said("git", "rev-parse", "HEAD") != sha or said("git", "status", "--porcelain"):
-            raise Stop("The files changed while it was built. Start again.")
+        ready_made = None if trying else tried_before(number, sha)
+        if ready_made:
+            print("→ Nothing is built again: this is the image that --try made")
+        image, symbols = ready_made or make(steps, number, sha, version, folder)
         signature = check_finished(steps, image, feed)
-        if not trying:
+        if trying:
+            keep_tried(number, sha, image, symbols)
+        else:
             with steps.timed("publishing"):
                 publish(number, version, image, signature, notes, sha, [])
         report(steps, number, sha, time.monotonic() - begun, trying)
         # Three times as large as the image, and nobody who updates waits for them.
         if not trying:
-            add_symbols(number, next(Path(folder).glob("*.zip")))
+            add_symbols(number, symbols)
+            branches_are_done(number, sha)
     if rest_elsewhere and not trying:
         print("→ It is out. The rest of the tests is for another Mac:"
               f"\n  ./scripts/check.sh {' '.join(THE_REST)}   on {sha}"
@@ -576,7 +637,10 @@ def report(steps: Steps, number: str, sha: str, seconds: float, trying: bool) ->
           f"{seconds / 60:.1f} minutes after the start.")
 
 
-def stay_awake() -> None:
+def as_a_guest() -> None:
+    """Somebody may be working on this Mac."""
+    # Their dictation goes first, also while every processor compiles. Alone, this costs nothing.
+    os.nice(20)
     # A Mac that falls asleep in the middle stops the upload to Apple.
     if shutil.which("caffeinate"):
         subprocess.Popen(["caffeinate", "-ims", "-w", str(os.getpid())])
@@ -603,7 +667,7 @@ def main(words: list[str]) -> int:
 
 if __name__ == "__main__":
     try:
-        stay_awake()
+        as_a_guest()
         sys.exit(main(sys.argv[1:]))
     except Stop as trouble:
         print(f"\n{trouble}", file=sys.stderr)
