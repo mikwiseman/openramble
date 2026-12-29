@@ -33,6 +33,7 @@ struct PillButtonStyle: ButtonStyle {
         @Environment(\.isEnabled) private var isEnabled
         @Environment(\.isFocused) private var isFocused
         @Environment(\.pillsLieFlat) private var liesFlat
+        @Environment(\.isInSettingRow) private var isInRow
         @Environment(\.accessibilityReduceMotion) private var still
         @Environment(\.accessibilityReduceTransparency) private var isOpaque
         @Environment(\.colorSchemeContrast) private var contrast
@@ -42,6 +43,9 @@ struct PillButtonStyle: ButtonStyle {
             isEnabled && !liesFlat && style.kind != .quiet && Floating.isGlass(isOpaque: isOpaque, contrast: contrast)
         }
 
+        /// In a row it is as tall as the word of a menu, which can stand beside it.
+        private var height: CGFloat { isInRow ? min(style.height, MenuWord.height) : style.height }
+
         var body: some View {
             let isPressed = configuration.isPressed && isEnabled
             configuration.label
@@ -49,8 +53,8 @@ struct PillButtonStyle: ButtonStyle {
                 .lineLimit(1)
                 .foregroundStyle(ink)
                 .padding(.horizontal, style.isRound ? 0 : style.height > WindowSize.pill ? 24 : 16)
-                .frame(minWidth: style.height)
-                .frame(height: style.height)
+                .frame(minWidth: height)
+                .frame(height: height)
                 .fixedSize(horizontal: true, vertical: false)
                 .modifier(PillFace(
                     isGlass: isGlass, tint: style.kind == .ink ? Bauspiel.Palette.ink : nil, fill: fill(isPressed)
@@ -155,6 +159,8 @@ struct PaleHint: ViewModifier {
 /// The rest of what can be done here, behind three dots.
 struct MoreMenu<Items: View>: View {
     var kind = PillButtonStyle.Kind.soft
+    /// What the rest belongs to, where a page has several of these.
+    var name = L10n.tr("More")
     @ViewBuilder let items: () -> Items
 
     var body: some View {
@@ -165,8 +171,8 @@ struct MoreMenu<Items: View>: View {
             .buttonStyle(.pill(kind, round: true))
             .menuIndicator(.hidden)
             .fixedSize()
-            .help(L10n.tr("More"))
-            .accessibilityLabel(L10n.tr("More"))
+            .help(name)
+            .accessibilityLabel(name)
     }
 }
 
@@ -211,7 +217,7 @@ struct ChangeWord<Items: View>: View {
 
 /// What is chosen now, and the two arrows that say there is more to choose from.
 struct MenuWord: View {
-    static let height: CGFloat = 30
+    static let height: CGFloat = 32
 
     let value: String
     let isLit: Bool
@@ -279,14 +285,14 @@ struct TextTabs<Option: Hashable>: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        FlowRow(spacing: 2, lineSpacing: 2) {
+        FlowRow(spacing: 0, lineSpacing: 0) {
             ForEach(options, id: \.self) { option in
                 TextTab(title: title(option), role: role, isChosen: option == choice, block: block) {
                     withAnimation(still ? nil : Bauspiel.Motion.slide) { choose(option) }
                 }
             }
         }
-        .padding(3)
+        .padding(TextTab.inset)
         // As round as one line is high, also where a long language needs two.
         .floats(in: .rect(cornerRadius: WindowSize.pill / 2, style: .circular))
         .accessibilityElement(children: .contain)
@@ -295,6 +301,9 @@ struct TextTabs<Option: Hashable>: View {
 }
 
 private struct TextTab: View {
+    /// Between the block and the edge of the glass, so that both are round about one middle.
+    static let inset: CGFloat = 4
+
     let title: String
     let role: WindowType.Role
     let isChosen: Bool
@@ -310,12 +319,14 @@ private struct TextTab: View {
                 .foregroundStyle(isChosen || isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
                 .lineLimit(1)
                 .fixedSize()
-                .padding(.horizontal, 14)
-                .frame(height: WindowSize.pill - 6)
+                .padding(.horizontal, 12)
+                .frame(height: WindowSize.pill - 2 * Self.inset)
                 .background {
                     if isChosen {
                         Capsule(style: .circular).fill(Bauspiel.Palette.wellHi)
                             .matchedGeometryEffect(id: "block", in: block)
+                    } else if isHovered {
+                        Capsule(style: .circular).fill(Bauspiel.Palette.well)
                     }
                 }
                 .contentShape(.capsule)
@@ -404,6 +415,11 @@ struct FlowRow: Layout {
 
 // MARK: - Rows and fields
 
+extension EnvironmentValues {
+    /// Whether this stands at the end of a row, where every control is of one height.
+    @Entry var isInSettingRow = false
+}
+
 /// One setting: its name, a hint under it where the name is not enough, and
 /// what changes it. A hairline ends the row.
 struct SettingRow<Control: View>: View {
@@ -418,9 +434,10 @@ struct SettingRow<Control: View>: View {
                 if let hint { Text(hint).written(WindowType.small, Bauspiel.Palette.secondary) }
             }
             .fixedSize(horizontal: false, vertical: true)
-            HStack(spacing: 14) { control() }
+            HStack(spacing: 12) { control() }
         }
         .environment(\.pillsLieFlat, true)
+        .environment(\.isInSettingRow, true)
         .padding(.vertical, 8)
         .frame(minHeight: WindowSize.settingRow)
         .overlay(alignment: .bottom) { Hairline() }

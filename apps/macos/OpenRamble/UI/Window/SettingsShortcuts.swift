@@ -20,7 +20,7 @@ enum ShortcutKeys {
     }
 }
 
-/// A shortcut as an underlined word. A click waits for new keys; meanwhile the
+/// A shortcut as a button that has its keys on it. A click waits for new keys; meanwhile the
 /// row says how to answer and offers to take the keys away or to bring back
 /// those it came with. What is wrong with the keys just pressed is said there
 /// too.
@@ -36,8 +36,6 @@ struct KeysRow: View {
     @State private var owner = UUID()
     @State private var isRecording = false
     @State private var problem: String?
-    @State private var isHovered = false
-    @FocusState private var isFocused: Bool
 
     var body: some View {
         let keys = state[keyPath: path]
@@ -74,20 +72,11 @@ struct KeysRow: View {
 
     private func word(for keys: KeyCombination?) -> some View {
         let text = isRecording ? L10n.tr("Press keys") : keys?.displayString ?? L10n.tr("Off")
-        return Button {
+        return Button(text) {
             isRecording.toggle()
             problem = nil
-        } label: {
-            Text(text)
-                .written(WindowType.textStrong)
-                .underlined(WindowType.textStrong, isLit: isHovered || isRecording)
-                .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .focused($isFocused)
-        .modifier(FocusRing(shape: .rect(cornerRadius: 4), isShown: isFocused))
-        .fixedSize()
-        .onHover { isHovered = $0 }
+        .buttonStyle(.pill(isRecording ? .ink : .soft))
         .accessibilityLabel(setting.title)
         .accessibilityValue(text)
         .accessibilityHint(isRecording ? ShortcutRecorder.howToAnswer : L10n.tr("Activate, then press the keys you want"))

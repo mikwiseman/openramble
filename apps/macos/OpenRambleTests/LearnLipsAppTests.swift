@@ -256,29 +256,22 @@ final class LearnLipsAppTests: XCTestCase {
     }
 
     func testSettingsRowVisibilityAndHintWords() {
-        let withCameraOff = SettingsPlan.rows(
-            of: .dictation, showsReadsMyLips: true, showsLearnMyLips: false, hasAudioProcesses: true
-        )
-        let withCameraOn = SettingsPlan.rows(
-            of: .dictation, showsReadsMyLips: true, showsLearnMyLips: true, hasAudioProcesses: true
-        )
-        let withoutRow = SettingsPlan.rows(
-            of: .dictation, showsReadsMyLips: false, showsLearnMyLips: true, hasAudioProcesses: true
-        )
+        func rows(lips: Bool, learning: Bool) -> [Setting] {
+            SettingsGroup.allCases.flatMap {
+                SettingsPlan.rows(of: $0, showsReadsMyLips: lips, showsLearnMyLips: learning, hasAudioProcesses: true)
+            }
+        }
+        let withCameraOff = rows(lips: true, learning: false)
+        let withCameraOn = rows(lips: true, learning: true)
+        let withoutRow = rows(lips: false, learning: true)
         XCTAssertTrue(withCameraOff.contains(.readsMyLips))
         XCTAssertFalse(withCameraOff.contains(.learnMyLips))
         XCTAssertTrue(withCameraOn.contains(.readsMyLips))
         XCTAssertTrue(withCameraOn.contains(.learnMyLips))
         XCTAssertFalse(withoutRow.contains(.readsMyLips))
         XCTAssertFalse(withoutRow.contains(.learnMyLips))
-        if let voiceIdx = withCameraOn.firstIndex(of: .voice),
-           let lipsIdx = withCameraOn.firstIndex(of: .readsMyLips),
-           let learnIdx = withCameraOn.firstIndex(of: .learnMyLips) {
-            XCTAssertEqual(lipsIdx, voiceIdx + 1, "placed right under My voice")
-            XCTAssertEqual(learnIdx, lipsIdx + 1, "Learn my lips sits directly under Read my lips")
-        } else {
-            XCTFail("expected .voice, .readsMyLips, and .learnMyLips in dictation group")
-        }
+        XCTAssertEqual(Setting.readsMyLips.group, .dictation, "the switch is on the first page")
+        XCTAssertEqual(Setting.learnMyLips.group, .ramble)
         XCTAssertTrue(Setting.matching("lips", showsReadsMyLips: true, showsLearnMyLips: false).contains(.readsMyLips))
         XCTAssertFalse(Setting.matching("lips", showsReadsMyLips: true, showsLearnMyLips: false).contains(.learnMyLips))
         XCTAssertTrue(Setting.matching("lips", showsReadsMyLips: true, showsLearnMyLips: true).contains(.learnMyLips))
@@ -923,13 +916,18 @@ final class LearnLipsAppTests: XCTestCase {
             XCTAssertFalse(state.showsLearnMyLipsSetting)
             XCTAssertEqual(state.showsForgetLearnedLipsSetting, !buildEnabled)
 
-            let rows = SettingsPlan.rows(
-                of: .dictation,
-                showsReadsMyLips: state.showsReadsMyLipsSetting,
-                showsLearnMyLips: state.showsLearnMyLipsSetting,
-                showsForgetLips: state.showsForgetLearnedLipsSetting,
-                hasAudioProcesses: true
-            )
+            func shownRows() -> [Setting] {
+                SettingsGroup.allCases.flatMap {
+                    SettingsPlan.rows(
+                        of: $0,
+                        showsReadsMyLips: state.showsReadsMyLipsSetting,
+                        showsLearnMyLips: state.showsLearnMyLipsSetting,
+                        showsForgetLips: state.showsForgetLearnedLipsSetting,
+                        hasAudioProcesses: true
+                    )
+                }
+            }
+            let rows = shownRows()
             XCTAssertEqual(rows.contains(.readsMyLips), buildEnabled)
             XCTAssertEqual(rows.contains(.learnMyLips), !buildEnabled)
 
@@ -965,14 +963,7 @@ final class LearnLipsAppTests: XCTestCase {
             XCTAssertFalse(state.learnsYourLipsSummary.hasAnyStoredSums)
             XCTAssertFalse(state.showsReadsMyLipsSetting)
             XCTAssertFalse(state.showsForgetLearnedLipsSetting)
-            let afterForget = SettingsPlan.rows(
-                of: .dictation,
-                showsReadsMyLips: state.showsReadsMyLipsSetting,
-                showsLearnMyLips: state.showsLearnMyLipsSetting,
-                showsForgetLips: state.showsForgetLearnedLipsSetting,
-                hasAudioProcesses: true
-            )
-            XCTAssertFalse(afterForget.contains(.learnMyLips))
+            XCTAssertFalse(shownRows().contains(.learnMyLips))
         }
 
         // When the camera row itself is visible, its own Forget button handles stored sums.

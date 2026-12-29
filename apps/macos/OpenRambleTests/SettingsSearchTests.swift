@@ -44,11 +44,7 @@ final class SettingsSearchTests: XCTestCase {
                 // The sidebar shows at most five setting matches.
                 let hits = Setting.matching(query, language: language)
                 XCTAssertTrue(hits.prefix(5).contains(target), place)
-                guard case let .matches(groups) = SettingsPlan.search(query, language: language) else {
-                    XCTFail(place)
-                    continue
-                }
-                XCTAssertTrue(groups.contains { $0.group == .dictation && $0.matches.contains(target) }, place)
+                XCTAssertEqual(target.group, .dictation, "both are on the first page")
             }
         }
     }
@@ -80,7 +76,7 @@ final class SettingsSearchTests: XCTestCase {
         )
     }
 
-    /// A whisper is explained and tried at "My voice". What Ramble decides by itself has no
+    /// A whisper is added at "Only me", beside the voice. What Ramble decides by itself has no
     /// row, so the search doesn't lead to one, and to nothing that rests. What waits for a
     /// switch is found by its name.
     func testAWhisperIsFoundWhereItIsTried() {
@@ -132,19 +128,22 @@ final class SettingsSearchTests: XCTestCase {
         }
     }
 
-    // MARK: - Whole page, grouped results, nothing found
-
-    func testEmptyQueryShowsWholePageAndResultsGroupBySection() {
-        XCTAssertEqual(SettingsPlan.search("", hasAudioProcesses: true, language: .english), .wholePage)
-        XCTAssertEqual(SettingsPlan.search("   ", hasAudioProcesses: true, language: .english), .wholePage)
-        XCTAssertEqual(SettingsPlan.search("zzzxqwyv", hasAudioProcesses: true, language: .english), .nothingFound)
-
-        let result = SettingsPlan.search("only me", hasAudioProcesses: true, language: .english)
-        guard case let .matches(sections) = result else {
-            return XCTFail("Expected matches, got \(result)")
+    /// What stood in a menu or on a row of its own before leads to the row that has it now.
+    func testWhatARowWasCalledBeforeStillFindsIt() {
+        for language in AppLanguage.allCases {
+            for (name, setting) in [
+                (L10n.mac("Who Ramble listens to", language: language), Setting.whoIsHeard),
+                (L10n.mac("Add my voice…", language: language), .whoIsHeard),
+                (L10n.mac("Read the lines again…", language: language), .voice),
+                (L10n.mac("Ramble knows it", language: language), .voice),
+                (L10n.mac("Export or delete", language: language), .everything),
+                (L10n.mac("Credits", language: language), .credits),
+            ] {
+                XCTAssertTrue(
+                    Setting.matching(name, language: language).prefix(5).contains(setting), "\(language.rawValue) \(name)"
+                )
+            }
         }
-        XCTAssertEqual(sections.first?.group, .dictation)
-        XCTAssertEqual(sections.first?.matches.first, .whoIsHeard)
     }
 
     // MARK: - What a person chose before stays chosen
@@ -174,93 +173,35 @@ final class SettingsSearchTests: XCTestCase {
         XCTAssertEqual(RambleAppearance.allCases.count, 3)
     }
 
-    // MARK: - Command F routing and typing state
+    // MARK: - One search, and where a find leads
 
+    /// There is one search, in the list. A narrow window that has put the list away shows it.
     @MainActor
-    func testCommandFOnSettingsFocusesSettingsSearchAndElsewhereFocusesSidebar() {
+    func testCommandFLeadsToTheListFromSettingsToo() {
         let window = WindowModel()
-        XCTAssertEqual(window.searchCalls, 0)
-        XCTAssertEqual(window.settingsSearchCalls, 0)
-
-        // On Home: Command F opens sidebar search as before.
         window.openSearch()
         XCTAssertEqual(window.searchCalls, 1)
-        XCTAssertEqual(window.settingsSearchCalls, 0)
+        window.isListHidden = nil
+        window.openSettings(.privacy)
+        window.openSearch()
+        XCTAssertEqual(window.searchCalls, 2)
         XCTAssertEqual(window.isListHidden, false)
-
-        // On Settings: Command F targets Settings' own search and tucks away an overlay sidebar.
-        window.openSettings(.dictation)
-        window.isListHidden = false
-        window.openSearch()
-        XCTAssertEqual(window.searchCalls, 1)
-        XCTAssertEqual(window.settingsSearchCalls, 1)
-        XCTAssertNil(window.isListHidden)
-
-        // Typing state stays true while either search field holds focus.
-        window.isTypingSidebarSearch = true
-        window.isTypingSettingsSearch = true
-        window.isTypingSidebarSearch = false
-        XCTAssertTrue(window.isTypingSearch)
-        XCTAssertNil(window.key(.defaultAction))
-        window.isTypingSettingsSearch = false
-        XCTAssertFalse(window.isTypingSearch)
-        XCTAssertNotNil(window.key(.defaultAction))
+        XCTAssertEqual(window.page, .settings, "the page stays while something is looked for")
+        XCTAssertEqual(window.settingsGroup, .privacy)
     }
 
-    // MARK: - Changing a switch in search results updates the real setting
-
+    /// A find opens the page that has its row, whoever asks and whatever page they name.
     @MainActor
-    func testTogglingASwitchInSettingsSearchResultsChangesTheSettingAndClearingRestoresPage() async throws {
-        let harness = try AppHarness()
-        defer { harness.tearDown() }
-        let state = harness.makeState()
-        let model = WindowModel()
-        model.openSettings(.dictation)
-
-        let content = NSHostingController(rootView: SettingsPage(state: state, window: model))
-        let window = OffscreenSettingsWindow(contentViewController: content)
-        window.styleMask = [.titled, .closable, .resizable, .fullSizeContentView]
-        window.isReleasedWhenClosed = false
-        window.setContentSize(NSSize(width: 760, height: 680))
-        window.setFrameOrigin(NSPoint(x: -10_000, y: -10_000))
-        window.orderBack(nil)
-        defer { window.close() }
-
-        func switches(in view: NSView?) -> [NSSwitch] {
-            guard let view else { return [] }
-            let own = (view as? NSSwitch).map { [$0] } ?? []
-            return own + view.subviews.flatMap { switches(in: $0) }
+    func testASettingOpensThePageThatHasIt() {
+        let window = WindowModel()
+        for setting in Setting.allCases {
+            window.openSettings(.dictation, at: setting)
+            XCTAssertEqual(window.settingsGroup, setting.group, setting.rawValue)
+            XCTAssertEqual(window.pointedSetting, setting)
         }
-
-        func waitUntil(_ condition: @MainActor () -> Bool, _ what: String) async throws {
-            for _ in 0..<200 {
-                if condition() { return }
-                try await Task.sleep(for: .milliseconds(25))
-            }
-            XCTFail("Timed out waiting for \(what)")
-        }
-
-        // Whole page initially has multiple switches.
-        try await waitUntil({ switches(in: window.contentView).count > 1 }, "full Settings switches")
-
-        // Command F on Settings focuses its search field.
-        model.openSearch()
-        try await waitUntil({ window.firstResponder is NSTextView }, "Settings search focus")
-        let field = try XCTUnwrap(window.firstResponder as? NSTextView)
-
-        // Typing filters down to the single matching row ("Add a space after each dictation").
-        field.insertText("trailing space", replacementRange: NSRange(location: 0, length: 0))
-        try await waitUntil({ switches(in: window.contentView).count == 1 }, "filtered single switch")
-
-        let before = state.appendsTrailingSpace
-        let matchSwitch = try XCTUnwrap(switches(in: window.contentView).first)
-        matchSwitch.performClick(nil)
-        try await waitUntil({ state.appendsTrailingSpace == !before }, "setting toggle in search results")
-        XCTAssertEqual(state.appendsTrailingSpace, !before)
-
-        // Emptying the search field restores the whole page.
-        field.insertText("", replacementRange: NSRange(location: 0, length: field.string.utf16.count))
-        try await waitUntil({ switches(in: window.contentView).count > 1 }, "restored Settings page")
+        window.openSettings(.dictation)
+        XCTAssertEqual(window.settingsGroup, .dictation)
+        XCTAssertNil(window.pointedSetting)
     }
 
     // MARK: - The search and a shortcut that waits for keys
@@ -314,12 +255,11 @@ final class SettingsSearchTests: XCTestCase {
         defer { harness.tearDown() }
         let state = harness.makeState()
         let window = WindowModel()
-        window.openSettings(.dictation)
-
         let original = L10n.shared.language
         defer { L10n.shared.language = original }
 
-        for language in [AppLanguage.english, .hebrew] {
+        for (language, group) in [(AppLanguage.english, SettingsGroup.dictation), (.hebrew, .dictation), (.hebrew, .ramble)] {
+            window.openSettings(group)
             L10n.shared.language = language
             let shape = WindowShape(width: 620, isListHidden: nil, page: .settings)
             let view = SettingsPage(state: state, window: window)

@@ -1,7 +1,86 @@
 import DictationCore
 import SwiftUI
 
-// What the rows of Settings are made of, besides the controls of the window.
+// What the pages of Settings are made of, besides the controls of the window.
+
+/// Rows that belong together stand in one calm block. Its edge ends the last of them, so that
+/// one needs no line of its own.
+struct SettingsBlock<Rows: View>: View {
+    @ViewBuilder let rows: () -> Rows
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        let outline = RoundedRectangle(cornerRadius: WindowSize.rowRadius + RowGlow.inset, style: .continuous)
+        VStack(alignment: .leading, spacing: 0, content: rows)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, -1)
+            .background(Bauspiel.Palette.well.opacity(0.6), in: outline)
+            .clipShape(outline)
+            .overlay {
+                if contrast == .increased {
+                    outline.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
+                }
+            }
+    }
+}
+
+/// What the rows under it are about.
+struct SettingsHeading: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .written(WindowType.smallStrong, Bauspiel.Palette.secondary)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.top, 8)
+            .padding(.leading, 16)
+    }
+}
+
+/// A row that lights up: under the pointer, or because a search led to it.
+struct RowGlow: View {
+    static let inset: CGFloat = 4
+
+    let isShown: Bool
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: WindowSize.rowRadius, style: .continuous)
+            .fill(Bauspiel.Palette.wellHi)
+            .padding(Self.inset)
+            .opacity(isShown ? 1 : 0)
+            .animation(still ? nil : Bauspiel.Motion.quick, value: isShown)
+    }
+}
+
+/// A row that opens a page of its own.
+struct DoorRow: View {
+    let title: String
+    var hint: String?
+    let open: () -> Void
+    @State private var isHovered = false
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        // The ring stays inside the block, which ends at the edge of the row.
+        let ring = RoundedRectangle(cornerRadius: WindowSize.rowRadius + RowGlow.inset, style: .continuous).inset(by: 8)
+        Button(action: open) {
+            SettingRow(title: title, hint: hint) {
+                ToolIcon(symbol: "chevron.right", size: 16).foregroundStyle(Bauspiel.Palette.caption)
+            }
+            .padding(.horizontal, 16)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .background { RowGlow(isShown: isHovered) }
+        .focused($isFocused)
+        .modifier(FocusRing(shape: ring, isShown: isFocused))
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(title)
+        .accessibilityHint(hint ?? "")
+    }
+}
 
 /// Something that is so and is not changed here.
 struct RowFact: View {
@@ -99,9 +178,8 @@ struct SettingsSheet<Content: View>: View {
                     .keyboardShortcut(.defaultAction)
             }
         }
-        .padding(28)
+        .padding(24)
         .frame(width: width)
-        .background(Bauspiel.Palette.sheet)
         .onExitCommand { dismiss() }
         .followingInterfaceLanguage()
     }

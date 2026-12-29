@@ -1,333 +1,170 @@
 import DictationCore
 import SwiftUI
 
-private enum SettingsFocus: Hashable {
-    case search
-}
-
-/// Every setting on one page. The search field and five tabs stay at the top
-/// while it scrolls: the tabs say which group is being read, and typing filters
-/// down to the matching real rows under their group headings.
+/// What most people ever change stands on the first page. Under it are the doors to the rest,
+/// each a page of its own in the same place, with a way back.
 struct SettingsPage: View {
     var state: AppState
-    @Bindable var window: WindowModel
+    let window: WindowModel
+    @Environment(\.windowShape) private var shape
+    @Environment(\.layoutDirection) private var direction
+    @Environment(\.accessibilityReduceMotion) private var still
 
-    /// The group that the tabs show.
-    @State private var read = SettingsGroup.dictation
-    /// The groups whose head has passed under the tabs.
-    @State private var begun: Set<SettingsGroup> = []
-    @State private var isAtEnd = false
-    /// Counts the ways to a place. While one is on, the groups that pass by are
-    /// not read.
-    @State private var trip = 0
-    @State private var isLed = false
-    /// The setting that a search pointed at.
+    var body: some View {
+        let group = window.settingsGroup
+        ZStack(alignment: .topLeading) {
+            SettingsGroupPage(group: group, state: state, window: window)
+                .id(group)
+                .transition(.asymmetric(insertion: arrival(of: group), removal: .opacity))
+            if group != .dictation {
+                WayBack(window: window)
+                    .padding(.leading, SettingsWay.leading(shape))
+                    .padding(.top, shape.top)
+                    .transition(.opacity)
+            }
+        }
+        .animation(still ? Bauspiel.Motion.quick : Bauspiel.Motion.move, value: group)
+        .onChange(of: group) { _, group in
+            // A setting that was asked for says its own name.
+            if window.pointedSetting == nil { AccessibilityNotification.Announcement(group.pageTitle).post() }
+        }
+    }
+
+    /// A page comes from the side that its door or the way back points to.
+    private func arrival(of group: SettingsGroup) -> AnyTransition {
+        guard !still else { return .opacity }
+        let ahead: CGFloat = direction == .leftToRight ? 16 : -16
+        return .offset(x: group == .dictation ? -ahead : ahead).combined(with: .opacity)
+    }
+}
+
+/// Where the way back stands. A wide page has room for it in the margin, so that nothing that
+/// scrolls goes under it.
+private enum SettingsWay {
+    private static let gap: CGFloat = 8
+
+    static func leading(_ shape: WindowShape) -> CGFloat {
+        isInMargin(shape) ? shape.side - gap - WindowSize.pill : shape.side
+    }
+
+    /// What the title leaves free.
+    static func inset(_ shape: WindowShape) -> CGFloat {
+        isInMargin(shape) ? 0 : WindowSize.pill + gap + 4
+    }
+
+    private static func isInMargin(_ shape: WindowShape) -> Bool { shape.side >= WindowSize.pill + 2 * gap }
+}
+
+/// Back to the first page: this button, Command [ or Escape.
+private struct WayBack: View {
+    let window: WindowModel
+    @Environment(\.windowShape) private var shape
+
+    var body: some View {
+        Button(action: goBack) { ToolIcon(symbol: "chevron.left", size: 18) }
+            .buttonStyle(.pill(.soft, round: true))
+            .keyboardShortcut("[", modifiers: .command)
+            .help(L10n.mac("Back"))
+            .accessibilityLabel(L10n.mac("Back"))
+            .background {
+                // One button has one shortcut.
+                Button(L10n.mac("Back"), action: goBack)
+                    .keyboardShortcut(isUnderTheList ? nil : window.key(.cancelAction))
+                    .opacity(0)
+                    .allowsHitTesting(false)
+                    .focusable(false)
+                    .accessibilityHidden(true)
+            }
+    }
+
+    /// Escape puts the list away first.
+    private var isUnderTheList: Bool { shape.isNarrow && shape.showsList }
+
+    private func goBack() { window.settingsGroup = .dictation }
+}
+
+/// One page: its title, its rows in blocks, and on the first one the doors to the others.
+private struct SettingsGroupPage: View {
+    let group: SettingsGroup
+    var state: AppState
+    let window: WindowModel
+    /// The row that a search pointed at.
     @State private var lit: Setting?
-    @State private var tabsHeight: CGFloat = 107
-    @State private var height: CGFloat = 600
-    /// What the person typed into Settings' own search field. Never logged.
-    @State private var query = ""
-    /// Where the page stood before a search began, restored when cleared.
-    @State private var groupBeforeSearch: SettingsGroup?
-    @FocusState private var focus: SettingsFocus?
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
-    private nonisolated static let space = "settings"
-    private nonisolated static let topID = "settings-top"
-    /// The top of the sheet lies under the window's own bar, which takes the
-    /// clicks. The page scrolls below it, so that the search and tabs can be
-    /// pressed.
-    private static let bar = WindowSize.bar
-
-    private var isSearching: Bool { !SettingsFinder.isQueryEmpty(query) }
-
     var body: some View {
-        let result = SettingsPlan.search(
-            query,
-            showsReadsMyLips: state.showsReadsMyLipsSetting,
-            showsLearnMyLips: state.showsLearnMyLipsSetting,
-            showsForgetLips: state.showsForgetLearnedLipsSetting,
-            language: L10n.shared.language
-        )
         ScrollViewReader { proxy in
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                    PageTitle(L10n.tr("Settings"))
-                        .padding(.top, max(0, shape.top - Self.bar))
-                        .id(Self.topID)
-                    Section {
-                        switch result {
-                        case .wholePage:
-                            groups
-                        case let .matches(sections):
-                            searchResults(sections)
-                        case .nothingFound:
-                            Text(L10n.tr("Nothing found"))
-                                .written(WindowType.text, Bauspiel.Palette.secondary)
-                                .padding(.top, 16)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+            PageScroll(spacing: 24) {
+                head
+                ForEach(SettingsPlan.blocks(rows)) { block in
+                    VStack(alignment: .leading, spacing: 12) {
+                        if let heading = block.id.heading { SettingsHeading(heading) }
+                        SettingsBlock {
+                            ForEach(block.rows) { setting in
+                                SettingsRow(setting: setting, state: state, window: window)
+                                    .padding(.horizontal, 16)
+                                    .background { RowGlow(isShown: lit == setting) }
+                                    .id(setting)
+                            }
                         }
-                    } header: {
-                        header(proxy)
                     }
                 }
-                .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, shape.side)
-                .padding(.bottom, 32)
+                if group == .dictation { doors }
             }
-            .coordinateSpace(.named(Self.space))
-            // The rows end under the header and not above it.
-            .clipped()
-            .onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
-            .onAppear {
-                arrive(proxy, isMoving: false)
-                if window.settingsSearchCalls > window.answeredSettingsSearchCalls {
-                    window.answeredSettingsSearchCalls = window.settingsSearchCalls
-                    Task { @MainActor in focus = .search }
-                }
-            }
-            .onDisappear { window.isTypingSettingsSearch = false }
-            .task {
-                // The rows have their places only after the page was laid out
-                // once.
-                try? await Task.sleep(for: .milliseconds(60))
-                arrive(proxy, isMoving: false)
-                show(window.pointedSetting, proxy)
-            }
-            .onChange(of: focus) { _, now in window.isTypingSettingsSearch = now == .search }
-            .onChange(of: window.settingsSearchCalls) { _, calls in
-                window.answeredSettingsSearchCalls = calls
-                focus = .search
-            }
-            .onChange(of: isSearching) { _, searching in
-                if searching {
-                    groupBeforeSearch = read
-                    begun = []
-                    isAtEnd = false
-                } else {
-                    restoreAfterSearch(proxy)
-                }
-            }
-            .onChange(of: window.settingsGroup) { _, group in
-                // Another page or the menu asks for a group while this one is
-                // open.
-                guard !isSearching else { return }
-                if group != read, window.pointedSetting == nil { lead(to: group, proxy) }
-            }
-            .onChange(of: window.pointedSetting) { _, setting in show(setting, proxy) }
-            .onExitCommand(perform: query.isEmpty ? nil : { query = "" })
-        }
-        .padding(.top, Self.bar)
-        // Keep even the middle rows clear of Record while scrolling.
-        .padding(.bottom, shape.lift)
-    }
-
-    // MARK: Parts
-
-    private func header(_ proxy: ScrollViewProxy) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SearchWell(
-                text: $query,
-                focus: $focus,
-                focusedValue: .search,
-                onEscapeWhenEmpty: { focus = nil }
-            )
-            .padding(.top, 14)
-            .padding(.bottom, isSearching ? 10 : 0)
-
-            if !isSearching {
-                TextTabs(name: L10n.tr("Settings"), options: SettingsGroup.allCases, choice: read, title: { $0.title }) { group in
-                    lead(to: group, proxy)
-                }
-                .padding(.top, 12)
-                .padding(.bottom, 10)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // The rows go under it, with the ring of a row that has the keyboard.
-        .background { Bauspiel.Palette.sheet.padding(.horizontal, -16) }
-        .overlay(alignment: .bottom) {
-            SheetFade(edge: .top, height: 12).padding(.horizontal, -16).offset(y: 12)
-        }
-        .onGeometryChange(for: CGFloat.self, of: \.size.height) { tabsHeight = $0 }
-    }
-
-    private func searchResults(_ sections: [SettingsFinder.GroupMatches<SettingsGroup, Setting>]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(sections, id: \.group) { section in
-                Text(section.group.title)
-                    .written(WindowType.smallStrong, Bauspiel.Palette.caption)
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.top, section.group == sections.first?.group ? 12 : 28)
-                    .padding(.bottom, 4)
-                ForEach(section.matches) { setting in
-                    SettingsRow(setting: setting, state: state, window: window)
-                        .id(setting)
-                }
+            .onChange(of: window.pointedSetting, initial: true) { _, setting in
+                guard let setting, setting.group == group else { return }
+                Task { await show(setting, proxy) }
             }
         }
     }
 
-    private var groups: some View {
-        let line = tabsHeight + 1
-        let end = height - 32 + 2
-        return VStack(alignment: .leading, spacing: 0) {
-            ForEach(SettingsGroup.allCases) { group in
-                // Where a tab leads.
-                Color.clear.frame(height: 0).id(group)
-                SettingsGroupRows(group: group, lit: lit, state: state, window: window)
-                    .onGeometryChange(for: Bool.self) { geometry in
-                        geometry.frame(in: .named(Self.space)).minY <= line
-                    } action: { hasBegun in
-                        if hasBegun { begun.insert(group) } else { begun.remove(group) }
-                        follow()
-                    }
-            }
-        }
-        .onGeometryChange(for: Bool.self) { geometry in
-            geometry.frame(in: .named(Self.space)).maxY <= end
-        } action: { isThere in
-            isAtEnd = isThere
-            follow()
-        }
-    }
-
-    // MARK: Reading and being led
-
-    /// The tabs follow what is read.
-    private func follow() {
-        guard !isLed, !isSearching else { return }
-        let now = SettingsPlan.read(begun: begun, isAtEnd: isAtEnd)
-        guard now != read else { return }
-        withAnimation(still ? nil : Bauspiel.Motion.slide) { read = now }
-        window.settingsGroup = now
-    }
-
-    /// Brings the page back to the group it was reading before the search.
-    private func restoreAfterSearch(_ proxy: ScrollViewProxy) {
-        guard let saved = groupBeforeSearch else { return }
-        groupBeforeSearch = nil
-        read = saved
-        window.settingsGroup = saved
-        Task { @MainActor in
-            // Wait for the tabs and full groups to lay out before scrolling back.
-            try? await Task.sleep(for: .milliseconds(30))
-            guard !isSearching else { return }
-            if saved == .dictation {
-                go(isMoving: false) { proxy.scrollTo(Self.topID, anchor: .top) }
-            } else {
-                lead(to: saved, proxy, isMoving: false)
-            }
-        }
-    }
-
-    /// The page opens where it was asked for.
-    private func arrive(_ proxy: ScrollViewProxy, isMoving: Bool) {
-        guard !isSearching, window.pointedSetting == nil, window.settingsGroup != .dictation else { return }
-        lead(to: window.settingsGroup, proxy, isMoving: isMoving)
-    }
-
-    private func lead(to group: SettingsGroup, _ proxy: ScrollViewProxy, isMoving: Bool = true) {
-        read = group
-        window.settingsGroup = group
-        // Its head stands right under the tabs.
-        go(isMoving: isMoving) {
-            proxy.scrollTo(group, anchor: UnitPoint(x: 0.5, y: tabsHeight / max(height, tabsHeight)))
-        }
-    }
-
-    /// Scrolls to one setting and lights it for a moment.
-    private func show(_ setting: Setting?, _ proxy: ScrollViewProxy) {
-        guard let setting else { return }
-        window.pointedSetting = nil
-        guard setting.isShown(
+    private var rows: [Setting] {
+        SettingsPlan.rows(
+            of: group,
             showsReadsMyLips: state.showsReadsMyLipsSetting,
             showsLearnMyLips: state.showsLearnMyLipsSetting,
             showsForgetLips: state.showsForgetLearnedLipsSetting
-        ) else { return }
-        if !query.isEmpty {
-            groupBeforeSearch = nil
-            query = ""
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(30))
-                scrollAndLight(setting, proxy)
-            }
-            return
-        }
-        scrollAndLight(setting, proxy)
+        )
     }
 
-    private func scrollAndLight(_ setting: Setting, _ proxy: ScrollViewProxy) {
-        read = setting.group
-        window.settingsGroup = setting.group
-        go(isMoving: true) { proxy.scrollTo(setting, anchor: UnitPoint(x: 0.5, y: 0.4)) }
-        lit = setting
-        AccessibilityNotification.Announcement(setting.title).post()
-        Task {
-            try? await Task.sleep(for: .milliseconds(1200))
-            if lit == setting { lit = nil }
-        }
-    }
-
-    private func go(isMoving: Bool, _ scroll: () -> Void) {
-        trip += 1
-        isLed = true
-        let own = trip
-        withAnimation(isMoving && !still ? Bauspiel.Motion.move : nil, scroll)
-        Task {
-            try? await Task.sleep(for: .milliseconds(600))
-            if trip == own { isLed = false }
-        }
-    }
-}
-
-/// One group: its name, what is said about all of it, and its rows.
-private struct SettingsGroupRows: View {
-    let group: SettingsGroup
-    let lit: Setting?
-    var state: AppState
-    let window: WindowModel
-
-    @Environment(\.accessibilityReduceMotion) private var still
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            // The first one stands right under its tab, which has the name.
-            if group != .dictation {
-                Text(group.title)
-                    .written(WindowType.smallStrong, Bauspiel.Palette.caption)
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.top, 28)
-                    // Words need more air under the head than rows, which bring
-                    // their own.
-                    .padding(.bottom, group == .privacy ? 10 : 4)
-            }
+    private var head: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PageTitle(group.pageTitle)
+                .frame(minHeight: WindowSize.pill)
+                .padding(.leading, group == .dictation ? 0 : SettingsWay.inset(shape))
             if group == .privacy {
                 Text(L10n.tr("Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network."))
                     .written(WindowType.text, Bauspiel.Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 600, alignment: .leading)
-                    .padding(.bottom, 8)
-            }
-            ForEach(SettingsPlan.rows(
-                of: group,
-                showsReadsMyLips: state.showsReadsMyLipsSetting,
-                showsLearnMyLips: state.showsLearnMyLipsSetting,
-                showsForgetLips: state.showsForgetLearnedLipsSetting
-            )) { setting in
-                SettingsRow(setting: setting, state: state, window: window)
-                    .background {
-                        RoundedRectangle(cornerRadius: WindowSize.rowRadius, style: .continuous)
-                            .fill(Bauspiel.Palette.well)
-                            .padding(.horizontal, -12)
-                            .opacity(lit == setting ? 1 : 0)
-                            .animation(still ? nil : Bauspiel.Motion.move, value: lit)
-                    }
-                    .id(setting)
             }
         }
+    }
+
+    private var doors: some View {
+        SettingsBlock {
+            ForEach(SettingsGroup.opened) { next in
+                DoorRow(title: next.pageTitle, hint: next.inside) { window.settingsGroup = next }
+            }
+        }
+    }
+
+    /// Scrolls to one setting and lights it for a moment.
+    private func show(_ setting: Setting, _ proxy: ScrollViewProxy) async {
+        // The rows have their places only after the page was laid out once.
+        try? await Task.sleep(for: .milliseconds(60))
+        guard window.pointedSetting == setting else { return }
+        window.pointedSetting = nil
+        let row = setting.row
+        guard rows.contains(row) else { return }
+        withAnimation(still ? nil : Bauspiel.Motion.move) {
+            proxy.scrollTo(row, anchor: UnitPoint(x: 0.5, y: 0.4))
+        }
+        lit = row
+        AccessibilityNotification.Announcement(setting.title).post()
+        try? await Task.sleep(for: .milliseconds(1200))
+        if lit == row { lit = nil }
     }
 }
 
@@ -342,8 +179,7 @@ private struct SettingsRow: View {
         switch setting {
         case .key: KeyRow(state: state)
         case .microphone: MicrophoneRow(state: state)
-        case .whoIsHeard: HearsRow(state: state, window: window)
-        case .voice: VoiceRow(state: state, window: window)
+        case .whoIsHeard, .voice: VoiceRow(state: state, window: window)
         case .readsMyLips: ReadsMyLipsRow(state: state, window: window)
         case .learnMyLips: LearnMyLipsRow(state: state)
         case .liveWords: LiveWordsRow(state: state)
@@ -382,7 +218,7 @@ private struct SettingsRow: View {
         case .version: VersionRow(updater: state.updater)
         case .problemLog: turn(\.detailedLogging, L10n.mac("Only on this Mac, and never your words"))
         case .report: ReportRow(state: state)
-        case .howItWorks: HowItWorksRow(state: state)
+        case .howItWorks: HowItWorksRow(state: state, window: window)
         case .credits: CreditsRow(state: state)
         }
     }

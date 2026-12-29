@@ -89,6 +89,9 @@ final class WindowPicturesTests: XCTestCase {
             for (index, group) in SettingsGroup.allCases.enumerated() {
                 try await see("settings-\(index + 1)", on: stage) { $0.openSettings(group) }
             }
+            for setting in [Setting.windowSize, .updates, .credits] {
+                try await see("settings-at-\(setting.rawValue)", on: stage) { $0.open(.setting(setting)) }
+            }
             try await see("screen", on: stage) { $0.go(to: .recordScreen) }
             try await see("voice", on: stage) { $0.go(to: .teachVoice) }
             stage.change { $0.leave() }
@@ -218,26 +221,21 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
-    /// The search on the Settings page: the empty field, a setting that is found
-    /// by its choice, and nothing at all. Emptied, the whole page is there again.
-    func testTheSearchInSettings() async throws {
+    /// The one search leads from the first page of Settings to a row on another one, which lights
+    /// up there.
+    func testASettingIsFoundFromSettings() async throws {
         let world = try await makeWorld(.ordinary)
-        for (language, onlyMe) in [(AppLanguage.english, "only me"), (.russian, "только я")] {
+        for (language, words) in [(AppLanguage.english, "send it"), (.russian, "return")] {
             L10n.shared.language = language
-            let suffix = language == .english ? "" : "-\(language.rawValue)"
             for look in looks {
                 let stage = try await show(world, look)
-                try await see("settings-search-empty\(suffix)", on: stage) { $0.openSettings(.dictation) }
-                let whole = try stage.picture()
+                stage.change { $0.openSettings(.dictation) }
                 stage.change { $0.openSearch() }
-                try await wait("the caret in the search of Settings") { stage.isWriting }
-                for (name, words) in [("only-me", onlyMe), ("nothing", "zeppelin")] {
-                    stage.write(words)
-                    try await see("settings-search-\(name)\(suffix)", on: stage)
-                    XCTAssertFalse(try stage.picture().isSame(as: whole, in: stage.page), "\(name): the page stayed as it was")
-                }
+                try await wait("the caret in the search") { stage.isWriting }
+                stage.write(words)
+                try await see("settings-search-\(language.rawValue)", on: stage)
                 stage.write("")
-                try await see("settings-search-emptied\(suffix)", on: stage)
+                try await see("settings-found-\(language.rawValue)", on: stage) { $0.open(.setting(.sendIt)) }
             }
         }
     }
@@ -553,7 +551,7 @@ final class WindowPicturesTests: XCTestCase {
             let name = "send-it-\(language.rawValue)"
             world.state.sendItPolicy = SendItTargetPolicy()
             let stage = try await show(world, Look(size: Look.narrow, isDark: language == .german || language == .hebrew))
-            stage.change { $0.openSettings(.dictation, at: .sendIt) }
+            stage.change { $0.openSettings(.ramble, at: .sendIt) }
             try await stage.settle(for: false)
             // Exclude the 1.2 s location highlight from before/after comparisons.
             try await Task.sleep(for: .milliseconds(1_250))
@@ -586,7 +584,7 @@ final class WindowPicturesTests: XCTestCase {
                 world.state.hotkey = .rightOption
             }
             world.state.handsFreeEnd = .thirty
-            try await see("\(name)-pause", on: stage) { $0.openSettings(.dictation, at: .handsFreeEnd) }
+            try await see("\(name)-pause", on: stage) { $0.openSettings(.ramble, at: .handsFreeEnd) }
         }
     }
 
@@ -761,7 +759,7 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
-    /// Unified voice -> whisper continuation screen and Settings → "My voice"
+    /// Unified voice -> whisper continuation screen and Settings → "Only me"
     /// missing-whisper line in English and Russian, light and dark, 760 and 1280 wide.
     func testWhisperFlowAndMissingWhisperSettingsPictures() async throws {
         let world = try await makeWorld(.ordinary)
@@ -775,7 +773,7 @@ final class WindowPicturesTests: XCTestCase {
             for look in allLooks {
                 let stage = try await show(world, look)
 
-                // Settings → Dictation → "My voice" with only spoken voice taught.
+                // Settings → "Only me" with only spoken voice taught.
                 try await see("settings-voice-missing-whisper\(suffix)", on: stage) {
                     $0.openSettings(.dictation)
                 }

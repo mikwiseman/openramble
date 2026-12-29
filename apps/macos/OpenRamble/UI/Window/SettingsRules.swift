@@ -17,8 +17,69 @@ enum RambleLinks {
         .appending(queryItems: [URLQueryItem(name: "template", value: "dictation.yml")])
 }
 
-/// Which rows each group has, made once from the list of all settings.
+extension SettingsGroup {
+    /// The pages that the first one opens. It has itself what most people ever change.
+    static let opened: [SettingsGroup] = [.recordings, .shortcuts, .privacy, .ramble]
+
+    /// What stands over its page.
+    var pageTitle: String {
+        switch self {
+        case .dictation: L10n.tr("Settings")
+        case .recordings, .shortcuts, .privacy: title
+        case .ramble: L10n.mac("Advanced")
+        }
+    }
+
+    /// What is in there, for whoever has not opened it yet.
+    var inside: String? {
+        switch self {
+        case .dictation: nil
+        case .recordings: L10n.mac("Calls, and the people you named")
+        case .shortcuts: L10n.mac("Keys to record, paste and edit")
+        case .privacy: L10n.mac("What is kept, permissions and your devices")
+        case .ramble: L10n.mac("Sounds, how it looks, languages and updates")
+        }
+    }
+}
+
+/// The rows that stand together in one block, page by page.
+enum SettingsPart: CaseIterable, Sendable {
+    case first
+    case recordings
+    case keys, clicker
+    case saved, access
+    case talking, looks, languages, apps, about
+
+    var group: SettingsGroup {
+        switch self {
+        case .first: .dictation
+        case .recordings: .recordings
+        case .keys, .clicker: .shortcuts
+        case .saved, .access: .privacy
+        case .talking, .looks, .languages, .apps, .about: .ramble
+        }
+    }
+
+    /// Only a page with several kinds of things needs names for them.
+    var heading: String? {
+        switch self {
+        case .first, .recordings, .keys, .clicker, .saved, .access: nil
+        case .talking: L10n.tr("Dictation")
+        case .looks: L10n.mac("On the screen")
+        case .languages: L10n.mac("Languages")
+        case .apps: L10n.mac("Other apps")
+        case .about: L10n.mac("About Ramble")
+        }
+    }
+}
+
+/// Which rows each page has, made once from the list of all settings.
 enum SettingsPlan {
+    struct Block: Identifiable, Equatable {
+        let id: SettingsPart
+        let rows: [Setting]
+    }
+
     private static let groups = Dictionary(grouping: Setting.allCases, by: \.group)
 
     static func rows(
@@ -38,37 +99,12 @@ enum SettingsPlan {
         }
     }
 
-    /// The group being read: the last one that has begun above the line under
-    /// the tabs. The last group can be shorter than the window, so the end of
-    /// the page is its. A page that fits whole has not been scrolled at all.
-    static func read(begun: Set<SettingsGroup>, isAtEnd: Bool) -> SettingsGroup {
-        guard !begun.isEmpty else { return .dictation }
-        if isAtEnd, let last = SettingsGroup.allCases.last { return last }
-        return SettingsGroup.allCases.last { begun.contains($0) } ?? .dictation
-    }
-
-    /// What the Settings page shows for a query: the whole page when empty,
-    /// matching rows grouped under their headings (best fit first within each
-    /// group), or nothing found.
-    static func search(
-        _ query: String,
-        showsReadsMyLips: Bool = true,
-        showsLearnMyLips: Bool = true,
-        showsForgetLips: Bool = false,
-        hasAudioProcesses: Bool = SystemAudioAvailability.isSupported,
-        language: AppLanguage? = nil
-    ) -> SettingsFinder.PageResult<SettingsGroup, Setting> {
-        let grouped = SettingsGroup.allCases.map { group in
-            let entries = rows(
-                of: group,
-                showsReadsMyLips: showsReadsMyLips,
-                showsLearnMyLips: showsLearnMyLips,
-                showsForgetLips: showsForgetLips,
-                hasAudioProcesses: hasAudioProcesses
-            ).map { $0.searchEntry(language: language) }
-            return (group: group, entries: entries)
+    /// The rows as they stand on the page. A setting that lives on another one's row has none.
+    static func blocks(_ rows: [Setting]) -> [Block] {
+        SettingsPart.allCases.compactMap { part in
+            let own = rows.filter { $0.part == part && $0.row == $0 }
+            return own.isEmpty ? nil : Block(id: part, rows: own)
         }
-        return SettingsFinder.grouped(query, groups: grouped)
     }
 }
 
@@ -207,9 +243,6 @@ struct ModelRowPlan: Equatable {
             hint = [status.title, status.detail].compactMap { $0 }.joined(separator: "\n")
         }
     }
-
-    /// The word that can be changed, or the fact at the end of the row.
-    var showsReady: Bool { isReady && progress == nil && pills.isEmpty }
 }
 
 /// The three permissions as one word.

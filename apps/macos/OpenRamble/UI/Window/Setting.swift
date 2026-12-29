@@ -2,30 +2,44 @@ import DictationAudio
 import DictationCore
 import Foundation
 
-/// Every setting there is, by the name it has on the page. The page draws them
-/// from this list and the search looks through it, so what can be found is there.
+/// Every setting there is, by the name it has on the page, in the order of the page. The
+/// pages draw them from this list and the search looks through it, so what can be found is there.
 enum Setting: String, CaseIterable, Identifiable, Sendable {
-    case key, microphone, whoIsHeard, voice, readsMyLips, learnMyLips, liveWords, wordsPlace, windowSize, handsFreeEnd
-    case quieterSound, pauseMusic, spaceAfter, soundWhenNotLanded, sendIt
+    case key, microphone, whoIsHeard, voice, readsMyLips, language, login
     case callOffer, knownVoices
     case recordKeys, screenKeys, momentKeys, pasteKeys, editKeys, clicker
     case keep, cover, spotlight, everything, permissions, devices
-    case appearance, language, presence, login, aiApps, commandLine, speechModel, hebrew
-    case updates, tryEarly, version, problemLog, report, howItWorks, credits
+    case handsFreeEnd, sendIt, spaceAfter, quieterSound, pauseMusic, soundWhenNotLanded, learnMyLips
+    case appearance, presence, liveWords, wordsPlace, windowSize
+    case speechModel, hebrew
+    case aiApps, commandLine
+    case howItWorks, updates, tryEarly, version, report, problemLog, credits
 
     var id: Self { self }
 
-    var group: SettingsGroup {
+    /// The block that its row stands in.
+    var part: SettingsPart {
         switch self {
-        case .key, .microphone, .whoIsHeard, .voice, .readsMyLips, .learnMyLips, .liveWords, .wordsPlace, .windowSize, .handsFreeEnd,
-             .quieterSound, .pauseMusic, .spaceAfter, .soundWhenNotLanded, .sendIt: .dictation
+        case .key, .microphone, .whoIsHeard, .voice, .readsMyLips, .language, .login: .first
         case .callOffer, .knownVoices: .recordings
-        case .recordKeys, .screenKeys, .momentKeys, .pasteKeys, .editKeys, .clicker: .shortcuts
-        case .keep, .cover, .spotlight, .everything, .permissions, .devices: .privacy
-        case .appearance, .language, .presence, .login, .aiApps, .commandLine, .speechModel, .hebrew,
-             .updates, .tryEarly, .version, .problemLog, .report, .howItWorks, .credits: .ramble
+        case .recordKeys, .screenKeys, .momentKeys, .pasteKeys, .editKeys: .keys
+        case .clicker: .clicker
+        case .keep, .cover, .spotlight, .everything: .saved
+        case .permissions, .devices: .access
+        case .handsFreeEnd, .sendIt, .spaceAfter, .quieterSound, .pauseMusic, .soundWhenNotLanded, .learnMyLips: .talking
+        case .appearance, .presence, .liveWords, .wordsPlace, .windowSize: .looks
+        case .speechModel, .hebrew: .languages
+        case .aiApps, .commandLine: .apps
+        case .howItWorks, .updates, .tryEarly, .version, .report, .problemLog, .credits: .about
         }
     }
+
+    /// The page that has it. `.dictation` is the first page.
+    var group: SettingsGroup { part.group }
+
+    /// The setting whose row it is on. What Ramble knows about a voice stands under the switch
+    /// that needs the voice.
+    var row: Setting { self == .voice ? .whoIsHeard : self }
 
     /// Stable key into `DictationCore`'s per-language search tables.
     var searchKey: SettingsSearchKey {
@@ -83,7 +97,8 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .key: L10n.mac("Dictation key", language: language)
         case .microphone: L10n.tr("Microphone", language: language)
-        case .whoIsHeard: L10n.mac("Who Ramble listens to", language: language)
+        // The same name as on Home.
+        case .whoIsHeard: HearsChoice.onlyMe.title(language: language)
         case .voice: L10n.mac("My voice", language: language)
         case .readsMyLips: ReadsMyLipsCopy.title(language: language)
         case .learnMyLips: LearnMyLipsCopy.title(language: language)
@@ -160,8 +175,6 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
             DictationHotkey.allCases.flatMap { [$0.title(language: language), $0.shortTitle(language: language)] }
         case .microphone:
             MicrophoneChoice.menuTitles(language: language) + [MicrophoneLevelSlider.title(language: language)]
-        case .whoIsHeard:
-            HearsChoice.menuTitles(language: language)
         case .voice:
             VoiceMenuChoice.allCases.map { $0.title(language: language) }
         case .wordsPlace:
@@ -200,11 +213,26 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
     private func oldNames(language: AppLanguage?) -> [String] {
         switch self {
         case .key, .handsFreeEnd: [L10n.mac("Hands-free", language: language)]
-        case .whoIsHeard, .voice: [L10n.tr("Voice Lock", language: language)]
-        case .keep, .everything: [L10n.tr("History", language: language)]
+        case .whoIsHeard:
+            [
+                L10n.tr("Voice Lock", language: language),
+                L10n.mac("Who Ramble listens to", language: language),
+                HearsChoice.everyone.title(language: language),
+                HearsChoice.teachTitle(language: language),
+            ]
+        case .voice:
+            [
+                L10n.tr("Voice Lock", language: language),
+                L10n.tr("Add my voice", language: language),
+                L10n.mac("Ramble knows it", language: language),
+                L10n.mac("Read the lines again…", language: language),
+            ]
+        case .keep: [L10n.tr("History", language: language)]
+        case .everything: [L10n.tr("History", language: language), L10n.mac("Export or delete", language: language)]
         case .permissions: [L10n.tr("Accessibility", language: language)]
         case .recordKeys: [L10n.tr("Record", language: language)]
         case .aiApps, .commandLine: [L10n.tr("Integrations", language: language)]
+        case .credits: [L10n.mac("Credits", language: language)]
         case .speechModel: [L10n.mac("Extra downloads", language: language), L10n.mac("Learn from my dictations", language: language)]
         default: []
         }
@@ -255,8 +283,8 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .updates:
             [L10n.mac("You choose when to install", language: language)]
         case .tryEarly:
-            // What has no row there is no answer: a whisper is explained at "My voice".
-            [EarlyAccess().hint(rows: [], language: language)] 
+            // What has no row there is no answer: a whisper is explained at "Only me".
+            [EarlyAccess().hint(rows: [], language: language)]
                 + EarlyAccess(atRest: Experiment.atRest).rows().map { $0.title(language) }
         case .problemLog:
             [L10n.mac("Only on this Mac, and never your words", language: language)]
