@@ -158,7 +158,8 @@ final class OnlyLipsTests: XCTestCase {
     private func dictate(
         _ film: Film, heard: String = "", isLocked: Bool = true, isOn: Bool = true, withCamera: Bool = true, samples: [Float] = room, seconds: Double = 4,
         signs: [Double]? = nil, ofOne: [Double]? = nil, expectsEnglish: Bool = true, matcher: (any LipVoiceMatching)? = nil, clock: any LipDeadlineClock = ContinuousClock(),
-        rewrites: Bool = false, knowsMouth: Bool = false, english: [TwoReaders.Word] = [], whileWriting: (@MainActor (DictationController) async throws -> Void)? = nil
+        rewrites: Bool = false, knowsMouth: Bool = false, english: [TwoReaders.Word] = [], englishTakes: Duration = .zero,
+        whileWriting: (@MainActor (DictationController) async throws -> Void)? = nil
     ) async throws -> Take {
         let inserter = FakeInserter(), overlay = FakeOverlay()
         let controller = DictationController(
@@ -194,7 +195,10 @@ final class OnlyLipsTests: XCTestCase {
         if signs != nil || ofOne != nil {
             // An English model that hears nothing either, and the ears that ask the lips beside it.
             var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
-            ear.sureEnglish = { _ in english }
+            ear.sureEnglish = { _ in
+                try? await Task.sleep(for: englishTakes)
+                return english
+            }
             ear.lipListeners = LipListeners(judge: { sentences, _ in
                 knowsMouth ? sentences.map { .init(chances: [-0.1], written: $0) } : nil
             }, likeness: { _ in [0.1] })
@@ -510,6 +514,33 @@ final class OnlyLipsTests: XCTestCase {
         XCTAssertLessThan(began.duration(to: .now), .seconds(4))
         XCTAssertEqual(out.typed, [])
         XCTAssertFalse(out.finished.contains { $0.holdReason == .onlyLips })
+    }
+
+    /// The lips have answered, and only the English model still listens.
+    func testTheNextDictationDoesNotWaitForTheEnglishModel() async throws {
+        var keyIsUp = ContinuousClock.now
+        let film = Film(), out = try await dictate(film, signs: [0, 0, 0, 0, 1, 0], englishTakes: .seconds(5)) { controller in
+            for _ in 0..<1_000 where film.asked.count == 0 { try await Task.sleep(for: .milliseconds(3)) }
+            try await Task.sleep(for: .milliseconds(300))
+            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            for _ in 0..<1_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
+            controller.cancel()
+            keyIsUp = .now
+        }
+        XCTAssertLessThan(keyIsUp.duration(to: .now), .seconds(2))
+        XCTAssertEqual(out.typed, [])
+    }
+
+    /// The block says that the next dictation listens. "Undo" would hide it.
+    func testNothingIsOfferedBackUnderTheNextDictation() async throws {
+        let film = Film(), out = try await dictate(film) { controller in
+            while controller.state != .inserting, controller.state != .idle { await Task.yield() }
+            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            for _ in 0..<1_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
+            controller.cancel()
+        }
+        XCTAssertEqual(out.words, [Self.guess])
+        XCTAssertEqual(out.unsure, 0)
     }
 
     func testEscapeEndsTheirReading() async throws {

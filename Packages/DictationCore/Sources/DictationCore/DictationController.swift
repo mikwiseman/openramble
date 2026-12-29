@@ -1030,9 +1030,9 @@ public final class DictationController {
     /// Takes said while the running one is written, the oldest first. Only the
     /// last of them can still be open.
     private var nextTakes: [NextTake] = [] {
-        didSet { if !nextTakes.isEmpty { askingOnlyTheLips?.cancel() } }
+        didSet { if !nextTakes.isEmpty { stopAskingOnlyTheLips?() } }
     }
-    private var askingOnlyTheLips: Task<LipReading?, Never>?
+    private var stopAskingOnlyTheLips: (@Sendable () -> Void)?
     /// The take that has the microphone. There is one, and it closes in no time,
     /// but the next take cannot open it before.
     private var microphoneOwner: DictationSessionID?
@@ -2192,16 +2192,17 @@ public final class DictationController {
             question.cancel()
             listening.cancel()
         }
+        stopAskingOnlyTheLips = stop
+        let cancel = take?.addCancelHandler(stop)
         defer {
-            askingOnlyTheLips = nil
+            stopAskingOnlyTheLips = nil
             listening.cancel()
             if let cancel { take?.removeCancelHandler(cancel) }
         }
         let said = await question.value
         var ear = ear
         if said != nil {
-            let words = try? await withTranscriptionDeadline(ContinuousClock.now.duration(to: end)) { await listening.value }
-            ear.words = (words ?? nil) ?? []
+            ear.words = await listening.value ?? []
             let mayBeShort = ear.expectsEnglish && SecondEar.mayBeShortEnglish(ear.english)
             ear.isEnglish = mayBeShort || helper?.language(of: ear.english) == .english
         }
@@ -7472,7 +7473,7 @@ public final class DictationController {
     ///   nobody asks what it saw any more.
     private func endLips(for session: DictationSessionID? = nil, unasked: LipsReport.Outcome = .notAsked) {
         if session == nil {
-            askingOnlyTheLips?.cancel()
+            stopAskingOnlyTheLips?()
             filmOfNoWords?.end()
             filmOfNoWords = nil
         }
