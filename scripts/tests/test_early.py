@@ -3,6 +3,7 @@ import importlib.util
 import json
 import os
 import plistlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -171,6 +172,41 @@ class Accepting(unittest.TestCase):
                 self.accepts(**wrong)
 
 
+class AnImage(unittest.TestCase):
+    """macOS holds an image for some moments after a program in it has ended."""
+
+    def opened(self, busy: dict):
+        """What was said to hdiutil. It is busy that many times."""
+        asked = []
+
+        def said(tool, what, *words):
+            asked.append(what)
+            if busy.get(what, 0) >= asked.count(what):
+                raise early.Stop("hdiutil: Resource busy")
+            if what == "attach":
+                self.place = Path(words[-1])
+                (self.place / "OpenRamble.app").touch()
+            else:
+                (self.place / "OpenRamble.app").unlink()
+        with mock.patch.object(early, "said", said), mock.patch.object(early.time, "sleep"), mock.patch("sys.stdout"):
+            with early.app_in(Path("/OpenRamble.dmg")) as app:
+                self.assertTrue(app.exists())
+        return asked
+
+    def test_a_busy_one_is_asked_again(self):
+        self.assertEqual(self.opened({"attach": 1, "detach": 3}), ["attach"] * 2 + ["detach"] * 4)
+        self.assertFalse(self.place.exists())
+
+    def test_one_that_stays_open_stops_nothing_and_nothing_in_it_is_deleted(self):
+        self.opened({"detach": 9})
+        self.assertTrue((self.place / "OpenRamble.app").exists())
+        early.shutil.rmtree(self.place)
+
+    def test_one_that_cannot_be_opened_stops_the_way(self):
+        with self.assertRaisesRegex(early.Stop, "busy"):
+            self.opened({"attach": 9})
+
+
 class TwoAnswers(unittest.TestCase):
     """GitHub and the Mac, whoever says first that the tests of dictation are green."""
 
@@ -241,6 +277,8 @@ class TheWay(unittest.TestCase):
             self.program(self.root / name, more)
         self.program(self.root / "scripts/ci/proof.py", python=True)
         self.program(self.root / "scripts/archive-release-symbols.py", python=True)
+        self.write("scripts/archive-release-symbols.py", "import pathlib, sys\npathlib.Path(sys.argv[2], 'symbols.zip').touch()\n"
+                   + (self.root / "scripts/archive-release-symbols.py").read_text())
         self.git("add", "--all")
         self.git("commit", "--quiet", "-m", "0.73")
         self.git("push", "--quiet", "origin", "main")
@@ -316,7 +354,7 @@ class TheWay(unittest.TestCase):
         self.stood_in["accepts"].assert_called_once()
         # The symbols are for us alone, and larger than the image: nobody waits for them.
         self.assertNotIn("symbols.zip", ran[published])
-        self.assertIn(f"gh release upload early-153.1 symbols.zip --clobber --repo {early.REPOSITORY}", ran[published:])
+        self.assertTrue(any(re.match(r"gh release upload early-153.1 \S+/symbols.zip ", line) for line in ran[published:]))
         self.assertEqual(ran[-1], "check.sh packages mac-core mac-app")
         feed = self.git("show", "main:docs/appcast.xml", cwd=self.origin)
         self.assertIn("Lips in Russian", feed)
@@ -390,6 +428,19 @@ class TheWay(unittest.TestCase):
                 return
             time.sleep(0.02)
         self.fail("the sleep still runs")
+
+    def test_what_needs_a_file_begins_when_it_is_there(self):
+        steps, image = early.Steps(self.place / "logs"), self.place / "image"
+        steps.start_after(image, "opens", "bash", "-c", f"[[ -e {image} && ! -e {self.place}/checked ]]")
+        steps.start("Apple", "bash", "-c", f"sleep 0.3; touch {image}; sleep 1; touch {self.place}/checked")
+        with mock.patch("sys.stdout"):
+            steps.finish()
+        self.assertEqual([name for name, _ in steps.took], ["opens", "Apple"])
+        self.assertLess(steps.took[0][1], 1)
+        steps.start_after(self.place / "nothing", "opens", "true")
+        steps.start("Apple", "true")
+        with self.assertRaisesRegex(early.Stop, "nothing made"), mock.patch("sys.stdout"):
+            steps.finish()
 
     def test_a_mac_forbids_to_end_what_has_just_ended(self):
         steps = early.Steps(self.place / "logs")

@@ -25,7 +25,8 @@ program="$app/Contents/MacOS/$(basename "$app" .app)"
 home=$(cd "$(mktemp -d)" && pwd -P)
 opened=""
 cleanup() {
-  [[ -z "$opened" ]] || kill -KILL "$opened" 2>/dev/null || true
+  # Until it is really gone, macOS doesn't let go of the image that it was opened from.
+  [[ -z "$opened" ]] || { kill -KILL "$opened" && wait "$opened"; } 2>/dev/null || true
   rm -rf "$home"
 }
 trap cleanup EXIT

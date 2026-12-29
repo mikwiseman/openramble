@@ -231,8 +231,9 @@ if [[ "$APPLE_SILICON_ONLY" == "1" ]]; then
   # As one whole, the optimizer goes through all of DictationCore on one processor
   # core, over three minutes after every change. File by file it uses all of them,
   # and does only what changed. The text steps are as quick either way.
+  # SwiftPM asks for "-Owholemodule" in its packages, which outweighs the mode.
   DERIVED="artifacts/early/derived"
-  ARCH_ARGS=(ARCHS=arm64 -derivedDataPath "$DERIVED"
+  ARCH_ARGS=(ARCHS=arm64 -derivedDataPath "$DERIVED" SWIFT_OPTIMIZATION_LEVEL=-O
              "SWIFT_COMPILATION_MODE=${SWIFT_COMPILATION_MODE:-singlefile}")
   step "For Apple silicon only"
 fi
@@ -313,9 +314,15 @@ take_finished_app() {
 }
 
 APP_PATH="$BUILD_DIR/$SCHEME.xcarchive/Products/Applications/$APP_NAME.app"
+HELPER_IS_BUILT_BY=""
 if [[ -n "$FROM_APP" ]]; then
   take_finished_app
 else
+  # Beside the app, which has nothing to do with it. A release goes one by one.
+  if [[ "$APPLE_SILICON_ONLY" == "1" && "$LESSON_HELPER" == "1" ]]; then
+    ./scripts/build-lesson-helper.sh "$BUILD_DIR/lesson-helper" &
+    HELPER_IS_BUILT_BY=$!
+  fi
   compile_app
 fi
 
@@ -354,7 +361,11 @@ elif [[ "$LESSON_HELPER" == "1" ]]; then
   if [[ -n "$DEVELOPER_ID" && "$APPLE_SILICON_ONLY" != "1" ]]; then
     export LESSON_HELPER_FRESH=1
   fi
-  ./scripts/build-lesson-helper.sh "$BUILD_DIR/lesson-helper"
+  if [[ -n "$HELPER_IS_BUILT_BY" ]]; then
+    wait "$HELPER_IS_BUILT_BY" || { echo "The lesson helper was not built." >&2; exit 1; }
+  else
+    ./scripts/build-lesson-helper.sh "$BUILD_DIR/lesson-helper"
+  fi
   put_lesson_helper_in "$BUILD_DIR/lesson-helper" "$APP_PATH"
   mkdir -p "$BUILD_DIR/$SCHEME.xcarchive/dSYMs"
   cp -R "$BUILD_DIR/lesson-helper/ramble-lessons.dSYM" "$BUILD_DIR/$SCHEME.xcarchive/dSYMs/"
