@@ -210,14 +210,17 @@ extension AppState {
             waitingPresenter?.showOutcome(.knowsWhisper)
             return true
         }
-        guard voiceLockEnabled, knowsVoice, !hasWhisperedVoiceMark else { return false }
+        guard learnsWhispersPutIn else { return false }
         whisperOfferReadAgainSession = nil
         return presentVoiceOfferIfAllowed(
             anotherVoiceHeard: false, soundsWhispered: true,
             isFirstWhisper: VoiceOfferPolicy.canOffer(.firstWhisper, state: voiceOfferState, now: voiceOfferClock()) == nil,
-            notice: nil
+            wasWritten: true, notice: nil
         )
     }
+
+    /// Whether a whisper that somebody puts in says something new about their voice.
+    var learnsWhispersPutIn: Bool { voiceLockEnabled && knowsVoice && !hasWhisperedVoiceMark }
 
     @discardableResult
     private func presentVoiceOfferIfAllowed(
@@ -225,6 +228,7 @@ extension AppState {
         soundsWhispered: Bool,
         isFirstWhisper: Bool = false,
         lacksModel: SecondEar.Language? = nil,
+        wasWritten: Bool = false,
         notice: DictationNotice?
     ) -> Bool {
         let now = voiceOfferClock()
@@ -249,7 +253,8 @@ extension AppState {
             return false
         }
         let offer = VoiceOffer(
-            kind: kind, knowsVoice: knowsVoice, megabytes: kind.model.map { voicePack.megabytes(for: $0) } ?? 0
+            kind: kind, knowsVoice: knowsVoice, wasWritten: wasWritten,
+            megabytes: kind.model.map { voicePack.megabytes(for: $0) } ?? 0
         )
         guard voiceOfferPresenter?.showVoiceOffer(offer) == true else { return false }
         voiceOfferState.recordShown(kind, at: now)

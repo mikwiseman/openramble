@@ -4,7 +4,8 @@ import Foundation
 ///
 /// The whole take has to be that sentence, and it has to begin with Ramble's name. So
 /// "Only me." stays something that somebody dictates, and so does "Ramble, everyone loves
-/// it." The name is written in many ways, because the recognizer never learned it.
+/// it." The recognizer never learned the name, so a few misspellings count as well, and no
+/// word that somebody could mean.
 public enum SpokenSwitch: Sendable, Hashable, CaseIterable {
     /// Only the person's own words are written, or everybody's.
     case onlyMe, everyone
@@ -33,7 +34,7 @@ public enum SpokenSwitch: Sendable, Hashable, CaseIterable {
         guard text.utf16.count <= longest, var words = words(of: text)?[...] else { return nil }
         while let first = words.first, openings.contains(first) { words.removeFirst() }
         // "Ram bull" is one name in two words.
-        for length in [1, 2] where words.count > length && isName(words.prefix(length).joined()) {
+        for length in [1, 2] where words.count > length && names.contains(words.prefix(length).joined()) {
             var request = words.dropFirst(length)
             if let first = request.first, courtesies.contains(first) { request.removeFirst() }
             if let last = request.last, courtesies.contains(last) { request.removeLast() }
@@ -79,19 +80,16 @@ public enum SpokenSwitch: Sendable, Hashable, CaseIterable {
 
     private static let courtesies: Set<String> = folded(["please", "пожалуйста"])
 
-    /// How the recognizer spells "Ramble", each good for one wrong letter as well.
-    private static let names = ["ramble", "рэмбл", "рембл", "рамбл"].map(Array.init)
-    /// Further away, and still nothing else that could stand before a command.
-    private static let otherNames: Set<String> = folded([
-        "rambo", "rambel", "rambol", "rambal", "rambull", "rambell", "ramball", "рэмбо", "рэмбел", "рембел", "рамбел",
-        "рамбъл", "ремблъ", "ραμπλ", "ραμπελ", "ρεμπλ", "ραμπολ", "רמבל", "ראמבל", "רמבול",
+    /// "Ramble", and how a recognizer spells it that never learned it. Only what is no word
+    /// itself, or none that stands before a command: "Amble, everyone!", "Rumble, everyone."
+    /// and "I ramble, everyone." are dictations, and one of these too few only means that
+    /// the person says it again.
+    private static let names: Set<String> = folded([
+        "ramble", "rambl", "rambel", "rambol", "rambal", "rambul", "rambull", "rambell", "ramball", "rambo", "remble",
+        "rembl", "rembel", "рэмбл", "рембл", "рамбл", "рэмбль", "рембль", "рамбль", "рэмбле", "рембле", "рэмбла", "рембла",
+        "рэмбел", "рембел", "рамбел", "рэмбъл", "рембъл", "рамбъл", "рэмблъ", "ремблъ", "рамблъ", "рэмбо",
+        "ραμπλ", "ραμπελ", "ρεμπλ", "ραμπολ", "רמבל", "ראמבל", "רמבול",
     ])
-
-    private static func isName(_ word: String) -> Bool {
-        if otherNames.contains(word) { return true }
-        let letters = Array(word)
-        return names.contains { abs($0.count - letters.count) <= 1 && LeadingEar.distance($0, letters) <= 1 }
-    }
 
     // MARK: Sentences
 
@@ -151,5 +149,30 @@ public enum SpokenSwitch: Sendable, Hashable, CaseIterable {
 
     private static func folded(_ words: [String]) -> Set<String> {
         Set(words.compactMap { Self.words(of: $0)?.first })
+    }
+}
+
+/// What comes of a sentence that was said to Ramble itself.
+public struct ForRamble: Sendable {
+    public let what: SpokenSwitch
+    /// Whether it was surely the person who said it. The controller gives the take's sound.
+    let isByThePerson: @MainActor (_ samples: [Float]) async -> Bool
+    /// Does it. False where something has to come first: then the sentence stays in History.
+    let carryOut: @MainActor () -> Bool
+    /// Once the take is over and the small window is free.
+    let whenOver: @MainActor () -> Void
+    /// The same where it wasn't surely the person, and the sentence was written like every
+    /// other. They may have said it all the same, so somebody has to tell them.
+    let whenNotSure: @MainActor () -> Void
+
+    public init(
+        what: SpokenSwitch,
+        isByThePerson: @escaping @MainActor (_ samples: [Float]) async -> Bool,
+        carryOut: @escaping @MainActor () -> Bool,
+        whenOver: @escaping @MainActor () -> Void,
+        whenNotSure: @escaping @MainActor () -> Void
+    ) {
+        (self.what, self.isByThePerson, self.carryOut) = (what, isByThePerson, carryOut)
+        (self.whenOver, self.whenNotSure) = (whenOver, whenNotSure)
     }
 }

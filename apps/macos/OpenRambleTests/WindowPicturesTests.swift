@@ -660,6 +660,24 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    /// Home as this version has it, with everything that rests left out.
+    func testHomeAsItShips() async throws {
+        for (language, look) in [
+            (AppLanguage.english, Look(size: Look.wide, isDark: true)), (.english, Look(size: Look.narrow, isDark: false)),
+            (.russian, Look(size: Look.wide, isDark: false)), (.french, Look(size: Look.smallest, isDark: true)),
+        ] {
+            L10n.shared.language = language
+            let world = try await WindowWorld(.ordinary, asShipped: true)
+            worlds.append(world)
+            world.state.voicePack.isMacBook = true
+            world.state.dismissWhatsNewCard()
+            let stage = try await show(world, look)
+            try await see("home-ships-\(language.rawValue)-only-me", on: stage) { $0.go(to: .home) }
+            world.state.voiceLockEnabled = false
+            try await see("home-ships-\(language.rawValue)-everyone", on: stage)
+        }
+    }
+
     /// Six lines that are read once: the first one, a whisper that was none, and both ends.
     func testTheSixLines() async throws {
         let looks = [
@@ -821,7 +839,9 @@ final class WindowPicturesTests: XCTestCase {
                 case "whisper": XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .whisper)))
                 case "russian": XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .betterRussian, megabytes: 867)))
                 case "lips": model.setWaiting(WaitingWords(words: said, cause: .otherVoice, holdReason: .onlyLips))
-                case "unsure": model.setWaiting(WaitingWords(words: said, cause: .otherVoice, holdReason: .unverifiedWhisper))
+                case "unsure": model.setWaiting(WaitingWords(
+                    words: said, cause: .otherVoice, holdReason: .unverifiedWhisper, teachesWhisper: true
+                ))
                 default: model.showNotice(DictationNotice(
                     kind: .info, message: L10n.tr("Too noisy to be sure what you said. The recording is in Ramble."),
                     wordsDidNotLand: false, readAgainSession: DictationSessionID()
@@ -853,11 +873,12 @@ final class WindowPicturesTests: XCTestCase {
         let on = MainSwitch.allCases.map { SwitchMark(one: $0, isOn: true) }
         for language in [AppLanguage.english, .russian, .german, .hebrew] {
             L10n.shared.language = language
-            for name in ["off", "on", "one", "pointed", "named", "said", "told"] {
+            for name in ["off", "on", "one", "pointed", "named", "said", "told", "not-you"] {
                 let model = OverlayModel(announcer: FakeAnnouncer())
                 switch name {
                 case "said": model.showOutcome(.switched(off[0], hint: nil))
                 case "told": model.showOutcome(.switched(on[0], hint: MainSwitch.onlyMe.howToTurnOff()))
+                case "not-you": model.showOutcome(.switched(on[0], hint: MainSwitch.onlyMe.wasThatYou()))
                 default:
                     model.show(.listening, elapsed: 3)
                     model.showSwitches(name == "off" ? off : name == "one" ? [on[0]] : on)

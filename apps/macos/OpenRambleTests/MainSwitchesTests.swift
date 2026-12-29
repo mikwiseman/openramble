@@ -112,6 +112,7 @@ final class MainSwitchesTests: XCTestCase {
 
     func testSayingItTurnsItAndNothingIsWritten() async throws {
         let state = try await makeState()
+        try speaks(0.6, to: state)
         try await say("Ramble, only me.", to: state)
         XCTAssertTrue(state.isOn(.onlyMe))
         XCTAssertEqual(overlay.shownTake.outcome, .switched(SwitchMark(one: .onlyMe, isOn: true), hint: nil))
@@ -120,6 +121,60 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertNil(state.lastNotice)
         XCTAssertNil(state.waitingWords)
         XCTAssertNil(state.lastWordsToCopy, "nothing of it can be pasted later")
+    }
+
+    /// A colleague says it beside somebody who holds the key. The sentence is written like every
+    /// other, "Only me" stays on, and the small window says why.
+    func testOnlyTheirOwnVoiceTurnsIt() async throws {
+        harness.activeInputDeviceUIDOverride = { _ in "mic" }
+        let state = try await makeState()
+        XCTAssertNil(state.turn(.onlyMe, on: true))
+        // As a whole it passes for theirs. Moment by moment it doesn't, and that decides here.
+        state.cleanerLikenessOfSound = { _, _ in 0.62 }
+        try speaks(0.1, to: state)
+        try await say("Ramble, everyone.", to: state)
+        XCTAssertTrue(state.isOn(.onlyMe))
+        let written = await harness.inserter.insertedTexts
+        XCTAssertEqual(written.count, 1)
+        XCTAssertEqual(
+            overlay.shownTake.outcome,
+            .switched(SwitchMark(one: .onlyMe, isOn: true), hint: MainSwitch.onlyMe.wasThatYou())
+        )
+
+        try speaks(0.6, to: state)
+        try await say("Ramble, everyone.", to: state)
+        XCTAssertFalse(state.isOn(.onlyMe))
+        let still = await harness.inserter.insertedTexts
+        XCTAssertEqual(still.count, 1)
+        XCTAssertEqual(overlay.shownTake.outcome, .switched(SwitchMark(one: .onlyMe, isOn: false), hint: nil))
+    }
+
+    /// What waits for a click, because it doesn't sound like them, turns nothing either.
+    func testASentenceThatWaitsForAClickTurnsNothing() async throws {
+        harness.defaults.set(true, forKey: "otherVoiceWaits")
+        harness.activeInputDeviceUIDOverride = { _ in "mic" }
+        let state = try await makeState()
+        XCTAssertNil(state.turn(.onlyMe, on: true))
+        state.cleanerLikenessOfSound = { _, _ in 0.1 }
+        try speaks(0.6, to: state)
+        try await say("Ramble, everyone.", to: state)
+        XCTAssertTrue(state.isOn(.onlyMe))
+        XCTAssertEqual(state.waitingWords?.words, "Ramble, everyone.")
+        XCTAssertEqual(state.history.map(\.text), ["Ramble, everyone."])
+        let written = await harness.inserter.insertedTexts
+        XCTAssertEqual(written, [])
+    }
+
+    /// Where nobody can say whose voice it is, it is a dictation, and nothing says "not you" about
+    /// a switch that is that way already.
+    func testNothingIsSaidWhereNothingWouldHaveTurned() async throws {
+        let state = try await makeState()
+        state.personInSound = { _ in nil }
+        try await say("Ramble, everyone.", to: state)
+        XCTAssertFalse(state.isOn(.onlyMe))
+        XCTAssertNil(overlay.shownTake.outcome)
+        let written = await harness.inserter.insertedTexts
+        XCTAssertEqual(written.count, 1)
     }
 
     func testAnOrdinarySentenceWithTheSameWordsIsWritten() async throws {
@@ -138,6 +193,7 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertNil(overlay.shownTake.outcome, "nothing says that it is on")
         let written = await harness.inserter.insertedTexts
         XCTAssertEqual(written, [])
+        XCTAssertEqual(state.history.map(\.text), ["Ramble, only me."], "nothing has turned, so nothing is lost")
     }
 
     // MARK: In the menu
@@ -165,6 +221,22 @@ final class MainSwitchesTests: XCTestCase {
     }
 
     // MARK: In the listening window
+
+    /// Turned in the menu or in Settings while somebody speaks hands-free, the marks say so at
+    /// once: a click on one that is behind would do the opposite of what it shows.
+    func testTheMarksFollowEveryOtherPlace() async throws {
+        let state = try await makeState()
+        try speaks(0.6, to: state)
+        await harness.capture.setBufferedSamples(MadeUpVoice.samples(seconds: 5, seed: 7))
+        harness.monitor.onPress?()
+        try await waitUntil { state.dictationState == .listening && !self.overlay.shownTake.content.switches.isEmpty }
+        XCTAssertNil(state.turnFromTheMenu(.onlyMe, on: true))
+        XCTAssertEqual(overlay.shownTake.content.switches, [SwitchMark(one: .onlyMe, isOn: true)])
+        XCTAssertFalse(state.writeOnlyMe(false))
+        XCTAssertEqual(overlay.shownTake.content.switches, [SwitchMark(one: .onlyMe, isOn: false)])
+        harness.monitor.onRelease?()
+        try await waitUntil { state.dictationState == .idle }
+    }
 
     func testAClickTurnsItWhileSomebodySpeaks() async throws {
         let state = try await makeState()
@@ -399,7 +471,16 @@ final class MainSwitchesTests: XCTestCase {
         return state
     }
 
+    /// How much whoever speaks sounds like the person, as Voice Lock finds it.
+    private func speaks(_ likeness: Float, to state: AppState) throws {
+        let steps = (0..<25).flatMap { _ in [likeness, likeness, 0.1, 1] as [Float] }
+        let heard = try XCTUnwrap(SpeakerConditioning(ownerEmbedding: Self.voice, fddt: steps))
+        state.personInSound = { _ in heard }
+    }
+
     private func say(_ words: String, to state: AppState) async throws {
+        // As a take is read with the Lock: no word is taken out behind the recognizer's back.
+        harness.transcription.usedSpeakerConditioning = state.isVoiceLockActive
         harness.transcription.text = words
         await harness.capture.setBufferedSamples(MadeUpVoice.samples(seconds: 2, seed: 7))
         harness.monitor.onPress?()

@@ -612,3 +612,5 @@
 "Leaves out most of what others say." = "Iħalli barra l-biċċa l-kbira ta’ dak li jgħidu l-oħrajn.";
 "Meanwhile this Mac plays two people talking, as a test." = "Sadanittant, bħala prova, dan il-Mac idoqq żewġ persuni jitkellmu.";
 "To turn it off, say “%@”." = "Biex titfih, għid “%@”.";
+"Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble mhux ċert li kont int. Minflok ikklikkja fuq “%@” f’Ramble.";
+"If you paste it, Ramble also learns your whisper." = "Jekk twaħħalha, Ramble jitgħallem ukoll it-tpespis tiegħek.";

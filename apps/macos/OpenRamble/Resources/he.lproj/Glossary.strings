@@ -612,3 +612,5 @@
 "Leaves out most of what others say." = "מסנן את רוב מה שאחרים אומרים.";
 "Meanwhile this Mac plays two people talking, as a test." = "בינתיים, לניסיון, ה-Mac הזה משמיע שני אנשים מדברים.";
 "To turn it off, say “%@”." = "לכיבוי אומרים ״%@״.";
+"Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble לא בטוח שזה היה הקול שלכם. אפשר ללחוץ על ״%@״ ב־Ramble.";
+"If you paste it, Ramble also learns your whisper." = "אם תדביקו את זה, Ramble ילמד גם את הלחישה שלכם.";

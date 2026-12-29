@@ -612,3 +612,5 @@
 "Leaves out most of what others say." = "Izostavlja većinu onoga što drugi govore.";
 "Meanwhile this Mac plays two people talking, as a test." = "Za to vrijeme ovaj Mac, kao probu, pušta razgovor dvoje ljudi.";
 "To turn it off, say “%@”." = "Za isključivanje recite „%@”.";
+"Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nije siguran da ste to bili vi. Umjesto toga kliknite „%@” u Rambleu.";
+"If you paste it, Ramble also learns your whisper." = "Ako to zalijepite, Ramble će naučiti i vaš šapat.";

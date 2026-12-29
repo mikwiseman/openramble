@@ -742,10 +742,9 @@ public final class DictationController {
     /// went. Nothing of it is in History, so no message about it may say so.
     public var isOnlyTried: (@MainActor (DictationSessionID) -> Bool)?
 
-    /// Asked with the words of a take before they are written: what to carry out once it is
-    /// over, where the person spoke to Ramble itself ("Ramble, only me."). Nothing of such a
-    /// take is written or kept. Asked again where a second reading brought other words.
-    public var isForRamble: (@MainActor (_ text: String, _ session: DictationSessionID) -> (@MainActor () -> Void)?)?
+    /// Asked with the words of a whole take before they are written: what to do where the
+    /// person spoke to Ramble itself ("Ramble, only me."), or nil where it is a dictation.
+    public var isForRamble: (@MainActor (_ text: String, _ session: DictationSessionID) -> ForRamble?)?
 
     /// Called when the recognizer goes over to a take that was said while the one
     /// before it was written: before its first piece, and once for each. Every
@@ -4056,26 +4055,6 @@ public final class DictationController {
         }
         guard await filterWords() else { return }
 
-        /// Whether the person spoke to Ramble itself, and the take has ended here. What they
-        /// asked for is done once this take is over: it may change Voice Lock, which the take
-        /// was still read with, and it says so in the small window, which the take leaves first.
-        func wasForRamble() async -> Bool {
-            guard !suppressedByVoiceLock, transformBeforeInsert == nil, isOnlyTried?(session) != true,
-                  shouldContinue(session), !isRunningTakeDeleted,
-                  let carryOut = isForRamble?(effectiveText, session) else { return false }
-            writing?.cancel()
-            endEyes(for: session)
-            endLips(for: session)
-            endCleaner(for: session)
-            await discard(recording.url, session: session)
-            let stands = shouldContinue(session)
-            await finishWithoutInsertion(session: session)
-            if stands { carryOut() }
-            return true
-        }
-        // At once, before anybody reads the take a second time.
-        if await wasForRamble() { return }
-
         let refused = RefusedSound(refusedPiece.get())
         let door = SecondReadingDoor(refused)
         let lostWordsRefused = filteredOutRanges.reduce(refused) { $0.adding($1) }
@@ -5327,9 +5306,6 @@ public final class DictationController {
         }
         guard await endIfNothingIsLeft() else { return }
 
-        // Only a second reading writes many a whisper.
-        if await wasForRamble() { return }
-
         // The lips, where the hidden switch is on, check the text that came out
         // of the second ear (or Voice 5.1 if the second ear was late or absent)
         // in the time that is left before `due`. Words that the voice filter
@@ -5626,6 +5602,53 @@ public final class DictationController {
         }
         guard await holdAnotherVoice() else { return }
 
+        /// Said to Ramble, but by whom isn't sure: it is written, and once it is, they hear why.
+        var notSurelyForRamble: ForRamble?
+        /// Whether the person spoke to Ramble itself, and the take has ended here. Asked once,
+        /// when everybody has said who spoke. In any doubt it is a dictation like every other:
+        /// where a part of the sentence may be missing, where only a camera vouches for the
+        /// words, and where it isn't surely the person's voice.
+        func wasForRamble() async -> Bool {
+            // Asked beforehand: Swift 6.1 allows no local variable in the right half of && and ||.
+            let isInDoubt = suppressedByVoiceLock || lockCouldNotCheck || othersOnlyDetected || heardNobody || fromEyes
+            guard primaryIntact, !isInDoubt, !transformed, byLips == nil, isOnlyTried?(session) != true,
+                  let forRamble = isForRamble?(effectiveText, session),
+                  // The first reading heard more, or something else.
+                  OtherVoice.wordCount(primary.text) <= OtherVoice.wordCount(effectiveText)
+                      || isForRamble?(primary.text, session)?.what == forRamble.what else { return false }
+            let samples = bufferedSamples ?? []
+            let isTheirs = try? await withTranscriptionDeadline(.seconds(2)) { await forRamble.isByThePerson(samples) }
+            guard shouldContinue(session) else {
+                await discard(recording.url, session: session)
+                await finishWithoutInsertion(session: session)
+                return true
+            }
+            guard isTheirs == true else {
+                notSurelyForRamble = forRamble
+                return false
+            }
+            writing?.cancel()
+            endEyes(for: session)
+            endLips(for: session)
+            endCleaner(for: session)
+            // What the take was read with may change now: nobody reads it again.
+            if !forRamble.carryOut() {
+                // Something has to come first, like the lesson. The sentence stays in History.
+                guard let archive = await archiveTake(
+                    text: finalOutput.text, recording: recording, words: effectiveWords,
+                    target: insertionTarget, wordsLeftOut: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
+                    keepForRecoveryOnLoss: true, trackRetryFile: true, session: session
+                ) else { return true }
+                await end(session, saying: nil, audioNotSaved: archive == .textOnly)
+            } else {
+                await discard(recording.url, session: session)
+                await finishWithoutInsertion(session: session)
+            }
+            forRamble.whenOver()
+            return true
+        }
+        if await wasForRamble() { return }
+
         func insertTheWords() async {
             // While that wait lasts, a press begins the next take as in recognition,
             // and these words then wait for its key to come up.
@@ -5878,6 +5901,7 @@ public final class DictationController {
                let bufferedSamples, !bufferedSamples.isEmpty {
                 onTakeFinishedAudio?(session, bufferedSamples, finalNotice)
             }
+            if state == .idle, finalNotice == nil { notSurelyForRamble?.whenNotSure() }
             let textLanded = notice?.wordsDidNotLand != true
             if textLanded,
                state == .idle,
@@ -6481,6 +6505,23 @@ public final class DictationController {
         return isDone
     }
 
+    /// Whose words are written has changed. What was read ahead in the takes that somebody
+    /// still speaks was read the old way: a colleague's words would stay in it, or be missing.
+    /// The words that show while one speaks are everybody's, so they end with it.
+    public func audienceChanged() {
+        if state == .preparing || state == .listening {
+            streamedSegments?.cancelSpeculative()
+            earlyReadings?.cancel()
+            endLiveWords()
+        }
+        for index in nextTakes.indices where nextTakes[index].isOpen {
+            nextTakes[index].stream?.cancelSpeculative()
+            nextTakes[index].early?.cancel()
+            nextTakes[index].live?.stop()
+            nextTakes[index].live = nil
+        }
+    }
+
     // MARK: - Cancel
 
     private func endLiveWords() {
@@ -6964,7 +7005,8 @@ public final class DictationController {
         nextTakes[index].take.addCancelHandler { recording.cancel() }
         nextTakes[index].recording = recording
         Task { [weak self] in
-            guard case .success = await recording.result else { return }
+            // Also after a damaged one. Only a take that is thrown away still has it.
+            if case let .failure(error) = await recording.result, error is CancellationError { return }
             self?.giveBackMicrophone(session)
         }
     }

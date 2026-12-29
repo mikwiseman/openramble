@@ -67,7 +67,7 @@ final class SpokenSwitchTests: XCTestCase {
 
     func testTheNameIsWrittenInManyWays() {
         for name in [
-            "Ramble", "Rumble", "Rambl", "Rambles", "Bramble", "Gamble", "Rambler", "Rambo", "Rambel", "Ram bull", "Ram ball",
+            "Ramble", "Rambl", "Rambo", "Rambel", "Rambol", "Remble", "Ram bull", "Ram ball",
             "Рэмбл", "Рембл", "Рамбл", "Рембла", "Рэмбле", "Рембль", "Рэм бл", "Рэмбо",
         ] {
             check(["\(name), only me.", "\(name), только я."], .onlyMe)
@@ -76,6 +76,20 @@ final class SpokenSwitchTests: XCTestCase {
 
     func testWithoutTheNameItIsDictation() {
         check(["Only me.", "Everyone.", "Read my lips.", "Lips off.", "Только я.", "Все.", "Читай по губам.", "Hey, only me."], nil)
+    }
+
+    /// A word that somebody could mean is never the name. They would lose the whole take.
+    func testWordsThatOnlySoundLikeTheNameAreDictation() {
+        for word in [
+            "Amble", "Rumble", "Gamble", "Bramble", "Rambled", "Rambler", "Rambles", "Rambling", "Rambla", "Rabble",
+            "Grumble", "Scramble", "Humble", "Tremble", "Trample", "Campbell", "Ramp", "Ram", "Marble", "Рамблер", "Рамп",
+        ] {
+            check(["\(word), everyone!", "\(word), only me."], nil)
+        }
+        check([
+            "I ramble, everyone.", "I ramble, only me.", "A ramble, everyone.", "Ramble on, everyone.",
+            "Amble, everybody, please.", "We ramble, everyone.", "Ramble I, everyone.",
+        ], nil)
     }
 
     func testAnythingMoreIsDictation() {

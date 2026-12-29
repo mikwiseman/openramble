@@ -612,3 +612,5 @@
 "Leaves out most of what others say." = "Ignore la majeure partie de ce que disent les autres.";
 "Meanwhile this Mac plays two people talking, as a test." = "Pendant ce temps, pour le test, ce Mac fait entendre deux personnes qui parlent.";
 "To turn it off, say “%@”." = "Pour désactiver, dites « %@ ».";
+"Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble n’est pas sûr que c’était vous. Cliquez plutôt sur « %@ » dans Ramble.";
+"If you paste it, Ramble also learns your whisper." = "Si vous le collez, Ramble apprend aussi votre chuchotement.";

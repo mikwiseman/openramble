@@ -612,3 +612,5 @@
 "Leaves out most of what others say." = "Neužrašo didžiosios dalies to, ką sako kiti.";
 "Meanwhile this Mac plays two people talking, as a test." = "Tuo metu šis Mac bandymui leidžia dviejų žmonių pokalbį.";
 "To turn it off, say “%@”." = "Kad išjungtumėte, pasakykite „%@“.";
+"Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nėra tikras, kad tai buvote jūs. Spustelėkite „%@“ Ramble programoje.";
+"If you paste it, Ramble also learns your whisper." = "Jei įklijuosite, Ramble išmoks ir jūsų šnabždesį.";

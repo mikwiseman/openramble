@@ -612,3 +612,5 @@
 "Leaves out most of what others say." = "Vynechává většinu toho, co říkají ostatní.";
 "Meanwhile this Mac plays two people talking, as a test." = "Na zkoušku přitom tento Mac přehraje rozhovor dvou lidí.";
 "To turn it off, say “%@”." = "Vypnete to slovy „%@“.";
+"Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble si není jistý, že jste to byli vy. Klikněte raději na „%@“ v Ramble.";
+"If you paste it, Ramble also learns your whisper." = "Když to vložíte, Ramble se naučí i váš šepot.";

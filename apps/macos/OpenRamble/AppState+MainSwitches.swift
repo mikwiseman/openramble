@@ -44,6 +44,11 @@ enum MainSwitch: CaseIterable, Identifiable, Sendable {
         L10n.mac("To turn it off, say “%@”.", saying(turnsOn: false, language: language), language: language)
     }
 
+    /// Said, but maybe by somebody else: nothing has turned, and this is the way that always works.
+    func wasThatYou(language: AppLanguage? = nil) -> String {
+        L10n.mac("Ramble isn’t sure that was you. Click “%@” in Ramble instead.", title(language: language), language: language)
+    }
+
     /// Every sentence that the app proposes in `language`, without Ramble's name.
     static func sayings(language: AppLanguage? = nil) -> [SpokenSwitch: [String]] {
         var all: [SpokenSwitch: [String]] = [:]
@@ -114,26 +119,45 @@ extension AppState {
 
     // MARK: Said
 
-    /// What to do about a dictation that was meant for Ramble itself, once it is over, or nil
-    /// for every other one. It only looks: it is asked more than once.
-    func whatWasAsked(in text: String, of session: DictationSessionID) -> (@MainActor () -> Void)? {
+    /// What to do about a dictation that was meant for Ramble itself, or nil for every other
+    /// one. It only looks: nothing has turned before `carryOut`.
+    func whatWasAsked(in text: String, of session: DictationSessionID) -> ForRamble? {
         guard let spoken = SpokenSwitch.asked(in: text, sayings: MainSwitch.sayings()), has(MainSwitch(spoken)) else { return nil }
-        return { [weak self] in
-            guard let self else { return }
-            // It ends here for the draft that a crash would bring back, too.
-            self.finishRambleSessionTracking(sessionID: session.rawValue)
-            self.carryOut(spoken)
-        }
+        let one = MainSwitch(spoken), wasOnlyMe = isOn(.onlyMe), way = Way()
+        return ForRamble(
+            what: spoken,
+            isByThePerson: { [weak self] samples in await self?.isSurelyThePerson(in: samples) ?? false },
+            carryOut: { [weak self] in
+                guard let self else { return false }
+                // Lips that only rest are turned off for good when somebody says so.
+                if !isOn(one) || !spoken.isOn { way.first = turnFromAfar(one, on: spoken.isOn) }
+                return way.first == nil
+            },
+            whenOver: { [weak self] in
+                guard let self else { return }
+                // It ends here for the draft that a crash would bring back, too.
+                finishRambleSessionTracking(sessionID: session.rawValue)
+                if let first = way.first { return requestedPlace = first }
+                tell(SwitchMark(one: one, isOn: spoken.isOn), hint: alsoOnlyMe(one, wasOn: wasOnlyMe))
+            },
+            whenNotSure: { [weak self] in
+                guard let self, self.isOn(one) != spoken.isOn else { return }
+                tell(SwitchMark(one: one, isOn: isOn(one)), hint: one.wasThatYou())
+            }
+        )
     }
 
-    private func carryOut(_ spoken: SpokenSwitch) {
-        let one = MainSwitch(spoken), wasOnlyMe = isOn(.onlyMe)
-        // Lips that only rest are turned off for good when somebody says so.
-        if !isOn(one) || !spoken.isOn, let first = turnFromAfar(one, on: spoken.isOn) {
-            requestedPlace = first
-            return
-        }
-        tell(SwitchMark(one: one, isOn: spoken.isOn), hint: alsoOnlyMe(one, wasOn: wasOnlyMe))
+    /// Where somebody has to go before the switch turns, opened once the take is over.
+    @MainActor private final class Way { var first: WindowRequest? }
+
+    /// Whether it was the person who said it. A colleague's two words beside somebody who holds
+    /// the key would turn "Only me" off. Whoever taught no voice can't be told from others, and
+    /// then nothing turns anyway: the lesson comes first.
+    private func isSurelyThePerson(in samples: [Float]) async -> Bool {
+        guard knowsVoice else { return true }
+        if voiceLockEnabled { return PersonsQuarter.isSurelyThere(in: await voice(in: samples)) }
+        let heard = await prepareSpeakerConditioningForCurrentTake(samples: samples, requiringVoiceLockEnabled: false)
+        return PersonsQuarter.isSurelyThere(in: heard.map(LeadingEarSource.Voice.init))
     }
 
     /// The lips brought it along.
@@ -206,6 +230,5 @@ extension AppState {
     /// opens for the next one.
     func turnFromTheWindow(_ one: MainSwitch) {
         if let first = turnFromAfar(one, on: !isOn(one)) { requestedPlace = first }
-        showSwitchMarks()
     }
 }

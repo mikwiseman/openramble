@@ -633,6 +633,28 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertEqual(state.rambleStats.totalTakes, counted)
     }
 
+    /// Whoever leaves the page with the lines has ended the lesson, whichever way they went.
+    /// Otherwise every later dictation would count as a line of it.
+    func testLeavingTheLinesEndsTheLesson() async throws {
+        let (state, model, _) = try await tryOut(.whisper, saying: "Nobody else has to hear this.")
+        for leave in [{ $0.go(to: .home) }, { $0.openSettings(.dictation) }] as [@MainActor (WindowModel) -> Void] {
+            model.carryOut(.tryIt(.reading))
+            try await wait("the page with the lines") { model.page == .welcome && model.around.scene == .reading }
+            let lesson = try ReadingLesson(XCTUnwrap(OneReading(known: nil)), knowsMouth: false, surroundings: .init(
+                voice: { _ in nil }, microphone: { nil }, measured: { voice, _ in voice }, keepVoice: { _, _ in true },
+                keepWhisper: { _ in true }, lips: { _, _ in nil }, meetMouth: {}
+            ))
+            // Without the small model of voices none begins by itself here.
+            state.readingLesson = lesson
+            XCTAssertTrue(state.isReadingLines)
+            // The page is really there, not only asked for.
+            try await Task.sleep(for: .milliseconds(200))
+            leave(model)
+            try await wait("the lesson is over") { !state.isReadingLines }
+            XCTAssertNil(state.readingLesson)
+        }
+    }
+
     /// "Was that you?" is answered by the words, so these stand open with one button less.
     /// Whoever hides the text of their dictations opens them, each time anew.
     func testWordsThatWaitStandOpenUnlessTheTextIsHidden() async throws {

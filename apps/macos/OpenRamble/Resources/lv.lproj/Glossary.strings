@@ -612,3 +612,5 @@
 "Leaves out most of what others say." = "Nepieraksta lielāko daļu no tā, ko saka citi.";
 "Meanwhile this Mac plays two people talking, as a test." = "Tikmēr šis Mac izmēģinājumam atskaņo divu cilvēku sarunu.";
 "To turn it off, say “%@”." = "Lai izslēgtu, sakiet „%@”.";
+"Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nav drošs, ka tas bijāt jūs. Noklikšķiniet uz „%@” programmā Ramble.";
+"If you paste it, Ramble also learns your whisper." = "Ja to ielīmēsiet, Ramble iemācīsies arī jūsu čukstus.";

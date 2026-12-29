@@ -262,10 +262,11 @@ struct HomeFacesView: View {
     }
 
     /// Once it takes no more than a word, that word stands there.
-    private func say(_ one: MainSwitch) -> SayLine? {
+    /// The whole sentence, also on two lines: without its beginning, "Ramble, everyone" under a
+    /// switch that is on reads like the opposite.
+    private func say(_ one: MainSwitch) -> String? {
         guard state.turnsAtOnce(one) else { return nil }
-        let on = !state.isOn(one)
-        return SayLine(whole: one.alsoSay(turnsOn: on), sentence: one.saying(turnsOn: on))
+        return one.alsoSay(turnsOn: !state.isOn(one))
     }
 
     /// The page opens with it, so nothing moves.
@@ -277,32 +278,11 @@ struct HomeFacesView: View {
     }
 }
 
-/// "You can also say “Ramble, only me”." It stays on one line: where that is too long for the
-/// card, the microphone stands for the words before the sentence.
-private struct SayLine: View {
-    let whole: String
-    let sentence: String
-
-    var body: some View {
-        ViewThatFits(in: .horizontal) {
-            Text(whole).lineLimit(1)
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
-                ToolIcon(symbol: "mic", size: 13).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 2 }
-                Text(sentence)
-            }
-        }
-        .written(WindowType.small, Bauspiel.Palette.secondary)
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(whole)
-    }
-}
-
 /// A picture, a name with its switch, and one line. The whole card is the switch.
 private struct FaceCard<Foot: View>: View {
     let title: String
     let line: String
-    let say: SayLine?
+    let say: String?
     let picture: ReedPicture
     let tall: CGFloat?
     let isOn: Bool
@@ -335,7 +315,12 @@ private struct FaceCard<Foot: View>: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 2)
                     .accessibilityHidden(true)
-                if let say { say.padding(.top, 8) }
+                if let say {
+                    Text(say)
+                        .written(WindowType.small, Bauspiel.Palette.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 8)
+                }
                 foot()
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured($0) }

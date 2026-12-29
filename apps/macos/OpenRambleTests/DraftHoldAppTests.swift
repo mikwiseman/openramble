@@ -223,6 +223,38 @@ final class DraftHoldAppTests: XCTestCase {
         XCTAssertEqual(state.voiceOfferState.whisper.shownCount, 0)
     }
 
+    /// On another day the first offer is used up. The next one is about the same words, and they
+    /// were just put in: nobody may read that nothing was written.
+    func testWhatWasPutInIsNeverCalledUnwritten() async throws {
+        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(5))
+        harness.overlayOverride = overlay
+        let state = try await enrolledState()
+        state.cleanerLikenessOfSound = { _, _ in 0.30 }
+        let start = state.voiceOfferClock()
+        for (day, kind) in [(0, VoiceOfferKind.firstWhisper), (3, .whisper)] {
+            state.voiceOfferClock = { start.addingTimeInterval(Double(day) * 86_400) }
+            try await dictate(state, text: "Meet me near the library at five", samples: Self.whisperNoise(seconds: 3.0))
+            state.performWaitingAction()
+            try await waitUntil { overlay.shownTake.voiceOffer != nil }
+            XCTAssertEqual(overlay.shownTake.voiceOffer?.kind, kind)
+            XCTAssertEqual(overlay.shownTake.voiceOffer?.message, VoiceOfferCopy.message(for: .firstWhisper))
+            overlay.dismissVoiceOffer()
+        }
+        XCTAssertNotEqual(VoiceOffer(kind: .whisper).message, VoiceOfferCopy.message(for: .firstWhisper), "an empty take says so")
+    }
+
+    /// "Paste" also teaches, and that is said before the click, only where it is so.
+    func testPasteSaysThatItAlsoTeaches() async throws {
+        let state = try await enrolledState()
+        state.cleanerLikenessOfSound = { _, _ in 0.30 }
+        try await dictate(state, text: "Meet me near the library at five", samples: Self.whisperNoise(seconds: 3.0))
+        let waiting = try XCTUnwrap(state.waitingWords)
+        XCTAssertEqual(waiting.alsoDoes, "If you paste it, Ramble also learns your whisper.")
+        XCTAssertTrue(waiting.accessibilityLabel(keyName: "Fn", key: "Fn").hasSuffix("Ramble also learns your whisper."))
+        XCTAssertNil(WaitingWords(words: "Meet me", cause: .otherVoice, holdReason: .unverifiedWhisper).alsoDoes, "known already")
+        XCTAssertNil(WaitingWords(words: "Meet me", cause: .otherVoice, holdReason: .bystanderSuspect).alsoDoes)
+    }
+
     /// A whisper that waits, put in by a click, with an overlay that shows what is offered.
     private func putInAWaitingWhisper(
         teaches: [Float]?, seconds: Double = 6, before: @MainActor (AppState) -> Void = { _ in }

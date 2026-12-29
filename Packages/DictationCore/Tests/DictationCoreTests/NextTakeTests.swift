@@ -36,6 +36,8 @@ private actor QueueCapture: AudioCapturing {
         return true
     }
     func freezeSlowly(_ time: Duration) { slowFreeze = time }
+    private var failsNextFreeze = false
+    func failNextFreeze() { failsNextFreeze = true }
     func setLength(_ seconds: TimeInterval, ofTake number: Int) { lengths[number] = seconds }
     func hear(_ event: LiveSegmentEvent) {
         if case let .commit(samples) = event { cut += samples.count }
@@ -64,6 +66,10 @@ private actor QueueCapture: AudioCapturing {
         if slowFreeze > .zero { try await Task.sleep(for: slowFreeze) }
         guard owner == session else { throw AudioCaptureError.notRecording }
         owner = nil
+        if failsNextFreeze {
+            failsNextFreeze = false
+            throw AudioCaptureError.writeFailed("damaged")
+        }
         closed.append(session)
         let number = opened.firstIndex(of: session)! + 1
         let seconds = lengths[number] ?? 2
@@ -312,8 +318,10 @@ final class NextTakeTests: XCTestCase {
         let controller = makeController(["Ramble, only me.", "Second."])
         var done = 0
         controller.isForRamble = { text, _ in
-            guard SpokenSwitch.asked(in: text) != nil else { return nil }
-            return { done += 1 }
+            guard let what = SpokenSwitch.asked(in: text) else { return nil }
+            return ForRamble(
+                what: what, isByThePerson: { _ in true }, carryOut: { true }, whenOver: { done += 1 }, whenNotSure: {}
+            )
         }
         try await sayTheFirst(controller)
         press(controller, in: "Chat")
@@ -929,6 +937,25 @@ final class NextTakeTests: XCTestCase {
         XCTAssertTrue(notices[0].message.hasPrefix("It is gone."))
         let owner = await capture.owner
         XCTAssertNil(owner)
+    }
+
+    /// What the second one heard is damaged. Its microphone is free all the same, so the third
+    /// isn't spoken into nothing.
+    func testADamagedTakeLetsGoOfTheMicrophoneToo() async throws {
+        let controller = makeController()
+        try await sayTheFirst(controller)
+        press(controller)
+        try await until("the second microphone") { await capture.opened.count == 2 }
+        await capture.failNextFreeze()
+        let second = await capture.opened[1]
+        controller.preserveActiveRecording(session: second, reason: "It is gone.")
+        press(controller)
+        try await until("the third microphone, before the first is written") { await capture.opened.count == 3 }
+        release(controller)
+        inserter.setHeld(false)
+        for number in 1...3 { await recognizer.letWrite(number) }
+        try await until("the end") { controller.state == .idle }
+        XCTAssertEqual(inserter.pasted, ["First. > Letter", "Third. > Letter"])
     }
 
     /// The second take loses its microphone, or its file can't be written any

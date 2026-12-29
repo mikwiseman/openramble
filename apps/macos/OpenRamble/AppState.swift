@@ -1719,6 +1719,7 @@ public final class AppState {
         didSet {
             guard oldValue != voiceLockEnabled else { return }
             noteAudienceChanged()
+            controller?.audienceChanged()
             defaults.set(voiceLockEnabled, forKey: Keys.voiceLockEnabled)
             if readsMyLips && learnsYourLipsEnabled { lipLearningConsentChanged() }
             if voiceLockEnabled {
@@ -1734,6 +1735,8 @@ public final class AppState {
             }
             tellMicrophonesOfTheVoice()
             voicePack.updatePlan()
+            // Turned from Settings or the menu, too, while somebody speaks hands-free.
+            showSwitchMarks()
         }
     }
 
@@ -1901,6 +1904,7 @@ public final class AppState {
             switchOnWhatTheLipsNeed()
             voicePack.updatePlan()
             askForLipsCamera()
+            showSwitchMarks()
         }
     }
 
@@ -5513,6 +5517,7 @@ public final class AppState {
             fromDeletedTake: fromDeletedTake,
             isCovered: coverHistoryText
         )
+        waiting.teachesWhisper = holdReason == .unverifiedWhisper && learnsWhispersPutIn
         if waiting.isUnsavedHold {
             recoveredEntryID = nil
             unsavedHolds.append((waiting, recoveredFile))

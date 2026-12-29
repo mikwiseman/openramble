@@ -612,3 +612,5 @@
 "Leaves out most of what others say." = "Відсіює більшість того, що кажуть інші.";
 "Meanwhile this Mac plays two people talking, as a test." = "Для проби цей Mac тим часом відтворить розмову двох людей.";
 "To turn it off, say “%@”." = "Щоб вимкнути, скажіть «%@».";
+"Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble не впевнений, що це були ви. Натисніть «%@» у Ramble.";
+"If you paste it, Ramble also learns your whisper." = "Якщо вставити, Ramble запам’ятає і ваш шепіт.";

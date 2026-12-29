@@ -1677,6 +1677,13 @@ struct OverlayView: View {
                 waitingPreview(waiting)
             }
 
+            if let also = waiting.alsoDoes {
+                Text(also)
+                    .bauspiel(Bauspiel.Typography.note)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             HStack(spacing: Bauspiel.Size.buttonGap) {
                 if !waiting.standsOpen {
                     coverButton(waiting)

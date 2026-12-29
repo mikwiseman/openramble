@@ -612,3 +612,5 @@
 "Leaves out most of what others say." = "Udelader det meste af det, andre siger.";
 "Meanwhile this Mac plays two people talking, as a test." = "Som en test afspiller denne Mac imens to personer, der taler.";
 "To turn it off, say “%@”." = "Slå det fra ved at sige »%@«.";
+"Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble er ikke sikker på, at det var dig. Klik i stedet på »%@« i Ramble.";
+"If you paste it, Ramble also learns your whisper." = "Hvis du indsætter det, lærer Ramble også din hvisken.";

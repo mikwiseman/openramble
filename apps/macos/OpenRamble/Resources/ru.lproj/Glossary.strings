@@ -612,3 +612,5 @@
 "Leaves out most of what others say." = "Убирает большую часть чужих слов.";
 "Meanwhile this Mac plays two people talking, as a test." = "А этот Mac для проверки включит разговор двух людей.";
 "To turn it off, say “%@”." = "Чтобы выключить, скажите «%@».";
+"Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble не уверен, что это были вы. Нажмите «%@» в Ramble.";
+"If you paste it, Ramble also learns your whisper." = "Если вставить, Ramble запомнит и ваш шёпот.";

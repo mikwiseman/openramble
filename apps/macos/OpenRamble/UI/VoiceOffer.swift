@@ -15,13 +15,16 @@ struct VoiceOffer: Equatable, Sendable {
         id: UUID = UUID(),
         kind: VoiceOfferKind,
         knowsVoice: Bool = false,
+        wasWritten: Bool = false,
         megabytes: Int = 0,
         language: AppLanguage = L10n.shared.language
     ) {
         self.id = id
         self.kind = kind
+        // "Nothing was written" is about an empty take. These words were just put in.
+        let said = kind == .whisper && wasWritten ? VoiceOfferKind.firstWhisper : kind
         // What it costs stands beside the button, not behind it.
-        message = VoiceOfferCopy.message(for: kind, language: language) + (
+        message = VoiceOfferCopy.message(for: said, language: language) + (
             kind.model != nil ? " " + Self.size(megabytes, language: language) : ""
         )
         actionTitle = Self.actionTitle(for: kind, knowsVoice: knowsVoice, language: language)

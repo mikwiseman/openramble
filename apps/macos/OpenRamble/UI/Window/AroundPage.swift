@@ -39,8 +39,10 @@ struct AroundPage: View {
         .onDisappear {
             ear.close()
             neighbour.leave(state)
-            if scene == .teachLips { state.leaveLipLesson() }
-            if scene == .reading { state.leaveReading() }
+            // Not only where the walk stands at a lesson: another page has begun it anew by now.
+            // A lesson that nobody ended opened the camera in every dictation.
+            state.leaveLipLesson()
+            state.leaveReading()
         }
         .onChange(of: window.welcomeTrialText) { _, words in
             window.around.hear(SecondEar.language(of: words, isEnglish: SecondEars.isEnglish))

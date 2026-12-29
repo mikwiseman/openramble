@@ -82,6 +82,8 @@ struct WaitingWords: Equatable {
     var fromDeletedTake = false
     /// The person hides the text of their dictations, in this window too.
     var isCovered = false
+    /// Whoever puts this whisper in says that it is theirs, and Ramble learns it from there.
+    var teachesWhisper = false
 
     var hasHistoryCopy: Bool { !omittedFromHistory && !isKeptNowhereElse }
 
@@ -108,6 +110,11 @@ struct WaitingWords: Equatable {
     var note: String? {
         if isUnsavedHold { return L10n.mac("These words aren’t saved. Paste or delete them before you quit Ramble.") }
         return isKeptNowhereElse ? L10n.mac("This dictation couldn’t be saved.") : nil
+    }
+
+    /// What "Paste" does beside pasting, said before the click.
+    var alsoDoes: String? {
+        teachesWhisper && action == .paste ? L10n.mac("If you paste it, Ramble also learns your whisper.") : nil
     }
 
     var action: Action {
@@ -208,7 +215,7 @@ struct WaitingWords: Equatable {
     func accessibilityLabel(keyName: String, key: String) -> String {
         if let editFailure { return [editFailure, keyName, actionVerb].joined(separator: " ") }
         if isUnsavedHold, let note { return reason(key: key) + " " + note }
-        if !keyActs { return reason(key: key) }
+        if !keyActs { return [reason(key: key), alsoDoes].compactMap(\.self).joined(separator: " ") }
         let job = action == .copy
             ? L10n.tr("%@ copies.", keyName)
             : L10n.tr("%@ pastes.", keyName)
