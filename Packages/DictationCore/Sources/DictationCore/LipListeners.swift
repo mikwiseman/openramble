@@ -133,8 +133,18 @@ public struct LipListeners: Sendable {
         if isSettled {
             return vouches(second) ? possible(second, in: samples).map { said($0, byMouth: true, lips: lips) } : unchanged
         }
-        guard let chosen = await choose(first, second, own, seen, near, in: samples) else { return unchanged }
+        guard let chosen = await choose(first, second, own, seen, near, in: samples),
+              !Self.isOnlyTheEnd(chosen, of: isAlone ? second : withoutLips?.text) else { return unchanged }
         return possible(chosen, in: samples).map { said($0, byMouth: vouches(chosen), lips: lips) }
+    }
+
+    /// The camera begins later than the microphone, and people look up in the middle of a
+    /// sentence. Lips that say only the end of what was heard didn't see its beginning, and
+    /// nobody left it out.
+    static func isOnlyTheEnd(_ chosen: String, of heard: String?) -> Bool {
+        let end = LipTeam.words(chosen), all = heard.map(LipTeam.words) ?? []
+        return end.count < all.count
+            && LipTeam.agreement(end.joined(separator: " "), all.suffix(end.count).joined(separator: " ")) >= KnownMouth.agrees
     }
 
     /// Asks the lips and the English model about every sentence on the table.
