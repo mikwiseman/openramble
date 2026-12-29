@@ -277,6 +277,11 @@ public struct CapturedRecording: Sendable {
     /// Total audio lost to skipped cycles and gaps while reopening the input.
     /// A capture that cannot measure this reports `nil`.
     public let lostAudio: Duration?
+    /// Shorter gaps hold no word. The three microphones leave one of some 13 ms where they
+    /// take over from the first.
+    public static let shortestGapWithAWord: Duration = .milliseconds(50)
+    /// Whether a word can be missing. Not where nothing was measured.
+    public var mayMissAWord: Bool { lostAudio.map { $0 >= Self.shortestGapWithAWord } ?? false }
     /// Which kind of microphone recorded this take, and at what rate. `nil`
     /// from a capture that does not know its device.
     public let microphone: TakeMicrophone?

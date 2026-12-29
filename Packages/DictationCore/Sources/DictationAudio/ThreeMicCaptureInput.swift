@@ -4,19 +4,15 @@ import Darwin
 import DictationCore
 import Foundation
 
-/// Opens the MacBook Pro's raw three-channel built-in microphone stream by
-/// requesting Apple's Voice Processing I/O with processing bypassed and ducking
-/// disabled, then reading the raw 3-channel hardware input through a HAL I/O
-/// proc and `CaptureRing` (matching `in/ThreeMicrophones.swift`).
+/// Reads the three microphones of a MacBook as they are, through a HAL I/O proc and
+/// `CaptureRing`, like every other microphone. They show themselves only while somebody
+/// asks macOS for voice processing: see `ThreeMicMode`, which does it before the take
+/// listens. The voice processing itself never runs and never touches the sound.
 ///
-/// Falls back silently (`return nil`) in every unsupported or contested case:
-/// switch off, Intel Mac, headset/AirPods/USB/external mic, active call holding
-/// the device, hogged device, 1-channel built-in device, shared meeting feed,
-/// timeout, or any Core Audio / AVAudioEngine error.
+/// Falls back silently in every unsupported or contested case: switch off, Intel Mac,
+/// headset/AirPods/USB/external mic, active call holding the device, hogged device,
+/// 1-channel built-in device, shared meeting feed, timeout, or any Core Audio error.
 ///
-/// Never kept in `KeptMicrophone`: tearing down the Voice Processing engine on
-/// `stop()` immediately restores the built-in device to 1-channel idle with the
-/// macOS microphone indicator off.
 /// Marker protocol for raw multi-channel inputs opened for three-microphone
 /// spatial joining, allowing `MicrophoneCapture` to seal/drain and extract the
 /// device UID uniformly in production and in unit tests without hardware.
@@ -25,12 +21,9 @@ protocol ThreeMicTaggedCaptureInput: CaptureInput {
     var hasRingOverflowed: Bool { get }
     var coldStartPreRoll: ThreeMicColdStartPreRoll? { get }
     func sealForFreeze() -> (drain: AsyncStream<Void>?, overflowed: Bool)?
-    /// Takes nothing more, also without a handler yet. What it has stays for `sealForFreeze`.
-    func closeWrites()
 }
 
 extension ThreeMicTaggedCaptureInput {
-    func closeWrites() {}
     var hasRingOverflowed: Bool { false }
     var coldStartPreRoll: ThreeMicColdStartPreRoll? { nil }
 }
@@ -39,16 +32,13 @@ extension ThreeMicTaggedCaptureInput {
 /// is no way here to switch its voice processing off again, and that is the
 /// point of it: see `ThreeMicEngineHolder`.
 protocol ThreeMicEngine: AnyObject {
-    var isRunning: Bool { get }
-    func removeInputTap()
     func stop()
 }
 
-extension AVAudioEngine: ThreeMicEngine {
-    func removeInputTap() { inputNode.removeTap(onBus: 0) }
-}
+extension AVAudioEngine: ThreeMicEngine {}
 
-/// Owns that engine, closes it once and lets go of it in the same moment.
+/// Asks for voice processing with an engine that never runs, closes it once and lets go
+/// of it in the same moment.
 ///
 /// Letting go is what brings the built-in microphone back to one channel: the
 /// engine disposes of its voice unit. `setVoiceProcessingEnabled(false)` must
@@ -56,13 +46,11 @@ extension AVAudioEngine: ThreeMicEngine {
 /// default devices on an engine that was about to go away, and macOS moved that
 /// unit to another device on two threads at once: the app died in the middle of
 /// inserting, half a second after a very short press.
-final class ThreeMicEngineHolder: @unchecked Sendable {
+final class ThreeMicEngineHolder: VoiceProcessingRequest, @unchecked Sendable {
     private let lock = NSLock()
     private var engine: (any ThreeMicEngine)?
 
     init(_ engine: any ThreeMicEngine) { self.engine = engine }
-
-    var isRunning: Bool { lock.withLock { engine }?.isRunning ?? false }
 
     func close() {
         // The pool lets go of what the engine's own getters returned.
@@ -71,8 +59,38 @@ final class ThreeMicEngineHolder: @unchecked Sendable {
                 defer { engine = nil }
                 return engine
             }
-            last?.removeInputTap()
             last?.stop()
+        }
+    }
+
+    /// The engine for the next take that asks. Making one is what takes long, and macOS
+    /// changes nothing for it.
+    static let spare = Spare()
+
+    final class Spare: @unchecked Sendable {
+        private let lock = NSLock()
+        private var engine: AVAudioEngine?
+        private var isKept = false
+
+        func keep(_ keeps: Bool) {
+            let makes = lock.withLock { () -> Bool in
+                isKept = keeps
+                if !keeps { engine = nil }
+                return keeps && engine == nil
+            }
+            guard makes else { return }
+            DispatchQueue.global(qos: .utility).async { [self] in
+                let made = AVAudioEngine()
+                _ = made.inputNode
+                lock.withLock { if isKept, engine == nil { engine = made } }
+            }
+        }
+
+        func take() -> AVAudioEngine? {
+            lock.withLock {
+                defer { engine = nil }
+                return engine
+            }
         }
     }
 }
@@ -85,9 +103,8 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
 
     private let device: AudioDeviceID
     private let framesPerCycle: Int
-    private let voiceEngine: ThreeMicEngineHolder
+    private let mode: ThreeMicMode
     private let ring: CaptureRing
-    private let preRoll: ThreeMicColdStartPreRoll
     private let resolvePreferredDevice: (@Sendable () -> AudioDeviceID?)?
     private let slot = HALCaptureInput.HandlerSlot()
     private let lock = NSLock()
@@ -98,13 +115,7 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
     private let listenerQueue = DispatchQueue(label: "is.waiwai.dictation.three-mic-device")
     private var deviceListener: AudioObjectPropertyListenerBlock?
     private var defaultInputListener: AudioObjectPropertyListenerBlock?
-    private var configObserver: (any NSObjectProtocol)?
     private let watchDefaultInput: Bool
-
-    /// How long to wait for Core Audio to switch the built-in device from 1 ch
-    /// to raw 3 ch after enabling bypassed Voice Processing.
-    private static let channelSwitchTimeoutSeconds: Double = 0.60
-    private static let channelSwitchPollMilliseconds: Int = 5
 
     /// Opens raw 3-channel capture on the built-in MacBook microphone when the
     /// policy approves and macOS exposes 3 float channels; returns `nil` on
@@ -114,7 +125,8 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         preferredDevice: AudioDeviceID?,
         isFeatureEnabled: Bool,
         hasSharedFeed: Bool,
-        resolvePreferredDevice: (@Sendable () -> AudioDeviceID?)? = nil
+        resolvePreferredDevice: (@Sendable () -> AudioDeviceID?)? = nil,
+        mode: ThreeMicMode = .shared
     ) -> (any CaptureInput)? {
         guard isFeatureEnabled else { return nil }
         #if !arch(arm64)
@@ -133,6 +145,8 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         )
         let hoggedByOther: Bool
         if case .otherProcess = hogState { hoggedByOther = true } else { hoggedByOther = false }
+        // The three may still be there from the last take, and then they are ours.
+        let isOurs = mode.isOn
         let inputStreams = Self.inputStreamCount(of: device)
         let initialFormat = CaptureInputs.inputFormat(of: device)
         let runningSomewhere = Self.isRunningSomewhere(device)
@@ -143,7 +157,7 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
                 isAppleSilicon: true,
                 isBuiltInDevice: isBuiltIn,
                 inputStreamCount: inputStreams,
-                currentChannelCount: Int(initialFormat?.mChannelsPerFrame ?? 0),
+                currentChannelCount: isOurs ? 1 : Int(initialFormat?.mChannelsPerFrame ?? 0),
                 sampleRate: initialFormat?.mSampleRate ?? 0,
                 isHoggedByOtherProcess: hoggedByOther,
                 isRunningSomewhere: runningSomewhere,
@@ -152,92 +166,36 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         )
         guard isBuiltIn, !hasSharedFeed else { return nil }
 
-        // A call holds several channels, or the last aimed take is still giving
-        // them back: this take begins with several and goes on with one.
-        guard case .useThreeMic = eligibility else {
-            return try? CaptureInputs.open(preferredDevice, followsFirstChannel: true)
-        }
-        guard let opened = try? CaptureInputs.open(preferredDevice, followsFirstChannel: true) else { return nil }
-        guard let ordinary = opened as? any PressMicrophone else { return opened }
-        return PressInput(ordinary: ordinary) {
-            openThree(on: device, preferredDevice: preferredDevice, resolvePreferredDevice: resolvePreferredDevice)
-        }
+        // Asked for before anything listens. Without the three the ordinary microphone has
+        // the whole take, and goes on with the first channel where a call brings several.
+        if case .useThreeMic = eligibility, let three = openThree(
+            on: device, preferredDevice: preferredDevice, resolvePreferredDevice: resolvePreferredDevice, mode: mode
+        ) { return three }
+        return try? CaptureInputs.open(preferredDevice, followsFirstChannel: true)
         #endif
     }
 
-    /// The three themselves, while the ordinary microphone listens.
     private static func openThree(
         on device: AudioDeviceID,
         preferredDevice: AudioDeviceID?,
-        resolvePreferredDevice: (@Sendable () -> AudioDeviceID?)?
+        resolvePreferredDevice: (@Sendable () -> AudioDeviceID?)?,
+        mode: ThreeMicMode
     ) -> ThreeMicCaptureInput? {
-        // Activate bypassed Voice Processing on an isolated AVAudioEngine so
-        // Core Audio switches the built-in device's raw input stream to 3 ch.
-        // Keep the mono reference from the very first activation-tap callback
-        // so cold-start speech spoken during VP negotiation is never discarded.
-        let engine = AVAudioEngine()
-        let voiceEngine = ThreeMicEngineHolder(engine)
-        let inputNode = engine.inputNode
-        let preRoll = ThreeMicColdStartPreRoll()
-        do {
-            if let preferredDevice {
-                try Self.select(preferredDevice, on: inputNode)
-            }
-            try inputNode.setVoiceProcessingEnabled(true)
-            inputNode.voiceProcessingOtherAudioDuckingConfiguration = .init(
-                enableAdvancedDucking: false,
-                duckingLevel: .min
-            )
-            inputNode.installTap(onBus: 0, bufferSize: 1_024, format: nil) { buffer, when in
-                guard !preRoll.isSealed else { return }
-                let frames = Int(buffer.frameLength)
-                guard frames > 0, buffer.format.commonFormat == .pcmFormatFloat32 else { return }
-                let rate = buffer.format.sampleRate
-                guard rate > 0 else { return }
-                let hostSeconds: Double? = (when.isHostTimeValid && when.hostTime > 0)
-                    ? LipMonotonicClock.hostTimeSeconds(for: when.hostTime)
-                    : nil
-                var mono: [Float]
-                if !buffer.format.isInterleaved, let ptr = buffer.floatChannelData?[0] {
-                    mono = Array(UnsafeBufferPointer(start: ptr, count: frames))
-                } else {
-                    let abl = UnsafeMutableAudioBufferListPointer(buffer.mutableAudioBufferList)
-                    guard let first = abl.first, let raw = first.mData else { return }
-                    let ch = max(1, Int(buffer.format.channelCount))
-                    let total = Int(first.mDataByteSize) / MemoryLayout<Float>.size
-                    guard total >= frames * ch else { return }
-                    let ptr = raw.assumingMemoryBound(to: Float.self)
-                    mono = [Float](repeating: 0, count: frames)
-                    for i in 0..<frames { mono[i] = ptr[i * ch] }
-                }
-                if Int(buffer.format.channelCount) >= ThreeMicSettings.expectedChannelCount {
-                    for i in mono.indices { mono[i] = ThreeMicSettings.raised(mono[i]) }
-                }
-                preRoll.appendRawMono(mono, sampleRate: rate, startHostSeconds: hostSeconds)
-            }
-            engine.prepare()
-            inputNode.isVoiceProcessingBypassed = true
-            try engine.start()
-        } catch {
-            preRoll.discard()
-            voiceEngine.close()
-            return nil
-        }
-
-        // Wait bounded time for the built-in device to expose raw 3-channel Float32.
-        guard let rawDescription = Self.waitForRawThreeChannelFormat(on: device),
-              let rawFormat = CaptureInputs.format(of: rawDescription),
-              rawFormat.channelCount == UInt32(ThreeMicSettings.expectedChannelCount),
-              ThreeMicSettings.supportedSampleRates.contains(Int(rawFormat.sampleRate.rounded())) else {
-            preRoll.discard()
-            voiceEngine.close()
+        guard mode.begin(.init(
+            ask: { askForVoiceProcessing(on: preferredDevice) },
+            hasThree: { rawThreeChannelFormat(of: device) != nil },
+            isListening: { isListening() },
+            isInUse: { isRunningSomewhere(device) },
+            watch: { watchUse(of: device, $0) }
+        )) else { return nil }
+        guard let rawFormat = rawThreeChannelFormat(of: device) else {
+            mode.end()
             return nil
         }
 
         let framesPerCycle = Self.framesPerCycle(of: device)
         guard let ring = CaptureRing(format: rawFormat, framesPerCycle: framesPerCycle) else {
-            preRoll.discard()
-            voiceEngine.close()
+            mode.end()
             return nil
         }
 
@@ -246,8 +204,7 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
             ring.write(inputData, at: inputTime)
         }
         guard status == noErr, let procID = made else {
-            preRoll.discard()
-            voiceEngine.close()
+            mode.end()
             return nil
         }
 
@@ -256,10 +213,8 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
             deviceUID: Self.deviceUID(of: device),
             format: rawFormat,
             framesPerCycle: framesPerCycle,
-            voiceEngine: voiceEngine,
-            engine: engine,
+            mode: mode,
             ring: ring,
-            preRoll: preRoll,
             resolvePreferredDevice: resolvePreferredDevice,
             procID: procID,
             watchDefaultInput: preferredDevice == nil || resolvePreferredDevice != nil
@@ -271,10 +226,8 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         deviceUID: String?,
         format: AVAudioFormat,
         framesPerCycle: Int,
-        voiceEngine: ThreeMicEngineHolder,
-        engine: AVAudioEngine,
+        mode: ThreeMicMode,
         ring: CaptureRing,
-        preRoll: ThreeMicColdStartPreRoll,
         resolvePreferredDevice: (@Sendable () -> AudioDeviceID?)?,
         procID: AudioDeviceIOProcID,
         watchDefaultInput: Bool
@@ -283,13 +236,12 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         self.deviceUID = deviceUID
         self.format = format
         self.framesPerCycle = framesPerCycle
-        self.voiceEngine = voiceEngine
+        self.mode = mode
         self.ring = ring
-        self.preRoll = preRoll
         self.resolvePreferredDevice = resolvePreferredDevice
         self.procID = procID
         self.watchDefaultInput = watchDefaultInput
-        startListening(to: engine)
+        startListening()
     }
 
     deinit {
@@ -330,10 +282,6 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
     }
 
     var hasRingOverflowed: Bool { ring.hasOverflowed }
-
-    func closeWrites() { ring.closeWrites() }
-
-    var coldStartPreRoll: ThreeMicColdStartPreRoll? { preRoll }
 
     func sealForFreeze() -> (drain: AsyncStream<Void>?, overflowed: Bool)? {
         let running = lock.withLock { worker != nil }
@@ -383,7 +331,7 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         ),
     ]
 
-    private func startListening(to engine: AVAudioEngine) {
+    private func startListening() {
         let device = device
         let expected = format
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
@@ -425,18 +373,6 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
             AudioObjectAddPropertyListenerBlock(device, &address, listenerQueue, block)
         }
 
-        let observer = NotificationCenter.default.addObserver(
-            forName: .AVAudioEngineConfigurationChange,
-            object: engine,
-            queue: nil
-        ) { [weak self] _ in
-            guard let self, !self.lock.withLock({ self.stopped || self.destroyed }) else { return }
-            if CaptureInputs.lossReason(expected: self.format, device: device) != nil || !self.voiceEngine.isRunning {
-                self.slot.reportLost(.formatChanged)
-            }
-        }
-        lock.withLock { configObserver = observer }
-
         if watchDefaultInput {
             let expectedDevice = device
             let expectedFormat = format
@@ -445,7 +381,6 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
                 guard let self, !self.lock.withLock({ self.stopped || self.destroyed }) else { return }
                 let resolved = resolvePreferred?() ?? MicrophoneAudioSource.defaultInputDevice()
                 let usable = CaptureInputs.lossReason(expected: expectedFormat, device: expectedDevice) == nil
-                    && self.voiceEngine.isRunning
                 let targetUsable = resolved.map { $0 != 0 && CaptureInputs.isAlive($0) } ?? false
                 switch ThreeMicRouteChangePolicy.evaluate(
                     currentDevice: expectedDevice,
@@ -490,12 +425,6 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
             return !destroyed
         }
         guard shouldDestroy else { return }
-        if let observer = lock.withLock({ () -> (any NSObjectProtocol)? in
-            defer { configObserver = nil }
-            return configObserver
-        }) {
-            NotificationCenter.default.removeObserver(observer)
-        }
         if let block = lock.withLock({ () -> AudioObjectPropertyListenerBlock? in
             defer { deviceListener = nil }
             return deviceListener
@@ -522,47 +451,85 @@ final class ThreeMicCaptureInput: ThreeMicTaggedCaptureInput, @unchecked Sendabl
         }
         AudioDeviceStop(device, procID)
         AudioDeviceDestroyIOProcID(device, procID)
-        voiceEngine.close()
+        mode.end()
     }
 
     // MARK: - Core Audio helpers
 
-    private static func waitForRawThreeChannelFormat(
-        on device: AudioDeviceID
-    ) -> AudioStreamBasicDescription? {
-        func readyDescription() -> AudioStreamBasicDescription? {
-            guard let desc = CaptureInputs.inputFormat(of: device),
-                  desc.mChannelsPerFrame == UInt32(ThreeMicSettings.expectedChannelCount),
-                  (desc.mFormatFlags & kAudioFormatFlagIsFloat) != 0,
-                  desc.mBitsPerChannel == 32 else {
+    /// The three microphones as raw 32-bit samples, while macOS shows them.
+    private static func rawThreeChannelFormat(of device: AudioDeviceID) -> AVAudioFormat? {
+        guard let description = CaptureInputs.inputFormat(of: device),
+              description.mChannelsPerFrame == UInt32(ThreeMicSettings.expectedChannelCount),
+              (description.mFormatFlags & kAudioFormatFlagIsFloat) != 0,
+              description.mBitsPerChannel == 32,
+              ThreeMicSettings.supportedSampleRates.contains(Int(description.mSampleRate.rounded())) else {
+            return nil
+        }
+        return CaptureInputs.format(of: description)
+    }
+
+    /// Without processing and without making other sound quieter: only the wish counts.
+    private static func askForVoiceProcessing(on preferredDevice: AudioDeviceID?) -> (any VoiceProcessingRequest)? {
+        autoreleasepool {
+            let engine = ThreeMicEngineHolder.spare.take() ?? AVAudioEngine()
+            let request = ThreeMicEngineHolder(engine)
+            do {
+                if let preferredDevice { try select(preferredDevice, on: engine.inputNode) }
+                try engine.inputNode.setVoiceProcessingEnabled(true)
+                engine.inputNode.voiceProcessingOtherAudioDuckingConfiguration = .init(
+                    enableAdvancedDucking: false,
+                    duckingLevel: .min
+                )
+                engine.inputNode.isVoiceProcessingBypassed = true
+            } catch {
+                request.close()
                 return nil
             }
-            return desc
+            return request
         }
-        if let ready = readyDescription() { return ready }
+    }
 
-        let wakeup = DispatchSemaphore(value: 0)
+    /// Whether this app reads a microphone. macOS tells it apart from others only since 14.2.
+    private static func isListening() -> Bool {
+        guard #available(macOS 14.2, *) else { return false }
         var address = AudioObjectPropertyAddress(
-            mSelector: kAudioDevicePropertyStreamFormat,
-            mScope: kAudioObjectPropertyScopeInput,
+            mSelector: kAudioHardwarePropertyTranslatePIDToProcessObject,
+            mScope: kAudioObjectPropertyScopeGlobal,
             mElement: kAudioObjectPropertyElementMain
         )
-        let listener: AudioObjectPropertyListenerBlock = { _, _ in
-            wakeup.signal()
-        }
-        let listenerQueue = DispatchQueue(label: "is.waiwai.dictation.three-mic-format-wait")
-        let installed = AudioObjectAddPropertyListenerBlock(device, &address, listenerQueue, listener) == noErr
-        defer {
-            if installed {
-                AudioObjectRemovePropertyListenerBlock(device, &address, listenerQueue, listener)
-            }
-        }
+        var pid = getpid(), process = AudioObjectID(kAudioObjectUnknown)
+        var size = UInt32(MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(
+            AudioObjectID(kAudioObjectSystemObject), &address, UInt32(MemoryLayout<pid_t>.size), &pid, &size, &process
+        ) == noErr, process != kAudioObjectUnknown else { return false }
+        address.mSelector = kAudioProcessPropertyIsRunningInput
+        var runs: UInt32 = 0
+        size = UInt32(MemoryLayout<UInt32>.size)
+        return AudioObjectGetPropertyData(process, &address, 0, nil, &size, &runs) == noErr && runs != 0
+    }
 
-        let deadline = ContinuousClock.now + .seconds(channelSwitchTimeoutSeconds)
-        while true {
-            if let ready = readyDescription() { return ready }
-            if ContinuousClock.now >= deadline { return nil }
-            _ = wakeup.wait(timeout: .now() + .milliseconds(channelSwitchPollMilliseconds))
+    private static let useQueue = DispatchQueue(label: "is.waiwai.dictation.three-mic-use")
+
+    /// Tells each time the microphone begins or ends to run for somebody.
+    private static func watchUse(
+        of device: AudioDeviceID, _ tell: @escaping @Sendable () -> Void
+    ) -> @Sendable () -> Void {
+        let block: AudioObjectPropertyListenerBlock = { _, _ in tell() }
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyDeviceIsRunningSomewhere,
+            mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        AudioObjectAddPropertyListenerBlock(device, &address, useQueue, block)
+        // Always the same block: only that one ends the calls.
+        nonisolated(unsafe) let mine = block
+        return {
+            var address = AudioObjectPropertyAddress(
+                mSelector: kAudioDevicePropertyDeviceIsRunningSomewhere,
+                mScope: kAudioObjectPropertyScopeGlobal,
+                mElement: kAudioObjectPropertyElementMain
+            )
+            AudioObjectRemovePropertyListenerBlock(device, &address, useQueue, mine)
         }
     }
 

@@ -130,6 +130,8 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
         onBlock: @escaping @Sendable (MeetingAudioBlock) -> Void,
         onFailure: @escaping @Sendable (MeetingSourceFailure) -> Void
     ) throws {
+        // A recording hears one channel. The change back would tear a hole into its start.
+        ThreeMicMode.shared.giveBack()
         guard let device = preferred ?? Self.defaultInputDevice(), device != 0 else {
             throw MeetingSourceFailure.unavailable("microphone unavailable")
         }

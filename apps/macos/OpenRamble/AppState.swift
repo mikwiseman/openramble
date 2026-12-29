@@ -481,7 +481,9 @@ public struct AppEnvironment {
             isEnabled: tryThree,
             joinMode: { ThreeMicSettings.joinMode(in: .standard) },
             isWhisperOwnerEnabled: { EarlyAccess(in: .standard).tries(.whisperOwner) },
-            aimsAtMe: { EarlyAccess(in: .standard).tries(.aimAtMe) }
+            aimsAtMe: { EarlyAccess(in: .standard).tries(.aimAtMe) },
+            whispersLately: UserDefaults.standard.bool(forKey: AppState.whispersLatelyKey),
+            onHabit: { UserDefaults.standard.set($0, forKey: AppState.whispersLatelyKey) }
         )
         var environment = AppEnvironment(
             defaults: .standard,
@@ -10603,12 +10605,25 @@ public final class AppState {
         let hasVoice = voiceLockEnabled && !isReadingLines && diarizationModelState.isReady
             && diarizationModelDirectory != nil && !readyProfiles.isEmpty
         threeMicProvider?.knowsVoice = hasVoice
-        threeMicProvider?.prepareToAim()
+        threeMicProvider?.prepareToAim { [weak provider = threeMicProvider] in
+            guard let provider, provider.aims(), provider.wantsThreeMicrophones() else { return }
+            MicrophoneCapture.getThreeMicrophonesReady()
+        }
         let wantsWhisperOwner = isTrying(.whisperOwner)
         threeMicProvider?.knowsWhisper = hasVoice
             && wantsWhisperOwner
             && readyProfiles.contains { $0.hasWhisperedMark }
             && whisperOwnerLoader.engineIfAvailable() != nil
+    }
+
+    /// Whether the last dictations were whispered (`WhisperHabit`): only whispers are aimed.
+    nonisolated static let whispersLatelyKey = "whispersLately"
+
+    /// Ramble has just asked for a whisper, so already the first one is aimed.
+    func expectWhisper() {
+        guard let threeMicProvider, threeMicProvider.aims() else { return }
+        threeMicProvider.expectWhisper()
+        MicrophoneCapture.getThreeMicrophonesReady()
     }
 
     /// Per-take source for the hidden three-microphone whisper owner judge.

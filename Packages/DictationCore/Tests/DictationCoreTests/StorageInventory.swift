@@ -626,6 +626,7 @@ public enum StorageInventory {
             DefaultsEntry(name: "passedOverWhisperReading", match: .exact("passedOverWhisperReading"), what: "Whether the whispered lines were left, yes or no", deletedBy: [.preferences]),
             DefaultsEntry(name: "teachesLips", match: .exact("teachesLips"), what: "Hidden switch that shows Let Ramble learn my lips", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipLessons", match: .exact("lipLessons"), what: "How many lessons of the lips were kept, a number", deletedBy: [.preferences]),
+            DefaultsEntry(name: "whispersLately", match: .exact("whispersLately"), what: "Whether the last dictations were whispered, for the three microphones", deletedBy: [.preferences]),
             DefaultsEntry(name: "learnsYourLipsEnabled", match: .exact("learnsYourLipsEnabled"), what: "Learn my lips switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "markAnchoredVoiceLockEnabled", match: .exact("markAnchoredVoiceLockEnabled"), what: "Hidden mark-anchored Voice Lock switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipReadingModelPath", match: .exact("lipReadingModelPath"), what: "Developer lip model path override", deletedBy: [.preferences]),

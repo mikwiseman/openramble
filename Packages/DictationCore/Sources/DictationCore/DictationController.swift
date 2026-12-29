@@ -4091,9 +4091,8 @@ public final class DictationController {
         // A speaker cut, a revised ending or a known microphone gap can
         // remove “don't” or the end of a question. Keep “Send it” in the draft.
         // Conditioning by itself and devices without a gap counter are unchanged.
-        let missingAudio = (recording.lostAudio ?? .zero) > .zero
         let primaryIntact = !filterTookWords && trimmedPiece.get() != true && refused.isEmpty
-            && streamedReturnVeto.get() != true && !missingAudio
+            && streamedReturnVeto.get() != true && !recording.mayMissAWord
 
         var whisperOwnerState = makeWhisperOwnerState(microphone: currentTake?.microphone ?? voiceReading?.microphone)
         // An aimed whisper also needs the owner check before a slow English
@@ -7202,7 +7201,7 @@ public final class DictationController {
     ) -> Bool {
         guard let signs = recording.aimSigns, signs.isWhisper, !signs.isNobody(firstWords: 1), scope.expectsEnglish,
               let samples = recording.samples, samples.count <= SecondEarSource.longestTake,
-              (recording.lostAudio ?? .zero) <= .zero, eyes(for: scope.id) == nil,
+              !recording.mayMissAWord, eyes(for: scope.id) == nil,
               let helper, helper.sureEnglish != nil else { return false }
         let readsLips = helper.lipListeners != nil && lips(for: scope.id)?.source.isVoiceLockOn() == true
         guard readsLips || helper.followingEnglish != nil && !signs.isAlone else { return false }

@@ -427,6 +427,8 @@ final class ThreeMicCaptureTests: XCTestCase {
         private let provideMarks: Bool
         private let looksBack: Bool
         private let whispers: Bool
+        private let wantsThem: Bool
+        private var _heard: [(count: Int, signs: Int)] = []
         let joinsPieces: Bool
         private var _openSessionCalls = 0
         private var _openLiveSessionCalls = 0
@@ -442,9 +444,11 @@ final class ThreeMicCaptureTests: XCTestCase {
             provideMarks: Bool = true,
             looksBack: Bool = false,
             whispers: Bool = false,
-            joinsPieces: Bool = false
+            joinsPieces: Bool = false,
+            wantsThem: Bool = true
         ) {
             self.joinsPieces = joinsPieces
+            self.wantsThem = wantsThem
             self.enabled = enabled
             self.mode = mode
             self.liveFailAfter16k = liveFailAfter16k
@@ -463,6 +467,11 @@ final class ThreeMicCaptureTests: XCTestCase {
 
         func isEnabled() -> Bool { enabled }
         func joinMode() -> ThreeMicJoinMode { mode }
+        func wantsThreeMicrophones() -> Bool { wantsThem }
+        func heard(_ samples: [Float], signs: [AimSigns]) {
+            lock.withLock { _heard.append((samples.count, signs.count)) }
+        }
+        var heardTakes: [(count: Int, signs: Int)] { lock.withLock { _heard } }
 
         func openSession(sampleRate _: Int, channels _: Int) -> (any ThreeMicSession)? {
             lock.withLock { _openSessionCalls += 1 }
@@ -587,6 +596,31 @@ final class ThreeMicCaptureTests: XCTestCase {
         XCTAssertTrue(samples.dropFirst(800).prefix(1_600).allSatisfy { $0 == 0 }, "what was said in the pause")
         XCTAssertTrue(samples.suffix(800).allSatisfy { $0 == 0.2 })
         _ = try await takeFile(of: recording)
+    }
+
+    /// Only whispers are aimed. Whoever speaks aloud waits for nothing, and Ramble learns
+    /// from that take whether the next one is a whisper.
+    func testWhoSpeaksAloudHasTheOrdinaryMicrophone() async throws {
+        let mono = FakeMonoInput(), asked = Counter()
+        let provider = MockThreeMicProvider(enabled: true, wantsThem: false)
+        let capture = MicrophoneCapture(
+            directory: try makeTempDir(), openInput: { _ in mono }, threeMicProvider: provider,
+            openThreeMicInput: { _, _, _ in
+                asked.increment()
+                return FakeThreeMicInput()
+            }
+        )
+        _ = try await capture.startRecording()
+        mono.emit(value: 0.4, frames: 3_200)
+        let recording = try await capture.freezeRecording()
+
+        XCTAssertEqual(asked.count, 0)
+        XCTAssertEqual(provider.openSessionCalls, 0)
+        XCTAssertEqual(recording.samples?.count, 3_200)
+        for _ in 0..<500 where provider.heardTakes.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(provider.heardTakes.map(\.count), [3_200])
+        XCTAssertEqual(provider.heardTakes.map(\.signs), [0])
+        _ = try? await recording.durableURL()
     }
 
     /// With the switch off a take is what one microphone's converter made of it, to
@@ -2245,8 +2279,6 @@ final class ThreeMicEngineHolderTests: XCTestCase {
     private final class FakeEngine: ThreeMicEngine, @unchecked Sendable {
         let calls: OSAllocatedUnfairLock<[String]>
         init(_ calls: OSAllocatedUnfairLock<[String]>) { self.calls = calls }
-        var isRunning: Bool { !calls.withLock { $0.contains("stop") } }
-        func removeInputTap() { calls.withLock { $0.append("tap") } }
         func stop() { calls.withLock { $0.append("stop") } }
         deinit { calls.withLock { $0.append("gone") } }
     }
@@ -2254,24 +2286,21 @@ final class ThreeMicEngineHolderTests: XCTestCase {
     func testClosingStopsTheEngineOnceAndLetsGoOfIt() {
         let calls = OSAllocatedUnfairLock<[String]>(initialState: [])
         let holder = ThreeMicEngineHolder(FakeEngine(calls))
-        XCTAssertTrue(holder.isRunning)
+        XCTAssertEqual(calls.withLock { $0 }, [])
 
         holder.close()
 
         // Gone before anything else happens: that is what gives the microphone back.
-        XCTAssertEqual(calls.withLock { $0 }, ["tap", "stop", "gone"])
-        XCTAssertFalse(holder.isRunning)
+        XCTAssertEqual(calls.withLock { $0 }, ["stop", "gone"])
         holder.close()
-        XCTAssertEqual(calls.withLock { $0 }, ["tap", "stop", "gone"])
+        XCTAssertEqual(calls.withLock { $0 }, ["stop", "gone"])
     }
 
     func testClosingFromManyThreadsAtOnceStopsItOnce() {
         for _ in 0..<200 {
             let calls = OSAllocatedUnfairLock<[String]>(initialState: [])
             let holder = ThreeMicEngineHolder(FakeEngine(calls))
-            DispatchQueue.concurrentPerform(iterations: 8) { i in
-                if i.isMultiple(of: 2) { holder.close() } else { _ = holder.isRunning }
-            }
+            DispatchQueue.concurrentPerform(iterations: 8) { _ in holder.close() }
             XCTAssertEqual(calls.withLock { $0 }.filter { $0 == "stop" }.count, 1)
             XCTAssertEqual(calls.withLock { $0 }.last, "gone")
         }
