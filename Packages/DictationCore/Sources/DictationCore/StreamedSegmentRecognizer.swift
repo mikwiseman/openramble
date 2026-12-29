@@ -148,7 +148,7 @@ public final class StreamedSegmentRecognizer: @unchecked Sendable {
             submitSpeculative(samples, baseOffset: baseOffset)
         case .cancelSpeculative:
             cancelSpeculative()
-        case .look, .unbroken:
+        case .look, .unbroken, .joined:
             break  // for whoever shows the words or reads them again, never for the take
         }
     }

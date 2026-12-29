@@ -501,6 +501,7 @@ private struct PlayedAim: Sendable {
     let inPieces: Bool
     private var pieces = AimedPieces()
     private var places = AimedPieces.places
+    private var joined = 0
 
     init(keeper: OreKeeper, inPieces: Bool) {
         (self.keeper, self.inPieces) = (keeper, inPieces)
@@ -510,9 +511,21 @@ private struct PlayedAim: Sendable {
     mutating func paused(at cut: Int) { places.paused(at: cut) }
 
     /// Nobody may have paused for a while.
-    mutating func goOn(_ take: [Float]) {
-        guard inPieces else { return }
-        while let stretch = places.ended() { pieces.aim(until: stretch.upperBound) { [keeper] in Self.aimed(keeper, take, $0) } }
+    mutating func goOn(_ take: [Float], isLong: Bool) -> [LiveSegmentEvent] {
+        guard inPieces else { return [] }
+        var events: [LiveSegmentEvent] = []
+        while let stretch = places.ended() {
+            pieces.aim(until: stretch.upperBound) { [keeper] in Self.aimed(keeper, take, $0) }
+            handOn(take, until: stretch.upperBound, isLong: isLong).map { events.append($0) }
+        }
+        return events
+    }
+
+    /// What is new of the joined take for whoever reads ahead, once it is surely a long one.
+    mutating func handOn(_ take: [Float], until end: Int, isLong: Bool) -> LiveSegmentEvent? {
+        guard inPieces, end > joined, isLong || take.count > AimedPieces.longest else { return nil }
+        defer { joined = end }
+        return .joined(samples: sound(take, joined..<end, stays: true), baseOffset: joined)
     }
 
     /// A stretch of the take as it is read.
@@ -604,6 +617,7 @@ private actor PlayedCapture: AudioCapturing {
                 case let .commit(count):
                     let baseOffset = cut
                     let segment = read(cut..<cut + count)
+                    if let event = aim?.handOn(samples, until: cut + count, isLong: true) { pieces?(event) }
                     cut += count
                     quietest?.paused(at: cut)
                     places?.paused(at: cut)
@@ -630,6 +644,7 @@ private actor PlayedCapture: AudioCapturing {
                 while end >= OverlappedStreamPolicy.begins, let stretch = places?.ended() {
                     guard stretch.lowerBound == cut else { continue }
                     let core = read(stretch), overlap = overlapTail.count, combined = overlapTail + core
+                    if let event = aim?.handOn(samples, until: stretch.upperBound, isLong: true) { pieces?(event) }
                     cut += core.count
                     segmenter.consumeExternally(core.count)
                     overlapTail = Array(combined.suffix(OverlappedStreamPolicy.overlap))
@@ -638,7 +653,7 @@ private actor PlayedCapture: AudioCapturing {
                         endedUnbroken: true
                     ))
                 }
-                aim?.goOn(samples)
+                aim?.goOn(samples, isLong: cut > 0).forEach { pieces?($0) }
             }
             return (cut, samples, aim)
         }

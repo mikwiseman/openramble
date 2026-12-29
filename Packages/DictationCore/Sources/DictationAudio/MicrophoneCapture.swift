@@ -2703,12 +2703,6 @@ private final class RecordingThreeMicState: PieceJoining, @unchecked Sendable {
     /// The channels of a take that can be joined at once, with the lock held.
     private var all: [[Float]] { isWhole && raw.start == 0 && raw.end <= AimedPieces.longest ? raw.planar : [] }
 
-    func join(until end: Int) {
-        var pieces = lock.withLock { aimed }
-        pieces.aim(until: end, by: window)
-        keep(pieces)
-    }
-
     func piece(_ heard: [Float], from start: Int, stays: Bool) -> [Float] {
         var pieces = lock.withLock { aimed }
         let sound = pieces.sound(heard, from: start, stays: stays, by: window)

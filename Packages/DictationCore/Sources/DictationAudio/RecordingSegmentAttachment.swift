@@ -3,8 +3,6 @@ import Foundation
 
 /// Joins several microphones while the take grows. Called on one queue, in order.
 protocol PieceJoining: AnyObject, Sendable {
-    /// Joins what was heard since the last piece, up to a moment of the take.
-    func join(until end: Int)
     /// What one microphone `heard` from `start` on, as it is to be read.
     ///
     /// - Parameter stays: false for a pause that may not be the end of anything.
@@ -50,6 +48,8 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
     private var joining: (any PieceJoining)?
     /// Where a piece is joined on the way because nobody pauses.
     private var stretches: QuietestPlace?
+    /// Up to here whoever reads ahead has the joined sound.
+    private var joined = 0
     private var segmenter: SpeechSegmenter
     /// Audio for the next pause and live looks. Once the front has left this
     /// window, the whole uncommitted range belongs to the frozen PCM or WAV.
@@ -170,6 +170,19 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
         return joining?.piece(heard, from: start, stays: stays) ?? heard
     }
 
+    /// The take is joined up to `end` for good, in time for the key. Whoever reads ahead
+    /// gets that sound once the take is too long to be joined as a whole after all.
+    ///
+    /// - Parameter isLeaving: a piece ends there, and the rest is joined without it.
+    private func handOnJoined(until end: Int, isLeaving: Bool = false) {
+        let (joining, liveSink) = lock.withLock { (self.joining, self.liveSink) }
+        guard let joining, end > joined, joined >= pendingStart, end - pendingStart <= pending.count else { return }
+        let sound = joining.piece(Array(pending[(joined - pendingStart)..<(end - pendingStart)]), from: joined, stays: true)
+        guard isLeaving || consumed > 0 || pendingStart + pending.count > AimedPieces.longest else { return }
+        liveSink?(.joined(samples: sound, baseOffset: joined))
+        joined = end
+    }
+
     private var hasSink: Bool { lock.withLock { !detached && (sink != nil || liveSink != nil) } }
 
     /// Called inside the sequenced lossless commit, on the audio thread.
@@ -206,7 +219,7 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
         pass(event)
         endUnbrokenSpeech()
         streamUnbrokenSpeech()
-        while let stretch = stretches?.ended() { lock.withLock({ joining })?.join(until: stretch.upperBound) }
+        while let stretch = stretches?.ended() { handOnJoined(until: stretch.upperBound) }
 
         // Keep a full search window, including any overlap for the next
         // stretch. Move it in batches, off the audio thread.
@@ -240,6 +253,7 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
 
             let baseOffset = consumed
             let segment = sound(of: Array(pending[0..<cut]), from: consumed, stays: true)
+            handOnJoined(until: consumed + cut, isLeaving: true)
             pending = Array(pending.dropFirst(cut))
             consumed += cut
             pendingStart = consumed
@@ -276,9 +290,8 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
             let samples = places == nil
                 ? Array(pending[(stretch.lowerBound - pendingStart)..<(stretch.upperBound - pendingStart)])
                 : Array(unended.samples[(stretch.lowerBound - unended.start)..<(stretch.upperBound - unended.start)])
-            liveSink(.unbroken(
-                samples: sound(of: samples, from: stretch.lowerBound, stays: true), baseOffset: stretch.lowerBound
-            ))
+            let sound = sound(of: samples, from: stretch.lowerBound, stays: true)
+            liveSink(.unbroken(samples: sound, baseOffset: stretch.lowerBound))
             forget(before: stretch.upperBound)
         }
     }
@@ -295,6 +308,7 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
             let end = stretch.upperBound - consumed
             guard pendingStart == consumed, stretch.lowerBound == consumed, end > 0, end <= pending.count else { continue }
             let core = sound(of: Array(pending[0..<end]), from: consumed, stays: true)
+            handOnJoined(until: stretch.upperBound, isLeaving: true)
             let overlap = overlapTail.count, samples = overlapTail + core
             pending.removeFirst(end)
             consumed += end

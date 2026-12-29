@@ -46,10 +46,8 @@ final class RecordingSegmentAttachmentTests: XCTestCase {
     /// Makes twice of everything, and notes what it was asked for.
     private final class Doubling: PieceJoining, @unchecked Sendable {
         private let lock = NSLock()
-        private var ends: [Int] = [], pieces: [String] = []
-        var joined: [Int] { lock.withLock { ends } }
+        private var pieces: [String] = []
         var read: [String] { lock.withLock { pieces } }
-        func join(until end: Int) { lock.withLock { ends.append(end) } }
         func piece(_ heard: [Float], from start: Int, stays: Bool) -> [Float] {
             lock.withLock { pieces.append("\(start)+\(heard.count)\(stays ? "" : "?")") }
             return heard.map { $0 * 2 }
@@ -74,6 +72,10 @@ final class RecordingSegmentAttachmentTests: XCTestCase {
             case let .startSpeculative(samples, base):
                 kinds.append("pause")
                 XCTAssertEqual(samples.max() ?? 0, base == 0 ? 0.3 : 0.2, accuracy: 1e-6, "the first may end a take that is joined as a whole")
+            case let .joined(samples, base):
+                kinds.append("joined")
+                XCTAssertEqual([base, samples.count], [0, left])
+                XCTAssertEqual(samples.max() ?? 0, 0.2, accuracy: 1e-6)
             case let .commit(samples):
                 kinds.append("piece")
                 XCTAssertEqual(samples.count, left)
@@ -81,27 +83,34 @@ final class RecordingSegmentAttachmentTests: XCTestCase {
             default: break
             }
         }
-        XCTAssertEqual(kinds, ["pause", "piece", "pause"])
+        XCTAssertEqual(kinds, ["pause", "joined", "piece", "pause"])
         XCTAssertEqual(joining.read.first, "0+\(left)")
         XCTAssertEqual(joining.read.last?.hasPrefix("\(left)+"), true)
         XCTAssertEqual(joining.read.last?.last, "?")
-        XCTAssertEqual(joining.joined, [], "nobody spoke for long without a pause")
     }
 
     /// Nobody pauses, so nothing leaves. The take is joined on its way all the same, or
-    /// all of it would have to be when the key goes up.
+    /// all of it would have to be when the key goes up. Whoever reads ahead gets it once
+    /// it is longer than what is joined as a whole, without a hole and nothing twice.
     func testUnbrokenSpeechIsJoinedOnItsWay() {
-        let joining = Doubling()
-        let attachment = RecordingSegmentAttachment(segmenter: mechanism, liveSink: { _ in })
+        let joining = Doubling(), events = CollectedEvents()
+        let attachment = RecordingSegmentAttachment(segmenter: mechanism, liveSink: { events.append($0) })
         attachment.setPieces(joining)
+        feed(attachment, 0.1, seconds: 29)
+        _ = attachment.retainedSampleCount
+        XCTAssertGreaterThanOrEqual(joining.read.count, 2)
+        XCTAssertEqual(events.events.count, 0, "all of it may still be joined at once")
         feed(attachment, 0.1, seconds: 40)
         XCTAssertEqual(attachment.drainConsumedSampleCount(), 0)
-        XCTAssertEqual(joining.read, [])
-        XCTAssertGreaterThanOrEqual(joining.joined.last ?? 0, 28 * 16_000)
-        for (before, after) in zip([0] + joining.joined, joining.joined) {
-            XCTAssertGreaterThanOrEqual(after - before, 6 * 16_000)
-            XCTAssertLessThanOrEqual(after - before, 12 * 16_000)
+        var end = 0
+        for event in events.events {
+            guard case let .joined(samples, base) = event else { return XCTFail("\(event)") }
+            XCTAssertEqual(base, end)
+            XCTAssertTrue(samples.allSatisfy { $0 == 0.2 })
+            if base > 0 { XCTAssertTrue((6 * 16_000...12 * 16_000).contains(samples.count), "\(samples.count)") }
+            end += samples.count
         }
+        XCTAssertGreaterThanOrEqual(end, 57 * 16_000)
     }
 
     /// The pause rule was measured on frames of about 100 ms, and a frame
@@ -242,6 +251,7 @@ final class RecordingSegmentAttachmentTests: XCTestCase {
         case .cancelSpeculative: "speech again"
         case let .look(samples, base): "look at \(base)+\(samples.count)"
         case let .unbroken(samples, base): "unbroken \(base)+\(samples.count)"
+        case let .joined(samples, base): "joined \(base)+\(samples.count)"
         }
     }
 
@@ -588,7 +598,7 @@ extension RecordingSegmentAttachmentTests {
                     lastLook = base + samples.count
                 case .commit, .commitOverlapped, .startSpeculative:
                     XCTFail("a partial primary segment would omit speech")
-                case .cancelSpeculative:
+                case .cancelSpeculative, .joined:
                     break
                 }
             }

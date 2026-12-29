@@ -1299,7 +1299,7 @@ public final class DictationController {
                         follower?.stretchEnded(
                             coreCount, keepOverlap: endedUnbroken ? OverlappedStreamPolicy.overlap : 0
                         )
-                    case .startSpeculative, .cancelSpeculative, .look, .unbroken:
+                    case .startSpeculative, .cancelSpeculative, .look, .unbroken, .joined:
                         break
                     }
                 }

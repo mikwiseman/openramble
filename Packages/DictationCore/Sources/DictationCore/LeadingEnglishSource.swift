@@ -312,6 +312,10 @@ public struct LeadingEnglishSource: Sendable {
 /// A take that is short enough to be read whole is read so in every pause. Most
 /// people pause before they let the key go, and then its text is there already, or
 /// the longer part of the work is done, for which nobody's words are needed.
+///
+/// Where several microphones are joined, a take that fits is joined once it is over,
+/// and nothing that was read before is its text. A longer one is joined on its way,
+/// and another one of these follows that sound (`followingJoined`).
 final class EarlyEnglish: @unchecked Sendable {
     /// What was heard up to a place of the take; nothing where the reading failed.
     struct Piece: Sendable {
@@ -353,6 +357,9 @@ final class EarlyEnglish: @unchecked Sendable {
     private let source: LeadingEnglishSource
     private let isEnglish: @Sendable (_ text: String) -> Bool
     fileprivate let expectsEnglish: Bool
+    /// Whether it hears a long take as it is joined on its way, in stretches of several
+    /// seconds. Then it reads no pause: a short take will end as another sound.
+    let followsJoined: Bool
 
     private let lock = NSLock()
     /// The half cleaned sound of a stretch, where somebody cleans the take and has
@@ -393,12 +400,27 @@ final class EarlyEnglish: @unchecked Sendable {
     /// - Parameter expectsEnglish: whether a take of which nobody knows a word yet is
     ///   taken for an English one. Otherwise nothing is done ahead for it.
     init(
-        _ source: LeadingEnglishSource, expectsEnglish: Bool = true,
+        _ source: LeadingEnglishSource, expectsEnglish: Bool = true, followsJoined: Bool = false,
         isEnglish: @escaping @Sendable (_ text: String) -> Bool
     ) {
         self.source = source
+        self.followsJoined = followsJoined
         self.expectsEnglish = expectsEnglish
         self.isEnglish = isEnglish
+    }
+
+    /// One that hears the same take from its beginning, joined, and knows the words so far.
+    /// This one is over.
+    func followingJoined() -> EarlyEnglish {
+        let next = EarlyEnglish(source, expectsEnglish: expectsEnglish, followsJoined: true, isEnglish: isEnglish)
+        next.turn = turn
+        lock.withLock {
+            (next.words, next.known, next.stretch, next.isOver) = (words, known, stretch, isOver)
+        }
+        cancel()
+        // Nobody asks this one about a pause any more.
+        lock.withLock { ahead = nil }
+        return next
     }
 
     func clean(with mix: @escaping @Sendable (_ stretch: Range<Int>) async -> [Float]?) {
@@ -625,7 +647,7 @@ final class EarlyEnglish: @unchecked Sendable {
 
     /// Not where somebody cleans the take: then the cleaned one is read.
     private func lookAhead() {
-        guard turn?.hasCome != false, ahead == nil, spoken > 0, heardCount - spoken >= Self.pause,
+        guard !followsJoined, turn?.hasCome != false, ahead == nil, spoken > 0, heardCount - spoken >= Self.pause,
               Double(heardCount) / 16_000 <= EnglishWriting.readsWhole,
               words.isEmpty ? expectsEnglish : isEnglish(words.map(\.text).joined(separator: " ")) else { return }
         ahead = Ahead(samples: sound, spoken: spoken, work: Task { [source, mix, sound] in
@@ -636,7 +658,7 @@ final class EarlyEnglish: @unchecked Sendable {
 
     /// Only where somebody else is heard: otherwise nobody cleans the take, and there is no question.
     private func tryBothWays() {
-        guard source.door == .early, !isOver, trying == nil, soundStart == 0, sound.count >= nextTrial,
+        guard source.door == .early, !followsJoined, !isOver, trying == nil, soundStart == 0, sound.count >= nextTrial,
               Double(nextTrial) / 16_000 <= EnglishWriting.readsWhole,
               words.isEmpty ? expectsEnglish : isEnglish(words.map(\.text).joined(separator: " ")),
               // That is known already.
@@ -662,7 +684,7 @@ final class EarlyEnglish: @unchecked Sendable {
     /// Where somebody cleans the take, the cleaned one is read, and that isn't
     /// there before the key comes up.
     private func readWhole() {
-        guard soundStart == 0, !words.isEmpty, known <= sound.count, Double(known) / 16_000 <= EnglishWriting.readsWhole else { return }
+        guard !followsJoined, soundStart == 0, !words.isEmpty, known <= sound.count, Double(known) / 16_000 <= EnglishWriting.readsWhole else { return }
         let said = words.map(\.text).joined(separator: " ")
         guard isEnglish(said), whole.map({ !TaughtEnglish.isSame($0.said, said) }) ?? true else { return }
         // The first one reads a little further into the pause.

@@ -405,6 +405,10 @@ public enum LiveSegmentEvent: Sendable {
     /// the second recognizer alone (`EarlyReadings`). It says nothing about the
     /// take either, and does not advance `consumedSampleCount`.
     case unbroken(samples: [Float], baseOffset: Int)
+    /// The microphones of the take are joined on its way (`AimedPieces`), and a long
+    /// take will end as this sound and not as the one that comes in. Every stretch
+    /// follows the one before. For whoever reads ahead (`EarlyEnglish`).
+    case joined(samples: [Float], baseOffset: Int)
     /// A permanent overlapped piece committed when unbroken-speech streaming is
     /// enabled (`OverlappedStreamPolicy`). `samples` holds `overlap + coreCount`
     /// floats covering `[baseOffset - overlap ..< baseOffset + coreCount)`;
