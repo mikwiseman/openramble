@@ -115,6 +115,7 @@ final class SpokenSwitchTests: XCTestCase {
         let accents: [SpokenSwitch: [String]] = [.onlyMe: ["sólo yo"], .everyone: ["רק אני"], .lipsOff: ["", "…"]]
         XCTAssertEqual(SpokenSwitch.asked(in: "Ramble, solo yo", sayings: accents), .onlyMe)
         XCTAssertEqual(SpokenSwitch.asked(in: "Ramble, רק אני.", sayings: accents), .everyone)
+        XCTAssertEqual(SpokenSwitch.asked(in: "\u{200F}Ramble, רק אני.", sayings: accents), .everyone, "as the app writes it")
         XCTAssertNil(SpokenSwitch.asked(in: "Ramble.", sayings: accents))
         XCTAssertNil(SpokenSwitch.asked(in: "Ramble, please.", sayings: accents))
     }

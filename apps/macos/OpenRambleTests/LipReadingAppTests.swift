@@ -895,7 +895,9 @@ final class LipReadingAppTests: XCTestCase {
         realState.stopLipCameraForTermination()
     }
 
-    func testSourceSeesVoiceLockThatIsTurnedOnAfterTheKeyDown() async throws {
+    /// The lips rest while Ramble writes everybody: the camera would look at one mouth for
+    /// the words of a whole room.
+    func testSourceSeesVoiceLockThatIsTurnedAfterTheKeyDown() async throws {
         let state = try await configureReadyApp(
             camera: FakeLipCamera(), joiner: FakeJoiner { _ in nil }, clock: ManualClock()
         )
@@ -903,7 +905,11 @@ final class LipReadingAppTests: XCTestCase {
             embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
             enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
         )]
+        XCTAssertNil(state.lipReadingSource(), "with “Everyone” the camera stays shut")
+        state.voiceLockEnabled = true
         let source = try XCTUnwrap(state.lipReadingSource())
+        XCTAssertTrue(source.isVoiceLockOn())
+        state.voiceLockEnabled = false
         XCTAssertFalse(source.isVoiceLockOn())
         state.voiceLockEnabled = true
         XCTAssertTrue(source.isVoiceLockOn())
