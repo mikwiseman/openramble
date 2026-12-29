@@ -234,9 +234,9 @@ private struct LipTake {
     }
 
     /// Reads the lips of a whisper that is heard with Voice Lock. Nil without a camera.
-    func look(at samples: [Float]) -> (@Sendable () async -> LipReading?)? {
+    func look(at samples: [Float], for patience: Duration = LipPatience.longest) -> (@Sendable () async -> LipReading?)? {
         guard let pictures, let released else { return nil }
-        let end = released + LipPatience.longest
+        let end = released + patience
         return { [source, session, handle] in
             guard handle.filmMayBeRead() else { return nil }
             let read = await LipReadingCoordinator.look(
@@ -249,7 +249,12 @@ private struct LipTake {
 
     /// Reads the lips of a take in which nobody was heard (`OnlyLips`).
     func readAlone(lasting seconds: Double, until end: ContinuousClock.Instant) async -> LipReading? {
-        if let reading { return await reading.value }
+        if let reading {
+            let said = await withTaskCancellationHandler { await reading.value } onCancel: { reading.cancel() }
+            // It was asked beside a whisper, whether this mouth made that sound, too. It didn't,
+            // and in a take without a sound nobody asks that.
+            guard said == nil, handle.sight.problem == .noSay, !Task.isCancelled else { return said }
+        }
         guard let pictures, handle.filmMayBeRead() else { return nil }
         let read = await LipReadingCoordinator.look(
             at: { await pictures.value }, lasting: seconds, seen: OnlyLips.mostlySeen, source: source, sessionID: session, until: end
@@ -259,8 +264,10 @@ private struct LipTake {
     }
 
     /// The key is up: whoever waits for the first recognizer's words loses the time it takes.
-    mutating func readAhead(_ samples: [Float]) {
-        guard reading == nil, let look = look(at: samples) else { return }
+    /// `orAlone`: where nobody is heard they are asked alone (`readAlone`), and may take longer.
+    mutating func readAhead(_ samples: [Float], orAlone: Bool) {
+        guard reading == nil,
+              let look = look(at: samples, for: orAlone ? OnlyLips.patience : LipPatience.longest) else { return }
         reading = Task(priority: .userInitiated) { await look() }
     }
 
@@ -7109,7 +7116,12 @@ public final class DictationController {
         guard let lips = lips(for: session), let look = lips.look(at: samples), let released = lips.released else { return nil }
         let clock = lips.source.deadlineClock
         var read = look
-        if let reading = lips.reading {
+        if readsLipsWithoutASound?() == true {
+            // The end of this wait isn't theirs: a reader that is stopped is done with the take,
+            // and where nobody was heard it is asked alone.
+            let reading = lips.reading
+            read = { await (reading ?? Task { await look() }).value }
+        } else if let reading = lips.reading {
             read = { await withTaskCancellationHandler { await reading.value } onCancel: { reading.cancel() } }
         }
         return LipLook(
@@ -7131,7 +7143,7 @@ public final class DictationController {
               let helper, helper.sureEnglish != nil else { return false }
         let readsLips = helper.lipListeners != nil && lips(for: scope.id)?.source.isVoiceLockOn() == true
         guard readsLips || helper.followingEnglish != nil && !signs.isAlone else { return false }
-        if readsLips { lips?.readAhead(samples) }
+        if readsLips { lips?.readAhead(samples, orAlone: readsLipsWithoutASound?() == true) }
         if cleaner(for: scope.id) != nil { leaveTheCleanersEnd(of: scope, releasedAt: releasedAt) }
         return readsLips
     }
