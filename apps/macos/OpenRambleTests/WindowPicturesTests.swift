@@ -667,7 +667,7 @@ final class WindowPicturesTests: XCTestCase {
         for (language, look) in looks {
             L10n.shared.language = language
             let world = try await makeWorld(.ordinary), state = world.state
-            let stage = try await show(world, look)
+            let stage = try await self.show(world, look)
             func show(_ name: String, knowing voice: VoiceLockProfile?, _ lesson: ReadingLesson?) async throws {
                 stage.change { $0.go(to: .home) }
                 try await stage.settle(for: false)
