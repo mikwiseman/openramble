@@ -6465,14 +6465,16 @@ public final class AppState {
         }
         hardwareTriggers.isRecordingProvider = { [weak self] in
             guard let self else { return false }
-            // Deliver a release or second click even before the grant arrives.
+            // A release or second click can come while the previous take is
+            // being written or before the game gets microphone access.
             return self.dictationState == .listening || self.dictationState == .preparing
+                || self.controller?.isNextTakeOpen == true
                 || self.pendingGamePress?.hardware == true
         }
         hardwareTriggers.onCommand = { [weak self] command in
             guard let self else { return }
             if case let .start(handsFree) = command {
-                guard self.dictationState == .idle, !self.isRecoveryOperationActive else { return }
+                guard !self.macIsAsleep, !self.isRecoveryOperationActive else { return }
                 self.beginKeyTake(handsFree: handsFree, hardware: true)
             } else {
                 if command == .stop, self.pendingGamePress?.hardware == true { self.pendingGamePress = nil }

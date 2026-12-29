@@ -244,6 +244,78 @@ final class AppStateNextTakeTests: XCTestCase {
         XCTAssertFalse(isRecording)
     }
 
+    /// Use the app's callbacks without installing system event monitors.
+    private func makeButtons(for state: AppState) -> HardwareTriggerController {
+        let buttons = HardwareTriggerController(defaults: harness.defaults, isTrusted: { false })
+        buttons.setMouseSideButtonsEnabled(true)
+        buttons.setBluetoothClickerEnabled(true)
+        buttons.onCommand = state.hardwareTriggers.onCommand
+        buttons.isRecordingProvider = state.hardwareTriggers.isRecordingProvider
+        return buttons
+    }
+
+    func testMouseHoldStartsAndEndsTheNextTakeWhileTheFirstIsTranscribing() async throws {
+        let state = try await firstTakeIsBeingWritten()
+        let buttons = makeButtons(for: state)
+        let back = HardwareTriggerSource.mouseSideButton(buttonNumber: 3)
+        harness.inserter.frontmost = app("Chat")
+
+        buttons.process(.down(source: back, timestamp: 1), isRecording: buttons.isRecordingProvider())
+        XCTAssertTrue(buttons.isRecordingProvider())
+        try await until("the second microphone") { await harness.capture.startCount == 2 }
+        XCTAssertEqual(state.dictationState, .transcribing)
+        XCTAssertFalse(state.isHandsFreeActive)
+
+        let release = HardwareTriggerEvent.up(source: back, timestamp: 2)
+        XCTAssertEqual(buttons.process(release, isRecording: buttons.isRecordingProvider()), .stop)
+        XCTAssertFalse(buttons.isRecordingProvider())
+        try await until("both") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+        let destinations = await harness.inserter.destinations
+        XCTAssertEqual(destinations.map { $0?.localizedName }, ["Letter", "Chat"])
+    }
+
+    func testClickerStartsAndEndsTheNextTakeWhileTheFirstIsInserting() async throws {
+        await harness.inserter.holdInsertions()
+        defer { Task { await harness.inserter.releaseInsertions() } }
+        let state = try await firstTakeIsBeingWritten()
+        let buttons = makeButtons(for: state)
+        let clicker = HardwareTriggerSource.bluetoothClicker(keyCode: 0x74)
+        try await until("the first paste") { state.dictationState == .inserting }
+
+        buttons.process(.down(source: clicker, timestamp: 1), isRecording: buttons.isRecordingProvider())
+        buttons.process(.up(source: clicker, timestamp: 1.1), isRecording: buttons.isRecordingProvider())
+        XCTAssertTrue(buttons.isRecordingProvider())
+        XCTAssertTrue(state.isHandsFreeActive)
+        try await until("the second microphone") { await harness.capture.startCount == 2 }
+
+        let stop = HardwareTriggerEvent.down(source: clicker, timestamp: 2)
+        XCTAssertEqual(buttons.process(stop, isRecording: buttons.isRecordingProvider()), .stop)
+        XCTAssertFalse(buttons.isRecordingProvider())
+        XCTAssertFalse(state.isHandsFreeActive)
+        try await until("the second microphone to close") { await harness.capture.stopCount == 2 }
+        XCTAssertEqual(state.dictationState, .inserting)
+        await harness.inserter.releaseInsertions()
+        try await until("both") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+    }
+
+    /// Paste Last also shows .inserting, but the dictation controller is idle.
+    func testMouseTapDuringPasteLastDoesNotOpenTheMicrophone() async throws {
+        let state = try await firstTakeIsBeingWritten()
+        try await until("the first") { state.dictationState == .idle && state.lastTakeText != nil }
+        let buttons = makeButtons(for: state)
+        let back = HardwareTriggerSource.mouseSideButton(buttonNumber: 3)
+
+        state.pasteLastTake()
+        XCTAssertTrue(state.isRecoveryOperationActive)
+        buttons.process(.down(source: back, timestamp: 1), isRecording: buttons.isRecordingProvider())
+        XCTAssertEqual(state.dictationState, .inserting)
+        buttons.process(.up(source: back, timestamp: 1.1), isRecording: buttons.isRecordingProvider())
+
+        try await until("the paste") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+        let starts = await harness.capture.startCount
+        XCTAssertEqual(starts, 1)
+    }
+
     /// Words that go to the app they were started in go there take by take:
     /// the app of the take being written is not the next one's.
     func testTheAppOfTheFirstTakeIsNotTheNextOnes() async throws {
