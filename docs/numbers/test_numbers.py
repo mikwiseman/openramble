@@ -43,7 +43,7 @@ class NumbersTests(unittest.TestCase):
                 head = next(row for row in read(test["from"]).splitlines() if row.startswith("| Suite") and row.count("|") == line(test["from"], test["row"]).count("|"))
                 cells = zip(head.split("|"), line(test["from"], test["row"]).split("|"))
                 others = [float(cell) for title, cell in cells
-                          if re.search(r"Cohere|TheStage|Whisper|GigaAM", title) and re.fullmatch(r"\s*[\d.]+\s*", cell)]
+                          if re.search(r"Cohere|TheStage|Whisper|Parakeet|Qwen|GigaAM|Cocktail", title) and re.fullmatch(r"\s*[\d.]+\s*", cell)]
                 self.assertGreaterEqual(len(others), 3)
                 self.assertLessEqual(test["other"], min(others) + 0.005)
 
@@ -70,6 +70,14 @@ class NumbersTests(unittest.TestCase):
         cafe, quiet = NUMBERS["tests"]["cafe"], NUMBERS["tests"]["quiet"]
         self.assertIn(f"gets {shown(cafe['other'])} words of 100 wrong, and Ramble {shown(cafe['ramble'])}", readme)
         self.assertIn(f"{quiet['other']:.1f} and {quiet['ramble']:.1f}", readme)
+        languages = page.split("### You mix two languages")[1].split("\n### ")[0]
+        for name, title in (("english-spanish", "English and Spanish"), ("english-russian", "English and Russian"), ("english-german", "English and German"),
+                            ("english-french", "English and French"), ("english-russian-greek", "English, Russian and Greek")):
+            ours, others = re.search(rf"\| {title} \| \*\*([\d.]+)\*\* \| ([\d.]+), ", languages).groups()
+            self.assertAlmostEqual(float(ours), NUMBERS["tests"][name]["ramble"], delta=0.0501, msg=name)
+            self.assertAlmostEqual(float(others), NUMBERS["tests"][name]["other"], delta=0.0501 if "." in others else 0.5, msg=name)
+        sounds = NUMBERS["tests"]["sounds"]
+        self.assertIn(f"writes {shown(sounds['ramble'])} words for 100 recordings, and the best of the others, {sounds['who']}, writes {shown(sounds['other'])}.", page)
         for text in (readme, page):
             for _, milliseconds in NUMBERS["engine"]["rows"]:
                 self.assertRegex(text, rf"(?<!\d){round(milliseconds)}(?!\d)")
