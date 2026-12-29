@@ -6009,9 +6009,10 @@ public final class AppState {
         case .listening:
             stopRecordingForSleep()
         case .preparing:
-            // A lock may have released the key already. Let that stop
-            // collect any sound the microphone opened with.
-            if controller?.takeBeingSaid != nil { controller?.cancel() }
+            // The microphone may have heard words before it said that it is
+            // open, so this is a stop and no cancel. A lock may have released
+            // the key already: that stop collects them.
+            if controller?.takeBeingSaid != nil { stopRecordingForSleep() }
         case .transcribing, .inserting:
             // The next take may be open already, with nobody left to end it.
             if controller?.isNextTakeOpen == true { stopRecordingForSleep() }

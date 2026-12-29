@@ -378,6 +378,24 @@ final class AppStateIdleTests: XCTestCase {
         XCTAssertFalse(recording)
     }
 
+    /// A slow microphone hears before it says that it is open. Sleep in
+    /// between keeps those words.
+    func testSleepWhileTheMicrophoneOpensKeepsWhatItHeard() async throws {
+        let state = try await makeReadyState(recordingDuration: 2)
+        await capture.holdStarts()
+        monitor.onPress?()
+        XCTAssertEqual(state.dictationState, .preparing)
+
+        harness.workspaceNotifications.post(name: NSWorkspace.willSleepNotification, object: nil)
+        await capture.releaseStarts()
+
+        try await waitFor("dictation ended") { state.dictationState == .idle }
+        let (stops, aborts) = await (capture.stopCount, capture.abortCount)
+        XCTAssertEqual(stops, 1)
+        XCTAssertEqual(aborts, 0, "the sound was thrown away")
+        XCTAssertEqual(state.history.map(\.text), ["Ping test"])
+    }
+
     func testScenario012() async throws {
         let state = try await makeReadyState()
 
