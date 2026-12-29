@@ -296,15 +296,22 @@ See [docs/release.md](docs/release.md) and [AGENTS.md](AGENTS.md).
 ## Development
 
 - Prefer a failing test before the implementation.
-- Without a Mac, on Linux with Swift 6.4: `scripts/test-on-linux.py` runs 3,100 of
-  the 3,300 tests of `DictationCore` and `LocalASR` in two minutes, and
-  `scripts/test-on-linux.py VoicePack` only those that fit. Run it before you ask
-  for a Mac.
+- Before committing: `scripts/test-on-linux.py` on Linux with Swift 6.4 (nearly all
+  tests of `DictationCore` and `LocalASR`, and whether the text steps still write the
+  fixtures; `scripts/test-on-linux.py VoicePack` runs only those that fit), or
+  `./scripts/check.sh` on a Mac, which runs the core.
+- The core, `scripts/ci/core-tests.txt`, is all that a version of the Mac app waits for:
+  no lost word, the microphone, privacy, updates, a Ramble that opens. Every other test
+  runs at night (`./scripts/check.sh --all` runs them now) and stops no version. "Red this
+  morning" in the nightly run names what it found; whoever changed it last repairs it.
+- Few tests, each for something that no other one finds. Before you add one, look for the
+  one that walks the same way and change that: of the planted faults that all dictation
+  tests found, half of the tests found 96 of 100. No test quotes a sentence
+  of the screen: ask the table of words. None waits by the clock: hand it a clock. A class
+  goes into the core only if its fault would lose words, show something private, break an
+  update or keep Ramble from working.
 - Keep policy decisions in small, pure types rather than view models.
-- Before committing, run `./scripts/check.sh` or at minimum all three Swift
-  package test suites.
-- `./scripts/check.sh` also runs the Rust workspace and the conformance check.
-  For Rust alone: `cargo test`, `cargo clippy --all-targets -- -D warnings`,
+- For Rust: `cargo test`, `cargo clippy --all-targets -- -D warnings`,
   `cargo fmt --all --check`.
 - What was green for exactly the same files is not run again, here, in CI or at
   a release: `scripts/ci/proof.py`.

@@ -218,41 +218,40 @@ class AnImage(unittest.TestCase):
 
 
 class TwoAnswers(unittest.TestCase):
-    """GitHub and the Mac, whoever says first that the tests of dictation are green."""
+    """Another Mac and this one, whoever says first that the core is green."""
 
-    def ask(self, github, here=0, compiled=True, seconds=0.3):
-        """`github` is what it answers, one after the other; the Mac's tests take `seconds`. Returns the code and who ran."""
+    def ask(self, elsewhere, here=0, compiled=True, seconds=0.3):
+        """`elsewhere` is what is known of the other one, one answer after the other; the core here takes `seconds`.
+        Returns the code and who ran."""
         with tempfile.TemporaryDirectory() as folder:
             place = Path(folder)
-            for name in ("scripts/ci", "bin", "Packages"):
-                (place / name).mkdir(parents=True)
-            (place / "answers").write_text("\n".join(github))
+            (place / "scripts/ci").mkdir(parents=True)
+            (place / "answers").write_text("\n".join(elsewhere))
             (place / "scripts/ci/proof.py").write_text(
                 "from pathlib import Path\np = Path('answers')\na = p.read_text().split()\nprint(a[0])\n"
                 "p.write_text('\\n'.join(a[1:] or a))\n")
-            for name, text in {"bin/swift": "exit 0",
-                               "scripts/ci/mac-tests.py": f"echo began >> here; sleep {seconds}; echo ended >> here; exit {here}"}.items():
-                (place / name).write_text(f"#!/bin/bash\n{text}\n")
-                (place / name).chmod(0o755)
+            check = place / "scripts/check.sh"
+            check.write_text(f'#!/bin/bash\n[[ "$*" == core ]] || exit 9\necho began >> here; sleep {seconds}; echo ended >> here; exit {here}\n')
+            check.chmod(0o755)
             if compiled:
                 (place / "app").mkdir()
             done = subprocess.run(
-                [sys.executable, str(ROOT / "scripts/ci/dictation.py"), "abc", "app"], cwd=place, capture_output=True, text=True, timeout=20,
-                env={**os.environ, "PATH": f"{place / 'bin'}:{os.environ['PATH']}", "DICTATION_PAUSE": "0.05"})
+                [sys.executable, str(ROOT / "scripts/ci/core.py"), "abc", "app"], cwd=place, capture_output=True, text=True, timeout=20,
+                env={**os.environ, "CORE_PAUSE": "0.05"})
             ran = (place / "here").read_text().split() if (place / "here").exists() else []
             return done.returncode, ran
 
-    def test_github_was_first(self):
+    def test_the_other_mac_was_first(self):
         self.assertEqual(self.ask(["green"]), (0, []))
         # Nothing runs beside the compiler.
         self.assertEqual(self.ask(["running", "running", "green"], compiled=False), (0, []))
         self.assertEqual(self.ask([*["running"] * 6, "green"], seconds=15), (0, ["began"]))
 
-    def test_the_mac_was_first(self):
-        self.assertEqual(self.ask(["running"]), (0, ["began", "ended"]))
-        self.assertEqual(self.ask(["no"], compiled=False), (0, ["began", "ended"]))
+    def test_this_mac_was_first(self):
+        for elsewhere in ("running", "no"):
+            self.assertEqual(self.ask([elsewhere]), (0, ["began", "ended"]))
 
-    def test_red_on_the_mac_waits_for_github(self):
+    def test_red_here_waits_for_the_other_one(self):
         self.assertEqual(self.ask([*["running"] * 20, "green"], here=1), (0, ["began", "ended"]))
         self.assertEqual(self.ask([*["running"] * 20, "no"], here=1), (1, ["began", "ended"]))
 
@@ -271,7 +270,7 @@ class TheWay(unittest.TestCase):
         # git tidies up in the background after a push and a commit, and would still write while the folder goes away.
         self.git("config", "receive.autogc", "false", cwd=self.origin)
         self.git("config", "maintenance.auto", "false")
-        for name in ("scripts/update-appcast.py", "scripts/ci/dictation.py"):
+        for name in ("scripts/update-appcast.py", "scripts/ci/core.py"):
             self.write(name, (ROOT / name).read_text())
         self.write("apps/macos/project.yml", '    MARKETING_VERSION: "0.73.0"\n    CURRENT_PROJECT_VERSION: "154"\n')
         self.write("docs/release-notes/0.73.0.md", "- It reads lips\n")
@@ -282,7 +281,7 @@ class TheWay(unittest.TestCase):
         # What the Mac does, each a program that writes down that it ran.
         for name, more in {
             "scripts/build-ffi.sh": "",
-            "scripts/build-dmg.sh": 'mkdir -p artifacts/dmg && echo "$BUILD_NUMBER_OVERRIDE" > artifacts/dmg/OpenRamble-0.73.0.dmg',
+            "scripts/build-dmg.sh": 'mkdir -p artifacts/dmg artifacts/build/OpenRamble.xcarchive/Products/Applications/OpenRamble.app && echo "$BUILD_NUMBER_OVERRIDE" > artifacts/dmg/OpenRamble-0.73.0.dmg',
             "scripts/check-network-surface.sh": "", "scripts/check-diagnostics-surface.sh": "",
             "scripts/check.sh": "", "scripts/open-in-an-empty-home.sh": "",
             "scripts/ci/proof.py": "", "scripts/archive-release-symbols.py": "",
@@ -332,7 +331,7 @@ class TheWay(unittest.TestCase):
                              "open(ran, 'a').write(' '.join([name, *sys.argv[1:]]) + '\\n')\n"
                              "red = os.path.exists(f'{ran}-red-{name}')\n"
                              "asked = sys.argv[1:3]\n"
-                             "print('symbols.zip' if asked[0] != 'state' else 'green' if asked[1] == 'dictation' and not red else 'no')\n"
+                             "print('symbols.zip' if asked[0] != 'state' else 'no' if os.path.exists(f'{ran}-red-state') else 'green')\n"
                              "sys.exit(red)\n")
         else:
             place.write_text('#!/bin/bash\necho "$(basename "$0") $*" >> "$RAN"\n'
@@ -355,20 +354,21 @@ class TheWay(unittest.TestCase):
              mock.patch("sys.stdout", new_callable=io.StringIO) as self.told:
             return early.main(list(words))
 
-    def test_it_goes_out_and_the_rest_is_tested_afterwards(self):
+    def test_it_goes_out_once_the_core_is_green(self):
         self.run_it("--say", "Lips in Russian")
         self.assertEqual(self.offered(), [("153", None), ("153.1", "early")])
         ran = self.ran()
         published = next(i for i, line in enumerate(ran) if line.startswith("gh release create early-153.1"))
         self.assertIn("--prerelease", ran[published])
         self.assertIn(self.git("rev-parse", "feature"), ran[published])
-        for before in ("build-dmg.sh", "proof.py state dictation", "open-in-an-empty-home.sh", "check-network-surface.sh"):
+        for before in ("build-dmg.sh", "proof.py state core", "open-in-an-empty-home.sh", "check-network-surface.sh"):
             self.assertTrue(any(line.startswith(before) for line in ran[:published]), before)
         self.stood_in["accepts"].assert_called_once()
         # The symbols are for us alone, and larger than the image: nobody waits for them.
         self.assertNotIn("symbols.zip", ran[published])
         self.assertTrue(any(re.match(r"gh release upload early-153.1 \S+/symbols.zip ", line) for line in ran[published:]))
-        self.assertEqual(ran[-1], "check.sh packages mac-core mac-app")
+        # Another Mac had said green, and everything else is for the night.
+        self.assertFalse([line for line in ran if line.startswith("check.sh")])
         feed = self.git("show", "main:docs/appcast.xml", cwd=self.origin)
         self.assertIn("Lips in Russian", feed)
         self.assertIn("It reads lips", feed)
@@ -414,14 +414,14 @@ class TheWay(unittest.TestCase):
 
     def test_what_was_tried_goes_out_as_it_is(self):
         self.run_it("--try")
-        self.run_it("--rest-elsewhere")
+        self.run_it()
         self.assertEqual(self.built(), 1)
         self.assertEqual(self.offered(), [("153", None), ("153.1", "early")])
         self.assertTrue(any(re.match(r"gh release upload early-153.1 \S+/symbols.zip ", line) for line in self.ran()))
         # The version that people have was asked again: another one may be out by now.
         self.assertEqual(self.stood_in["accepts"].call_count, 2)
         # Nothing of it is left for the next number.
-        self.run_it("--rest-elsewhere")
+        self.run_it()
         self.assertEqual(self.built(), 2)
 
     def test_another_commit_or_another_image_is_built(self):
@@ -435,7 +435,7 @@ class TheWay(unittest.TestCase):
         # What is built there afterwards doesn't touch the one that waits. A change of that one does.
         (self.root / "artifacts/dmg/OpenRamble-0.73.0.dmg").write_text("another one")
         (self.place / "home/tried/153.2/OpenRamble-0.73.0.dmg").write_text("another one")
-        self.run_it("--rest-elsewhere")
+        self.run_it()
         self.assertEqual(self.built(), 3)
 
     def one_more(self, name):
@@ -470,6 +470,10 @@ class TheWay(unittest.TestCase):
         with mock.patch.object(early, "word_about", return_value="failure"), self.assertRaisesRegex(early.Stop, "round of tests is red"):
             self.run_it("--after-round")
         self.assertEqual(self.offered(), [("153", None)])
+        # Nothing of it ran here, so it can't go out without that word either.
+        with self.assertRaisesRegex(early.Stop, "nobody tested it"):
+            self.run_it()
+        self.assertEqual(self.offered(), [("153", None)])
         with mock.patch.object(early, "word_about", return_value="success"):
             self.run_it("--after-round")
         self.assertEqual((self.built(), self.offered()), (1, [("153", None), ("153.1", "early")]))
@@ -498,7 +502,7 @@ class TheWay(unittest.TestCase):
         self.run_it("--try")
         with mock.patch.object(early, "one_at_a_time", wraps=early.one_at_a_time) as waits, \
              mock.patch.object(early, "go_on_in_the_folder") as goes_on:
-            self.run_it("--rest-elsewhere")
+            self.run_it()
         self.assertEqual([call.args[0] for call in waits.call_args_list], ["publishing"])
         goes_on.assert_not_called()
         self.assertEqual(self.offered(), [("153", None), ("153.1", "early")])
@@ -510,9 +514,9 @@ class TheWay(unittest.TestCase):
         self.run_it("--try")
         second = self.git("rev-parse", "HEAD")
         self.git("checkout", "--quiet", "--detach", first)
-        self.run_it("--rest-elsewhere")
+        self.run_it()
         self.git("checkout", "--quiet", "--detach", second)
-        self.run_it("--rest-elsewhere")
+        self.run_it()
         self.assertEqual((self.built(), self.offered()), (2, [("153", None), ("153.2", "early"), ("153.1", "early")]))
 
     def test_one_that_was_overtaken_does_not_go_out(self):
@@ -525,7 +529,7 @@ class TheWay(unittest.TestCase):
             if sha == first:
                 self.git("checkout", "--quiet", "feature")
                 with mock.patch("sys.stdout", new_callable=io.StringIO):
-                    early.main(["--rest-elsewhere"])
+                    early.main([])
             return "success"
         self.git("checkout", "--quiet", "--detach", first)
         with mock.patch.object(early, "word_about", side_effect=word), self.assertRaisesRegex(early.Stop, "newer than 153.1"):
@@ -537,14 +541,14 @@ class TheWay(unittest.TestCase):
         # It went onto one Mac only, and its image is long gone.
         early.shutil.rmtree(self.place / "home/tried")
         self.one_more("two.txt")
-        self.run_it("--rest-elsewhere")
+        self.run_it()
         self.assertEqual(self.offered(), [("153", None), ("153.2", "early")])
         # Also when its round was red.
         self.one_more("three.txt")
         with mock.patch.object(early, "word_about", return_value="failure"), self.assertRaises(early.Stop):
             self.run_it("--after-round")
         self.one_more("four.txt")
-        self.run_it("--rest-elsewhere")
+        self.run_it()
         self.assertEqual(self.offered(), [("153", None), ("153.4", "early"), ("153.2", "early")])
 
     def test_images_that_nobody_published_go_after_a_day(self):
@@ -569,7 +573,7 @@ class TheWay(unittest.TestCase):
         with self.assertRaises(early.Stop):
             self.run_it("--try")
         self.stood_in["accepts"].side_effect = None
-        self.run_it("--rest-elsewhere")
+        self.run_it()
         self.assertEqual(self.built(), 2)
 
     def test_the_branch_that_was_only_for_its_test_goes(self):
@@ -584,21 +588,24 @@ class TheWay(unittest.TestCase):
         def left():
             return self.git("for-each-ref", "--format=%(refname:lstrip=2)", "refs/heads/early", cwd=self.origin).split()
         # GitHub hasn't made the tag, so nothing else would hold the commit.
-        self.run_it("--rest-elsewhere")
+        self.run_it()
         self.assertEqual(left(), ["early/lips", "early/next", "early/one", "early/other"])
         self.program(self.place / "bin/gh", f"[[ $2 != create ]] || git -C {self.origin} tag $3 {self.git('rev-parse', 'HEAD')}")
-        self.run_it("--rest-elsewhere")
+        self.run_it()
         self.assertEqual(left(), ["early/lips", "early/next", "early/other"])
 
     def test_nothing_goes_out_when_one_of_the_three_is_red(self):
-        for red in (["proof.py", "swift"], ["build-dmg.sh"], ["open-in-an-empty-home.sh"], ["check-network-surface.sh"]):
+        for red in (["state", "check.sh"], ["build-dmg.sh"], ["open-in-an-empty-home.sh"], ["check-network-surface.sh"]):
             with self.subTest(red=red):
                 for old in self.place.glob("ran*"):
                     old.unlink()
                 self.red(*red)
-                # The dictation tests: not green at GitHub, so they run here, and are red here too.
-                with self.assertRaises(early.Stop):
+                with self.assertRaises(early.Stop) as stopped:
                     self.run_it()
+                if "check.sh" in red:
+                    # Not green anywhere else, so the core ran here, and is red here too.
+                    self.assertIn("the core: not green", str(stopped.exception))
+                    self.assertIn("check.sh core", self.ran())
                 self.assertEqual(self.offered(), [("153", None)])
                 self.assertFalse([line for line in self.ran() if line.startswith("gh release")])
 
@@ -608,23 +615,16 @@ class TheWay(unittest.TestCase):
             self.run_it()
         self.assertEqual(self.offered(), [("153", None)])
 
-    def test_a_red_test_afterwards_takes_it_out_again(self):
-        self.red("check.sh")
-        with self.assertRaisesRegex(early.Stop, "153.1 is no longer offered"):
-            self.run_it()
-        self.assertEqual(self.offered(), [("153", None)])
-
-    def test_the_rest_can_be_tested_on_another_mac(self):
-        self.run_it("--rest-elsewhere")
+    def test_a_bad_one_can_be_taken_out(self):
+        self.run_it()
         self.assertEqual(self.offered(), [("153", None), ("153.1", "early")])
-        self.assertFalse([line for line in self.ran() if line.startswith("check.sh")])
-        # Whoever tests it there has to know which commit, and what to do when it is red.
-        self.assertIn(f"./scripts/check.sh packages mac-core mac-app   on {self.git('rev-parse', 'feature')}", self.told.getvalue())
         self.assertIn("./scripts/early.py take-out 153.1", self.told.getvalue())
-        self.assertNotIn("green too", self.told.getvalue())
-        # Red there: this takes it back here.
         self.run_it("take-out", "153.1")
         self.assertEqual(self.offered(), [("153", None)])
+
+    def test_the_old_word_for_leaving_the_rest_to_another_mac_still_works(self):
+        self.run_it("--rest-elsewhere")
+        self.assertEqual(self.offered(), [("153", None), ("153.1", "early")])
 
     def test_a_red_one_ends_the_others_with_all_they_started(self):
         steps = early.Steps(self.place / "logs")
@@ -686,7 +686,6 @@ class TheWay(unittest.TestCase):
         self.assertIn("LICENSES-more-libraries.txt", released)
         # Compiled and tested once already.
         self.assertEqual(sum(line.startswith("build-ffi.sh") for line in self.ran()), 1)
-        self.assertEqual(sum(line.startswith("check.sh") for line in self.ran()), 1)
         self.assertIn("early version 153.1 again", self.git("show", "main:docs/appcast.xml", cwd=self.origin))
 
     def test_all_are_made_in_one_folder_that_keeps_what_was_compiled(self):

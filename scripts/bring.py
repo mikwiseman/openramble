@@ -12,6 +12,9 @@ microphone. Then it keeps the program, its settings and its data in ~/.openrambl
 as clones that take no room, quits Ramble as a person would, changes the program in one step
 and opens it in the background. If the new one doesn't stay open, the old one is back.
 
+An image from `early.py --after-round` was tested by nobody yet, so this waits for the word
+of the other Mac as well.
+
 The number stays the one that the others get, so this Mac isn't offered the same version again.
 What is deleted in Ramble later is still in the kept folder, until somebody deletes that.
 """
@@ -99,6 +102,9 @@ def bring(number: str, mac, minutes: float) -> None:
     old = swap.info_of(mac.app)["CFBundleVersion"]
     if early.parts(old) >= early.parts(made.number):
         raise early.Stop(f"This Mac has {old} already, and {made.number} is not newer.")
+    if not made.tested:
+        print("→ Waiting until another Mac says that its core is green", flush=True)
+        early.wait_for_round(made.commit)
     swap.KEPT = KEPT / f"before-{made.number}"
     with early.app_in(made.image) as new:
         if swap.info_of(new)["CFBundleVersion"] != made.number or swap.team_of(new) is None \

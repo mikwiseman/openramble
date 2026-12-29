@@ -67,14 +67,15 @@ Run the part that covers what you changed:
 
 | You changed | Run | Needs |
 |---|---|---|
-| `Packages`, `apps/macos` | `./scripts/check.sh` (`--fast` leaves the app out) | a Mac with Xcode |
+| `Packages`, `apps/macos` | `./scripts/check.sh` (`--all` for every test) | a Mac with Xcode |
+| `Packages`, without a Mac | `./scripts/test-on-linux.py` | Swift 6.4 on Linux |
 | `apps/ios` | `./scripts/test-ios.sh` | a Mac with Xcode 26 |
 | `apps/android` | `./scripts/test-android.sh` | JDK 17, Android SDK and NDK |
 | `core`, `apps/cli`, `apps/desktop` | `cargo test`, `cargo clippy --all-targets -- -D warnings` and `cargo fmt --all --check` | Rust |
 | `engine` | `cmake -S engine -B build && cmake --build build && ctest --test-dir build` | CMake and a C compiler |
 | `web/ramble` | `./scripts/test-web.sh` | Emscripten, Node |
 
-For a pull request GitHub runs the ones that cover your change.
+For a pull request GitHub runs the ones that cover your change, and all the others at night.
 
 On a Mac with the speech model installed, `./scripts/test-zero-network.sh` proves that dictation works without a network.
 

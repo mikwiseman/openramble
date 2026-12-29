@@ -10,34 +10,44 @@
 <a id="noisy-rooms"></a>
 ## When somebody talks over you, Ramble still hears you
 
-We gave Ramble and nine other speech models the same recordings, two of Apple's among them, and counted the wrong words. Here somebody talks over you:
+We compared Ramble with eleven other AI models that turn speech into text. All of them got the same recordings, and we counted the mistakes. Here somebody talks over you:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/numbers/talk-over-night.svg">
-  <img alt="Somebody talks over you. Ramble gets 12 of 100 words wrong, the best of the others gets 54 wrong." src="docs/images/numbers/talk-over.svg" width="100%">
+  <img alt="Wrong words out of 100: Ramble 12, Xiaomi CocktailASR-1 6, OpenAI Whisper 54, Apple's speech model 78." src="docs/images/numbers/talk-over.svg" width="100%">
 </picture>
 
-**Four times fewer wrong words.** Ramble can do this because it knows your voice. Turn on **Only me** and read a few lines aloud, once. It makes all the difference: without it, Ramble gets 75 words of 100 wrong here.
+Xiaomi's model is better here. It can follow a voice, too, but it takes 17.8 GB on your disk. Ramble's takes 0.9 GB. For Ramble, you turn on **Only me** and read a few lines aloud, once.
 
-| Wrong words of 100 | Ramble | Best of the others |
-|:---|---:|---:|
-| **Somebody talks over you**<br>4 times fewer wrong words | **12** | 54 |
-| **You stop to think, and others keep talking**<br>3 times fewer | **6** | 18 |
-| **Two people talk at once in a meeting room**<br>A third fewer | **5** | 8 |
-| **Somebody talks over you in Russian**<br>Less than half | **26** | 71 |
+### You say nothing in a loud café
 
-| Their words in your text, each minute | Ramble | Best of the others |
-|:---|---:|---:|
-| **You say nothing, and somebody near you talks**<br>5 times fewer | **26** | 134 |
-| **The same, when both of you speak Russian**<br>4 times fewer | **15** | 68 |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/numbers/silent-cafe-night.svg">
+  <img alt="Strangers' words in your text each minute: Ramble 4, Apple's speech model 10, OpenAI Whisper 104, Xiaomi CocktailASR-1 112." src="docs/images/numbers/silent-cafe.svg" width="100%">
+</picture>
 
-**Where others are better:** when you dictate in a loud café, Cohere Transcribe gets 8 words of 100 wrong, and Ramble 12. In a quiet room it's 2.0 and 2.6. We're working on both.
+Ramble also beats the eight models that aren't shown here.
 
-**Apple's speech models,** which macOS offers to every app, can't be told whose voice to follow. When somebody talks over you, the better of the two gets 78 words of 100 wrong. In a quiet room it's 3.9. [Ramble and Apple side by side](docs/benchmarks.md#apples-speech-models)
+### You switch between English and Spanish
 
-<sub>Ramble 0.76.0, December 2026, 500 recordings for each test, people speaking aloud. We mixed the voices ourselves; in the meeting room they came from loudspeakers, three of the others took part, and Ramble's engine was the one of 19 December. In Russian there were nine, too. Ramble had heard a short sample of each voice before, which none of them can use. CocktailASR-1 can, but wasn't in these tests: in a smaller one it made fewer mistakes than Ramble, and it needs 17 GB of memory. We tested speech models, not apps.</sub>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/numbers/english-spanish-night.svg">
+  <img alt="Wrong words out of 100: Ramble 3, Alibaba Qwen3-ASR 13, Nvidia Parakeet 15, OpenAI Whisper 48." src="docs/images/numbers/english-spanish.svg" width="100%">
+</picture>
 
-[**All our tests, also the ones we lose**](docs/benchmarks.md) · [Try two voices yourself](research/crowded-rooms-2026-12/DEMO_TWO_VOICES.md)
+Ramble wins with Russian, German and French, too. You don't have to choose a language.
+
+### In Russian
+
+When somebody talks over you, Ramble gets 26 words of 100 wrong. It beats all ten others, and the best of them gets 71 wrong.
+
+### Where others are better
+
+When you dictate in a loud café, Cohere Transcribe gets 8 words of 100 wrong, and Ramble 12. In a quiet room it's 2.0 and 2.6. In Russian, GigaAM gets 13 wrong in the café and Ramble 29, and in a quiet room it's 1.5 and 5.1. We're working on all of it.
+
+[**See all our tests**](docs/benchmarks.md) · [Try two voices yourself](research/crowded-rooms-2026-12/DEMO_TWO_VOICES.md)
+
+<sub>Ramble 0.76.0, December 2026, 500 recordings for each test and 200 with Spanish. People speak aloud, and we mixed the other voices in ourselves. There Ramble and Xiaomi's model got a short sample of the voice to follow, the others can't use one. The recordings in two languages are joined from different speakers. Nobody got a sample for them, and neither Apple's nor Xiaomi's model was in that test. We compared the models, not whole apps: Apple's is the one that macOS offers to every app, not the microphone key. Where a company has two models, you see the better one.</sub>
 
 ## And it's fast
 
@@ -45,7 +55,7 @@ On a Mac with an M4 Pro, our [engine](engine/README.md) turns ten seconds of spe
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/numbers/engine-night.svg">
-  <img alt="Time for ten seconds of speech, with the same speech model. Ramble 53 milliseconds, FluidAudio 60, transcribe.cpp 100, parakeet-mlx 162." src="docs/images/numbers/engine.svg" width="100%">
+  <img alt="Milliseconds for ten seconds of speech: Ramble 53, FluidAudio 60, transcribe.cpp 100, parakeet-mlx 162." src="docs/images/numbers/engine.svg" width="100%">
 </picture>
 
 On Windows, without a graphics card, it needs half the time of transcribe.cpp. [How we measured](docs/benchmarks.md#speed)

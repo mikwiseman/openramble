@@ -48,6 +48,8 @@ NEVER_READ = (
     ".github/ISSUE_TEMPLATE/",
 )
 JOBS = {
+    # scripts/check.sh core: all that a version of the Mac app waits for.
+    "core": ("apps/android/",),
     # On Linux, scripts/test-on-linux.py.
     "dictation": ("apps/android/",),
     "packages": ("apps/android/",),
@@ -57,30 +59,38 @@ JOBS = {
     "iphone-and-ipad": ("apps/android/",),
     # The design's tests look into every app, Android's too.
     "mac-core": (),
-    "intel": ("apps/android/", "apps/ios/"),
 }
+# These depend on little, and nothing else repeats them before a release. At night
+# they run for everything, so what this forgets is a day old at most.
+READ_ONLY = {
+    # Does the recognizer hear on an Intel Mac?
+    "intel": ("Packages/LocalASR/", "Packages/CohereEar/", "engine/"),
+    "lesson-helper": ("Packages/LessonHelper/", "Packages/VoiceLessons/", "engine/"),
+}
+EVERY_JOB_READS = (WORKFLOW, "scripts/ci/xcode-version")
+KNOWN = (*JOBS, *READ_ONLY)
 
 # What a Mac release needs, by the name of the job in ci.yml. The first kind is
-# proven by checksum. The second runs on every commit within minutes, so its
+# proven by checksum. The second runs on every commit within a minute, so its
 # result on this very commit is asked for. Windows and Linux say nothing about
-# the image that is signed here. The image itself is not in the list: release.sh
-# builds, signs, opens and checks the real one.
+# the image that is signed here, and all other tests run at night. The image
+# itself is not in the list: release.sh builds, signs, opens and checks the real one.
 RELEASE_PROOFS = {
-    "Package tests": "packages",
-    "Mac app and release": "mac-app",
-    "Mac core and bridge": "mac-core",
+    "Core on a Mac": "core",
     "Intel Mac": "intel",
-}
-TITLES = {**{job: title for title, job in RELEASE_PROOFS.items()}, "dictation": "Dictation on Linux"}
-RELEASE_RESULTS = {
-    "Network surface": "network-surface",
     "Lesson helper": "lesson-helper",
 }
+TITLES = {**{job: title for title, job in RELEASE_PROOFS.items()}, "dictation": "Dictation on Linux"}
+RELEASE_RESULTS = {"Network surface": "network-surface"}
+
+# How a Mac of our own says that a commit is green: a status of the commit with this
+# name. Only somebody who may push can set one; `scripts/early.py word green` does.
+WORD = "round"
 
 # Left by scripts/build-cohere-ear.sh and not committed. With it another app is
 # built than the one CI tested.
 SECOND_RECOGNIZER = "Packages/CohereEar/Package@swift-6.swift"
-WITHOUT_IT = ("dictation", "mac-core")
+WITHOUT_IT = ("dictation", "lesson-helper", "mac-core")
 
 # Read by the Mac app and not public, so git ignores them: the file, its SHA-256,
 # and the code that reads it. Without them everything builds and is green, because
@@ -133,13 +143,18 @@ def tree(revision: str = "HEAD") -> list[tuple[str, str]]:
     return files
 
 
+def reads(job: str, path: str) -> bool:
+    if job in READ_ONLY:
+        return path.startswith(READ_ONLY[job] + EVERY_JOB_READS)
+    # A workflow of its own says nothing about the jobs of this one.
+    elsewhere = path.startswith(".github/workflows/") and path != WORKFLOW
+    return not elsewhere and not path.startswith(NEVER_READ + JOBS[job])
+
+
 def name(job: str, files: list[tuple[str, str]]) -> str:
-    ignored = NEVER_READ + JOBS[job]
     digest = hashlib.sha256()
     for path, description in sorted(files):
-        # A workflow of its own says nothing about the jobs of this one.
-        elsewhere = path.startswith(".github/workflows/") and path != WORKFLOW
-        if not elsewhere and not path.startswith(ignored):
+        if reads(job, path):
             digest.update(f"{description}\t{path}\0".encode())
     return f"proof-{job}-{digest.hexdigest()[:32]}"
 
@@ -207,13 +222,21 @@ def runs_of(sha: str, on: str = "&branch=main") -> list[tuple[dict, dict[str, di
     return found
 
 
+def said_green(sha: str) -> bool:
+    """Whether a Mac of our own said that this very commit is green. The newest word counts."""
+    told = ask(f"repos/{REPOSITORY}/commits/{sha}/statuses?per_page=100")
+    return next((one["state"] for one in told if one["context"] == WORD), "") == "success"
+
+
+def green(job: str, sha: str, files: list[tuple[str, str]]) -> bool:
+    if (job in WITHOUT_IT or same_app()) and proven(name(job, files)):
+        return True
+    return job == "core" and said_green(sha)
+
+
 def missing(sha: str) -> list[str]:
     files = tree(sha)
-    same = same_app()
-    lacks = [
-        job for job in RELEASE_PROOFS.values()
-        if not (same and proven(name(job, files)))
-    ]
+    lacks = [job for job in RELEASE_PROOFS.values() if not green(job, sha, files)]
     runs = runs_of(sha)
     return lacks + [
         job for title, job in RELEASE_RESULTS.items()
@@ -231,7 +254,7 @@ def running(sha: str) -> list[str]:
 
 
 def state(job: str, sha: str) -> str:
-    if (job in WITHOUT_IT or same_app()) and proven(name(job, tree(sha))):
+    if green(job, sha, tree(sha)):
         return "green"
     # A job that waits for another one isn't listed yet.
     unfinished = [jobs for run, jobs in runs_of(sha, on="") if run["status"] != "completed"]
@@ -273,14 +296,14 @@ def here(job: str) -> str:
 
 def main(arguments: list[str]) -> int:
     command, rest = (arguments[0] if arguments else ""), arguments[1:]
-    if command == "name" and len(rest) == 1 and rest[0] in JOBS:
+    if command == "name" and len(rest) == 1 and rest[0] in KNOWN:
         print(name(rest[0], tree()))
         return 0
     if command == "plan" and rest:
         wanted = {}
         for pair in rest:
             job, _, value = pair.partition("=")
-            if job not in JOBS or value not in ("true", "false"):
+            if job not in KNOWN or value not in ("true", "false"):
                 raise SystemExit(f"Not a job and true or false: {pair}")
             wanted[job] = value == "true"
         for job, runs in plan(wanted).items():
@@ -292,7 +315,7 @@ def main(arguments: list[str]) -> int:
     if command == "state" and len(rest) == 2 and rest[0] in TITLES:
         print(state(*rest))
         return 0
-    if command == "here" and len(rest) == 1 and rest[0] in JOBS:
+    if command == "here" and len(rest) == 1 and rest[0] in KNOWN:
         print(here(rest[0]))
         return 0
     if command == "weights" and rest in ([], ["normal"]):

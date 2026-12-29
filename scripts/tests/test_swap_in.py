@@ -267,7 +267,7 @@ class Bring(unittest.TestCase):
         self.write(self.open / "4711", str(self.apps / "OpenRamble.app/Contents/MacOS").encode())
         self.waits("156.2")
 
-    def waits(self, number, words=b"new"):
+    def waits(self, number, words=b"new", tested=True):
         """What early.py leaves of a version that isn't out yet."""
         self.program(self.home / "in-the-image/OpenRamble.app", number, words)
         place = self.home / ".openramble/early/tried" / number
@@ -275,7 +275,7 @@ class Bring(unittest.TestCase):
         symbols = self.write(place / "symbols.zip", b"s")
         self.write(place / "made.json", json.dumps({
             "number": number, "commit": "c" * 40, "image": str(image), "symbols": str(symbols), "signature": "s",
-            "sha256": hashlib.sha256(number.encode()).hexdigest()}).encode())
+            "sha256": hashlib.sha256(number.encode()).hexdigest(), "tested": tested}).encode())
 
     def noted(self, *events):
         now = datetime.datetime.now(datetime.timezone.utc)
@@ -327,6 +327,14 @@ class Bring(unittest.TestCase):
                 self.assertIn("Nothing was changed", done.stderr)
                 self.assertEqual((done.returncode, self.now()[0]), (1, b"old"))
                 self.assertFalse((self.home / ".openramble/before-156.2").exists())
+
+    def test_one_that_nobody_tested_waits_for_the_word(self):
+        self.waits("156.3", tested=False)
+        for word, came in (("failure", False), ("success", True)):
+            said = json.dumps([{"context": "round", "state": word}])
+            self.write(self.home / "bin/gh", f"#!/bin/bash\necho '{said}'\n".encode()).chmod(0o755)
+            done = self.bring()
+            self.assertEqual((done.returncode == 0, self.now()[0]), (came, b"new" if came else b"old"), done.stderr)
 
     def test_one_that_does_not_stay_open_is_taken_back(self):
         self.waits("156.3", b"exit(0)")
