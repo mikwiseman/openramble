@@ -602,7 +602,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble heeft geen woorden verstaan. Probeer het opnieuw, iets harder.";
 "English whispers come out best with “%@”." = "Engels gefluister lukt het best met ‘%@’.";
 "Aim the microphones at me" = "Microfoons op mij richten";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Als je binnen een minuut weer dicteert, hoort je MacBook meer van jou en minder van de kamer";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Als je binnen vijf minuten weer dicteert, hoort je MacBook meer van jou en minder van de kamer";
 "Without a sound it works only sometimes." = "Zonder geluid lukt het maar soms.";
 "“%@” is on." = "“%@” staat aan.";
 "“%@” is off." = "“%@” staat uit.";

@@ -602,7 +602,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble не чу никакви думи. Опитайте отново, малко по-силно.";
 "English whispers come out best with “%@”." = "Шепотът на английски излиза най-добре с „%@“.";
 "Aim the microphones at me" = "Насочване на микрофоните към мен";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Когато диктувате отново до минута, MacBook чува повече вас и по-малко стаята";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Когато диктувате отново до пет минути, MacBook чува повече вас и по-малко стаята";
 "Without a sound it works only sometimes." = "Без звук се получава само понякога.";
 "“%@” is on." = "„%@“ е включено.";
 "“%@” is off." = "„%@“ е изключено.";

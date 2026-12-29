@@ -602,7 +602,7 @@
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nezachytil žádná slova. Zkuste to znovu, trochu hlasitěji.";
 "English whispers come out best with “%@”." = "Anglický šepot vychází nejlépe s volbou „%@“.";
 "Aim the microphones at me" = "Namířit mikrofony na mě";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Když do minuty diktujete znovu, MacBook slyší víc vás a míň místnost";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Když do pěti minut diktujete znovu, MacBook slyší víc vás a míň místnost";
 "Without a sound it works only sometimes." = "Bez hlasu to funguje jen někdy.";
 "“%@” is on." = "„%@“ je zapnuto.";
 "“%@” is off." = "„%@“ je vypnuto.";
