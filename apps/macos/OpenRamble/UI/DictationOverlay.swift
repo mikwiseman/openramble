@@ -149,8 +149,10 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     nonisolated(unsafe) private var resizeObserver: (any NSObjectProtocol)?
     nonisolated(unsafe) private var screenObserver: (any NSObjectProtocol)?
 
-    /// Watches the pointer while there are marks to click, and only then.
+    /// Watches the pointer while there is something to click, and only then.
     private let pointer = OverlayPointer()
+    /// The block has buttons and takes every click on it.
+    private var isCard = false
 
     var placement: DictationOverlayPlacement = .top {
         didSet {
@@ -363,6 +365,8 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
         let hasVoiceOffer = model.voiceOffer != nil
         let showsWords = hasWaiting || !(model.livePreview ?? "").isEmpty
         let hasButtons = hasWaiting || hasNoticeAction || hasVoiceOffer
+        isCard = hasButtons
+        if isCard { pointer.start() }
         panel.ignoresMouseEvents = !hasButtons && model.pointedSwitch == nil
         let desired: NSWindow.SharingType = showsWords ? .none : .readOnly
         guard panel.sharingType != desired else { return }
@@ -422,9 +426,17 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
         guard let panel, panel.isVisible else { return }
         // SwiftUI counts from the top of the window, AppKit from the foot of the screen.
         let inWindow = CGPoint(x: place.x - panel.frame.minX, y: panel.frame.maxY - place.y)
+        let isThere = model.blockPlace.contains(inWindow)
+        // The window is larger than the card in it, and a click beside the card is for the app below.
+        if isCard {
+            let isBeside = panel.frame.contains(place) && !isThere
+            panel.ignoresMouseEvents = isBeside
+            if isBeside { model.pointerLeft() }
+            return
+        }
         let before = model.pointedSwitch
         // Off the block no switch is pointed at any more, and the clicks go to the app below again.
-        model.setPointed(model.blockPlace.contains(inWindow))
+        model.setPointed(isThere)
         let pointed = model.switchMark(at: inWindow)
         guard pointed != before else { return }
         if pointed != model.pointedSwitch { model.pointedSwitch = pointed }
@@ -652,6 +664,7 @@ final class OverlayModel: ObservableObject {
     var onWaitingLater: (() -> Void)?
     var onWaitingDelete: ((WaitingWords) -> Void)?
     var onWaitingHoverChange: ((Bool) -> Void)?
+    private var isWaitingHovered = false
     var canTriggerNoticeAction: ((DictationSessionID) -> Bool)?
     var onNoticeAction: ((DictationSessionID) -> Void)?
     var onLouderMicrophone: (() -> Void)?
@@ -675,7 +688,14 @@ final class OverlayModel: ObservableObject {
     var onWordsShownChange: (() -> Void)?
 
     func setWaitingHovered(_ hovered: Bool) {
+        isWaitingHovered = hovered
         onWaitingHoverChange?(hovered)
+    }
+
+    /// A window that takes no clicks any more does not hear that the pointer went away.
+    func pointerLeft() {
+        if isWaitingHovered { setWaitingHovered(false) }
+        setVoiceOfferHovered(false)
     }
 
     var content: OverlayContent {

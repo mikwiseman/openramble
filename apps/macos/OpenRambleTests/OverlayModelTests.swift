@@ -1029,4 +1029,17 @@ final class OverlayPanelSizeTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(model.blockPlace.width, Bauspiel.Size.capsuleMinWidth - 1)
         XCTAssertEqual(model.blockPlace.height, Bauspiel.Size.capsuleHeight, accuracy: 1, "one line again")
     }
+
+    /// The window is larger than the card in it, for the shadow. A click there is for the app below.
+    func testOnlyTheCardItselfTakesClicks() async throws {
+        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(30))
+        XCTAssertTrue(overlay.showVoiceOffer(VoiceOffer(kind: .voice)))
+        defer { overlay.dismissVoiceOffer() }
+        let panel = try XCTUnwrap(overlay.activePanel)
+        try await settle()
+        overlay.pointerMoved(to: CGPoint(x: panel.frame.minX + 4, y: panel.frame.midY))
+        XCTAssertTrue(panel.ignoresMouseEvents)
+        overlay.pointerMoved(to: CGPoint(x: panel.frame.midX, y: panel.frame.midY))
+        XCTAssertFalse(panel.ignoresMouseEvents)
+    }
 }
