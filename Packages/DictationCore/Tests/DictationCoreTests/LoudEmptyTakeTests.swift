@@ -385,13 +385,14 @@ final class LoudEmptyTakeTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(result.cleanerCancels, 1)
     }
 
-    func testLoudEmptyTakeStaysSilentWhenNumbersSayNo() async throws {
+    /// No card with a button then, only what every take without words says.
+    func testLoudEmptyTakeOffersNothingWhenNumbersSayNo() async throws {
         let voice = Self.uniformVoice(short: 0.05, long: 0.08)
         let result = try await runWordlessLockedTake { voice }
 
         XCTAssertEqual(result.archived, [""])
-        XCTAssertTrue(result.notices.isEmpty)
-        XCTAssertEqual(result.attentionPlays, 0)
+        XCTAssertEqual(result.notices.map(\.message), ["Nothing was recognized. The recording is in Ramble."])
+        XCTAssertNil(result.notices.first?.readAgainSession)
     }
 
     func testLoudEmptyTakeShowsNoCardWhenHistoryRefuses() async throws {
@@ -409,8 +410,10 @@ final class LoudEmptyTakeTests: XCTestCase {
         let result = try await runWordlessLockedTake(historyOff: true) { voice }
 
         XCTAssertEqual(result.archived, [""])
-        XCTAssertTrue(result.notices.isEmpty)
-        XCTAssertEqual(result.attentionPlays, 0)
+        XCTAssertEqual(
+            result.notices.map(\.message), ["Nothing was recognized. The recording stays only until you quit Ramble."]
+        )
+        XCTAssertNil(result.notices.first?.readAgainSession)
     }
 
     func testAccidentalTapNeverShowsLoudEmptyCard() async throws {
@@ -429,8 +432,8 @@ final class LoudEmptyTakeTests: XCTestCase {
         }
         XCTAssertLessThan(started.duration(to: .now), .seconds(5))
         XCTAssertEqual(result.archived, [""])
-        XCTAssertTrue(result.notices.isEmpty)
-        XCTAssertEqual(result.attentionPlays, 0)
+        XCTAssertEqual(result.notices.map(\.message), ["Nothing was recognized. The recording is in Ramble."])
+        XCTAssertNil(result.notices.first?.readAgainSession)
     }
 
     /// Nothing was written, so he says it again at once. The question whether it was too

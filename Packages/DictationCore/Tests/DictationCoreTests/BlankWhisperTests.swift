@@ -21,6 +21,18 @@ final class BlankWhisperTests: XCTestCase {
         }
     }
 
+    /// "Your voice wasn't heard" is only true where somebody talked.
+    func testOnlyAPitchOverTheRoomIsAVoice() {
+        func isAVoice(_ samples: [Float]) -> Bool { BlankWhisper.isAVoice(BlankWhisper.signs(of: samples)) }
+        XCTAssertTrue(isAVoice(Self.sound(breath: 0.01, voice: 0.05)))
+        XCTAssertTrue(isAVoice(Array(Self.sound(breath: 0.01, voice: 0.05).prefix(32_000))))
+        XCTAssertFalse(isAVoice([Float](repeating: 0.1, count: 32_000)))
+        XCTAssertFalse(isAVoice(Self.sound(breath: 0.01, voice: 0)))
+        XCTAssertFalse(isAVoice(Self.sound(breath: 0, voice: 0)))
+        XCTAssertFalse(isAVoice([Float](repeating: 0, count: 64_000)))
+        XCTAssertFalse(isAVoice([]))
+    }
+
     func testOnlyBreathWithoutAPitchIsAWhisper() {
         XCTAssertTrue(BlankWhisper.isOne(Self.sound(breath: 0.01, voice: 0)))
         // Soft, barely over the room.

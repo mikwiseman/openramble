@@ -742,6 +742,9 @@
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble ne distingue plus votre voix des autres pour le moment. Voyez « Ma voix » dans Réglages.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Rien n’a été reconnu. L’enregistrement disparaîtra quand vous quitterez Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Rien n’a été reconnu. L’enregistrement est dans Ramble.";
+"Too quiet to hear. The recording is in Ramble." = "Trop bas pour vous entendre. L’enregistrement est dans Ramble.";
+"Too quiet to hear. The recording stays only until you quit Ramble." = "Trop bas pour vous entendre. L’enregistrement disparaîtra quand vous quitterez Ramble.";
+"Your voice wasn’t heard. The recording is in Ramble." = "Votre voix n’a pas été entendue. L’enregistrement est dans Ramble.";
 "General" = "Général";
 " Its sound is in your list, where you can transcribe it again." = " Son audio est dans votre liste, où vous pouvez le retranscrire.";
 " Your audio is saved. The next time Ramble opens, you find it in your list." = " Votre audio est enregistré. À la prochaine ouverture de Ramble, vous le trouverez dans votre liste.";

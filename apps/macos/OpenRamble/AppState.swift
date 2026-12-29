@@ -3697,14 +3697,15 @@ public final class AppState {
                     guard self.archive(
                               session: finished.session, text: "", audio: audio,
                               appCategory: PromptModePolicy.category(for: target),
-                              voiceLockDeviceKey: voiceLockDeviceKey, untilQuit: true
+                              voiceLockDeviceKey: voiceLockDeviceKey, isVoiceRefused: finished.voiceWasRefused,
+                              untilQuit: true
                           )
                     else { return false }
                     if let sound = self.history.first.flatMap(self.historyAudioURL(for:)) {
                         try? AppPaths.excludeFromBackup(sound)
                     }
                     self.countUnrecognized()
-                    guard leftOutByLock else { return true }
+                    guard finished.voiceWasRefused else { return true }
                     let usual = DictationNotice(
                         kind: .info,
                         message: L10n.mac("Your voice wasn’t heard. The recording stays only until you quit Ramble."),
@@ -3766,6 +3767,7 @@ public final class AppState {
                           appName: target?.localizedName,
                           language: WrittenLanguage.code(of: text, keyboards: self.keyboardLanguages()),
                           voiceLockDeviceKey: voiceLockDeviceKey,
+                          isVoiceRefused: finished.voiceWasRefused,
                           words: finished.words,
                           isOtherVoice: finished.isOtherVoice,
                           holdReason: finished.holdReason
@@ -4291,6 +4293,7 @@ public final class AppState {
         appName: String? = nil,
         language: String? = nil,
         voiceLockDeviceKey: String? = nil,
+        isVoiceRefused: Bool = false,
         words: [WordTimestamp]? = nil,
         untilQuit: Bool = false,
         isOtherVoice: Bool = false,
@@ -4312,6 +4315,7 @@ public final class AppState {
                 language: language,
                 appName: appName,
                 voiceLockDeviceKey: voiceLockDeviceKey,
+                isVoiceRefused: isVoiceRefused,
                 words: (words?.isEmpty == false) ? words : nil,
                 isOtherVoice: isOtherVoice,
                 holdReason: holdReason,

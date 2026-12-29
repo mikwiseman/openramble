@@ -24,4 +24,12 @@ public enum BlankWhisper {
     }
 
     public static func isOne(_ samples: [Float]) -> Bool { isOne(signs(of: samples)) }
+
+    /// Whether somebody talked in a take without words, whom Voice Lock then refused. Without
+    /// a voice nothing was compared, and "Your voice wasn't heard" would be a guess.
+    static func isAVoice(_ signs: VoiceLockWhisperSigns) -> Bool {
+        guard let pitch = signs.pitch, pitch.isFinite else { return false }
+        return pitch >= VoiceLockGate.defaultMostPitchOfAWhisper
+            && signs.breathRiseDB >= VoiceLockGate.defaultMinWhisperBreathRiseDB
+    }
 }
