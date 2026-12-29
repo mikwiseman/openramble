@@ -80,6 +80,22 @@ final class SettingsSearchTests: XCTestCase {
         )
     }
 
+    /// A whisper is explained and tried at "My voice". What Ramble decides by itself has no
+    /// row, so the search doesn't lead to one.
+    func testAWhisperIsFoundWhereItIsTried() {
+        XCTAssertEqual(Setting.matching("whisper", language: .english).first, .voice)
+        XCTAssertEqual(Setting.matching("шёпот", language: .russian).first, .voice)
+        for language in AppLanguage.allCases {
+            for experiment in Experiment.all {
+                let title = experiment.title(language)
+                XCTAssertEqual(
+                    Setting.matching(title, language: language).contains(.tryEarly), experiment.asksThePerson,
+                    "\(language.rawValue) \(title)"
+                )
+            }
+        }
+    }
+
     // MARK: - Sidebar uses the same finder
 
     func testSidebarSearchFindsOnlyMeAndWhisper() {
