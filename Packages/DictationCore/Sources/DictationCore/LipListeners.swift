@@ -63,6 +63,8 @@ struct LipLook: Sendable {
     var sawNobody: @Sendable () -> Bool = { false }
     /// What is left of the longest a person waits for them (`LipPatience`).
     var left: @Sendable () -> Duration? = { nil }
+    /// Whether this Mac reads the film so fast (`LipPace`).
+    var isInTime: @Sendable (_ within: Duration) -> Bool = { _ in true }
     /// Told what is written without the lips as soon as that is known, because the wait for
     /// them can end at any moment.
     var hasHeard: @Sendable (LipListeners.Said) -> Void = { _ in }
@@ -117,12 +119,14 @@ public struct LipListeners: Sendable {
     ///     stretch by stretch.
     ///   - isAlone: nobody else speaks in the room.
     ///   - isProven: the voice alone has shown that it is the person.
+    ///   - isLost: nobody noticed a whisper, and the lips said something else than `first` (`SeenSpeaking`).
+    ///     Nil then, unless they have the last word.
     func sentence(
-        first: String, second: String, times: [[TwoReaders.Word]] = [[], []], isAlone: Bool, isProven: Bool, look: LipLook,
-        in samples: [Float]
+        first: String, second: String, times: [[TwoReaders.Word]] = [[], []], isAlone: Bool, isProven: Bool, isLost: Bool = false,
+        look: LipLook, in samples: [Float]
     ) async -> Said? {
         let ears = LipTeam.words(first)
-        let earsAgree = !ears.isEmpty && ears == LipTeam.words(second)
+        let earsAgree = !isLost && !ears.isEmpty && ears == LipTeam.words(second)
         if isAlone, !earsAgree, look.sawNobody() { return nil }
         // The lips are being read already, so this rarely adds to the wait. Who hears a page
         // in two seconds hears nobody.
@@ -138,7 +142,7 @@ public struct LipListeners: Sendable {
         func said(_ text: String, byMouth: Bool = false, lips: LipsSaid? = nil) -> Said {
             Said(text: text, byMouth: byMouth, lips: lips)
         }
-        let withoutLips = (earsAgree ? second : possible(ofTheEars, in: samples)).map { said($0) }
+        let withoutLips = isLost ? nil : (earsAgree ? second : possible(ofTheEars, in: samples)).map { said($0) }
         if let withoutLips { look.hasHeard(withoutLips) }
         guard let near = await likeness(samples).flatMap(Self.middle), let seen = await look.read() else { return withoutLips }
         let mayCount = look.mouth.mayCount(
@@ -154,7 +158,7 @@ public struct LipListeners: Sendable {
             lips: seen.sentence, locked: first, english: second, following: own, likeness: near
         ) : nil)
         let unchanged = withoutLips.map { said($0.text, lips: lips) }
-        guard mayCount else { return unchanged }
+        guard mayCount, !isLost || isThePersons && SeenSpeaking.isBorneOut(seen, by: [second, own ?? ""]) else { return unchanged }
         if isSettled {
             return vouches(second) ? possible(second, in: samples).map { said($0, byMouth: true, lips: lips) } : unchanged
         }
@@ -164,7 +168,8 @@ public struct LipListeners: Sendable {
         // Beside others, where the third reading brought nothing, the first one still stands there.
         let heardAtAll = isAlone ? second : withoutLips?.text ?? first
         guard let chosen = asked, !seen.parts.isEmpty || seen.gap < Self.aWord
-                || !Self.isOnlyAPart(chosen, of: heardAtAll) else { return unchanged }
+                || !Self.isOnlyAPart(chosen, of: heardAtAll),
+              !isLost || !SeenSpeaking.isLost(chosen, lips: seen.sentence) else { return unchanged }
         return possible(chosen, in: samples).map { said($0, byMouth: vouches(chosen), lips: lips) }
     }
 

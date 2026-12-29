@@ -84,7 +84,9 @@ final class OnlyLipsTests: XCTestCase {
                 asked.isStopped = true
                 return nil
             }
-            return LipReading(sentence: says, sureness: sureness) { _ in nil }
+            return LipReading(sentence: says, sureness: sureness) { [says] sentences in
+                sentences.map { text in Array(repeating: text == says ? -0.1 : -4, count: text.split(separator: " ").count + 1) }
+            }
         }
     }
 
@@ -104,7 +106,7 @@ final class OnlyLipsTests: XCTestCase {
     private func dictate(
         _ film: Film, heard: String = "", isLocked: Bool = true, isOn: Bool = true, withCamera: Bool = true, samples: [Float] = room, seconds: Double = 4,
         signs: [Double]? = nil, ofOne: [Double]? = nil, expectsEnglish: Bool = true, matcher: (any LipVoiceMatching)? = nil, clock: any LipDeadlineClock = ContinuousClock(),
-        rewrites: Bool = false, whileWriting: (@MainActor (DictationController) async throws -> Void)? = nil
+        rewrites: Bool = false, knowsMouth: Bool = false, whileWriting: (@MainActor (DictationController) async throws -> Void)? = nil
     ) async throws -> Take {
         let inserter = FakeInserter(), overlay = FakeOverlay()
         let controller = DictationController(
@@ -126,10 +128,11 @@ final class OnlyLipsTests: XCTestCase {
             out.unheard.append(unheard)
             return nil
         }
+        let known = LipTakeCoordinator(knowsMouth: true)
         if withCamera { controller.lipReading = {
             var source = LipReadingSource(
                 config: .init(isSwitchOn: true, developerModelPath: "/tmp/lips.gguf", isModelFilePresent: true, isPlatformSupported: true),
-                camera: film, joiner: film, acoustics: film, isVoiceLockOn: { true }, voiceMatcher: matcher
+                camera: film, joiner: film, acoustics: film, isVoiceLockOn: { true }, coordinator: knowsMouth ? known : nil, voiceMatcher: matcher
             )
             source.deadlineClock = clock
             return source
@@ -139,7 +142,9 @@ final class OnlyLipsTests: XCTestCase {
             // An English model that hears nothing either, and the ears that ask the lips beside it.
             var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
             ear.sureEnglish = { _ in [] }
-            ear.lipListeners = LipListeners(judge: { _, _ in nil }, likeness: { _ in [0.1] })
+            ear.lipListeners = LipListeners(judge: { sentences, _ in
+                knowsMouth ? sentences.map { .init(chances: [-0.1], written: $0) } : nil
+            }, likeness: { _ in [0.1] })
             controller.secondEar = { ear }
             (controller.expectsEnglish, controller.takeClock) = (expectsEnglish, clock)
         }
@@ -226,6 +231,64 @@ final class OnlyLipsTests: XCTestCase {
         let film = Film()
         _ = try await dictate(film, heard: heard, isOn: false, withCamera: false, ofOne: whisper)
         XCTAssertEqual(film.asked.count, 0)
+    }
+
+    /// The network hears a colleague's voice and no whisper, and Voice Lock leaves nothing or the colleague's
+    /// words. The lips of a mouth that is known are asked all the same (`SeenSpeaking`).
+    func testAWhisperThatNobodyNoticedIsReadFromTheLips() async throws {
+        let voice = [0, 0, 0.95, 0.05, 0, 0.0], nobody = [0.02, 0, 0.1, 0, 0.88, 0], colleague = "We went to the beach with all of them."
+        for ofOne in [voice, nobody] {
+            for heard in ["", colleague] {
+                let film = Film(), out = try await dictate(film, heard: heard, isOn: false, ofOne: ofOne, knowsMouth: true)
+                XCTAssertEqual(film.asked.count, 1, "read once")
+                // Voice Lock heard nobody there, so the sentence waits for a click, as ever.
+                let waits = heard.isEmpty
+                XCTAssertEqual(out.typed.map { $0.lowercased().filter { $0 != "." } }, waits ? [] : [Self.guess], heard)
+                XCTAssertEqual(out.finished.map(\.holdReason), [waits ? .unverifiedWhisper : nil])
+                XCTAssertEqual(out.finished.map { $0.text.lowercased().filter { $0 != "." } }, [Self.guess], heard)
+                XCTAssertEqual(out.reports.last, .hadASay)
+            }
+        }
+        // A mouth that is still, or says what was heard anyway.
+        let still = try await dictate(Film(sureness: -0.6), heard: colleague, isOn: false, ofOne: voice, knowsMouth: true)
+        XCTAssertEqual(still.typed, [colleague])
+        XCTAssertEqual(still.reports.last, .spokenAloud)
+        let same = try await dictate(Film(), heard: Self.guess, isOn: false, ofOne: voice, knowsMouth: true)
+        XCTAssertEqual(same.typed.map { $0.lowercased().filter { $0 != "." } }, [Self.guess])
+        // Alone in the room the lips aren't even begun with.
+        let alone = Film()
+        _ = try await dictate(alone, heard: colleague, isOn: false, ofOne: [0, 0, 0.05, 0.95, 0, 0], knowsMouth: true)
+        XCTAssertEqual(alone.asked.count, 0)
+    }
+
+    /// A Mac that needed two seconds for the last ten can't read twenty in time. A film of four is asked for as ever.
+    func testALongFilmThatCannotBeInTimeIsNotBegun() async {
+        let film = Film(), coordinator = LipTakeCoordinator()
+        let source = LipReadingSource(
+            config: .init(isSwitchOn: true, developerModelPath: "/tmp/lips.gguf", isModelFilePresent: true, isPlatformSupported: true),
+            camera: film, joiner: film, acoustics: film, isVoiceLockOn: { true }
+        )
+        func outcome(_ seconds: Int) async -> LipsReport.Outcome? {
+            let crop = [UInt8](repeating: 9, count: LipCutFrame.pixelsPerCrop), pictures = LipCutTakeSnapshot(
+                cameraUID: "one", audioStartTimestamp: 0, audioEndTimestamp: Double(seconds),
+                cuts: (0..<25 * seconds).map { .init(timestampSeconds: Double($0) / 25, lip: crop, face: crop, faceSeen: true) }
+            )
+            let read = await LipReadingCoordinator.look(
+                at: { pictures }, whispered: [Float](repeating: 0.01, count: seconds * 16_000), usedVoiceLock: true, source: source,
+                sessionID: DictationSessionID(), until: .now + .seconds(3), by: coordinator
+            )
+            return if case let .failure(why) = read { why } else { nil }
+        }
+        let first = await outcome(20)
+        XCTAssertNil(first, "nobody knows yet how fast it is")
+        XCTAssertNotNil(coordinator.pace.perSecond)
+        coordinator.lipsTook(.seconds(2), for: 10, isDone: true)
+        let long = await outcome(20)
+        XCTAssertEqual(long, .tooLate)
+        XCTAssertEqual(film.asked.count, 1)
+        let short = await outcome(4)
+        XCTAssertNil(short)
+        XCTAssertLessThan(coordinator.pace.perSecond ?? 1, 0.2, "and the short one shows how fast it is now")
     }
 
     /// With Rewrite it would be an instruction. That never goes into the text itself.

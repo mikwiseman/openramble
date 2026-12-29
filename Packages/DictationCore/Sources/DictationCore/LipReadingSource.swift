@@ -40,6 +40,12 @@ public final class LipTakeCoordinator: @unchecked Sendable {
         }
     }
 
+    private var nextPace = LipPace()
+    var pace: LipPace { lock.withLock { nextPace } }
+    func lipsTook(_ time: Duration, for film: Double, isDone: Bool) {
+        lock.withLock { nextPace.took(time, for: film, isDone: isDone) }
+    }
+
     /// The mouth that was filmed. One that was forgotten since counts for nothing any more,
     /// and the next one isn't it.
     func mouth(for session: DictationSessionID, take: UInt64) -> KnownMouth {
@@ -669,11 +675,12 @@ public enum LipReadingCoordinator {
         usedVoiceLock: Bool,
         source: LipReadingSource,
         sessionID: DictationSessionID,
-        until end: ContinuousClock.Instant
+        until end: ContinuousClock.Instant,
+        by coordinator: LipTakeCoordinator? = nil
     ) async -> Result<LipReading, LipsReport.Outcome> {
         await look(
             at: pictures, lasting: Double(samples.count) / Double(defaultSampleRate), seen: LipFilm.isEnough, source: source,
-            sessionID: sessionID, until: end, cutAt: { LipStretches.cuts(of: samples, sampleRate: defaultSampleRate) }
+            sessionID: sessionID, until: end, by: coordinator, cutAt: { LipStretches.cuts(of: samples, sampleRate: defaultSampleRate) }
         ) { film in
             guard source.voiceMatcher?.isAvailable == true else { return true }
             guard case .ready = await prepare(
@@ -695,6 +702,7 @@ public enum LipReadingCoordinator {
     ///   - seen: how much of the take the mouth has to be seen for.
     ///   - cuts: where a film that is too long to be read at once is cut. Without them it isn't read.
     ///   - fits: whether that mouth made the sound, where there is one.
+    ///   - coordinator: knows how fast this Mac reads. A long film that can't be in time isn't begun.
     static func look(
         at pictures: @Sendable () async -> LipCutTakeSnapshot,
         lasting seconds: Double,
@@ -702,6 +710,7 @@ public enum LipReadingCoordinator {
         source: LipReadingSource,
         sessionID: DictationSessionID,
         until end: ContinuousClock.Instant,
+        by coordinator: LipTakeCoordinator? = nil,
         cutAt cuts: (() -> [Double])? = nil,
         fits: (_ film: LipCutTakeSnapshot) async -> Bool = { _ in true }
     ) async -> Result<LipReading, LipsReport.Outcome> {
@@ -719,8 +728,11 @@ public enum LipReadingCoordinator {
         let stretches = isLong ? LipStretches.stretches(of: crops, soundFrom: start, lasting: seconds, cutAt: cuts?() ?? []) : []
         let left = source.deadlineClock.now.duration(to: end)
         guard left > .zero, !Task.isCancelled else { return .failure(.noAnswer) }
+        if isLong, coordinator?.pace.isRead(seconds, within: left) == false { return .failure(.tooLate) }
         let request = LipLookRequest(crops: crops, stretches: stretches, sessionID: sessionID, deadline: left)
-        if var reading = await source.joiner.look(request) {
+        let began = source.deadlineClock.now, seen = await source.joiner.look(request)
+        coordinator?.lipsTook(began.duration(to: source.deadlineClock.now), for: seconds, isDone: seen != nil)
+        if var reading = seen {
             reading.gap = LipFilm.gap(in: crops, from: start, lasting: seconds)
             var begins = 0.0
             for index in reading.parts.indices {

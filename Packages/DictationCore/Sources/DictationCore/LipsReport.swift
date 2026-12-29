@@ -123,7 +123,7 @@ public struct LipsReport: Sendable, Equatable {
     static func reason(_ signs: AimSigns?, isInPieces: Bool = false, hasEnglishModel: Bool) -> Outcome? {
         guard let signs else { return isInPieces ? .tooLong : .notAimed }
         if signs.isNobody(firstWords: 1) { return .nobodySpoke }
-        if !signs.isWhisper { return .spokenAloud }
+        if !signs.isWhisper { return signs.isOfOneMicrophone && signs.nobody >= 0.5 ? .notAimed : .spokenAloud }
         return hasEnglishModel ? nil : .noEnglishModel
     }
 
