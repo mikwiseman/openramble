@@ -2213,7 +2213,9 @@ public final class DictationController {
             ear.isEnglish = mayBeShort || helper?.language(of: ear.english) == .english
             if let samples, !samples.isEmpty {
                 let signs = await Task.detached(priority: .userInitiated) { BlankWhisper.signs(of: samples) }.value
-                ear.heardOneWhisper = BlankWhisper.isOne(signs) || BlankWhisper.isTheOnlyOne(signs, aim: ear.signs)
+                // A colleague who talks softly has little pitch, too, and only the network knows them by their voice.
+                ear.heardOneWhisper = BlankWhisper.isTheOnlyOne(signs, aim: ear.signs)
+                    || BlankWhisper.isOne(signs) && ear.signs?.soundsSpoken != true
             }
         }
         // Somebody who locked the screen meanwhile wants nothing from it any more.
@@ -2445,6 +2447,7 @@ public final class DictationController {
         leftOutByLock: Bool = false,
         hadWords: Bool = false,
         lockCouldNotCheck: Bool = false,
+        isDoubted: Bool = false,
         interruption: String? = nil,
         cleaner: (any VoiceCleanerTakeRunning)? = nil
     ) async {
@@ -2537,7 +2540,11 @@ public final class DictationController {
                 ) {
                     if await wasReadFromTheLips(besides: run.output.text, besideAVoice: isBesideAVoice) { return }
                     // The person wants their words, also where Ramble isn't sure of them. One click takes them back.
-                    if transformBeforeInsert == nil, BlankWhisper.isTheOnlyOne(signs, aim: recording.aimSigns), canGoOn(session) {
+                    // Where it was compared with their whisper and is unlike it, somebody else whispered.
+                    if transformBeforeInsert == nil, !isDoubted, BlankWhisper.isTheOnlyOne(signs, aim: recording.aimSigns),
+                       await !Self.isSomebodyElsesWhisper(
+                           heard, by: helper?.whisperVoice ?? whisperVoice, in: currentTake ?? TakeScope(), refused: .none
+                       ), canGoOn(session) {
                         return await write(run, unheardIn: recording, target: target, session: session)
                     }
                     return await hold(
@@ -4759,7 +4766,7 @@ public final class DictationController {
             await endWordlessTake(
                 recording, samples: bufferedSamples, target: insertionTarget, session: session,
                 leftOutByLock: true, hadWords: suppressedByVoiceLock || !refused.isEmpty, lockCouldNotCheck: lockCouldNotCheck,
-                cleaner: cleaner
+                isDoubted: isUnlikeThePerson || whisperOwnerState?.answer != nil, cleaner: cleaner
             )
             return
         }
@@ -5751,7 +5758,11 @@ public final class DictationController {
             guard reason == .unverifiedWhisper, whisperOwnerState?.answer == nil, !isUnlikeThePerson, !isNobodys, let samples = bufferedSamples,
                   !samples.isEmpty else { return false }
             let aim = recording.aimSigns
-            return await Task.detached(priority: .userInitiated) { BlankWhisper.isTheOnlyOne(BlankWhisper.signs(of: samples), aim: aim) }.value
+            guard await Task.detached(priority: .userInitiated, operation: {
+                BlankWhisper.isTheOnlyOne(BlankWhisper.signs(of: samples), aim: aim)
+            }).value else { return false }
+            // What waited anyway was not compared with the person's whisper yet.
+            return onlySecondHeard ? await !isSomebodyElses() : true
         }
         var checkedOtherVoice = false
         func holdAnotherVoice() async -> Bool {

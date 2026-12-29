@@ -913,18 +913,41 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    /// The same where nobody else is in the sound. An unsure whisper goes in there without a question, but not one that
+    /// Ramble has compared: it knows the person's whisper, or the judge has said no.
+    func testAWhisperThatIsUnlikeThePersonsWaitsAlsoWhereItIsTheOnlyOne() async throws {
+        let words = "Call him in march", judge = WhisperOwnerSource(judge: PretendJudge { _, _ in
+            WhisperOwnerAnswer(lands: false, score: 0.1, spoken: false, clearest: Self.clearestAudio)
+        })
+        for (likeness, own) in [(0.1, -20.0), (0.1, -45.0), (0.5, -45.0)] as [(Float, Double)] {
+            for (first, follows) in [("", words.lowercased()), ("call them in march", words.lowercased()), ("", nil)] as [(String, String?)] {
+                let out = try await colleagueTake(first: first, likeness: likeness, own: own, follows: follows, unlocked: words)
+                let isTheirs = likeness == 0.5, name = "\(likeness) \(own) \(first) \(follows ?? "-")"
+                XCTAssertEqual(out.typed, isTheirs ? [words] : [], name)
+                XCTAssertEqual(out.waiting, isTheirs ? nil : words, name)
+            }
+        }
+        for follows in [words.lowercased(), nil] {
+            let out = try await colleagueTake(first: "", judge: judge, follows: follows, unlocked: words)
+            XCTAssertEqual(out.typed, [], follows ?? "-")
+            XCTAssertEqual(out.waiting, words, follows ?? "-")
+        }
+    }
+
     /// A whisper beside others: `first` is what Voice Lock heard, `clear` what it hears in the
     /// judge's sound. The free English reading writes the neighbour, the other one follows the voice.
     private func colleagueTake(
         first: String, clear: String = "", isLate: Bool = false, likeness: Float? = nil, own: Double? = nil,
-        judge: WhisperOwnerSource? = nil
+        judge: WhisperOwnerSource? = nil, follows: String? = "call him in march", unlocked: String? = nil
     ) async throws -> RunOutcome {
         var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
         ear.limit = { _ in .seconds(10) }
         ear.sureEnglish = { _ in
             "so I told her that".split(separator: " ").map { .init(text: String($0), certainty: 0.9, start: 0, end: 0.1) }
         }
-        ear.followingEnglish = { _, _ in "call him in march" }
+        ear.followingEnglish = { _, _ in follows }
+        // With what is heard without the Lock, nobody else is in the sound.
+        let alone = (0..<4).flatMap { _ in BlankWhisperTests.sound(breath: 0.01, voice: 0) }
         if let likeness {
             let steps = Self.whisperSteps(spoken: 0.05, whispered: likeness, count: 80)
             ear.whisperVoice = { _ in
@@ -932,7 +955,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             }
         }
         return try await runTake(
-            samples: likeness == nil ? Self.whisperNoise : [Float](repeating: 0.01, count: 80 * 1_280),
+            samples: unlocked != nil ? alone : likeness == nil ? Self.whisperNoise : [Float](repeating: 0.01, count: 80 * 1_280),
             rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
             transcribeSamples: { samples in
                 if isLate, samples == Self.clearestAudio { try? await Task.sleep(for: .seconds(4)) }
@@ -942,7 +965,10 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 )
             },
             secondEar: ear, whisperOwner: judge, ownLoudness: own, inputLevel: own == nil ? nil : -6,
-            configure: { $0.expectsEnglish = true }
+            configure: {
+                $0.expectsEnglish = true
+                if let unlocked { $0.readWithoutVoiceLock = { _, _ in unlocked } }
+            }
         )
     }
 

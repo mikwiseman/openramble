@@ -24,6 +24,8 @@ public struct AimSigns: Sendable, Equatable {
     /// Somebody whispered, also where it calls that too far away to be this person. Three microphones have to be
     /// surer than one: beside a colleague who talks they say a little of everything.
     var soundsWhispered: Bool { whisper >= (isOfOneMicrophone ? Self.whisperOfOneMicrophone : Self.whisperFrom) }
+    /// Somebody spoke aloud, whoever it was, and the network is surer of that than of anything else.
+    var soundsSpoken: Bool { voiceBeside + voiceAlone >= 0.5 }
     static let whisperFrom = 0.5
     /// The network was made for three microphones, but a whisper has no pitch in one either: it
     /// finds most of them, unless others are louder, and hardly ever takes a voice for one.

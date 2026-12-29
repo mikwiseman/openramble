@@ -467,6 +467,9 @@ final class OnlyLipsTests: XCTestCase {
         let heard = "Meet me by the river after seven".split(separator: " ").map { TwoReaders.Word(text: String($0), certainty: 0.2, start: 0, end: 1) }
         let whispered = try await dictate(film, samples: BlankWhisperTests.sound(breath: 0.01, voice: 0), signs: [0, 0, 0, 0, 1, 0], english: heard)
         XCTAssertTrue(whispered.wasWritten("meet me by the river after seven"), "\(whispered)")
+        // A colleague who talks softly has little pitch, too, but the network hears no whisper.
+        let soft = try await dictate(film, samples: BlankWhisperTests.sound(breath: 0.01, voice: 0), signs: [0.09, 0, 0.9, 0, 0, 0], english: heard)
+        XCTAssertTrue(soft.wasWritten(), "\(soft)")
     }
 
     func testWithoutASureGuessTheTakeEndsAsBefore() async throws {
