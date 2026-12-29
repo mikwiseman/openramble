@@ -38,7 +38,7 @@ final class EarlyAccessTests: XCTestCase {
 
     func testTheSwitchLastsAndOpensTheChannel() {
         EarlyAccess(isOn: true, choices: ["bold": true]).save(in: harness.defaults)
-        let early = EarlyAccess.atLaunch(in: harness.defaults, build: "154", isOffered: true)
+        let early = EarlyAccess.atLaunch(in: harness.defaults, build: "154", isOffered: true, atRest: [])
 
         XCTAssertEqual(early, EarlyAccess(isOn: true, choices: ["bold": true]))
         XCTAssertEqual(early.channels, ["early"], "the name in docs/appcast.xml")
@@ -105,14 +105,14 @@ final class EarlyAccessTests: XCTestCase {
         XCTAssertFalse(EarlyAccess().tries(.aimAtMe, isOffered: true), "it waits until somebody switches it on")
         let wanted = EarlyAccess(choices: [Experiment.aimAtMe.id: true])
         wanted.save(in: defaults)
-        XCTAssertEqual(EarlyAccess(in: defaults).tries(.aimAtMe), EarlyAccess.isOffered)
+        XCTAssertEqual(EarlyAccess(in: defaults, atRest: []).tries(.aimAtMe), EarlyAccess.isOffered)
         XCTAssertFalse(wanted.tries(.aimAtMe, isOffered: false), "nobody has timed it on an Intel Mac")
         for early in [Experiment.whisperOwner, .otherRussian, .otherWhispers] {
             XCTAssertFalse(EarlyAccess().tries(early, isOffered: true), early.id)
         }
 
         EarlyAccess(choices: [Experiment.aimAtMe.id: false]).save(in: defaults)
-        XCTAssertFalse(EarlyAccess(in: defaults).tries(.aimAtMe, isOffered: true), "a person's own no stays")
+        XCTAssertFalse(EarlyAccess(in: defaults, atRest: []).tries(.aimAtMe, isOffered: true), "a person's own no stays")
     }
 
     func testEachExperimentHasItsOwnSwitch() {
@@ -173,9 +173,9 @@ final class EarlyAccessTests: XCTestCase {
         let empty = EarlyAccess(isOn: true).hint(rows: [], language: .english)
         let full = EarlyAccess(isOn: true).hint(rows: [calm], language: .english)
 
-        XCTAssertTrue(off.contains("faults"), "said before anybody turns it on")
+        XCTAssertTrue(off.contains("may not work well yet"), "said before anybody turns it on")
         XCTAssertEqual(empty, off, "nothing stands below")
-        XCTAssertTrue(full.contains("everything below stops"))
+        XCTAssertTrue(full.contains("turns off everything below"))
     }
 
     /// What is new simply works. What somebody once chose otherwise stays theirs, and can be
@@ -223,7 +223,7 @@ final class EarlyAccessTests: XCTestCase {
         XCTAssertFalse(early.tries(.onlyLips))
         XCTAssertEqual(early.rows(of: [.onlyLips]).map(\.id), [Experiment.onlyLips.id])
         EarlyAccess(isOn: true, choices: [Experiment.onlyLips.id: true]).save(in: harness.defaults)
-        XCTAssertEqual(EarlyAccess(in: harness.defaults).tries(.onlyLips), EarlyAccess.isOffered)
+        XCTAssertEqual(EarlyAccess(in: harness.defaults, atRest: []).tries(.onlyLips), EarlyAccess.isOffered)
         XCTAssertFalse(EarlyAccess().tries(.onlyLips, isOffered: true), "a normal version has no such guesses")
     }
 

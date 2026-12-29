@@ -115,7 +115,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Meluisat tilat</string>
-    <string name="guide_noisy_body">Puhutteko yhdessä? Pidä Voice Lock pois päältä. Kun sanelet yksin, opeta sille äänesi 12 sekunnin puheella.</string>
+    <string name="guide_noisy_body">Puhuvatko muut ympärilläsi? Laita ”Vain minä” päälle ja lisää äänesi: lue ääneen 12 sekuntia. Kun keskustelet muiden kanssa, pidä se pois päältä.</string>
     <string name="guide_on_phone_title">Kaikki tapahtuu tässä puhelimessa</string>
     <string name="guide_on_phone_body">Ramble muuttaa puheen tekstiksi tässä puhelimessa. Kun malli on kerran ladattu, se toimii myös lentotilassa.</string>
     <string name="guide_keyboard_title">Ääninäppäimistö missä tahansa sovelluksessa</string>
@@ -131,7 +131,7 @@
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Jatka</string>
     <string name="first_run_step">Vaihe %1$d/%2$d</string>
-    <string name="first_run_motto">Ajattele ääneen meluisassa huoneessa.</string>
+    <string name="first_run_motto">Puhu, älä näppäile.</string>
     <string name="first_run_subtitle">Toimii tällä puhelimella. Yhteyttä ei tarvita.</string>
     <string name="first_run_privacy">Äänesi pysyy tässä puhelimessa.</string>
     <string name="first_run_get_started">Aloita</string>
@@ -157,7 +157,7 @@
     <string name="words_remove">Poista %1$s</string>
 
     <string name="devices_title">Laitteesi</string>
-    <string name="devices_note">Sanasto ja lukusi pysyvät samoina kaikissa, oman verkkosi kautta ja ilman internetiä.</string>
+    <string name="devices_note">Sanasto ja sanamääräsi pysyvät samoina kaikissa, oman verkkosi kautta ja ilman internetiä.</string>
     <string name="devices_add">Lisää laite</string>
     <string name="devices_looking">Avaa Ramble toisella laitteella ja valitse sielläkin asetuksista ”%1$s”. Molempien on oltava samassa verkossa.</string>
     <string name="devices_connect">Yhdistä</string>
@@ -191,40 +191,40 @@
     <string name="notification_channel_recording">Kuunnellaan</string>
     <string name="notification_recording_title">Kuunnellaan</string>
     <string name="notification_recording_text">Mikään ei poistu tästä puhelimesta.</string>
-    <string name="notification_recording_text_voice_lock">Voice Lock on päällä. Mikään ei poistu tästä puhelimesta.</string>
+    <string name="notification_recording_text_voice_lock">”Vain minä” on päällä. Mikään ei poistu tästä puhelimesta.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock jätti pois toisen äänen.</string>
-    <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Keskittyy ääneesi. Laita pois päältä, kun puhutte yhdessä.</string>
+    <string name="notice_voice_lock_ignored">Ramble jätti pois jonkun muun äänen.</string>
+    <string name="settings_voice_lock">Vain minä</string>
+    <string name="settings_voice_lock_note">Jättää pois suurimman osan muiden puheesta. Laita pois päältä, kun keskustelet muiden kanssa.</string>
     <string name="settings_voice_lock_learning">Opitaan ääntäsi: %1$d / 12 sekuntia.</string>
-    <string name="settings_voice_lock_once">Opeta äänesi kerran. Voice Lock tunnistaa sen kaikilla mikrofoneilla.</string>
+    <string name="settings_voice_lock_once">Lisää äänesi kerran. Se toimii kaikilla mikrofoneilla.</string>
     <string name="settings_voice_lock_known">Tuntee äänesi</string>
-    <string name="settings_voice_lock_unreadable">Ramble ei voi lukea ääniprofiiliasi. Opeta äänesi uudelleen.</string>
-    <string name="settings_voice_lock_reset">Poista ääniprofiili</string>
-    <string name="settings_voice_lock_reset_title">Poistetaanko ääniprofiilisi?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock on pois päältä, kunnes opetat äänesi Ramblelle uudelleen.</string>
+    <string name="settings_voice_lock_unreadable">Ramble ei voi lukea tallennettua ääntäsi. Lisää se uudelleen.</string>
+    <string name="settings_voice_lock_reset">Poista ääneni</string>
+    <string name="settings_voice_lock_reset_title">Poistetaanko äänesi Ramblesta?</string>
+    <string name="settings_voice_lock_reset_body">Sen jälkeen Ramble kirjoittaa taas kaikkien puheen, kunnes lisäät äänesi uudelleen.</string>
     <string name="settings_block_screenshots">Estä kuvakaappaukset</string>
     <string name="settings_block_screenshots_note">Pitää Ramblen poissa myös viimeisimpien sovellusten esikatselusta.</string>
     <string name="notice_discarded">Hylätty</string>
     <string name="stage_headline">Napauta ja puhu.</string>
     <string name="stage_tap_to_finish">Lopeta napauttamalla</string>
-    <string name="stage_everyone">Kaikki täällä</string>
+    <string name="stage_everyone">Kaikki</string>
     <string name="stage_only_me">Vain minä</string>
-    <string name="stage_voice_lock_on">Voice Lock</string>
+    <string name="stage_voice_lock_on">Vain minä</string>
     <string name="stage_copied_seconds">Kopioitu · %1$d s</string>
     <string name="stage_done_seconds">Valmis · %1$d s</string>
-    <string name="stage_voice_lock_partial">Voice Lock jätti pois toisen äänen.</string>
+    <string name="stage_voice_lock_partial">Ramble jätti pois jonkun muun äänen.</string>
     <string name="history_title">Historia</string>
-    <string name="history_cover_note">Teksti on peitetty. Lue sanelu napauttamalla sitä tai näytä kaikki silmästä.</string>
+    <string name="history_cover_note">Teksti on piilossa. Lue sanelu napauttamalla sitä tai näytä kaikki napauttamalla silmää.</string>
     <string name="history_show_text">Näytä teksti</string>
-    <string name="history_cover_text">Peitä teksti</string>
-    <string name="history_covered_label">Peitetty sanelu</string>
+    <string name="history_cover_text">Piilota teksti</string>
+    <string name="history_covered_label">Piilotettu sanelu</string>
     <string name="history_another_voice">Toinen ääni</string>
     <string name="history_until_closed">Täällä vain, kunnes suljet Ramblen.</string>
     <string name="settings_show_words">Näytä sanat puhuessani</string>
     <string name="settings_show_words_note">Tämän sanelun sanat sitä mukaa kun sanot ne.</string>
-    <string name="settings_cover_history">Peitä teksti historiassa</string>
-    <string name="settings_cover_history_note">Teksti pysyy peitettynä, kunnes pyydät sitä.</string>
+    <string name="settings_cover_history">Piilota teksti historiassa</string>
+    <string name="settings_cover_history_note">Teksti pysyy piilossa, kunnes haluat nähdä sen.</string>
     <string name="settings_keep_dictations">Säilytä sanelut</string>
     <string name="keep_forever">Ikuisesti</string>
     <string name="keep_30d">30 päivää</string>
@@ -233,12 +233,12 @@
     <string name="keep_never">Ei koskaan</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Opeta Ramble tunnistamaan äänesi.</string>
+    <string name="teach_title">Lisää äänesi.</string>
     <string name="teach_body">Lue ääneen hiljaisessa paikassa, kunnes olet tallentanut 12 sekuntia puhetta.</string>
     <string name="teach_start">Aloita</string>
     <string name="teach_read_aloud">Lue tämä ääneen</string>
     <string name="teach_skip">Ei nyt</string>
-    <string name="teach_done">Voice Lock on päällä.</string>
+    <string name="teach_done">”Vain minä” on päällä.</string>
     <string name="teach_line_1">Kahvikoneet, avokonttorit ja junat eivät haittaa minua lainkaan.</string>
     <string name="teach_line_2">Minä puhun, Ramble kirjoittaa ja huoneen melu jää ulkopuolelle.</string>
     <string name="teach_line_3">Tämä on ääneni tavallisena päivänä, tavallisella nopeudella.</string>
@@ -249,12 +249,12 @@
     <string name="teach_silence">Ramble ei kuule sinua. Tarkista mikrofoni.</string>
     <string name="teach_mic_denied">Mikrofoni on estetty Ramblelta.</string>
     <string name="teach_mic_missing">Ramble ei löydä mikrofonia.</string>
-    <string name="settings_voice_lock_teach">Opeta</string>
-    <string name="settings_voice_lock_teach_again">Opeta uudelleen</string>
-    <string name="settings_voice_lock_getting_ready">Valmistellaan Voice Lockia…</string>
+    <string name="settings_voice_lock_teach">Lisää ääneni</string>
+    <string name="settings_voice_lock_teach_again">Lue rivit uudelleen</string>
+    <string name="settings_voice_lock_getting_ready">Valmistellaan valintaa ”Vain minä”…</string>
     <string name="teach_counter">%1$d / 12 s</string>
     <string name="teach_phone_mic">Puhelimen mikrofoni</string>
-    <string name="teach_privacy">Ääniprofiilisi on noin 1 kt. Se pysyy tässä puhelimessa, ja voit poistaa sen asetuksista.</string>
+    <string name="teach_privacy">Se, mitä Ramble oppii äänestäsi, pysyy tässä puhelimessa. Voit poistaa sen asetuksista.</string>
     <string name="action_download">Lataa</string>
     <string name="first_run_almost_ready">Melkein valmis</string>
     <string name="first_run_see_all">Katso kaikki, mitä Ramble osaa</string>
@@ -283,7 +283,7 @@
     <string name="stats_title">Lukusi</string>
     <string name="take_parts">Osat: %1$d</string>
     <string name="shape_note">Alkuperäinen tekstisi ei muutu.</string>
-    <string name="shape_title">Muotoile</string>
+    <string name="shape_title">Muotoile uudelleen</string>
     <string name="shape_original">Alkuperäinen</string>
     <string name="shape_bullets">Luettelo</string>
     <string name="shape_email">Sähköposti</string>
@@ -291,7 +291,7 @@
     <string name="shape_post">Julkaisu</string>
     <string name="settings_style">Kirjoitustyyli</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Rento</string>
+    <string name="tone_casual">Keskustelu</string>
     <string name="tone_literal">Sanatarkka</string>
     <string name="tone_code">Koodi</string>
     <string name="stats_speed">Sanaa minuutissa</string>
@@ -304,7 +304,7 @@
     <string name="state_paused">Keskeytetty</string>
     <string name="voice_note_title">Äänimuistio</string>
     <string name="shape_action_items">Tehtävät</string>
-    <string name="tone_prose">Proosa</string>
+    <string name="tone_prose">Tavallinen</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s sana</item>
         <item quantity="other">%1$s sanaa</item>

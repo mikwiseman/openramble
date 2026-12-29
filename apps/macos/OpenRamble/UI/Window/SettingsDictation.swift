@@ -8,7 +8,7 @@ struct KeyRow: View {
     var state: AppState
 
     var hint: String {
-        state.hotkeyWarning ?? L10n.mac("Press twice to start hands-free. Press once more to finish.")
+        state.hotkeyWarning ?? L10n.mac("Press it twice to talk without holding it. Press once more to finish.")
     }
 
     var body: some View {
@@ -27,7 +27,7 @@ struct HandsFreeEndRow: View {
 
     var body: some View {
         let title = Setting.handsFreeEnd.title
-        SettingRow(title: title, hint: L10n.mac("Only with your hands free")) {
+        SettingRow(title: title, hint: L10n.mac("Only when you don’t hold the key")) {
             ChoiceWord(name: title, options: SilencePolicy.Wait.allCases, choice: state.binding(\.handsFreeEnd)) {
                 $0 == .manual ? L10n.tr("Off") : RecordingTime.spokenSeconds(Double($0.rawValue))
             }
@@ -126,7 +126,7 @@ struct MicrophoneRow: View {
 
 // MARK: - Who is heard
 
-/// Choices in the "Ramble hears" menu, shared by `HearsRow` and Settings search
+/// Choices in the "Who Ramble listens to" menu, shared by `HearsRow` and Settings search
 /// so a new choice is searchable automatically.
 enum HearsChoice: CaseIterable, Identifiable, Sendable {
     case onlyMe
@@ -138,12 +138,12 @@ enum HearsChoice: CaseIterable, Identifiable, Sendable {
     func title(language: AppLanguage? = nil) -> String {
         switch self {
         case .onlyMe: L10n.mac("Only me", language: language)
-        case .everyone: L10n.mac("Everyone here", language: language)
+        case .everyone: L10n.mac("Everyone", language: language)
         }
     }
 
     static func teachTitle(language: AppLanguage? = nil) -> String {
-        L10n.mac("Teach it my voice…", language: language)
+        L10n.mac("Add my voice…", language: language)
     }
 
     static func menuTitles(language: AppLanguage? = nil) -> [String] {
@@ -157,7 +157,7 @@ struct HearsRow: View {
 
     var body: some View {
         let hint = state.isVoiceLockActive && state.diarizationModelState.isReady
-            ? L10n.mac("“%@” helps keep other voices out of the text. Saved audio can still include them.", HearsChoice.onlyMe.title())
+            ? L10n.mac("“%@” leaves out most of what others say. The saved sound can still have their voices.", HearsChoice.onlyMe.title())
             : nil
         SettingRow(title: Setting.whoIsHeard.title, hint: hint) {
             // What is true now: on without a voice, the lock leaves nobody out.
@@ -204,14 +204,14 @@ enum VoiceMenuChoice: CaseIterable, Sendable {
 
     func title(language: AppLanguage? = nil) -> String {
         switch self {
-        case .teach: L10n.tr("Teach", language: language)
+        case .teach: L10n.tr("Add my voice", language: language)
         case .knowsIt: L10n.mac("Ramble knows it", language: language)
-        case .teachAgain: L10n.mac("Teach again…", language: language)
-        case .whisperFirst: L10n.mac("Now whisper it…", language: language)
+        case .teachAgain: L10n.mac("Read the lines again…", language: language)
+        case .whisperFirst: L10n.mac("Add my whisper…", language: language)
         case .whisperAgain: L10n.mac("Whisper again…", language: language)
         case .removeWhisper: L10n.mac("Remove whisper", language: language)
         case .removeOtherLanguage: L10n.mac("Remove other language", language: language)
-        case .forget: L10n.mac("Forget my voice…", language: language)
+        case .forget: L10n.mac("Delete my voice…", language: language)
         }
     }
 }
@@ -243,13 +243,13 @@ struct VoiceRow: View {
         }
         .saysAloud(state.problem(of: .forgetMyVoice))
         .confirmationDialog(
-            L10n.tr("Delete your voice profile?"), isPresented: $asksToForget, titleVisibility: .visible
+            L10n.tr("Delete your voice from Ramble?"), isPresented: $asksToForget, titleVisibility: .visible
         ) {
-            Button(L10n.mac("Forget my voice"), role: .destructive) { state.resetVoiceLockProfile() }
+            Button(L10n.mac("Delete my voice"), role: .destructive) { state.resetVoiceLockProfile() }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
             Text([
-                L10n.mac("Ramble hears everyone again until you teach it your voice."),
+                L10n.mac("Ramble then goes back to writing down what everyone says, until you add your voice again."),
                 state.voiceprints.isEmpty ? nil : L10n.mac("The voices you named in recordings stay."),
             ].compactMap(\.self).joined(separator: " "))
         }
@@ -267,7 +267,7 @@ struct VoiceRow: View {
                 }
                 .buttonStyle(.pill)
             } else if showsMissingWhisperHint {
-                Button(L10n.mac("Teach my whisper")) {
+                Button(L10n.mac("Add my whisper")) {
                     openExtra(.whispered)
                 }
                 .buttonStyle(.pill)
@@ -382,10 +382,10 @@ struct VoiceRow: View {
         case .all:
             var lines = [knownHint]
             if showsMissingWhisperHint {
-                lines.append(L10n.tr("Whispers work better beside others once Ramble knows yours."))
+                lines.append(L10n.tr("Add your whisper, and Ramble understands it better when others talk."))
             }
             if state.cleanerNeedsLesson {
-                lines.append(L10n.mac("To take other voices out, Ramble needs to hear you once more. 15 seconds."))
+                lines.append(L10n.mac("To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds."))
             }
             return lines.joined(separator: "\n")
         case .nothing: return hasVoice ? L10n.mac("Kept only on this Mac") : nil
@@ -409,9 +409,9 @@ struct VoiceRow: View {
 
     private var modelHint: String {
         switch state.diarizationModelState {
-        case .downloading, .verifying, .ready, .deleting: L10n.mac("Getting what tells voices apart")
-        case .notInstalled: L10n.mac("Telling voices apart needs one more small download")
-        case .failed, .repairRequired: L10n.mac("The download for telling voices apart failed")
+        case .downloading, .verifying, .ready, .deleting: L10n.mac("Downloading what Ramble needs to tell voices apart")
+        case .notInstalled: L10n.mac("To tell voices apart, Ramble needs one small download")
+        case .failed, .repairRequired: L10n.mac("The download to tell voices apart failed")
         }
     }
 
@@ -420,8 +420,8 @@ struct VoiceRow: View {
     private var whereWordsWait: String {
         guard state.voiceLockEnabled, state.knowsVoice else { return L10n.tr("Dictation keeps working without it.") }
         return state.historyRetention == .never
-            ? L10n.tr("Until it is here, dictations wait under Recovered Recordings in the menu.")
-            : L10n.mac("Until it is here, dictations wait in the list.")
+            ? L10n.tr("Until then, your dictations wait in the menu under Recovered Recordings.")
+            : L10n.mac("Until then, your dictations wait in Ramble.")
     }
 }
 
@@ -493,23 +493,23 @@ struct ReadsMyLipsRow: View {
             }
             LipsButton(state: state, window: window, help: help)
             if forgetsSums || state.knowsYourMouth {
-                Button(L10n.tr("Forget")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }
+                Button(L10n.tr("Delete")) { if forgetsSums { asksToForget = true } else { state.forgetYourMouth() } }
                     .buttonStyle(.pill)
             }
-            // Off stops a download that is only for them.
+            // The same switch as on Home, where its question is.
             Toggle(Setting.readsMyLips.title, isOn: Binding(
-                get: { state.readsMyLips }, set: { if $0 { state.readsMyLips = true } else { state.turnOffLips() } }
+                get: { state.isOn(.lips) }, set: { if let first = state.turn(.lips, on: $0) { window.carryOut(first) } }
             ))
                 .toggleStyle(BlockSwitchStyle())
                 .labelsHidden()
         }
         .saysAloud(problem)
         .confirmationDialog(
-            L10n.mac("Forget what Ramble learned about your lips?"),
+            L10n.mac("Delete what Ramble learned about your lips?"),
             isPresented: $asksToForget,
             titleVisibility: .visible
         ) {
-            Button(L10n.tr("Forget"), role: .destructive) { state.forgetLearnedLips() }
+            Button(L10n.tr("Delete"), role: .destructive) { state.forgetLearnedLips() }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
             Text(L10n.mac("What it learned about your lips is deleted from this Mac."))
@@ -529,7 +529,7 @@ struct LearnMyLipsRow: View {
             hint: problem ?? LearnMyLipsCopy.settingsHint(for: summary)
         ) {
             if summary.hasAnyStoredSums {
-                Button(L10n.tr("Forget")) { asksToForget = true }
+                Button(L10n.tr("Delete")) { asksToForget = true }
                     .buttonStyle(.pill)
             }
             if state.showsLearnMyLipsSetting {
@@ -540,11 +540,11 @@ struct LearnMyLipsRow: View {
         }
         .saysAloud(problem)
         .confirmationDialog(
-            L10n.mac("Forget what Ramble learned about your lips?"),
+            L10n.mac("Delete what Ramble learned about your lips?"),
             isPresented: $asksToForget,
             titleVisibility: .visible
         ) {
-            Button(L10n.tr("Forget"), role: .destructive) { state.forgetLearnedLips() }
+            Button(L10n.tr("Delete"), role: .destructive) { state.forgetLearnedLips() }
             Button(L10n.tr("Cancel"), role: .cancel) {}
         } message: {
             Text(L10n.mac("What it learned about your lips is deleted from this Mac."))
@@ -599,7 +599,7 @@ struct WindowSizeRow: View {
 
     /// Who makes it tiny should not have to fear missing something.
     private var hint: String? {
-        state.overlaySize == .normal ? nil : L10n.mac("It still grows when something needs you")
+        state.overlaySize == .normal ? nil : L10n.mac("It gets bigger when you need to do something")
     }
 }
 

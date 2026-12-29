@@ -128,6 +128,51 @@ final class WhisperOwnerRuleTests: XCTestCase {
         func abortRecording() async { rawAudio?.discard() }
     }
 
+    // MARK: "Ramble, everyone."
+
+    private final class Turned { var count = 0 }
+
+    private func turns(_ turned: Turned) -> @MainActor (DictationController) -> Void {
+        { controller in
+            controller.isForRamble = { text, _ in
+                guard let what = SpokenSwitch.asked(in: text) else { return nil }
+                return ForRamble(
+                    what: what, isByThePerson: { _ in true }, carryOut: { turned.count += 1; return true }, whenOver: {},
+                    whenNotSure: {}
+                )
+            }
+        }
+    }
+
+    func testWhoeverSpeaksBesideASilentPersonTurnsNoSwitch() async throws {
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in [] }
+        for nobody in [true, false] {
+            let turned = Turned()
+            _ = try await runTake(
+                samples: Self.normalTone, signs: AimSigns(nobody ? [0, 0, 0, 0, 1, -20] : [0, 0, 0, 1, 0, 0]),
+                transcribeSamples: { _ in
+                    ASRResult(text: "Ramble, everyone.", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear, draftHold: DraftHoldSource(recordedLikeness: { _ in 0.6 }),
+                configure: { $0.expectsEnglish = true; self.turns(turned)($0) }
+            )
+            XCTAssertEqual(turned.count, nobody ? 0 : 1, "nobody: \(nobody)")
+        }
+    }
+
+    /// The microphone gave nothing for a moment: "loves it" may have been there.
+    func testASentenceWithAHoleTurnsNoSwitch() async throws {
+        for hole in [nil, Duration.milliseconds(600)] {
+            let turned = Turned()
+            let outcome = try await runTake(samples: Self.normalTone, lostAudio: hole, transcribeSamples: { _ in
+                ASRResult(text: "Ramble, everyone.", audioDuration: 2, processingDuration: 0)
+            }, configure: turns(turned))
+            XCTAssertEqual(turned.count, hole == nil ? 1 : 0)
+            XCTAssertEqual(outcome.typed, hole == nil ? [] : ["Ramble, everyone."])
+        }
+    }
+
     private struct RunOutcome {
         var typed: [String] = []
         var returnPresses = 0
@@ -2129,7 +2174,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertFalse(mouth.mouth.isThePersons())
     }
 
-    /// "Tell my whisper from others" is off, or knows no place yet: a whisper of which Voice
+    /// "Leave out other people’s whispers" is off, or knows no place yet: a whisper of which Voice
     /// Lock heard words goes in at once and shows whose mouth it is. Nobody needs that switch.
     func testWithoutTheJudgeAWhisperGoesInAndTeachesTheMouth() async throws {
         for second in ["send the blue file", "sun the few flies"] {

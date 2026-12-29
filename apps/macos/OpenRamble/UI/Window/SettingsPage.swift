@@ -305,7 +305,7 @@ private struct SettingsGroupRows: View {
                     .padding(.bottom, group == .privacy ? 10 : 4)
             }
             if group == .privacy {
-                Text(state.privacyLead)
+                Text(L10n.tr("Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network."))
                     .written(WindowType.text, Bauspiel.Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 600, alignment: .leading)
@@ -350,8 +350,8 @@ private struct SettingsRow: View {
         case .wordsPlace: WordsPlaceRow(state: state)
         case .windowSize: WindowSizeRow(state: state)
         case .handsFreeEnd: HandsFreeEndRow(state: state)
-        case .quieterSound: turn(\.quieterSound, L10n.mac("Only on built-in speakers, unless Ramble detects a call"))
-        case .pauseMusic: turn(\.autoPauseMedia, L10n.mac("Sound in a browser keeps playing"))
+        case .quieterSound: turn(\.quieterSound, L10n.mac("Only on the Mac’s own speakers, and not during calls"))
+        case .pauseMusic: turn(\.autoPauseMedia, L10n.mac("Music in a browser keeps playing"))
         case .spaceAfter: turn(\.appendsTrailingSpace)
         case .soundWhenNotLanded: turn(\.soundsEnabled)
         case .sendIt: SendItRow(state: state)
@@ -380,7 +380,7 @@ private struct SettingsRow: View {
         case .updates: UpdatesRow(updater: state.updater)
         case .tryEarly: EarlyRow(state: state)
         case .version: VersionRow(updater: state.updater)
-        case .problemLog: turn(\.detailedLogging, L10n.mac("Never your words"))
+        case .problemLog: turn(\.detailedLogging, L10n.mac("Only on this Mac, and never your words"))
         case .report: ReportRow(state: state)
         case .howItWorks: HowItWorksRow(state: state)
         case .credits: CreditsRow(state: state)

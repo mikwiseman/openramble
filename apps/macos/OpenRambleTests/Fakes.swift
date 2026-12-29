@@ -850,14 +850,17 @@ final class AppHarness {
     var keyboardLanguages = KeyboardLanguages(current: "en", enabled: ["en"])
     /// Where a test announces a switch of keyboards.
     let keyboardNotifications = NotificationCenter()
-    /// What "Learn my voice" finds on this Mac. Without it there is no helper,
+    /// What "Learn from my dictations" finds on this Mac. Without it there is no helper,
     /// as on an Intel Mac.
     var lessons: LessonCenter.Surroundings?
     /// Optional microphone UID override for per-microphone Voice Lock tests.
     var activeInputDeviceUIDOverride: (@Sendable (AudioDeviceID?) -> String?)?
     /// Optional hidden lip-reading test overrides (off by default so existing tests
     /// run with zero camera/reader work).
-    var lipReadingBuildEnabled: Bool = AppEnvironment.defaultLipReadingBuildEnabled
+    var lipReadingBuildEnabled: Bool = AppEnvironment.readsLips(whileAtRest: [])
+    /// The tests have everything, also what a version leaves at rest. What ships then says
+    /// `AtRestTests`.
+    var atRest: Set<String> = []
     var makeLipCameraOverride: (@Sendable () -> any LipCameraCapturing)?
     var makeLipJoinerOverride: (@Sendable (LipReadingPolicy.LocalModelPath) -> any LipPieceJoining)?
     var makeLipVoiceMatcherOverride: (@Sendable (LipReadingPolicy.LocalModelPath) -> (any LipVoiceMatching)?)?
@@ -1022,7 +1025,7 @@ final class AppHarness {
                 lipReadingClock: lipReadingClockOverride ?? { LipMonotonicClock.seconds() },
                 lipReadingDeadline: lipReadingDeadlineOverride,
                 lipReadingLanguageDetector: lipReadingLanguageDetectorOverride ?? SecondEars.isEnglish
-            ).learning(in: lessons)
+            ).learning(in: lessons, atRest: atRest)
         )
     }
 
@@ -1047,7 +1050,7 @@ final class AppHarness {
         try installMarker(for: try ModelManifest.bundledDiarization())
     }
 
-    /// The teacher behind "Learn my voice", verified and on disk.
+    /// The teacher behind "Learn from my dictations", verified and on disk.
     func installLessonTeacherMarker() throws {
         try installMarker(for: try ModelManifest.bundledLessonTeacher())
     }
@@ -1142,9 +1145,9 @@ final class AppHarness {
 }
 
 private extension AppEnvironment {
-    func learning(in lessons: LessonCenter.Surroundings?) -> AppEnvironment {
+    func learning(in lessons: LessonCenter.Surroundings?, atRest: Set<String>) -> AppEnvironment {
         var environment = self
-        environment.lessons = lessons
+        (environment.lessons, environment.atRest) = (lessons, atRest)
         return environment
     }
 }

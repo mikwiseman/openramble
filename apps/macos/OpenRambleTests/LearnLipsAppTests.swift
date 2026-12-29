@@ -289,17 +289,17 @@ final class LearnLipsAppTests: XCTestCase {
         )
         XCTAssertEqual(
             LearnMyLipsCopy.settingsHint(for: empty),
-            "Keeps numbers about how your lips move on this Mac."
+            "Saves measurements of how your lips move, only on this Mac."
         )
 
         let learning = LearnLipsSummary(learnedSeconds: 210, isPersonalMapInUse: false, hasAnyStoredSums: true)
-        XCTAssertEqual(LipLearningWords.hint(for: learning), "Learned 3 min · not in use yet")
+        XCTAssertEqual(LipLearningWords.hint(for: learning), "Learned from 3 min · not in use yet")
 
         let active = LearnLipsSummary(learnedSeconds: 900, isPersonalMapInUse: true, hasAnyStoredSums: true)
-        XCTAssertEqual(LipLearningWords.hint(for: active), "Learned 15 min · your version is in use")
+        XCTAssertEqual(LipLearningWords.hint(for: active), "Learned from 15 min · in use")
         XCTAssertEqual(
             LearnMyLipsCopy.settingsHint(for: active),
-            "Keeps numbers about how your lips move on this Mac.\nLearned 15 min · your version is in use"
+            "Saves measurements of how your lips move, only on this Mac.\nLearned from 15 min · in use"
         )
     }
 

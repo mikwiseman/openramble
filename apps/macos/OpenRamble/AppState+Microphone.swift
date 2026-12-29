@@ -87,7 +87,7 @@ extension DictationNotice {
     var hasButton: Bool { readAgainSession != nil || offersLouderMicrophone }
 
     var buttonTitle: String? {
-        if readAgainSession != nil { return L10n.tr("Read it again") }
+        if readAgainSession != nil { return L10n.mac("Transcribe again") }
         return offersLouderMicrophone ? MicrophoneLevel.turnUpTitle : nil
     }
 }

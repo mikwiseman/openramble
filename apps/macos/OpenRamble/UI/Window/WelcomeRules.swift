@@ -60,7 +60,7 @@ struct WelcomeStep: Equatable {
     static func typing(
         _ state: AccessibilityPermissionState, returnedWithoutGrant: Bool, modelState: ModelState
     ) -> WelcomeStep {
-        let status = PermissionStatus.accessibility(state: state, detail: L10n.mac("macOS calls it Accessibility"))
+        let status = PermissionStatus.accessibility(state: state, detail: L10n.mac("In macOS it’s called Accessibility"))
         let canRepair = AccessibilityRepairLink.isEnabled(modelState: modelState)
         let acts: [Act] = switch state {
         case .granted, .repairing: []
@@ -101,7 +101,7 @@ struct WelcomeModel: Equatable {
         case .downloading:
             let share = state.progress ?? 0
             let percent = share.formatted(.percent.precision(.fractionLength(0)).locale(locale))
-            hint = L10n.mac("The speech model, %@", percent)
+            hint = L10n.mac("Downloading the speech model, %@", percent)
             isDone = false
             progress = share
             acts = status.actions
@@ -151,9 +151,9 @@ struct WelcomeVoice: Equatable {
         } else if isDone {
             HearsChoice.everyone.title()
         } else if isComing {
-            L10n.mac("Getting what tells voices apart")
+            L10n.mac("Downloading what Ramble needs to tell voices apart")
         } else {
-            L10n.mac("Optional. In a loud room, Ramble helps filter out other speakers.")
+            L10n.mac("Optional. Leaves out most of what others say.")
         }
     }
 
@@ -216,10 +216,10 @@ enum WelcomeDare: Equatable, Sendable {
     /// A whisper while two people talk, with the camera on.
     case lips
     /// This one, aloud. What was heard isn't shown: the next line stands there at once.
-    case line(String, lead: String)
+    case line(String, lead: String, isWhispered: Bool = false)
 
     /// What stands in the pad to be read.
-    var line: String? { if case let .line(line, _) = self { line } else { nil } }
+    var line: String? { if case let .line(line, _, _) = self { line } else { nil } }
 }
 
 /// Why a try brought no words where Ramble may not type yet.
@@ -327,20 +327,20 @@ enum WelcomeTrialRules {
         switch dare {
         case .whisper:
             return hasSentence
-                ? L10n.mac("Whisper like this in any app.")
-                : L10n.mac("Whispering needs no button of its own. You dictate as always.")
+                ? L10n.mac("Whispering works in any app, too.")
+                : L10n.mac("Hold the same key as always. Ramble notices that you whisper.")
         case .lips:
             switch hasSentence ? lips : nil {
-            case .brought: return L10n.mac("The underlined words came from your lips.")
-            case .tookAway: return L10n.mac("Your lips sent some words away.")
-            case .nothing: return L10n.mac("Your lips changed nothing this time.")
+            case .brought: return L10n.mac("Lip reading added the underlined words.")
+            case .tookAway: return L10n.mac("Lip reading took out words that someone else said.")
+            case .nothing: return L10n.mac("Lip reading changed nothing this time.")
             case let .without(obstacle): return withoutLips(obstacle)
             case nil: return ReadsMyLipsCopy.howToTry(isSoundless: isSoundless)
             }
-        case let .line(_, lead): return lead
+        case let .line(_, lead, _): return lead
         case .speak:
             if hasSentence, mode == .dictation {
-                return L10n.mac("Your words land at the cursor, in any app.")
+                return L10n.mac("Ramble types where your cursor is, in any app.")
             }
             return lead(
                 mode: mode, hasSentence: hasSentence, dictationState: dictationState, isHandsFree: isHandsFree,
@@ -352,17 +352,17 @@ enum WelcomeTrialRules {
     /// What to do another way, so that the lips help the next time.
     static func withoutLips(_ obstacle: LipsReport.Obstacle?) -> String {
         switch obstacle {
-        case nil: L10n.mac("Written without your lips this time. Once more.")
-        case .aloud: L10n.mac("Ramble heard a voice and no whisper. Once more, softer.")
+        case nil: L10n.mac("This was written without lip reading. Try again.")
+        case .aloud: L10n.mac("That was your normal voice, not a whisper. Try again, softer.")
         case .noSound: ReadsMyLipsCopy.louder()
         case .unclear: ReadsMyLipsCopy.louder(isSoundless: true)
-        case .noCamera: L10n.mac("The camera wasn’t ready. Once more.")
-        case .noFace: L10n.mac("Ramble couldn’t see your face. Look at the camera, and once more.")
-        case .severalFaces: L10n.mac("Somebody is as close to the camera as you. Come nearer, and once more.")
-        case .moved: L10n.mac("Ramble lost your face. Hold still, and once more.")
-        case .tooLong: L10n.mac("That was too long for your lips. Once more, shorter.")
-        case .notEnglish: L10n.mac("Lips are read in English only. Once more, in English.")
-        case .notAimed: L10n.mac("For your lips, use the MacBook’s own microphone, and keep it short.")
+        case .noCamera: L10n.mac("The camera wasn’t ready. Try again.")
+        case .noFace: L10n.mac("Ramble couldn’t see your face. Look at the camera and try again.")
+        case .severalFaces: L10n.mac("Someone else is just as close to the camera. Move closer and try again.")
+        case .moved: L10n.mac("Ramble lost sight of your face. Hold still and try again.")
+        case .tooLong: L10n.mac("That was too long for lip reading. Try a shorter sentence.")
+        case .notEnglish: L10n.mac("Lip reading works only in English. Try again in English.")
+        case .notAimed: L10n.mac("Lip reading needs the MacBook’s own microphone and a short sentence.")
         case .tooBusy: ReadsMyLipsCopy.tooBusy()
         case .noReader: ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.lipReader))
         case .noEnglishModel: ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.englishHelper))
@@ -399,14 +399,14 @@ enum WelcomeTrialRules {
             }
         }
         switch why {
-        case .refused: return L10n.mac("That didn’t sound like you. Once more, a little louder.")
+        case .refused: return L10n.mac("That didn’t sound like you. Try again, a little louder.")
         case .tooQuiet: return tooQuiet
         case .nothing, nil: return notice.map(missed) ?? noWords
         }
     }
 
-    static var noWords: String { L10n.mac("Ramble didn’t catch any words. Once more, a little louder.") }
-    private static var tooQuiet: String { L10n.mac("That was too quiet. Once more, closer to the Mac.") }
+    static var noWords: String { L10n.mac("Ramble didn’t catch any words. Try again, a little louder.") }
+    private static var tooQuiet: String { L10n.mac("That was too quiet. Try again, closer to the Mac.") }
 
     /// The sentence did what the scene is about, and gets its check mark.
     static func isDone(_ dare: WelcomeDare?, lips: LipsTold?) -> Bool {
@@ -423,7 +423,7 @@ enum WelcomeTrialRules {
         case .speak: L10n.mac("Try saying")
         case .whisper: L10n.mac("Whisper this")
         case .lips: L10n.mac("Whisper this in English")
-        case .line: L10n.mac("Read this aloud")
+        case let .line(_, _, isWhispered): isWhispered ? L10n.mac("Whisper this") : L10n.mac("Read this aloud")
         }
     }
 
@@ -435,7 +435,7 @@ enum WelcomeTrialRules {
         case .speak: samplePrompt
         case .whisper: L10n.mac("“Nobody else has to hear this.”", language: language)
         case .lips: sampleForTheLips
-        case let .line(line, _): line
+        case let .line(line, _, _): line
         }
     }
 

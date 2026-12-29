@@ -12,7 +12,7 @@ final class OnDeviceIntelligenceTests: XCTestCase {
         let md = summary.markdown
         XCTAssertTrue(md.hasPrefix("Reviewed the Q4 launch checklist.\n\n## Decisions"), "the overview opens it without a heading")
         XCTAssertTrue(md.contains("## Decisions\n\n- Ship v0.47 on Friday."))
-        XCTAssertTrue(md.contains("## Action items\n\n- [ ] Mik to verify notarization."))
+        XCTAssertTrue(md.contains("## To do\n\n- [ ] Mik to verify notarization."))
         XCTAssertTrue(md.contains("## Open questions\n\n- Should iOS keyboard default to dark glass?"))
     }
 

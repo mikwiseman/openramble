@@ -2913,7 +2913,7 @@ private final class RecordingThreeMicState: PieceJoining, @unchecked Sendable {
 
 /// Keeps raw 48 kHz three-microphone audio of one take in memory up to 30 s
 /// when the whisper owner rule is on. Never writes to disk; freed immediately
-/// past 30 s, on pause, device switch, overflow, cancel, "Delete all", or "Forget my voice".
+/// past 30 s, on pause, device switch, overflow, cancel, "Delete all", or "Delete my voice".
 private final class RecordingRawThreeMicState: @unchecked Sendable {
     private let lock = NSLock()
     private var raw: [[Float]] = Array(repeating: [], count: WhisperOwnerRawAudio.channelCount)

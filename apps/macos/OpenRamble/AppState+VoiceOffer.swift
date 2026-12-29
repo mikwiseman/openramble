@@ -24,8 +24,8 @@ extension AppState {
     }
 
     /// Evaluates whether the finished dictation warrants offering the spoken
-    /// voice lesson (when no voice is taught yet and another voice was clearly
-    /// heard), or was somebody's first whisper with the English model
+    /// voice lesson or "Only me" (when another voice was clearly heard and
+    /// everybody is written), or was somebody's first whisper with the English model
     /// (`VoiceOfferKind.firstWhisper`). The offer to read an empty take again is
     /// decided by `isUntaughtWhisper(_:on:)`.
     ///
@@ -46,7 +46,10 @@ extension AppState {
             hasTaughtVoice: knowsVoice,
             hasWhisperedSample: hasWhisperedVoiceMark
         ) == .voice && VoiceOfferPolicy.canOffer(.voice, state: voiceOfferState, now: voiceOfferClock()) == nil
-        guard mayWhisper || mayTeachVoice else { return }
+        let mayTurnOnOnlyMe = knowsVoice && !voiceLockEnabled && diarizationModelState.isReady
+            && VoiceOfferPolicy.canOffer(.onlyMe, state: voiceOfferState, now: voiceOfferClock()) == nil
+        let asksForVoices = mayTeachVoice || mayTurnOnOnlyMe
+        guard mayWhisper || asksForVoices else { return }
 
         let bounded: [Float] = samples.count > VoiceOfferSignal.maximumAnalysisSamples
             ? Array(samples.prefix(VoiceOfferSignal.maximumAnalysisSamples))
@@ -54,7 +57,7 @@ extension AppState {
         let revision = voiceOfferRevision
 
         let countVoices: @Sendable ([Float]) async -> SpeakerVoiceCounts?
-        if !mayTeachVoice {
+        if !asksForVoices {
             countVoices = { _ in nil }
         } else if let custom = voiceOfferCountVoices {
             countVoices = custom
@@ -207,14 +210,17 @@ extension AppState {
             waitingPresenter?.showOutcome(.knowsWhisper)
             return true
         }
-        guard voiceLockEnabled, knowsVoice, !hasWhisperedVoiceMark else { return false }
+        guard learnsWhispersPutIn else { return false }
         whisperOfferReadAgainSession = nil
         return presentVoiceOfferIfAllowed(
             anotherVoiceHeard: false, soundsWhispered: true,
             isFirstWhisper: VoiceOfferPolicy.canOffer(.firstWhisper, state: voiceOfferState, now: voiceOfferClock()) == nil,
-            notice: nil
+            wasWritten: true, notice: nil
         )
     }
+
+    /// Whether a whisper that somebody puts in says something new about their voice.
+    var learnsWhispersPutIn: Bool { voiceLockEnabled && knowsVoice && !hasWhisperedVoiceMark }
 
     @discardableResult
     private func presentVoiceOfferIfAllowed(
@@ -222,6 +228,7 @@ extension AppState {
         soundsWhispered: Bool,
         isFirstWhisper: Bool = false,
         lacksModel: SecondEar.Language? = nil,
+        wasWritten: Bool = false,
         notice: DictationNotice?
     ) -> Bool {
         let now = voiceOfferClock()
@@ -235,6 +242,7 @@ extension AppState {
             isRecording: isRecordingForVoiceOffer,
             isOverlayBusy: isOverlayBusyForVoiceOffer(notice: notice),
             isFirstWhisper: isFirstWhisper,
+            isOnlyMe: voiceLockEnabled,
             lacksModel: lacksModel
         )
         guard case let .offer(kind) = VoiceOfferPolicy.decide(
@@ -245,7 +253,8 @@ extension AppState {
             return false
         }
         let offer = VoiceOffer(
-            kind: kind, knowsVoice: knowsVoice, megabytes: kind.model.map { voicePack.megabytes(for: $0) } ?? 0
+            kind: kind, knowsVoice: knowsVoice, wasWritten: wasWritten,
+            megabytes: kind.model.map { voicePack.megabytes(for: $0) } ?? 0
         )
         guard voiceOfferPresenter?.showVoiceOffer(offer) == true else { return false }
         voiceOfferState.recordShown(kind, at: now)
@@ -264,6 +273,10 @@ extension AppState {
             pendingVoiceLockExtraMark = .whispered
             pendingWhisperReadAgainSession = whisperOfferReadAgainSession
             whisperOfferReadAgainSession = nil
+        case .onlyMe:
+            _ = turn(.onlyMe, on: true)
+            tell(SwitchMark(one: .onlyMe, isOn: isOn(.onlyMe)), hint: MainSwitch.onlyMe.howToTurnOff())
+            return
         case .betterEnglish, .betterRussian:
             if let language = kind.model { switchOnModel(for: language) }
             waitingPresenter?.showOutcome(.modelComes)

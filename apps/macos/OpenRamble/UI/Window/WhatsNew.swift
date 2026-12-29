@@ -261,6 +261,8 @@ final class LocalDemoAudioCapture: @unchecked Sendable {
     private let lock = NSLock()
     private var samples: [Float] = []
     private var currentLoudness: Double = 0
+    private var room = ReedWind()
+    private var currentWind: Double = 0
     private var closed = false
     private let result = AsyncStream<[Float]>.makeStream(bufferingPolicy: .bufferingOldest(1))
 
@@ -271,6 +273,11 @@ final class LocalDemoAudioCapture: @unchecked Sendable {
 
     var loudness: Double {
         lock.withLock { closed ? 0 : currentLoudness }
+    }
+
+    /// The same for the reeds, which a whisper bends too.
+    var wind: Double {
+        lock.withLock { closed ? 0 : currentWind }
     }
 
     func listen(permission: @escaping @Sendable () -> Bool) async -> [Float] {
@@ -305,6 +312,7 @@ final class LocalDemoAudioCapture: @unchecked Sendable {
                 let rms = (sumSq / Float(added.count)).squareRoot()
                 let db = rms > 0 ? 20 * log10(Double(rms)) : -120
                 currentLoudness = ReedField.loudness(decibels: db)
+                currentWind = room.blow(decibels: db, for: Double(added.count) / 16_000)
             }
             return samples.count >= limit
         }

@@ -82,7 +82,7 @@ final class RecordingPageTests: XCTestCase {
         L10n.shared.language = .russian
         XCTAssertEqual(
             RecordingPage(meeting, utterances: [said("Да.")]).notes,
-            "The shop opens in spring.\n\n## Задачи\n\n- [ ] Anna calls the printer."
+            "The shop opens in spring.\n\n## Сделать\n\n- [ ] Anna calls the printer."
         )
         XCTAssertEqual(RecordingPage(meeting, utterances: [said("Да.")], notes: "Mine").notes, "Mine")
         XCTAssertNil(RecordingPage(recording(), utterances: [said("Да.")]).notes)

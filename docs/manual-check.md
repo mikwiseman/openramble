@@ -175,7 +175,7 @@ for the check.
     keyboard's language first, and a Hebrew file comes out in Hebrew while the
     keyboard is English. Without it, nothing is asked.
 22. The menu and the shortcuts. At rest the menu has seven rows: Record, Record
-    the screen…, the microphone, Only my voice, Open Ramble, Settings… and
+    the screen…, the microphone, Only me, Read my lips where the Mac has it, Open Ramble, Settings… and
     Quit. After a dictation that could not be pasted it also has "Paste last
     dictation" with ⌃⌘V in the shortcut column: a click pastes it into the app
     in front, and with Option held it reads "Copy last dictation". Open Ramble and Settings… show no shortcut, and ⌘, and ⌘Q work

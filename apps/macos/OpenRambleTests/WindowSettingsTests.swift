@@ -81,7 +81,7 @@ final class WindowSettingsTests: XCTestCase {
         list.lookBesideTheList(state, window)
         XCTAssertEqual(list.finds, [.setting(.readsMyLips)])
 
-        window.search.query = "Extra models"
+        window.search.query = "Extra downloads"
         list.lookBesideTheList(state, window)
         XCTAssertEqual(list.finds, [.setting(.speechModel)])
     }

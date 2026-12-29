@@ -63,7 +63,7 @@ enum MenuBarStatus {
     ) -> String {
         let line = "\(isPaused ? L10n.tr("Paused") : L10n.tr("Recording")) · \(RecordingTime.clock(duration))"
         guard !isPaused else { return line }
-        if microphoneMissing, isDegraded { return line + " · " + L10n.mac("nothing arriving") }
+        if microphoneMissing, isDegraded { return line + " · " + L10n.mac("no sound coming in") }
         if microphoneMissing { return line + " · " + L10n.mac("not your microphone") }
         if isDegraded { return line + " · " + L10n.mac("only your microphone") }
         return line
@@ -131,10 +131,10 @@ enum MenuBarStatus {
         microphoneMissing: Bool = false
     ) -> String {
         if isRecordingMeeting, microphoneMissing {
-            return L10n.tr("Ramble: recording, but your microphone isn’t being captured")
+            return L10n.tr("Ramble: recording, but not your microphone")
         }
         if isRecordingMeeting, recordingIsDegraded {
-            return L10n.tr("Ramble: recording, but the other side isn’t being captured")
+            return L10n.tr("Ramble: recording, but not the others in the call")
         }
         switch state {
         case .listening: return L10n.tr("Ramble: listening")
@@ -178,7 +178,7 @@ enum MenuBarStatus {
             // alone told a new person nothing about what to do next.
             guard isDictationReady else { return L10n.tr("Setup needed") }
             if voiceLockActive {
-                return L10n.mac("Ready · Only your voice · Hold %@", String(describing: hotkeyTitle))
+                return L10n.mac("Ready · Only me · Hold %@", String(describing: hotkeyTitle))
             }
             return L10n.mac("Ready. Hold %@ and speak.", String(describing: hotkeyTitle))
         case .preparing: return L10n.tr("Turning on the microphone")

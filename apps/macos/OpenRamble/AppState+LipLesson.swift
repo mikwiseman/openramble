@@ -3,7 +3,7 @@ import Foundation
 import LocalASR
 import VoiceLessons
 
-/// "Teach it my lips": what a lesson of the lips needs of the app (`LipLesson`).
+/// "Let Ramble learn my lips": what a lesson of the lips needs of the app (`LipLesson`).
 ///
 /// Nobody is offered one yet (docs/lip-lessons.md says what is missing). Only a key in the
 /// settings on the disk shows the button: `defaults write is.waiwai.dictation teachesLips -bool true`.
@@ -55,9 +55,12 @@ extension AppState {
 
     /// The camera of a dictation, whose film the lesson sees once more.
     func lessonCamera(_ camera: any LipCameraCapturing) -> any LipCameraCapturing {
-        guard lipLesson?.stage == .reading else { return camera }
+        guard lipLesson?.stage == .reading || isReadingForLips else { return camera }
         return LipLessonCamera(camera) { [weak self] session, film in
-            Task { @MainActor [weak self] in self?.lipLesson?.saw(film, in: session) }
+            Task { @MainActor [weak self] in
+                self?.lipLesson?.saw(film, in: session)
+                self?.readingLesson?.saw(film, in: session)
+            }
         }
     }
 }

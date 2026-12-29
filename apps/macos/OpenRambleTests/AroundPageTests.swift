@@ -54,6 +54,9 @@ final class AroundPageTests: XCTestCase {
         let line = WelcomeDare.line("The soup needs salt.", lead: "Look at the camera.")
         XCTAssertEqual(WelcomeTrialRules.samplePrompt(for: line), "The soup needs salt.")
         XCTAssertNil(WelcomeDare.lips.line)
+        let whispered = WelcomeDare.line("The soup needs salt.", lead: "", isWhispered: true)
+        XCTAssertEqual(WelcomeTrialRules.askFor(line), L10n.mac("Read this aloud"))
+        XCTAssertEqual(WelcomeTrialRules.askFor(whispered), L10n.mac("Whisper this"))
         func lead(_ hasSentence: Bool, _ state: DictationState = .idle) -> String {
             WelcomeTrialRules.leadOnTheWalk(
                 line, mode: .dictation, hasSentence: hasSentence, dictationState: state, isHandsFree: false,
@@ -98,7 +101,7 @@ final class AroundPageTests: XCTestCase {
                 "while the microphone is open, every page says the same"
             )
         }
-        XCTAssertTrue(lead(.whisper, false).contains("no button of its own"))
+        XCTAssertTrue(lead(.whisper, false).contains("the same key as always"))
         let why = [LipsTold.without(nil)] + LipsReport.Obstacle.allCases.map { .without($0) }
         let told: [LipsTold?] = [nil, .brought, .tookAway, .nothing] + why
         XCTAssertEqual(Set(told.map { lead(.lips, true, $0) }).count, told.count)
@@ -135,7 +138,7 @@ final class AroundPageTests: XCTestCase {
         ] {
             XCTAssertEqual(
                 WelcomeTrialRules.missed(DictationNotice(kind: .info, message: told, wordsDidNotLand: true)),
-                L10n.mac("That was too quiet. Once more, closer to the Mac.")
+                L10n.mac("That was too quiet. Try again, closer to the Mac.")
             )
         }
         let quiet = DictationNotice(
@@ -201,8 +204,8 @@ final class AroundPageTests: XCTestCase {
         }
         for dare in [WelcomeDare.speak, .whisper, nil] {
             XCTAssertEqual(why(dare, .nothing, .noSound), WelcomeTrialRules.noWords)
-            XCTAssertEqual(why(dare, .tooQuiet), "That was too quiet. Once more, closer to the Mac.")
-            XCTAssertEqual(why(dare, .refused), "That didn’t sound like you. Once more, a little louder.")
+            XCTAssertEqual(why(dare, .tooQuiet), "That was too quiet. Try again, closer to the Mac.")
+            XCTAssertEqual(why(dare, .refused), "That didn’t sound like you. Try again, a little louder.")
         }
         // Only the lips moved, and the two who talk out of the Mac were heard instead.
         for obstacle in [nil, LipsReport.Obstacle.noSound, .aloud, .notEnglish] {

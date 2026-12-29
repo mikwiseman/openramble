@@ -501,6 +501,57 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertFalse(try XCTUnwrap(state.lipReadingSource()).camera is LipLessonCamera)
     }
 
+    private func readingLesson() throws -> ReadingLesson {
+        ReadingLesson(try XCTUnwrap(OneReading(known: nil)), knowsMouth: false, surroundings: .init(
+            voice: { _ in nil }, microphone: { nil }, measured: { voice, _ in voice }, keepVoice: { _, _ in true },
+            keepWhisper: { _ in true }, lips: { _, _ in nil }, meetMouth: {}
+        ))
+    }
+
+    /// One of the six lines only shows whose mouth it is, so the take doesn't wait for its reader.
+    func testALineThatIsReadHasTheCameraAndNotTheReader() async throws {
+        let state = try await configureReadyApp(
+            camera: FakeLipCamera(), joiner: FakeJoiner { _ in nil }, clock: ManualClock(), switchOn: true
+        )
+        // Whether the MacBook aims doesn't matter for it.
+        state.early.choices[Experiment.aimAtMe.id] = false
+        XCTAssertNil(state.lipReadingSource())
+        state.readingLesson = try readingLesson()
+        harness.screenCameraPermission = .denied
+        state.refreshScreenRecordingPermissions()
+        XCTAssertTrue(state.isReadingLines)
+        XCTAssertNil(state.lipReadingSource())
+        harness.screenCameraPermission = .granted
+        state.refreshScreenRecordingPermissions()
+        let source = try XCTUnwrap(state.lipReadingSource())
+        XCTAssertTrue(source.camera is LipLessonCamera)
+        XCTAssertTrue(source.joiner is UnavailableLipPieceJoiner)
+        state.leaveReading()
+        XCTAssertNil(state.readingLesson)
+        XCTAssertNil(state.lipReadingSource())
+    }
+
+    /// What was said into the page of the six lines is judged there, and nothing else is.
+    func testALineThatIsReadReachesItsLesson() async throws {
+        let clock = ManualClock()
+        let state = try await configureReadyApp(
+            text: "all of this was said by somebody else at the next table",
+            camera: FakeLipCamera(), joiner: FakeJoiner { _ in nil }, clock: clock
+        )
+        let lesson = try readingLesson()
+        state.readingLesson = lesson
+        _ = try await dictate(state, clock: clock)
+        XCTAssertNil(lesson.reading.last, "it was said into another app")
+
+        harness.monitor.onPress?()
+        try await waitUntil { state.dictationState == .listening }
+        state.practise(try XCTUnwrap(state.currentDictationSession), isForThePad: true)
+        clock.advance(by: 2)
+        harness.monitor.onRelease?()
+        try await waitUntil { lesson.reading.last != nil }
+        XCTAssertEqual(lesson.reading.last, .again(.otherWords))
+    }
+
     /// Whoever tries new things early can switch it on for "Read my lips", and nobody else.
     func testDictatingWithoutASoundIsOnlyForWhoSwitchedItOn() async throws {
         let state = harness.makeState()
@@ -844,7 +895,9 @@ final class LipReadingAppTests: XCTestCase {
         realState.stopLipCameraForTermination()
     }
 
-    func testSourceSeesVoiceLockThatIsTurnedOnAfterTheKeyDown() async throws {
+    /// The lips rest while Ramble writes everybody: the camera would look at one mouth for
+    /// the words of a whole room.
+    func testSourceSeesVoiceLockThatIsTurnedAfterTheKeyDown() async throws {
         let state = try await configureReadyApp(
             camera: FakeLipCamera(), joiner: FakeJoiner { _ in nil }, clock: ManualClock()
         )
@@ -852,7 +905,11 @@ final class LipReadingAppTests: XCTestCase {
             embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
             enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
         )]
+        XCTAssertNil(state.lipReadingSource(), "with “Everyone” the camera stays shut")
+        state.voiceLockEnabled = true
         let source = try XCTUnwrap(state.lipReadingSource())
+        XCTAssertTrue(source.isVoiceLockOn())
+        state.voiceLockEnabled = false
         XCTAssertFalse(source.isVoiceLockOn())
         state.voiceLockEnabled = true
         XCTAssertTrue(source.isVoiceLockOn())

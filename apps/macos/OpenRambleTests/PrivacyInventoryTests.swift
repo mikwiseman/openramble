@@ -12,7 +12,7 @@ import XCTest
 /// 2. Walks the entire Application Support folder and `UserDefaults` suite and
 ///    fails for any file or key lacking an entry in `StorageInventory.macCatalog`
 ///    (name, what it is, which button deletes it, mode, backup exclusion).
-/// 3. Exercises every deletion button ("Forget my voice", lips "Forget",
+/// 3. Exercises every deletion button ("Delete my voice", lips "Forget",
 ///    "Delete all") and verifies its exact scope. What a deletion that failed
 ///    may do later is in `KeptAfterADeletionTests`.
 @MainActor
@@ -247,7 +247,7 @@ final class PrivacyInventoryTests: XCTestCase {
         try fm.removeItem(at: rogueFile)
         harness.defaults.removeObject(forKey: "rogueUndecidedKey")
 
-        // 7. "Forget my voice" removes profile + loudness, cleaner sample, usual voices,
+        // 7. "Delete my voice" removes profile + loudness, cleaner sample, usual voices,
         //    lesson numbers, and offer counts. Voices named in recordings stay, however
         //    alike they sound, and so do LipSums, History, Personal model, stats, and dictionary.
         XCTAssertTrue(state.resetVoiceLockProfile())
@@ -261,10 +261,10 @@ final class PrivacyInventoryTests: XCTestCase {
         XCTAssertFalse(fm.fileExists(atPath: directionURL.path))
         XCTAssertFalse(fm.fileExists(atPath: placeURL.path))
         XCTAssertEqual(state.voiceprints.map(\.name), ["Colleague", "Sister"])
-        XCTAssertTrue(fm.fileExists(atPath: lipSums.path), "Forget my voice leaves LipSums to the lips Forget button")
+        XCTAssertTrue(fm.fileExists(atPath: lipSums.path), "Delete my voice leaves LipSums to the lips’ own Delete button")
         XCTAssertTrue(fm.fileExists(atPath: personalLips.appending(path: "lips.json").path))
         XCTAssertFalse(fm.fileExists(atPath: personalLips.appending(path: LipLessonDesk.name).path), "gone since the start")
-        XCTAssertTrue(fm.fileExists(atPath: personalRoot.path), "Forget my voice leaves the personal model to its own delete button")
+        XCTAssertTrue(fm.fileExists(atPath: personalRoot.path), "Delete my voice leaves the personal model to its own delete button")
         XCTAssertTrue(fm.fileExists(atPath: support.appending(path: "ramble-stats.json").path))
         XCTAssertTrue(fm.fileExists(atPath: support.appending(path: WhispersAndLipsStore.fileName).path))
 

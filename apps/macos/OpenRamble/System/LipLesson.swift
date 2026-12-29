@@ -4,7 +4,7 @@ import LocalASR
 import Observation
 import VoiceLessons
 
-/// "Teach it my lips": the person holds the dictation key and reads sixteen lines
+/// "Let Ramble learn my lips": the person holds the dictation key and reads sixteen lines
 /// aloud, and then this Mac learns from them for a minute or two.
 ///
 /// Every line is an ordinary dictation, so the camera is on only while the key is

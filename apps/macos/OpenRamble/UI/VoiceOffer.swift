@@ -15,17 +15,26 @@ struct VoiceOffer: Equatable, Sendable {
         id: UUID = UUID(),
         kind: VoiceOfferKind,
         knowsVoice: Bool = false,
+        wasWritten: Bool = false,
         megabytes: Int = 0,
         language: AppLanguage = L10n.shared.language
     ) {
         self.id = id
         self.kind = kind
+        // "Nothing was written" is about an empty take. These words were just put in.
+        let said = kind == .whisper && wasWritten ? VoiceOfferKind.firstWhisper : kind
         // What it costs stands beside the button, not behind it.
-        message = VoiceOfferCopy.message(for: kind, language: language) + (
-            kind.model != nil ? " " + L10n.mac("One download, %@.", "\(megabytes) MB", language: language) : ""
+        message = VoiceOfferCopy.message(for: said, language: language) + (
+            kind.model != nil ? " " + Self.size(megabytes, language: language) : ""
         )
         actionTitle = Self.actionTitle(for: kind, knowsVoice: knowsVoice, language: language)
         dismissTitle = L10n.tr("Not now", language: language)
+    }
+
+    /// "One download, 995 MB." with the letters that the language has for them.
+    static func size(_ megabytes: Int, language: AppLanguage = L10n.shared.language) -> String {
+        let size = (Int64(megabytes) * 1_000_000).formatted(.byteCount(style: .file).locale(language.locale))
+        return L10n.mac("One download, %@.", size, language: language)
     }
 
     static func actionTitle(
@@ -34,11 +43,12 @@ struct VoiceOffer: Equatable, Sendable {
         language: AppLanguage = L10n.shared.language
     ) -> String {
         if kind.model != nil { return L10n.mac("Get it", language: language) }
+        if kind == .onlyMe { return HearsChoice.onlyMe.title(language: language) }
         // The lesson begins with the voice and asks for the whisper behind it.
         if kind == .voice || kind == .firstWhisper && !knowsVoice {
-            return L10n.mac("Teach it my voice…", language: language)
+            return L10n.mac("Add my voice…", language: language)
         }
-        return L10n.mac("Now whisper it…", language: language)
+        return L10n.mac("Add my whisper…", language: language)
     }
 
     /// Read once by VoiceOver when the offer appears.

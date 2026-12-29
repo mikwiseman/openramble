@@ -1629,7 +1629,7 @@ final class VoiceCleanerAppTests: XCTestCase {
         XCTAssertEqual(state.heldMenuTake, held)
         XCTAssertFalse(held.leavesByItself)
         XCTAssertFalse(held.canKeepForLater)
-        XCTAssertEqual(held.note, "Only in memory. Paste or delete these words before quitting.")
+        XCTAssertEqual(held.note, "These words aren’t saved. Paste or delete them before you quit Ramble.")
         harness.monitor.onEscape?()
         XCTAssertEqual(state.waitingWords, held)
         XCTAssertEqual(state.prepareForTermination(confirmStop: { true }) { _ in XCTFail() }, .terminateCancel)

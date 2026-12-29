@@ -37,23 +37,23 @@ enum ReadsMyLipsCopy {
 
     /// Before they are turned on.
     static func whatFor(language: AppLanguage? = nil) -> String {
-        L10n.mac("Your lips can help Ramble hear your whisper while others talk.", language: language)
+        L10n.mac("Ramble also looks at your lips, to understand your whisper better when others talk.", language: language)
     }
 
     /// Where they are tried. `isSoundless`: the experiment is on.
     static func howToTry(isSoundless: Bool = false, language: AppLanguage? = nil) -> String {
         isSoundless
             ? "\(whisper(isSoundless: true, language: language)) "
-                + L10n.mac("This Mac plays two people talking.", language: language)
+                + L10n.mac("Meanwhile this Mac plays two people talking, as a test.", language: language)
             : L10n.mac(
-                "Softly, but not silently. Look at the camera. This Mac plays two people talking.", language: language
+                "Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test.", language: language
             )
     }
 
     /// Nothing was heard, and with the experiment nothing could be read either.
     static func louder(isSoundless: Bool = false, language: AppLanguage? = nil) -> String {
         isSoundless
-            ? L10n.mac("Ramble couldn’t read that from your lips. Once more, a bit clearer.", language: language)
+            ? L10n.mac("Ramble couldn’t read that from your lips. Try again, a bit more clearly.", language: language)
             : L10n.mac("Lips alone aren’t enough yet. Whisper a little louder.", language: language)
     }
 
@@ -61,7 +61,7 @@ enum ReadsMyLipsCopy {
 
     /// Nothing is lost then, only nobody would know why a whisper was heard worse.
     static func tooBusy(language: AppLanguage? = nil) -> String {
-        L10n.mac("Your last whisper was written without your lips. This Mac was too busy.", language: language)
+        L10n.mac("Your last whisper was written without lip reading. This Mac was too busy.", language: language)
     }
 
     static func missing(_ name: String) -> String {
@@ -74,10 +74,10 @@ enum TeachLipsCopy {
     /// Under the key, while lines are read.
     static func lead(after last: LipSitting.Answer?, wasSeen: Bool) -> String {
         switch last {
-        case .counts: L10n.mac("Got it. The next one.")
+        case .counts: L10n.mac("Got it. Here’s the next one.")
         case .again:
             wasSeen
-                ? L10n.mac("Ramble heard something else. Once more, as it stands.")
+                ? L10n.mac("Ramble heard something else. Read it again, word for word.")
                 : WelcomeTrialRules.withoutLips(.noFace)
         case .passedOver, nil: L10n.mac("In your usual voice. Look at the camera.")
         }
@@ -96,10 +96,51 @@ enum TeachLipsCopy {
     static func lead(_ stage: LipLesson.Stage) -> String {
         switch stage {
         case .reading, .learning: L10n.mac("It takes about two minutes. You can go on working.")
-        case .over(.better): L10n.mac("It reads them better from your next whisper on.")
+        case .over(.better): L10n.mac("Ramble reads them better, starting with your next whisper.")
         case .over(.notBetter), .over(.tooLittle):
             L10n.mac("Nothing has changed. Try again closer to the Mac, in good light.")
         case .over(.failed), .over(.left): L10n.mac("Nothing has changed.")
+        }
+    }
+}
+
+/// What the page of the six lines says (`ReadingLesson`).
+enum ReadingCopy {
+    /// Under the key, while lines are read.
+    /// - Parameter looks: the camera is on while the key is held.
+    static func lead(_ reading: OneReading, looks: Bool) -> String {
+        if let trouble = reading.trouble { return help(trouble, isWhisper: reading.way == .whispered) }
+        if reading.goesOn { return L10n.mac("Got it. Here’s the next one.") }
+        guard reading.way == .whispered else {
+            return looks ? L10n.mac("In your usual voice. Look at the camera.") : L10n.mac("In your usual voice.")
+        }
+        return L10n.mac("As quietly as you would beside a colleague.")
+    }
+
+    private static func help(_ trouble: OneReading.Trouble, isWhisper: Bool) -> String {
+        switch trouble {
+        case .nothing: isWhisper ? VoiceStage.Advice.whisperTooFar.text : WelcomeTrialRules.noWords
+        case .otherWords: L10n.mac("Ramble heard something else. Read it again, word for word.")
+        case .tooQuiet: VoiceStage.Advice.tooQuiet.text
+        case .tooNoisy: L10n.mac("It’s too loud here. Try again, closer to the Mac.")
+        case .anotherVoice: VoiceStage.Advice.anotherVoice.text
+        case .notAWhisper: VoiceStage.Advice.notAWhisper.text
+        case .whisperTooFar: VoiceStage.Advice.whisperTooFar.text
+        }
+    }
+
+    static func title(_ end: ReadingLesson.End) -> String {
+        end == .done ? L10n.mac("Ramble knows you now.") : L10n.mac("That didn’t work.")
+    }
+
+    static func lead(_ end: ReadingLesson.End, knowsVoice: Bool) -> String {
+        switch end {
+        case .done: L10n.mac("You can whisper now.")
+        case .notSaved: VoiceStage.Advice.notSaved.text
+        case .notHeard, .left:
+            knowsVoice
+                ? L10n.tr("Your voice is saved. You can add your whisper later in Settings, too.")
+                : L10n.mac("Nothing has changed. Try again closer to the Mac, in a quieter place.")
         }
     }
 }
@@ -116,7 +157,7 @@ enum LearnMyLipsCopy {
     static var whatIsKept: String { whatIsKept(language: nil) }
 
     static func whatIsKept(language: AppLanguage?) -> String {
-        L10n.mac("Keeps numbers about how your lips move on this Mac.", language: language)
+        L10n.mac("Saves measurements of how your lips move, only on this Mac.", language: language)
     }
 
     static func settingsHint(for summary: LearnLipsSummary) -> String {
@@ -126,7 +167,7 @@ enum LearnMyLipsCopy {
 }
 
 /// View plan for both the quiet row on VoicePage / VoiceRow and the single
-/// "Extra models" row under Settings -> Speech model.
+/// "Extra downloads" row under Settings -> Speech model.
 struct VoicePackRowPlan: Equatable {
     enum Action: Equatable {
         case download(megabytes: Int)
@@ -155,7 +196,7 @@ struct VoicePackRowPlan: Equatable {
     let isFailure: Bool
 
     init(_ summary: VoiceBundleSummary) {
-        self.title = L10n.mac("Extra models")
+        self.title = L10n.mac("Extra downloads")
         self.removableMegabytes = summary.removableMegabytes
         self.canRemove = !summary.removableItems.isEmpty && !summary.phase.isBusy
         self.comesBack = summary.removableComesBack
@@ -188,7 +229,7 @@ struct VoicePackRowPlan: Equatable {
         case let .downloading(received, total):
             let receivedMB = VoiceBundleSummary.megabytes(received)
             let totalMB = VoiceBundleSummary.megabytes(total)
-            self.hint = "\(L10n.mac("Downloading extra models"))\n\(L10n.tr("Dictation keeps working while it downloads."))"
+            self.hint = "\(L10n.mac("Getting the extra downloads"))\n\(L10n.tr("Dictation keeps working while it downloads."))"
             self.progress = summary.progress
             self.progressLabel = L10n.tr("%@ of %@ MB", String(receivedMB), String(totalMB))
             self.action = .cancel
@@ -212,7 +253,7 @@ struct VoicePackRowPlan: Equatable {
             self.isFailure = true
 
         case .deleting:
-            self.hint = L10n.mac("Removing extra models")
+            self.hint = L10n.mac("Removing the extra downloads")
             self.progress = nil
             self.progressLabel = nil
             self.action = nil

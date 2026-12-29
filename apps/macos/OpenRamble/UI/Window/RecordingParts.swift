@@ -16,10 +16,10 @@ struct RecordingWork: View {
     var body: some View {
         if let coming { WordsComing(state: state, coming: coming) }
         if state.recordingWaitingForVoices == recording.id, let share = state.diarizationModelState.progress {
-            WorkLine(title: L10n.mac("Getting what tells voices apart"), share: share)
+            WorkLine(title: L10n.mac("Downloading what Ramble needs to tell voices apart"), share: share)
         }
         if state.diarizingRecordingID == recording.id {
-            WorkLine(title: L10n.mac("Telling the voices apart"))
+            WorkLine(title: L10n.mac("Finding out who said what"))
         }
         if state.summarizingRecordingID == recording.id {
             WorkLine(title: L10n.tr("Summarizing"))
@@ -291,7 +291,7 @@ struct RecordingSummary: View {
                 // as the longest of them.
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: NamedSize.gap, verticalSpacing: 0) {
                     part(L10n.mac("Decided"), summary.decisions)
-                    part(L10n.mac("To do"), summary.actionItems)
+                    part(L10n.tr("To do"), summary.actionItems)
                     part(L10n.tr("Open questions"), summary.openQuestions)
                 }
             }
@@ -299,7 +299,7 @@ struct RecordingSummary: View {
             Button(L10n.mac("Make a summary")) { state.summarizeRecording(recording.id) }
                 .buttonStyle(.pill)
                 .disabled(state.summarizingRecordingID != nil)
-                .help(L10n.tr("Summarize locally with Apple Intelligence"))
+                .help(L10n.tr("Make a summary on this Mac, with Apple Intelligence"))
                 .padding(.top, 10)
         }
     }
@@ -354,10 +354,10 @@ struct MomentRows: View {
                 }
                 .contentShape(.rect)
                 .contextMenu {
-                    Button(L10n.mac("Remove this moment"), role: .destructive) { remove(moment.id) }
+                    Button(L10n.mac("Remove this bookmark"), role: .destructive) { remove(moment.id) }
                 }
                 .accessibilityElement(children: .contain)
-                .accessibilityAction(named: Text(L10n.mac("Remove this moment"))) { remove(moment.id) }
+                .accessibilityAction(named: Text(L10n.mac("Remove this bookmark"))) { remove(moment.id) }
             }
         }
     }

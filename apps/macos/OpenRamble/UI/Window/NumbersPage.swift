@@ -27,7 +27,7 @@ struct NumbersPage: View {
     var body: some View {
         let views = NumbersView.shown(
             isCovered: state.coverHistoryText,
-            readsLips: state.showsReadsMyLipsSetting || state.whispersAndLips.looks > 0,
+            readsLips: state.lipReadingBuildEnabled && (state.showsReadsMyLipsSetting || state.whispersAndLips.looks > 0),
             hasYear: days?.year != nil || days == nil
         )
         let view = views.contains(window.numbersView) ? window.numbersView : .days
@@ -149,7 +149,7 @@ struct NumbersPage: View {
     @ViewBuilder
     private func extra(_ view: NumbersView) -> some View {
         if view == .word, let spoken, !spoken.isEmpty {
-            WellField(title: spoken.favourites.isEmpty ? L10n.mac("A word") : L10n.mac("Another word"), text: $asked)
+            WellField(title: spoken.favourites.isEmpty ? L10n.mac("One word") : L10n.mac("Another word"), text: $asked)
                 .frame(maxWidth: 260)
         } else if view == .lips, !state.readsMyLips, state.showsReadsMyLipsSetting {
             Button(ReadsMyLipsCopy.title) { window.openSettings(.dictation, at: .readsMyLips) }

@@ -191,7 +191,7 @@ private struct SpeakerNameForm: View {
                 .focused($isFocused)
                 .onSubmit(finish)
             if canRemember {
-                Toggle(L10n.tr("Remember this voice locally"), isOn: $isRemembered)
+                Toggle(L10n.tr("Remember this voice, only on this Mac"), isOn: $isRemembered)
                     .toggleStyle(BlockSwitchStyle(showsLabel: true))
             }
             HStack(spacing: 8) {

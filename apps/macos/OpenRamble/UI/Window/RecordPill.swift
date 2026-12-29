@@ -177,7 +177,7 @@ private struct LiveButtons: View {
 /// What the flag does, and the keys that do it.
 enum FlagHint {
     static func text(_ shortcut: KeyCombination?) -> String {
-        let name = L10n.mac("Mark this moment")
+        let name = L10n.mac("Bookmark this moment")
         guard let keys = shortcut?.displayString else { return name }
         // Keys read from left to right in Hebrew too.
         return L10n.shared.language.isRightToLeft ? "\(name) (\u{2066}\(keys)\u{2069})" : "\(name) (\(keys))"
@@ -192,7 +192,7 @@ private struct FlagButton: View {
     @State private var marks = 0
 
     var body: some View {
-        let title = L10n.mac("Mark this moment")
+        let title = L10n.mac("Bookmark this moment")
         let live = state.liveRecording?.id
         Button(action: mark) { FlagSign(isFull: isFull) }
             .buttonStyle(.pill(.quiet, round: true))
@@ -214,7 +214,7 @@ private struct FlagButton: View {
     private func mark() {
         // With its recording named, it is silent: the flag here is the answer.
         guard let live = state.liveRecording, let flag = state.dropMomentFlag(itemID: live.id) else { return }
-        AccessibilityNotification.Announcement(L10n.tr("Moment marked at %@.", flag.formattedTimestamp)).post()
+        AccessibilityNotification.Announcement(L10n.tr("Bookmark added at %@.", flag.formattedTimestamp)).post()
     }
 }
 
@@ -439,7 +439,7 @@ private struct SoundQuestion: View {
                 .written(WindowType.small)
             Text(L10n.mac("Everything stays on this Mac. Ask the others before you record them: in many places the law requires it."))
                 .written(WindowType.small, Bauspiel.Palette.secondary)
-            Text(L10n.tr("Headphones keep the Mac’s audio out of your microphone and help keep the two sides apart."))
+            Text(L10n.tr("With headphones, your microphone doesn’t pick up the others. That helps Ramble tell you apart from them."))
                 .written(WindowType.small, Bauspiel.Palette.secondary)
             HStack(spacing: 8) {
                 Spacer(minLength: 0)

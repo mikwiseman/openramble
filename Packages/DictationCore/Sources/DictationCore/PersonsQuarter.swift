@@ -36,6 +36,17 @@ public enum PersonsQuarter {
         return places.reduce(0) { $0 + Double(steps[$1]) } / Double(places.count)
     }
 
+    /// Whether the person surely speaks in a sound, aloud or whispered. Without a voice to ask
+    /// for it isn't sure. The limit was measured on whole dictations, not on two words, so
+    /// this may only decide what costs nothing when it says no.
+    public static func isSurelyThere(in voice: LeadingEarSource.Voice?) -> Bool {
+        guard let voice else { return false }
+        let steps = voice.whisperSteps.isEmpty
+            ? stride(from: 1, to: voice.lock.count, by: 4).map { voice.lock[$0] }
+            : voice.whisperSteps.map { max($0.spokenLong, $0.whisperedLong) }
+        return likeness(of: steps).map { $0 >= leastLikeness } ?? false
+    }
+
     /// How loud the quarter is, in dBFS, whatever the others around it do.
     /// - Parameters:
     ///   - samples: the sound as it was recorded, 16 kHz.

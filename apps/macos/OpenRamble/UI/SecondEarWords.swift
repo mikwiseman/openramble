@@ -12,7 +12,7 @@ enum SecondEarWords {
     }
 
     static var whatItDoes: String {
-        L10n.mac("A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later.")
+        L10n.mac("Double-checks the words Ramble isn’t sure of. Your text comes a moment later.")
     }
 
     /// On the first start, where a language is one line like every other row.
@@ -27,6 +27,6 @@ enum SecondEarWords {
 
     /// The English one doesn't only check words, it writes.
     static var writesEnglish: String {
-        L10n.mac("A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later.")
+        L10n.mac("Fewer mistakes, also in noise and when you whisper. Your text comes a moment later.")
     }
 }

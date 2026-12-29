@@ -36,7 +36,7 @@ final class MenuBarStatusTests: XCTestCase {
         )
         XCTAssertEqual(
             MenuBarStatus.recordingLine(isPaused: false, duration: 724, isDegraded: true, microphoneMissing: true),
-            "Recording · 12:04 · nothing arriving"
+            "Recording · 12:04 · no sound coming in"
         )
     }
 
@@ -120,7 +120,7 @@ final class MenuBarStatusTests: XCTestCase {
                 hotkeyTitle: "Right Command",
                 voiceLockActive: true
             ),
-            "Ready · Only your voice · Hold Right Command"
+            "Ready · Only me · Hold Right Command"
         )
         XCTAssertEqual(
             MenuBarStatus.statusLine(state: .idle, isDictationReady: false, isHandsFreeActive: false, hotkeyTitle: "Right Command"),

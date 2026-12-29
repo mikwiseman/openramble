@@ -135,7 +135,7 @@ struct RecordedPage: View {
             if recording.captureKind == .screen { RecordingFilm(player: player) }
             if !tabs.isEmpty {
                 TextTabs(
-                    name: L10n.mac("Ways to read it"), options: tabs, choice: tab,
+                    name: L10n.mac("Versions of this text"), options: tabs, choice: tab,
                     title: { $0.title(moments: moments.count) }, choose: { window.recordingTab = $0 }
                 )
             }
@@ -178,7 +178,7 @@ struct RecordedPage: View {
     @ViewBuilder
     private func more(hasWords: Bool) -> some View {
         Button(L10n.tr("Rename…")) { isRenaming = true }
-        Button(L10n.mac("Mark this moment")) { state.dropMomentFlag(at: player.currentTime, itemID: recording.id) }
+        Button(L10n.mac("Bookmark this moment")) { state.dropMomentFlag(at: player.currentTime, itemID: recording.id) }
             .disabled(!hasSound)
         if state.canTranscribeAgain(recording) {
             Button(L10n.tr("Transcribe again")) { state.transcribeAgain(recording.id) }
@@ -192,7 +192,7 @@ struct RecordedPage: View {
                 )
         }
         if state.isOnDeviceIntelligenceAvailable {
-            Button(recording.summary == nil ? L10n.mac("Make a summary") : L10n.tr("Regenerate summary")) {
+            Button(recording.summary == nil ? L10n.mac("Make a summary") : L10n.tr("Make a new summary")) {
                 state.summarizeRecording(recording.id)
                 window.recordingTab = .summary
             }
@@ -210,7 +210,7 @@ struct RecordedPage: View {
 
     /// Whoever hasn't got yet what it takes sees the download and its size before the click.
     private var tellApart: String {
-        let name = L10n.mac("Tell the voices apart")
+        let name = L10n.mac("Show who said what")
         guard !state.diarizationModelState.isReady else { return name }
         return "\(name) (\(L10n.mac("Download · %@ MB", String(state.diarizationModelMegabytes))))"
     }
@@ -218,7 +218,7 @@ struct RecordedPage: View {
     private var details: String {
         var parts = [RecordingsPlaceholder.kind(of: recording)]
         if let transport = recording.systemAudio.outputTransport, recording.isMeeting {
-            parts.append(L10n.tr("other side via %@", transport))
+            parts.append(L10n.tr("the others through %@", transport))
         }
         if let bytes = state.recordingBytes(recording.id) {
             parts.append(bytes.formatted(.byteCount(style: .file).locale(L10n.shared.language.locale)))
@@ -359,7 +359,7 @@ private struct RecordingShareItems: View {
     let voice: SaidVoice?
 
     var body: some View {
-        Button(L10n.mac("A page with words and sound")) { state.makePage(of: recording.id) }
+        Button(L10n.mac("Web page with words and sound")) { state.makePage(of: recording.id) }
             // One page is made at a time.
             .disabled(!state.canMakePage(of: recording.id) || state.recordingPage?.step == .making)
         Button(L10n.tr("Words")) { save("md", as: UTType(filenameExtension: "md") ?? .plainText, state.exportTranscript) }
@@ -367,12 +367,12 @@ private struct RecordingShareItems: View {
         Button(L10n.mac("Sound")) { save("m4a", as: .mpeg4Audio, state.exportAudio) }
             .disabled(voice?.sound == nil || state.audioExportProgress != nil)
         if recording.captureKind == .screen {
-            Button(L10n.mac("Film")) { save("mp4", as: .mpeg4Movie, state.exportVideo) }
+            Button(L10n.mac("Video")) { save("mp4", as: .mpeg4Movie, state.exportVideo) }
                 .disabled(voice?.film == nil)
         }
         Button(L10n.mac("For an AI app")) { state.copyForAgent(recording.id) }
             .disabled(!hasWords)
-            .help(L10n.tr("Copy for AI agent"))
+            .help(L10n.tr("Copy for an AI app"))
         if hasWords, let words = state.transcriptMarkdown(recording.id) {
             Divider()
             ShareLink(item: words) { Text(L10n.tr("Share…")) }

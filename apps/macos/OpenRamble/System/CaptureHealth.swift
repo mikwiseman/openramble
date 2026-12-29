@@ -90,7 +90,7 @@ enum CaptureHealth: Equatable {
         case .unsupported: return L10n.tr("This Mac can't record other apps' audio")
         case .notRequested, .verifying, .capturing: return nil
         case .unheard: return L10n.tr("Only your microphone is being recorded")
-        case let .wentSilent(seconds): return L10n.tr("The other side went quiet %@ ago", String(describing: RecordingTime.brief(seconds)))
+        case let .wentSilent(seconds): return L10n.tr("The others went quiet %@ ago", String(describing: RecordingTime.brief(seconds)))
         case .unavailable: return L10n.tr("Only your microphone is being recorded")
         }
     }
@@ -102,9 +102,9 @@ enum CaptureHealth: Equatable {
         case .notRequested, .verifying, .capturing:
             return nil
         case .unheard:
-            return L10n.tr("Nothing is arriving from what this Mac plays. Either System Audio Recording isn’t allowed for Ramble, or this output is one macOS can’t record — Bluetooth and AirPlay are. If you’ve just allowed it, relaunch Ramble.")
+            return L10n.tr("Ramble gets no sound from this Mac. Maybe it isn’t allowed yet: turn on System Audio Recording for Ramble, then open Ramble again. Or the sound goes to Bluetooth or AirPlay, which macOS can’t record.")
         case .wentSilent:
-            return L10n.tr("Sound was arriving earlier. Your audio output may have changed.")
+            return L10n.tr("There was sound before. Maybe you switched to other speakers or headphones.")
         case let .unavailable(reason):
             return reason
         }
@@ -113,9 +113,9 @@ enum CaptureHealth: Equatable {
     /// What VoiceOver says when this state is first reached, if anything.
     var announcement: String? {
         switch self {
-        case .unheard: return L10n.tr("The other side is not being captured.")
-        case .wentSilent: return L10n.tr("The other side went quiet.")
-        case .capturing: return L10n.tr("The other side is being captured.")
+        case .unheard: return L10n.tr("The others in the call aren’t being recorded.")
+        case .wentSilent: return L10n.tr("The others in the call went quiet.")
+        case .capturing: return L10n.tr("The others in the call are being recorded.")
         case .unsupported, .notRequested, .verifying, .unavailable: return nil
         }
     }
@@ -174,7 +174,7 @@ enum MicrophoneHealth: Equatable {
     var title: String? {
         switch self {
         case .idle, .verifying, .capturing: return nil
-        case .unheard, .unavailable: return L10n.tr("Your microphone isn't being captured")
+        case .unheard, .unavailable: return L10n.tr("Your microphone isn’t being recorded")
         case let .wentSilent(seconds): return L10n.tr("Your microphone went quiet %@ ago", String(describing: RecordingTime.brief(seconds)))
         }
     }
@@ -184,9 +184,9 @@ enum MicrophoneHealth: Equatable {
         case .idle, .verifying, .capturing:
             return nil
         case .unheard:
-            return L10n.tr("Nothing is arriving from your microphone. Another app may have exclusive access, or this input is silent. The other side is still being recorded.")
+            return L10n.tr("No sound comes from your microphone. Maybe another app is using it, or it’s muted. The others in the call are still being recorded.")
         case .wentSilent:
-            return L10n.tr("Sound was arriving earlier. The selected input may have changed, or another app may have taken the microphone.")
+            return L10n.tr("There was sound before. Maybe the microphone changed, or another app is using it.")
         case let .unavailable(reason):
             return reason
         }
@@ -196,7 +196,7 @@ enum MicrophoneHealth: Equatable {
     /// microphone is the thing a blind person cannot see on a meter.
     var announcement: String? {
         switch self {
-        case .unheard: return L10n.tr("Your microphone is not being captured.")
+        case .unheard: return L10n.tr("Your microphone isn’t being recorded.")
         case .wentSilent: return L10n.tr("Your microphone went quiet.")
         case .idle, .verifying, .capturing, .unavailable: return nil
         }

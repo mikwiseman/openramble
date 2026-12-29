@@ -223,6 +223,38 @@ final class DraftHoldAppTests: XCTestCase {
         XCTAssertEqual(state.voiceOfferState.whisper.shownCount, 0)
     }
 
+    /// On another day the first offer is used up. The next one is about the same words, and they
+    /// were just put in: nobody may read that nothing was written.
+    func testWhatWasPutInIsNeverCalledUnwritten() async throws {
+        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(5))
+        harness.overlayOverride = overlay
+        let state = try await enrolledState()
+        state.cleanerLikenessOfSound = { _, _ in 0.30 }
+        let start = state.voiceOfferClock()
+        for (day, kind) in [(0, VoiceOfferKind.firstWhisper), (3, .whisper)] {
+            state.voiceOfferClock = { start.addingTimeInterval(Double(day) * 86_400) }
+            try await dictate(state, text: "Meet me near the library at five", samples: Self.whisperNoise(seconds: 3.0))
+            state.performWaitingAction()
+            try await waitUntil { overlay.shownTake.voiceOffer != nil }
+            XCTAssertEqual(overlay.shownTake.voiceOffer?.kind, kind)
+            XCTAssertEqual(overlay.shownTake.voiceOffer?.message, VoiceOfferCopy.message(for: .firstWhisper))
+            overlay.dismissVoiceOffer()
+        }
+        XCTAssertNotEqual(VoiceOffer(kind: .whisper).message, VoiceOfferCopy.message(for: .firstWhisper), "an empty take says so")
+    }
+
+    /// "Paste" also teaches, and that is said before the click, only where it is so.
+    func testPasteSaysThatItAlsoTeaches() async throws {
+        let state = try await enrolledState()
+        state.cleanerLikenessOfSound = { _, _ in 0.30 }
+        try await dictate(state, text: "Meet me near the library at five", samples: Self.whisperNoise(seconds: 3.0))
+        let waiting = try XCTUnwrap(state.waitingWords)
+        XCTAssertEqual(waiting.alsoDoes, "If you paste it, Ramble also learns your whisper.")
+        XCTAssertTrue(waiting.accessibilityLabel(keyName: "Fn", key: "Fn").hasSuffix("Ramble also learns your whisper."))
+        XCTAssertNil(WaitingWords(words: "Meet me", cause: .otherVoice, holdReason: .unverifiedWhisper).alsoDoes, "known already")
+        XCTAssertNil(WaitingWords(words: "Meet me", cause: .otherVoice, holdReason: .bystanderSuspect).alsoDoes)
+    }
+
     /// A whisper that waits, put in by a click, with an overlay that shows what is offered.
     private func putInAWaitingWhisper(
         teaches: [Float]?, seconds: Double = 6, before: @MainActor (AppState) -> Void = { _ in }
@@ -250,7 +282,7 @@ final class DraftHoldAppTests: XCTestCase {
 
     /// The click that puts a waiting whisper in teaches it, and nothing more is asked: the
     /// whisper stands where the lesson would have put it. It is taken away in the same place,
-    /// and all of the voice with "Forget my voice".
+    /// and all of the voice with "Delete my voice".
     func testTheClickOnAWaitingWhisperTeachesIt() async throws {
         let (state, overlay) = try await putInAWaitingWhisper(teaches: Self.whisperVoiceprint) { state in
             XCTAssertFalse(state.hasWhisperedVoiceMark, "words that only wait teach nothing")
@@ -297,7 +329,7 @@ final class DraftHoldAppTests: XCTestCase {
             (nil, 6), ([], 6), (Self.whisperVoiceprint, 4), (Self.colleaguesVoiceprint, 6),
         ] as [([Float]?, Double)] {
             let (state, overlay) = try await putInAWaitingWhisper(teaches: teaches, seconds: seconds)
-            XCTAssertEqual(overlay.shownTake.voiceOffer?.actionTitle, "Now whisper it…")
+            XCTAssertEqual(overlay.shownTake.voiceOffer?.actionTitle, "Add my whisper…")
             overlay.shownTake.triggerVoiceOfferAction()
             XCTAssertFalse(state.hasWhisperedVoiceMark)
             XCTAssertEqual(state.pendingVoiceLockExtraMark, .whispered)
@@ -338,7 +370,7 @@ final class DraftHoldAppTests: XCTestCase {
                 WhisperToLearn(session: DictationSessionID(), microphone: $0.microphone, embedding: $0.embedding, stats: $0.stats)
             }
         }
-        XCTAssertEqual(overlay.shownTake.voiceOffer?.actionTitle, "Now whisper it…")
+        XCTAssertEqual(overlay.shownTake.voiceOffer?.actionTitle, "Add my whisper…")
         XCTAssertNil(state.whisperToLearn)
         XCTAssertFalse(state.hasWhisperedVoiceMark)
     }

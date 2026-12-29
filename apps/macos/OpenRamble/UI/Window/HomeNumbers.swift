@@ -203,7 +203,7 @@ private struct FirstDayFoot: View {
                 .frame(height: field)
                 .padding(.horizontal, shape.side)
                 .accessibilityHidden(true)
-            Text(L10n.mac("Say something, and your first reed grows here."))
+            Text(L10n.mac("Dictate something, and your numbers appear here."))
                 .written(WindowType.lead, Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)

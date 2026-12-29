@@ -115,7 +115,7 @@
 
     <!-- ===== How it works ===== -->
     <string name="guide_noisy_title">Rumoerige ruimtes</string>
-    <string name="guide_noisy_body">Praat je samen? Laat Voice Lock uit. Dicteer je alleen, leer het dan je stem met 12 seconden spraak.</string>
+    <string name="guide_noisy_body">Praten er anderen om je heen? Zet “Alleen ik” aan en voeg je stem toe: lees 12 seconden hardop voor. Laat het uit voor een gesprek met anderen.</string>
     <string name="guide_on_phone_title">Alles gebeurt op deze telefoon</string>
     <string name="guide_on_phone_body">Ramble zet spraak om in tekst op deze telefoon. Na de eenmalige download werkt het ook in de vliegtuigmodus.</string>
     <string name="guide_keyboard_title">Spraaktoetsenbord in elke app</string>
@@ -131,7 +131,7 @@
     <!-- ===== The first run, and its replay from Settings ===== -->
     <string name="action_continue">Verder</string>
     <string name="first_run_step">Stap %1$d van %2$d</string>
-    <string name="first_run_motto">Denk hardop in een rumoerige ruimte.</string>
+    <string name="first_run_motto">Praten in plaats van typen.</string>
     <string name="first_run_subtitle">Draait op deze telefoon. Geen verbinding nodig.</string>
     <string name="first_run_privacy">Je opnamen blijven op deze telefoon.</string>
     <string name="first_run_get_started">Aan de slag</string>
@@ -157,7 +157,7 @@
     <string name="words_remove">%1$s verwijderen</string>
 
     <string name="devices_title">Je apparaten</string>
-    <string name="devices_note">Het woordenboek en je cijfers zijn op al je apparaten gelijk, via je eigen netwerk en zonder internet.</string>
+    <string name="devices_note">Het woordenboek en je aantal woorden zijn op al je apparaten gelijk, via je eigen netwerk en zonder internet.</string>
     <string name="devices_add">Apparaat toevoegen</string>
     <string name="devices_looking">Open Ramble op het andere apparaat en kies daar in de instellingen ook “%1$s”. Beide moeten op hetzelfde netwerk zitten.</string>
     <string name="devices_connect">Verbinden</string>
@@ -191,40 +191,40 @@
     <string name="notification_channel_recording">Luisteren</string>
     <string name="notification_recording_title">Luistert</string>
     <string name="notification_recording_text">Niets verlaat deze telefoon.</string>
-    <string name="notification_recording_text_voice_lock">Voice Lock aan. Niets verlaat deze telefoon.</string>
+    <string name="notification_recording_text_voice_lock">“Alleen ik” staat aan. Niets verlaat deze telefoon.</string>
 
-    <string name="notice_voice_lock_ignored">Voice Lock liet een andere stem weg.</string>
-    <string name="settings_voice_lock">Voice Lock</string>
-    <string name="settings_voice_lock_note">Richt zich op jouw stem. Zet dit uit om samen te praten.</string>
+    <string name="notice_voice_lock_ignored">Ramble heeft een andere stem weggelaten.</string>
+    <string name="settings_voice_lock">Alleen ik</string>
+    <string name="settings_voice_lock_note">Laat het meeste weg van wat anderen zeggen. Zet het uit voor een gesprek met anderen.</string>
     <string name="settings_voice_lock_learning">Je stem leren: %1$d van 12 seconden.</string>
-    <string name="settings_voice_lock_once">Leer Ramble je stem één keer. Voice Lock herkent die op elke microfoon.</string>
+    <string name="settings_voice_lock_once">Voeg je stem één keer toe. Het werkt met elke microfoon.</string>
     <string name="settings_voice_lock_known">Kent je stem</string>
-    <string name="settings_voice_lock_unreadable">Ramble kan je stemprofiel niet lezen. Leer Ramble je stem opnieuw.</string>
-    <string name="settings_voice_lock_reset">Stemprofiel verwijderen</string>
-    <string name="settings_voice_lock_reset_title">Je stemprofiel verwijderen?</string>
-    <string name="settings_voice_lock_reset_body">Voice Lock gaat uit totdat je Ramble je stem opnieuw leert.</string>
+    <string name="settings_voice_lock_unreadable">Ramble kan je bewaarde stem niet lezen. Voeg je stem opnieuw toe.</string>
+    <string name="settings_voice_lock_reset">Verwijder mijn stem</string>
+    <string name="settings_voice_lock_reset_title">Je stem uit Ramble verwijderen?</string>
+    <string name="settings_voice_lock_reset_body">Ramble schrijft dan weer op wat iedereen zegt, tot je je stem opnieuw toevoegt.</string>
     <string name="settings_block_screenshots">Schermafbeeldingen blokkeren</string>
     <string name="settings_block_screenshots_note">Houdt Ramble ook uit het overzicht met recente apps.</string>
     <string name="notice_discarded">Weggegooid</string>
     <string name="stage_headline">Tik en spreek.</string>
     <string name="stage_tap_to_finish">Tik om af te ronden</string>
-    <string name="stage_everyone">Iedereen hier</string>
+    <string name="stage_everyone">Iedereen</string>
     <string name="stage_only_me">Alleen ik</string>
-    <string name="stage_voice_lock_on">Voice Lock</string>
+    <string name="stage_voice_lock_on">Alleen ik</string>
     <string name="stage_copied_seconds">Gekopieerd · %1$d s</string>
     <string name="stage_done_seconds">Klaar · %1$d s</string>
-    <string name="stage_voice_lock_partial">Voice Lock liet een andere stem weg.</string>
+    <string name="stage_voice_lock_partial">Ramble heeft een andere stem weggelaten.</string>
     <string name="history_title">Geschiedenis</string>
-    <string name="history_cover_note">Tekst is afgedekt. Tik op een dictaat om het te lezen of op het oog om alles te tonen.</string>
+    <string name="history_cover_note">Tekst is verborgen. Tik op een dictaat om het te lezen, of op het oog om alles te tonen.</string>
     <string name="history_show_text">Tekst tonen</string>
-    <string name="history_cover_text">Tekst afdekken</string>
-    <string name="history_covered_label">Afgedekt dictaat</string>
+    <string name="history_cover_text">Verberg tekst</string>
+    <string name="history_covered_label">Verborgen dictaat</string>
     <string name="history_another_voice">Andere stem</string>
     <string name="history_until_closed">Staat hier alleen tot je Ramble sluit.</string>
     <string name="settings_show_words">Woorden tonen terwijl ik praat</string>
     <string name="settings_show_words_note">De woorden van dit dictaat terwijl je ze uitspreekt.</string>
-    <string name="settings_cover_history">Tekst in Geschiedenis afdekken</string>
-    <string name="settings_cover_history_note">Tekst blijft afgedekt tot je erom vraagt.</string>
+    <string name="settings_cover_history">Verberg tekst in Geschiedenis</string>
+    <string name="settings_cover_history_note">Tekst blijft verborgen tot jij hem wilt zien.</string>
     <string name="settings_keep_dictations">Dictaten bewaren</string>
     <string name="keep_forever">Altijd</string>
     <string name="keep_30d">30 dagen</string>
@@ -233,12 +233,12 @@
     <string name="keep_never">Nooit</string>
 
     <!-- Step 4: Voice Lock teaching -->
-    <string name="teach_title">Leer Ramble jouw stem.</string>
+    <string name="teach_title">Voeg je stem toe.</string>
     <string name="teach_body">Lees op een rustige plek hardop voor tot je 12 seconden spraak hebt opgenomen.</string>
     <string name="teach_start">Start</string>
     <string name="teach_read_aloud">Lees dit hardop</string>
     <string name="teach_skip">Niet nu</string>
-    <string name="teach_done">Voice Lock staat aan.</string>
+    <string name="teach_done">“Alleen ik” staat aan.</string>
     <string name="teach_line_1">Koffieapparaten, open kantoren en treinen vind ik allemaal prima.</string>
     <string name="teach_line_2">Ik praat, Ramble typt en de kamer blijft erbuiten.</string>
     <string name="teach_line_3">Dit is mijn stem op een gewone dag, in een gewoon tempo.</string>
@@ -249,12 +249,12 @@
     <string name="teach_silence">Ramble kan je niet horen. Controleer de microfoon.</string>
     <string name="teach_mic_denied">De microfoon staat uit voor Ramble.</string>
     <string name="teach_mic_missing">Ramble kan geen microfoon vinden.</string>
-    <string name="settings_voice_lock_teach">Stem leren</string>
-    <string name="settings_voice_lock_teach_again">Opnieuw leren</string>
-    <string name="settings_voice_lock_getting_ready">Voice Lock voorbereiden…</string>
+    <string name="settings_voice_lock_teach">Voeg mijn stem toe</string>
+    <string name="settings_voice_lock_teach_again">Lees de regels opnieuw voor</string>
+    <string name="settings_voice_lock_getting_ready">“Alleen ik” wordt klaargemaakt…</string>
     <string name="teach_counter">%1$d van 12 s</string>
     <string name="teach_phone_mic">Telefoonmicrofoon</string>
-    <string name="teach_privacy">Je stemprofiel is ongeveer 1 KB. Het blijft op deze telefoon staan en je kunt het verwijderen in Instellingen.</string>
+    <string name="teach_privacy">Wat Ramble over je stem leert, blijft op deze telefoon. Je kunt het verwijderen in Instellingen.</string>
     <string name="action_download">Downloaden</string>
     <string name="first_run_almost_ready">Bijna klaar</string>
     <string name="first_run_see_all">Bekijk alles wat Ramble kan</string>
@@ -283,7 +283,7 @@
     <string name="stats_title">Jouw cijfers</string>
     <string name="take_parts">Delen: %1$d</string>
     <string name="shape_note">Je oorspronkelijke tekst verandert niet.</string>
-    <string name="shape_title">Omvormen</string>
+    <string name="shape_title">Herschrijf</string>
     <string name="shape_original">Origineel</string>
     <string name="shape_bullets">Lijst</string>
     <string name="shape_email">E-mail</string>
@@ -291,7 +291,7 @@
     <string name="shape_post">Bericht</string>
     <string name="settings_style">Schrijfstijl</string>
     <string name="tone_auto">Auto</string>
-    <string name="tone_casual">Losjes</string>
+    <string name="tone_casual">Chat</string>
     <string name="tone_literal">Letterlijk</string>
     <string name="tone_code">Code</string>
     <string name="stats_speed">Woorden per minuut</string>
@@ -304,7 +304,7 @@
     <string name="state_paused">Gepauzeerd</string>
     <string name="voice_note_title">Spraaknotitie</string>
     <string name="shape_action_items">Taken</string>
-    <string name="tone_prose">Proza</string>
+    <string name="tone_prose">Standaard</string>
     <plurals name="stats_words">
         <item quantity="one">%1$s woord</item>
         <item quantity="other">%1$s woorden</item>

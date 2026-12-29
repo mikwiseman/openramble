@@ -503,7 +503,8 @@ mod tests {
         );
         assert_eq!(page.strings.len(), table(english()).len());
         assert_eq!(page.strings["tray.quit"], "יציאה מ-Ramble");
-        assert_eq!(page.strings["voiceLock.toggle"], "Voice Lock");
+        assert_eq!(page.strings["voiceLock.toggle"], "רק אני");
+        assert_eq!(page.strings["commands.scratch.en"], "“scratch that”");
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -530,10 +531,10 @@ mod tests {
             "Ramble: удерживайте правый Ctrl, чтобы диктовать"
         );
         // A string its table leaves out is said in English.
-        assert!(!table(named("mt").unwrap()).contains_key("voiceLock.toggle"));
+        assert!(!table(named("mt").unwrap()).contains_key("commands.scratch.en"));
         assert_eq!(
-            say(named("mt").unwrap(), "voiceLock.toggle", &[]),
-            "Voice Lock"
+            say(named("mt").unwrap(), "commands.scratch.en", &[]),
+            "“scratch that”"
         );
     }
 
@@ -628,6 +629,7 @@ mod tests {
         ("meetings.stop", "da"),
         ("page.pause", "da de fr"),
         ("quote", "it mt nl pt"),
+        ("said.asSaid", "da de es fr pt ro sv"),
         (
             "said.when",
             "bg cs da de el es et fr he hr it lt lv mt nl pl pt ro ru sk sl uk",
@@ -646,9 +648,9 @@ mod tests {
             "tone.auto",
             "cs da de es et fi fr hr hu it nl pl pt ro sk sv",
         ),
+        ("tone.casual", "cs da de es it mt nl pt ro"),
         ("tone.code", "de fr nl"),
-        ("tone.literal", "es pt ro"),
-        ("tone.prose", "fr"),
+        ("tone.prose", "da de fr sv"),
         ("try.sentencePhrase", "he"),
         ("window.home", "it nl"),
         ("window.pause", "da de fr"),

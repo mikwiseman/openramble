@@ -42,10 +42,15 @@ final class WindowWorld {
     let state: AppState
 
     /// `recognizer` takes the place of the engine, for a recording that writes
-    /// its words while it runs. Without it a dictation still ends in words.
-    init(_ kind: Kind, recognizer: ReadinessControlledRecognizer? = nil) async throws {
+    /// its words while it runs. Without it a dictation still ends in words. `asShipped` leaves at
+    /// rest what this version does; every other test has all of it.
+    init(_ kind: Kind, recognizer: ReadinessControlledRecognizer? = nil, asShipped: Bool = false) async throws {
         let harness = try AppHarness()
         self.harness = harness
+        if asShipped {
+            harness.atRest = Experiment.atRest
+            harness.lipReadingBuildEnabled = AppEnvironment.defaultLipReadingBuildEnabled
+        }
         let isFirstRun = kind == .firstRun
         harness.permissions.microphoneGranted = !isFirstRun
         harness.permissions.accessibilityGranted = !isFirstRun

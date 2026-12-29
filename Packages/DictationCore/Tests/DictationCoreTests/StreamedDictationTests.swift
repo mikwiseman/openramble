@@ -829,6 +829,45 @@ final class StreamedDictationTests: XCTestCase {
         XCTAssertEqual(inserted, [first.text])
     }
 
+    /// "Only me" clicked in the last pause: what was read ahead there was read for everybody. It is
+    /// read again, and the words that showed while one spoke are taken away.
+    func testWhatWasReadAheadGoesWhenItIsWrittenForSomebodyElse() async {
+        let samples = [Float](repeating: 0.35, count: Int(4.4 * 16_000)) + [Float](repeating: 0, count: Int(0.6 * 16_000))
+        let ahead = Array(samples[0..<Int(4.75 * 16_000)])
+        for turns in [false, true] {
+            let capture = LiveEventCapture(samples: samples)
+            let inserter = FakeInserter(), onlyMe = UncheckedBox(false), shown = UncheckedBox<[String?]>([])
+            let controller = DictationController(
+                capture: capture,
+                transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
+                transcribeSamples: { _ in
+                    ASRResult(text: onlyMe.value ? "ship it." : "ship it lunch anyone.", audioDuration: 0, processingDuration: 0)
+                },
+                inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), pipeline: { _ in TextPipeline() }
+            )
+            controller.liveWordsSource = {
+                .init(looks: .init(), look: { _ in ASRResult(text: "lunch anyone", audioDuration: 0, processingDuration: 0) })
+            }
+            controller.onLiveWordsChange = { shown.value.append($0) }
+            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            await settle()
+            await capture.emit(.look(samples: Array(samples.prefix(3 * 16_000)), baseOffset: 0))
+            await settle()
+            await capture.emit(.startSpeculative(samples: ahead, baseOffset: 0))
+            await settle()
+            if turns {
+                onlyMe.value = true
+                controller.audienceChanged()
+                XCTAssertEqual(controller.state, .listening, "the sentence goes on")
+                XCTAssertEqual(shown.value.last, .some(nil), "their words don't stay in sight")
+            }
+            controller.stop()
+            await settle(40)
+            let inserted = await inserter.insertedTexts
+            XCTAssertEqual(inserted, [turns ? "Ship it." : "Ship it lunch anyone."])
+        }
+    }
+
     /// 1. Speculative finish on a 5 s take followed by key-up -> instant hit,
     /// zero re-decode, exact text match.
     func testSpeculativeFinishOnFiveSecondTakeHitsInstantlyWithZeroRedecode() async {

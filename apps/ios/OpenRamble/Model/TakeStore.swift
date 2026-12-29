@@ -239,7 +239,7 @@ final class TakeStore {
         save()
         if failure != nil {
             if saveFailure == nil {
-                saveFailure = L10n.tr("Couldn’t delete the history.")
+                saveFailure = L10n.tr("Couldn’t delete your dictations.")
             }
             return false
         }

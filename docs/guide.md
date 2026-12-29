@@ -2,7 +2,7 @@
 
 How to talk to Ramble, record, turn files into text, use it from the command line, and build it yourself.
 
-[The key](#the-key) · [Voice commands](#voice-commands-and-terminal-behavior) · [Voice Lock](#voice-lock) · [Recordings and files](#recordings-and-files) · [Command line](#command-line-tool-openramble) · [Apple Watch](#apple-watch) · [Browser](#in-the-browser) · [Languages](#languages) · [Speech models](#speech-models) · [Windows](#windows) · [Linux](#linux) · [Build from source](#build-from-source)
+[The key](#the-key) · [Voice commands](#voice-commands-and-terminal-behavior) · [Only me](#only-me) · [Recordings and files](#recordings-and-files) · [Command line](#command-line-tool-openramble) · [Apple Watch](#apple-watch) · [Browser](#in-the-browser) · [Languages](#languages) · [Speech models](#speech-models) · [Windows](#windows) · [Linux](#linux) · [Build from source](#build-from-source)
 
 [How did dictation go?](https://github.com/mikwiseman/openramble/issues/new?template=dictation.yml) Tell us what worked or where Ramble lost you. Reports are public. Leave out recordings and private text.
 
@@ -22,7 +22,7 @@ You can choose another key in Settings. On the Mac, Escape cancels the dictation
 
 Ramble measures microphone volume. After a loud enough sound, it counts seconds of quiet. A whisper can count as quiet, and background noise can restart the timer. Choose **Off** to finish by hand. The timer never runs while you hold the key to dictate.
 
-While you talk, a small window shows that Ramble listens. If it is too much, make it smaller: **Size of the listening window** in Settings, on the Mac, Windows and Linux. **Small** shows the moving reeds and, in hands-free mode, the key cap. **Tiny** is the moving reeds alone, hardly larger than a word. It still grows when something needs you, such as a microphone that was unplugged.
+While you talk, a small window shows that Ramble listens. If it is too much, make it smaller: **Size of the dictation window** in Settings, on the Mac, Windows and Linux. **Small** shows the moving lines and, when you talk without holding the key, which key to press. **Tiny** is the moving lines alone, hardly larger than a word. It gets bigger when you need to do something, such as when a microphone was unplugged.
 
 **No right Ctrl on your keyboard?** On Windows or Linux, click **right Ctrl** in the sentence on Home. Choose **left Ctrl**, **right Shift** or **right Alt**. Home shows the new key.
 
@@ -38,7 +38,7 @@ More shortcuts on the Mac, all of which you can change:
 | ⌃⌘R | Starts and stops a recording |
 | ⌃⇧⌘R | Records the screen |
 | ⌃⌘E | Changes selected text by voice, with Apple Intelligence on macOS 26 |
-| ⌃⌘M | Flags this moment in a recording: the one that runs, or the one you are listening to |
+| ⌃⌘M | Bookmarks this moment in a recording: the one that runs, or the one you are listening to |
 
 In Ramble's window:
 
@@ -81,7 +81,7 @@ Every dictation starts with a capital letter, in every app. Fillers and repeats 
 | "new line", "новая строка" or "с новой строки" at the end | Ends the text with a line break | Any app |
 | "New paragraph." or "Новый абзац." | Starts a new paragraph | Writing apps |
 | "bullet point", "new bullet", "новый пункт" or "буллет" | Makes a list | Writing apps |
-| "Send it.", "Press enter.", "Отправь." or "Энтер." as the last sentence | Presses Return after the text | On Mac, choose destinations in Settings → Dictation → “Send it” presses Return. Terminals start on. You can turn them off and keep individual apps on. |
+| "Send it.", "Press enter.", "Отправь." or "Энтер." as the last sentence | Presses Return after the text | On Mac, choose destinations in Settings → Dictation → Say “send it” to press Return. Terminals start on. You can turn them off and keep individual apps on. |
 
 **Want to write the words “Send it”?** On Mac, if you say “Quote this. Send it.”, Ramble types both sentences and leaves the draft open. If you mean to send, use “It’s ready. Send it.” in an app where sending is on. If you never want Ramble to press Return in a chat app, leave that app off in Settings.
 
@@ -89,39 +89,41 @@ You can also just correct yourself. "Let's meet Tuesday, no, Wednesday" becomes 
 
 Spoken addresses are written as addresses: "john dot smith at example dot com" becomes john.smith@example.com. Ordinary uses of "at" stay.
 
-## Voice Lock
+## Only me
 
-Use **Only my voice** in the menu when you want to dictate alone in a noisy room. Choose **Everyone here** on the Mac when you want to include other people. Voice Lock helps filter the words that appear in the text. It can miss your words or include someone else’s, especially during a pause. Saved audio can include other voices even when their words are missing from the text.
+Turn on **Only me** when others talk around you: Ramble then leaves out most of what they say. Choose **Everyone** when their words belong in the text, too. On a Mac you find it on Home, in the menu bar and beside "Listening" while you speak. You can also hold the key and say "Ramble, only me" or "Ramble, everyone". The same places have **Read my lips**, and there you say "Ramble, read my lips" or "Ramble, lips off". **Only me** isn’t perfect. It can miss some of your words or let in someone else’s, especially while you pause. The saved sound can still have other voices in it.
 
-### Teach your voice on a Mac
+Until December 2026 this was called Voice Lock.
 
-1. In **Settings → Dictation**, find **Ramble hears** and choose **Only me**. Download the speaker model if asked.
-2. For a new profile, choose **Start** and read the lines in your usual voice in a quiet place. Keep reading until Ramble confirms it knows your voice. You can repeat a line. Completing the first spoken step turns on **Only me**.
-3. The whisper step is optional. When the spoken step finishes, choose **Now whisper it**, then choose **Start** and whisper close to the microphone until Ramble stops listening. Choose **Done** (or **Later**) to skip it and come back to **My voice** in Settings later. If a whisper of yours has to wait for a click, that click teaches it, too, once Ramble has heard five seconds of them, and the next ones hardly wait any more. **Remove whisper** takes it back.
+### Add your voice on a Mac
 
-Opening **My voice** won’t teach Ramble from your previous dictations. A voice profile stays on this Mac. Teaching a known voice again preserves your choice of whom to include. Under **My voice** in Settings, open **Ramble knows it** and choose **Forget my voice…** to remove the profile.
+1. In **Settings → Dictation**, find **Who Ramble listens to** and choose **Only me**. If Ramble asks for a small download, say yes.
+2. Choose **Start** and read the lines in your usual voice, in a quiet place, until Ramble says that it knows your voice. You can repeat a line. After that **Only me** is on.
+3. Your whisper is optional. Choose **Add my whisper**, then choose **Start** and whisper close to the microphone until Ramble stops listening. Choose **Done** (or **Later**) to skip it and come back to **My voice** in Settings later. If a whisper of yours has to wait for a click, that click adds it, too, once Ramble has heard five seconds of them, and the next ones hardly wait any more. **Remove whisper** takes it back.
 
-Choose **Help → What’s New in Ramble** to hear Voice Lock keep your voice beside a stranger in a café. After a lesson, Ramble can also play what you read mixed with café noise and another voice. That comparison stays in memory until you leave the page. **A reading game** is a separate option once Ramble knows your voice.
+What Ramble learns about your voice stays on this Mac. Opening **My voice** takes nothing from your earlier dictations. To delete your voice, open **Ramble knows it** under **My voice** in Settings and choose **Delete my voice…**.
+
+Choose **Help → What’s New in Ramble** to hear how Ramble keeps your voice beside a stranger in a café. After a lesson, Ramble can also play what you read mixed with café noise and another voice. That comparison stays in memory until you leave the page. **A reading game** is a separate option once Ramble knows your voice.
 
 ### If nothing appears on your Mac
 
-When only another person speaks, Ramble may leave the text blank. If Ramble cannot check your voice because the speaker model is missing, it holds the dictation. Check **My voice** in Settings before trying again. With history on, look in the dictation list. With **Keep my dictations → Never**, audio without text can stay until you quit. Unfinished dictations, including failed voice checks, may appear under **Recovered Recordings** in the menu after a restart. Open it to review or delete the files in Finder. See [how long audio stays](privacy.md#on-the-mac).
+When only another person speaks, Ramble may leave the text blank. If Ramble can’t check your voice because a download is missing, the dictation waits. Check **My voice** in Settings before trying again. With history on, look in the dictation list. With **Keep my dictations → Never**, audio without text can stay until you quit. Unfinished dictations, including failed voice checks, may appear under **Recovered Recordings** in the menu after a restart. Open it to review or delete the files in Finder. See [how long audio stays](privacy.md#on-the-mac).
 
-On Windows and Linux, use **Only my voice** in the menu or **Ramble hears** in Settings. Read the lines in a quiet place and follow the prompts. You can compare the result with and without your voice profile in the café example.
+On Windows and Linux, use **Only me** in the menu or **Who Ramble listens to** in Settings, and read the lines in a quiet place. The café test then shows what Ramble writes when it knows your voice, and when it doesn’t.
 
 [How well it works, with numbers](../research/crowded-rooms-2026-12/results/voice-v5.1.md)
 
 ## Recordings and files
 
 - **Voice notes on the Mac.** Click **Record** at the bottom of the window to start a note with your microphone. Click Stop to finish. To include sound from a call, open the arrow next to Record and choose **With this Mac’s sound** if available.
-- **Who appears in a voice note?** After you teach Voice Lock your voice, the Mac uses the setting you chose when you spoke. If you switch between **Only me** and **Everyone here** in the middle of a phrase, Ramble checks the whole phrase against your voice. This affects the transcript. Other voices can still be heard in the audio.
-- **Missing words in a voice note?** If the transcript is incomplete and the original audio is available, you can turn off Voice Lock and choose **Transcribe again**. This reads the entire recording and may include other speakers. Switch back to **Only me** when you’re done.
-- **Meetings on the Mac (⌃⌘R).** Records your microphone and what the Mac plays, and labels You and Others. **Tell the voices apart** separates the others, and you can name them. On macOS 26 with Apple Intelligence, **Make a summary** writes an overview, decisions, tasks and open questions on the Mac. The other side of a call needs macOS 14.2 or later.
-- **Meetings on Windows and Linux.** **Record with this computer's sound**, in the menu of the tray icon or behind the arrow beside **Record**, records your microphone and what the computer plays, and labels You and Them. **Record** alone records only your microphone. While it runs you can pause it and mark a moment.
+- **Who appears in a voice note?** Once Ramble knows your voice, the Mac uses the setting you chose when you spoke. If you switch between **Only me** and **Everyone** in the middle of a phrase, Ramble checks the whole phrase against your voice. This affects the transcript. Other voices can still be heard in the audio.
+- **Missing words in a voice note?** If the transcript is incomplete and the original audio is available, you can choose **Everyone** and then **Transcribe again**. This reads the entire recording and may include other speakers. Switch back to **Only me** when you’re done.
+- **Meetings on the Mac (⌃⌘R).** Records your microphone and what the Mac plays, and labels You and Others. **Show who said what** separates the others, and you can name them. On macOS 26 with Apple Intelligence, **Make a summary** writes an overview, decisions, tasks and open questions on the Mac. The other side of a call needs macOS 14.2 or later.
+- **Meetings on Windows and Linux.** **Record with this computer's sound**, in the menu of the tray icon or behind the arrow beside **Record**, records your microphone and what the computer plays, and labels You and Them. **Record** alone records only your microphone. While it runs you can pause it and bookmark a moment.
 - **When a call starts,** the Mac app shows a Record button. It does not join calls, does not read your calendar and never records by itself. You can turn this off in Settings, Recordings. When the call ends, or after two quiet minutes, a long recording asks "Still recording?". With no answer for five more minutes it stops, keeps everything up to the last sound, and offers **Continue**.
 - **Screen (⌃⇧⌘R, Mac).** Records the screen into an MP4 on the Mac, with your microphone, the Mac's sound and a camera bubble if you want them. To show a fault to Claude Code or Codex, record it, talk while you point, then choose Share, **For an AI app**, and paste: the text brings pictures of what the screen showed while you spoke. `openramble meetings get latest` gives an agent the same.
 - **Files.** On the Mac, drop audio or video onto Ramble's window: M4A, MP3, WAV, AIFF, FLAC, CAF, AMR, Ogg, Opus, MP4 or MOV. On iPhone and Android, open a file in Ramble or share it from another app.
-- **Make a page** (new in 0.66, on Mac, Windows and Linux; on the Mac choose Share, "A page with words and sound"). Turns a recording into one HTML file in Downloads, with the words and the sound. It opens in any browser and loads nothing from the internet. Ramble does not send it anywhere. Whoever gets the file has the whole recording.
+- **Save as a web page** (new in 0.66, on Mac, Windows and Linux; on the Mac choose Share, "Web page with words and sound"). Turns a recording into one HTML file in Downloads, with the words and the sound. It opens in any browser and loads nothing from the internet. Ramble does not send it anywhere. Whoever gets the file has the whole recording.
 
   An hour takes 14 to 19 MB. Most mail stops at 20 to 25 MB, and an attachment grows by about a third on its way. So send a page of more than 45 minutes with a messenger or a shared folder. `openramble meetings page latest --without-sound` on the Mac makes a page with the words only.
 
@@ -208,7 +210,7 @@ Every app uses OpenRamble Voice 5.1. The files are in [`mikwiseman/openramble-vo
 | `openramble-voice-v5-Q8_0.gguf` | 894 MB | Mac, Windows, Linux |
 | `openramble-voice-v5-Q4_plus_heads.gguf` | 489 MB | iPhone, Android, browser |
 
-Voice 5.2 is there too. It makes fewer errors when two people talk at once and writes down more of the crowd when you pause: 28 words a minute instead of 3 in English with a voice profile. So 5.1 is the one the apps use. [The comparison](../research/crowded-rooms-2026-12/results/voice-v5.2.md) If a Windows or Linux computer still has 5.2, which came with 0.58.0, choose **Download update** under **Speech model** in Settings.
+Voice 5.2 is there too. It makes fewer errors when two people talk at once and writes down more of the crowd when you pause: 28 words a minute instead of 3 in English when Ramble knows your voice. So 5.1 is the one the apps use. [The comparison](../research/crowded-rooms-2026-12/results/voice-v5.2.md) If a Windows or Linux computer still has 5.2, which came with 0.58.0, choose **Download update** under **Speech model** in Settings.
 
 On the Mac the model stays in memory for an hour after the last dictation, so that the next one starts at once.
 
@@ -218,11 +220,11 @@ To use the model in your own program, download it and open it with our engine, [
 hf download mikwiseman/openramble-voice-v5-gguf openramble-voice-v5-Q8_0.gguf
 ```
 
-Voice 5 has extra weights for the voice profile, which only `ore` reads. Programs built on [`transcribe.cpp`](https://github.com/handy-computer/transcribe.cpp) or expecting an ordinary Parakeet GGUF file can use [Voice 4](https://huggingface.co/mikwiseman/openramble-voice-v4-gguf) (`openramble-voice-v4-Q4_K_M.gguf`, 486 MB).
+Voice 5 has extra weights for a known voice, which only `ore` reads. Programs built on [`transcribe.cpp`](https://github.com/handy-computer/transcribe.cpp) or expecting an ordinary Parakeet GGUF file can use [Voice 4](https://huggingface.co/mikwiseman/openramble-voice-v4-gguf) (`openramble-voice-v4-Q4_K_M.gguf`, 486 MB).
 
 ## Windows
 
-The installer is not signed yet, so Windows warns when you start it the first time. Choose "More info", then "Run anyway". Ramble waits in the tray. Closing its window does not quit it. The menu of its icon records, chooses the microphone, turns on Only my voice, copies the last dictation, and opens the window.
+The installer is not signed yet, so Windows warns when you start it the first time. Choose "More info", then "Run anyway". Ramble waits in the tray. Closing its window does not quit it. The menu of its icon records, chooses the microphone, turns on **Only me**, copies the last dictation, and opens the window.
 
 ## Linux
 
@@ -263,7 +265,7 @@ xcodebuild -project apps/macos/OpenRamble.xcodeproj -scheme OpenRamble \
   -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
 ```
 
-`./scripts/build-dmg.sh` builds an app called `OpenRambleDev` with an identifier of its own (`is.waiwai.dictation.dev`), so the permissions of your installed Ramble stay as they are. By default it also builds an inactive on-device adaptation helper (`ramble-lessons`), which needs Xcode 26.4 and its Metal compiler (`xcodebuild -downloadComponent MetalToolchain`). `LESSON_HELPER=0 ./scripts/build-dmg.sh` omits that helper. You can still teach Voice Lock in the app. For a build in Xcode, run `./scripts/build-lesson-helper.sh` once before it.
+`./scripts/build-dmg.sh` builds an app called `OpenRambleDev` with an identifier of its own (`is.waiwai.dictation.dev`), so the permissions of your installed Ramble stay as they are. By default it also builds an inactive on-device adaptation helper (`ramble-lessons`), which needs Xcode 26.4 and its Metal compiler (`xcodebuild -downloadComponent MetalToolchain`). `LESSON_HELPER=0 ./scripts/build-dmg.sh` omits that helper. You can still add your voice in the app. For a build in Xcode, run `./scripts/build-lesson-helper.sh` once before it.
 
 ### iPhone and iPad
 

@@ -7,7 +7,7 @@
 "Listening. Press %@ to finish." = "Luistert. Druk op %@ om af te ronden.";
 "only your microphone" = "alleen je microfoon";
 "not your microphone" = "zonder je microfoon";
-"nothing arriving" = "geen geluid";
+"no sound coming in" = "er komt geen geluid binnen";
 "Pasted" = "Geplakt";
 
 /* A push names its size after a middle dot, never a dash. */
@@ -15,16 +15,16 @@
 "%@ MB" = "%@ MB";
 "Retry · %@ MB" = "Probeer opnieuw · %@ MB";
 
-"The file is copied into your history. Nothing leaves this Mac." = "Het bestand wordt naar je geschiedenis gekopieerd. Niets verlaat deze Mac.";
-"Couldn't add “%@” to history." = "Kan “%@” niet aan de geschiedenis toevoegen.";
-"The active app changed." = "De actieve app is gewijzigd.";
+"The file is copied into Ramble. Nothing leaves this Mac." = "Het bestand wordt naar Ramble gekopieerd. Niets verlaat deze Mac.";
+"Couldn’t add “%@” to Ramble." = "Kan “%@” niet aan Ramble toevoegen.";
+"You switched to another app." = "Je bent naar een andere app gegaan.";
 
 "Audio unavailable" = "Audio niet beschikbaar";
 "Download again · %@ MB" = "Download opnieuw · %@ MB";
 "Learning your voice: %@ of %@ seconds." = "Je stem leren: %@ van %@ seconden.";
-"Think out loud." = "Denk hardop.";
+"Talk instead of typing." = "Praten in plaats van typen.";
 "Only me" = "Alleen ik";
-"Everyone here" = "Iedereen hier";
+"Everyone" = "Iedereen";
 "Appearance" = "Weergave";
 "Light" = "Licht";
 "Dark" = "Donker";
@@ -34,23 +34,22 @@
 "Record the screen…" = "Neem scherm op…";
 
 /* AppState+Roadmap */
-"The draft is back in Ramble." = "Het concept staat weer in Ramble.";
+"The unfinished dictation is back in Ramble." = "Het onvoltooide dictaat staat weer in Ramble.";
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Het bestand met je dictaten was beschadigd. Ramble heeft teruggehaald wat kon. Dictaten zonder tekst kunnen opnieuw worden herkend.";
 "Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Je stem was niet te horen. De opname wordt alleen bewaard tot je Ramble afsluit.";
 "This dictation couldn’t be saved." = "Kan dit dictaat niet bewaren.";
-"Only in memory. Paste or delete these words before quitting." = "Alleen in het geheugen. Plak of verwijder deze woorden voordat je afsluit.";
+"These words aren’t saved. Paste or delete them before you quit Ramble." = "Deze woorden zijn niet bewaard. Plak of verwijder ze voordat je Ramble afsluit.";
 "Saved in Ramble." = "Bewaard in Ramble.";
 "It is no longer in Ramble." = "Dit staat niet meer in Ramble.";
 
 /* MenuContent */
-"Only my voice" = "Alleen mijn stem";
-"Mark this moment" = "Markeer dit moment";
+"Bookmark this moment" = "Zet hier een bladwijzer";
 "Quit" = "Stop Ramble";
 
 /* AppCommands */
-"Record with this Mac’s sound" = "Neem op met het geluid van deze Mac";
+"Record me and this Mac’s sound" = "Neem mij en het geluid van deze Mac op";
 "Search" = "Zoek";
 "Home" = "Home";
 "Give feedback on GitHub…" = "Feedback geven op GitHub…";
@@ -60,7 +59,7 @@
 "Keeps the words in Ramble" = "Bewaart de woorden in Ramble";
 
 /* MenuBarStatus */
-"Ready · Only your voice · Hold %@" = "Klaar · Alleen jouw stem · Houd %@ ingedrukt";
+"Ready · Only me · Hold %@" = "Klaar · Alleen ik · Houd %@ ingedrukt";
 
 /* DictationReadiness */
 "Dictation needs Accessibility access. Open Ramble." = "Dicteren heeft toegang tot Toegankelijkheid nodig. Open Ramble.";
@@ -75,56 +74,55 @@
 
 /* SettingsShortcuts */
 "Both" = "Allebei";
-"Page Up on the clicker starts a dictation with your hands free. Press it again to finish." = "Page Up op de klikker start een handsfree dictaat. Druk nogmaals om af te ronden.";
+"Press Page Up on the remote to start dictating. Press it again to finish." = "Druk op Page Up op de afstandsbediening om te gaan dicteren. Druk nog een keer om te stoppen.";
 
 /* WelcomePage */
 "Ramble writes what you say. It all happens on this Mac." = "Ramble schrijft wat je zegt. Alles gebeurt op deze Mac.";
 "Hear you" = "Jou horen";
 "Type for you" = "Voor je typen";
-"Know the words" = "De woorden kennen";
-"Optional. In a loud room, Ramble helps filter out other speakers." = "Optioneel. In een rumoerige ruimte helpt Ramble andere sprekers weg te filteren.";
+"Understand you" = "Je begrijpen";
+"Optional. Leaves out most of what others say." = "Optioneel. Laat het meeste weg van wat anderen zeggen.";
 
 /* HomePage */
 "Press %@ when you are done. Escape cancels it." = "Druk op %@ als je klaar bent. Escape annuleert het dictaat.";
 "Let go when you are done. Escape cancels it." = "Laat los als je klaar bent. Escape annuleert het dictaat.";
-"Your words land at the cursor, in any app." = "Je woorden komen bij de cursor, in elke app.";
+"Ramble types where your cursor is, in any app." = "Ramble typt waar je cursor staat, in elke app.";
 
 /* WindowSidebar */
 "Clear search" = "Wis zoekopdracht";
 
 /* SettingsPage */
-"Press twice to start hands-free. Press once more to finish." = "Druk twee keer om te dicteren zonder de toets vast te houden. Druk nog een keer om te stoppen.";
-"Only with your hands free" = "Alleen als je handsfree dicteert";
-"Sound in a browser keeps playing" = "Geluid in een browser speelt door";
+"Press it twice to talk without holding it. Press once more to finish." = "Druk er twee keer op om te praten zonder de toets vast te houden. Druk nog een keer om te stoppen.";
+"Only when you don’t hold the key" = "Alleen als je de toets niet vasthoudt";
+"Music in a browser keeps playing" = "Muziek in een browser speelt door";
 "Nothing is recorded until you press Record" = "Er wordt niets opgenomen tot je op “Neem op” klikt";
 "Only on this Mac" = "Alleen op deze Mac";
-"Never your words" = "Nooit je woorden";
+"Only on this Mac, and never your words" = "Alleen op deze Mac, en nooit je woorden";
 
 /* RecordingTalk */
 "Play from %@" = "Speel af vanaf %@";
 
 /* PlayerLine */
-"Go to the moment at %@" = "Ga naar het moment op %@";
-"Remove this moment" = "Verwijder dit moment";
+"Go to the bookmark at %@" = "Ga naar de bladwijzer op %@";
+"Remove this bookmark" = "Verwijder deze bladwijzer";
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Oudere dictaten verwijderen?";
-"Audio without text can stay until you quit. Unfinished dictations may stay in Recovered Recordings. While open, Ramble removes files older than 7 days from that folder." = "Audio zonder tekst kan bewaard blijven tot je Ramble afsluit. Onvoltooide dictaten kunnen in ‘Herstelde opnamen’ blijven staan. Als Ramble actief is, verwijdert het daar bestanden die ouder zijn dan 7 dagen.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Als er geen tekst uitkwam, kan het geluid blijven tot je Ramble afsluit. Onvoltooide dictaten wachten in het menu onder “Herstelde opnamen”. Ramble verwijdert ze na 7 dagen, of als je het weer opent.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Opgeslagen dictaten en hun audio worden verwijderd, ook vastgemaakte dictaten en audio in ‘Herstelde opnamen’.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Dictaten ouder dan %@ en hun audio worden van deze Mac verwijderd. Vastgemaakte dictaten blijven.";
-"On this Mac" = "Op deze Mac";
+"Export or delete" = "Exporteer of verwijder";
 "Nothing yet" = "Nog niets";
 "Something is missing" = "Er ontbreekt iets";
-"macOS asks about its sound when you record for the first time" = "Bij je eerste opname vraagt macOS om toegang tot het geluid van de Mac";
+"macOS asks for the Mac’s sound the first time you record it" = "macOS vraagt om toegang tot het geluid van de Mac als je het voor het eerst opneemt";
 "Add a device nearby…" = "Voeg een apparaat in de buurt toe…";
 "Show my devices…" = "Toon mijn apparaten…";
 "Remove %@" = "Verwijder %@";
-"The same dictionary and numbers, without the internet" = "Hetzelfde woordenboek en dezelfde cijfers, zonder internet";
+"Share your dictionary and word count between your devices, without the internet" = "Deel je woordenboek en aantal woorden tussen je apparaten, zonder internet";
 
 /* RecordingParts */
-"Telling the voices apart" = "Stemmen uit elkaar houden";
+"Finding out who said what" = "Ramble zoekt uit wie wat zei";
 "Decided" = "Besloten";
-"To do" = "Te doen";
 "Make a summary" = "Maak een samenvatting";
 "Nobody spoke at this moment." = "Op dit moment zei niemand iets.";
 
@@ -132,7 +130,7 @@
 "Find a word" = "Zoek een woord";
 "Bring in words from a file…" = "Haal woorden uit een bestand…";
 "Save the words to a file…" = "Bewaar de woorden in een bestand…";
-"Teach Ramble a name, or a short phrase for a long text: say “my email” and it writes your address." = "Leer Ramble een naam, of een kort zinnetje voor een lange tekst: zeg “mijn e-mail” en je adres staat er.";
+"Add a name that Ramble gets wrong. Or a shortcut: say “my email”, and Ramble writes your email address." = "Voeg een naam toe die Ramble verkeerd schrijft. Of een kort zinnetje: zeg “mijn e-mail” en Ramble schrijft je e-mailadres.";
 "Undo" = "Herstel";
 "Removed “%@”." = "“%@” verwijderd.";
 "Ramble writes" = "Ramble schrijft";
@@ -142,19 +140,19 @@
 "Ramble will listen for this word and spell it this way." = "Ramble let op dit woord en schrijft het precies zo.";
 "This is already in the dictionary." = "Dit staat al in het woordenboek.";
 "Ramble writes “%@” for it now. Add changes that." = "Nu schrijft Ramble nog “%@”. Met “Voeg toe” verander je dat.";
-"Takes back what you just said" = "Neemt terug wat je net zei";
-"Goes on in the next line" = "Gaat verder op de volgende regel";
-"Starts a paragraph" = "Begint een nieuwe alinea";
-"Starts a point of a list" = "Begint een punt van een lijst";
-"Presses Return, where you allow it" = "Drukt op Return, waar jij dat toestaat";
-"Learn the words I fix by hand" = "Leer de woorden die ik zelf verbeter";
-"Read the field I dictate into, to spell its names right" = "Lees het veld waarin ik dicteer, om namen daaruit goed te schrijven";
+"Deletes what you just said" = "Verwijdert wat je net zei";
+"Starts a new line" = "Begint een nieuwe regel";
+"Starts a new paragraph" = "Begint een nieuwe alinea";
+"Adds a bullet point" = "Voegt een opsommingspunt toe";
+"Presses Return, in the apps you choose" = "Drukt op Return, in de apps die jij kiest";
+"Learn from the words I correct" = "Leer van de woorden die ik verbeter";
+"Read the text where I dictate, to spell names right" = "Lees de tekst waarin ik dicteer, om namen goed te spellen";
 
 /* RambleWindow */
 "Show or hide the list" = "Toon of verberg de lijst";
 
 /* SettingsRamble */
-"Like the Mac" = "Zoals de Mac";
+"Same as the Mac" = "Zoals de Mac";
 "Connect your AI apps?" = "Je AI-apps koppelen?";
 "Turn off publishing after every recording" = "Zet automatisch publiceren uit";
 "Copy a prompt that fills my dictionary" = "Kopieer een prompt die mijn woordenboek vult";
@@ -162,14 +160,14 @@
 "Installed" = "Geïnstalleerd";
 "How to use it…" = "Zo gebruik je het…";
 "Remove…" = "Verwijder…";
-"Remove the command line tool?" = "Opdrachtregeltool verwijderen?";
+"Remove the Terminal command?" = "De Terminal-opdracht verwijderen?";
 "Terminals and AI apps that call openramble will not find it anymore." = "Terminals en AI-apps die openramble aanroepen, vinden het dan niet meer.";
 "25 languages" = "25 talen";
-"Newer speech model" = "Nieuwer spraakmodel";
+"New speech model" = "Nieuw spraakmodel";
 "Remove Hebrew…" = "Verwijder Hebreeuws…";
 "Ready" = "Klaar";
 "You choose when to install" = "Jij kiest wanneer je installeert";
-"Never your words. It goes nowhere until you send it" = "Nooit je woorden. Het rapport blijft hier tot jij het verstuurt";
+"The report has none of your words. Nobody gets it until you send it" = "In het rapport staat geen woord van jou. Niemand krijgt het tot jij het verstuurt";
 "Save a report" = "Bewaar rapport";
 "Credits" = "Credits";
 "Models and libraries…" = "Modellen en bibliotheken…";
@@ -187,16 +185,16 @@
 "no camera" = "zonder camera";
 
 /* NeedsYou */
-"Until it is here, dictations wait in the list." = "Tot die tijd wachten dictaten in de lijst.";
+"Until then, your dictations wait in Ramble." = "Tot die tijd wachten je dictaten in Ramble.";
 
 /* ScreenPage */
 "Record %@ with %@, %@ and %@." = "Neem %@ op %@, %@ en %@.";
 
 /* CoveredPage */
-"Your words are covered" = "Je woorden zijn afgedekt";
+"Your text is hidden" = "Je tekst is verborgen";
 
 /* ShapeTabs */
-"Ways to read it" = "Weergaven";
+"Versions of this text" = "Versies van deze tekst";
 
 /* SaidWords */
 "Hear it" = "Beluister";
@@ -204,10 +202,10 @@
 
 /* WelcomeRules */
 "The microphone" = "De microfoon";
-"macOS calls it Accessibility" = "macOS noemt het Toegankelijkheid";
+"In macOS it’s called Accessibility" = "In macOS heet dit Toegankelijkheid";
 "The speech model is here" = "Het spraakmodel is er";
 "The speech model. One download, no account." = "Het spraakmodel. Eén download, geen account.";
-"The speech model, %@" = "Het spraakmodel, %@";
+"Downloading the speech model, %@" = "Het spraakmodel wordt gedownload, %@";
 
 /* RecordPill */
 "What to record" = "Wat je opneemt";
@@ -219,57 +217,56 @@
 "Everything stays on this Mac. Ask the others before you record them: in many places the law requires it." = "Alles blijft op deze Mac. Vraag het de anderen voordat je ze opneemt: op veel plekken is dat wettelijk verplicht.";
 
 /* Setting */
-"Key to hold" = "Toets om te praten";
-"Ramble hears" = "Ramble hoort";
-"“%@” helps keep other voices out of the text. Saved audio can still include them." = "‘%@’ helpt om de woorden van anderen uit de tekst te houden. Hun stemmen kunnen nog wel te horen zijn op de opgeslagen opname.";
-"Your voice profile stays on this Mac. When you have read the lines, “%@” turns on. In Settings you can choose “%@” or delete your profile." = "Je stemprofiel blijft op deze Mac. Zodra je klaar bent met voorlezen, gaat ‘%@’ aan. In de instellingen kun je ‘%@’ kiezen of je profiel verwijderen.";
+"Who Ramble listens to" = "Wie dicteert";
+"“%@” leaves out most of what others say. The saved sound can still have their voices." = "“%@” laat het meeste weg van wat anderen zeggen. In het bewaarde geluid kunnen hun stemmen nog te horen zijn.";
+"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Als je de regels hebt voorgelezen, gaat “%@” aan. In Instellingen kun je overschakelen naar “%@” of je stem verwijderen. Je stem blijft op deze Mac.";
 "My voice" = "Mijn stem";
-"Where the words show" = "Waar de woorden verschijnen";
-"Size of the listening window" = "Grootte van het dicteervenster";
+"Where the dictation window appears" = "Waar het dicteervenster verschijnt";
+"Size of the dictation window" = "Grootte van het dicteervenster";
 "Normal" = "Normaal";
 "Small" = "Klein";
 "Tiny" = "Piepklein";
 "Like this" = "Zo";
-"It still grows when something needs you" = "Wordt nog steeds groter als iets aandacht nodig heeft";
+"It gets bigger when you need to do something" = "Het wordt groter als je iets moet doen";
 "Finish when I stop talking" = "Rond af als ik stop met praten";
 "Hands-free" = "Handenvrij";
 "Pause music while I talk" = "Pauzeer muziek terwijl ik praat";
 "Turn sound down while I talk" = "Geluid zachter zetten terwijl ik praat";
-"Only on built-in speakers, unless Ramble detects a call" = "Alleen via ingebouwde speakers, tenzij Ramble een gesprek herkent";
-"Space after each dictation" = "Spatie na elk dictaat";
-"Sound when words did not land" = "Geluid als mijn woorden niet aankomen";
-"“Send it” presses Return" = "“Send it” drukt op Return";
-"Offer to record when a call starts" = "Bied aan om op te nemen als een gesprek begint";
-"Voices Ramble knows" = "Stemmen die Ramble kent";
+"Only on the Mac’s own speakers, and not during calls" = "Alleen via de luidsprekers van de Mac zelf, en niet tijdens gesprekken";
+"Add a space after each dictation" = "Zet een spatie na elk dictaat";
+"Play a sound if the text wasn’t pasted" = "Speel een geluid af als de tekst niet is geplakt";
+"Say “send it” to press Return" = "Zeg “send it” om op Return te drukken";
+"Ask to record when a call starts" = "Vraag of ik wil opnemen als een gesprek begint";
+"People I named in recordings" = "Mensen die ik in opnamen een naam gaf";
 "Record the screen" = "Neem scherm op";
 "Paste the last dictation" = "Plak laatste dictaat";
 "Edit selected text by voice" = "Bewerk geselecteerde tekst met mijn stem";
 "Keep my dictations" = "Bewaar mijn dictaten";
-"Cover the text in this window" = "Dek de tekst in dit venster af";
+"Hide the text in this window" = "Verberg de tekst in dit venster";
 "Find my words in Spotlight" = "Vind mijn woorden in Spotlight";
-"Everything I have said" = "Alles wat ik heb gezegd";
-"Microphone, typing and Mac sound" = "Microfoon, typen en geluid van de Mac";
+"My dictations on this Mac" = "Mijn dictaten op deze Mac";
+"Permissions" = "Toestemmingen";
 "My devices" = "Mijn apparaten";
 "Language" = "Taal";
 "Start at login" = "Open bij inloggen";
-"Work with AI apps" = "Werk samen met AI-apps";
+"Let AI apps use my dictations" = "Laat AI-apps mijn dictaten gebruiken";
 "Look for updates" = "Zoek naar updates";
 "Version" = "Versie";
-"Keep a problem log on this Mac" = "Houd op deze Mac een probleemlogboek bij";
-"Something is wrong" = "Er klopt iets niet";
+"Keep notes about problems" = "Houd notities bij over problemen";
+"Report a problem" = "Meld een probleem";
 "Made with" = "Gemaakt met";
 
 /* VoicePage */
 "Read it again" = "Lees nog eens voor";
 "Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble kent je stem. In een café, met een vreemde die naast je praat, schrijft het dit:";
-"Without your voice it would write this:" = "Zonder je stem zou het dit schrijven:";
-"Without your voice it would write nothing." = "Zonder je stem zou het niets schrijven.";
-"Made on this Mac from what you just read. It is gone when you leave this page." = "Op deze Mac gemaakt van wat je net hebt voorgelezen. Het verdwijnt als je deze pagina verlaat.";
-"Try it in a café" = "Probeer het in een café";
+"If Ramble didn’t know your voice, it would write this:" = "Als Ramble je stem niet kende, zou het dit schrijven:";
+"If Ramble didn’t know your voice, it would write nothing." = "Als Ramble je stem niet kende, zou het niets schrijven.";
+"A test made from what you just read. It’s deleted when you leave this page." = "Een test met wat je net hebt voorgelezen. Die wordt verwijderd als je deze pagina verlaat.";
+"Test it in café noise" = "Test het met cafégeluid";
 
 /* SettingsRecordings */
 "None yet" = "Nog geen";
-"Forget %@" = "Vergeet %@";
+"Delete the voice of %@" = "Verwijder de stem van %@";
 "Name a person in a recording, and Ramble can remember their voice" = "Geef iemand in een opname een naam, en Ramble kan die stem onthouden";
 "Kept only on this Mac" = "Alleen op deze Mac bewaard";
 "The voice of %@ was not deleted. Try again." = "De stem van %@ is niet verwijderd. Probeer het opnieuw.";
@@ -283,52 +280,52 @@
 
 /* SaidRules */
 "%lld people" = "Personen: %lld";
-"As said" = "Zo gezegd";
+"Original" = "Origineel";
 "Shorter" = "Korter";
-"Moments, %lld" = "Momenten, %lld";
+"Bookmarks, %lld" = "Bladwijzers, %lld";
 "The sound could not be played." = "Kan het geluid niet afspelen.";
 
 /* HomeNumbers */
-"Say something, and your first reed grows here." = "Zeg iets, en hier groeit je eerste riethalm.";
+"Dictate something, and your numbers appear here." = "Dicteer iets, en je cijfers verschijnen hier.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Houd %@ ingedrukt en praat.";
 "only you" = "alleen jou";
 "everyone" = "iedereen";
-"Teach it my voice…" = "Leer Ramble mijn stem…";
+"Add my voice…" = "Voeg mijn stem toe…";
 
 /* RecordedPage */
 "Share" = "Deel";
-"Tell the voices apart" = "Houd de stemmen uit elkaar";
-"A page with words and sound" = "Een pagina met woorden en geluid";
-"Film" = "Video";
+"Show who said what" = "Laat zien wie wat zei";
+"Web page with words and sound" = "Webpagina met woorden en geluid";
+"Video" = "Video";
 "For an AI app" = "Voor een AI-app";
 
 /* SettingsDictation */
-"Forget my voice" = "Vergeet mijn stem";
-"Ramble hears everyone again until you teach it your voice." = "Ramble hoort weer iedereen, tot het je stem opnieuw heeft geleerd.";
+"Delete my voice" = "Verwijder mijn stem";
+"Ramble then goes back to writing down what everyone says, until you add your voice again." = "Ramble schrijft dan weer op wat iedereen zegt, tot je je stem opnieuw toevoegt.";
 "Ramble knows it" = "Bekend bij Ramble";
-"Teach again…" = "Leer opnieuw…";
-"Forget my voice…" = "Vergeet mijn stem…";
-"Getting what tells voices apart" = "Het model voor stemmen wordt gedownload";
-"Telling voices apart needs one more small download" = "Om stemmen uit elkaar te houden is nog één kleine download nodig";
-"The download for telling voices apart failed" = "De download van het model voor stemmen is mislukt";
+"Read the lines again…" = "Lees de regels opnieuw voor…";
+"Delete my voice…" = "Verwijder mijn stem…";
+"Downloading what Ramble needs to tell voices apart" = "Ramble downloadt wat nodig is om stemmen uit elkaar te houden";
+"To tell voices apart, Ramble needs one small download" = "Om stemmen uit elkaar te houden heeft Ramble één kleine download nodig";
+"The download to tell voices apart failed" = "De download om stemmen uit elkaar te houden is mislukt";
 
 /* VoiceRules */
-"Ramble knows your voice. In a loud room, Ramble now helps filter out other speakers." = "Ramble kent je stem. In een rumoerige ruimte helpt Ramble nu andere sprekers weg te filteren.";
+"Ramble knows your voice now, and leaves out most of what others say." = "Ramble kent nu je stem en laat het meeste weg van wat anderen zeggen.";
 "Learned from your latest dictations on this Mac." = "Geleerd van je laatste dictaten op deze Mac.";
 "Read it aloud instead" = "Liever hardop voorlezen";
-"Read this aloud, the way you usually talk. It takes about 15 seconds, once." = "Lees dit één keer hardop voor zoals je normaal praat. Dat duurt ongeveer 15 seconden.";
+"Read this aloud, the way you usually talk. It takes about 15 seconds, and only once." = "Lees dit hardop voor, zoals je normaal praat. Het duurt ongeveer 15 seconden en hoeft maar één keer.";
 
 /* HomeRules */
-"%@ saved over typing" = "%@ bespaard op typen";
+"%@ saved, compared with typing" = "%@ sneller dan typen";
 "%@ in a row" = "%@ op rij";
 
 /* ChosenPage */
-"%lld chosen" = "%lld geselecteerd";
+"%lld selected" = "%lld geselecteerd";
 
 /* WindowList */
-"Everything you have said" = "Alles wat je hebt gezegd";
+"Your dictations and recordings" = "Je dictaten en opnamen";
 "Settings and dictionary" = "Instellingen en woordenboek";
 
 /* LiveRules */
@@ -340,7 +337,7 @@
 "On macOS 15, translate in Ramble’s window." = "Vertaal op macOS 15 in het venster van Ramble.";
 
 /* LearnMyVoiceRow */
-"Learn my voice" = "Leer mijn stem";
+"Learn from my dictations" = "Leer van mijn dictaten";
 "Ramble can learn from saved dictations while your Mac charges at night. Everything stays on this Mac." = "Ramble kan van bewaarde dictaten leren terwijl je Mac ’s nachts oplaadt. Alles blijft op deze Mac.";
 "Needs one download of %@ MB." = "Hiervoor is één download van %@ MB nodig.";
 "Ramble uses the normal model. What it learned stays on this Mac until you delete it." = "Ramble gebruikt het standaardmodel. Wat het heeft geleerd, blijft op deze Mac tot je het verwijdert.";
@@ -361,46 +358,46 @@
 "Deleting what Ramble learned" = "Verwijderen wat Ramble heeft geleerd";
 "Delete what it learned…" = "Verwijder wat het heeft geleerd…";
 "Delete what Ramble learned?" = "Verwijderen wat Ramble heeft geleerd?";
-"Ramble writes with the normal model again. What it learned and the download for it go, which frees up to %@. Your dictations stay." = "Ramble schrijft weer met het standaardmodel. Wat het heeft geleerd en de download daarvoor verdwijnen, wat tot %@ vrijmaakt. Je dictaten blijven.";
-"The optional teacher for “Learn my voice” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "De optionele leraar voor “Leer mijn stem” is TheWhisper large-v3-turbo © TheStage AI, gelicentieerd onder CC BY 4.0, gemaakt van Whisper © OpenAI (MIT). MLX-conversie door EnConvo.";
+"This deletes what Ramble learned and its download, and frees up to %@. Ramble then uses its normal model. Your dictations stay." = "Dit verwijdert wat Ramble heeft geleerd en de download daarvoor, en maakt tot %@ vrij. Ramble gebruikt dan het standaardmodel. Je dictaten blijven.";
+"The optional teacher for “Learn from my dictations” is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). MLX conversion by EnConvo." = "De optionele leraar voor “Leer van mijn dictaten” is TheWhisper large-v3-turbo © TheStage AI, gelicentieerd onder CC BY 4.0, gemaakt van Whisper © OpenAI (MIT). MLX-conversie door EnConvo.";
 
 /* PersonalModelRow */
-"Your voice" = "Je stem";
+"Use what Ramble learned" = "Gebruik wat Ramble leerde";
 "This version of the speech model learned from your own dictations. When this is off, Ramble uses the standard one." = "Deze versie van het spraakmodel heeft geleerd van je eigen dictaten. Als deze versie uit staat, gebruikt Ramble het standaardmodel.";
 "It was made for an older speech model, so Ramble uses the standard one." = "Hij is gemaakt voor een ouder spraakmodel, dus Ramble gebruikt het standaardmodel.";
 "This version is damaged, so Ramble uses the standard one." = "Deze versie is beschadigd, dus Ramble gebruikt het standaardmodel.";
 "That is how it works. Now click into any app and hold %@." = "Zo werkt het. Klik nu in een app en houd %@ ingedrukt.";
-"Cover the text" = "Dek tekst af";
+"Hide the text" = "Verberg de tekst";
 "Deleted." = "Verwijderd.";
 "Deleted %lld items." = "%lld verwijderd.";
 "Your correction was kept." = "Je correctie is behouden.";
 "Not written down yet" = "Nog niet uitgeschreven";
-"An unfinished dictation is in your list again, with its sound." = "Een onvoltooid dictaat staat weer in je lijst, met het geluid erbij.";
-"Unfinished dictations in your list again, with their sound: %@" = "Onvoltooide dictaten die weer in je lijst staan, met het geluid erbij: %@";
+"An unfinished dictation is back in Ramble, with its sound." = "Een onvoltooid dictaat staat weer in Ramble, met het geluid erbij.";
+"Unfinished dictations are back in Ramble, with their sound: %@" = "Onvoltooide dictaten staan weer in Ramble, met het geluid erbij: %@";
 
 /* SecondEarWords */
 "More accurate Russian" = "Nauwkeuriger Russisch";
 "More accurate English" = "Nauwkeuriger Engels";
 "More accurate Russian and English" = "Nauwkeuriger Russisch en Engels";
-"A second speech model checks the words Ramble isn’t sure of. Your text comes a moment later." = "Een tweede spraakmodel controleert de woorden waar Ramble niet zeker van is. Je tekst komt een moment later.";
-"A second speech model writes your English, with fewer mistakes in noise and in whispers. Your text comes a moment later." = "Een tweede spraakmodel schrijft je Engels, met minder fouten bij lawaai en bij fluisteren. Je tekst komt een moment later.";
+"Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Controleert de woorden waar Ramble niet zeker van is nog een keer. Je tekst komt een moment later.";
+"Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Minder fouten, ook bij lawaai en als je fluistert. Je tekst komt een moment later.";
 "Optional. Fewer mistakes, and your text comes a moment later." = "Optioneel. Minder fouten, en je tekst komt een moment later.";
-"Dictation keeps working without it. Getting it back is another %@ MB over the network." = "Je kunt blijven dicteren. Om de modellen terug te zetten, moet je opnieuw %@ MB downloaden.";
+"Dictation keeps working without it. To get it back, you download %@ MB again." = "Ook zonder kun je blijven dicteren. Om het terug te krijgen, download je opnieuw %@ MB.";
 
 /* LearnLips */
-"Learned %@ min · your version is in use" = "Leertijd: %@ min · jouw versie is in gebruik";
-"Learned %@ min · not in use yet" = "Leertijd: %@ min · nog niet in gebruik";
-"Forget what Ramble learned about your lips?" = "Vergeten wat Ramble over je lippen heeft geleerd?";
+"Learned from %@ min · in use" = "Geleerd van %@ min · in gebruik";
+"Learned from %@ min · not in use yet" = "Geleerd van %@ min · nog niet in gebruik";
+"Delete what Ramble learned about your lips?" = "Verwijderen wat Ramble over je lippen heeft geleerd?";
 "What it learned about your lips is deleted from this Mac." = "Gegevens over je lipbewegingen worden van de Mac gewist.";
 
 /* LittleWords */
 "Ramble uses this word only where it fits." = "Ramble gebruikt dit woord alleen waar het past.";
 
 /* Privacy & Credits */
-"Your voice profile, personal model, separate recordings, imported files, statistics and dictionary stay." = "Je stemprofiel, persoonlijke model, afzonderlijke opnamen, geïmporteerde bestanden, statistieken en woordenboek blijven bewaard.";
-"Your voice profile, separate recordings, imported files, statistics and dictionary stay." = "Je stemprofiel, afzonderlijke opnamen, geïmporteerde bestanden, statistieken en woordenboek blijven bewaard.";
-"Couldn’t forget your voice completely. Ramble will try again next time it starts." = "Je stem kon niet helemaal worden vergeten. Ramble probeert het opnieuw bij de volgende start.";
-"Couldn’t forget what Ramble learned about your lips. Ramble will try again next time it starts." = "Wat Ramble over je lippen heeft geleerd kon niet worden vergeten. Ramble probeert het opnieuw bij de volgende start.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Als je ze verwijdert, blijven je opnamen, bestanden, aantal woorden, woordenboek en stem bewaard. Ook wat Ramble van je dictaten heeft geleerd, blijft.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Als je ze verwijdert, blijven je opnamen, bestanden, aantal woorden, woordenboek en stem bewaard.";
+"Couldn’t delete your voice completely. Ramble will try again next time it starts." = "Kan je stem niet helemaal verwijderen. Ramble probeert het opnieuw bij de volgende start.";
+"Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts." = "Kan niet verwijderen wat Ramble over je lippen heeft geleerd. Ramble probeert het opnieuw bij de volgende start.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Niet alles wat Ramble heeft geleerd kon worden verwijderd. Ramble probeert het opnieuw bij de volgende start.";
 "Optional extra models use WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT), and lip reading weights (CC BY-SA 4.0)." = "Optionele extra modellen gebruiken WeSep (Apache 2.0, VoxCeleb CC BY 4.0), Cohere Transcribe 2.0 (Apache 2.0), GigaAM Multilingual v2 (MIT) en gewichten voor liplezen (CC BY-SA 4.0).";
 "The optional sound cleaner is WeSep by the WeNet group, licensed under Apache 2.0, with a WeSpeaker voice encoder. Both were trained on VoxCeleb (CC BY 4.0)." = "De optionele geluidsopschoning is WeSep van de WeNet-groep, gelicentieerd onder Apache 2.0, met een stemencoder van WeSpeaker. Beide zijn getraind op VoxCeleb (CC BY 4.0).";
@@ -419,7 +416,7 @@
 "Aloud" = "Hardop";
 "Last whisper" = "Vorige fluisterpoging";
 "Whisper" = "Fluisteren";
-"Choose “Only me” to help keep nearby voices out of your text." = "Kies ‘Alleen ik’ om andere stemmen uit je tekst te helpen houden.";
+"Choose “Only me” to leave out most of what others say." = "Kies “Alleen ik” om het meeste weg te laten van wat anderen zeggen.";
 "Try three built-in microphones" = "Drie ingebouwde microfoons proberen";
 "With “%@” until you quit Ramble" = "Met ‘%@’ totdat je Ramble afsluit";
 
@@ -447,7 +444,7 @@
 "Speak a test sentence" = "Spreek een testzin in";
 "Allow typing" = "Typen toestaan";
 "What’s New in Ramble" = "Nieuw in Ramble";
-"Every demo runs locally on this Mac." = "Elke demo draait lokaal op deze Mac.";
+"Everything here runs on this Mac." = "Alles hier draait op deze Mac.";
 "Find this anytime in the Help menu." = "Altijd terug te vinden in het menu Help.";
 "Try it now" = "Nu proberen";
 "Hide demo" = "Demo verbergen";
@@ -470,51 +467,51 @@
 "Start meeting recording" = "Vergadering opnemen";
 "For a group, first choose “%@”." = "Kies voor een groep eerst ‘%@’.";
 "Try new things early" = "Probeer nieuwe dingen vroeg";
-"New features reach you first. They can still have faults" = "Nieuwe functies komen eerst bij jou. Er kunnen nog fouten in zitten";
-"Early versions come as updates. Turn this off, and everything below stops" = "Vroege versies komen als updates. Zet dit uit en alles hieronder stopt";
-"What worked, what didn’t?" = "Wat werkte wel en wat niet?";
+"You get new features first. Some may not work well yet" = "Jij krijgt nieuwe functies als eerste. Sommige werken misschien nog niet goed";
+"Early versions arrive as updates. Turning this off also turns off everything below" = "Vroege versies komen als updates. Zet je dit uit, dan gaat ook alles hieronder uit";
+"Tell us what works and what doesn’t" = "Vertel ons wat werkt en wat niet";
 "You write it and send it yourself. Ramble sends nothing" = "Je schrijft en verstuurt het zelf. Ramble verstuurt niets";
 "Another model for Russian" = "Een ander model voor Russisch";
-"“More accurate Russian” then uses TheWhisper instead of GigaAM" = "“Nauwkeuriger Russisch” gebruikt dan TheWhisper in plaats van GigaAM";
+"“More accurate Russian” then uses another speech model, TheWhisper" = "“Nauwkeuriger Russisch” gebruikt dan een ander spraakmodel, TheWhisper";
 "Whisper in other languages" = "Fluisteren in andere talen";
-"“More accurate English” then also hears whispers in Italian, German, French and Spanish. Teach Ramble your whisper first" = "“Nauwkeuriger Engels” hoort dan ook gefluister in het Italiaans, Duits, Frans en Spaans. Leer Ramble eerst je gefluister";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "“Nauwkeuriger Engels” verstaat dan ook gefluister in het Italiaans, Duits, Frans en Spaans. Voeg eerst je gefluister toe";
 "Dictate without a sound" = "Dicteren zonder geluid";
-"Move your lips in English without a sound. Ramble guesses, and you click if it’s right. Works together with “Read my lips”" = "Beweeg je lippen in het Engels zonder geluid. Ramble raadt, en jij klikt als het klopt. Werkt samen met “Liplezen”";
+"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Beweeg je lippen in het Engels, zonder geluid. Ramble raadt de woorden, en jij klikt als ze kloppen. Heeft “Liplezen” nodig";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Het andere optionele Russische model is TheWhisper large-v3-turbo © TheStage AI, met licentie CC BY 4.0, gemaakt van Whisper © OpenAI (MIT). We maakten het kleiner.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "De optionele liplezer is FLARE © Jing-Xuan Zhang en anderen, met licentie MIT. We maakten hem kleiner.";
-"Tell my whisper from others" = "Mijn gefluister van dat van anderen onderscheiden";
-"Ramble learns where you sit at the MacBook. Teach it your voice and your whisper first" = "Ramble leert waar je achter de MacBook zit. Leer het eerst je stem en je gefluister";
+"Leave out other people’s whispers" = "Laat gefluister van anderen weg";
+"First add your voice and your whisper. Ramble also learns where you sit" = "Voeg eerst je stem en je gefluister toe. Ramble leert ook waar je zit";
 "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Optioneel. Minder fouten, ook als je fluistert. Je tekst komt een moment later.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Dagen";
 "Hours" = "Uren";
-"Pace" = "Tempo";
-"A word" = "Een woord";
+"Speed" = "Tempo";
+"One word" = "Eén woord";
 "Whispers" = "Gefluister";
 "Lips" = "Lippen";
 "Year" = "Jaar";
 "%@ spoken, not typed." = "%@ gesproken, niet getypt.";
 "I talk most around %@." = "Ik praat het meest rond %@.";
-"One reed for each hour, from midnight to midnight, in the dictations Ramble still has." = "Eén halm voor elk uur, van middernacht tot middernacht, uit de dictaten die Ramble nog heeft.";
+"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Elke lijn is één uur van de dag. Alleen dictaten die nog in Ramble staan, tellen mee.";
 "My fastest dictation: %@." = "Mijn snelste dictaat: %@.";
 "%@ words a minute" = "%@ woorden per minuut";
 "Usually %@. People type about %@." = "Meestal %@. Mensen typen er ongeveer %@.";
 "How often do I say %@?" = "Hoe vaak zeg ik %@?";
 "Not yet." = "Nog nooit.";
-"Its best day: %@" = "De beste dag ervoor: %@";
-"The field shows the last eight weeks." = "Het veld toont de laatste acht weken.";
+"The day I said it most: %@" = "Het vaakst gezegd op: %@";
+"The picture shows the last eight weeks." = "Het plaatje toont de laatste acht weken.";
 "Another word" = "Een ander woord";
 "No whispers yet." = "Nog niets gefluisterd.";
 "Hold the key and whisper something. Ramble counts from now on." = "Houd de toets ingedrukt en fluister iets. Ramble telt vanaf nu.";
 "%@ whispered." = "%@ gefluisterd.";
 "Dictations: %@" = "Dictaten: %@";
 "Counted since %@" = "Geteld sinds %@";
-"My lips have said nothing yet." = "Mijn lippen hebben nog niets gezegd.";
-"Ramble reads them when I whisper in English, and counts from now on." = "Ramble leest ze mee als ik in het Engels fluister, en telt vanaf nu.";
-"Ramble can read them when I whisper in English." = "Ramble kan ze meelezen als ik in het Engels fluister.";
-"%@ changed by my lips." = "%@ veranderd door mijn lippen.";
-"What I said stands above the water. What my lips changed lies below it." = "Boven het water staat wat ik zei. Eronder ligt wat mijn lippen veranderden.";
+"No lip reading yet." = "Nog niets van mijn lippen gelezen.";
+"Ramble reads my lips when I whisper in English, and counts from now on." = "Ramble leest mijn lippen als ik in het Engels fluister, en telt vanaf nu.";
+"Ramble can read my lips when I whisper in English." = "Ramble kan mijn lippen lezen als ik in het Engels fluister.";
+"%@ changed by lip reading." = "%@ veranderd door liplezen.";
+"Above the line: the words I said. Below it: the words lip reading changed." = "Boven de lijn: de woorden die ik zei. Eronder: de woorden die door liplezen zijn veranderd.";
 "Changed: %@" = "Veranderd: %@";
 "Nothing to count here yet." = "Hier valt nog niets te tellen.";
 "That is %@ × %@." = "Dat is %@ × %@.";
@@ -524,77 +521,96 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Start één download, %@ MB. Geen account.";
 "Say hello." = "Zeg hallo.";
-"The reeds bend when Ramble hears you." = "Het riet buigt als Ramble je hoort.";
-"There you are." = "Daar ben je.";
-"The red sun is up only while the microphone is open." = "De rode zon staat er alleen als de microfoon open is.";
+"The grass bends when Ramble hears you." = "Het gras buigt als Ramble je hoort.";
+"Ramble hears you." = "Ramble hoort je.";
+"The red dot means the microphone is on." = "De rode stip betekent dat de microfoon aanstaat.";
 "Next" = "Volgende";
-"Finish" = "Stoppen";
+"Skip setup" = "Sla configuratie over";
 "Let Ramble type for you." = "Laat Ramble voor je typen.";
-"The words are on their way." = "De woorden zijn onderweg.";
+"One download, then you can talk." = "Eén download, en dan kun je praten.";
 "Show me around" = "Leid me rond";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Houd %@ ingedrukt en fluister.";
 "Whisper a sentence." = "Fluister een zin.";
-"Whispering needs no button of its own. You dictate as always." = "Fluisteren heeft geen eigen knop. Je dicteert zoals altijd.";
+"Hold the same key as always. Ramble notices that you whisper." = "Houd dezelfde toets ingedrukt als altijd. Ramble merkt dat je fluistert.";
 "“Nobody else has to hear this.”" = "“Niemand anders hoeft dit te horen.”";
-"Whisper like this in any app." = "Zo fluister je in elke app.";
-"The underlined words came from your lips." = "De onderstreepte woorden kwamen van je lippen.";
-"Your lips sent some words away." = "Je lippen stuurden een paar woorden weg.";
-"Your lips changed nothing this time." = "Deze keer veranderden je lippen niets.";
-"Ramble heard a voice and no whisper. Once more, softer." = "Ramble hoorde een stem en geen gefluister. Nog een keer, zachter.";
-"Teach my whisper" = "Leer mijn gefluister";
+"Whispering works in any app, too." = "Fluisteren werkt ook in elke app.";
+"Lip reading added the underlined words." = "De onderstreepte woorden zijn toegevoegd door liplezen.";
+"Lip reading took out words that someone else said." = "Door liplezen zijn woorden weggehaald die iemand anders zei.";
+"Lip reading changed nothing this time." = "Liplezen heeft deze keer niets veranderd.";
+"That was your normal voice, not a whisper. Try again, softer." = "Dat was je gewone stem, geen gefluister. Probeer het opnieuw, zachter.";
+"Add my whisper" = "Voeg mijn gefluister toe";
 "Whisper, and Ramble writes it." = "Fluister, en Ramble schrijft het op.";
 "Microphone level" = "Microfoonniveau";
 "Your microphone is at %@. Turn it up, or come closer." = "Je microfoon staat op %@. Zet hem hoger of kom dichterbij.";
 "Turn it up" = "Zet hem hoger";
 "Too quiet to hear. Your microphone is at %@." = "Te zacht om te horen. Je microfoon staat op %@.";
 "Hold %@ and speak, or whisper." = "Houd %@ ingedrukt en praat, of fluister.";
-"Helps keep other voices out." = "Helpt andere stemmen buiten te houden.";
 "The camera is on only while you hold the key, and no picture is saved." = "De camera staat alleen aan zolang je de toets ingedrukt houdt, en er wordt geen beeld bewaard.";
 "One download, %@." = "Eén download, %@.";
-"“%@” goes on, too." = "‘%@’ gaat ook aan.";
+"This also turns on “%@”." = "Dit zet ook “%@” aan.";
+"Whispering works. With this download it gets better." = "Fluisteren werkt al. Met deze download gaat het nog beter.";
 "First read a few lines aloud, so that Ramble knows you." = "Lees eerst een paar regels hardop, zodat Ramble je kent.";
 "Works together with “%@”." = "Werkt samen met ‘%@’.";
 "Get it" = "Downloaden";
 "Ramble couldn’t write that down. Say it once more." = "Ramble kon dat niet opschrijven. Zeg het nog een keer.";
-"Written without your lips this time. Once more." = "Deze keer zonder je lippen geschreven. Nog een keer.";
-"The camera wasn’t ready. Once more." = "De camera was niet klaar. Nog een keer.";
-"Ramble couldn’t see your face. Look at the camera, and once more." = "Ramble kon je gezicht niet zien. Kijk in de camera en nog een keer.";
-"Somebody is as close to the camera as you. Come nearer, and once more." = "Iemand is even dicht bij de camera als jij. Kom dichterbij en nog een keer.";
-"Ramble lost your face. Hold still, and once more." = "Ramble raakte je gezicht kwijt. Zit stil en nog een keer.";
-"That was too long for your lips. Once more, shorter." = "Dat was te lang voor je lippen. Nog een keer, korter.";
-"Lips are read in English only. Once more, in English." = "Liplezen gaat alleen in het Engels. Nog een keer, in het Engels.";
-"For your lips, use the MacBook’s own microphone, and keep it short." = "Gebruik voor je lippen de microfoon van de MacBook zelf en houd het kort.";
-"That was too quiet. Once more, closer to the Mac." = "Dat was te zacht. Nog een keer, dichter bij de Mac.";
-"That didn’t sound like you. Once more, a little louder." = "Dat klonk niet als jij. Nog een keer, iets harder.";
+"This was written without lip reading. Try again." = "Dit is zonder liplezen geschreven. Probeer het opnieuw.";
+"The camera wasn’t ready. Try again." = "De camera was nog niet klaar. Probeer het opnieuw.";
+"Ramble couldn’t see your face. Look at the camera and try again." = "Ramble kon je gezicht niet zien. Kijk in de camera en probeer het opnieuw.";
+"Someone else is just as close to the camera. Move closer and try again." = "Iemand anders is even dicht bij de camera. Kom dichterbij en probeer het opnieuw.";
+"Ramble lost sight of your face. Hold still and try again." = "Ramble zag je gezicht niet meer. Zit stil en probeer het opnieuw.";
+"That was too long for lip reading. Try a shorter sentence." = "Dat was te lang om te liplezen. Probeer een kortere zin.";
+"Lip reading works only in English. Try again in English." = "Liplezen werkt alleen in het Engels. Probeer het opnieuw in het Engels.";
+"Lip reading needs the MacBook’s own microphone and a short sentence." = "Voor liplezen zijn de microfoon van de MacBook zelf en een korte zin nodig.";
+"That was too quiet. Try again, closer to the Mac." = "Dat was te zacht. Probeer het opnieuw, dichter bij de Mac.";
+"That didn’t sound like you. Try again, a little louder." = "Dat klonk niet als jij. Probeer het opnieuw, iets harder.";
 "Whisper softly in English and look at the camera." = "Fluister zachtjes in het Engels en kijk in de camera.";
-"Your lips can help Ramble hear your whisper while others talk." = "Je lippen kunnen Ramble helpen je gefluister te horen terwijl anderen praten.";
+"Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble kijkt ook naar je lippen, om je gefluister beter te verstaan als anderen praten.";
 "An experiment." = "Een experiment.";
-"Softly, but not silently. Look at the camera. This Mac plays two people talking." = "Zacht, maar niet geluidloos. Kijk in de camera. Deze Mac speelt twee pratende mensen af.";
+"Whisper softly and look at the camera. Meanwhile this Mac plays two people talking, as a test." = "Fluister zachtjes en kijk in de camera. Als test laat deze Mac intussen twee pratende mensen horen.";
 "Whisper this" = "Fluister dit";
 "Whisper this in English" = "Fluister dit in het Engels";
 "Lips alone aren’t enough yet. Whisper a little louder." = "Alleen lippen is nog niet genoeg. Fluister iets harder.";
-"Ramble couldn’t read that from your lips. Once more, a bit clearer." = "Ramble kon dat niet van je lippen lezen. Nog een keer, iets duidelijker.";
-"Teach it my lips" = "Leer Ramble mijn lippen";
+"Let Ramble learn my lips" = "Leer Ramble mijn lippen";
 "Hold %@ and read aloud." = "Houd %@ ingedrukt en lees hardop.";
 "Read this aloud" = "Lees dit hardop voor";
 "In your usual voice. Look at the camera." = "Met je gewone stem. Kijk in de camera.";
-"Got it. The next one." = "Gelukt. De volgende.";
-"Ramble heard something else. Once more, as it stands." = "Ramble hoorde iets anders. Nog een keer, precies zoals het er staat.";
+"Got it. Here’s the next one." = "Gelukt. De volgende.";
+"Ramble heard something else. Read it again, word for word." = "Ramble hoorde iets anders. Nog een keer, precies zoals het er staat.";
 "Ramble is learning your lips." = "Ramble leert je lippen kennen.";
 "It takes about two minutes. You can go on working." = "Dat duurt ongeveer twee minuten. Je kunt gewoon doorwerken.";
 "Ramble knows your lips now." = "Ramble kent je lippen nu.";
-"It reads them better from your next whisper on." = "Vanaf je volgende fluistering leest Ramble ze beter.";
+"Ramble reads them better, starting with your next whisper." = "Vanaf je volgende fluistering leest Ramble ze beter.";
 "It didn’t help this time." = "Het hielp deze keer niet.";
 "That wasn’t enough to learn from." = "Dat was te weinig om van te leren.";
 "That didn’t work." = "Dat lukte niet.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Er is niets veranderd. Probeer het opnieuw, dichter bij de Mac en in goed licht.";
 "Nothing has changed." = "Er is niets veranderd.";
+"First read six short lines in English, three of them whispered, so that Ramble knows you." = "Lees eerst zes korte regels in het Engels, waarvan drie fluisterend, zodat Ramble je kent.";
+"First whisper three short lines in English, so that Ramble knows your whisper." = "Fluister eerst drie korte regels in het Engels, zodat Ramble je gefluister kent.";
+"In your usual voice." = "Met je gewone stem.";
+"As quietly as you would beside a colleague." = "Zo zacht als je naast een collega zou doen.";
+"It’s too loud here. Try again, closer to the Mac." = "Het is hier te lawaaiig. Nog een keer, dichter bij de Mac.";
+"Ramble knows you now." = "Ramble kent je nu.";
+"You can whisper now." = "Je kunt nu fluisteren.";
+"Nothing has changed. Try again closer to the Mac, in a quieter place." = "Er is niets veranderd. Probeer het opnieuw, dichter bij de Mac en op een rustigere plek.";
+"Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble kon dat niet van je lippen lezen. Probeer het opnieuw, iets duidelijker.";
 "Nothing to write yet. Hold the key while you speak." = "Nog niets om op te schrijven. Houd de toets ingedrukt terwijl je praat.";
-"Ramble didn’t catch any words. Once more, a little louder." = "Ramble heeft geen woorden opgevangen. Nog een keer, iets harder.";
+"Ramble didn’t catch any words. Try again, a little louder." = "Ramble heeft geen woorden verstaan. Probeer het opnieuw, iets harder.";
 "English whispers come out best with “%@”." = "Engels gefluister lukt het best met ‘%@’.";
 "Aim the microphones at me" = "Microfoons op mij richten";
-"Your MacBook hears more of you and less of the room" = "Je MacBook hoort meer van jou en minder van de kamer";
+"When you whisper, your MacBook hears more of you and less of the room" = "Als je fluistert, hoort je MacBook meer van jou en minder van de kamer";
 "Without a sound it works only sometimes." = "Zonder geluid lukt het maar soms.";
-"This Mac plays two people talking." = "Deze Mac speelt twee pratende mensen af.";
+"“%@” is on." = "“%@” staat aan.";
+"“%@” is off." = "“%@” staat uit.";
+"You can also say “%@”." = "Je kunt ook “%@” zeggen.";
+"Ramble, only me" = "Ramble, alleen ik";
+"Ramble, everyone" = "Ramble, luister naar iedereen";
+"Ramble, read my lips" = "Ramble, lees mijn lippen";
+"Ramble, lips off" = "Ramble, liplezen uit";
+"Leaves out most of what others say." = "Laat het meeste weg van wat anderen zeggen.";
+"Meanwhile this Mac plays two people talking, as a test." = "Als test laat deze Mac intussen twee pratende mensen horen.";
+"To turn it off, say “%@”." = "Uitzetten? Zeg “%@”.";
+"Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble weet niet zeker of jij het was. Klik in Ramble op “%@”.";
+"If you paste it, Ramble also learns your whisper." = "Als je het plakt, leert Ramble ook je fluisterstem.";

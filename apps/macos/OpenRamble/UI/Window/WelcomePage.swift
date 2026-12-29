@@ -106,7 +106,7 @@ struct WelcomePage: View {
         let title = compact ? WindowType.sentenceNarrow : WindowType.welcome
         return VStack(alignment: .leading, spacing: compact ? 8 : 14) {
             VStack(alignment: .leading, spacing: compact ? 6 : 10) {
-                Text(L10n.mac("Think out loud."))
+                Text(L10n.mac("Talk instead of typing."))
                     .written(title)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
@@ -599,7 +599,7 @@ struct WelcomeTryItView: View {
 
     private func coveredScratchpad(minHeight: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L10n.mac("Your words are covered"))
+            Text(L10n.mac("Your text is hidden"))
                 .written(WindowType.wordsLong, Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button(L10n.tr("Show text")) {
@@ -689,7 +689,7 @@ struct WelcomeTryItView: View {
         ZStack {
             if active {
                 ReedsView(motion: reeds, phase: reedPhase) { [state, localTrial] in
-                    localTrial.loudness(orOf: state)
+                    localTrial.wind(orOf: state)
                 }
                 .transition(.opacity)
             } else {
@@ -804,11 +804,11 @@ final class WelcomeLocalTrial {
     @ObservationIgnored private var capture: LocalDemoAudioCapture?
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    var loudness: Double { capture?.loudness ?? 0 }
+    var wind: Double { capture?.wind ?? 0 }
 
     /// Of whichever microphone is open: this one, or the one of a dictation.
-    func loudness(orOf state: AppState) -> Double {
-        phase == .listening ? loudness : state.shownTake?.loudness ?? 0
+    func wind(orOf state: AppState) -> Double {
+        phase == .listening ? wind : state.shownTake?.loudness ?? 0
     }
 
     func start(with state: AppState, onResult: @escaping @MainActor (String) -> Void) {
@@ -1017,7 +1017,7 @@ struct ModelStep: View {
             hasMirror: state.modelHasMirror
         )
         let model = WelcomeModel(state.modelState, status: status)
-        StepRow(title: L10n.mac("Know the words"), hint: model.hint, isDone: model.isDone) {
+        StepRow(title: L10n.mac("Understand you"), hint: model.hint, isDone: model.isDone) {
             ModelControls(status: status, progress: model.progress, acts: model.acts, isMain: true) { act in
                 if act == .cancel { state.cancelModelInstall() } else { state.installModel() }
             }
@@ -1036,9 +1036,9 @@ private struct VoiceStep: View {
     var body: some View {
         let title = HearsChoice.onlyMe.title()
         let act = switch action {
-        case .cafe: L10n.mac("Try it in a café")
+        case .cafe: L10n.mac("Test it in café noise")
         case .onlyMe: L10n.tr("Turn on")
-        case .teach, .finished: L10n.tr("Teach")
+        case .teach, .finished: L10n.tr("Add my voice")
         }
         StepRow(title: title, hint: step.hint, isDone: step.isFiltering, keepsControl: action == .cafe) {
             Button(act, action: open)
