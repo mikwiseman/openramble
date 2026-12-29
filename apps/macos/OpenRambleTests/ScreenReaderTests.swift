@@ -886,6 +886,22 @@ final class ScreenReaderTests: XCTestCase {
         try click(at: NSPoint(x: place.midX, y: place.minY + 6), in: window)
     }
 
+    /// The frame of a screen reader is drawn there, and a click by voice goes to its middle.
+    func testASwitchHasItsNameAndStandsWhereItIsDrawn() async throws {
+        let window = show(Toggle("Only me", isOn: .constant(true)).toggleStyle(BlockSwitchStyle()))
+        try await wait("the switch") { self.found().contains { $0.role == kAXCheckBoxRole } }
+        let one = try XCTUnwrap(found().first { $0.role == kAXCheckBoxRole })
+        XCTAssertEqual(one.name, "Only me")
+        let place = try place(of: one, in: window), page = try XCTUnwrap(window.contentView).frame
+        XCTAssertEqual(place.midX, page.midX, accuracy: 2, "beside the switch: \(place)")
+    }
+
+    func testARowWithASwitchSaysItsNameOnce() async throws {
+        show(SwitchRow(title: "Find my words", hint: "Only on this Mac", isOn: .constant(true)))
+        try await wait("the switch") { self.found().contains { $0.role == kAXCheckBoxRole } }
+        XCTAssertEqual(found().first { $0.role == kAXCheckBoxRole }?.name, "Find my words, Only on this Mac")
+    }
+
     // MARK: What a person would do
 
     private func dictate(_ text: String) throws -> UUID {
