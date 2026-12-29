@@ -55,6 +55,13 @@ Time on a Mac with M5 Max, a lesson with its exam, with made-up numbers of the r
 The program is slower on purpose. It keeps one layer at a time and computes each layer twice, and its exam runs in Ramble's own engine. It
 teaches while nobody dictates, so memory counts more than speed.
 
+The finished program once with the real reader and one of the people who choose, 3.4 minutes of one film: the exam went from 0.353 to 0.323, the part
+stayed, and in two other films of the same person 121 wrong words of 793 became 108 (15.3 to 13.6 of 100). One person, so it only shows that the
+program does what the numbers above come from.
+
+Every lesson with more passes was no better, every lesson with more film was: people who choose, all numbers learning, 24 times through 5 minutes 22.1
+(8 times 22.3), 15 minutes 25.1 to 20.2, 11 of 11 better.
+
 ## Not known
 
 Whispers of the same person after a lesson from ordinary speech. A laptop's camera from below: these films were made to be watched. Anything but
