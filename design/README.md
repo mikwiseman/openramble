@@ -35,7 +35,7 @@ Everything else moves only to show what happened: a button goes down 1 point, th
 
 ## Materials
 
-Floating controls live over translucent material where the platform supports it. Content stays solid, never glass on glass, and dictated text never sits on glass.
+Floating controls live over translucent material where the platform supports it. Content stays solid, never glass on glass, and dictated text never sits on glass. The small window of a dictation is solid, too, on the Mac from 0.78: it lies over other people's pages, and their words shone through.
 
 | Platform | Glass control layer | Fallback |
 | --- | --- | --- |
