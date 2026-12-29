@@ -5331,10 +5331,8 @@ public actor MicrophoneCapture: AudioCapturing {
                 guard inputFormat.sampleRate > 0 else {
                     throw AudioCaptureError.engineUnavailable("microphone unavailable")
                 }
-                continuity.begin(
-                    with: microphone.kind,
-                    onHole: microphone is ThreeMicCaptureInput ? { ThreeMicMode.shared.heardAHole() } : nil
-                )
+                let heardAHole: @Sendable () -> Void = { ThreeMicMode.shared.heardAHole() }
+                continuity.begin(with: microphone.kind, onHole: microphone is ThreeMicCaptureInput ? heardAHole : nil)
                 let handler: StampedCaptureHandler
                 if let provider = activeThreeMicProvider,
                    let tagged = microphone as? any ThreeMicTaggedCaptureInput,
