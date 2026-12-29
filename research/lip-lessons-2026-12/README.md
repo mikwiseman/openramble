@@ -96,6 +96,18 @@ Wrong words of 100, lips alone, people who neither taught nor chose, read once:
 The limit written down before was 10% fewer mistakes in whispers with a free mouth, so this is a miss, and Ramble keeps the reader its makers gave.
 Films of people who talk teach talking. For ordinary speech the gain is real and 9%.
 
+Both lessons add up when people talk. The same ten people as in the first table, 5 minutes of their own:
+
+| reader | wrong of 100 |
+|---|---:|
+| as its makers give it | 28.4 |
+| taught by other people's films | 25.4 |
+| taught by one's own 5 minutes | 24.7 |
+| both | 23.3 |
+
+Both against one's own alone: 1.5 fewer (0.8 to 2.3), 9 of 10 better. That one's own 5 minutes teach more than other people's 80 hours isn't shown
+(0.7 fewer, from 0.3 more to 1.7 fewer).
+
 ## Not known
 
 Whether a lesson from ordinary speech helps the same person's whispers. A shared one didn't. A laptop's camera from below: these films were made
