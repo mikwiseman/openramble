@@ -636,6 +636,20 @@ final class VoiceOfferPolicyTests: XCTestCase {
         XCTAssertFalse(heard.isWhisper(.possible, at: baseTime - 60))
     }
 
+    /// A click on a waiting whisper and whispers that went in by themselves lead to the same
+    /// lesson. Whichever asks first, the other is quiet for a day.
+    func testTwoWaysToTheWhisperLessonAreOneQuestionADay() {
+        let now = Date(timeIntervalSince1970: 1_798_272_000)
+        for first in [VoiceOfferKind.firstWhisper, .whisper] {
+            var state = VoiceOfferState()
+            state.recordShown(first, at: now)
+            for kind in [VoiceOfferKind.firstWhisper, .whisper] {
+                XCTAssertNotNil(VoiceOfferPolicy.canOffer(kind, state: state, now: now + 86_399), "\(kind) after \(first)")
+            }
+            XCTAssertNil(VoiceOfferPolicy.canOffer(.whisper, state: state, now: now + 86_400))
+        }
+    }
+
     func testAClearWhisperCountsAtOnce() {
         var heard = WhispersHeard()
         XCTAssertTrue(heard.isWhisper(.clear, at: baseTime))
