@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: window-pictures-once
+  cancel-in-progress: true
+
 jobs:
   pictures:
     name: Pictures (${{ matrix.os }})
@@ -19,7 +23,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26]
+        # Whichever is given first; the other is called off.
+        os: [macos-26, xcode-27]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - run: ./scripts/ci/xcode.sh || xcodebuild -version
