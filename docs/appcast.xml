@@ -16,6 +16,17 @@
     </item>
     <item>
       <title>0.73.0</title>
+      <pubDate>Tue, 29 Dec 2026 03:06:05 +0300</pubDate>
+      <sparkle:version>153.2</sparkle:version>
+      <sparkle:shortVersionString>0.73.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:channel>early</sparkle:channel>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <description>&lt;h2&gt;Ramble 0.73.0&lt;/h2&gt;&lt;p&gt;An early version, for people who switched on &lt;strong&gt;Try new things early&lt;/strong&gt;. It is about whispering where other people talk. Every new thing is off until you switch it on, in Settings → General.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Whisper beside people.&lt;/strong&gt; The MacBook listens with all three of its microphones and aims them at the person in front of it. It helps most when you whisper and others talk. With &lt;strong&gt;Only me&lt;/strong&gt; on and &lt;strong&gt;More accurate English&lt;/strong&gt; installed, the English model then writes your English whispers. If it seems to have missed words, Ramble keeps its own.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Tell my whisper from others.&lt;/strong&gt; Ramble learns where you sit at the MacBook, and uses it to tell your whisper from the whisper of somebody beside you. Teach it your voice and your whisper first.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Another model for Russian.&lt;/strong&gt; &lt;strong&gt;More accurate Russian&lt;/strong&gt; then uses TheWhisper instead of GigaAM. It is a download of its own.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;What it can’t do yet.&lt;/strong&gt; With &lt;strong&gt;Whisper beside people&lt;/strong&gt; on, Ramble also hears somebody else better who whispers right at your Mac in your place: in an office it wrote 7 to 12 more of their 100 words than without it. People who talk aloud near you are left out as before.&lt;/li&gt;&lt;li&gt;Turn a switch off, and dictation is as it was before. Everything happens on your Mac, and no sound leaves it.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;The first two are for MacBooks with Apple silicon and their own microphones. With headphones or another microphone nothing changes. We tested them with recorded people in made-up rooms and are still learning how they do in real ones: &lt;strong&gt;What worked, what didn’t?&lt;/strong&gt; is at the end of the same page.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/early-153.2/OpenRamble-0.73.0.dmg" length="43410003" type="application/octet-stream" sparkle:edSignature="hPRfNay3zuy1E6JDF8yxLSs73d+fmYmQ2+oCrF16J8K45YLlOgeBakYAcuL+dPggk8px0DeX7cXIFqrOcGceCw==" />
+    </item>
+    <item>
+      <title>0.73.0</title>
       <pubDate>Tue, 29 Dec 2026 01:45:22 +0300</pubDate>
       <sparkle:version>153.1</sparkle:version>
       <sparkle:shortVersionString>0.73.0</sparkle:shortVersionString>
