@@ -85,7 +85,11 @@ enum WhatsNew {
         func summary(language: AppLanguage = L10n.shared.language, hasSystemAudio: Bool = true) -> String {
             switch self {
             case .smallWindow:
-                L10n.mac("While you talk, the dictation window shows only the moving lines. Point at it to see the rest.", language: language)
+                L10n.mac(
+                    "The default size of the dictation window is now “%@”. Point at the window while you talk to see more.",
+                    SettingsDefaults.overlaySize.title(language: language),
+                    language: language
+                )
             case .englishModel:
                 SecondEarWords.writesEnglish
             case .russianModel:

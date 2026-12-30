@@ -12,7 +12,9 @@ for the check.
    keyboard alone: say hello, let Ramble type, say a sentence, whisper one.
    Press Escape while you say the first sentence: only the sentence goes, the
    page stays. Close it with the cross while something is missing: Home asks
-   for that.
+   for that. "Not now" passes over one step, and "Finish setup…" in the menu
+   opens the list of what is missing. With a microphone that opens slowly, such
+   as AirPods, the page asks you to speak only once it hears you.
 2. Grant Microphone and Accessibility access. Confirm the state refreshes after
    returning from System Settings and the app never requests Input Monitoring.
 3. Download the model, cancel and resume once, then restart the app. Confirm
@@ -25,15 +27,18 @@ for the check.
    without clipped labels or controls.
 5. Repeat the transient HUD check with Reduce Motion, Reduce Transparency, and
    Increase Contrast enabled. Confirm recording is identifiable without color
-   and no text is exposed in the HUD or screen sharing. With VoiceOver on,
-   confirm the microphone opening is a tone, not words; nothing is spoken while
-   it is open; "Transcribing…" is spoken only when it lasts longer than half a
-   second; and an error that ends a take, such as unplugging the microphone, is
-   spoken once, after the microphone closes. Start the next take while a notice
-   is still showing and confirm it still gets its tone. Click through the
-   visible HUD into the app below; it must never intercept the click. Let an
-   identical warning auto-hide twice and confirm VoiceOver announces both
-   impressions.
+   and with "Show words while I talk" off, no dictated words appear while
+   you speak. Turn it on and check that any live words on the panel stay
+   out of screen captures. Turn it off again. With VoiceOver on, check for
+   a tone when the microphone opens and no announcements from Ramble while
+   it is open. With the speech model ready, listen for "Writing it down"
+   only if transcription lasts half a second or more. Check that an error
+   ending a take, such as unplugging the microphone, is spoken once after
+   the microphone closes. Start the next take while a notice is still
+   showing and confirm it still gets its tone. Click through the listening
+   panel away from its controls and confirm the app below gets the click.
+   Let an identical warning auto-hide twice and confirm VoiceOver announces
+   both impressions.
 6. Dictate short, long, Russian, English, mixed-language, punctuation, technical
    vocabulary, silence, and immediate-release samples into TextEdit, Safari, and
    a code editor using hold-to-talk. Confirm the compact HUD disappears as soon
@@ -51,16 +56,22 @@ for the check.
    both texts stand in order once the key is up. Do it again with another app
    brought to the front in between: each text lands in its own app. Do it a
    third time and press Escape during the second: only the first text lands.
-7. Double-press the hotkey to start hands-free recording, then press once to
-   stop. The first time, the panel shows the cap of the key that ends the take
-   beside the moving lines. The second time it shows the lines alone. Put the
-   pointer on it: it grows and shows the time, that key and the switches you
-   have, a click beside a switch still reaches the app below, and it shrinks when
-   the pointer leaves. Do the same in Tiny, and at the bottom of the screen. It
-   shows no words unless "Show words while I talk" is on. Set the dictation key
-   to Right Option or Fn: its cap is shown once more, and no panel names Right
-   Command anywhere. Confirm Escape and a conflicting
-   shortcut cancel without inserting text.
+7. Choose Small in Settings → Advanced → Size of the dictation window. Turn
+   off "Show words while I talk" and "Finish when I stop talking". Use a key
+   different from the last hands-free key, for example Right Option. Keep the
+   pointer away. Double-press to start hands-free, speak, then press once to
+   stop. The first time the key appears beside the moving lines. Start again
+   with the same key and check for the lines alone.
+   Rest the pointer on the panel. It grows and shows the finishing key and any
+   switches ready to use. Keep talking past ten seconds and check for the clock
+   beside the key. A click beside a switch reaches the app below. Move away
+   and check that the panel shrinks. Repeat in Tiny at the bottom of the
+   screen. The size change alone must not repeat the key hint. Switch to a
+   different key and check that the new hint appears once.
+   Choose With details. Check for the key on two hands-free takes. Then hold
+   the key and check that Listening gives way to the clock after ten seconds,
+   with no finishing key. Restore Small and Right Command.
+   Confirm Escape and a conflicting shortcut cancel without inserting text.
    Hold the hotkey and press C right away (a shortcut such as ⌘C): nothing is
    inserted. In an empty TextEdit document, hold it, speak for a second or
    two, press Down Arrow, keep talking and release: the whole take is
@@ -68,11 +79,16 @@ for the check.
    under Right Command it reaches the app as ⌘↓, which an empty document has
    nowhere to act on, and in any other field a late chord (⌘A, ⌘↓) acts
    before the paste lands.
-   Set the input volume to zero and hold the key for 2 s: the panel says "No
-   sound from" and names the microphone, and the list in the window gains nothing.
-   Restore the volume, hold the key and tap the desk once without speaking: the panel
-   says "Nothing recognized. The recording is in Ramble.", once, and its page plays,
-   offers "Transcribe again" and Delete, and no Copy.
+   Turn off Only me and Read my lips. Use a microphone with a readable input
+   level. Set it to zero and hold the key for two seconds of silence. Check
+   for "Too quiet to hear." and "Turn it up". With a silent input whose
+   level Ramble cannot read, expect "No sound from" and the device name
+   if known. Neither silent take should appear in the list.
+   Restore the volume and enable history. Hold the key for two seconds and
+   make a clear sound without words. For a saved take with no words and no
+   low-volume warning, check for "Nothing recognized. The recording is in
+   Ramble." once. Its page plays the sound and offers "Transcribe again"
+   and Delete, with no Copy.
 8. Switch focus during transcription and verify insertion returns to the field
    where dictation began, and that the window you went to is in front again.
    Cover rich text, a multiline field, an empty field, a secure field, a second
@@ -121,6 +137,12 @@ for the check.
     offers the latest English release from
     `https://mikwiseman.github.io/openramble/appcast.xml`. Turn Look for updates
     off and confirm scheduled network access stops.
+12b. On Apple silicon, compare fresh installs in separate test accounts
+    when both builds are available. In Settings → Advanced, Try new things
+    early starts off in a normal build and on in a manually installed early
+    build. Turn it off and reopen the early build. It must stay off.
+    Where Aim the microphones at me is available, check that it keeps its
+    own setting when you turn early access off.
 13. Press ⌃⌘R for the first time on a build that has never asked. Confirm the
     window opens and "Ready to record" appears once over the Record button.
     Cancel records nothing and it is asked again; Continue starts, macOS then
@@ -169,6 +191,11 @@ for the check.
     Hebrew keyboard there and confirm the row no longer asks for it without a
     relaunch. With the model installed, run `openramble <a Hebrew file>
     --hebrew` and confirm Hebrew text.
+20b. On a Mac that supports Only me, open Help → What’s New in Ramble
+    with the app in English. Use More if needed and find the café test
+    under Only me. Switch the app language to Hebrew and open the sheet
+    again. Even with all rows shown, the café test should be absent.
+    Check that the voice note shortcut still reads ⌘N from left to right.
 21. Importing a file. Drop an M4A on the window: it dims and says "Drop to
     transcribe", the file appears as a recording under its own name and plays
     at once, and its words arrive with a progress line. No paragraph is
@@ -199,9 +226,12 @@ for the check.
     and ⌘O do the same. Do it once with the Russian keyboard on. On a finished
     recording, ⌃⌘M marks the moment that plays; with nothing recording and
     another app in front it says so.
-    In Xcode or a browser, press ⌃⌘R: a recording starts and the app in front
-    does nothing. Press ⌃⇧⌘R: the recording stops. Press ⌃⇧⌘R again: the window
-    opens on the screen recording choices, and Return starts. With Terminal's
+    In Xcode or a browser, press ⌃⌘R. If "Ready to record" appears, check
+    that recording waits for Continue. Check that the recording starts and
+    the app in front does nothing. Press ⌃⇧⌘R to stop. Press ⌃⇧⌘R again
+    and check that the screen recording choices open without starting a
+    recording. With permissions granted and a screen selected, press
+    Return to start, then ⌃⌘R to stop. With Terminal's
     Secure Keyboard Entry on, confirm ⌃⌘R still starts and stops a recording.
     In Settings → Shortcuts, set Record the screen to the chord Record uses and
     confirm it is refused by name; clear the one of Record and confirm its menu

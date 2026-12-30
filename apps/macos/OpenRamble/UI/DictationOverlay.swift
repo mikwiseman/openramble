@@ -186,7 +186,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
             }
         }
         model.onWordsShownChange = { [weak self] in self?.applyWordsMode() }
-        pointer.onMove = { [weak self] in self?.pointerMoved(to: NSEvent.mouseLocation) }
+        pointer.onMove = { [weak self] in self?.pointerMoved(to: NSEvent.mouseLocation, event: $0) }
         pointer.onPress = { [weak self] event in self?.press(event) == true }
     }
 
@@ -426,7 +426,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     /// While it rests on the block, that says all it can, with the two switches. The block lets
     /// every click through to the app below it, also on "Listening". Only right on a switch it
     /// takes one, and it knows from the pointer when that is.
-    func pointerMoved(to place: CGPoint) {
+    func pointerMoved(to place: CGPoint, event: NSEvent.EventType = .mouseMoved) {
         guard let panel, panel.isVisible else { return }
         // SwiftUI counts from the top of the window, AppKit from the foot of the screen.
         let inWindow = CGPoint(x: place.x - panel.frame.minX, y: panel.frame.maxY - place.y)
@@ -440,7 +440,8 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
         }
         let before = model.pointedSwitch
         // Off the block no switch is under the pointer any more, and the clicks go to the app below again.
-        model.setPointed(isThere)
+        let hovering = event == .mouseMoved || event == .leftMouseDown && model.isPointedAt
+        model.setPointed(isThere && hovering)
         let pointed = model.switchMark(at: inWindow)
         guard pointed != before else { return }
         if pointed != model.pointedSwitch { model.pointedSwitch = pointed }
@@ -495,7 +496,7 @@ extension DictationOverlay: SwitchMarksPresenting {
 /// permission.
 @MainActor
 final class OverlayPointer {
-    var onMove: (() -> Void)?
+    var onMove: ((NSEvent.EventType) -> Void)?
     /// Whether the press was for the block.
     var onPress: ((NSEvent) -> Bool)?
     nonisolated(unsafe) private var monitors: [Any] = []
@@ -504,11 +505,11 @@ final class OverlayPointer {
 
     func start() {
         guard monitors.isEmpty else { return }
-        let elsewhere = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] _ in
-            self?.onMove?()
+        let elsewhere = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] event in
+            self?.onMove?(event.type)
         }
-        let here = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDown]) { [weak self] event in
-            self?.onMove?()
+        let here = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .leftMouseDown]) { [weak self] event in
+            self?.onMove?(event.type)
             return event.type == .leftMouseDown && self?.onPress?(event) == true ? nil : event
         }
         // A pointer that only lies where the block comes up points at nothing yet.
@@ -689,13 +690,14 @@ final class OverlayModel: ObservableObject {
     /// The window hears of a change when all of it is there. Halfway it would be made anew for a take
     /// that has begun, while it still holds what the last one said.
     private func atOnce(_ change: () -> Void) {
-        let before = content
+        let before = content, previousSwitch = pointedSwitch
         changesAtOnce += 1
         change()
         changesAtOnce -= 1
         let now = content
         guard changesAtOnce == 0,
-              now.showsDictatedWords != before.showsDictatedWords || now.hasButtons != before.hasButtons else { return }
+              now.showsDictatedWords != before.showsDictatedWords || now.hasButtons != before.hasButtons
+              || previousSwitch != pointedSwitch else { return }
         onWordsShownChange?()
     }
 
@@ -740,7 +742,7 @@ final class OverlayModel: ObservableObject {
 
     /// The pointer came to the block, or left it.
     func setPointed(_ isThere: Bool) {
-        guard isThere else {
+        guard isThere, state == .listening, notice == nil else {
             resting?.cancel()
             resting = nil
             if isPointedAt { isPointedAt = false }
@@ -980,7 +982,7 @@ final class OverlayModel: ObservableObject {
     func show(_ state: DictationState, elapsed: TimeInterval) {
         // Once text is recognized, the destination application is the only
         // useful feedback surface. Do not cover it with a redundant insertion HUD.
-        guard state != .inserting, state != .idle else { return hide() }
+        guard state != .inserting, state != .idle else { return hide(whilePasting: state == .inserting) }
         atOnce {
             // Words that came late belong to a take that is over.
             if self.state == .idle { livePreview = nil }
@@ -999,7 +1001,10 @@ final class OverlayModel: ObservableObject {
                 wind = ReedWind()
                 heardAt = nil
             }
-            if state != .listening { loudness = 0 }
+            if state != .listening {
+                loudness = 0
+                setPointed(false)
+            }
             // A wait belongs to exactly one take. Leaving the flag set would let a
             // finished load narrate the next dictation.
             if state != .transcribing { isWaitingForEngine = false }
@@ -1052,8 +1057,8 @@ final class OverlayModel: ObservableObject {
         if notice?.offersLouderMicrophone == true { endWhatIsSaid() }
     }
 
-    /// The take is over. What became of it stays for its seconds.
-    func hide() {
+    /// Progress is over. While pasting, keep earlier messages waiting for the outcome.
+    func hide(whilePasting: Bool = false) {
         atOnce {
             setElapsed(elapsed, ticking: false)
             // Commit the finished state before the visibility callback enters
@@ -1071,7 +1076,9 @@ final class OverlayModel: ObservableObject {
             setPointed(false)
             isRamblePaused = false
             livePreview = nil
-            decide { $0.finish() }
+            decide { rule in
+                if whilePasting { rule.insert() } else { rule.finish() }
+            }
         }
         sayWhatWaits()
     }

@@ -309,12 +309,54 @@ final class WhisperedTakeTests: XCTestCase {
         XCTAssertNil(ordinary)
     }
 
+    func testALongWhisperKeepsEachLockRowAndCannotUseAPartialAnswer() async {
+        let step = WhisperMode.Step(spokenLong: 0.1, whisperedLong: 0.4, loudness: 0.2, isVoiced: true)
+        let rows = 750
+        let lock = (0..<rows).flatMap { row -> [Float] in [Float(row), 0.4, 0.2, 1] }
+        let voice = LeadingEarSource.Voice(mark: [1], lock: lock, whisperSteps: Array(repeating: step, count: rows))
+        for fail in [false, true] {
+            var s = source(russian: nil, english: "Room speech.")
+            s.whisperVoice = { _ in voice }
+            let next = MeasurementBox<Int>()
+            s.leadingEnglish = LeadingEnglishSource(voice: s.whisperVoice, hearAhead: { _, _ in }, read: { sound, _, person in
+                let start = next.get() ?? 0
+                let end = start + sound.count / LeadingEarSource.step
+                guard case let .known(found) = person, found.mark == voice.mark, end <= rows,
+                      sound.count <= 35 * 16_000, sound.count.isMultiple(of: LeadingEarSource.step),
+                      found.lock == Array(lock[4 * start..<4 * end]), found.whisperSteps.count == end - start
+                else { return nil }
+                next.set(end)
+                if start == 0 { return "Close the door" }
+                if fail { return nil }
+                return end == rows ? "until tomorrow." : "and leave it closed"
+            })
+            let response = await written(s, seconds: 60)
+            XCTAssertEqual(response, fail ? nil : "Close the door and leave it closed until tomorrow.")
+            if fail { XCTAssertGreaterThan(next.get() ?? 0, 0) } else { XCTAssertEqual(next.get(), rows) }
+        }
+    }
+
     /// Voice 5.1 hears so little of a whisper that the length doesn't count.
+    /// The English reader has a hard input limit even when the whisper lasts a minute.
     func testAWhisperOfAMinuteIsStillTheSecondOnes() async {
-        let silent = await heard(source(russian: nil, english: "A long whisper."), seconds: 60)
-        XCTAssertEqual(silent?.text, "A long whisper.")
-        let whisper = await written(source(russian: nil, english: "Close the front door."), seconds: 60)
-        XCTAssertEqual(whisper, "Close the front door.")
+        let count = MeasurementBox<Int>()
+        var helper = source(russian: nil, english: "unused")
+        // The shipping reader refuses anything longer than 35 seconds (SCRIBE_MAX_SAMPLES).
+        helper.whisperReaders[.english] = { samples, _ in
+            guard samples.count <= 35 * 16_000 else { return nil }
+            let start = count.get() ?? 0
+            let end = start + samples.count
+            count.set(end)
+            if start == 0 { return "Close the door" }
+            return end == 60 * 16_000 ? "until tomorrow." : "and leave it closed"
+        }
+        let silent = await heard(helper, seconds: 60)
+        XCTAssertEqual(count.get(), 60 * 16_000)
+        XCTAssertEqual(silent?.text, "Close the door and leave it closed until tomorrow.")
+        count.clear()
+        let whisper = await written(helper, seconds: 60)
+        XCTAssertEqual(count.get(), 60 * 16_000)
+        XCTAssertEqual(whisper, silent?.text)
         let isKnown = await DictationController.isWhispered(
             Array(repeating: 0.1, count: 60 * 16_000), by: source(russian: nil, english: nil)
         )
@@ -392,6 +434,25 @@ final class WhisperedTakeTests: XCTestCase {
         XCTAssertNil(empty)
         let replacement = await written(helper, seconds: 2, text: "please keep these words")
         XCTAssertNil(replacement)
+    }
+
+    func testRussianWhisperInCirclesDoesNotReplaceTheFirstReading() async {
+        let circles = String(repeating: "надо вернуться домой сегодня ", count: 6)
+        var helper = source(russian: circles, english: nil)
+        for taught in [false, true] {
+            if taught {
+                let voice = wellMatchedWhisper()
+                helper.leading = LeadingEarSource(voice: { _ in voice }, read: { _, pieces, _ in
+                    pieces.map { _ in circles.split(separator: " ").enumerated().map { index, word in
+                        ASRResult.Word(text: String(word), start: Double(index) * 0.4, end: Double(index) * 0.4 + 0.3)
+                    } }
+                })
+            }
+            let replacement = await written(helper, seconds: 12, text: "оставьте эти слова на месте")
+            XCTAssertNil(replacement)
+            let recovery = await heard(helper, seconds: 12)
+            XCTAssertNil(recovery)
+        }
     }
 
     /// Few enough words for the time, and the same ones to the end.

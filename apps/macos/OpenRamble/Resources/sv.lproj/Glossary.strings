@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Vem som dikterar";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "När du har läst raderna slås ”%@” på. I Inställningar kan du byta till ”%@” eller radera din röst. Den stannar på den här Macen.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "När du har läst raderna slås ”%@” på. I Inställningar kan du stänga av det eller radera din röst. Den stannar på den här Macen.";
 "My voice" = "Min röst";
 "Where the dictation window appears" = "Var dikteringsfönstret visas";
 "Size of the dictation window" = "Dikteringsfönstrets storlek";
@@ -227,7 +227,7 @@
 "With details" = "Med detaljer";
 "Like this" = "Så här";
 "It gets bigger when you point at it, or when you need to do something." = "Det blir större när du pekar på det eller behöver göra något.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Medan du pratar visar dikteringsfönstret bara de rörliga linjerna. Peka på det för att se resten.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Dikteringsfönstrets standardstorlek är nu ”%@”. Peka på fönstret medan du pratar för att se mer.";
 "The dictation before: %@" = "Den förra dikteringen: %@";
 "Finish when I stop talking" = "Avsluta när jag slutar prata";
 "Hands-free" = "Handsfree";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Klicka på pilen bredvid Spela in och sedan ”%@”.";
 "Start voice note" = "Starta röstanteckning";
 "Start meeting recording" = "Spela in möte";
-"For a group, first choose “%@”." = "Om ni är flera väljer du först ”%@”.";
+"For a group, turn off “%@” first." = "Om ni är flera, stäng först av ”%@”.";
 "Try new things early" = "Prova nyheter tidigt";
 "You get new features first. Some may not work well yet." = "Du får nya funktioner först. En del kanske inte fungerar så bra än.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Tidiga versioner kommer som uppdateringar. Om du stänger av det här stängs även allt nedanför av.";

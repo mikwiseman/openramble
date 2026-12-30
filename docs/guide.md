@@ -22,9 +22,13 @@ You can choose another key in Settings. On the Mac, Escape cancels the dictation
 
 Ramble measures microphone volume. After a loud enough sound, it counts seconds of quiet. A whisper can count as quiet, and background noise can restart the timer. Choose **Off** to finish by hand. The timer never runs while you hold the key to dictate.
 
-While you talk, a small window shows moving lines, red as long as Ramble listens. On the Mac, point at it to see how long you have talked, which key finishes, and the switches for **Only me** and **Read my lips**. When you talk without holding the key, the Mac shows once which key finishes, and once more if you choose another key.
+While you talk, a small window shows moving lines, red while Ramble listens. To change its size, open **Size of the dictation window** in Settings. On the Mac it’s under **Advanced**.
 
-You can change how large it is: **Size of the dictation window** in Settings, on the Mac under Advanced. On the Mac, **Small** is what you start with, **Tiny** is hardly larger than a word, and **With details** always shows the time and the key. On Windows and Linux you start with **Normal**, which has the word and the time, **Small** shows which key to press when you talk without holding it, and **Tiny** is the lines alone. In every size it gets bigger when you need to do something, such as when a microphone was unplugged.
+On the Mac, **Small** is the default. **Tiny** is hardly larger than a word. Both show the moving lines. The first time you talk hands-free, you also see which key finishes. You see that hint again if you use a different key. Changing size alone doesn’t bring it back.
+
+Choose **With details** or rest the pointer on the window to see more. While you hold the key, you see **Listening**. After ten seconds the time takes its place. Hands-free, you see the finishing key each time and the time appears beside it after ten seconds. Pointing also shows the switches for **Only me** and **Read my lips** when they’re ready to use.
+
+On Windows and Linux you start with **Normal**. While you hold the key, the time replaces the word at ten seconds. **Small** shows which key to press when you talk without holding it. **Tiny** is the lines alone. On all three platforms even a tiny window grows for a message that needs your attention.
 
 **No right Ctrl on your keyboard?** On Windows or Linux, click **right Ctrl** in the sentence on Home. Choose **left Ctrl**, **right Shift** or **right Alt**. Home shows the new key.
 
@@ -37,8 +41,8 @@ More shortcuts on the Mac, all of which you can change:
 | Shortcut | What it does |
 |---|---|
 | ⌃⌘V | Pastes the last dictation again |
-| ⌃⌘R | Starts and stops a recording |
-| ⌃⇧⌘R | Records the screen |
+| ⌃⌘R | Starts an audio recording or stops the current recording. The first time, Ramble may wait for you to choose Continue. |
+| ⌃⇧⌘R | Opens screen recording choices. Press Return to start. If a recording is running or paused, the shortcut stops it. |
 | ⌃⌘E | Changes selected text by voice, with Apple Intelligence on macOS 26 |
 | ⌃⌘M | Bookmarks this moment in a recording: the one that runs, or the one you are listening to |
 
@@ -93,7 +97,7 @@ Spoken addresses are written as addresses: "john dot smith at example dot com" b
 
 ## Only me
 
-Turn on **Only me** when others talk around you: Ramble then leaves out most of what they say. Choose **Everyone** when their words belong in the text, too. On a Mac you find it on Home, in the menu bar, and under the small window when you point at it while you speak. You can also hold the key and say "Ramble, only me" or "Ramble, everyone". The same places have **Read my lips**, and there you say "Ramble, read my lips" or "Ramble, lips off". **Only me** isn’t perfect. It can miss some of your words or let in someone else’s, especially while you pause. Someone else's whisper is the hardest to tell apart. Where Ramble isn't sure of a whisper, it asks nothing and decides by itself. If it was probably you, it pastes the words and shows **Undo** for a few seconds. In a terminal there's no **Undo**. If it was probably somebody else, it pastes nothing, and you find the words in the list of your dictations. The saved sound can still have other voices in it.
+Turn on **Only me** when others talk around you: Ramble then leaves out most of what they say. On the Mac, turn off **Only me** to include other speakers. You’ll find the switch on Home and in the menu bar. Once it’s ready to use, it also appears when you point at the small window while you speak. You can also hold the key and say "Ramble, only me" or "Ramble, everyone". The same places have **Read my lips**, and there you say "Ramble, read my lips" or "Ramble, lips off". **Only me** isn’t perfect. It can miss some of your words or let in someone else’s, especially while you pause. Someone else's whisper is the hardest to tell apart. Where Ramble isn't sure of a whisper, it asks nothing and decides by itself. If it was probably you, it pastes the words and shows **Undo** for a few seconds. In a terminal there's no **Undo**. If it was probably somebody else, it pastes nothing, and you find the words in the list of your dictations. The saved sound can still have other voices in it.
 
 Until December 2026 this was called Voice Lock.
 
@@ -105,7 +109,7 @@ Until December 2026 this was called Voice Lock.
 
 What Ramble learns about your voice stays on this Mac. Opening **My voice** takes nothing from your earlier dictations. To delete your voice, open the three dots beside **My voice** in Settings and choose **Delete my voice…**.
 
-Choose **Help → What’s New in Ramble** to hear how Ramble keeps your voice beside a stranger in a café. After a lesson, Ramble can also play what you read mixed with café noise and another voice. That comparison stays in memory until you leave the page. **A reading game** is a separate option once Ramble knows your voice.
+On Macs that can tell voices apart, choose **Help → What’s New in Ramble → Only me** for the café test. Choose **More** if needed. The test is unavailable when the app is in Hebrew. To try it here, Ramble needs your voice lesson, both the speech and voice models, and microphone access. After a lesson, Ramble can also play what you read mixed with café noise and another voice. That comparison stays in memory until you leave the page. **A reading game** is a separate option once Ramble knows your voice.
 
 ### If nothing appears on your Mac
 
@@ -118,12 +122,12 @@ On Windows and Linux, use **Only me** in the menu or **Who Ramble listens to** i
 ## Recordings and files
 
 - **Voice notes on the Mac.** Click **Record** at the bottom of the window to start a note with your microphone. Click Stop to finish. To include sound from a call, open the arrow next to Record and choose **With this Mac’s sound** if available.
-- **Who appears in a voice note?** Once Ramble knows your voice, the Mac uses the setting you chose when you spoke. If you switch between **Only me** and **Everyone** in the middle of a phrase, Ramble checks the whole phrase against your voice. This affects the transcript. Other voices can still be heard in the audio.
-- **Missing words in a voice note?** If the transcript is incomplete and the original audio is available, you can choose **Everyone** and then **Transcribe again**. This reads the entire recording and may include other speakers. Switch back to **Only me** when you’re done.
-- **Meetings on the Mac (⌃⌘R).** Records your microphone and what the Mac plays, and labels You and Others. **Show who said what** separates the others, and you can name them. On macOS 26 with Apple Intelligence, **Make a summary** writes an overview, decisions, tasks and open questions on the Mac. The other side of a call needs macOS 14.2 or later.
+- **Who appears in a voice note?** Once Ramble knows your voice, the Mac uses the setting you chose when you spoke. If you turn **Only me** on or off in the middle of a phrase, Ramble checks the whole phrase against your voice. This affects the transcript. Other voices can still be heard in the audio.
+- **Missing words in a voice note?** If the transcript is incomplete and the original audio is available, turn off **Only me** and choose **Transcribe again**. This reads the entire recording and may include other speakers. Switch back to **Only me** when you’re done.
+- **Meetings on the Mac (⌃⌘R).** To include the other side of a call, allow Ramble to record what your Mac plays. Without that access, the recording can have only your microphone. With both sources, Ramble labels You and Others. **Show who said what** separates the others, and you can name them. On macOS 26 with Apple Intelligence, **Make a summary** writes an overview, decisions, tasks and open questions on the Mac. The other side of a call needs macOS 14.2 or later.
 - **Meetings on Windows and Linux.** **Record with this computer's sound**, in the menu of the tray icon or behind the arrow beside **Record**, records your microphone and what the computer plays, and labels You and Them. **Record** alone records only your microphone. While it runs you can pause it and bookmark a moment.
 - **When a call starts,** the Mac app shows a Record button. It does not join calls, does not read your calendar and never records by itself. You can turn this off in Settings, Recordings. When the call ends, or after two quiet minutes, a long recording asks "Still recording?". With no answer for five more minutes it stops, keeps everything up to the last sound, and offers **Continue**.
-- **Screen (⌃⇧⌘R, Mac).** Records the screen into an MP4 on the Mac, with your microphone, the Mac's sound and a camera bubble if you want them. To show a fault to Claude Code or Codex, record it, talk while you point, then choose Share, **For an AI app**, and paste: the text brings pictures of what the screen showed while you spoke. `openramble meetings get latest` gives an agent the same.
+- **Screen (⌃⇧⌘R, Mac).** With no recording in progress, open the choices, select a screen and press Return to start. Ramble saves an MP4 on the Mac, with your microphone, the Mac’s sound and a camera bubble if you want them. To show a fault to Claude Code or Codex, record it, talk while you point, then choose Share, **For an AI app**, and paste: the text brings pictures of what the screen showed while you spoke. `openramble meetings get latest` gives an agent the same.
 - **Files.** On the Mac, drop audio or video onto Ramble's window: M4A, MP3, WAV, AIFF, FLAC, CAF, AMR, Ogg, Opus, MP4 or MOV. On iPhone and Android, open a file in Ramble or share it from another app.
 - **Save as a web page** (new in 0.66, on Mac, Windows and Linux; on the Mac choose Share, "Web page with words and sound"). Turns a recording into one HTML file in Downloads, with the words and the sound. It opens in any browser and loads nothing from the internet. Ramble does not send it anywhere. Whoever gets the file has the whole recording.
 
@@ -195,7 +199,7 @@ Ramble also runs inside a browser tab, at [ramble.is/talk](https://ramble.is/tal
 
 ## Languages
 
-Ramble hears 25 European languages and tells them apart by itself: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish and Ukrainian. Speak one language per dictation.
+Ramble hears 25 European languages and tells them apart by itself: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish and Ukrainian. You can change between English and Spanish, French, German or Russian in one dictation ([our tests](benchmarks.md#you-switch-between-two-languages)). With other languages, speak one per dictation.
 
 A word or two say little about their language, so the app also looks at which languages your computer or phone is in, and on the Mac and the iPhone at which keyboards you have. With an English and a Russian keyboard, "девять" is written in Russian letters and not as "Devite". Ramble reads only the names of the languages, never what you type.
 
@@ -237,12 +241,12 @@ The installer is not signed yet, so Windows warns when you start it the first ti
 
 ## Try new things early
 
-New features for the Mac can reach you before they are proven. In **Settings → Advanced**, turn on **Try new things early**. It is off until you do.
+New features for the Mac can reach you before they are proven. On a Mac with Apple silicon, go to **Settings → Advanced** and turn on **Try new things early**. It starts off in a normal version. If you install an early version by hand and haven’t chosen yet, it turns on automatically. A choice you’ve already made stays in place.
 
 - Early versions then come as updates, and each one waits for your click. They need a Mac with Apple silicon.
-- What is new in it simply works. There is nothing to choose.
+- Some features start automatically. If a feature has its own switch below **Try new things early**, you can choose separately.
 - **Tell us what works and what doesn’t** stands under the switch. It opens a form on GitHub, which is public, or a letter in your mail app. You write it and send it yourself. Ramble sends nothing.
-- Turn it off, and everything that is new stops at once. The next normal version takes the place of the early one.
+- Turn it off to stop trying features exclusive to early versions. Features available to everyone keep their own settings. The next normal update replaces the early version.
 
 If your Ramble doesn't have the switch yet, get your first early version [here](https://mikwiseman.github.io/openramble/early/).
 

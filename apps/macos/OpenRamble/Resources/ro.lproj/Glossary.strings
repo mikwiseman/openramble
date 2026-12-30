@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Cine se aude";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "După ce citiți rândurile, se activează „%@”. Din Configurări puteți trece la „%@” sau vă puteți șterge vocea. Ea rămâne pe acest Mac.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "După ce citiți rândurile, se activează „%@”. Din Configurări puteți dezactiva această opțiune sau vă puteți șterge vocea. Ea rămâne pe acest Mac.";
 "My voice" = "Vocea mea";
 "Where the dictation window appears" = "Unde apare fereastra de dictare";
 "Size of the dictation window" = "Dimensiunea ferestrei de dictare";
@@ -227,7 +227,7 @@
 "With details" = "Cu detalii";
 "Like this" = "Așa";
 "It gets bigger when you point at it, or when you need to do something." = "Se mărește când indicați spre ea sau când trebuie să faceți ceva.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Cât timp vorbiți, fereastra de dictare arată doar liniile în mișcare. Indicați spre ea ca să vedeți restul.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Dimensiunea implicită a ferestrei de dictare este acum „%@”. Treceți cursorul peste ea în timp ce vorbiți pentru a vedea mai multe.";
 "The dictation before: %@" = "Dictarea anterioară: %@";
 "Finish when I stop talking" = "Încheiați când nu mai vorbesc";
 "Hands-free" = "Fără a ține tasta apăsată";
@@ -471,17 +471,17 @@
 "Voice controls" = "Comenzi vocale";
 "Ask Ramble to open a setting or to hear only you." = "Cereți-i lui Ramble să deschidă o setare sau să vă asculte doar pe dvs.";
 "Voice note or meeting" = "Notă vocală sau întâlnire";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Apasă %@ pentru o notă vocală doar de la microfon. Folosește săgeata de lângă Înregistrează pentru o întâlnire cu sunetul acestui Mac.";
+"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Apăsați %@ pentru o notă vocală doar de la microfon. Folosiți săgeata de lângă „Înregistrați” pentru o întâlnire cu sunetul acestui Mac.";
 "Meeting or call" = "Întâlnire sau apel";
 "Recorded" = "Ce se înregistrează";
 "How to start" = "Cum începi";
 "Your microphone only" = "Doar microfonul tău";
 "Your microphone and this Mac’s sound" = "Microfonul tău și sunetul acestui Mac";
-"Press %@ or click Record. Starts right away." = "Apasă %@ sau dă clic pe Înregistrează. Începe imediat.";
-"Click the arrow beside Record, then “%@”." = "Dă clic pe săgeata de lângă Înregistrează, apoi pe „%@”.";
+"Press %@ or click Record. Starts right away." = "Apăsați %@ sau dați clic pe „Înregistrați”. Începe imediat.";
+"Click the arrow beside Record, then “%@”." = "Dați clic pe săgeata de lângă „Înregistrați”, apoi pe „%@”.";
 "Start voice note" = "Pornește nota vocală";
 "Start meeting recording" = "Înregistrează întâlnirea";
-"For a group, first choose “%@”." = "Pentru un grup, alegeți mai întâi „%@”.";
+"For a group, turn off “%@” first." = "Pentru un grup, dezactivați mai întâi „%@”.";
 "Try new things early" = "Încercați noutățile mai devreme";
 "You get new features first. Some may not work well yet." = "Funcțiile noi ajung mai întâi la dvs. Unele poate că nu merg încă bine.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Versiunile timpurii vin ca actualizări. Dacă dezactivați opțiunea, se dezactivează și tot ce este mai jos.";

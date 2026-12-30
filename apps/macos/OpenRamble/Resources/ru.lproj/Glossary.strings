@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Кто диктует";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Когда вы прочитаете строки, включится «%@». В Настройках можно выбрать «%@» или удалить свой голос. Он остаётся на этом Mac.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Когда вы прочитаете строки, включится «%@». В Настройках можно отключить эту настройку или удалить свой голос. Он остаётся на этом Mac.";
 "My voice" = "Мой голос";
 "Where the dictation window appears" = "Где появляется окно диктовки";
 "Size of the dictation window" = "Размер окна диктовки";
@@ -227,7 +227,7 @@
 "With details" = "С подробностями";
 "Like this" = "Вот так";
 "It gets bigger when you point at it, or when you need to do something." = "Оно увеличится, если навести на него указатель или если от вас что-то понадобится.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Пока вы говорите, в окне диктовки видны только движущиеся линии. Наведите на него указатель, чтобы увидеть остальное.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Размер окна диктовки по умолчанию — «%@». Пока говорите, наведите на окно курсор для подробностей.";
 "The dictation before: %@" = "Предыдущая диктовка: %@";
 "Finish when I stop talking" = "Закончить, когда я замолчу";
 "Hands-free" = "Без удержания";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Нажмите на стрелку рядом с «Записать», затем «%@».";
 "Start voice note" = "Записать заметку";
 "Start meeting recording" = "Записать встречу";
-"For a group, first choose “%@”." = "Если вас несколько, сначала выберите «%@».";
+"For a group, turn off “%@” first." = "Если вас несколько, сначала выключите «%@».";
 "Try new things early" = "Пробовать новое раньше всех";
 "You get new features first. Some may not work well yet." = "Вы первыми получаете новые функции. Некоторые могут ещё работать с ошибками.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Ранние версии приходят как обновления. Если выключить, выключится и всё ниже.";

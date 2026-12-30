@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kas runā ar Ramble";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Kad rindiņas būs nolasītas, ieslēgsies „%@”. Iestatījumos varat izvēlēties „%@” vai dzēst savu balsi. Jūsu balss paliek šajā Mac.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Kad rindiņas būs nolasītas, ieslēgsies „%@”. Iestatījumos varat to izslēgt vai dzēst savu balsi. Jūsu balss paliek šajā Mac.";
 "My voice" = "Mana balss";
 "Where the dictation window appears" = "Kur parādās diktēšanas logs";
 "Size of the dictation window" = "Diktēšanas loga izmērs";
@@ -227,7 +227,7 @@
 "With details" = "Ar detaļām";
 "Like this" = "Šādi";
 "It gets bigger when you point at it, or when you need to do something." = "Tas palielinās, kad uz to norādāt vai kad jums kaut kas jādara.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Kamēr runājat, diktēšanas logs rāda tikai kustīgās līnijas. Norādiet uz to, lai redzētu pārējo.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Diktēšanas loga noklusējuma izmērs tagad ir „%@”. Lai redzētu vairāk, runājot norādiet uz logu.";
 "The dictation before: %@" = "Iepriekšējā diktēšana: %@";
 "Finish when I stop talking" = "Beigt, kad pārstāju runāt";
 "Hands-free" = "Neturot taustiņu";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Noklikšķiniet uz bultiņas pie Ierakstīt, tad “%@”.";
 "Start voice note" = "Sākt balss piezīmi";
 "Start meeting recording" = "Ierakstīt sapulci";
-"For a group, first choose “%@”." = "Ja runā vairāki cilvēki, vispirms izvēlieties „%@”.";
+"For a group, turn off “%@” first." = "Ja runā vairāki cilvēki, vispirms izslēdziet „%@”.";
 "Try new things early" = "Izmēģināt jaunumus agrāk";
 "You get new features first. Some may not work well yet." = "Jaunās funkcijas vispirms nonāk pie jums. Dažas vēl var nedarboties labi.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Agrīnās versijas pienāk kā atjauninājumi. Ja to izslēdzat, izslēdzas arī viss zemāk.";

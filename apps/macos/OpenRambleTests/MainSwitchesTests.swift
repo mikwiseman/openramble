@@ -490,6 +490,9 @@ final class MainSwitchesTests: XCTestCase {
             XCTAssertEqual(model.pointedSwitch, one)
             XCTAssertFalse(panel.ignoresMouseEvents)
         }
+        overlay.pointerMoved(to: onTheLine, event: .leftMouseDragged)
+        XCTAssertFalse(model.isPointedAt, "a selection drag is for the app underneath")
+        XCTAssertTrue(panel.ignoresMouseEvents)
         overlay.pointerMoved(to: CGPoint(x: panel.frame.maxX + 40, y: panel.frame.minY - 40))
         XCTAssertFalse(model.isPointedAt)
         XCTAssertNil(model.pointedSwitch)
@@ -524,6 +527,11 @@ final class MainSwitchesTests: XCTestCase {
         try await waitUntil { model.isPointedAt }
         model.show(.transcribing, elapsed: 75)
         XCTAssertEqual(model.content.size, .tiny, "there is nothing to read any more")
+        XCTAssertFalse(model.isPointedAt)
+        // The next microphone can open without an intervening hide.
+        model.show(.preparing, elapsed: 0)
+        model.show(.listening, elapsed: 0)
+        XCTAssertEqual(model.content.size, .tiny)
         model.hide()
         model.show(.listening, elapsed: 0)
         XCTAssertEqual(model.content.size, .tiny, "the pointer only lies there")

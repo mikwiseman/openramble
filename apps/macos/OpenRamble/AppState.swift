@@ -3504,7 +3504,8 @@ public final class AppState {
                         return besidePeople ? nil : await self?.readAloneWithHelper(samples)
                     }
                     return await LoudEmptyTake.whisper(
-                        own.text, besidePeople: besidePeople, isEnglish: SecondEars.isEnglish
+                        own.text, besidePeople: besidePeople, seconds: Double(samples.count) / 16_000,
+                        isEnglish: SecondEars.isEnglish
                     ) {
                         await self?.readAloneWithHelper(samples, in: [$0], for: AppState.whisperHelperPatience)
                     }
@@ -3861,14 +3862,7 @@ public final class AppState {
                     }
                     self.countUnrecognized()
                     self.rememberTheSound(of: finished.session)
-                    // Of words that were left out on purpose the controller says it.
-                    guard finished.voiceWasRefused, !finished.isOtherVoice else { return true }
-                    let notice = DictationController.notYou()
-                    if self.dictationState == .idle {
-                        self.notify(notice)
-                    } else if !isLate {
-                        self.noticeAfterSession = notice
-                    }
+                    // The controller reports refusals with their original session, even for temporary recordings.
                     return true
                 }
 

@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Ποιος υπαγορεύει";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Μόλις διαβάσετε τις γραμμές, ενεργοποιείται το «%@». Στις Ρυθμίσεις μπορείτε να επιλέξετε «%@» ή να διαγράψετε τη φωνή σας. Η φωνή σας μένει σε αυτό το Mac.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Μόλις διαβάσετε τις γραμμές, ενεργοποιείται το «%@». Στις Ρυθμίσεις μπορείτε να το απενεργοποιήσετε ή να διαγράψετε τη φωνή σας. Η φωνή σας μένει σε αυτό το Mac.";
 "My voice" = "Η φωνή μου";
 "Where the dictation window appears" = "Πού εμφανίζεται το παράθυρο υπαγόρευσης";
 "Size of the dictation window" = "Μέγεθος παραθύρου υπαγόρευσης";
@@ -227,7 +227,7 @@
 "With details" = "Με λεπτομέρειες";
 "Like this" = "Έτσι";
 "It gets bigger when you point at it, or when you need to do something." = "Μεγαλώνει όταν το δείχνετε ή όταν πρέπει να κάνετε κάτι.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Όσο μιλάτε, το παράθυρο υπαγόρευσης δείχνει μόνο τις κινούμενες γραμμές. Δείξτε το με τον δείκτη για να δείτε τα υπόλοιπα.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Το προεπιλεγμένο μέγεθος του παραθύρου υπαγόρευσης είναι πλέον «%@». Δείξτε το με τον δείκτη ενώ μιλάτε για να δείτε περισσότερα.";
 "The dictation before: %@" = "Η προηγούμενη υπαγόρευση: %@";
 "Finish when I stop talking" = "Τέλος όταν σταματάω να μιλάω";
 "Hands-free" = "Χωρίς παρατεταμένο πάτημα";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Κάντε κλικ στο βέλος δίπλα στην Εγγραφή και μετά «%@».";
 "Start voice note" = "Έναρξη φωνητικής σημείωσης";
 "Start meeting recording" = "Εγγραφή σύσκεψης";
-"For a group, first choose “%@”." = "Για ομάδα, επιλέξτε πρώτα «%@».";
+"For a group, turn off “%@” first." = "Για ομάδα, απενεργοποιήστε πρώτα την επιλογή «%@».";
 "Try new things early" = "Δοκιμή νέων λειτουργιών νωρίτερα";
 "You get new features first. Some may not work well yet." = "Οι νέες λειτουργίες έρχονται πρώτα σε εσάς. Κάποιες ίσως δεν λειτουργούν ακόμη καλά.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Οι πρώιμες εκδόσεις έρχονται ως ενημερώσεις. Αν το απενεργοποιήσετε, απενεργοποιούνται και όλα τα παρακάτω.";

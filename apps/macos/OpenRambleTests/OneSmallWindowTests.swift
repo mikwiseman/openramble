@@ -86,6 +86,24 @@ final class OneSmallWindowTests: XCTestCase {
         }
     }
 
+    func testPastingHidesProgressWithoutSpendingTheEarlierNotice() {
+        let model = model()
+        var notice = DictationNotice(kind: .warning, topic: .tooQuiet, message: "Too quiet.")
+        notice.isOfEarlierTake = true
+        model.show(.listening, elapsed: 0)
+        model.showNotice(notice)
+        model.show(.transcribing, elapsed: 2)
+        model.show(.inserting, elapsed: 0)
+        XCTAssertFalse(model.isVisible)
+        var copied = Self.waiting
+        copied.isCopied = true
+        model.setWaiting(copied)
+        model.hide()
+        XCTAssertEqual(model.waiting, copied)
+        model.setWaiting(nil)
+        XCTAssertEqual(model.notice?.topic, .tooQuiet)
+    }
+
     private func isOnlyATake(_ content: OverlayContent) -> Bool {
         content.isTake && content.waiting == nil && content.noticeActionTitle == nil
     }

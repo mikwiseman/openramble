@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Chi viene ascoltato da Ramble";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Quando avrai letto le frasi, si attiverà “%@”. In Impostazioni puoi passare a “%@” o eliminare la tua voce, che resta su questo Mac.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Quando avrai letto le frasi, si attiverà “%@”. In Impostazioni puoi disattivare questa opzione o eliminare la tua voce, che resta su questo Mac.";
 "My voice" = "La mia voce";
 "Where the dictation window appears" = "Posizione della finestra di dettatura";
 "Size of the dictation window" = "Dimensione della finestra di dettatura";
@@ -227,7 +227,7 @@
 "With details" = "Con dettagli";
 "Like this" = "Così";
 "It gets bigger when you point at it, or when you need to do something." = "Si ingrandisce quando ci porti sopra il puntatore o quando devi fare qualcosa.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Mentre parli, la finestra di dettatura mostra solo le linee in movimento. Portaci sopra il puntatore per vedere il resto.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "La dimensione predefinita della finestra di dettatura è “%@”. Passaci sopra il puntatore mentre parli per vedere di più.";
 "The dictation before: %@" = "La dettatura precedente: %@";
 "Finish when I stop talking" = "Termina quando smetto di parlare";
 "Hands-free" = "Mani libere";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Fai clic sulla freccia accanto a Registra, poi su “%@”.";
 "Start voice note" = "Avvia nota vocale";
 "Start meeting recording" = "Avvia registrazione riunione";
-"For a group, first choose “%@”." = "Per un gruppo, scegli prima «%@».";
+"For a group, turn off “%@” first." = "Per un gruppo, disattiva prima “%@”.";
 "Try new things early" = "Prova le novità in anticipo";
 "You get new features first. Some may not work well yet." = "Le novità arrivano prima a te. Alcune potrebbero non funzionare ancora bene.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Le versioni anticipate arrivano come aggiornamenti. Se disattivi questa opzione, si disattiva anche tutto ciò che è sotto.";

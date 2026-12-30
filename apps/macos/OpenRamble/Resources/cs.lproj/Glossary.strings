@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kdo diktuje";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Až text přečtete, zapne se „%@“. V Nastavení můžete přepnout na „%@“ nebo svůj hlas smazat. Zůstává na tomto Macu.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Až text přečtete, zapne se „%@“. V Nastavení můžete tuto volbu vypnout nebo svůj hlas smazat. Zůstává na tomto Macu.";
 "My voice" = "Můj hlas";
 "Where the dictation window appears" = "Kde zobrazovat okno diktování";
 "Size of the dictation window" = "Velikost okna diktování";
@@ -227,7 +227,7 @@
 "With details" = "S podrobnostmi";
 "Like this" = "Takhle";
 "It gets bigger when you point at it, or when you need to do something." = "Zvětší se, když na něj ukážete nebo když máte něco udělat.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Když mluvíte, okno diktování ukazuje jen pohyblivé čáry. Ukažte na něj a uvidíte zbytek.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Výchozí velikost okna diktování je teď „%@“. Když mluvíte, ukažte na okno a uvidíte víc.";
 "The dictation before: %@" = "Předchozí diktování: %@";
 "Finish when I stop talking" = "Skončit, když přestanu mluvit";
 "Hands-free" = "Bez držení";
@@ -471,17 +471,17 @@
 "Voice controls" = "Hlasové ovládání";
 "Ask Ramble to open a setting or to hear only you." = "Řekněte Ramble, ať otevře nastavení nebo poslouchá jen vás.";
 "Voice note or meeting" = "Hlasová poznámka nebo schůzka";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Stiskněte %@ pro poznámku jen z mikrofonu. Pro schůzku se zvukem tohoto Macu použijte šipku vedle Nahrávat.";
+"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Stiskněte %@ pro poznámku jen z mikrofonu. Pro schůzku se zvukem tohoto Macu použijte šipku vedle „Nahrát“.";
 "Meeting or call" = "Schůzka nebo hovor";
 "Recorded" = "Nahrává se";
 "How to start" = "Jak začít";
 "Your microphone only" = "Jen váš mikrofon";
 "Your microphone and this Mac’s sound" = "Váš mikrofon a zvuk tohoto Macu";
-"Press %@ or click Record. Starts right away." = "Stiskněte %@ nebo klikněte na Nahrávat. Začne hned.";
-"Click the arrow beside Record, then “%@”." = "Klikněte na šipku vedle Nahrávat a pak na „%@“.";
+"Press %@ or click Record. Starts right away." = "Stiskněte %@ nebo klikněte na „Nahrát“. Začne hned.";
+"Click the arrow beside Record, then “%@”." = "Klikněte na šipku vedle „Nahrát“ a pak na „%@“.";
 "Start voice note" = "Spustit poznámku";
 "Start meeting recording" = "Nahrát schůzku";
-"For a group, first choose “%@”." = "Pro skupinu nejdřív vyberte „%@“.";
+"For a group, turn off “%@” first." = "Pokud mluví víc lidí, nejdřív vypněte „%@“.";
 "Try new things early" = "Zkoušet novinky dřív";
 "You get new features first. Some may not work well yet." = "Nové funkce dostanete jako první. Některé ještě nemusí dobře fungovat.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Předběžné verze přicházejí jako aktualizace. Když to vypnete, vypne se i všechno níže.";

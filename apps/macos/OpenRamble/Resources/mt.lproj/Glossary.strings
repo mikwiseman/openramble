@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Min jiddetta";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Meta tkun qrajt il-linji, jinxtegħel “%@”. Fl-Issettjar tista’ taqleb għal “%@” jew tħassar leħnek. Leħnek jibqa’ fuq dan il-Mac.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Meta tkun qrajt il-linji, jinxtegħel “%@”. Fl-Issettjar tista’ titfih jew tħassar leħnek. Leħnek jibqa’ fuq dan il-Mac.";
 "My voice" = "Leħni";
 "Where the dictation window appears" = "Fejn tidher it-tieqa tad-dettatura";
 "Size of the dictation window" = "Daqs tat-tieqa tad-dettatura";
@@ -227,7 +227,7 @@
 "With details" = "Bid-dettalji";
 "Like this" = "Hekk";
 "It gets bigger when you point at it, or when you need to do something." = "Tikber meta tipponta lejha jew meta jkollok bżonn tagħmel xi ħaġa.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Waqt li titkellem, it-tieqa tad-dettatura turi biss il-linji li jiċċaqalqu. Ipponta lejha biex tara l-bqija.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Id-daqs prestabbilit tat-tieqa tad-dettatura issa hu “%@”. Ipponta lejha waqt li titkellem biex tara aktar.";
 "The dictation before: %@" = "Id-dettatura ta’ qabel: %@";
 "Finish when I stop talking" = "Temm meta nieqaf nitkellem";
 "Hands-free" = "Mingħajr ma żżomm it-tast";
@@ -471,17 +471,17 @@
 "Voice controls" = "Kmandi bil-vuċi";
 "Ask Ramble to open a setting or to hear only you." = "Itlob lil Ramble jiftaħ setting jew jisma’ lilek biss.";
 "Voice note or meeting" = "Nota bil-vuċi jew laqgħa";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Agħfas %@ għal nota bil-vuċi mill-mikrofonu biss. Uża l-vleġġa ħdejn Irrekordja għal laqgħa bil-ħoss ta’ dan il-Mac.";
+"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Agħfas %@ għal nota bil-vuċi mill-mikrofonu biss. Uża l-vleġġa ħdejn “Irreġistra” għal laqgħa bil-ħoss ta’ dan il-Mac.";
 "Meeting or call" = "Laqgħa jew telefonata";
 "Recorded" = "Irrekordjat";
 "How to start" = "Kif tibda";
 "Your microphone only" = "Il-mikrofonu tiegħek biss";
 "Your microphone and this Mac’s sound" = "Il-mikrofonu tiegħek u l-ħoss ta’ dan il-Mac";
-"Press %@ or click Record. Starts right away." = "Agħfas %@ jew ikklikkja Irrekordja. Jibda mill-ewwel.";
-"Click the arrow beside Record, then “%@”." = "Ikklikkja l-vleġġa ħdejn Irrekordja, imbagħad “%@”.";
+"Press %@ or click Record. Starts right away." = "Agħfas %@ jew ikklikkja “Irreġistra”. Jibda mill-ewwel.";
+"Click the arrow beside Record, then “%@”." = "Ikklikkja l-vleġġa ħdejn “Irreġistra”, imbagħad “%@”.";
 "Start voice note" = "Ibda nota bil-vuċi";
 "Start meeting recording" = "Irrekordja laqgħa";
-"For a group, first choose “%@”." = "Għal grupp, l-ewwel agħżel “%@”.";
+"For a group, turn off “%@” first." = "Għal grupp, l-ewwel itfi “%@”.";
 "Try new things early" = "Ipprova affarijiet ġodda kmieni";
 "You get new features first. Some may not work well yet." = "Il-funzjonijiet ġodda tirċevihom int l-ewwel. Xi wħud jistgħu jkunu għadhom ma jaħdmux tajjeb.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Il-verżjonijiet bikrin jaslu bħala aġġornamenti. Jekk titfi dan, jintefa wkoll kull ma hemm taħtu.";

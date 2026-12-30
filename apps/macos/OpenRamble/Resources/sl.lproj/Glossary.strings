@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kdo se sliši";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Ko preberete vrstice, se vklopi »%@«. V Nastavitvah lahko preklopite na »%@« ali izbrišete svoj glas. Ta ostane v tem Macu.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Ko preberete vrstice, se vklopi »%@«. V Nastavitvah lahko to možnost izklopite ali izbrišete svoj glas. Ta ostane v tem Macu.";
 "My voice" = "Moj glas";
 "Where the dictation window appears" = "Kje se prikaže okno za narekovanje";
 "Size of the dictation window" = "Velikost okna za narekovanje";
@@ -227,7 +227,7 @@
 "With details" = "S podrobnostmi";
 "Like this" = "Takole";
 "It gets bigger when you point at it, or when you need to do something." = "Poveča se, ko pokažete nanj ali ko morate kaj narediti.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Med govorjenjem okno za narekovanje kaže le premikajoče se črte. Pokažite nanj, da vidite še ostalo.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Privzeta velikost okna za narekovanje je zdaj »%@«. Med govorjenjem pokažite na okno, da vidite več.";
 "The dictation before: %@" = "Prejšnje narekovanje: %@";
 "Finish when I stop talking" = "Končaj, ko neham govoriti";
 "Hands-free" = "Brez držanja";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Kliknite puščico ob Snemaj, nato »%@«.";
 "Start voice note" = "Začni beležko";
 "Start meeting recording" = "Posnemi sestanek";
-"For a group, first choose “%@”." = "Za skupino najprej izberite »%@«.";
+"For a group, turn off “%@” first." = "Če govori več ljudi, najprej izklopite »%@«.";
 "Try new things early" = "Preizkusi novosti prej";
 "You get new features first. Some may not work well yet." = "Nove funkcije najprej dobite vi. Nekatere morda še ne delujejo dobro.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Zgodnje različice pridejo kot posodobitve. Če to izklopite, se izklopi tudi vse spodaj.";

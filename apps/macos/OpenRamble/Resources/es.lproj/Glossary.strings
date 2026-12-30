@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Quién puede dictar";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Cuando hayas leído las frases, se activará «%@». En Ajustes puedes cambiar a «%@» o eliminar tu voz, que se queda en este Mac.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Cuando hayas leído las frases, se activará «%@». En Ajustes puedes desactivar esta opción o eliminar tu voz, que se queda en este Mac.";
 "My voice" = "Mi voz";
 "Where the dictation window appears" = "Posición de la ventana de dictado";
 "Size of the dictation window" = "Tamaño de la ventana de dictado";
@@ -227,7 +227,7 @@
 "With details" = "Con detalles";
 "Like this" = "Así";
 "It gets bigger when you point at it, or when you need to do something." = "Se agranda cuando la señalas con el puntero o cuando tienes que hacer algo.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Mientras hablas, la ventana de dictado solo muestra las líneas en movimiento. Señálala con el puntero para ver el resto.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "La ventana de dictado usa ahora el tamaño «%@» por defecto. Pasa el puntero sobre ella mientras hablas para ver más.";
 "The dictation before: %@" = "El dictado anterior: %@";
 "Finish when I stop talking" = "Terminar cuando deje de hablar";
 "Hands-free" = "Manos libres";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Haz clic en la flecha junto a Grabar y luego en «%@».";
 "Start voice note" = "Iniciar nota de voz";
 "Start meeting recording" = "Grabar reunión";
-"For a group, first choose “%@”." = "Para un grupo, elige primero «%@».";
+"For a group, turn off “%@” first." = "Para un grupo, desactiva primero «%@».";
 "Try new things early" = "Probar novedades antes";
 "You get new features first. Some may not work well yet." = "Las novedades te llegan antes. Puede que algunas aún no funcionen bien.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Las versiones anticipadas llegan como actualizaciones. Si desactivas esto, también se desactiva todo lo de abajo.";

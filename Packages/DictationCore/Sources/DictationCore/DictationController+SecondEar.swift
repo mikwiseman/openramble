@@ -1225,22 +1225,7 @@ extension DictationController {
         switch leader {
         case .russianTaughtEar:
             guard let leading = source.leading else { return nil }
-            let pieces: [Range<Int>] = {
-                var cuts: [Range<Int>] = []
-                var start = 0
-                if samples.count > SecondEarSource.longestTake {
-                    var quiet = QuietestPlace()
-                    quiet.hear(samples[...])
-                    while samples.count - start > SecondEarSource.longestTake, let part = quiet.ended() {
-                        // The reader starts on a Lock row. End the preceding part there too.
-                        let step = LeadingEarSource.step
-                        let cut = (part.upperBound + step / 2) / step * step
-                        cuts.append(start..<cut)
-                        start = cut
-                    }
-                }
-                return cuts + [start..<samples.count]
-            }()
+            let pieces = whisperPieces(samples)
             let readVoice = door.allowsAll(of: heard)
                 ? voice
                 : (await scope.inTime(upTo: left) { await leading.voice(samples) } ?? voice)
@@ -1255,25 +1240,22 @@ extension DictationController {
                 ASRResult.Word(text: source.prepared($0.text), start: $0.start, end: $0.end, confidence: $0.confidence)
             }, heard: heard)
             let joined = prepared.map(\.text).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !EnglishEyesRule.loops(joined) else { return nil }
             return joined.isEmpty && words.contains(where: { !$0.isEmpty }) ? nil : joined
         case .russianEar:
             guard door.allowsAll(of: heard), let read = source.aloneInRussian,
                   let answer = await scope.inTime(upTo: left, { await read(samples, firstText) }),
                   let admitted = door.admit(untimed: source.prepared(answer), heard: heard) else { return nil }
             let prepared = admitted.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !EnglishEyesRule.loops(prepared) else { return nil }
             return prepared.isEmpty && !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : prepared
         case .englishScribe:
             guard door.allowsAll(of: heard) else { return nil }
             // This take is known to be a whisper, so there are words in it. Told of
             // some, the reader tries once more where it would write nothing.
             let hint = firstText.isEmpty ? "\u{2026}" : firstText
-            let answer: String?
-            if let english = source.leadingEnglish, english.followsVoices {
-                // Whoever talks beside a whisper is as loud as it is, or louder.
-                answer = await scope.inTime(upTo: left) { await english.reading(ofWhisper: samples, by: voice, knowing: hint) }
-            } else {
-                guard let read = source.whisperReaders[.english] ?? source.readers[.english] else { return nil }
-                answer = await scope.inTime(upTo: left) { await read(samples, hint) }
+            let answer = await scope.inTime(upTo: left) {
+                await readEnglishWhisper(samples, voice: voice, hint: hint, source: source)
             }
             guard let answer, let admitted = door.admit(untimed: answer, heard: heard) else { return nil }
             let trimmed = admitted.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1283,5 +1265,65 @@ extension DictationController {
                 && !EnglishEyesRule.loops(trimmed) else { return nil }
             return trimmed
         }
+    }
+
+    /// Quiet cuts shared by the two whisper readers. All ranges refer to the original recording.
+    private nonisolated static func whisperPieces(_ samples: [Float]) -> [Range<Int>] {
+        var cuts: [Range<Int>] = []
+        var start = 0
+        if samples.count > SecondEarSource.longestTake {
+            var quiet = QuietestPlace()
+            quiet.hear(samples[...])
+            while samples.count - start > SecondEarSource.longestTake, let part = quiet.ended() {
+                // The reader starts on a Lock row. End the preceding part there too.
+                let step = LeadingEarSource.step
+                let cut = (part.upperBound + step / 2) / step * step
+                cuts.append(start..<cut)
+                start = cut
+            }
+        }
+        return cuts + [start..<samples.count]
+    }
+
+    private nonisolated static func readEnglishWhisper(
+        _ samples: [Float], voice: LeadingEarSource.Voice, hint: String, source: SecondEarSource
+    ) async -> String? {
+        // Scribe accepts up to 35 seconds in one call. Keep one deadline for all the pieces.
+        let whole = samples.count <= 35 * 16_000
+        let pieces = whole ? [samples.indices] : whisperPieces(samples)
+        var words: [String] = []
+        for piece in pieces {
+            guard !Task.isCancelled else { return nil }
+            let sound = whole ? samples : Array(samples[piece])
+            let first = whole ? hint : "…"
+            let answer: String?
+            if let english = source.leadingEnglish, english.followsVoices {
+                // Never fall back to the room reader if the corresponding Voice Lock rows are missing.
+                guard let person = whole ? voice : whisperVoice(voice, in: piece) else { return nil }
+                answer = await english.reading(ofWhisper: sound, by: person, knowing: first)
+            } else {
+                guard let read = source.whisperReaders[.english] ?? source.readers[.english] else { return nil }
+                answer = await read(sound, first)
+            }
+            guard let answer, !Task.isCancelled else { return nil }
+            if whole { return answer }
+            // A partial reading must not replace the first one's whole sentence.
+            let text = answer.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard EnglishEyesRule.says(text, seconds: Double(sound.count) / 16_000) else { return nil }
+            words.append(text)
+        }
+        return words.joined(separator: " ")
+    }
+
+    private nonisolated static func whisperVoice(
+        _ voice: LeadingEarSource.Voice, in piece: Range<Int>
+    ) -> LeadingEarSource.Voice? {
+        let step = LeadingEarSource.step, width = VoiceCleaning.markStride
+        let lo = piece.lowerBound / step, hi = (piece.upperBound + step - 1) / step
+        guard hi <= voice.whisperSteps.count, hi * width <= voice.lock.count else { return nil }
+        return LeadingEarSource.Voice(
+            mark: voice.mark, lock: Array(voice.lock[lo * width..<hi * width]),
+            whisperSteps: Array(voice.whisperSteps[lo..<hi])
+        )
     }
 }

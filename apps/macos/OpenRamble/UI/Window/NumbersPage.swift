@@ -369,7 +369,9 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
             place: Binding(get: { shown }, set: { place = $0 })
         )
         .contentShape(.rect)
-        .onTapGesture(perform: openRead)
+        .onTapGesture {
+            if let id = field.tapped(at: place).flatMap(leadsTo) { open(id) }
+        }
         .focusable(interactions: .activate)
         .focused($isFocused)
         .modifier(FocusRing(shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous), isShown: isFocused))

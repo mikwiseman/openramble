@@ -214,8 +214,8 @@ struct VoicePage: View {
         // reading or an extra whispered sample keeps the current mode.
         if step == .spoken, !state.knowsVoice {
             return L10n.mac(
-                "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac.",
-                HearsChoice.onlyMe.title(), HearsChoice.everyone.title()
+                "When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac.",
+                Setting.whoIsHeard.title
             )
         }
         return L10n.tr("What Ramble learns about your voice stays on this Mac. You can delete it in Settings.")

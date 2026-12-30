@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Ki diktálhat";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Ha felolvasta a sorokat, bekapcsol a „%@”. A Beállításokban átválthat erre: „%@”, vagy törölheti a hangját. A hangja ezen a Macen marad.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Ha felolvasta a sorokat, bekapcsol a „%@”. A Beállításokban kikapcsolhatja ezt a funkciót, vagy törölheti a hangját. A hangja ezen a Macen marad.";
 "My voice" = "A hangom";
 "Where the dictation window appears" = "Hol jelenjen meg a diktálóablak";
 "Size of the dictation window" = "A diktálóablak mérete";
@@ -227,7 +227,7 @@
 "With details" = "Részletekkel";
 "Like this" = "Így";
 "It gets bigger when you point at it, or when you need to do something." = "Megnő, ha rámutat, vagy ha Önnek tennie kell valamit.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Amíg beszél, a diktálóablak csak a mozgó vonalakat mutatja. Mutasson rá, ha a többit is látni szeretné.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "A diktálóablak alapértelmezett mérete mostantól „%@”. Ha beszéd közben az ablakra mutat, többet láthat.";
 "The dictation before: %@" = "Az előző diktálás: %@";
 "Finish when I stop talking" = "Befejezés, ha elhallgatok";
 "Hands-free" = "Kéz nélkül";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Kattintson a Felvétel melletti nyílra, majd a „%@” elemre.";
 "Start voice note" = "Hangjegyzet indítása";
 "Start meeting recording" = "Megbeszélés rögzítése";
-"For a group, first choose “%@”." = "Csoport esetén először válassza a „%@” lehetőséget.";
+"For a group, turn off “%@” first." = "Csoport esetén először kapcsolja ki a „%@” beállítást.";
 "Try new things early" = "Újdonságok kipróbálása korábban";
 "You get new features first. Some may not work well yet." = "Az új funkciókat Ön kapja meg elsőként. Lehet, hogy némelyik még nem működik jól.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "A korai verziók frissítésként érkeznek. Ha ezt kikapcsolja, minden kikapcsol, ami alatta van.";

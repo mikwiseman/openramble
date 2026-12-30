@@ -59,7 +59,7 @@ final class ButtonsPanel: NSPanel {
 
     override func orderFrontRegardless() {
         super.orderFrontRegardless()
-        pointer.onMove = { [weak self] in self?.pointerMoved(to: NSEvent.mouseLocation) }
+        pointer.onMove = { [weak self] _ in self?.pointerMoved(to: NSEvent.mouseLocation) }
         pointer.start()
         pointerMoved(to: NSEvent.mouseLocation)
     }

@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Wie dicteert";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Als je de regels hebt voorgelezen, gaat “%@” aan. In Instellingen kun je overschakelen naar “%@” of je stem verwijderen. Je stem blijft op deze Mac.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Als je de regels hebt voorgelezen, gaat “%@” aan. In Instellingen kun je dit weer uitzetten of je stem verwijderen. Je stem blijft op deze Mac.";
 "My voice" = "Mijn stem";
 "Where the dictation window appears" = "Waar het dicteervenster verschijnt";
 "Size of the dictation window" = "Grootte van het dicteervenster";
@@ -227,7 +227,7 @@
 "With details" = "Met details";
 "Like this" = "Zo";
 "It gets bigger when you point at it, or when you need to do something." = "Het wordt groter als je het aanwijst of als je iets moet doen.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Terwijl je praat, toont het dicteervenster alleen de bewegende lijnen. Wijs het aan om de rest te zien.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "De standaardgrootte van het dicteervenster is nu ‘%@’. Wijs het venster aan terwijl je praat om meer te zien.";
 "The dictation before: %@" = "Het vorige dictaat: %@";
 "Finish when I stop talking" = "Rond af als ik stop met praten";
 "Hands-free" = "Handenvrij";
@@ -471,17 +471,17 @@
 "Voice controls" = "Spraakbediening";
 "Ask Ramble to open a setting or to hear only you." = "Vraag Ramble een instelling te openen of alleen naar jou te luisteren.";
 "Voice note or meeting" = "Spraaknotitie of vergadering";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Druk op %@ voor een spraaknotitie met alleen je microfoon. Gebruik het pijltje naast Opnemen voor een vergadering met het geluid van deze Mac.";
+"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Druk op %@ voor een spraaknotitie met alleen je microfoon. Gebruik het pijltje naast ‘Neem op’ voor een vergadering met het geluid van deze Mac.";
 "Meeting or call" = "Vergadering of gesprek";
 "Recorded" = "Opgenomen";
 "How to start" = "Zo start je";
 "Your microphone only" = "Alleen je microfoon";
 "Your microphone and this Mac’s sound" = "Je microfoon en het geluid van deze Mac";
-"Press %@ or click Record. Starts right away." = "Druk op %@ of klik op Opnemen. Begint direct.";
-"Click the arrow beside Record, then “%@”." = "Klik op het pijltje naast Opnemen en dan op “%@”.";
+"Press %@ or click Record. Starts right away." = "Druk op %@ of klik op ‘Neem op’. Begint direct.";
+"Click the arrow beside Record, then “%@”." = "Klik op het pijltje naast ‘Neem op’ en dan op ‘%@’.";
 "Start voice note" = "Spraaknotitie starten";
 "Start meeting recording" = "Vergadering opnemen";
-"For a group, first choose “%@”." = "Kies voor een groep eerst ‘%@’.";
+"For a group, turn off “%@” first." = "Zet voor een groep eerst ‘%@’ uit.";
 "Try new things early" = "Probeer nieuwe dingen vroeg";
 "You get new features first. Some may not work well yet." = "Jij krijgt nieuwe functies als eerste. Sommige werken misschien nog niet goed.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Vroege versies komen als updates. Zet je dit uit, dan gaat ook alles hieronder uit.";

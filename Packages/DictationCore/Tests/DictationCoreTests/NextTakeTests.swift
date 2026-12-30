@@ -22,6 +22,8 @@ private actor QueueCapture: AudioCapturing {
     private var slowFreeze = Duration.zero
     /// Seconds in the take with this number, the first one being 1.
     private var lengths: [Int: TimeInterval] = [:]
+    private var variedSound = false
+    func varySound() { variedSound = true }
 
     func refuseStart(_ number: Int) { refusedStart = number }
     func holdNextStart(until gate: Gate) { startGate = gate }
@@ -73,9 +75,14 @@ private actor QueueCapture: AudioCapturing {
         closed.append(session)
         let number = opened.firstIndex(of: session)! + 1
         let seconds = lengths[number] ?? 2
+        var sound = Array(repeating: Float(number), count: Int(seconds * 16_000))
+        if variedSound {
+            // The first sample identifies the take. The rest is synthetic voiced sound.
+            for i in sound.indices.dropFirst() { sound[i] = 0.2 * sin(Float(i) * 0.063) }
+        }
         return CapturedRecording(
             url: expectedURL, duration: seconds,
-            samples: Array(repeating: Float(number), count: Int(seconds * 16_000)),
+            samples: sound,
             consumedSampleCount: cut
         )
     }
@@ -1284,5 +1291,207 @@ extension NextTakeTests {
         XCTAssertEqual(archived, ["Third."])
         XCTAssertEqual(inserter.pasted, ["First. > Letter", "Second. > Chat", "Third. > Notes"])
         XCTAssertNil(controller.pendingRecovery)
+    }
+}
+
+/// Every pair and triple with the recognizer held until the last release.
+/// Missing permission means the host passes isEnabled = false and sends no stop.
+@MainActor
+final class QuickEndingsTests: XCTestCase {
+    private enum Ending: CaseIterable {
+        case words, empty, short, refused, failedPaste, cancelled, tap, denied
+
+        var seconds: Double {
+            switch self {
+            case .short: 0.30
+            case .tap: 0.10
+            default: 2
+            }
+        }
+
+        var topic: NoticeTopic? {
+            switch self {
+            case .empty: .nothingRecognized
+            case .short: .tooShort
+            case .refused: .notYou
+            case .failedPaste: .notPasted
+            default: nil
+            }
+        }
+    }
+
+    private func waitFor(_ condition: () async -> Bool) async throws {
+        let until = ContinuousClock.now + .seconds(10)
+        while !(await condition()) {
+            guard ContinuousClock.now < until else { throw CancellationError() }
+            await Task.yield()
+        }
+    }
+
+    private func runTakes(_ keys: [Ending]) async throws {
+        let takes = keys.filter { $0 != .denied }
+        let capture = QueueCapture(), inserter = QueueInserter(), overlay = FakeOverlay()
+        let words = takes.enumerated().map { $1 == .empty ? "" : ["First.", "Second.", "Third."][$0] }
+        await capture.varySound()
+        let recognizer = HeldRecognizer(words)
+        for (index, take) in takes.enumerated() {
+            await capture.setLength(take.seconds, ofTake: index + 1)
+            if take == .failedPaste { inserter.refuse(words[index]) }
+        }
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+            transcribeSamples: { try await recognizer.write($0) },
+            inserter: inserter, overlay: overlay, sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
+        )
+        controller.filterVoiceLockWords = { _, samples in
+            guard let marker = await samples()?.first else { return .unavailable }
+            return takes[Int(marker) - 1] == .refused ? .suppressAll(score: 0.08) : .passThrough(.speakerMatched)
+        }
+        var notices: [DictationNotice] = [], kept: [FinishedTake] = []
+        controller.onNotice = { notices.append($0) }
+        controller.onFinishedTake = { kept.append($0); return true }
+
+        var opened = 0
+        for key in keys {
+            let previous = controller.lastAdmission
+            inserter.setFront("Field \(opened)")
+            controller.begin(handsFree: false, isEnabled: key != .denied, isModelReady: true)
+            if key == .denied {
+                XCTAssertEqual(controller.lastAdmission, previous, "\(keys)")
+                continue
+            }
+            XCTAssertNotEqual(controller.lastAdmission, previous, "\(keys)")
+            opened += 1
+            try await waitFor { await capture.opened.count == opened }
+            try await waitFor { controller.state == .listening || controller.isNextTakeOpen }
+            if key == .cancelled {
+                let queued = controller.isNextTakeOpen
+                controller.cancel()
+                if !queued { try await waitFor { controller.state == .idle } }
+            } else {
+                let up = ContinuousClock.now
+                controller.stop(releasedAt: up, pressedAt: up - .seconds(key.seconds))
+            }
+        }
+        for number in takes.indices { await recognizer.letWrite(number + 1) }
+        try await waitFor { controller.state == .idle && !controller.isTakeWaiting }
+        let heard = await recognizer.asked, mics = await capture.opened
+        let full = takes.indices.filter { takes[$0].seconds >= 0.35 && takes[$0] != .cancelled }
+        XCTAssertEqual(mics.count, takes.count, "\(keys)")
+        XCTAssertEqual(heard, full.map { $0 + 1 }, "\(keys)")
+        XCTAssertEqual(kept.map(\.session), full.map { mics[$0] }, "\(keys)")
+        XCTAssertEqual(kept.map(\.text), full.map { takes[$0] == .refused ? "" : words[$0] }, "\(keys)")
+        XCTAssertEqual(inserter.pasted, full.filter { takes[$0] == .words }.map { "\(words[$0]) > Field \($0)" }, "\(keys)")
+        XCTAssertEqual(notices.map(\.topic), takes.compactMap(\.topic), "\(keys)")
+        XCTAssertEqual(notices.compactMap(\.recoverableText), full.filter { takes[$0] == .failedPaste }.map { words[$0] }, "\(keys)")
+    }
+
+    func testEveryPairAndTripleOfEndings() async throws {
+        for a in Ending.allCases {
+            for b in Ending.allCases {
+                try await runTakes([a, b])
+                for c in Ending.allCases { try await runTakes([a, b, c]) }
+            }
+        }
+    }
+}
+
+extension NextTakeTests {
+    /// A temporary copy until quit needs the same session routing as a History entry.
+    func testRefusedVoiceIsReportedAfterTheNextTakeWithHistoryOff() async throws {
+        let controller = makeController()
+        await capture.varySound()
+        controller.historyEndsWithApp = { true }
+        controller.filterVoiceLockWords = { _, _ in .suppressAll(score: 0.08) }
+        var audioOnly = false
+        controller.onFinishedTake = { audioOnly = $0.text.isEmpty && $0.voiceWasRefused; return true }
+        try await sayTheFirst(controller)
+        press(controller)
+        try await until("second microphone") { await capture.opened.count == 2 }
+        await recognizer.letWrite(1)
+        try await until("handover") { controller.state == .listening }
+        XCTAssertTrue(audioOnly)
+        controller.cancel()
+        try await until("dismissal") { await overlay.dismissCount > 0 }
+        let shown = await overlay.notices
+        XCTAssertEqual(shown.map(\.topic), [.notYou])
+        XCTAssertEqual(shown.map(\.isOfEarlierTake), [true])
+    }
+}
+
+/// Block one panel update while the controller runs. The panel still hears the
+/// two notices in order when it becomes responsive again.
+private actor BusyPanel: OverlayPresenting {
+    let gate = Gate()
+    private(set) var notices: [DictationNotice] = []
+    func present(_ state: DictationState, elapsed: TimeInterval) async {
+        if state == .transcribing { await gate.pass() }
+    }
+    func dismiss() async {}
+    func presentNotice(_ notice: DictationNotice) async { notices.append(notice) }
+}
+
+extension NextTakeTests {
+    func testEarlierNoticeSurvivesTwoEndingsWhileThePanelIsBusy() async throws {
+        let capture = QueueCapture(), panel = BusyPanel(), recognizer = HeldRecognizer(["", "Second."])
+        let inserter = QueueInserter()
+        inserter.refuse("Second.")
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+            transcribeSamples: { try await recognizer.write($0) },
+            inserter: inserter, overlay: panel, sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
+        )
+        var told: [NoticeTopic] = []
+        controller.onNotice = { told.append($0.topic) }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("listening") { controller.state == .listening }
+        controller.stop()
+        try await until("busy panel") { await panel.gate.isWaitedAt }
+        try await until("first recognition") { await recognizer.asked == [1] }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("second microphone") { await capture.opened.count == 2 }
+        controller.stop()
+        for number in 1...2 { await recognizer.letWrite(number) }
+        try await until("both endings") { controller.state == .idle }
+        XCTAssertEqual(told, [.noSound, .notPasted])
+        await panel.gate.open()
+        try await until("second notice") { await panel.notices.last?.topic == .notPasted }
+        let shown = await panel.notices
+        XCTAssertEqual(shown.map(\.topic), told)
+        XCTAssertEqual(shown.map(\.isOfEarlierTake), [true, false])
+    }
+}
+
+extension NextTakeTests {
+    /// Hiding the progress indicator does not mean the new words are in.
+    func testEarlierNoticeWaitsForThePasteOutcome() async throws {
+        let controller = makeController(["", "Second."])
+        controller.explainSilence = { usual, _ in
+            DictationNotice(kind: .warning, topic: .tooQuiet, wordsDidNotLand: true)
+        }
+        try await sayTheFirst(controller)
+        press(controller)
+        try await until("next microphone") { await capture.opened.count == 2 }
+        await recognizer.letWrite(1)
+        try await until("handover") { controller.state == .listening }
+        try await until("the earlier notice") { await overlay.notices.count == 1 }
+        inserter.holdOn(true)
+        defer { inserter.holdOn(false) }
+        release(controller)
+        await recognizer.letWrite(2)
+        try await until("paste") { !inserter.pasted.isEmpty }
+        try await until("the end of progress") {
+            if await overlay.dismissCount > 0 { return true }
+            return await overlay.presentedStates.last == .inserting
+        }
+        let shown = await overlay.notices, finished = await overlay.dismissCount
+        XCTAssertEqual(shown.map(\.topic), [.tooQuiet])
+        XCTAssertEqual(shown.map(\.isOfEarlierTake), [true])
+        XCTAssertEqual(finished, 0, "dismiss would release the earlier notice before the paste can fail")
+        inserter.holdOn(false)
+        try await until("idle") { controller.state == .idle }
+        try await until("finish") { await overlay.dismissCount == 1 }
     }
 }
