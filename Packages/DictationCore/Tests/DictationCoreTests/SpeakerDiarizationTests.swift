@@ -77,6 +77,9 @@ final class SpeakerDiarizationTests: XCTestCase {
         XCTAssertNil(assigned[0].speakerID, "You (microphone) stays pinned to channel without speaker override")
         XCTAssertEqual(assigned[1].speakerID, "Speaker 1")
         XCTAssertEqual(assigned[2].speakerID, "Speaker 2")
+        // Nobody on the other side: the numbers of the last time go, as their names do.
+        let nobody = SpeakerClustering.assignSpeakers(to: utterances, segments: [], channelsToDiarize: [.system])
+        XCTAssertEqual(nobody.compactMap(\.speakerID), [])
 
         let formatted = MeetingTranscriptFormatter.plainText(
             assigned,

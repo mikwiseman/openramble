@@ -59,8 +59,7 @@ extension SpeakerClustering {
         channelsToDiarize: Set<MeetingChannel> = [.microphone, .system],
         heard: [UUID: [WordTimestamp]] = [:]
     ) -> [MeetingUtterance] {
-        guard !segments.isEmpty else { return utterances }
-        return utterances.flatMap { said -> [MeetingUtterance] in
+        utterances.flatMap { said -> [MeetingUtterance] in
             guard channelsToDiarize.contains(said.channel) else {
                 var own = said
                 own.speakerID = nil
