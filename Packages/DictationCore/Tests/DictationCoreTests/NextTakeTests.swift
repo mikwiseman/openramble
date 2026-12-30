@@ -1766,3 +1766,110 @@ extension NextTakeTests {
         XCTAssertEqual(offered, [second])
     }
 }
+
+/// The window hides progress during insertion. Only dismissal finishes a take.
+@MainActor
+private final class EndingPanel: OverlayPresenting {
+    enum Saying: Equatable { case earlier(NoticeTopic), undo, waiting(String) }
+    var rule = SmallWindowRule<Saying>()
+    var dismissals = 0
+
+    func present(_ state: DictationState, elapsed: TimeInterval) async {
+        switch state {
+        case .preparing, .listening: rule.begin()
+        case .transcribing: rule.write()
+        case .inserting: rule.insert()
+        case .idle: rule.finish()
+        }
+    }
+
+    func dismiss() async {
+        rule.finish()
+        dismissals += 1
+    }
+
+    func presentNotice(_ notice: DictationNotice) async {
+        if notice.isOfEarlierTake, notice.topic.outlastsTheNextTake {
+            rule.owe(.earlier(notice.topic), isPermanent: notice.topic.isPermanentLoss)
+        }
+    }
+}
+
+extension NextTakeTests {
+    /// An empty take or a refused voice, then Undo or words waiting to paste.
+    /// Try each behind both a held key and a paused hands-free microphone.
+    func testTheEarlierNoticeWaitsForTheSecondAnswerAndIsSaidOnlyOnce() async throws {
+        for refused in [false, true] {
+            for waiting in [false, true] {
+                for handsFree in [false, true] {
+                    try await checkEndings(refused: refused, waiting: waiting, handsFree: handsFree)
+                }
+            }
+        }
+    }
+
+    private func checkEndings(refused: Bool, waiting: Bool, handsFree: Bool) async throws {
+        let panel = EndingPanel(), first = Gate(), capture = QueueCapture()
+        let whisper = BlankWhisperTests.sound(breath: 0.01, voice: 0)
+        await capture.varySound()
+        inserter = QueueInserter()
+        if waiting { inserter.refuse("Second.") } else { await capture.whisper(whisper, in: 2) }
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+            transcribeSamples: { samples in
+                if samples == whisper {
+                    return ASRResult(text: "", audioDuration: 4, processingDuration: 0, usedSpeakerConditioning: true)
+                }
+                let number = samples.first
+                if number == 1 { await first.pass() }
+                let words = number == 1 ? (refused ? "Other." : "") : number == 2 ? "Second." : "Third."
+                return ASRResult(text: words, audioDuration: 2, processingDuration: 0)
+            },
+            inserter: inserter, overlay: panel, sounds: FakeSounds(), recoveryForegroundGrace: .seconds(20)
+        )
+        controller.filterVoiceLockWords = { _, samples in
+            if refused, await samples()?.first == 1 { return .suppressAll(score: 0.08) }
+            return .passThrough(.speakerMatched)
+        }
+        controller.readWithoutVoiceLock = { _, _ in "Second." }
+        var kept: [String] = []
+        controller.onFinishedTake = { kept.append($0.text); return true }
+        controller.onNotice = { notice in
+            if let text = notice.recoverableText { panel.rule.hold(.waiting(text)) }
+        }
+        controller.onUnsureWordsWritten = { _, _ in panel.rule.say(.undo, .quiet) }
+
+        press(controller)
+        try await until("first microphone") { controller.state == .listening }
+        release(controller)
+        try await until("first reader") { await first.isWaitedAt }
+        var awake = false
+        controller.onMicrophoneAwake = { awake = true }
+        inserter.setFront("Chat")
+        controller.begin(handsFree: handsFree, isEnabled: true, isModelReady: true)
+        try await until("queued microphone") { awake }
+        if handsFree {
+            XCTAssertTrue(controller.setPaused(true))
+            XCTAssertTrue(controller.setPaused(false))
+            controller.stopHandsFree()
+        } else {
+            controller.stop()
+        }
+        try await until("second release") { await capture.closed.count == 2 }
+        await first.open()
+        try await until("both endings") { controller.state == .idle && panel.dismissals == 1 }
+        XCTAssertEqual(panel.rule.said?.saying, waiting ? .waiting("Second.") : .undo)
+        if waiting { panel.rule.release() } else { panel.rule.end(try XCTUnwrap(panel.rule.said?.id)) }
+        XCTAssertEqual(panel.rule.said?.saying, .earlier(refused ? .notYou : .nothingRecognized))
+        panel.rule.end(try XCTUnwrap(panel.rule.said?.id))
+        XCTAssertFalse(panel.rule.isShown)
+
+        press(controller, in: "Notes")
+        try await until("third microphone") { controller.state == .listening }
+        release(controller)
+        try await until("third ending") { controller.state == .idle && panel.dismissals == 2 }
+        XCTAssertEqual(kept, ["", "Second.", "Third."])
+        XCTAssertEqual(inserter.pasted, (waiting ? [] : ["Second. > Chat"]) + ["Third. > Notes"])
+        XCTAssertFalse(panel.rule.isShown)
+    }
+}
