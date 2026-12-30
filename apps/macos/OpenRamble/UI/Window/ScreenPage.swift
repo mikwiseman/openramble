@@ -74,6 +74,7 @@ struct ScreenPage: View {
     }
 
     private func cancel() {
+        state.cancelScreenRecordingSetup()
         let visit = window.visit
         window.leave()
         visit?.end(dismissWindow)

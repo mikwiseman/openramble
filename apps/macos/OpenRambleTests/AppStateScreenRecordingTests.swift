@@ -206,6 +206,29 @@ final class AppStateScreenRecordingTests: XCTestCase {
         XCTAssertNil(state.filmActivity)
     }
 
+    func testCancelOnTheStillVisiblePageAbandonsOnlyAScreenStart() async throws {
+        let state = try makeState()
+        defer { harness.tearDown() }
+        state.prepareScreenRecording()
+        try await waitForDisplayLoad(state)
+        state.startScreenRecording()
+        XCTAssertEqual(state.meetingState, .starting)
+        state.cancelScreenRecordingSetup()
+        try await waitUntil { state.meetingState != .starting }
+        XCTAssertEqual(state.meetingState, .idle)
+        XCTAssertEqual(harness.screenCapture.startCount, 0)
+        XCTAssertEqual(harness.meetingCapture.startCount, 0)
+
+        state.prepareScreenRecording()
+        try await waitForDisplayLoad(state)
+        state.startRecording(includingSystemAudio: false)
+        state.cancelScreenRecordingSetup()
+        try await waitUntil { state.meetingState != .starting }
+        XCTAssertEqual(state.meetingState, .recording)
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle }
+    }
+
     func testConfirmedQuitWhilePreparingTheScreenDoesNotStartAudio() async throws {
         let state = try makeState()
         defer { harness.tearDown() }

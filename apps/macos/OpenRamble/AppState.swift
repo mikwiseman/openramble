@@ -6837,6 +6837,12 @@ public final class AppState {
         Task { await refreshScreenDisplays() }
     }
 
+    /// Only a click on Cancel can abandon a start. The page also disappears on success.
+    func cancelScreenRecordingSetup() {
+        if screenRecordingCapture != nil, meetingState == .starting { stopRecording() }
+        dismissScreenRecordingSetup()
+    }
+
     public func dismissScreenRecordingSetup() {
         // An audio recording can take the window away from the preview, too.
         isScreenRecordingSetupPresented = false
