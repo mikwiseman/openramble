@@ -750,6 +750,8 @@ struct WelcomeTryItView: View {
     }
 
     private func startLocalVoiceNote() {
+        // A failed retry must be able to explain why it brought no words.
+        window.welcomeTrialText = ""
         localTrial.start(with: state) { text in
             window.welcomeTrialText = text
         }
