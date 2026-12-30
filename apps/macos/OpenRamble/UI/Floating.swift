@@ -211,8 +211,8 @@ private struct HasDock<Bar: View>: ViewModifier {
 }
 
 /// The words grow pale as they come near to what floats at the foot, and behind it there are none:
-/// half a line under glass would still be read. Where nothing floats `PageScroll` has a short one of
-/// its own, and nowhere are there two.
+/// half a line under glass would still be read. This is for a page of paper. Where the desk shines
+/// through, `DeskFade` does the same with a mask.
 struct DockFade: View {
     /// Room for something that floats over the dock.
     var over: CGFloat = 0
@@ -247,7 +247,8 @@ struct SidebarGround: View {
     }
 }
 
-/// What the first run stands on, which has the whole window and no list. A window is no control, so
+/// What every page stands on that is no page of paper (`WindowPage.showsTheDesk`), and the first run,
+/// which has the whole window and no list. A window is no control, so
 /// this is no glass: it is the Mac's own material under a window, the desk shines through it, and the
 /// buttons on it can be glass. It is solid for whoever asked for that, and stays awake behind other
 /// windows: macOS asks for its permissions in front of this one.

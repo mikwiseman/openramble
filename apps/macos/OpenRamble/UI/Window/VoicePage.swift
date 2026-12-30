@@ -170,9 +170,12 @@ struct VoicePage: View {
         // Whoever came here to have their lips read sees how far that is. Nobody else is
         // offered it now: it has its card on Home.
         if state.showsReadsMyLipsSetting, state.readsMyLips {
-            VStack(spacing: 0) {
-                ReadsMyLipsRow(state: state, window: window)
-                if state.showsLearnMyLipsSetting { LearnMyLipsRow(state: state) }
+            SettingsBlock {
+                Group {
+                    ReadsMyLipsRow(state: state, window: window)
+                    if state.showsLearnMyLipsSetting { LearnMyLipsRow(state: state) }
+                }
+                .padding(.horizontal, 16)
             }
         }
     }

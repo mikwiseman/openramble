@@ -28,7 +28,7 @@ struct SentenceLine<Control: View>: View {
     let role: WindowType.Role
     /// All of it at once, for a screen reader. The controls are read after it.
     let spoken: String
-    var ink = Bauspiel.Palette.caption
+    var ink = Bauspiel.Palette.secondary
     var isCentred = false
     /// Between a control with an edge and the letters or the comma that belong to the same word.
     var besideControl: CGFloat = 0

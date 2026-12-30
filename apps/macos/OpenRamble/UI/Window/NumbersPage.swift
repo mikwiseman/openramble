@@ -318,6 +318,7 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
                 .padding(.bottom, under)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .modifier(DeskFade(hasHead: true))
         }
     }
 
@@ -344,7 +345,7 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
         }
     }
 
-    /// The bars, and what the first, the middle and the last of them stand for.
+    /// The bars, and what the first, the middle and the last of them stand for, on a pane.
     private var chart: some View {
         VStack(spacing: 8) {
             bars
@@ -357,6 +358,9 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
             .written(WindowType.tiny, Bauspiel.Palette.secondary)
             .accessibilityHidden(true)
         }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+        .modifier(Pane())
     }
 
     private var bars: some View {
@@ -430,7 +434,7 @@ private struct BarsUnderWords: Layout {
     let page: CGFloat
 
     /// `most` is for both together.
-    private static let gap: CGFloat = 36, least: CGFloat = 120, most: CGFloat = 520
+    private static let gap: CGFloat = 28, least: CGFloat = 160, most: CGFloat = 520
 
     private func heights(_ subviews: Subviews, in width: CGFloat?) -> (words: CGFloat, bars: CGFloat) {
         let words = subviews.first?.sizeThatFits(ProposedViewSize(width: width, height: nil)).height ?? 0

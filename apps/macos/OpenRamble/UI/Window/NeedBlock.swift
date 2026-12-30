@@ -5,6 +5,7 @@ import SwiftUI
 struct NeedBlock<Repair: View>: View {
     let title: String
     let detail: String?
+    var isOnPaper = false
     @ViewBuilder let repair: () -> Repair
 
     var body: some View {
@@ -22,8 +23,7 @@ struct NeedBlock<Repair: View>: View {
         }
         .padding(14)
         .frame(maxWidth: 560, alignment: .leading)
-        .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous))
-        .modifier(ContrastEdge(shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous)))
+        .modifier(NoteGround(isOnPaper: isOnPaper))
         .environment(\.pillsLieFlat, true)
         .accessibilityElement(children: .contain)
     }

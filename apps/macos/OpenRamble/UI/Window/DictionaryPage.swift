@@ -28,7 +28,8 @@ struct DictionaryPage: View {
     var body: some View {
         ScrollViewReader { proxy in
             PageScroll(spacing: 24) {
-                head.id(Self.top)
+                head
+            } content: {
                 ForEach(problems, id: \.self) { ProblemNote($0) }
                 // A dictionary that cannot be read is said already.
                 if let news, !problems.contains(news) { ProblemNote(news) }
@@ -43,6 +44,7 @@ struct DictionaryPage: View {
                     remove: { if let edited { remove(edited, only: nil) } },
                     cancel: stopEditing
                 )
+                .id(Self.top)
                 VStack(alignment: .leading, spacing: 12) {
                     if list.hasSearch {
                         WellField(title: L10n.mac("Find a word"), text: $query)
@@ -265,7 +267,7 @@ private struct DictionaryForm: View {
                 DictionaryField(title: L10n.tr("You say"), text: $draft.said, lines: 1, place: .said, focus: $focus)
                     .onSubmit(submit)
                 ToolIcon(symbol: "arrow.right", size: 18)
-                    .foregroundStyle(Bauspiel.Palette.caption)
+                    .foregroundStyle(Bauspiel.Palette.secondary)
                     .frame(width: DictionaryColumns.arrow, height: WindowSize.field)
                 DictionaryField(title: L10n.mac("Ramble writes"), text: $draft.written, lines: 8, place: .written, focus: $focus)
                     .onSubmit(submit)
@@ -293,8 +295,6 @@ private struct DictionaryForm: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        // One line with the fields, and flat as they are.
-        .environment(\.pillsLieFlat, true)
         .disabled(!isOpen)
         .onChange(of: draft) {
             isAsked = false
@@ -345,7 +345,7 @@ private struct DictionaryForm: View {
     }
 }
 
-/// A well like `WellField` that the form can put the caret into, and that
+/// Light paper like `WellField` that the form can put the caret into, and that
 /// grows with a text of several lines. Option-Return starts a new line.
 private struct DictionaryField: View {
     let title: String
@@ -363,8 +363,7 @@ private struct DictionaryField: View {
             .padding(.horizontal, DictionaryColumns.inset)
             .padding(.vertical, 12)
             .frame(minHeight: WindowSize.field)
-            .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous))
-            .modifier(ContrastEdge(shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous)))
+            .modifier(Pane(radius: WindowSize.rowRadius))
             .modifier(FocusRing(
                 shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous),
                 isShown: focus.wrappedValue == place
@@ -430,7 +429,7 @@ private struct DictionaryRow: View {
                     .lineLimit(2)
                 if row.isTextOnly {
                     Text(L10n.tr("spelling only"))
-                        .written(WindowType.small, Bauspiel.Palette.caption)
+                        .written(WindowType.small, Bauspiel.Palette.secondary)
                         .fixedSize()
                         .help(L10n.tr("Changes only the spelling, not what Ramble hears"))
                 }

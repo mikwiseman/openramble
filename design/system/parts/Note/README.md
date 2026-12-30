@@ -11,5 +11,6 @@ A note says in one sentence that something is wrong or was done, right where it 
 | --- | --- | --- |
 | Windows, Linux | `note` | `apps/desktop/ui/window/controls.js` |
 | Mac | `NeedBlock` | `apps/macos/OpenRamble/UI/Window/NeedBlock.swift` |
+| Mac, what it lies on | `NoteGround` | `apps/macos/OpenRamble/UI/Window/WindowControls.swift` |
 | iPhone | `NoticeView` | `apps/ios/OpenRamble/UI/RecordControls.swift` |
 | Android | `NoticeCapsule` | `apps/android/app/src/main/java/com/waiwai/openramble/ui/components/Signs.kt` |

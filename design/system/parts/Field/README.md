@@ -1,6 +1,7 @@
 A field is a well to write in, with room round the words.
 
 - It says what belongs in it while it is empty. Nothing stands over it, and no star says that it must be filled.
+- On the Mac it is a pane of light paper, because the desk shines through the pages that have one.
 - 44 high, corners of 12, one line. For more words use `textarea` with the same class.
 - What is written is kept when the person leaves it or presses Enter. Escape gives back what was there.
 - With the keyboard in it, the ink ring lies close round it. With more contrast it has an edge all the time.

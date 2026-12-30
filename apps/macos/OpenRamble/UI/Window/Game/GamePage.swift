@@ -186,7 +186,7 @@ struct GamePage: View {
             }
         } else {
             ScrollViewReader { proxy in
-                PageScroll(width: 720 + shape.side * 2, spacing: 14) {
+                PageScroll(width: 720 + shape.side * 2, spacing: 14, isOnPaper: true) {
                     VStack(alignment: .leading, spacing: 14) {
                         pageBody(screen)
                     }
@@ -257,7 +257,7 @@ struct GamePage: View {
         }
 
         if let problem = shownProblem(of: screen) {
-            ProblemNote(problem)
+            ProblemNote(problem, isOnPaper: true)
         }
     }
 

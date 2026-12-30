@@ -50,7 +50,7 @@ private struct SettingsTitle: View {
     }
 }
 
-/// One page: its title, its rows in blocks, and on the first one the doors to the others.
+/// One page: its title, its rows on panes, and on the first one the doors to the others.
 private struct SettingsGroupPage: View {
     let group: SettingsGroup
     var state: AppState
@@ -62,7 +62,9 @@ private struct SettingsGroupPage: View {
     var body: some View {
         ScrollViewReader { proxy in
             PageScroll(spacing: 24) {
-                head
+                SettingsTitle(group: group, window: window)
+            } content: {
+                if group == .privacy { promise }
                 ForEach(SettingsPlan.blocks(rows)) { block in
                     VStack(alignment: .leading, spacing: 12) {
                         if let heading = block.id.heading { SettingsHeading(heading) }
@@ -94,16 +96,11 @@ private struct SettingsGroupPage: View {
         )
     }
 
-    private var head: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SettingsTitle(group: group, window: window)
-            if group == .privacy {
-                Text(L10n.tr("Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for."))
-                    .written(WindowType.text, Bauspiel.Palette.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 600, alignment: .leading)
-            }
-        }
+    private var promise: some View {
+        Text(L10n.tr("Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for."))
+            .written(WindowType.text, Bauspiel.Palette.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 600, alignment: .leading)
     }
 
     private var doors: some View {
