@@ -378,6 +378,26 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertTrue(harness.makeState().readsMyLips)
     }
 
+    func testAnUnfinishedOldLessonDoesNotBringTheCameraBack() async throws {
+        harness.lipReadingBuildEnabled = true
+        let lesson = try await makeState(knowsVoice: false)
+        XCTAssertTrue(lesson.saveVoice(VoiceLockProfile(
+            embedding: Self.voice, enrolledSeconds: 3, sampleCount: 1, enrolledDeviceUID: "mic"
+        )))
+        harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        harness.screenCameraPermission = .notDetermined
+        let upgraded = try await makeState(knowsVoice: false)
+        XCTAssertFalse(upgraded.knowsVoice)
+        XCTAssertFalse(upgraded.readsMyLips)
+        XCTAssertFalse(upgraded.isLipReadingSwitchActive)
+        XCTAssertEqual(harness.cameraRequests, 0)
+        XCTAssertEqual(upgraded.voiceLockProfiles["mic"]?.enrolledSeconds, 3)
+
+        harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
+        XCTAssertTrue(harness.makeState().readsMyLips)
+    }
+
     // MARK: In the menu
 
     func testTheTickInTheMenuIsTheAnswer() async throws {
