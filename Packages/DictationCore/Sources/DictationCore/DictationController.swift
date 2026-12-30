@@ -2272,7 +2272,14 @@ public final class DictationController {
         let said = await question.value
         var ear = ear
         if said != nil {
-            ear.words = await listening.value ?? []
+            let heardWords = await listening.value ?? []
+            let heardEnglish = heardWords.map(\.text).joined(separator: " ")
+            if !ear.refusedAVoice
+                && (EnglishEyesRule.runaway(heardEnglish, seconds: seconds) || EnglishEyesRule.loops(heardEnglish)) {
+                ear.words = []
+            } else {
+                ear.words = heardWords
+            }
             let mayBeShort = ear.expectsEnglish && SecondEar.mayBeShortEnglish(ear.english)
             ear.isEnglish = mayBeShort || helper?.language(of: ear.english) == .english
             if let samples, !samples.isEmpty {
