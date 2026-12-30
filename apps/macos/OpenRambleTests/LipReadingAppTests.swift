@@ -571,6 +571,8 @@ final class LipReadingAppTests: XCTestCase {
         _ = try await dictate(state, clock: clock)
         XCTAssertEqual(camera.starts, 0)
 
+        // Whoever reads the lines is only about to teach their voice.
+        state.voiceLockProfiles = [:]
         harness.screenCameraPermission = .granted
         state.refreshScreenRecordingPermissions()
         state.readingLesson = try readingLesson()
@@ -581,7 +583,8 @@ final class LipReadingAppTests: XCTestCase {
         let before = camera.cancelAlls
         state.leaveReading()
         XCTAssertGreaterThan(camera.cancelAlls, before, "in the middle of a line, too")
-        isShut("the page was left")
+        state.voiceLockProfiles = voice
+        isShut("the page was left, and everyone is written")
 
         // The line before showed whose mouth it is, and the next one had begun with the camera.
         state.readingLesson = try readingLesson(knowsMouth: true)
