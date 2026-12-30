@@ -272,6 +272,25 @@ final class AppStateScreenRecordingTests: XCTestCase {
         XCTAssertEqual(harness.meetingCapture.startCount, 0)
     }
 
+    func testFailedOverlayLeavesCameraOffAndRetryReallyOpensIt() async throws {
+        var changes: [Bool] = []
+        let capture = ScreenRecordingCapture(
+            directory: FileManager.default.temporaryDirectory, options: ScreenRecordingOptions(),
+            onBubbleChange: { changes.append($0.cameraEnabled) }
+        )
+        do {
+            try await capture.updateCameraEnabled(true) { throw ScreenRecordingError.noDisplay }
+            XCTFail("the display is gone")
+        } catch ScreenRecordingError.noDisplay {}
+        XCTAssertFalse(capture.options.cameraEnabled)
+        XCTAssertTrue(changes.isEmpty)
+        var opened = false
+        try await capture.updateCameraEnabled(true) { opened = true }
+        XCTAssertTrue(opened)
+        XCTAssertTrue(capture.options.cameraEnabled)
+        XCTAssertEqual(changes, [true])
+    }
+
     func testAConfiguredCameraThatNeverRunsFailsTheChange() async {
         let capture = ScreenRecordingCapture(
             directory: FileManager.default.temporaryDirectory, options: ScreenRecordingOptions()

@@ -101,7 +101,7 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
 
         do {
             if options.cameraEnabled {
-                try await showOverlay()
+                try showOverlay()
             }
             let current = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
             guard !cameraEnded else { throw CancellationError() }
@@ -143,7 +143,7 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
         media.setAccepting(true)
         try await stream.startCapture()
         if options.cameraEnabled, overlay == nil {
-            try await showOverlay()
+            try showOverlay()
         }
         recording = true
     }
@@ -186,15 +186,25 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     }
 
     public func updateCameraEnabled(_ enabled: Bool) async throws {
+        try await updateCameraEnabled(enabled) {
+            try await prepareCamera()
+            guard !cameraEnded else { throw CancellationError() }
+            if recording || stream != nil || prepared { try showOverlay() }
+        }
+    }
+
+    /// The option and the movie should only change once the bubble is in place.
+    func updateCameraEnabled(_ enabled: Bool, opening: @MainActor () async throws -> Void) async throws {
         guard !cameraEnded else { throw CancellationError() }
         guard options.cameraEnabled != enabled else { return }
         if enabled {
             do {
-                try await prepareCamera()
+                try await opening()
+                guard !cameraEnded else { throw CancellationError() }
                 options.cameraEnabled = true
                 media.setCameraEnabled(true)
-                if recording || stream != nil || prepared { try await showOverlay() }
             } catch {
+                hideOverlay()
                 stopCamera()
                 throw error
             }
@@ -296,7 +306,7 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
         }
     }
 
-    private func showOverlay() async throws {
+    private func showOverlay() throws {
         guard let session = cameraSession, let display else { throw ScreenRecordingError.cameraUnavailable }
         let overlay = CameraBubbleOverlay()
         try overlay.show(session: session,
