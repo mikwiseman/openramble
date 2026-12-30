@@ -43,16 +43,17 @@ final class BundledManifestTests: XCTestCase {
 
     func testBundledIOSManifestIsValid() throws {
         let manifest = try ModelManifest.bundledIOS()
-        XCTAssertEqual(manifest.modelID, "openramble-voice-v5-gguf")
+        XCTAssertEqual(manifest.modelID, "openramble-voice-v5-1-gguf")
+        XCTAssertEqual(manifest.displayName, "OpenRamble Voice v5.1")
         XCTAssertEqual(manifest.repository, "mikwiseman/openramble-voice-v5-gguf")
-        XCTAssertEqual(manifest.revision, "69945daa93523cc4b9fef3c1ef3be64fad6e7467")
+        XCTAssertEqual(manifest.revision, "60f0d246238d17cdecf32f12d2dc17c2b669bdc3")
         XCTAssertEqual(manifest.runtimeVersion, "ore 1.0")
-        XCTAssertEqual(manifest.quantization, "Q4_plus_heads")
+        XCTAssertEqual(manifest.quantization, "Q4_careful")
         XCTAssertEqual(manifest.license, "CC-BY-SA-4.0")
-        XCTAssertEqual(manifest.files.map(\.path), ["openramble-voice-v5-Q4_plus_heads.gguf"])
+        XCTAssertEqual(manifest.files.map(\.path), ["openramble-voice-v5-Q4_careful.gguf"])
         let megabytes = Double(manifest.totalByteCount) / 1_000_000
-        XCTAssertGreaterThan(megabytes, 470, "suspiciously small for Q4_plus_heads: \(megabytes) MB")
-        XCTAssertLessThan(megabytes, 520, "suspiciously large for Q4_plus_heads: \(megabytes) MB")
+        XCTAssertGreaterThan(megabytes, 470, "suspiciously small for Q4_careful: \(megabytes) MB")
+        XCTAssertLessThan(megabytes, 520, "suspiciously large for Q4_careful: \(megabytes) MB")
     }
 
     /// One file, not a directory tree.
@@ -65,7 +66,7 @@ final class BundledManifestTests: XCTestCase {
     func testTheModelIsExactlyOneFile() throws {
         let manifest = try ModelManifest.bundled()
         #if os(iOS)
-        XCTAssertEqual(manifest.files.map(\.path), ["openramble-voice-v5-Q4_plus_heads.gguf"])
+        XCTAssertEqual(manifest.files.map(\.path), ["openramble-voice-v5-Q4_careful.gguf"])
         #else
         XCTAssertEqual(manifest.files.map(\.path), ["openramble-voice-v5-Q8_0.gguf"])
         #endif
@@ -73,7 +74,7 @@ final class BundledManifestTests: XCTestCase {
 
     /// The published size, pinned.
     ///
-    /// Desktop ships Q8_0 (~894 MB) and mobile ships Q4_plus_heads (~489 MB).
+    /// Desktop ships Q8_0 (~894 MB) and mobile ships Q4_careful (~489 MB).
     /// Selecting a different quantization is a decision with quality and
     /// memory consequences, and it should never happen by a manifest edit
     /// nobody noticed.
@@ -82,8 +83,8 @@ final class BundledManifestTests: XCTestCase {
         let megabytes = Double(manifest.totalByteCount) / 1_000_000
 
         #if os(iOS)
-        XCTAssertGreaterThan(megabytes, 470, "suspiciously small for Q4_plus_heads: \(megabytes) MB")
-        XCTAssertLessThan(megabytes, 520, "suspiciously large for Q4_plus_heads: \(megabytes) MB")
+        XCTAssertGreaterThan(megabytes, 470, "suspiciously small for Q4_careful: \(megabytes) MB")
+        XCTAssertLessThan(megabytes, 520, "suspiciously large for Q4_careful: \(megabytes) MB")
         #else
         XCTAssertGreaterThan(megabytes, 850, "suspiciously small for Q8_0: \(megabytes) MB")
         XCTAssertLessThan(megabytes, 950, "suspiciously large for Q8_0: \(megabytes) MB")
@@ -105,24 +106,34 @@ final class BundledManifestTests: XCTestCase {
 
     func testBundledPreviousIOSManifestsAreValid() throws {
         let previous = try ModelManifest.bundledPreviousIOS()
-        XCTAssertGreaterThanOrEqual(previous.count, 3, "expected v5.2, v4, and v3 mobile fallback manifests")
+        XCTAssertGreaterThanOrEqual(previous.count, 4, "expected v5, v5.2, v4, and v3 mobile fallback manifests")
 
-        let v51 = try ModelManifest.bundledIOS()
-        XCTAssertFalse(previous.contains { $0.modelID == v51.modelID })
-        let candidate = previous[0]
+        let current = try ModelManifest.bundledIOS()
+        XCTAssertFalse(previous.contains { $0.modelID == current.modelID })
+        XCTAssertEqual(current.totalByteCount, 489_487_844)
+        XCTAssertEqual(
+            current.files.first?.sha256,
+            "39a5c29e02fa8f1a49162e4a3d97485912e93b0aeaeeb7e7c5c1420069573fe2"
+        )
+
+        // The file that every phone had until now. Without it here, an updated
+        // phone could not write a word before it has downloaded the new one.
+        let v5 = previous[0]
+        XCTAssertEqual(v5.modelID, "openramble-voice-v5-gguf")
+        XCTAssertEqual(v5.displayName, "OpenRamble Voice v5")
+        XCTAssertEqual(v5.revision, "69945daa93523cc4b9fef3c1ef3be64fad6e7467")
+        XCTAssertEqual(v5.quantization, "Q4_plus_heads")
+        XCTAssertEqual(v5.files.map(\.path), ["openramble-voice-v5-Q4_plus_heads.gguf"])
+        XCTAssertEqual(v5.totalByteCount, 489_487_844)
+        XCTAssertEqual(
+            v5.files.first?.sha256,
+            "c1e8dc0924f70dc02f5415dea425768e016f6bb84c35df73585b6d7382cba0c4"
+        )
+
+        let candidate = previous[1]
         XCTAssertEqual(candidate.modelID, "openramble-voice-v5-2-gguf")
         XCTAssertEqual(candidate.totalByteCount, 735_786_948)
         XCTAssertEqual(candidate.files.first?.sha256, "f828f8ba2a4036ab4a9a8f9434fed1e58067e37605ac17df050fbc685ae81596")
-
-        XCTAssertEqual(v51.modelID, "openramble-voice-v5-gguf")
-        XCTAssertEqual(v51.revision, "69945daa93523cc4b9fef3c1ef3be64fad6e7467")
-        XCTAssertEqual(v51.quantization, "Q4_plus_heads")
-        XCTAssertEqual(v51.files.map(\.path), ["openramble-voice-v5-Q4_plus_heads.gguf"])
-        XCTAssertEqual(v51.totalByteCount, 489_487_844)
-        XCTAssertEqual(
-            v51.files.first?.sha256,
-            "c1e8dc0924f70dc02f5415dea425768e016f6bb84c35df73585b6d7382cba0c4"
-        )
 
         let v4 = try XCTUnwrap(previous.first { $0.modelID == "openramble-voice-v4-gguf" })
         XCTAssertEqual(v4.files.map(\.path), ["openramble-voice-v4-Q4_K_M.gguf"])
@@ -133,8 +144,8 @@ final class BundledManifestTests: XCTestCase {
         )
 
         // decodeList also accepts a single manifest object cleanly.
-        let singleData = try JSONEncoder().encode(v51)
-        XCTAssertEqual(try ModelManifest.decodeList(from: singleData), [v51])
+        let singleData = try JSONEncoder().encode(current)
+        XCTAssertEqual(try ModelManifest.decodeList(from: singleData), [current])
     }
 
     func testReadyEngineDirectoryPrefersCurrentAndFallsBackToVerifiedPrevious() throws {
