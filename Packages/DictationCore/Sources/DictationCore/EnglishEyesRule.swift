@@ -53,10 +53,10 @@ enum EnglishEyesRule {
     static func loops(_ text: String) -> Bool {
         let words = TaughtEnglish.keys(of: text)
         guard words.count >= 12 else { return false }
-        var counts: [[Unicode.Scalar]: Int] = [:]
-        for word in words {
-            counts[word, default: 0] += 1
-            if counts[word, default: 0] * 5 > words.count * 2 { return true }
+        for (word, places) in Dictionary(grouping: words.indices, by: { words[$0] }) where places.count * 5 > words.count * 2 {
+            // "No eggs, no milk, no sugar": in a list something new comes after it each time.
+            let after = places.filter { $0 + 1 < words.count }.map { words[$0 + 1] }
+            if Set(after).subtracting([word]).count * 2 <= after.count { return true }
         }
         if goesInCircles(words) { return true }
         guard words.count >= 24 else { return false }

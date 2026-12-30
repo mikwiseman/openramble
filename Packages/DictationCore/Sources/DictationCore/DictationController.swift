@@ -2217,7 +2217,8 @@ public final class DictationController {
         }
         let cancel = take?.addCancelHandler { question.cancel() }
         defer { if let cancel { take?.removeCancelHandler(cancel) } }
-        guard let text = await question.value, EmptyTakeFallback.hasSpokenContent(text), canGoOn(session) else { return nil }
+        guard let text = await question.value, EmptyTakeFallback.hasSpokenContent(text), !EnglishEyesRule.loops(text),
+              canGoOn(session) else { return nil }
         let written = await Self.processed(
             ParagraphBreaks.mark(text, words: []), words: [], by: pipeline(target).withoutReturn, scorer: nil, displaced: false
         )

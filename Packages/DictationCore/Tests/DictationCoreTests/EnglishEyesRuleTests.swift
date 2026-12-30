@@ -41,4 +41,15 @@ final class EnglishEyesRuleTests: XCTestCase {
         XCTAssertTrue(Rule.loops("Well then " + String(repeating: "please close the door ", count: 5)))
         XCTAssertFalse(Rule.loops(String(repeating: "I will do it. ", count: 4)), "people do say things four times")
     }
+
+    /// Each thing in a list can have the same word before it. A model that is stuck says the same after it, too.
+    func testAListIsNoLoop() {
+        for list in ["no eggs, no milk, no sugar, no flour, no butter, no salt", "без яиц, без молока, без сахара, без муки, без масла, без соли"] {
+            XCTAssertFalse(Rule.loops(list), list)
+        }
+        for stuck in [
+            "no no no no no no no no no no no no", "you know you know you know you know you know you know",
+            "we meet at six the the the the the the the the", "no eggs no milk no eggs no milk no eggs no milk no eggs",
+        ] { XCTAssertTrue(Rule.loops(stuck), stuck) }
+    }
 }

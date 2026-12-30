@@ -393,4 +393,11 @@ final class WhisperedTakeTests: XCTestCase {
         let replacement = await written(helper, seconds: 2, text: "please keep these words")
         XCTAssertNil(replacement)
     }
+
+    /// Few enough words for the time, and the same ones to the end.
+    func testAWhisperLeaderThatGoesInCirclesReplacesNothing() async {
+        let circles = String(repeating: "please close the door ", count: 6)
+        let replacement = await written(source(russian: nil, english: circles), seconds: 12, text: "please keep these words")
+        XCTAssertNil(replacement)
+    }
 }
