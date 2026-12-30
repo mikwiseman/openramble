@@ -122,7 +122,7 @@ final class AroundPageTests: XCTestCase {
     func testAMouthAloneMakesNoRoomForWords() throws {
         let size = CGSize(width: 220, height: 100)
         func ends(_ picture: ReedPicture) throws -> (top: CGFloat, bottom: CGFloat) {
-            let row = try XCTUnwrap(picture.rows(in: size, ReedPicture.Moment(on: 1)).first)
+            let row = try XCTUnwrap(picture.rows(in: size, ReedPicture.Moment(on: 1, life: 1)).first)
             return (row.strokes.map(\.from.y).min() ?? 0, row.strokes.map(\.to.y).max() ?? 0)
         }
         let alone = try ends(.mouthAlone), withWords = try ends(.mouth)
