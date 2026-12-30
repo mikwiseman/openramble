@@ -4,9 +4,10 @@
 // key does: the page says so with `setDown`.
 
 import { app } from "./app.js";
-import { keyItems, openMenu } from "./controls.js";
+import { openMenu } from "./controls.js";
 import { make } from "./dom.js";
 import { capital, capPress, HOLD, isTaking } from "./home-rules.mjs";
+import { keyItems } from "./key-choice.js";
 import { recorder } from "./recorder.js";
 
 /** `name` is how the key is called at its place in the sentence. */

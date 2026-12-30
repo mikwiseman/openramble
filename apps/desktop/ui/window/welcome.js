@@ -4,8 +4,9 @@
 // stands when is decided in welcome-rules.mjs.
 
 import { app, attempt, complain, downloadNews, isVoiceLockComing, line, listen, on, refresh, startDownload } from "./app.js";
-import { announce, askPill, changeWord, keyItems, note, pill, progress } from "./controls.js";
+import { announce, changeWord, note, pill, progress } from "./controls.js";
 import { attribute, direct, make, part, show, sign, write } from "./dom.js";
+import { askPill, keyItems } from "./key-choice.js";
 import { isPlainKey } from "./keys.mjs";
 import { lesson } from "./lesson.js";
 import { reedFoot } from "./reed-foot.js";
