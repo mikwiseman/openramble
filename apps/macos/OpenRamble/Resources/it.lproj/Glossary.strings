@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Registra %@ %@, %@ e %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Il tuo testo è nascosto";
+"Your text is hidden." = "Il tuo testo è nascosto.";
 
 /* ShapeTabs */
 "Versions of this text" = "Versioni di questo testo";

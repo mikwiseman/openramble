@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Snimi %@ %@, %@ i %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Vaš je tekst skriven";
+"Your text is hidden." = "Vaš je tekst skriven.";
 
 /* ShapeTabs */
 "Versions of this text" = "Verzije ovog teksta";

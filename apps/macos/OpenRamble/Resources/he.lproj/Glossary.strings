@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "הקלטה של %@ %@, %@ ו%@.";
 
 /* CoveredPage */
-"Your text is hidden" = "הטקסט שלך מוסתר";
+"Your text is hidden." = "הטקסט שלך מוסתר.";
 
 /* ShapeTabs */
 "Versions of this text" = "גרסאות של הטקסט הזה";

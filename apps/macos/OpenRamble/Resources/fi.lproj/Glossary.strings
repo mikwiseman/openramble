@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Tallenna %@, %@, %@ ja %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Tekstisi on piilossa";
+"Your text is hidden." = "Tekstisi on piilossa.";
 
 /* ShapeTabs */
 "Versions of this text" = "Tämän tekstin versiot";

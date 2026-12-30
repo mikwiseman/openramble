@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Nimm %@ auf, %@, %@ und %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Dein Text ist ausgeblendet";
+"Your text is hidden." = "Dein Text ist ausgeblendet.";
 
 /* ShapeTabs */
 "Versions of this text" = "Versionen dieses Textes";

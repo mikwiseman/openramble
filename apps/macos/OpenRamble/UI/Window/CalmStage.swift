@@ -55,6 +55,43 @@ struct CalmStage<Head: View, Middle: View, Foot: View>: View {
     }
 }
 
+/// Words in the middle of a page whose lines are as even as they go: as narrow as they stand without
+/// a line more, so that in no language a word or two are left alone in the last one.
+struct EvenLines: Layout {
+    /// No line is wider, however much room there is.
+    var widest = CGFloat.infinity
+
+    /// `height` is how high the words are at a width.
+    static func width(in widest: CGFloat, ofOneLine line: CGFloat, height: (CGFloat) -> CGFloat) -> CGFloat {
+        guard line > widest else { return widest }
+        let least = height(widest)
+        // More than one line fills more than half of the room.
+        var tooNarrow = widest / 2, enough = widest
+        while enough - tooNarrow > 2 {
+            let middle = ((tooNarrow + enough) / 2).rounded()
+            if height(middle) > least + 1 { tooNarrow = middle } else { enough = middle }
+        }
+        return enough
+    }
+
+    private func offer(_ words: LayoutSubview, in room: ProposedViewSize) -> ProposedViewSize {
+        let width = Self.width(
+            in: min(widest, room.width ?? .infinity), ofOneLine: words.sizeThatFits(.unspecified).width
+        ) { words.sizeThatFits(ProposedViewSize(width: $0, height: nil)).height }
+        return ProposedViewSize(width: width, height: nil)
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let words = subviews.first else { return .zero }
+        return words.sizeThatFits(offer(words, in: proposal))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let words = subviews.first else { return }
+        words.place(at: CGPoint(x: bounds.midX, y: bounds.minY), anchor: .top, proposal: offer(words, in: proposal))
+    }
+}
+
 /// The one way on, and under it whatever else can be done here. Without a way on its place
 /// stays free: "Not now" is where it was, and nobody presses it for "Next".
 struct StageFoot<Main: View, Rest: View>: View {

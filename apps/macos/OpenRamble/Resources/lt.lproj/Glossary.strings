@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Įrašyti %@ %@, %@ ir %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Jūsų tekstas paslėptas";
+"Your text is hidden." = "Jūsų tekstas paslėptas.";
 
 /* ShapeTabs */
 "Versions of this text" = "Šio teksto versijos";

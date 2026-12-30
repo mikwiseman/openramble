@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Запиши %@ %@, %@ и %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Текстът ви е скрит";
+"Your text is hidden." = "Текстът ви е скрит.";
 
 /* ShapeTabs */
 "Versions of this text" = "Версии на този текст";

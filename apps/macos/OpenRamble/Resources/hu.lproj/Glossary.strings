@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Felvétel: %@ %@, %@ és %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "A szöveg el van rejtve";
+"Your text is hidden." = "A szöveg el van rejtve.";
 
 /* ShapeTabs */
 "Versions of this text" = "A szöveg változatai";

@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Εγγραφή %@ %@, %@ και %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Το κείμενό σας είναι κρυμμένο";
+"Your text is hidden." = "Το κείμενό σας είναι κρυμμένο.";
 
 /* ShapeTabs */
 "Versions of this text" = "Εκδοχές του κειμένου";

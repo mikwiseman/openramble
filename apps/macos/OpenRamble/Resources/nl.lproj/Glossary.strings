@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Neem %@ op %@, %@ en %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Je tekst is verborgen";
+"Your text is hidden." = "Je tekst is verborgen.";
 
 /* ShapeTabs */
 "Versions of this text" = "Versies van deze tekst";

@@ -98,6 +98,13 @@ final class WindowHomeTests: XCTestCase {
         XCTAssertEqual(SentenceLines.rows(of: [40, 40, 40], gap: 10, in: 140), [[0, 1, 2]])
         XCTAssertEqual(SentenceLines.rows(of: [10, 200, 10], gap: 10, in: 90), [[0], [1], [2]], "too long for any line")
         XCTAssertEqual(SentenceLines.rows(of: [], gap: 10, in: 90), [])
+
+        // Eight words of 60 where seven fit: four and four, and not one alone in the last line.
+        func rows(_ width: CGFloat) -> [[Int]] { SentenceLines.rows(of: Array(repeating: 60, count: 8), gap: 10, in: width) }
+        XCTAssertEqual(rows(500).map(\.count), [7, 1])
+        let even = EvenLines.width(in: 500, ofOneLine: 550) { CGFloat(rows($0).count) * 25 }
+        XCTAssertEqual(rows(even).map(\.count), [4, 4])
+        XCTAssertEqual(EvenLines.width(in: 600, ofOneLine: 550) { _ in 25 }, 600, "one line stays one line")
     }
 
     // MARK: - The key

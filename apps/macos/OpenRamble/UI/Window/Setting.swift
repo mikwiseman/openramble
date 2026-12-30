@@ -311,7 +311,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .cover:
             return [
                 L10n.mac("Hide the text", language: language),
-                L10n.mac("Your text is hidden", language: language),
+                L10n.mac("Your text is hidden.", language: language),
             ]
         case .sendIt:
             return [L10n.mac("Presses Return, in the apps you choose", language: language)]

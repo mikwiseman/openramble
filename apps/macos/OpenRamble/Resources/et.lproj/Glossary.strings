@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Salvesta %@ %@, %@ ja %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Teie tekst on peidetud";
+"Your text is hidden." = "Teie tekst on peidetud.";
 
 /* ShapeTabs */
 "Versions of this text" = "Selle teksti versioonid";

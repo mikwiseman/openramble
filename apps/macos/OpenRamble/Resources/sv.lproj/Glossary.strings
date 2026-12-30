@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Spela in %@ %@, %@ och %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Din text är dold";
+"Your text is hidden." = "Din text är dold.";
 
 /* ShapeTabs */
 "Versions of this text" = "Versioner av texten";

@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Irreġistra %@ %@, %@ u %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "It-test tiegħek huwa moħbi";
+"Your text is hidden." = "It-test tiegħek huwa moħbi.";
 
 /* ShapeTabs */
 "Versions of this text" = "Verżjonijiet ta’ dan it-test";

@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Înregistrez %@ %@, %@ și %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Textul dvs. este ascuns";
+"Your text is hidden." = "Textul dvs. este ascuns.";
 
 /* ShapeTabs */
 "Versions of this text" = "Variante ale acestui text";

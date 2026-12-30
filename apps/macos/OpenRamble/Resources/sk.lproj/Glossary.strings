@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Nahrať %@ %@, %@ a %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Váš text je skrytý";
+"Your text is hidden." = "Váš text je skrytý.";
 
 /* ShapeTabs */
 "Versions of this text" = "Verzie tohto textu";

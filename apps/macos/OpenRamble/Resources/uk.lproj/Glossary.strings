@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Записати %@ %@, %@ і %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Ваш текст приховано";
+"Your text is hidden." = "Ваш текст приховано.";
 
 /* ShapeTabs */
 "Versions of this text" = "Варіанти цього тексту";
