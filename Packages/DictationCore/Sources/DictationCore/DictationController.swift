@@ -7300,6 +7300,10 @@ public final class DictationController {
         }
         state = .preparing
         guard isCurrent(take.session), state == .preparing, !cancellationRequested else { return }
+        // A paste may finish before the delayed check in beginNextTake. That check no longer owns this take.
+        if take.isOpen, shownTake != take.session {
+            tellPanel(.preparing, elapsed: 0, session: take.session)
+        }
 
         if case let .open(url, since) = take.microphone {
             microphoneOpened(session: take.session, url: url, at: since)

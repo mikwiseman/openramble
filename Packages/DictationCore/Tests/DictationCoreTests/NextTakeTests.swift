@@ -460,6 +460,36 @@ final class NextTakeTests: XCTestCase {
         XCTAssertEqual(notices, [])
     }
 
+    /// A press at the end of a paste is promoted before the check for an unread paste runs.
+    func testTheNextMicrophoneStillShowsItsStartWhenThePasteEndsAtOnce() async throws {
+        let controller = makeController()
+        try await sayTheFirst(controller)
+        try await until("the first stop") { await overlay.presentedStates.last == .transcribing }
+        let gate = Gate()
+        await capture.holdNextStart(until: gate)
+        controller.amendTakeNotice = { [weak controller] notice in
+            guard let controller else { return notice }
+            controller.amendTakeNotice = nil
+            XCTAssertEqual(controller.state, .inserting)
+            controller.begin(handsFree: true, isEnabled: true, isModelReady: true)
+            return notice
+        }
+        await recognizer.letWrite(1)
+        try await until("the second microphone to start opening") { await capture.opened.count == 2 }
+        // The real startup watchdog bounds the wait even if the panel never comes.
+        try await until("the panel or the end of startup") {
+            if controller.state != .preparing { return true }
+            return await overlay.presentedStates.last == .preparing
+        }
+        let shown = await overlay.presentedStates.last
+        await gate.open()
+        XCTAssertEqual(shown, .preparing)
+        guard controller.state != .idle else { return }
+        try await until("listening") { controller.state == .listening }
+        controller.cancel()
+        try await until("cancelled") { controller.state == .idle }
+    }
+
     /// The key goes down in the moment before the paste. A held key stops the
     /// paste, and those words wait. What the person says is a take all the same.
     func testAPressThatStopsThePasteIsStillATake() async throws {
