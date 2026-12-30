@@ -25,15 +25,18 @@ for the check.
    without clipped labels or controls.
 5. Repeat the transient HUD check with Reduce Motion, Reduce Transparency, and
    Increase Contrast enabled. Confirm recording is identifiable without color
-   and no text is exposed in the HUD or screen sharing. With VoiceOver on,
-   confirm the microphone opening is a tone, not words; nothing is spoken while
-   it is open; "Transcribing…" is spoken only when it lasts longer than half a
-   second; and an error that ends a take, such as unplugging the microphone, is
-   spoken once, after the microphone closes. Start the next take while a notice
-   is still showing and confirm it still gets its tone. Click through the
-   visible HUD into the app below; it must never intercept the click. Let an
-   identical warning auto-hide twice and confirm VoiceOver announces both
-   impressions.
+   and with "Show words while I talk" off, no dictated words appear while
+   you speak. Turn it on and check that any live words on the panel stay
+   out of screen captures. Turn it off again. With VoiceOver on, check for
+   a tone when the microphone opens and no announcements from Ramble while
+   it is open. With the speech model ready, listen for "Writing it down"
+   only if transcription lasts half a second or more. Check that an error
+   ending a take, such as unplugging the microphone, is spoken once after
+   the microphone closes. Start the next take while a notice is still
+   showing and confirm it still gets its tone. Click through the listening
+   panel away from its controls and confirm the app below gets the click.
+   Let an identical warning auto-hide twice and confirm VoiceOver announces
+   both impressions.
 6. Dictate short, long, Russian, English, mixed-language, punctuation, technical
    vocabulary, silence, and immediate-release samples into TextEdit, Safari, and
    a code editor using hold-to-talk. Confirm the compact HUD disappears as soon
