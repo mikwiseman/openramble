@@ -1459,11 +1459,9 @@ struct OverlayView: View {
     /// Revealed text is capped at four lines with "Show all", keeping the action reachable.
     /// VoiceOver reads the text only once revealed.
     private func waitingPreview(_ waiting: WaitingWords) -> some View {
-        let isLong = waiting.words.count > 160 || waiting.words.filter({ $0 == "\n" }).count >= 3
         let words = Text(waiting.words)
             .bauspiel(Bauspiel.Typography.wordsSmall)
             .foregroundStyle(Bauspiel.Palette.ink)
-            .lineLimit(showsAllWaitingWords ? nil : 4)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel(L10n.tr("Your words"))
@@ -1475,8 +1473,7 @@ struct OverlayView: View {
                     ScrollView { words }
                         .frame(maxHeight: 180)
                 } else {
-                    words
-                    if isLong {
+                    WaitingExcerpt(words: words) {
                         Button(L10n.tr("Show all")) {
                             showsAllWaitingWords = true
                         }
@@ -1558,6 +1555,29 @@ struct OverlayView: View {
             sentence(waiting.headline)
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// At the same width, a fifth line adds height only when four lines leave words out.
+struct WaitingExcerpt<Words: View, More: View>: View {
+    let words: Words
+    @ViewBuilder let more: () -> More
+    @State private var four: CGFloat = 0
+    @State private var five: CGFloat = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            words.lineLimit(4)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { four = $0 }
+                .background {
+                    words.lineLimit(5)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .hidden()
+                        .accessibilityHidden(true)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { five = $0 }
+                }
+            if four > 0, five > four + 1 { more() }
+        }
     }
 }
 

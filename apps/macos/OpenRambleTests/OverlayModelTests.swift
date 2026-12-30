@@ -1054,6 +1054,28 @@ final class OverlayPanelSizeTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(250))
     }
 
+    func testWideLettersGetShowAllEvenBelowTheOldCharacterLimit() async {
+        let words = Text(verbatim: String(repeating: "文", count: 120))
+            .bauspiel(Bauspiel.Typography.wordsSmall)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        var offered = false
+        let excerpt = WaitingExcerpt(words: words) {
+            Color.clear.frame(height: 32).onAppear { offered = true }
+        }
+        let window = panel(OverlayModel(announcer: FakeAnnouncer()))
+        defer { window.close() }
+        let host = NSHostingView(rootView: excerpt.frame(width: 324))
+        window.contentView = host
+        window.setContentSize(host.fittingSize)
+        for _ in 0 ..< 12_000 {
+            host.layoutSubtreeIfNeeded()
+            if offered { break }
+            await Task.yield()
+        }
+        XCTAssertTrue(offered)
+    }
+
     /// Waiting words are shown in full. The panel was once left at the size
     /// it was created with, and a block 384 points wide was drawn into 244
     /// and cut off on both sides: seen in a screenshot of the real panel.
