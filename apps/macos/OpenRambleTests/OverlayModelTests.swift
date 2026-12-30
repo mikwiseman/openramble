@@ -1166,7 +1166,7 @@ final class OverlayPanelSizeTests: XCTestCase {
         for _ in 0 ..< 12_000 {
             returned.contentView?.layoutSubtreeIfNeeded()
             if returned.frame.contains(beside), returned.ignoresMouseEvents { break }
-            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertTrue(returned.frame.contains(beside))
         XCTAssertTrue(returned.ignoresMouseEvents)
