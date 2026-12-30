@@ -480,6 +480,28 @@ final class OverlayModelTests: XCTestCase {
         XCTAssertNotNil(model.reeds.field)
     }
 
+    func testWakingWhilePausedCuesOnlyOnResume() {
+        for resume in [true, false] {
+            let voice = FakeAnnouncer(), window = OverlayModel(announcer: voice)
+            window.show(.preparing, elapsed: 0)
+            window.setHandsFree(finishKey: "Right Command")
+            window.setRamblePaused(true)
+            window.show(.listening, elapsed: 0)
+            XCTAssertFalse(window.isTicking)
+            XCTAssertEqual(voice.cues, 0)
+            if resume {
+                window.resumeRamble()
+                XCTAssertTrue(window.isTicking)
+                window.setRamblePaused(true)
+                window.resumeRamble()
+            }
+            window.setRamblePaused(false)
+            window.setHandsFree(finishKey: nil)
+            window.hide()
+            XCTAssertEqual(voice.cues, resume ? 1 : 0)
+        }
+    }
+
     func testPausedNobodyIsHeard() {
         model.show(.listening, elapsed: 3)
         model.updateInputLevel(0.5)

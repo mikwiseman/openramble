@@ -61,6 +61,11 @@ public protocol LivePreviewPresenting: AnyObject {
 @MainActor
 public protocol OverlayModePresenting: AnyObject {
     func setRamblePaused(_ paused: Bool)
+    func resumeRamble()
+}
+
+public extension OverlayModePresenting {
+    func resumeRamble() { setRamblePaused(false) }
 }
 
 /// A block that can hold words that could not land, and say how that ended.
@@ -219,6 +224,8 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     public func setRamblePaused(_ paused: Bool) {
         model.setRamblePaused(paused)
     }
+
+    public func resumeRamble() { model.resumeRamble() }
 
     nonisolated public func presentNotice(_ notice: DictationNotice) async {
         await MainActor.run { model.showNotice(notice) }
@@ -923,7 +930,7 @@ final class OverlayModel: ObservableObject {
         guard handsFreeFinishKey != finishKey else { return }
         teachesFinishKey = teaches
         handsFreeFinishKey = finishKey
-        guard state == .listening, notice == nil, isVisible else { return }
+        guard finishKey != nil, state == .listening, notice == nil, isVisible else { return }
         announceContent()
     }
 
@@ -942,6 +949,14 @@ final class OverlayModel: ObservableObject {
         if state == .listening {
             setElapsed(elapsed, ticking: !paused)
         }
+    }
+
+    /// On a real resume, give the first cue if the microphone woke during the pause.
+    /// The pause flag is also cleared on stop, when there is nothing to announce.
+    func resumeRamble() {
+        setRamblePaused(false)
+        guard state == .listening, notice == nil, isVisible else { return }
+        announceContent()
     }
 
     /// Show dictation status.
@@ -976,7 +991,7 @@ final class OverlayModel: ObservableObject {
             if state != .transcribing { isWaitingForEngine = false }
             if state != self.state { restartReveal(for: state) }
             self.state = state
-            setElapsed(elapsed, ticking: state == .listening)
+            setElapsed(elapsed, ticking: state == .listening && !isRamblePaused)
             // What the last take left behind goes in the same moment.
             decide { state == .transcribing ? $0.write() : $0.begin() }
         }

@@ -41,7 +41,7 @@ extension AppState {
             _ = ramblePauseState.resume(at: now)
             isRamblePaused = false
             turnSoundDown()
-            (overlay as? any OverlayModePresenting)?.setRamblePaused(false)
+            (overlay as? any OverlayModePresenting)?.resumeRamble()
             persistActiveRecoveryCheckpoint(at: now)
             return true
         case .passThrough:
