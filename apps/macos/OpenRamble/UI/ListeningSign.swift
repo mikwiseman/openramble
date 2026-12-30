@@ -109,6 +109,7 @@ struct TakeLine: View {
         HStack(spacing: Self.gap) {
             PauseBars()
             word(content.title ?? L10n.tr("Paused"))
+            if let time = content.elapsedTimer { clock(time) }
             if let resumeKey = content.resumeKey {
                 KeyHint(sentence: L10n.mac("%@ to go on"), key: resumeKey)
             }

@@ -502,6 +502,18 @@ final class OverlayModelTests: XCTestCase {
         }
     }
 
+    func testAPausedLongTakeStillShowsItsTime() {
+        model.show(.listening, elapsed: 3)
+        model.setRamblePaused(true)
+        let short = drawn()
+        model.show(.listening, elapsed: 75)
+        model.setRamblePaused(true)
+        XCTAssertEqual(model.content.reeds, .paused)
+        XCTAssertNotNil(model.content.elapsedTimer)
+        XCTAssertGreaterThan(drawn().width, short.width)
+        XCTAssertLessThanOrEqual(drawn().width, Bauspiel.Size.capsuleMaxWidth)
+    }
+
     func testPausedNobodyIsHeard() {
         model.show(.listening, elapsed: 3)
         model.updateInputLevel(0.5)
