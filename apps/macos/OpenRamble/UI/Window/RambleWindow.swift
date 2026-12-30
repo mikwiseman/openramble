@@ -212,10 +212,11 @@ struct RambleWindow: View {
             WindowSidebar(state: state, window: window, player: player)
                 .frame(width: WindowShape.listWidth)
                 .clipShape(.rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
-                // The same glass as beside the page. With the white of the page in it, it was a
-                // white card: over something light the Mac makes its glass white by itself.
+                // Beside the page its paper is white in the light. Here that made it a white card: over
+                // something light the Mac makes its glass white by itself.
                 .floats(
-                    in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous), paper: SidebarGround.paper
+                    in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous),
+                    paper: Bauspiel.Palette.ground.opacity(0.65)
                 )
                 .padding(WindowSize.paneInset)
                 .transition(.move(edge: .leading))
