@@ -14,7 +14,6 @@ struct DictationPage: View {
     @State private var voice: SaidVoice?
     @State private var translating: TranslationRequest?
     @State private var versions = SaidVersions()
-    @State private var readsTranslation = false
     @State private var microphones = Microphones()
     #if RAMBLE_CLEANUP_TRIAL
     @State private var cleanup: CleanupReview?
@@ -29,6 +28,7 @@ struct DictationPage: View {
         guard let made = state.translations[entry.id], !made.text.isEmpty else { return nil }
         return made
     }
+    private var readsTranslation: Bool { translation?.isShown == true }
 
     private var tab: SaidTab {
         if readsTranslation, let translation { return .language(translation.language) }
@@ -61,15 +61,11 @@ struct DictationPage: View {
         #endif
         .modifier(TranslatesHere(
             request: $translating,
-            done: {
-                state.recordTranslatedText($0, in: $1, for: entry.id)
-                readsTranslation = true
-            },
+            done: { state.recordTranslatedText($0, in: $1.language, of: $1.original, for: entry.id) },
             failed: { state.translateHistoryEntry(entry) }
         ))
         .onAppear(perform: load)
         .onChange(of: state.shapedRambles[entry.id], initial: true) { _, made in versions.keep(made) }
-        .onChange(of: state.translations[entry.id]) { _, made in readsTranslation = made != nil }
         // The same dictation with another sound: it was continued.
         .onChange(of: entry.audioFileName) { load() }
         .onChange(of: state.shapeProblem) { _, problem in
@@ -129,7 +125,7 @@ struct DictationPage: View {
                 hasLanguageModel: state.isOnDeviceIntelligenceAvailable,
                 isBusy: isMaking,
                 rewrite: { recipe in
-                    readsTranslation = false
+                    state.translations[entry.id]?.isShown = false
                     state.shapeHistoryEntry(entry, recipe: recipe)
                 },
                 translate: translate
@@ -207,25 +203,22 @@ struct DictationPage: View {
     }
 
     /// What is read now, and so what is copied and shared.
-    private var shownText: String {
-        if readsTranslation, let translation { return translation.text }
-        return state.activeText(for: entry)
-    }
+    private var shownText: String { state.shownText(for: entry) }
 
     private func copy() -> Bool {
-        readsTranslation && translation != nil ? state.copyWords(shownText) : state.copyHistoryEntry(entry)
+        readsTranslation ? state.copyWords(shownText) : state.copyHistoryEntry(entry)
     }
 
     /// Each version is there already, so its words are too.
     private func choose(_ tab: SaidTab) {
         switch tab {
         case .language:
-            readsTranslation = true
+            state.translations[entry.id]?.isShown = true
         case .said:
-            readsTranslation = false
+            state.translations[entry.id]?.isShown = false
             state.shapedRambles[entry.id] = nil
         case let .shape(recipe):
-            readsTranslation = false
+            state.translations[entry.id]?.isShown = false
             state.shapedRambles[entry.id] = versions.of(entry.text).first { $0.recipe == recipe }
         }
     }
@@ -233,7 +226,9 @@ struct DictationPage: View {
     private func translate(into language: OfflineTranslationLanguage) {
         state.translateTargetLanguage = language.code
         if TranslatesHere.isThere {
-            translating = TranslationRequest(text: state.activeText(for: entry), language: language.code)
+            translating = TranslationRequest(
+                text: state.activeText(for: entry), language: language.code, original: entry.text
+            )
         } else {
             // It says why this Mac cannot.
             state.translateHistoryEntry(entry)

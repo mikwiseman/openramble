@@ -2034,6 +2034,8 @@ public final class AppState {
     public struct Translation: Equatable, Sendable {
         public let text: String
         public let language: String
+        /// It is what the page shows now, and not the words that were said.
+        var isShown = true
     }
     public internal(set) var translations: [UUID: Translation] = [:]
     /// Why a dictation was not shaped or translated. It belongs to that one.

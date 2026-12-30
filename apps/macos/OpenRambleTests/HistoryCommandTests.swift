@@ -187,6 +187,17 @@ final class HistoryCommandTests: XCTestCase {
         XCTAssertEqual(harness.copied.count, 1)
     }
 
+    /// Whoever reads the translation copies that, with ⌘C as with the button.
+    func testCopyTakesTheVersionThatIsRead() async throws {
+        let entries = try dictate(["We ship on Friday."])
+        let state = harness.makeState()
+        state.reloadHistoryForTests()
+        let entry = try XCTUnwrap(state.history.first)
+        state.recordTranslatedText("Wir liefern am Freitag.", in: "de", for: entry.id)
+        XCTAssertTrue(state.copyItems(Set(entries.map(\.id))))
+        XCTAssertEqual(harness.copied.last, "Wir liefern am Freitag.")
+    }
+
     // MARK: The window itself
 
     /// The window with one thing open in it, or on Home.
