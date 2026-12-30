@@ -28,8 +28,8 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     private var prepared = false
     private var recording = false
     private var stopping = false
-    /// Counted, because macOS may still be asking about the camera when the recording is stopped.
-    private var stops = 0
+    /// One capture belongs to one recording. The audio writer can outlive the camera.
+    private var cameraEnded = false
     var cameraPermission = CameraPermission()
 
     struct CameraPermission: Sendable {
@@ -147,8 +147,14 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
         recording = true
     }
 
+    public func endCamera() {
+        cameraEnded = true
+        hideOverlay()
+        stopCamera()
+    }
+
     public func stop() async throws {
-        stops += 1
+        endCamera()
         guard (recording || stream != nil || prepared || cameraSession != nil), !stopping else {
             throw ScreenRecordingError.notRecording
         }
@@ -160,8 +166,6 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
             try? await stream.stopCapture()
         }
         self.stream = nil
-        hideOverlay()
-        stopCamera()
         guard let writer = media.detachWriter() else {
             prepared = false
             return
@@ -181,6 +185,7 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     }
 
     public func updateCameraEnabled(_ enabled: Bool) async throws {
+        guard !cameraEnded else { throw CancellationError() }
         guard options.cameraEnabled != enabled else { return }
         if enabled {
             do {
@@ -235,13 +240,14 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     }
 
     private func prepareCamera() async throws {
+        guard !cameraEnded else { throw CancellationError() }
         switch cameraPermission.status() {
         case .authorized:
             break
         case .notDetermined:
-            let before = stops, isAllowed = await cameraPermission.ask()
+            let isAllowed = await cameraPermission.ask()
             // Nobody would turn it off any more.
-            guard stops == before else { throw CancellationError() }
+            guard !cameraEnded else { throw CancellationError() }
             guard isAllowed else { throw ScreenRecordingError.permissionDenied(L10n.tr("Camera")) }
         case .restricted:
             throw ScreenRecordingError.cameraRestricted

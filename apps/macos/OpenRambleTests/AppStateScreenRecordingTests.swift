@@ -180,9 +180,32 @@ final class AppStateScreenRecordingTests: XCTestCase {
         try await waitUntil { state.meetingState == .idle && !state.recordings.isEmpty }
     }
 
+    func testStopEndsCameraUseBeforeTheAudioDrain() async throws {
+        let state = try makeState()
+        defer { harness.tearDown() }
+        state.prepareScreenRecording()
+        try await waitForDisplayLoad(state)
+        state.screenRecordingOptions.cameraEnabled = false
+        state.startScreenRecording()
+        try await waitUntil { state.meetingState == .recording }
+        state.setRecordingCameraEnabled(true)
+        state.stopRecording()
+        XCTAssertTrue(harness.screenCapture.cameraEnded)
+        XCTAssertEqual(harness.screenCapture.stopCount, 0)
+        try await waitUntil { state.meetingState == .idle }
+        XCTAssertEqual(harness.screenCapture.cameraUpdates, [])
+        XCTAssertFalse(state.screenRecordingOptions.cameraEnabled)
+        XCTAssertEqual(harness.screenCapture.stopCount, 1)
+    }
+
     /// macOS asks about the camera for as long as nobody answers. A yes after the recording is over opened a
     /// camera that nothing in Ramble could shut.
     func testAYesAfterTheRecordingIsOverOpensNoCamera() async throws {
+        try await checkLateCameraAnswer(whileDraining: false)
+        try await checkLateCameraAnswer(whileDraining: true)
+    }
+
+    private func checkLateCameraAnswer(whileDraining: Bool) async throws {
         let (answers, answer) = AsyncStream.makeStream(of: Bool.self)
         let (questions, question) = AsyncStream.makeStream(of: Void.self)
         let capture = ScreenRecordingCapture(
@@ -194,7 +217,8 @@ final class AppStateScreenRecordingTests: XCTestCase {
         })
         let turnsOn = Task { try await capture.updateCameraEnabled(true) }
         for await _ in questions { break }
-        try? await capture.stop()
+        if whileDraining { capture.endCamera() }
+        else { try? await capture.stop() }
         answer.yield(true)
 
         do {

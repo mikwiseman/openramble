@@ -7050,33 +7050,30 @@ public final class AppState {
         if enabled {
             cancelLipCameraCapture()
         }
-        let previous = screenRecordingOptions.cameraEnabled
+        let id = liveRecording?.id
         isCameraChanging = true
         diagnostics.record(.cameraChanging)
         Task { [weak self] in
+            guard let self, self.canChangeCamera(for: id) else { return }
             do {
                 try await screen.updateCameraEnabled(enabled)
-            } catch is CancellationError {
-                // The recording was over before macOS had its answer.
-                self?.isCameraChanging = false
-                return
             } catch {
-                await MainActor.run {
-                    guard let self else { return }
-                    self.screenRecordingOptions.cameraEnabled = previous
-                    self.notify(DictationNotice(kind: .warning, topic: .recordingTrouble, message: L10n.tr("Couldn't change the camera during this recording.")))
-                    self.isCameraChanging = false
-                    self.diagnostics.record(.cameraFailed, errorCode: (error as NSError).code)
-                }
+                guard self.canChangeCamera(for: id) else { return }
+                self.isCameraChanging = false
+                if error is CancellationError { return }
+                self.notify(DictationNotice(kind: .warning, topic: .recordingTrouble, message: L10n.tr("Couldn't change the camera during this recording.")))
+                self.diagnostics.record(.cameraFailed, errorCode: (error as NSError).code)
                 return
             }
-            await MainActor.run {
-                guard let self else { return }
-                self.screenRecordingOptions.cameraEnabled = enabled
-                self.isCameraChanging = false
-                self.diagnostics.record(.cameraChanged)
-            }
+            guard self.canChangeCamera(for: id) else { return }
+            self.screenRecordingOptions.cameraEnabled = enabled
+            self.isCameraChanging = false
+            self.diagnostics.record(.cameraChanged)
         }
+    }
+
+    private func canChangeCamera(for id: UUID?) -> Bool {
+        liveRecording?.id == id && (meetingState == .recording || meetingState == .paused)
     }
 
     public func setRecordingBubblePosition(_ position: NormalizedPoint) {
@@ -7452,6 +7449,7 @@ public final class AppState {
               let live = liveRecording,
               let meetingStore else { return }
         meetingState = .stopping
+        screen.endCamera()
         stopLiveDurationTimer()
         Task { [weak self] in
             var metadata = live

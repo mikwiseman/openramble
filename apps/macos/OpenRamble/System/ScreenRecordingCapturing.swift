@@ -26,6 +26,8 @@ public protocol ScreenRecordingCapturing: AnyObject {
     func start() async throws
     func pause() async throws
     func resume() async throws
+    /// End camera use immediately, even while the last audio is still going to the writer.
+    func endCamera()
     func stop() async throws
     func updateCameraEnabled(_ enabled: Bool) async throws
     func updateBubblePosition(_ position: NormalizedPoint)

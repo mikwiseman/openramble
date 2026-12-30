@@ -1746,6 +1746,7 @@ final class FakeScreenRecordingCapture: ScreenRecordingCapturing {
     private(set) var resumeCount = 0
     private(set) var stopCount = 0
     private(set) var cameraUpdates: [Bool] = []
+    private(set) var cameraEnded = false
     var prepareError: Error?
     var startError: Error?
     var resumeError: Error?
@@ -1762,6 +1763,7 @@ final class FakeScreenRecordingCapture: ScreenRecordingCapturing {
         self.directory = directory
         self.options = options
         self.onBubbleChange = onBubbleChange
+        cameraEnded = false
     }
 
     func prepare() async throws {
@@ -1789,6 +1791,8 @@ final class FakeScreenRecordingCapture: ScreenRecordingCapturing {
         _ = FileManager.default.createFile(atPath: url.path, contents: Data([0, 0, 0, 1]))
         outputURL = url
     }
+
+    func endCamera() { cameraEnded = true }
 
     func updateCameraEnabled(_ enabled: Bool) async throws {
         cameraUpdates.append(enabled)
