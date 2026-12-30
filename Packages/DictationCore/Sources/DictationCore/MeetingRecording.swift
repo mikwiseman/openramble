@@ -369,9 +369,11 @@ public struct MeetingRecordingMetadata: Codable, Sendable, Equatable, Identifiab
     public var isMeeting: Bool { systemAudio.wasRequested }
 
     /// Where the other side of a call stands in the sound. `nil` where everybody
-    /// is on all of it: in a voice note, or in a file that was brought in.
-    public var channelOfOthers: Int? {
-        isMeeting && !isImported ? channelLayout.firstIndex(of: .system) : nil
+    /// is on all of it: in a voice note, in a file that was brought in, and in a
+    /// meeting in one room, where nobody speaks on the other side.
+    public func channelOfOthers(in said: [MeetingUtterance]) -> Int? {
+        guard isMeeting, !isImported, said.contains(where: { $0.channel == .system }) else { return nil }
+        return channelLayout.firstIndex(of: .system)
     }
 }
 

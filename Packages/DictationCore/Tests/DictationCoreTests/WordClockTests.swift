@@ -16,6 +16,13 @@ final class WordClockTests: XCTestCase {
         // Words that were taken out leave no gap in what is counted.
         let shorter = WordClock(text: "Ask now", stored: stored, duration: 2)
         XCTAssertEqual(shorter.spans, [0..<0.4, 1..<1.3])
+        // The answer keeps its time when the question gets the same word, or a long number.
+        func times(_ said: String, as text: String) -> [Double] {
+            let stored = said.split(separator: " ").enumerated().map { word(String($1), Double($0), Double($0 + 1)) }
+            return WordClock(text: text, stored: stored, duration: Double(stored.count)).spans.map(\.lowerBound)
+        }
+        XCTAssertEqual(times("nine or ten 9", as: "9 or ten? 9."), [0, 1, 2, 3])
+        XCTAssertEqual(times("one two three four five six seven eight right yes", as: "12345678, right? Yes."), [0, 8, 9])
     }
 
     func testWithoutTimesTheWordsShareTheSoundByTheirLength() {

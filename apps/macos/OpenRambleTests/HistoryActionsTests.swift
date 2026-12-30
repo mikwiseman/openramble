@@ -299,8 +299,13 @@ final class HistoryActionsTests: XCTestCase {
         before.speakerNames = ["Speaker 1": "Anna"]
         before.speakerEmbeddings = ["Speaker 1": [0, 1], "Speaker 2": [1, 0]]
         try store.write(before)
+        // From another recording, and nearer to the one who isn't Anna here.
+        try VoiceprintStore(fileURL: AppPaths(root: harness.root).support().appending(path: "voiceprints.json"))
+            .upsert(name: "Anna", embedding: [0.8, 0.6])
         let state = harness.makeState()
         state.loadTranscript(id)
+        try state.keepVoices(DiarizationResult(), of: id, in: [.microphone, .system])
+        XCTAssertEqual(store.metadata(for: id), before, "where no voice was found, the names stay")
         let heard = DiarizationResult(segments: [
             DiarizationSegment(start: 0, end: 2, speakerID: "Speaker 1"),
             DiarizationSegment(start: 2, end: 4, speakerID: "Speaker 2"),
@@ -315,7 +320,7 @@ final class HistoryActionsTests: XCTestCase {
         XCTAssertEqual(state.transcript(for: id).map(\.speakerID), ["Speaker 1", "Speaker 2"])
         XCTAssertEqual(store.transcript(for: id)?.utterances, state.transcript(for: id))
         XCTAssertEqual(store.metadata(for: id)?.speakerEmbeddings, heard.centroids)
-        XCTAssertEqual(store.metadata(for: id)?.speakerNames, ["Speaker 2": "Anna"], "a name goes with its voice")
+        XCTAssertEqual(store.metadata(for: id)?.speakerNames, ["Speaker 2": "Anna"], "a name goes with its voice, once")
     }
 
     private func recording(in store: MeetingStore, at place: TimeInterval = 0) throws -> UUID {

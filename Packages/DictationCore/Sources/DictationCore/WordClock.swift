@@ -9,25 +9,23 @@ import Foundation
 public struct WordClock: Equatable, Sendable {
     public private(set) var spans: [Range<TimeInterval>]
 
-    /// How far ahead the same word is looked for. Further away it is another
-    /// place in the sentence.
-    private static let reach = 8
-
     public init(text: String, stored: [WordTimestamp], duration: TimeInterval) {
         func bare(_ word: String) -> String { WordFix.stripPunctuation(word).core.lowercased() }
         let words = WordFix.tokens(in: text).map { bare($0.text) }
         let heard = stored.map { bare($0.text) }
 
+        // Those that are the same, in the same order: what is left when all
+        // words that only one of the two has are taken out.
+        let changes = heard.difference(from: words)
+        let taken = Set(changes.removals.map(\.place)), added = Set(changes.insertions.map(\.place))
         var known = [Range<TimeInterval>?](repeating: nil, count: words.count)
-        var next = 0
         var last = 0.0
-        for (at, word) in words.enumerated() where !word.isEmpty {
-            guard let same = (next..<min(heard.count, next + Self.reach)).first(where: { heard[$0] == word }) else { continue }
+        for (at, same) in zip(words.indices.filter { !taken.contains($0) }, heard.indices.filter { !added.contains($0) })
+        where !words[at].isEmpty {
             let start = max(last, stored[same].start)
             let end = max(start, stored[same].end)
             known[at] = start..<end
             last = end
-            next = same + 1
         }
 
         spans = []
@@ -73,5 +71,13 @@ public struct WordClock: Equatable, Sendable {
     public func slice(of word: Int, duration: TimeInterval?) -> Range<TimeInterval>? {
         guard spans.indices.contains(word) else { return nil }
         return WordAudioSlice.range(start: spans[word].lowerBound, end: spans[word].upperBound, duration: duration)
+    }
+}
+
+private extension CollectionDifference.Change {
+    var place: Int {
+        switch self {
+        case let .insert(offset, _, _), let .remove(offset, _, _): offset
+        }
     }
 }

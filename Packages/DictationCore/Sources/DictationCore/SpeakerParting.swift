@@ -6,7 +6,7 @@ extension SpeakerClustering {
     /// ends, and the voices and the words are heard by two models whose times
     /// differ a little: a change in the middle of a sentence needs more proof.
     private enum Change {
-        static let afterSentence = 0.5
+        static let afterSentence = 0.3
         static let afterComma = 1.0
         static let inSentence = 2.0
     }
@@ -14,8 +14,8 @@ extension SpeakerClustering {
     /// When each word was said, counted from the start of its paragraph, for the
     /// paragraphs in which more than one voice speaks. Only there it matters, so
     /// only these are read once more, in the pieces of the first time: cut
-    /// elsewhere, one word of twenty is heard differently. `read` gets the sound
-    /// of a piece and gives the words with their times.
+    /// elsewhere, some words are heard differently. `read` gets the sound of a
+    /// piece and gives the words with their times.
     public static func wordTimes(
         in utterances: [MeetingUtterance],
         segments: [DiarizationSegment],
@@ -59,7 +59,8 @@ extension SpeakerClustering {
         channelsToDiarize: Set<MeetingChannel> = [.microphone, .system],
         heard: [UUID: [WordTimestamp]] = [:]
     ) -> [MeetingUtterance] {
-        utterances.flatMap { said -> [MeetingUtterance] in
+        guard !segments.isEmpty else { return utterances }
+        return utterances.flatMap { said -> [MeetingUtterance] in
             guard channelsToDiarize.contains(said.channel) else {
                 var own = said
                 own.speakerID = nil
@@ -74,7 +75,7 @@ extension SpeakerClustering {
     ) -> [MeetingUtterance] {
         let voices = voices(in: said, segments)
         let words = WordFix.tokens(in: said.text)
-        guard words.count > 1, voices.count > 1 else {
+        guard !words.isEmpty, voices.count > 1 else {
             var whole = said
             whole.speakerID = speaker(for: said.start..<max(said.start, said.end), in: segments)
             return [whole]

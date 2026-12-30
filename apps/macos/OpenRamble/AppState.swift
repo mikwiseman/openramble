@@ -9744,26 +9744,26 @@ public final class AppState {
         }
         guard let store = meetingStore,
               let metadata = store.metadata(for: id),
-              store.transcript(for: id)?.utterances.isEmpty == false,
+              let said = store.transcript(for: id)?.utterances, !said.isEmpty,
               let audioURL = store.audioURL(for: id) else { return }
 
         // In a call the microphone is the person, and only the other side is told
         // apart. The finished file keeps the two sides apart, too.
-        let others = metadata.channelOfOthers
+        let others = metadata.channelOfOthers(in: said)
         let channels: Set<MeetingChannel> = others == nil ? [.microphone, .system] : [.system]
-        let diarizer = speakerDiarizer
+        let known = (voiceprints + namedVoices(of: metadata)).map(\.embedding)
 
         diarizingRecordingID = id
         Task { [weak self] in
-            defer {
-                self?.diarizingRecordingID = nil
-                Task { await diarizer.releaseRecordingModels() }
-            }
+            defer { self?.diarizingRecordingID = nil }
             do {
                 let samples = try await Task.detached {
                     try AudioFileReader().samples(from: audioURL, channel: others)
                 }.value
-                let result = try await diarizer.diarize(samples: samples, modelDirectory: modelDir)
+                // With models of its own, which go when it is done. A dictation
+                // that asks whose voice it is doesn't wait for a long meeting.
+                let result = try await CoreMLSpeakerDiarizer()
+                    .diarize(samples: samples, known: known, modelDirectory: modelDir)
                 let heard = await self?.wordTimes(in: id, channels, sound: samples, segments: result.segments)
                 try self?.keepVoices(result, of: id, in: channels, heard: heard ?? [:])
             } catch {
@@ -9812,7 +9812,8 @@ public final class AppState {
     func keepVoices(
         _ result: DiarizationResult, of id: UUID, in channels: Set<MeetingChannel>, heard: [UUID: [WordTimestamp]] = [:]
     ) throws {
-        guard let store = meetingStore, var metadata = store.metadata(for: id),
+        // Where no voice was found, what is there stays.
+        guard !result.segments.isEmpty, let store = meetingStore, var metadata = store.metadata(for: id),
               var transcript = store.transcript(for: id) else { return }
         transcript.utterances = SpeakerClustering.assignSpeakers(
             to: transcript.utterances, segments: result.segments, channelsToDiarize: channels, heard: heard
@@ -9820,19 +9821,24 @@ public final class AppState {
         try store.write(transcript, for: id)
 
         // A name belongs to a voice, whose number may be another than last time.
-        let named = metadata.speakerNames.compactMap { speakerID, name in
-            metadata.speakerEmbeddings[speakerID].map { Voiceprint(name: name, embedding: $0) }
-        }
-        let known = SpeakerClustering.matchVoiceprints(centroids: result.centroids, voiceprints: voiceprints)
-        metadata.speakerNames = known.merging(
-            SpeakerClustering.matchVoiceprints(centroids: result.centroids, voiceprints: named)
-        ) { _, given in given }
+        let given = SpeakerClustering.matchVoiceprints(
+            centroids: result.centroids, voiceprints: namedVoices(of: metadata)
+        )
+        metadata.speakerNames = SpeakerClustering.matchVoiceprints(
+            centroids: result.centroids, voiceprints: voiceprints.filter { !given.values.contains($0.name) }
+        ).merging(given) { _, given in given }
         metadata.speakerEmbeddings = result.centroids
         try store.write(metadata)
 
         recordings = store.list()
         loadedTranscripts[id] = transcript.utterances
         indexRecordingInSpotlight(id)
+    }
+
+    private func namedVoices(of recording: MeetingRecordingMetadata) -> [Voiceprint] {
+        recording.speakerNames.compactMap { speakerID, name in
+            recording.speakerEmbeddings[speakerID].map { Voiceprint(name: name, embedding: $0) }
+        }
     }
 
     /// Renames a diarized speaker across a recording and optionally enrolls

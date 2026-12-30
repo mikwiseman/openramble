@@ -57,8 +57,8 @@ public enum SpeakerClustering {
     /// away. The seconds are those of the turns, whose windows overlap: most
     /// speech counts twice.
     static let strangerDistance: Float = 0.65
-    /// Whoever speaks less than this is never counted as a person of their own,
-    /// unless hardly anything is said at all.
+    /// Whoever speaks less than this counts as a person of their own only if
+    /// their voice is known, or if hardly anything is said at all.
     static let littleSpeech: TimeInterval = 5
     /// So much speech is a person, however like another's the voice is.
     static let muchSpeech = (seconds: 30.0, share: 0.05)
@@ -101,8 +101,10 @@ public enum SpeakerClustering {
     }
 
     /// Clusters raw window-level speaker turns into globally consistent speakers.
+    /// `known` are voices with a name: who has one may say a single word.
     public static func cluster(
         turns: [DiarizationTurnInput],
+        known: [[Float]] = [],
         distanceThreshold: Float = defaultDistanceThreshold,
         minGapToMerge: TimeInterval = 0.6
     ) -> DiarizationResult {
@@ -118,7 +120,7 @@ public enum SpeakerClustering {
 
         let groups = groups(of: valid, distanceThreshold: distanceThreshold)
         // Order people deterministically by earliest speech timestamp.
-        let people = people(in: groups, of: valid, distanceThreshold: distanceThreshold).sorted { lhs, rhs in
+        let people = people(in: groups, of: valid, known: known, distanceThreshold: distanceThreshold).sorted { lhs, rhs in
             let firstL = lhs.members.map { valid[$0].start }.min() ?? .greatestFiniteMagnitude
             let firstR = rhs.members.map { valid[$0].start }.min() ?? .greatestFiniteMagnitude
             return firstL < firstR
@@ -212,7 +214,7 @@ public enum SpeakerClustering {
     /// The less was said, the less a difference proves; what is nobody new goes
     /// to the voice it is nearest to, and leaves the sound of that voice as it was.
     private static func people(
-        in groups: [[Int]], of turns: [NormalizedTurn], distanceThreshold: Float
+        in groups: [[Int]], of turns: [NormalizedTurn], known: [[Float]], distanceThreshold: Float
     ) -> [(members: [Int], voice: [Float])] {
         func seconds(_ members: [Int]) -> TimeInterval { members.reduce(0) { $0 + turns[$1].end - turns[$1].start } }
         let speech = groups.reduce(0) { $0 + seconds($1) }
@@ -226,7 +228,9 @@ public enum SpeakerClustering {
             let nearest = distances.indices.min { distances[$0] < distances[$1] }
             let isNew = nearest.map {
                 group.seconds >= much && distances[$0] > distanceThreshold
-                    || group.seconds >= littleSpeech && distances[$0] > strangerDistance
+                    || distances[$0] > strangerDistance && (group.seconds >= littleSpeech || known.contains { name in
+                        isVoice(voice, name) && !people.contains { isVoice($0.voice, name) }
+                    })
             }
             if let nearest, isNew == false {
                 people[nearest].members += group.members
@@ -235,6 +239,10 @@ public enum SpeakerClustering {
             }
         }
         return people
+    }
+
+    private static func isVoice(_ voice: [Float], _ known: [Float]) -> Bool {
+        cosineSimilarity(voice, known) >= defaultVoiceprintThreshold
     }
 
     /// Best matching speaker for an arbitrary time span, using total overlap

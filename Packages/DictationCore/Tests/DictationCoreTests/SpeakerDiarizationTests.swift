@@ -55,6 +55,13 @@ final class SpeakerDiarizationTests: XCTestCase {
         )
         XCTAssertEqual(result.centroids.count, 4)
         XCTAssertEqual(result.centroids["Speaker 2"], basis(1), "the bit leaves the voice as it was")
+
+        // Who has a name may say a single word, but whoever is there already is nobody new.
+        XCTAssertEqual(
+            SpeakerClustering.cluster(turns: turns, known: [voice(like: 0.1, of: 1, own: 3)]).segments.map(\.speakerID),
+            ["Speaker 1", "Speaker 2", "Speaker 1", "Speaker 3", "Speaker 4", "Speaker 5"]
+        )
+        XCTAssertEqual(SpeakerClustering.cluster(turns: turns, known: [voice(like: 0.7, of: 1, own: 3)]), result)
     }
 
     func testAssignSpeakersKeepsMicrophonePinnedInDualChannelMeeting() {
@@ -77,9 +84,6 @@ final class SpeakerDiarizationTests: XCTestCase {
         XCTAssertNil(assigned[0].speakerID, "You (microphone) stays pinned to channel without speaker override")
         XCTAssertEqual(assigned[1].speakerID, "Speaker 1")
         XCTAssertEqual(assigned[2].speakerID, "Speaker 2")
-        // Nobody on the other side: the numbers of the last time go, as their names do.
-        let nobody = SpeakerClustering.assignSpeakers(to: utterances, segments: [], channelsToDiarize: [.system])
-        XCTAssertEqual(nobody.compactMap(\.speakerID), [])
 
         let formatted = MeetingTranscriptFormatter.plainText(
             assigned,
@@ -116,6 +120,23 @@ final class SpeakerDiarizationTests: XCTestCase {
 
         // Parted once, it stays so: the voices can be told apart again.
         XCTAssertEqual(SpeakerClustering.assignSpeakers(to: parts, segments: segments), parts)
+        // Also the one word at the end, whose part goes on while the other talks.
+        let again = SpeakerClustering.assignSpeakers(to: [parts[2]], segments: [
+            DiarizationSegment(start: 19, end: 19.4, speakerID: "Speaker 1"),
+            DiarizationSegment(start: 19.4, end: 21, speakerID: "Speaker 2"),
+        ], heard: [parts[2].id: [WordTimestamp(text: "good", start: 0, end: 0.2)]])
+        XCTAssertEqual(again.map(\.speakerID), ["Speaker 1"])
+
+        // One word between two questions is an answer.
+        let quick = MeetingUtterance(channel: .system, start: 0, end: 3, text: "Ready? Yes. Great.")
+        XCTAssertEqual(SpeakerClustering.assignSpeakers(to: [quick], segments: [
+            DiarizationSegment(start: 0, end: 1, speakerID: "Speaker 1"),
+            DiarizationSegment(start: 1, end: 2, speakerID: "Speaker 2"),
+            DiarizationSegment(start: 2, end: 3, speakerID: "Speaker 1"),
+        ], heard: [quick.id: ["ready", "yes", "great"].enumerated().map {
+            WordTimestamp(text: $1, start: Double($0), end: Double($0 + 1))
+        }]).map(\.text), ["Ready?", "Yes.", "Great."])
+
         // Without the times the words share the paragraph by their length.
         let unheard = MeetingUtterance(channel: .system, start: 0, end: 8, text: "Who is it? It is me.")
         XCTAssertEqual(SpeakerClustering.assignSpeakers(to: [unheard], segments: [
@@ -155,9 +176,12 @@ final class SpeakerDiarizationTests: XCTestCase {
             recording.importLanguage = file
             return recording
         }
-        XCTAssertEqual(recording(of: true).channelOfOthers, 1)
-        XCTAssertNil(recording(of: false).channelOfOthers)
-        XCTAssertNil(recording(of: true, from: .automatic).channelOfOthers)
+        let you = MeetingUtterance(channel: .microphone, start: 0, end: 1, text: "Hello.")
+        let others = MeetingUtterance(channel: .system, start: 1, end: 2, text: "Hello.")
+        XCTAssertEqual(recording(of: true).channelOfOthers(in: [you, others]), 1)
+        XCTAssertNil(recording(of: false).channelOfOthers(in: [you, others]))
+        XCTAssertNil(recording(of: true, from: .automatic).channelOfOthers(in: [you, others]))
+        XCTAssertNil(recording(of: true).channelOfOthers(in: [you]), "all sit in one room, around the microphone")
     }
 
     func testVoiceprintMatchingIsOneToOneAndStorePersists() throws {
@@ -165,6 +189,7 @@ final class SpeakerDiarizationTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dir) }
         let store = VoiceprintStore(fileURL: dir.appending(path: "voiceprints.json"))
 
+        try store.upsert(name: "Ana", embedding: basis(0))
         try store.upsert(name: "Anna", embedding: basis(0))
         try store.upsert(name: "Grisha", embedding: basis(1))
         let loaded = store.load()
