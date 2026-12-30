@@ -228,6 +228,7 @@
 "Like this" = "Šādi";
 "It gets bigger when you point at it, or when you need to do something." = "Tas palielinās, kad uz to norādāt vai kad jums kaut kas jādara.";
 "While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Kamēr runājat, diktēšanas logs rāda tikai kustīgās līnijas. Norādiet uz to, lai redzētu pārējo.";
+"The dictation before: %@" = "Iepriekšējā diktēšana: %@";
 "Finish when I stop talking" = "Beigt, kad pārstāju runāt";
 "Hands-free" = "Neturot taustiņu";
 "Pause music while I talk" = "Pauzēt mūziku, kamēr runāju";

@@ -228,6 +228,7 @@
 "Like this" = "Ось так";
 "It gets bigger when you point at it, or when you need to do something." = "Збільшується, коли ви наводите на нього вказівник або коли вам треба щось зробити.";
 "While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Поки ви говорите, у вікні диктування видно лише рухомі лінії. Наведіть на нього вказівник, щоб побачити решту.";
+"The dictation before: %@" = "Попереднє диктування: %@";
 "Finish when I stop talking" = "Завершувати, коли я замовкаю";
 "Hands-free" = "Без утримання";
 "Pause music while I talk" = "Ставити музику на паузу, коли я говорю";

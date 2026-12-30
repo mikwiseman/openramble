@@ -228,6 +228,7 @@
 "Like this" = "Hekk";
 "It gets bigger when you point at it, or when you need to do something." = "Tikber meta tipponta lejha jew meta jkollok bżonn tagħmel xi ħaġa.";
 "While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Waqt li titkellem, it-tieqa tad-dettatura turi biss il-linji li jiċċaqalqu. Ipponta lejha biex tara l-bqija.";
+"The dictation before: %@" = "Id-dettatura ta’ qabel: %@";
 "Finish when I stop talking" = "Temm meta nieqaf nitkellem";
 "Hands-free" = "Mingħajr ma żżomm it-tast";
 "Pause music while I talk" = "Ippawża l-mużika waqt li nitkellem";

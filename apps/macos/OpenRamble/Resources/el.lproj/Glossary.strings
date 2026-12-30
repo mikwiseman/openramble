@@ -228,6 +228,7 @@
 "Like this" = "Έτσι";
 "It gets bigger when you point at it, or when you need to do something." = "Μεγαλώνει όταν το δείχνετε ή όταν πρέπει να κάνετε κάτι.";
 "While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Όσο μιλάτε, το παράθυρο υπαγόρευσης δείχνει μόνο τις κινούμενες γραμμές. Δείξτε το με τον δείκτη για να δείτε τα υπόλοιπα.";
+"The dictation before: %@" = "Η προηγούμενη υπαγόρευση: %@";
 "Finish when I stop talking" = "Τέλος όταν σταματάω να μιλάω";
 "Hands-free" = "Χωρίς παρατεταμένο πάτημα";
 "Pause music while I talk" = "Παύση μουσικής όσο μιλάω";

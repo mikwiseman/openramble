@@ -139,7 +139,13 @@ public enum NoticeTopic: String, Sendable, CaseIterable {
         }
     }
 
-    /// What became of one dictation never covers the next one, and is not said after it: it stands in
-    /// Ramble. Only a loss that Ramble doesn't show is said once the next one is over.
-    public var outlastsTheNextTake: Bool { self == .speechIsLost || self == .clipboardIsLost }
+    /// What became of one dictation never covers the next one. Where words did not arrive, or something
+    /// is lost, it is said once the next one is over. The rest stands in Ramble.
+    public var outlastsTheNextTake: Bool {
+        switch self {
+        case .noSound, .tooQuiet, .tooDark, .notYou, .voiceNotChecked, .nothingRecognized, .microphoneStopped,
+             .diskIsFull, .notWrittenDown, .speechIsLost, .cutOut, .stoppedEarly, .notSaved, .clipboardIsLost: true
+        default: false
+        }
+    }
 }

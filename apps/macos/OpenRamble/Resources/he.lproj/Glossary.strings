@@ -228,6 +228,7 @@
 "Like this" = "ככה";
 "It gets bigger when you point at it, or when you need to do something." = "גדל כשמצביעים עליו או כשצריך לעשות משהו.";
 "While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "בזמן שמדברים, חלון ההכתבה מראה רק את הקווים הנעים. מצביעים עליו כדי לראות את השאר.";
+"The dictation before: %@" = "ההכתבה הקודמת: %@";
 "Finish when I stop talking" = "סיום כשהדיבור שלי נפסק";
 "Hands-free" = "ללא החזקה";
 "Pause music while I talk" = "השהיית מוזיקה בזמן הדיבור";

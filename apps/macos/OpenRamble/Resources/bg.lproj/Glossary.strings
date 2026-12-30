@@ -228,6 +228,7 @@
 "Like this" = "Ето така";
 "It gets bigger when you point at it, or when you need to do something." = "Уголемява се, когато го посочите или когато трябва да направите нещо.";
 "While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Докато говорите, прозорецът за диктовка показва само движещите се линии. Посочете го, за да видите останалото.";
+"The dictation before: %@" = "Предишната диктовка: %@";
 "Finish when I stop talking" = "Завършвай, когато спра да говоря";
 "Hands-free" = "Без задържане";
 "Pause music while I talk" = "Спирай музиката, докато говоря";

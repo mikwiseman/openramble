@@ -228,6 +228,7 @@
 "Like this" = "Así";
 "It gets bigger when you point at it, or when you need to do something." = "Se agranda cuando la señalas con el puntero o cuando tienes que hacer algo.";
 "While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Mientras hablas, la ventana de dictado solo muestra las líneas en movimiento. Señálala con el puntero para ver el resto.";
+"The dictation before: %@" = "El dictado anterior: %@";
 "Finish when I stop talking" = "Terminar cuando deje de hablar";
 "Hands-free" = "Manos libres";
 "Pause music while I talk" = "Pausar la música mientras hablo";

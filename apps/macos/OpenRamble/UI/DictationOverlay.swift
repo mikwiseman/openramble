@@ -961,11 +961,15 @@ final class OverlayModel: ObservableObject {
     ///   nobody speaks, or is not said.
     func showNotice(_ notice: DictationNotice, ofThisTake: Bool = false) {
         if notice.isOfEarlierTake {
-            // What became of it stands in Ramble, and covers nothing here.
+            // It covers nothing here, and comes once nobody speaks. The words that stand there then are of
+            // another dictation, so it says which one it was.
             guard notice.topic.outlastsTheNextTake else { return }
-            var lost = notice
-            lost.isOfEarlierTake = false
-            return decide { $0.owe(.notice(lost)) }
+            var earlier = notice
+            earlier.isOfEarlierTake = false
+            if notice.topic != .clipboardIsLost {
+                earlier.message = L10n.mac("The dictation before: %@", notice.message)
+            }
+            return decide { $0.owe(.notice(earlier)) }
         }
         if notice.topic.place == .aloud { return say(notice.message) }
         decide { $0.say(.notice(notice), notice.weight, ofThisTake: ofThisTake) }

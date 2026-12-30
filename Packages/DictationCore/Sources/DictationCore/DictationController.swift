@@ -1129,8 +1129,6 @@ public final class DictationController {
     /// The take the panel shows. It falls behind the number above when the last take is dropped: then the one
     /// before it has the panel again.
     private var shownTake: DictationSessionID?
-    /// What became of a take while the key was down again. If nothing was said with that press, it is told after all.
-    private var covered: (notice: DictationNotice, session: DictationSessionID)?
 
     /// Whether this session has already asked for the person's attention.
     private var hasSoundedThisSession = false
@@ -6746,7 +6744,6 @@ public final class DictationController {
         letTheWordsLand()
 
         if awakeSession == session { dismissOverlay(session: session) }
-        tellWhatWasCovered(by: session)
         stopHearing(session)
         let recordingURL = activeRecordingURL
         // Never abort capture once a queued take has taken over the microphone.
@@ -7023,8 +7020,6 @@ public final class DictationController {
         followedAnotherTake = false
         // The next session starts able to sound again.
         hasSoundedThisSession = false
-        // This one was said, and had the panel for itself.
-        if let covered, covered.session < session { self.covered = nil }
         state = .idle
         giveBackMicrophone(session)
         runNextTake()
@@ -7244,7 +7239,6 @@ public final class DictationController {
             tellPanel(nil, elapsed: 0, session: take.session)
         }
         shownTake = nextTakes.last?.session ?? currentSession ?? take.session
-        tellWhatWasCovered(by: take.session)
     }
 
     private func forgetNextTake(at index: Int) {
@@ -7591,25 +7585,10 @@ public final class DictationController {
     /// What became of a take is told to the panel, also when a later one has it. Then the panel keeps
     /// silent, or says it once that one is over (`NoticeTopic.outlastsTheNextTake`).
     private func presentNotice(_ notice: DictationNotice, session: DictationSessionID) {
-        var told = notice
-        told.isOfEarlierTake = shownTake.map { $0 > session } ?? false || nextTakes.contains { $0.session > session }
-        // Words that wait have a card of their own.
-        if told.isOfEarlierTake, notice.recoverableText == nil, !notice.topic.outlastsTheNextTake { covered = (notice, session) }
-        submit(told, session: session)
-    }
-
-    private func submit(_ notice: DictationNotice, session: DictationSessionID) {
+        var notice = notice
+        notice.isOfEarlierTake = shownTake.map { $0 > session } ?? false || nextTakes.contains { $0.session > session }
         let (owner, revision) = nextPanelCommand(session)
         overlayDispatcher.submit(.notice(notice, owner, revision))
-    }
-
-    /// The take was dropped. Unless another one goes on, nothing lies over what became of the one before it.
-    private func tellWhatWasCovered(by dropped: DictationSessionID) {
-        guard let covered, nextTakes.isEmpty,
-              currentSession.map({ $0 == dropped || $0 <= covered.session }) ?? true,
-              deletedThrough.map({ covered.session > $0 }) ?? true else { return }
-        self.covered = nil
-        submit(covered.notice, session: covered.session)
     }
 
     private func nextPanelCommand(_ session: DictationSessionID) -> (DictationSessionID, UInt64) {

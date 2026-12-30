@@ -207,7 +207,10 @@ final class SmallWindowRuleTests: XCTestCase {
     func testWhatHasSecondsHasAWeight() {
         for topic in NoticeTopic.allCases {
             XCTAssertEqual(topic.weight == .nowhere, topic.duration == nil, "\(topic)")
-            if topic.outlastsTheNextTake { XCTAssertEqual(topic.weight, .failure, "\(topic) would be lost") }
+            // The controller itself says whose "too quiet" it is. The others can come from anywhere.
+            if topic.outlastsTheNextTake, topic != .tooQuiet {
+                XCTAssertEqual(topic.weight, .failure, "\(topic) would be lost")
+            }
         }
     }
 

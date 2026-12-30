@@ -895,8 +895,8 @@ final class NextTakeTests: XCTestCase {
         XCTAssertEqual(plays, 1)
     }
 
-    /// The accidental tap must not keep back what became of the first take, whether that ends after the tap or
-    /// while the key is still down.
+    /// The accidental tap must not keep back what became of the first take. If that ends while the key is
+    /// down again, the window says it afterwards.
     func testAnEndingIsShownAfterTheNextTakeWasDropped() async throws {
         for endsUnderTheKey in [false, true] {
             let controller = makeController(["", "Second."])
@@ -906,39 +906,18 @@ final class NextTakeTests: XCTestCase {
             if endsUnderTheKey {
                 await recognizer.letWrite(1)
                 try await until("the second one to listen") { controller.state == .listening }
-                try await until("the first ending") { await overlay.notices.map(\.isOfEarlierTake) == [true] }
                 controller.cancel()
             } else {
                 controller.dropNextTake()
                 await recognizer.letWrite(1)
             }
             inserter.setHeld(false)
-            try await until("the end") { controller.state == .idle }
-            // The window throws away what it is told of an earlier take.
-            try await until("the block to show it") { await overlay.notices.last?.isOfEarlierTake == false }
-            XCTAssertEqual(notices.count, 1)
+            try await until("the notice") { controller.state == .idle && !notices.isEmpty }
+            try await until("the block to show it") { await overlay.notices.count == 1 }
+            let shown = await overlay.notices
+            XCTAssertEqual(shown.map(\.isOfEarlierTake), [endsUnderTheKey])
+            XCTAssertEqual(shown.map(\.topic.outlastsTheNextTake), [true])
         }
-    }
-
-    /// Whoever says a second sentence has the block for that one. What was covered doesn't come back after it.
-    func testAnEndingStaysUnderATakeThatWasSaid() async throws {
-        let controller = makeController(["", "Second."])
-        try await sayTheFirst(controller)
-        press(controller)
-        try await until("the second microphone") { await capture.opened.count == 2 }
-        await recognizer.letWrite(1)
-        try await until("the first ending") { await overlay.notices.count == 1 }
-        release(controller)
-        await recognizer.letWrite(2)
-        try await until("the second words") { controller.state == .idle }
-        XCTAssertEqual(inserter.pasted, ["Second. > Letter"])
-
-        press(controller)
-        try await until("the third microphone") { controller.state == .listening }
-        controller.cancel()
-        try await until("the end") { controller.state == .idle }
-        let shown = await overlay.notices.map(\.isOfEarlierTake)
-        XCTAssertEqual(shown, [true])
     }
 
     /// The second microphone does not open: the person hears of it while they

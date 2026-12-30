@@ -228,6 +228,7 @@
 "Like this" = "Sådan her";
 "It gets bigger when you point at it, or when you need to do something." = "Det bliver større, når du peger på det, eller når du skal gøre noget.";
 "While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Mens du taler, viser dikteringsvinduet kun de bevægelige linjer. Peg på det for at se resten.";
+"The dictation before: %@" = "Den forrige diktering: %@";
 "Finish when I stop talking" = "Afslut, når jeg holder op med at tale";
 "Hands-free" = "Håndfri";
 "Pause music while I talk" = "Sæt musik på pause, mens jeg taler";
