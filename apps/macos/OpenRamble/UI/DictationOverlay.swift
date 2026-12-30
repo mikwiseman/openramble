@@ -1400,7 +1400,8 @@ struct OverlayView: View {
         return inside(content)
             .frame(
                 minWidth: width ?? content.size.leastWidth, maxWidth: width ?? Bauspiel.Size.capsuleMaxWidth,
-                alignment: content.isTake ? .center : .leading
+                // A short line, such as "Pasted", stands in the middle of the narrowest capsule.
+                alignment: content.isTake || !content.usesPanel ? .center : .leading
             )
             .fixedSize(horizontal: width == nil, vertical: true)
             .glassBlock(content.usesPanel ? .panel : .capsule)

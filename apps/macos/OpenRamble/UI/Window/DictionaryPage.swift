@@ -353,6 +353,7 @@ private struct DictionaryField: View {
     let lines: Int
     let place: DictionaryForm.Field
     let focus: FocusState<DictionaryForm.Field?>.Binding
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         field
@@ -375,7 +376,7 @@ private struct DictionaryField: View {
 
     @ViewBuilder
     private var field: some View {
-        let prompt: Text = Text(title).foregroundStyle(Bauspiel.Palette.caption)
+        let prompt: Text = Text(title).foregroundStyle(PaleHint.ink(scheme))
         if lines > 1 {
             TextField(title, text: $text, prompt: prompt, axis: .vertical).lineLimit(1...lines)
         } else {

@@ -212,6 +212,11 @@ struct NoteGround: ViewModifier {
 /// it was given, and it looks as if somebody had typed it. macOS 27 takes the colour. A text of
 /// our own over the field would show through an accent that is only half typed.
 struct PaleHint: ViewModifier {
+    /// In the dark the pane under it turns lighter over a white desk, and `caption` falls to 4.2:1.
+    static func ink(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Bauspiel.Palette.secondary : Bauspiel.Palette.caption
+    }
+
     let isEmpty: Bool
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -405,7 +410,7 @@ private struct TextTab: View {
         Button(action: act) {
             Text(title)
                 .bauspiel(role, weight: .medium)
-                .foregroundStyle(isChosen || isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
+                .foregroundStyle(isChosen || isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.ink3)
                 .lineLimit(1)
                 .fixedSize()
                 .padding(.horizontal, 12)
@@ -570,9 +575,10 @@ struct WellField: View {
     let title: String
     @Binding var text: String
     @FocusState private var isFocused: Bool
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        TextField(title, text: $text, prompt: Text(title).foregroundStyle(Bauspiel.Palette.caption))
+        TextField(title, text: $text, prompt: Text(title).foregroundStyle(PaleHint.ink(scheme)))
             .textFieldStyle(.plain)
             .written(WindowType.text)
             .modifier(PaleHint(isEmpty: text.isEmpty))
