@@ -40,14 +40,49 @@ ensure_release_keychain_in_search_list() {
   fi
 }
 
+# Prints the fingerprint of the certificate to sign with: of the valid ones that $1 names, the
+# one that ends last. $1 is a name, a fingerprint, or empty for any Developer ID. $2 is the
+# keychain, or nothing for all that are open. Every year a new certificate has the name of the
+# one before it, and codesign signs nothing with a name that fits two.
+signing_certificate() {
+  python3 - "$SECURITY_BIN" "$@" <<'PY'
+import hashlib, re, ssl, subprocess, sys
+
+security, wanted, *keychain = sys.argv[1:]
+
+
+def said(*command, **more):
+    return subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True, **more).stdout
+
+
+valid = re.findall(r'([0-9A-F]{40}) "(.+)"', said(security, "find-identity", "-v", "-p", "codesigning", *keychain))
+fitting = {mark for mark, name in valid
+           if wanted in (mark, name) or not wanted and name.startswith("Developer ID Application:")}
+ends = {}
+for text in re.findall("-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----",
+                       said(security, "find-certificate", "-a", "-p", *keychain), re.S):
+    mark = hashlib.sha1(ssl.PEM_cert_to_DER_cert(text)).hexdigest().upper()
+    if mark in fitting:
+        ends[mark] = said("openssl", "x509", "-noout", "-enddate", input=text).strip().partition("=")[2]
+if not ends:
+    sys.exit(f"No valid certificate to sign with: {wanted or 'Developer ID Application'}")
+chosen = max(ends, key=lambda mark: ssl.cert_time_to_seconds(ends[mark]))
+print(f"→ Signing with the certificate {chosen[:8]}…, which ends {ends[chosen]}", file=sys.stderr)
+print(chosen)
+PY
+}
+
 load_release_keychain() {
-  local password identity_output identity_line identity_fingerprint identity_name
+  local password
 
   RELEASE_KEYCHAIN_ACTIVE=0
   CODESIGN_KEYCHAIN_ARGS=()
   XCODE_KEYCHAIN_SIGN_ARGS=()
 
   if [[ ! -e "$RELEASE_KEYCHAIN_PATH" && ! -e "$RELEASE_KEYCHAIN_PASSWORD_PATH" ]]; then
+    [[ -n "${DEVELOPER_ID:-}" ]] || return 0
+    DEVELOPER_ID=$(signing_certificate "$DEVELOPER_ID") \
+      || release_keychain_error "nothing to sign with in the login keychain." || return 1
     return 0
   fi
 
@@ -69,23 +104,8 @@ load_release_keychain() {
   ensure_release_keychain_in_search_list \
     || release_keychain_error "Failed to add keychain to search list." || return 1
 
-  identity_output=$("$SECURITY_BIN" find-identity -v -p codesigning "$RELEASE_KEYCHAIN_PATH") \
-    || release_keychain_error "could not read signing identities." || return 1
-  identity_line=$(printf '%s\n' "$identity_output" \
-    | sed -n '/Developer ID Application:/p' \
-    | head -1)
-  identity_fingerprint=$(printf '%s\n' "$identity_line" \
-    | sed -n 's/^ *[0-9][0-9]*) \([0-9A-F]\{40\}\) .*/\1/p')
-  identity_name=$(printf '%s\n' "$identity_line" \
-    | sed -n 's/^.*"\(Developer ID Application:[^"]*\)".*$/\1/p')
-  [[ -n "$identity_fingerprint" && -n "$identity_name" ]] \
-    || release_keychain_error "no Developer ID Application identity." || return 1
-
-  if [[ -z "${DEVELOPER_ID:-}" || "$DEVELOPER_ID" == "$identity_name" ]]; then
-    DEVELOPER_ID="$identity_fingerprint"
-  elif [[ "$DEVELOPER_ID" != "$identity_fingerprint" ]]; then
-    release_keychain_error "DEVELOPER_ID does not match the identity in the release keychain." || return 1
-  fi
+  DEVELOPER_ID=$(signing_certificate "${DEVELOPER_ID:-}" "$RELEASE_KEYCHAIN_PATH") \
+    || release_keychain_error "nothing to sign with in the release keychain." || return 1
 
   RELEASE_KEYCHAIN_ACTIVE=1
   CODESIGN_KEYCHAIN_ARGS=(--keychain "$RELEASE_KEYCHAIN_PATH")
