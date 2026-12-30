@@ -91,6 +91,18 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertTrue(state.isOn(.onlyMe), "that is a switch of its own")
     }
 
+    /// A voice that is kept and can't be read was taught, too. Its camera stays shut like any other.
+    func testTheLipsRestBesideAVoiceThatCannotBeRead() async throws {
+        harness.lipReadingBuildEnabled = true
+        let kept = try AppPaths(root: harness.root).support().appending(path: "voice-lock-profile.json")
+        try Data("broken".utf8).write(to: kept)
+        let state = try await makeState(knowsVoice: false)
+        XCTAssertFalse(state.knowsVoice)
+        state.readsMyLips = true
+        XCTAssertFalse(state.isOn(.lips))
+        XCTAssertNil(state.lipReadingSource())
+    }
+
     /// Before the camera opens and anything is downloaded, Home says so.
     func testTheLipsAskOnHomeFirst() async throws {
         harness.lipReadingBuildEnabled = true
