@@ -9998,6 +9998,15 @@ public final class AppState {
         return isDone
     }
 
+    /// The driver can open without ever sending a block, or go quiet after a route change.
+    func lessonLostMicrophone(enrolled: Double, required: Double, line: Int) {
+        stopVoiceLockTeaching()
+        voiceLockTeachingState = .listening(
+            enrolledSeconds: enrolled, requiredSeconds: required, level: 0, promptIndex: line,
+            feedback: .microphoneMissing
+        )
+    }
+
     public func stopVoiceLockTeaching() {
         voiceLockTeachingTask?.cancel()
         voiceLockTeachingTask = nil
@@ -10474,14 +10483,7 @@ public final class AppState {
                 try await source.start { block in ring.append(block.samples) }
             } catch {
                 guard !Task.isCancelled else { return }
-                self.voiceLockTeachingState = .listening(
-                    enrolledSeconds: enrolled,
-                    requiredSeconds: required,
-                    level: 0,
-                    promptIndex: promptIndex,
-                    feedback: .microphoneMissing
-                )
-                return
+                return self.lessonLostMicrophone(enrolled: enrolled, required: required, line: promptIndex)
             }
             guard !Task.isCancelled else { return }
 
@@ -10496,7 +10498,9 @@ public final class AppState {
 
                 let observation = ring.poll(at: Date(), lastActivity: &lastVoicedAt,
                                             minimumDBFS: self.voiceLockGate.minEnrollmentRMSDBFS)
-                if observation.gone { return self.stopVoiceLockTeaching() }
+                if observation.gone {
+                    return self.lessonLostMicrophone(enrolled: enrolled, required: required, line: promptIndex)
+                }
                 let level = observation.level
                 if observation.active, feedback == .silence { feedback = nil }
                 if observation.silent {
