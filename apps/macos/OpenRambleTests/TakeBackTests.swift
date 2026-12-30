@@ -37,6 +37,17 @@ final class TakeBackTests: XCTestCase {
         XCTAssertEqual(times, 1)
     }
 
+    /// The person's own sentence in that place is no correction of somebody else's.
+    func testWordsTakenBackTeachTheDictionaryNothing() {
+        let state = harness.makeState()
+        harness.focusedField.value = "Call the contractor."
+        state.editWatcher.beginWatching(inserted: "Call the contractor.") { _, _ in }
+        state.offerToTakeBack(DictationSessionID(), from: notes)
+        XCTAssertTrue(state.editWatcher.isWatching)
+        overlay.shownTake.triggerTakeBack()
+        XCTAssertFalse(state.editWatcher.isWatching)
+    }
+
     /// Undo would take away what they typed.
     func testTheOfferEndsWhenSomebodyTypes() async throws {
         let state = harness.makeState()

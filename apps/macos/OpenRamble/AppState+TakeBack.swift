@@ -38,6 +38,8 @@ extension AppState {
 
     private func takeBack(from target: TargetApplication, writtenAt: ContinuousClock.Instant) {
         endTakeBack()
+        // What they write there now corrects nothing: those words were never theirs.
+        editWatcher.cancel()
         Task { [weak self, inserter] in
             do {
                 try await inserter.takeBack(from: target, writtenAt: writtenAt)

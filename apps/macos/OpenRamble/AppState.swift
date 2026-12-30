@@ -2566,7 +2566,7 @@ public final class AppState {
     @ObservationIgnored private var engineWarmupRetryRevision = 0
 
     /// Observer of edits of inserted text - learns the dictionary automatically.
-    private let editWatcher: EditLearningWatcher
+    let editWatcher: EditLearningWatcher
     private let focusedFieldReader: any FocusedFieldReading
     @ObservationIgnored var activeFieldContextTerms: [String] = []
 
