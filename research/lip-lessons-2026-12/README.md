@@ -153,10 +153,28 @@ film. So Ramble offers no lip lesson from whispers, and ear and lips together we
 Seen afterwards, so only a hint: the taught reader knows better when it is right. Of the words it is surest of (chance over -0.25 a piece) it shows 48
 of 100 with 12.2 wrong, today's reader 42 with 16.3. (The stranger's row has other people in it, because everybody wears the next one's lesson.)
 
+## Russian lips
+
+FLARE reads English. Can it learn Russian from free films? Voice of America's Russian films, public domain, with words written by GigaAM. (Counted
+against Voice 5.1's words the result is the same to a tenth.) FLARE's eyes stay as they are, the rest learns. 50 people whose voices are in no lesson film: 20 choose, 30 count, once (343 pieces, 5,761
+words, lips alone). The lines were written on 29 December before anything was taught: at most 65 wrong words of 100 with 60 hours, and at least 4
+fewer than with 30.
+
+| lesson | passes | choosing people | counting people |
+|---|---:|---:|---:|
+| 30 hours | 24 | 71.1 | 73.9 |
+| 60 hours | 24 | 65.9 | 67.4 |
+| 60 hours, somebody else's lips | | | 110.7 |
+| all 79.7 hours, read after the verdict | 15 | 63.5 | 66.4 |
+
+**Missed**, by 2.4. Twice the film does help: 6.5 fewer (5.0 to 8.1), 26 of 30 people better. But the last 20 hours brought only 1.0 (0.6 more to 2.6
+fewer). Three points can't say whether more film gets under 65 (perhaps at 100 to 200 hours) or whether it stalls there because the eyes don't learn.
+Only 35% of the hours with a face and words could teach, because every film with a voice like one of the 50 leaves the lessons. So Russian lips wait.
+
 ## Not known
 
 Whether a lesson from ordinary speech helps the same person's whispers. A shared one didn't. A laptop's camera from below: these films were made
-to be watched. Anything but English. Whispers with ear and lips together: no free film shows one person who both talks and whispers.
+to be watched. Whispers with ear and lips together: no free film shows one person who both talks and whispers.
 
 ## The programs
 

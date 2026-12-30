@@ -7,6 +7,13 @@ import UniformTypeIdentifiers
 struct RambleWindow: View {
     static let windowID = "ramble"
 
+    /// It is open, and no other app is in front of it. A panel of Ramble may be.
+    static var isInSight: Bool {
+        NSApp?.isActive == true && NSApp.windows.contains {
+            $0.isVisible && WindowRaiser.matches(windowIdentifier: $0.identifier?.rawValue, sceneID: windowID)
+        }
+    }
+
     var state: AppState
     @Bindable var window: WindowModel
     /// One player for everything, so only one voice is heard at a time. It is
@@ -422,6 +429,7 @@ private struct FollowsTheApp: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onAppear {
+                state.pageInSight = { [weak window = window] in RambleWindow.isInSight ? window?.page : nil }
                 state.reloadRecordings()
                 window.search.find = { [state] in await state.searchHistory($0) }
                 // Another page was asked for, or nothing was.
@@ -431,6 +439,7 @@ private struct FollowsTheApp: ViewModifier {
             }
             .onDisappear {
                 window.close()
+                state.windowDidClose()
                 // SwiftUI keeps the state of a closed window, and with it the
                 // open recording, its film and the still picture of it.
                 player.unload()

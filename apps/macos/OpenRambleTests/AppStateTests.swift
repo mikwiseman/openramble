@@ -108,14 +108,21 @@ final class AppStateTests: XCTestCase {
         XCTAssertFalse(cancelledAfterRelease)
     }
 
+    /// What the person can do something about has a message of its own. The rest is one.
     func testScenario001() {
-        let message = AppState.captureFailureMessage(
-            .unsupportedAudioFormat("48 kHz stereo couldn't be converted")
-        )
-
-        XCTAssertTrue(message.contains("audio format"))
-        XCTAssertTrue(message.contains("48 kHz stereo"))
-        XCTAssertFalse(message.contains("disk space"))
+        let other = AppState.whyTheMicrophoneStopped(.engineUnavailable("no answer"))
+        XCTAssertEqual(other.topic, .microphoneStopped)
+        XCTAssertEqual(AppState.whyTheMicrophoneStopped(.unsupportedAudioFormat("48 kHz stereo")).message, other.message)
+        var messages: Set = [other.message]
+        for (error, topic) in [
+            (AudioCaptureError.diskFull, NoticeTopic.diskIsFull), (.microphonePermissionDenied, .microphoneIsOff),
+            (.writeFailed("no answer"), .microphoneStopped), (.deviceDisconnected, .microphoneStopped),
+            (.noAudioArriving, .microphoneStopped),
+        ] {
+            let told = AppState.whyTheMicrophoneStopped(error)
+            XCTAssertEqual(told.topic, topic)
+            XCTAssertTrue(messages.insert(told.message).inserted, "\(error) hides what the person can do")
+        }
     }
 
     private var harness: AppHarness!
@@ -728,11 +735,8 @@ final class AppStateTests: XCTestCase {
 
         XCTAssertEqual(state.lastNotice?.kind, .warning)
         XCTAssertEqual(state.modelState.isReady, true)
-        // The message must reach the screen, and not settle in the field. Shown
-        // it is a task, so we let it reach the overlay.
-        try await Task.sleep(for: .milliseconds(100))
-        let notices = await overlay.notices
-        XCTAssertTrue(notices.contains { $0.message.contains("Wait for it to finish") })
+        // The message must reach the screen, and not settle in the field.
+        XCTAssertEqual(state.windowNotices.onHome?.notice, state.lastNotice)
     }
 
     func testScenario023() async throws {
@@ -1441,7 +1445,7 @@ final class AppStateTests: XCTestCase {
         monitor.onPress?()
 
         XCTAssertEqual(state.dictationState, .idle)
-        try await waitForNotice(containing: "No microphone")
+        try await waitForNotice(containing: L10n.tr("The microphone is off for Ramble."))
     }
 
     /// The same response to a gesture without holding: remain silent on a double tap
@@ -2547,7 +2551,7 @@ final class RecoveredFileTests: XCTestCase {
     }
 
     /// Nothing read the recovered paste, and the person's clipboard could not
-    /// be put back either. Both are said, as after a dictation.
+    /// be put back either. The card says the first, and the second is said once it is gone.
     func testARecoveredPasteThatAlsoLostTheClipboardSaysSo() async throws {
         try harness.installModelMarker()
         let state = harness.makeState()
@@ -2563,7 +2567,7 @@ final class RecoveredFileTests: XCTestCase {
         state.retryRecoveredText()
         await settle()
 
-        XCTAssertEqual(state.lastNotice?.message, "The previous clipboard couldn't be restored.")
+        XCTAssertEqual(state.lastNotice?.topic, .clipboardIsLost)
         XCTAssertEqual(state.lastNotice?.wordsDidNotLand, false, "the block says that part")
         XCTAssertEqual(state.waitingWords?.words, "Ping test", "the words still wait where they were")
         XCTAssertEqual(state.recoveredText, "Ping test")
@@ -2578,7 +2582,7 @@ final class RecoveredFileTests: XCTestCase {
         harness.clipboardRestoreReporter.report()
         await settle()
 
-        XCTAssertEqual(state.lastNotice?.message, "The text was inserted, but the previous clipboard couldn't be restored.")
+        XCTAssertEqual(state.lastNotice?.topic, .clipboardIsLost)
         XCTAssertNotEqual(state.lastNotice?.wordsDidNotLand, true)
     }
 
@@ -2949,6 +2953,8 @@ final class RecoveredFileTests: XCTestCase {
         FileManager.default.createFile(atPath: support.appending(path: "History").path, contents: Data())
     }
 
+    private var notSaved: String { L10n.mac("This dictation couldn’t be saved.") }
+
     /// The take is over and the panel has had time for anything late.
     private func waitForTheTakeToEnd(_ state: AppState) async throws {
         for _ in 0..<400 {
@@ -2989,14 +2995,14 @@ final class RecoveredFileTests: XCTestCase {
         await dictate(state)
         try await waitForTheTakeToEnd(state)
 
-        let joined = "The words couldn't be pasted. They are waiting. This dictation couldn’t be saved."
         let notice = try XCTUnwrap(state.lastNotice)
-        XCTAssertEqual(notice.message, joined)
+        XCTAssertEqual(notice.topic, .notPasted)
+        XCTAssertTrue(notice.message.hasSuffix(notSaved))
         XCTAssertEqual(notice.recoverableText, "Ping test")
         XCTAssertTrue(notice.wordsDidNotLand)
         XCTAssertEqual(state.recoveredText, "Ping test")
         let shown = await harness.overlay.notices.map(\.message)
-        XCTAssertEqual(shown, [joined], "one notice per take")
+        XCTAssertEqual(shown, [notice.message], "one notice per take")
     }
 
     func testManualPasteAfterHistoryFailedDoesNotLeaveAnUnfinishedTake() async throws {
@@ -3033,12 +3039,11 @@ final class RecoveredFileTests: XCTestCase {
         await dictate(state)
         try await waitForTheTakeToEnd(state)
 
-        let joined = "There were no words left to type. This dictation couldn’t be saved."
         let notice = try XCTUnwrap(state.lastNotice)
-        XCTAssertEqual(notice.message, joined)
+        XCTAssertTrue(notice.message.hasSuffix(notSaved))
         XCTAssertEqual(notice.kind, .warning)
         let shown = await harness.overlay.notices.map(\.message)
-        XCTAssertEqual(shown, [joined], "one notice per take")
+        XCTAssertEqual(shown, [notice.message], "one notice per take")
     }
 
     /// A full disk stops the take and keeps History from copying it. Both are
@@ -3059,11 +3064,12 @@ final class RecoveredFileTests: XCTestCase {
         signalLimit(session)
         try await waitForTheTakeToEnd(state)
 
-        let joined = "Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription. This dictation couldn’t be saved."
-        XCTAssertEqual(state.lastNotice?.message, joined)
-        XCTAssertEqual(state.lastNotice?.kind, .warning)
+        let notice = try XCTUnwrap(state.lastNotice)
+        XCTAssertEqual(notice.topic, .stoppedEarly)
+        XCTAssertTrue(notice.message.hasSuffix(notSaved))
+        XCTAssertEqual(notice.kind, .warning)
         let shown = await harness.overlay.notices.map(\.message)
-        XCTAssertEqual(shown, [joined], "one notice per take")
+        XCTAssertEqual(shown, [notice.message], "one notice per take")
     }
 
     /// The Mac sleeping stops the take; History failing too is the same take.
@@ -3080,11 +3086,12 @@ final class RecoveredFileTests: XCTestCase {
         harness.workspaceNotifications.post(name: NSWorkspace.willSleepNotification, object: nil)
         try await waitForTheTakeToEnd(state)
 
-        let joined = "The Mac went to sleep, so recording had to stop. This dictation couldn’t be saved."
-        XCTAssertEqual(state.lastNotice?.message, joined)
-        XCTAssertEqual(state.lastNotice?.kind, .warning)
+        let notice = try XCTUnwrap(state.lastNotice)
+        XCTAssertEqual(notice.topic, .stoppedEarly)
+        XCTAssertTrue(notice.message.hasSuffix(notSaved))
+        XCTAssertEqual(notice.kind, .warning)
         let shown = await harness.overlay.notices.map(\.message)
-        XCTAssertEqual(shown, [joined], "one notice per take")
+        XCTAssertEqual(shown, [notice.message], "one notice per take")
     }
 
     /// The panel can draw late, which is why the controller queues its
@@ -3101,10 +3108,10 @@ final class RecoveredFileTests: XCTestCase {
         await dictate(state)
         try await waitForTheTakeToEnd(state)
 
-        let joined = "The words couldn't be pasted. They are waiting. This dictation couldn’t be saved."
-        XCTAssertEqual(state.lastNotice?.message, joined)
+        let notice = try XCTUnwrap(state.lastNotice)
+        XCTAssertTrue(notice.message.hasSuffix(notSaved))
         let shown = await harness.overlay.notices.map(\.message)
-        XCTAssertEqual(shown, [joined], "one notice per take, and the last one on screen")
+        XCTAssertEqual(shown, [notice.message], "one notice per take, and the last one on screen")
     }
 
     func testStreamLongTakesSwitchDefaultsOffAndPropagatesWhenEnabled() async throws {

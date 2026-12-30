@@ -68,7 +68,6 @@ struct LoginRow: View {
                 problem = state.launchAtLogin == wanted ? nil : state.lastNotice?.message
             }
         ))
-        .saysAloud(problem)
         .onChange(of: isOn) { _, isOn in if isOn { problem = nil } }
     }
 }
@@ -336,7 +335,6 @@ struct SpeechModelRow: View {
                         .accessibilityHint(detail)
                         .disabled(state.personalModel.directory == nil)
                 }
-                .saysAloud(state.problem(of: .deletePersonalModel))
                 .confirmationDialog(
                     L10n.mac("Delete what Ramble learned?"), isPresented: $asksToDeletePersonal, titleVisibility: .visible
                 ) {

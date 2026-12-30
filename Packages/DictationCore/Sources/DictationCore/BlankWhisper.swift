@@ -5,8 +5,8 @@ import Foundation
 /// Voice Lock compares voices, and a whisper is little like the voice in the lesson. Where
 /// nobody taught it, Ramble hears nothing in a quiet room with one person in it. What is said
 /// there without the Lock goes in where it is the only whisper in the take (`isTheOnlyOne`), and
-/// with one microphone also where the English model is sure of a sentence. Otherwise it waits
-/// for a click, and the click is the person's word that it is theirs.
+/// with one microphone also where the English model is sure of a sentence. Otherwise it stays in
+/// History, and nobody is asked.
 /// Whoever talks beside them has a pitch, and what a colleague says is never offered.
 public enum BlankWhisper {
     /// So many seconds of a take are looked at, as many as for the offer of a lesson.
@@ -29,7 +29,7 @@ public enum BlankWhisper {
 
     /// Whether what an ear wrote there is the one whisper in the take: the small network heard somebody whisper,
     /// and nobody talks beside them. Then it goes in without a question, also where nobody knows whose it is.
-    /// Beside people who talk most of those words are theirs, so there it waits for a click.
+    /// Beside people who talk most of those words are theirs, so there more has to speak for the person.
     static func isTheOnlyOne(_ signs: VoiceLockWhisperSigns, aim: AimSigns?) -> Bool {
         aim?.soundsWhispered == true && (isOne(signs) || isTheHumOfTheRoom(signs) && !isACrowd(signs, aim: aim))
     }
@@ -53,6 +53,35 @@ public enum BlankWhisper {
     static func isSomebodyElses(_ voice: LeadingEarSource.Voice?) -> Bool {
         guard let voice, voice.whisperSteps.isEmpty, let likeness = voice.spokenWholeSimilarity else { return false }
         return likeness < leastLikeness
+    }
+
+    /// The same question where the sound itself doesn't say that anybody whispered. Then it has to be known.
+    static func isLikeThePerson(_ voice: LeadingEarSource.Voice?) -> Bool {
+        voice?.spokenWholeSimilarity.map { $0 >= leastLikeness } ?? false
+    }
+
+    /// From here on a take that nobody can place is more likely the person's than a colleague's.
+    static let leastLikenessToGoIn: Float = 0.15
+
+    /// Whether the words of such a take go in, with "Only me" on. Nobody is asked: they go in, and one click takes them
+    /// back, or they stay in History. A colleague's words in the text are worse than a whisper that has to be looked up,
+    /// so where the network is sure that nobody sat there, or somebody spoke aloud whom Voice Lock doesn't know, they
+    /// stay out. Where nobody can compare the voice, or one microphone heard it all, only the one whisper in the take
+    /// goes in.
+    static func isProbablyThePerson(_ signs: VoiceLockWhisperSigns, aim: AimSigns, voice: LeadingEarSource.Voice?) -> Bool {
+        guard !aim.isOfOneMicrophone, let likeness = voice?.spokenWholeSimilarity else {
+            return isTheOnlyOne(signs, aim: aim) && !isSomebodyElses(voice)
+        }
+        return likeness >= leastLikenessToGoIn && !aim.isSurelyNobody && (aim.soundsWhispered || !mayHoldAVoice(signs))
+    }
+
+    /// Whether the person may have spoken softly: a whisper that hardly rises over the room, or one with a little voice
+    /// in it. Neither is a whisper by its sound, and Voice Lock doesn't know it from the lesson either. So the network
+    /// and the Lock both doubt it, and two doubts are no proof that it was somebody else. Only three microphones can
+    /// tell where a voice came from, and louder ones are Voice Lock's to judge.
+    static func mayBeASoftVoice(aim: AimSigns?, isSoft: Bool) -> Bool {
+        guard isSoft, let aim, !aim.isOfOneMicrophone else { return false }
+        return !aim.isSurelyNobody
     }
 
     /// Whether the pitch that looks like the room's own is that of people. Four or eight who talk at once leave no more

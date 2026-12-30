@@ -18,7 +18,6 @@
 "Accessibility" = "Accessibility";
 "Accessibility access" = "„Accessibility“ leidimą";
 "Accessibility access needs repair" = "Reikia pataisyti „Accessibility“ leidimą";
-"Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Programai Ramble išjungtas „Accessibility“ leidimas, todėl diktavimas sustojo. Įjunkite jį programoje „System Settings“.";
 "Accessibility was turned off for Ramble. Turn it on in System Settings." = "Programai Ramble išjungtas „Accessibility“ leidimas. Įjunkite jį programoje „System Settings“.";
 "Activate, then press the keys you want" = "Suaktyvinkite ir paspauskite norimus klavišus";
 "Add" = "Pridėti";
@@ -48,15 +47,12 @@
 "Couldn't copy the dictation." = "Nepavyko nukopijuoti diktavimo.";
 "Couldn't copy the transcript." = "Nepavyko nukopijuoti transkripcijos.";
 "Couldn't delete the old version's recovery texts. " = "Nepavyko ištrinti senosios versijos atkūrimo tekstų. ";
-"Couldn't handle the selected microphone's audio format: %@" = "Nepavyko apdoroti pasirinkto mikrofono garso formato: %@";
 "Couldn't move the recording to the Trash." = "Nepavyko perkelti įrašo į šiukšlinę.";
-"Couldn’t pause the transcription that runs in the Terminal." = "Nepavyko pristabdyti terminale vykstančio transkribavimo.";
 "Couldn't pause the recording." = "Nepavyko pristabdyti įrašymo.";
 "Couldn’t bring back unfinished dictations: %@" = "Nepavyko atkurti nebaigtų diktavimų: %@";
 "Couldn’t create the folders Ramble needs: %@" = "Nepavyko sukurti Ramble reikalingų aplankų: %@";
 "Couldn't put the files in place: %@" = "Nepavyko perkelti failų į vietą: %@";
 "Couldn't recognize that recording again." = "Nepavyko iš naujo atpažinti šio įrašo.";
-"Couldn't record audio: %@" = "Nepavyko įrašyti garso: %@";
 "Couldn't record audio: no free disk space." = "Nepavyko įrašyti garso: diske nėra vietos.";
 "Couldn’t record the others in the call: %@." = "Nepavyko įrašyti pašnekovų: %@.";
 "Couldn't rename the recording." = "Nepavyko pervardyti įrašo.";
@@ -105,8 +101,6 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble nebeatkuria nebaigtų diktavimų";
 "Key %@" = "Klavišas %@";
 "Last %@" = "Paskutiniai %@";
-"Ramble learned %@ words from your correction." = "Žodžių, kuriuos „Ramble“ išmoko iš jūsų pataisymo: %@.";
-"Ramble learned one word from your correction." = "„Ramble“ išmoko vieną žodį iš jūsų pataisymo.";
 "Left Command" = "Kairysis Command";
 "Left Control" = "Kairysis Control";
 "Left Option" = "Kairysis Option";
@@ -120,7 +114,6 @@
 "Microphone" = "Mikrofonas";
 "Microphone Settings" = "Mikrofono nustatymai";
 "Microphone access" = "prieigą prie mikrofono";
-"The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Programai Ramble išjungtas mikrofonas, todėl diktavimas sustojo. Įjunkite jį programoje „System Settings“.";
 "The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again." = "Programai Ramble išjungtas mikrofonas. Įjunkite jį programoje „System Settings“, tada vėl atidarykite Ramble.";
 "Microphone and Accessibility access" = "prieigą prie mikrofono ir „Accessibility“ leidimą";
 "Move recording to Trash" = "Perkelti įrašą į šiukšlinę";
@@ -175,8 +168,8 @@
 "Recording no longer on disk" = "Įrašo diske nebėra";
 "Recording paused" = "Įrašymas pristabdytas";
 "Recording screen" = "Įrašomas ekranas";
-"Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription." = "Įrašymas sustabdytas: garso nepavyko išsaugoti diske. Atmintyje laikytas garsas išsaugotas transkribavimui.";
-"Recording stopped unexpectedly." = "Įrašymas netikėtai sustojo.";
+" What you said until then is in Ramble." = " Tai, ką iki tol pasakėte, rasite programoje Ramble.";
+"The microphone stopped." = "Mikrofonas sustojo.";
 "Recording stopped, waiting for the speech model to load" = "Įrašymas sustabdytas, laukiama, kol įsikels kalbos modelis";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "Įrašymas sustabdytas: nebepavyko rašyti į diską. Viskas iki tos akimirkos išsaugota.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "Įrašymas sustabdytas: šiame Mac kompiuteryje baigėsi vieta. Viskas iki tos akimirkos išsaugota.";
@@ -238,7 +231,6 @@
 "Text inserted" = "Tekstas įterptas";
 "That dictation's audio is gone." = "To diktavimo garso nebeliko.";
 "That folder didn't work: %@" = "Šis aplankas netinka: %@";
-"The Mac went to sleep, so recording had to stop." = "Mac kompiuteris užmigo, todėl įrašymą teko sustabdyti.";
 "Ramble couldn’t check which files are safe to delete, so it deleted nothing." = "Ramble negalėjo patikrinti, kuriuos failus saugu ištrinti, todėl nieko neištrynė.";
 "The app has no bundle identifier." = "Programa neturi paketo identifikatoriaus.";
 "The audio and transcript are still available." = "Garsas ir transkripcija vis dar pasiekiami.";
@@ -252,10 +244,8 @@
 "The file couldn't be opened." = "Nepavyko atidaryti failo.";
 "The key you hold down while dictating" = "Klavišas, kurį laikote diktuodami";
 "The microphone cut out for %@ s. Check the text." = "Mikrofonas neveikė %@ s. Patikrinkite tekstą.";
-"The microphone or audio device was disconnected. Dictation stopped." = "Mikrofonas arba garso įrenginys atjungtas. Diktavimas sustabdytas.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Iš mikrofono negaunama garso. Patikrinkite, ar ausinės prijungtos prie šio Mac kompiuterio.";
 "The microphone stopped (%@)." = "Mikrofonas sustojo (%@).";
-"The microphone stopped responding: %@" = "Mikrofonas nustojo reaguoti: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Pasirinktas mikrofonas neprijungtas. Diktavimui naudojamas sistemos numatytasis.";
 "The speech model didn’t start. Download it again: %@ MB." = "Kalbos modelis nepasileido. Atsisiųskite jį iš naujo: %@ MB.";
 "The model's file list is corrupted: %@" = "Modelio failų sąrašas sugadintas: %@";
@@ -272,7 +262,6 @@
 "A newer Ramble saved this dictionary (format %@). Update Ramble to change it. Nothing is lost." = "Šį žodyną išsaugojo naujesnė Ramble versija (formatas %@). Kad galėtumėte jį keisti, atnaujinkite Ramble. Niekas neprarasta.";
 "The rest of this recording is being transcribed. The audio is complete." = "Likusi įrašo dalis transkribuojama. Garsas išsaugotas visas.";
 "The speech model isn't ready yet." = "Kalbos modelis dar neparuoštas.";
-"The text was inserted, but the previous clipboard couldn't be restored." = "Tekstas įterptas, bet ankstesnio iškarpinės turinio atkurti nepavyko.";
 "The transcript can't be saved. The recording continues." = "Transkripcijos išsaugoti nepavyksta. Įrašymas tęsiamas.";
 "Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Jų garsas išsaugotas, todėl niekas neprarasta. Ramble jį ištrins po septynių dienų.";
 "This Mac can't record other apps' audio" = "Šis Mac kompiuteris negali įrašyti kitų programų garso";
@@ -321,24 +310,14 @@
 "the device changed" = "pasikeitė įrenginys";
 "the emoji panel" = "jaustukų skydelis";
 "the files passed verification, but Core ML couldn't load the model: %@" = "failai patikrinti, bet Core ML nepavyko įkelti modelio: %@";
-"Starting the microphone took too long. Dictation was stopped." = "Mikrofonas per ilgai nesijungė. Diktavimas sustabdytas.";
-" The recording couldn't be kept: %@" = " Įrašo išsaugoti nepavyko: %@";
-" The recording couldn't be kept." = " Įrašo išsaugoti nepavyko.";
-" The recording is kept on this Mac for a few days" = " Įrašas kelias dienas saugomas šiame Mac kompiuteryje";
 "Too short. Hold the key a little longer." = "Per trumpai. Palaikykite klavišą nuspaustą kiek ilgiau.";
-"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Mikrofonas nieko neįrašė. Patikrinkite, ar pasirinktas tinkamas mikrofonas ir ar jis nenutildytas.";
-"The speech model is still getting ready. This dictation was kept." = "Kalbos modelis dar ruošiamas. Šis diktavimas išsaugotas.";
-"Transcribing took too long and was stopped." = "Atpažinimas užtruko per ilgai ir buvo sustabdytas.";
-"Nothing was recognized, so nothing was inserted." = "Nieko neatpažinta, todėl nieko neįterpta.";
-"There were no words left to type." = "Neliko žodžių, kuriuos būtų galima parašyti.";
+"The microphone recorded nothing." = "Mikrofonas nieko neįrašė.";
 "There were no words left, so the old text was kept." = "Neliko jokių žodžių, todėl paliktas senasis tekstas.";
 "Nothing new was recognized, so the text was kept." = "Nieko naujo neatpažinta, todėl tekstas nepakeistas.";
 "Nothing recognized" = "Nieko neatpažinta";
-"Heard only silence from %@." = "Iš įrenginio „%@“ gauta tik tyla.";
+"No sound from %@." = "Iš įrenginio „%@“ nėra garso.";
 "Still nothing recognized." = "Vis dar nieko neatpažinta.";
-"The text was inserted, but pressing Return failed." = "Tekstas įterptas, bet nepavyko paspausti Return.";
-"Couldn't record audio." = "Nepavyko įrašyti garso.";
-"Couldn't transcribe speech." = "Nepavyko atpažinti kalbos.";
+"Couldn’t write this down." = "Nepavyko to užrašyti.";
 "The dictionary file couldn't be read: %@" = "Nepavyko nuskaityti žodyno failo: %@";
 "[couldn't transcribe this part]" = "[šios dalies nepavyko transkribuoti]";
 "No display found for recording" = "Nerasta ekrano, kurį būtų galima įrašyti";
@@ -358,10 +337,8 @@
 "Unfinished dictations: %@" = "Nebaigti diktavimai: %@";
 "Dictation keeps using the current model. Nothing was changed." = "Diktavimas toliau naudoja dabartinį modelį. Niekas nepakeista.";
 "The paste couldn't be confirmed in time. Your words are waiting and may already be in place." = "Įklijavimo nepavyko laiku patvirtinti. Jūsų žodžiai laukia ir galbūt jau yra vietoje.";
-"A previous paste is still finishing. Your words are waiting." = "Ankstesnis įklijavimas dar baigiamas. Jūsų žodžiai laukia.";
-"The words couldn't be pasted. They are waiting." = "Žodžių nepavyko įklijuoti. Jie laukia.";
-"The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting." = "Žodžių nepavyko įklijuoti, o ankstesnio iškarpinės turinio – atkurti. Jūsų žodžiai laukia.";
 "Copied. Press ⌘V to paste." = "Nukopijuota. Paspauskite ⌘V, kad įklijuotumėte.";
+"If your words aren’t there, press ⌘V." = "Jei jūsų žodžių ten nėra, paspauskite ⌘V.";
 "Typing works again." = "Rašymas vėl veikia.";
 "No text field. Click one, then tap %@." = "Nėra teksto lauko. Spustelėkite lauką ir paspauskite %@.";
 "Not pasted." = "Neįklijuota.";
@@ -379,7 +356,6 @@
 "Getting ready" = "Ruošiuosi";
 "Writing it down" = "Užrašau";
 "Paste" = "Įklijuoti";
-"The previous clipboard couldn't be restored." = "Ankstesnio iškarpinės turinio atkurti nepavyko.";
 "%@ pastes it until you quit." = "%@ įklijuoja, kol programa veikia.";
 "You can paste it from the menu, until you quit Ramble." = "Galite įklijuoti per meniu, kol uždarysite Ramble.";
 "Allow Accessibility, so Ramble can type for you." = "Suteikite „Accessibility“ leidimą, kad Ramble galėtų rašyti už jus.";
@@ -410,7 +386,6 @@
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Papildomas hebrajų kalbos modelis – Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licencija CC BY 4.0, apmokytas ivrit.ai garso įrašais. GGUF konversija – vladkens.";
 "Remove Hebrew?" = "Pašalinti hebrajų kalbą?";
 "Dictation in other languages keeps working. To get Hebrew back, you download %@ MB again." = "Diktavimas kitomis kalbomis veiks toliau. Norint susigrąžinti hebrajų kalbą, reikės iš naujo atsisiųsti %@ MB.";
-"macOS blocks typing right now, as in password fields. Your words are waiting." = "macOS dabar neleidžia rašyti, kaip būna slaptažodžių laukuose. Jūsų žodžiai laukia.";
 "Opens System Settings, where you can add the Hebrew keyboard." = "Atidaro „System Settings“, kur galite pridėti hebrajų klaviatūrą.";
 "Hebrew is downloaded" = "Hebrajų kalba atsisiųsta";
 "Imported file" = "Importuotas failas";
@@ -481,8 +456,6 @@
 "Couldn’t change the settings for AI apps." = "Nepavyko pakeisti DI programų nustatymų.";
 "Reconnect" = "Prijungti iš naujo";
 "Prompt copied" = "Užklausa nukopijuota";
-"No text field" = "Nėra teksto lauko";
-"Typing is blocked" = "Rašymas užblokuotas";
 "Copied. No text field here. Press ⌘V to paste." = "Nukopijuota. Čia nėra teksto lauko. Paspauskite ⌘V, kad įklijuotumėte.";
 "Copied. macOS blocks typing here. Press ⌘V to paste." = "Nukopijuota. macOS čia neleidžia rašyti. Paspauskite ⌘V, kad įklijuotumėte.";
 "Dismiss" = "Uždaryti";
@@ -503,7 +476,6 @@
 "“Bullet point”" = "„Bullet point“";
 "“Send it”" = "„Send it“";
 "More" = "Daugiau";
-"The speech model is still downloading." = "Kalbos modelis dar atsisiunčiamas.";
 "Save" = "Išsaugoti";
 "Voice Lock" = "Voice Lock";
 "Start recording" = "Pradėti įrašymą";
@@ -514,8 +486,6 @@
 "Copy last dictation" = "Kopijuoti paskutinį diktavimą";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Įklijuoja paskutinį diktavimą į aktyvią programą. Laikykite Option, kad nukopijuotumėte.";
 " The recording couldn’t be kept." = " Įrašo išsaugoti nepavyko.";
-" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Jūsų įrašas išsaugotas. Kitą kartą atidarę Ramble, rasite jį meniu punkte „Atkurti įrašai“.";
-"%@ is blocking paste" = "%@ blokuoja įklijavimą";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Įrašyta su Ramble. Ši transkripcija sukurta šiame Mac kompiuteryje.";
 "After that, Ramble works without the internet." = "Po to Ramble veikia be interneto.";
 "Allow microphone…" = "Leisti mikrofoną…";
@@ -607,12 +577,8 @@
 "Stop and insert" = "Stabdyti ir įterpti";
 "Stop and quit" = "Stabdyti ir išeiti";
 "Stopped when Ramble quit." = "Sustabdyta išėjus iš Ramble.";
-"If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings." = "Jei Ramble pavyks atkurti šį įrašą, rasite jį meniu punkte „Atkurti įrašai“.";
 "The dictations and their audio are removed from this Mac." = "Diktavimai ir jų garsas bus ištrinti iš šio Mac kompiuterio.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Paskutiniame įraše negirdėti nieko, ką grojo šis Mac. Leiskite Ramble skiltyje „Screen & System Audio Recording“ ir paleiskite programą iš naujo.";
-"The speech model is being deleted." = "Kalbos modelis ištrinamas.";
-"The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Kalbos modelis ruošiamas šiam Mac kompiuteriui. Paprastai tai užtrunka 20–40 sekundžių ir vyksta tik kartą.";
-"The speech model is still being checked." = "Kalbos modelis dar tikrinamas.";
 "This copy of Ramble comes without the Terminal command." = "Šioje Ramble kopijoje nėra terminalo komandos.";
 "This copy of Ramble comes without the plugin for AI apps." = "Šioje Ramble kopijoje nėra papildinio DI programoms.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Šiam žodyno failui reikia naujesnės Ramble versijos (formatas %@).";
@@ -734,15 +700,11 @@
 "I talk, Ramble types, and the room stays out of it." = "Aš kalbu, Ramble rašo, o kambario triukšmas lieka nuošalyje.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Tai mano balsas paprastą dieną, įprastu tempu.";
 "When someone else speaks, leave their words where they are." = "Kai kalba kas nors kitas, palik jo žodžius ten, kur jie yra.";
-" (Settings → Advanced → Show support folder)." = " (Nustatymai → Išplėstiniai → Rodyti duomenų aplanką).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Dabar Ramble negali atskirti jūsų balso nuo kitų. Nustatymuose žvilgtelėkite į „Mano balsas“.";
-"Nothing was recognized. The recording stays only until you quit Ramble." = "Nieko neatpažinta. Įrašas liks tik tol, kol išeisite iš Ramble.";
-"Nothing was recognized. The recording is in Ramble." = "Nieko neatpažinta. Įrašą rasite programoje Ramble.";
-"Too quiet to hear. The recording is in Ramble." = "Per tylu, nesigirdi. Įrašą rasite programoje Ramble.";
-"Too quiet to hear. The recording stays only until you quit Ramble." = "Per tylu, nesigirdi. Įrašas liks tik tol, kol išeisite iš Ramble.";
-"Your voice wasn’t heard. The recording is in Ramble." = "Jūsų balso nesigirdėjo. Įrašą rasite programoje Ramble.";
+" The recording stays only until you quit Ramble." = " Įrašas liks tik tol, kol išeisite iš Ramble.";
+"Nothing recognized." = "Nieko neatpažinta.";
+" The recording is in Ramble." = " Įrašą rasite programoje Ramble.";
 "General" = "Bendra";
-" The recording is in Ramble, where you can transcribe it again." = " Įrašas yra programoje Ramble, ten galite jį transkribuoti iš naujo.";
 " Your recording is saved. You’ll find it in Ramble the next time you open it." = " Jūsų įrašas išsaugotas. Kitą kartą atidarę Ramble, jį ten rasite.";
 "If Ramble can bring this recording back, you’ll find it in Ramble." = "Jei Ramble pavyks atkurti šį įrašą, rasite jį programoje Ramble.";
 "%@ of 10 s" = "%@ iš 10 s";
@@ -837,7 +799,6 @@
 "Your voice wasn't heard. Not pasted." = "Jūsų balso nesigirdėjo. Niekas neįklijuota.";
 
 /* LoudEmptyTake */
-"Too noisy to be sure what you said. The recording is in Ramble." = "Buvo per triukšminga, kad būtų aišku, ką pasakėte. Įrašą rasite programoje Ramble.";
 "Read it again" = "Atpažinti iš naujo";
 "Transcribe anyway" = "Vis tiek transkribuoti";
 
@@ -846,13 +807,13 @@
 "Now the same, whispered. It takes about 12 seconds." = "Dabar tą patį, šnabždant. Tai užtruks apie 12 sekundžių.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Jūsų balsas išsaugotas. Šnabždesį taip pat galėsite pridėti vėliau Nustatymuose.";
 "Add your whisper, and Ramble understands it better when others talk." = "Pridėkite savo šnabždesį, ir Ramble geriau jį supras, kai kalba kiti.";
-"Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Nieko neparašyta: Ramble dar nepažįsta jūsų šnabždesio. Įrašą rasite programoje Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šnabždate? Ramble rečiau klysta, kai pažįsta jūsų šnabždesį.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Šnabždate angliškai? Geresnis kalbos modelis klysta rečiau.";
 "Whispering in Russian? You can try a second speech model." = "Šnabždate rusiškai? Galite išbandyti antrą kalbos modelį.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble nėra tikras, kad tai buvote jūs. Neįklijuota.";
+"That didn’t sound like you." = "Tai neskambėjo kaip jūsų balsas.";
 "Someone else was talking. Ramble can leave out most of that." = "Kalbėjo kažkas kitas. Ramble gali neužrašyti didžiosios dalies jo žodžių.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Kalbėjo kažkas kitas. Pridėkite savo balsą, ir Ramble neužrašys didžiosios dalies to, ką sako kiti.";
 "Only a guess from your lips. Not pasted." = "Tik spėjimas iš jūsų lūpų. Neįklijuota.";

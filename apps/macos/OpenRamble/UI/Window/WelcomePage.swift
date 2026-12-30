@@ -435,7 +435,7 @@ struct WelcomeTryItView: View {
     }
 
     /// The microphone brought no sound, so another one may help.
-    private var isDeaf: Bool { missed?.reason == .silentInput }
+    private var isDeaf: Bool { missed?.topic == .noSound }
 
     /// Why the last try brought no words.
     private var whyNothingCame: String? {

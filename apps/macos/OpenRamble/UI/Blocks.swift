@@ -365,8 +365,6 @@ enum StateGlyph: Equatable {
     case waiting
     /// Done: the words are on the clipboard.
     case copied
-    /// Done: the words landed.
-    case pasted
     /// Done: the words are kept in history.
     case kept
     /// A flat line, in ink: nothing was heard.
@@ -381,7 +379,7 @@ enum StateGlyph: Equatable {
         case .listening, .handsFree: return .recording
         case .working: return .processing
         case .waiting, .attention: return .attention
-        case .pasted, .copied, .kept: return .success
+        case .copied, .kept: return .success
         case .silent, .nothing, .info: return nil
         }
     }

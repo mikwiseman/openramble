@@ -427,7 +427,7 @@ final class DictationEndToEndTests: EndToEndScenario {
         await waitUntil("the notice") { await !self.overlay.notices.isEmpty }
         let notices = await overlay.notices
         XCTAssertEqual(notices.map(\.kind), [.info])
-        XCTAssertEqual(notices.map(\.message), ["Too quiet to hear. The recording is in Ramble."])
+        XCTAssertEqual(notices.map(\.topic), [.nothingRecognized])
     }
 
     /// A muted or dead input gives nothing at all. That take is not kept, and
@@ -450,7 +450,8 @@ final class DictationEndToEndTests: EndToEndScenario {
         await waitUntil("the notice") { await !self.overlay.notices.isEmpty }
         let notices = await overlay.notices
         XCTAssertEqual(notices.map(\.kind), [.warning])
-        XCTAssertEqual(notices.map(\.message), ["Heard only silence from Test Mic."])
+        XCTAssertEqual(notices.map(\.topic), [.noSound])
+        XCTAssertTrue(notices.allSatisfy { $0.message.contains("Test Mic") })
     }
 
     /// History, as the app keeps it: a copy of the take's file.
@@ -496,6 +497,6 @@ final class DictationEndToEndTests: EndToEndScenario {
         await waitUntil("the notice") { await !self.overlay.notices.isEmpty }
         let notices = await overlay.notices
         XCTAssertEqual(notices.map(\.kind), [.info])
-        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized. The recording is in Ramble."])
+        XCTAssertEqual(notices.map(\.topic), [.nothingRecognized])
     }
 }

@@ -291,7 +291,7 @@ final class OverlayModelTests: XCTestCase {
                 model.show(state, elapsed: 75)
                 XCTAssertEqual(drawn(), take, "\(size), \(state)")
             }
-            model.showNotice(DictationNotice(kind: .warning, message: "Another voice"))
+            model.showNotice(DictationNotice(kind: .warning, message: "Another voice"), ofThisTake: true)
             XCTAssertGreaterThanOrEqual(drawn().height, Bauspiel.Size.capsuleHeight)
             model.show(.listening, elapsed: 0)
             XCTAssertEqual(drawn(), take)
@@ -507,8 +507,10 @@ final class OverlayModelTests: XCTestCase {
     func testVoiceOverNeverSpeaksWhileTheMicrophoneIsOpen() async throws {
         model.show(.preparing, elapsed: 0)
         model.showNotice(DictationNotice(kind: .info, message: "Copied."))
+        XCTAssertNil(model.notice, "good news covers nobody who is about to speak")
         model.show(.listening, elapsed: 0)
-        model.showNotice(DictationNotice(kind: .warning, message: "Check the microphone."))
+        model.showNotice(DictationNotice(kind: .warning, message: "Check the microphone."), ofThisTake: true)
+        XCTAssertNotNil(model.notice)
         try await waitForNoticeToHide()
 
         XCTAssertEqual(announcer.messages, [])
@@ -520,19 +522,19 @@ final class OverlayModelTests: XCTestCase {
     /// revoked — waits out the open microphone and is said once the take ends.
     func testAFailureThatEndsTheTakeIsSpokenOnceTheMicrophoneCloses() {
         model.show(.preparing, elapsed: 0)
-        model.showNotice(DictationNotice(kind: .failure, message: "Couldn't record audio."))
+        model.showNotice(DictationNotice(kind: .failure, message: "It broke."), ofThisTake: true)
         XCTAssertEqual(announcer.messages, [], "not into the opening microphone")
 
         model.hide()
 
-        XCTAssertEqual(announcer.messages, ["Couldn't record audio."])
+        XCTAssertEqual(announcer.messages, ["It broke."])
         XCTAssertEqual(announcer.announcements.first?.urgent, true)
     }
 
     func testADisconnectMidTakeIsSpokenOnceTheTakeEnds() async throws {
         model.show(.preparing, elapsed: 0)
         model.show(.listening, elapsed: 0)
-        model.showNotice(DictationNotice(kind: .failure, message: "The microphone was disconnected."))
+        model.showNotice(DictationNotice(kind: .failure, message: "The microphone was disconnected."), ofThisTake: true)
         model.hide()
         try await waitForNoticeToHide()
 
@@ -540,21 +542,21 @@ final class OverlayModelTests: XCTestCase {
         XCTAssertEqual(announcer.cues, 1)
     }
 
-    /// The natural retry after "There were no words left to type" starts while that
+    /// The natural retry after a take without words starts while its
     /// notice is still on screen. It is a new take all the same: the
     /// microphone opens with a tone, and the same notice ending it is news.
     func testATakeStartedUnderTheLastNoticeIsANewTake() {
         let model = OverlayModel(announcer: announcer, noticeDuration: .seconds(4), titleDelay: .seconds(4))
         let takenBack = DictationNotice(
             kind: .info,
-            message: "There were no words left to type.",
+            message: "Not a word.",
             wordsDidNotLand: false
         )
         for _ in 0..<2 {
             model.show(.preparing, elapsed: 0)
             model.show(.listening, elapsed: 0)
             model.show(.transcribing, elapsed: 2)
-            model.showNotice(takenBack)
+            model.showNotice(takenBack, ofThisTake: true)
             model.hide()
         }
 
@@ -568,7 +570,7 @@ final class OverlayModelTests: XCTestCase {
         let model = OverlayModel(announcer: announcer, noticeDuration: .seconds(4))
         model.show(.listening, elapsed: 0)
         model.show(.transcribing, elapsed: 1)
-        model.showNotice(DictationNotice(kind: .failure, message: "Recognition failed."))
+        model.showNotice(DictationNotice(kind: .failure, message: "Recognition failed."), ofThisTake: true)
         model.hide()
 
         model.show(.listening, elapsed: 0)
@@ -582,7 +584,8 @@ final class OverlayModelTests: XCTestCase {
         model.show(.preparing, elapsed: 0)
         model.setHandsFree(finishKey: "Right Command")
         model.show(.listening, elapsed: 0)
-        model.showNotice(DictationNotice(kind: .info, message: "Copied to this Mac only."))
+        model.showNotice(DictationNotice(kind: .warning, message: "The disk is almost full."), ofThisTake: true)
+        XCTAssertNotNil(model.notice)
         try await waitForNoticeToHide()
 
         XCTAssertEqual(announcer.cues, 1)
@@ -644,7 +647,8 @@ final class OverlayModelTests: XCTestCase {
 
     func testNoticeDuringRecordingReturnsToLiveHUDAfterExpiry() async throws {
         model.show(.listening, elapsed: 3)
-        model.showNotice(DictationNotice(kind: .info, message: "Copied."))
+        model.showNotice(DictationNotice(kind: .warning, message: "The disk is almost full."), ofThisTake: true)
+        XCTAssertNotNil(model.notice)
 
         try await Task.sleep(for: .milliseconds(650))
 
@@ -683,16 +687,15 @@ final class OverlayModelTests: XCTestCase {
         )
     }
 
-    /// A session dismissal must not erase the live state under a notice. The
-    /// notice owns the panel until its timer decides whether to return to the
-    /// underlying session or hide an idle panel.
+    /// The take is over at once, also under what is said of it. That stays for its seconds, and
+    /// nothing of the take comes back after it.
     func testScenario030() {
         model.show(.listening, elapsed: 3)
-        model.showNotice(DictationNotice(kind: .info, message: "Copied."))
+        model.showNotice(DictationNotice(kind: .failure, message: "Recognition failed."), ofThisTake: true)
 
         model.hide()
 
-        XCTAssertEqual(model.state, .listening)
+        XCTAssertEqual(model.state, .idle)
         XCTAssertTrue(model.isVisible)
         XCTAssertNotNil(model.notice)
     }
@@ -717,7 +720,7 @@ final class OverlayModelTests: XCTestCase {
     func testScenario032() async throws {
         model.show(.transcribing, elapsed: 3)
         model.setWaitingForEngine(true)
-        model.showNotice(DictationNotice(kind: .failure, message: "Recognition failed."))
+        model.showNotice(DictationNotice(kind: .failure, message: "Recognition failed."), ofThisTake: true)
 
         model.hide()
 
@@ -730,15 +733,16 @@ final class OverlayModelTests: XCTestCase {
         XCTAssertNil(model.visibleContent)
     }
 
-    /// Starting another take supersedes a deferred dismissal from the previous
-    /// notice. A later notice must return to that new live session.
+    /// Starting another take ends the previous notice and its seconds. A later
+    /// notice must return to that new live session.
     func testScenario033() async throws {
         model.show(.transcribing, elapsed: 3)
-        model.showNotice(DictationNotice(kind: .failure, message: "Recognition failed."))
+        model.showNotice(DictationNotice(kind: .failure, message: "Recognition failed."), ofThisTake: true)
         model.hide()
 
         model.show(.listening, elapsed: 0)
-        model.showNotice(DictationNotice(kind: .info, message: "Copied."))
+        XCTAssertNil(model.notice)
+        model.showNotice(DictationNotice(kind: .warning, message: "The disk is almost full."), ofThisTake: true)
 
         try await waitForNoticeToHide()
         XCTAssertEqual(model.state, .listening)
@@ -789,24 +793,29 @@ final class OverlayModelWaitingTests: XCTestCase {
         XCTAssertTrue(model.isVisible, "no timer takes the words away")
     }
 
-    func testRefusedHistoryOptOutDoesNotLeaveWritingOverAFailedPaste() {
+    /// Two things at once: the failure is said first, and the words that wait stand there after it.
+    func testRefusedHistoryOptOutDoesNotLeaveWritingOverAFailedPaste() async throws {
         model.show(.transcribing, elapsed: 4)
         model.showNotice(DictationNotice(kind: .failure, message: "Couldn’t delete your dictations.", reason: .storage))
-        model.hide() // Insertion begins. The notice defers dismissal.
-        model.setWaiting(waiting)
-
+        XCTAssertNil(model.notice, "it is no news about this take")
+        model.hide() // Insertion begins.
         XCTAssertEqual(model.state, .idle)
-        XCTAssertEqual(model.visibleContent?.waiting, waiting)
+        XCTAssertNotNil(model.notice)
+        model.setWaiting(waiting)
+        XCTAssertNil(model.visibleContent?.waiting)
+
+        try await waitUntil { self.model.visibleContent?.waiting == self.waiting }
+        XCTAssertNil(model.notice)
         model.setWaiting(nil)
         XCTAssertFalse(model.isVisible)
     }
 
-    /// The failure notice that carries the words is not a four-second toast:
-    /// the block that holds them says everything it said, and stays.
+    /// A notice whose words wait on a card is not a four-second toast: the card says it, and stays.
     func testTheNoticeThatCarriesWaitingWordsIsNotAToast() {
         model.showNotice(DictationNotice(
             kind: .warning,
-            message: "The words couldn't be pasted. They are waiting.",
+            topic: .notPasted,
+            message: "They wait.",
             recoverableText: "Ping test",
             wordsDidNotLand: true
         ))
@@ -851,24 +860,49 @@ final class OverlayModelWaitingTests: XCTestCase {
         XCTAssertEqual(model.content.mark, .recording)
     }
 
-    /// How it ended is said once, then the block leaves.
+    /// What a click did is said once, then the block leaves.
     func testAnOutcomeIsSaidOnceAndLeaves() async throws {
-        model.setWaiting(waiting)
-        model.showOutcome(.pasted(into: "Notes"))
+        let outcome = TakeOutcome.switched(SwitchMark(one: .onlyMe, isOn: true), hint: nil)
+        model.showOutcome(outcome)
 
-        XCTAssertNil(model.waiting)
-        XCTAssertEqual(model.content.outcome, .pasted(into: "Notes"))
+        XCTAssertEqual(model.content.outcome, outcome)
         XCTAssertTrue(model.isVisible)
-        XCTAssertEqual(announcer.messages.last, "Pasted into Notes.")
+        XCTAssertEqual(announcer.messages.filter { $0 == outcome.message }.count, 1)
 
         try await waitUntil { !self.model.isVisible }
         XCTAssertNil(model.outcome)
     }
 
+    /// Words that need a click are not covered by an answer that needs none.
+    func testAnOutcomeLeavesWordsThatWaitAlone() {
+        model.setWaiting(waiting)
+        model.showOutcome(.switched(SwitchMark(one: .onlyMe, isOn: true), hint: nil))
+        model.showNotice(DictationNotice(kind: .info, message: "Copied to this Mac only."))
+        XCTAssertNil(model.outcome)
+        XCTAssertNil(model.notice)
+        XCTAssertEqual(model.content.waiting, waiting)
+    }
+
+    /// Whoever sees the words arrive needs no word about it. Who can't see it hears it, but
+    /// never into an open microphone.
+    func testWhatTheScreenShowsAnywayIsOnlySpoken() {
+        let pasted = TakeOutcome.pasted(into: "Notes")
+        model.showOutcome(pasted)
+        XCTAssertFalse(model.isVisible)
+        XCTAssertEqual(announcer.messages, [pasted.message])
+
+        model.show(.listening, elapsed: 0)
+        model.showNotice(DictationNotice(kind: .info, topic: .cancelled, message: "Off."))
+        XCTAssertNil(model.notice)
+        XCTAssertEqual(announcer.messages, [pasted.message])
+        model.hide()
+        XCTAssertEqual(announcer.messages, [pasted.message, "Off."])
+    }
+
     /// A toast over waiting words steps aside for them again.
     func testANoticeOverWaitingWordsGivesTheBlockBack() async throws {
         model.setWaiting(waiting)
-        model.showNotice(DictationNotice(kind: .warning, message: "The previous clipboard couldn't be restored."))
+        model.showNotice(DictationNotice(kind: .warning, message: "The disk is full."))
         XCTAssertNotNil(model.content.tone)
 
         try await waitUntil { self.model.notice == nil }
@@ -892,14 +926,15 @@ final class OverlayModelWaitingTests: XCTestCase {
         model.setWaiting(waiting)
         let size = NSHostingView(rootView: OverlayView(model: model)).fittingSize
         XCTAssertEqual(size.width, 384)
-        XCTAssertGreaterThanOrEqual(size.height, Bauspiel.Size.capsuleHeight * 2, "the reason and actions stay reachable")
+        XCTAssertGreaterThanOrEqual(size.height, Bauspiel.Size.capsuleHeight * 2, "the buttons stand under the sentence")
 
         var copied = waiting
         copied.isCopied = true
         model.setWaiting(copied)
         let copiedSize = NSHostingView(rootView: OverlayView(model: model)).fittingSize
         XCTAssertEqual(copiedSize.width, 356)
-        XCTAssertGreaterThan(copiedSize.height, Bauspiel.Size.capsuleHeight, "the header and the words preview")
+        XCTAssertGreaterThanOrEqual(copiedSize.height, Bauspiel.Size.capsuleHeight)
+        XCTAssertLessThan(copiedSize.height, size.height, "one sentence, and nothing to press but the two signs")
 
         if let outDir = ProcessInfo.processInfo.environment["OPENRAMBLE_RENDER_COPIED_SHOTS"]
             ?? ProcessInfo.processInfo.environment["TEST_RUNNER_RENDER_COPIED_SHOTS"] {
@@ -1020,10 +1055,16 @@ final class OverlayPanelSizeTests: XCTestCase {
         XCTAssertEqual(panel.frame.width, 384 + 2 * FloatingPanel.margin, accuracy: 1)
         XCTAssertEqual(panel.frame.height, model.blockPlace.height + 2 * FloatingPanel.margin, accuracy: 1)
         XCTAssertGreaterThanOrEqual(
-            model.blockPlace.height, 2 * Bauspiel.Size.capsuleHeight, "the reason and actions fit the card"
+            model.blockPlace.height, 2 * Bauspiel.Size.capsuleHeight, "the sentence and the buttons fit the card"
         )
 
-        model.showOutcome(.pasted(into: "Notes"))
+        let card = model.blockPlace.size
+        model.showOutcome(.switched(SwitchMark(one: .onlyMe, isOn: true), hint: nil))
+        try await settle()
+        XCTAssertEqual(model.blockPlace.size, card, "good news doesn't cover words that wait")
+
+        model.setWaiting(nil)
+        model.showOutcome(.switched(SwitchMark(one: .onlyMe, isOn: true), hint: nil))
         try await settle()
         XCTAssertLessThan(model.blockPlace.width, 384, "the capsule again, as wide as its words")
         XCTAssertGreaterThanOrEqual(model.blockPlace.width, Bauspiel.Size.capsuleMinWidth - 1)
@@ -1032,9 +1073,9 @@ final class OverlayPanelSizeTests: XCTestCase {
 
     /// The window is larger than the card in it, for the shadow. A click there is for the app below.
     func testOnlyTheCardItselfTakesClicks() async throws {
-        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(30))
-        XCTAssertTrue(overlay.showVoiceOffer(VoiceOffer(kind: .voice)))
-        defer { overlay.dismissVoiceOffer() }
+        let overlay = DictationOverlay(announcer: FakeAnnouncer())
+        overlay.setWaiting(WaitingWords(words: "See you at seven.", cause: .targetChanged), key: .rightCommand)
+        defer { overlay.setWaiting(nil, key: .rightCommand) }
         let panel = try XCTUnwrap(overlay.activePanel)
         try await settle()
         overlay.pointerMoved(to: CGPoint(x: panel.frame.minX + 4, y: panel.frame.midY))

@@ -1,0 +1,13 @@
+talked over: net strict   19.03 -> 15.49 gap -3.54 [-5.43,-2.15] fewer 19% [12,29] better/worse 53/24 of 195, 11 people, 2569 words
+talked over: net safe     19.03 -> 15.06 gap -3.97 [-6.14,-2.44] fewer 21% [14,33] better/worse 55/24 of 195, 11 people, 2569 words
+talked over: net          19.03 -> 16.12 gap -2.92 [-5.72,-0.86] fewer 15% [5,31] better/worse 62/36 of 195, 11 people, 2569 words
+talked over: mac3 strict  19.03 -> 13.31 gap -5.72 [-8.39,-2.47] fewer 30% [15,39] better/worse 56/20 of 195, 11 people, 2569 words
+talked over: mac3 safe    19.03 -> 12.69 gap -6.34 [-9.04,-3.26] fewer 33% [20,43] better/worse 59/20 of 195, 11 people, 2569 words
+talked over: mac3         19.03 -> 14.99 gap -4.05 [-7.31,-1.17] fewer 21% [7,36] better/worse 69/39 of 195, 11 people, 2569 words
+others only: mac          1471 words in 12.4 min, 118.2 a minute; takes with any text 119 of 171
+others only: net strict   1432 words in 12.4 min, 115.0 a minute; takes with any text 119 of 171
+others only: net safe     1509 words in 12.4 min, 121.2 a minute; takes with any text 128 of 171
+others only: net          1200 words in 12.4 min, 96.4 a minute; takes with any text 109 of 171
+others only: mac3 strict  1428 words in 12.4 min, 114.7 a minute; takes with any text 119 of 171
+others only: mac3 safe    1498 words in 12.4 min, 120.3 a minute; takes with any text 128 of 171
+others only: mac3         1307 words in 12.4 min, 105.0 a minute; takes with any text 112 of 171

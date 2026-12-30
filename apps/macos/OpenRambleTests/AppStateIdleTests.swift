@@ -337,13 +337,12 @@ final class AppStateIdleTests: XCTestCase {
         let aborts = await capture.abortCount
         XCTAssertEqual(stops, 1, "the recording was terminated instead of being written to disk")
         XCTAssertEqual(aborts, 0)
-        XCTAssertEqual(state.lastNotice?.kind, .info)
-        XCTAssertEqual(state.lastNotice?.message.contains("sleep"), true)
+        XCTAssertEqual(state.lastNotice?.topic, .stoppedEarly)
 
         // The explanation must reach the screen. Said in the middle of stopping him
         // does not reach: the kernel immediately redraws the panel under “recognize”.
         try await waitFor("explanation reached the panel") {
-            await self.overlay.notices.contains { $0.message.contains("sleep") }
+            await self.overlay.notices.contains { $0.topic == .stoppedEarly }
         }
     }
 
@@ -449,16 +448,15 @@ final class AppStateIdleTests: XCTestCase {
         // On a busy Mac the sound is saved after this was said, and a second notice says where it is.
         try await waitFor("the reason is said") {
             await self.overlay.notices.contains {
-                $0.kind == .failure && $0.message.contains("audio device was disconnected")
+                $0.kind == .failure && $0.message.contains("microphone was disconnected")
             }
         }
         let recording = await capture.isRecording
         XCTAssertFalse(recording)
     }
 
-    /// The Mac was too busy to take in all of the sound. The microphone is still
-    /// there, so nobody is told that it was disconnected.
-    func testASoundWithAHoleIsKeptAndTheMicrophoneIsNotBlamed() async throws {
+    /// The Mac was too busy to take in all of the sound.
+    func testASoundWithAHoleIsKeptAndSaidOnce() async throws {
         let state = try await makeReadyState(recordingDuration: 2)
         monitor.onPress?()
         try await waitFor("recording has started") { state.dictationState == .listening }
@@ -469,12 +467,10 @@ final class AppStateIdleTests: XCTestCase {
             state.dictationState == .idle && state.history.first.flatMap { state.historyAudioURL(for: $0) } != nil
         }
         XCTAssertEqual(state.history.first?.isUnfinished, true)
-        // On a busy Mac a second notice says where the sound is.
-        try await waitFor("the reason is said") {
-            await self.overlay.notices.contains { $0.message.contains("Recording stopped unexpectedly.") }
-        }
-        let blames = await overlay.notices.contains { $0.message.contains("disconnected") }
-        XCTAssertFalse(blames)
+        // On a busy Mac the one message waits until it is known where the sound is.
+        try await waitFor("it is said") { await !self.overlay.notices.isEmpty }
+        let notices = await overlay.notices
+        XCTAssertEqual(notices.map(\.topic), [.microphoneStopped], "one dictation, one message")
     }
 
     /// After disconnect, recognition does not start on the trimmed audio, and
@@ -498,7 +494,7 @@ final class AppStateIdleTests: XCTestCase {
 
         try await waitFor("exact stop reason") {
             await self.overlay.notices.contains {
-                $0.message.contains("audio device was disconnected")
+                $0.message.contains("microphone was disconnected")
             }
         }
         try await waitFor("the take is in the list, with its sound") {

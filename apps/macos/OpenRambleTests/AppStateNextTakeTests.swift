@@ -548,6 +548,16 @@ final class AppStateNextTakeTests: XCTestCase {
         XCTAssertEqual(state.waitingWords?.words, "Ping test")
         XCTAssertEqual(state.recoveredText, "Ping test")
         XCTAssertEqual(Set(state.history.map(\.text)), ["Ping test", "Second take"])
+
+        // Now it was seen, and the dictation after it takes it away for good.
+        harness.transcription.text = "Third take"
+        harness.monitor.onPress?()
+        try await until("the third to be heard") { state.dictationState == .listening }
+        XCTAssertNil(state.waitingWords)
+        harness.monitor.onRelease?()
+        try await until("the third") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+        XCTAssertNil(state.waitingWords)
+        XCTAssertEqual(menuRows(state), [])
     }
 
     private func twoTakesThatCannotLand(_ failure: TextInsertionError = .clipboardWriteFailed) async throws -> AppState {

@@ -312,20 +312,16 @@ private struct WaitingNeed: View {
                 lines: 4
             ) {
                 // What is copied already needs no second Copy.
-                if waiting.isCopied, waiting.action != .retry, !waiting.isUnsavedHold {
+                if waiting.isCopied, waiting.action != .retry {
                     Button(L10n.tr("Done")) { state.keepWaitingWordsForLater() }.buttonStyle(.pill(.soft))
                 } else {
                     Button(waiting.action == .retry ? waiting.actionVerb : L10n.tr("Copy")) {
                         if waiting.action == .retry { state.retryRecoveredText() }
-                        else if waiting.isUnsavedHold { state.copyWords(waiting.words) }
                         else { state.copyWaitingWords() }
                     }
                     .buttonStyle(.pill(waiting.isCopied ? .soft : .ink))
                 }
-                if waiting.isUnsavedHold {
-                    Button(L10n.tr("Delete"), role: .destructive) { state.discardWaitingWords(waiting) }
-                        .buttonStyle(.pill(.quiet))
-                } else if waiting.isCopied, waiting.action == .retry {
+                if waiting.isCopied, waiting.action == .retry {
                     Button(L10n.tr("Dismiss")) { state.keepWaitingWordsForLater() }.buttonStyle(.pill(.quiet))
                 } else if !waiting.isCopied, waiting.canKeepForLater {
                     Button(L10n.tr("Not now")) { state.keepWaitingWordsForLater() }

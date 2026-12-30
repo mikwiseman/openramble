@@ -21,6 +21,8 @@ enum FloatingPanel {
         panel.isReleasedWhenClosed = false
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
+        // What goes is gone at once: while macOS fades a window out, the next one is there already.
+        panel.animationBehavior = .none
         panel.level = level
         panel.backgroundColor = .clear
         panel.isOpaque = false

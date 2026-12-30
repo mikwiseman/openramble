@@ -18,7 +18,6 @@
 "Accessibility" = "Kisegítő lehetőségek";
 "Accessibility access" = "Kisegítő lehetőségek";
 "Accessibility access needs repair" = "A Kisegítő lehetőségekhez adott engedély javításra szorul";
-"Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "A Ramble engedélye ki lett kapcsolva a Kisegítő lehetőségeknél, ezért a diktálás leállt. Kapcsolja be a Rendszerbeállításokban.";
 "Accessibility was turned off for Ramble. Turn it on in System Settings." = "A Ramble engedélye ki lett kapcsolva a Kisegítő lehetőségeknél. Kapcsolja be a Rendszerbeállításokban.";
 "Activate, then press the keys you want" = "Kattintson ide, majd nyomja le a kívánt billentyűket";
 "Add" = "Hozzáadás";
@@ -48,15 +47,12 @@
 "Couldn't copy the dictation." = "Nem sikerült másolni a diktálást.";
 "Couldn't copy the transcript." = "Nem sikerült másolni az átiratot.";
 "Couldn't delete the old version's recovery texts. " = "Nem sikerült törölni a régi verzió helyreállítási szövegeit. ";
-"Couldn't handle the selected microphone's audio format: %@" = "A kiválasztott mikrofon hangformátuma nem kezelhető: %@";
 "Couldn't move the recording to the Trash." = "Nem sikerült a Kukába helyezni a felvételt.";
-"Couldn’t pause the transcription that runs in the Terminal." = "Nem sikerült szüneteltetni a Terminálban futó átírást.";
 "Couldn't pause the recording." = "Nem sikerült szüneteltetni a felvételt.";
 "Couldn’t bring back unfinished dictations: %@" = "A befejezetlen diktálásokat nem sikerült helyreállítani: %@";
 "Couldn’t create the folders Ramble needs: %@" = "Nem sikerült létrehozni a Ramble számára szükséges mappákat: %@";
 "Couldn't put the files in place: %@" = "Nem sikerült a helyükre tenni a fájlokat: %@";
 "Couldn't recognize that recording again." = "Nem sikerült újra átírni a felvételt.";
-"Couldn't record audio: %@" = "Nem sikerült hangot rögzíteni: %@";
 "Couldn't record audio: no free disk space." = "Nem sikerült hangot rögzíteni: nincs szabad hely a lemezen.";
 "Couldn’t record the others in the call: %@." = "Nem sikerült felvenni a többiek hangját a hívásban: %@.";
 "Couldn't rename the recording." = "Nem sikerült átnevezni a felvételt.";
@@ -105,8 +101,6 @@
 "Ramble stopped bringing back unfinished dictations" = "A Ramble már nem állítja helyre a befejezetlen diktálásokat";
 "Key %@" = "Billentyű: %@";
 "Last %@" = "Utolsó %@";
-"Ramble learned %@ words from your correction." = "A Ramble %@ szót tanult a javításából.";
-"Ramble learned one word from your correction." = "A Ramble egy szót tanult a javításából.";
 "Left Command" = "Bal oldali Command";
 "Left Control" = "Bal oldali Control";
 "Left Option" = "Bal oldali Option";
@@ -120,7 +114,6 @@
 "Microphone" = "Mikrofon";
 "Microphone Settings" = "Mikrofonbeállítások";
 "Microphone access" = "Mikrofon";
-"The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "A Ramble már nem használhatja a mikrofont, ezért a diktálás leállt. Kapcsolja be a Rendszerbeállításokban.";
 "The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again." = "A Ramble már nem használhatja a mikrofont. Kapcsolja be a Rendszerbeállításokban, majd nyissa meg újra a Ramble-t.";
 "Microphone and Accessibility access" = "Mikrofon és Kisegítő lehetőségek";
 "Move recording to Trash" = "Felvétel áthelyezése a Kukába";
@@ -175,8 +168,8 @@
 "Recording no longer on disk" = "A felvétel már nincs a lemezen";
 "Recording paused" = "Felvétel szüneteltetve";
 "Recording screen" = "Képernyőfelvétel folyamatban";
-"Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription." = "A felvétel leállt, mert a hangot nem sikerült a lemezre menteni. A memóriában lévő hang megmaradt az átíráshoz.";
-"Recording stopped unexpectedly." = "A felvétel váratlanul leállt.";
+" What you said until then is in Ramble." = " Amit addig mondott, a Ramble-ben van.";
+"The microphone stopped." = "A mikrofon leállt.";
 "Recording stopped, waiting for the speech model to load" = "Felvétel leállítva, várakozás a beszédmodell betöltésére";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "A felvétel leállt: nem lehetett tovább írni. Az addig rögzített rész megmaradt.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "A felvétel leállt: elfogyott a hely ezen a Macen. Az addig rögzített rész megmaradt.";
@@ -238,7 +231,6 @@
 "Text inserted" = "Szöveg beillesztve";
 "That dictation's audio is gone." = "Ennek a diktálásnak a hangja már nem érhető el.";
 "That folder didn't work: %@" = "Ez a mappa nem használható: %@";
-"The Mac went to sleep, so recording had to stop." = "A Mac alvó állapotba lépett, ezért a felvétel leállt.";
 "Ramble couldn’t check which files are safe to delete, so it deleted nothing." = "A Ramble nem tudta ellenőrizni, mely fájlok törölhetők biztonságosan, ezért semmit sem törölt.";
 "The app has no bundle identifier." = "Az alkalmazásnak nincs csomagazonosítója.";
 "The audio and transcript are still available." = "A hang és az átirat továbbra is elérhető.";
@@ -252,10 +244,8 @@
 "The file couldn't be opened." = "Nem sikerült megnyitni a fájlt.";
 "The key you hold down while dictating" = "A billentyű, amelyet diktálás közben nyomva tart";
 "The microphone cut out for %@ s. Check the text." = "A mikrofon %@ másodpercre elnémult. Ellenőrizze a szöveget.";
-"The microphone or audio device was disconnected. Dictation stopped." = "A mikrofon vagy a hangeszköz lecsatlakozott. A diktálás leállt.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Nem érkezik hang a mikrofonból. Ellenőrizze, hogy a fejhallgató csatlakozik-e ehhez a Machez.";
 "The microphone stopped (%@)." = "A mikrofon leállt (%@).";
-"The microphone stopped responding: %@" = "A mikrofon nem válaszol: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "A kiválasztott mikrofon nincs csatlakoztatva. A diktálás a rendszer alapértelmezett mikrofonját használja.";
 "The speech model didn’t start. Download it again: %@ MB." = "A beszédmodell nem indult el. Töltse le újra: %@ MB.";
 "The model's file list is corrupted: %@" = "A modell fájllistája sérült: %@";
@@ -272,7 +262,6 @@
 "A newer Ramble saved this dictionary (format %@). Update Ramble to change it. Nothing is lost." = "Ezt a szótárt egy újabb Ramble mentette (formátum: %@). A módosításához frissítse a Ramble-t. Semmi sem veszett el.";
 "The rest of this recording is being transcribed. The audio is complete." = "A felvétel hátralévő részének átírása folyamatban. A hang teljes.";
 "The speech model isn't ready yet." = "A beszédmodell még nem áll készen.";
-"The text was inserted, but the previous clipboard couldn't be restored." = "A szöveg bekerült, de a vágólap korábbi tartalmát nem sikerült visszaállítani.";
 "The transcript can't be saved. The recording continues." = "Az átirat nem menthető. A felvétel folytatódik.";
 "Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "A hangfelvételük el van mentve, így semmi sem veszett el. A Ramble hét nap után törli.";
 "This Mac can't record other apps' audio" = "Ez a Mac nem tudja rögzíteni más alkalmazások hangját";
@@ -321,24 +310,14 @@
 "the device changed" = "megváltozott az eszköz";
 "the emoji panel" = "az emojipanel";
 "the files passed verification, but Core ML couldn't load the model: %@" = "a fájlok átmentek az ellenőrzésen, de a Core ML nem tudta betölteni a modellt: %@";
-"Starting the microphone took too long. Dictation was stopped." = "A mikrofon indítása túl sokáig tartott. A diktálás leállt.";
-" The recording couldn't be kept: %@" = " Nem sikerült megőrizni a felvételt: %@";
-" The recording couldn't be kept." = " Nem sikerült megőrizni a felvételt.";
-" The recording is kept on this Mac for a few days" = " A felvétel néhány napig ezen a Macen marad";
 "Too short. Hold the key a little longer." = "Túl rövid. Tartsa lenyomva a billentyűt egy kicsit tovább.";
-"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "A mikrofon nem rögzített semmit. Ellenőrizze, hogy a megfelelő mikrofon van-e kiválasztva, és nincs-e elnémítva.";
-"The speech model is still getting ready. This dictation was kept." = "A beszédmodell még készül. Ez a diktálás megmaradt.";
-"Transcribing took too long and was stopped." = "Az átírás túl sokáig tartott, ezért leállt.";
-"Nothing was recognized, so nothing was inserted." = "Semmit sem sikerült felismerni, így nem került be szöveg.";
-"There were no words left to type." = "Egy szó sem maradt, amit le lehetne írni.";
+"The microphone recorded nothing." = "A mikrofon nem rögzített semmit.";
 "There were no words left, so the old text was kept." = "Egy szó sem maradt, ezért a régi szöveg megmaradt.";
 "Nothing new was recognized, so the text was kept." = "Nem sikerült újat felismerni, ezért a szöveg változatlan maradt.";
 "Nothing recognized" = "Nincs felismert beszéd";
-"Heard only silence from %@." = "Csak csend érkezett innen: %@.";
+"No sound from %@." = "Nem jön hang innen: %@.";
 "Still nothing recognized." = "Továbbra sincs felismert beszéd.";
-"The text was inserted, but pressing Return failed." = "A szöveg bekerült, de a Return lenyomása nem sikerült.";
-"Couldn't record audio." = "Nem sikerült hangot rögzíteni.";
-"Couldn't transcribe speech." = "Nem sikerült átírni a beszédet.";
+"Couldn’t write this down." = "Ezt nem sikerült leírni.";
 "The dictionary file couldn't be read: %@" = "Nem sikerült beolvasni a szótárfájlt: %@";
 "[couldn't transcribe this part]" = "[ezt a részt nem sikerült átírni]";
 "No display found for recording" = "Nem található kijelző a felvételhez";
@@ -358,10 +337,8 @@
 "Unfinished dictations: %@" = "Befejezetlen diktálások: %@";
 "Dictation keeps using the current model. Nothing was changed." = "A diktálás továbbra is a jelenlegi modellt használja. Semmi sem változott.";
 "The paste couldn't be confirmed in time. Your words are waiting and may already be in place." = "A beillesztést nem sikerült időben megerősíteni. A szavai várnak, és lehet, hogy már a helyükön vannak.";
-"A previous paste is still finishing. Your words are waiting." = "Egy korábbi beillesztés még folyamatban van. A szavai várnak.";
-"The words couldn't be pasted. They are waiting." = "Nem sikerült beilleszteni a szavakat. Várnak.";
-"The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting." = "Nem sikerült beilleszteni a szavakat, és a vágólap korábbi tartalmát sem sikerült visszaállítani. A szavai várnak.";
 "Copied. Press ⌘V to paste." = "Kimásolva. Beillesztés: ⌘V.";
+"If your words aren’t there, press ⌘V." = "Ha a szavai nincsenek ott, nyomja meg: ⌘V.";
 "Typing works again." = "A gépelés újra működik.";
 "No text field. Click one, then tap %@." = "Nincs szövegmező. Kattintson egy mezőbe, majd nyomja meg ezt: %@.";
 "Not pasted." = "Nincs beillesztve.";
@@ -379,7 +356,6 @@
 "Getting ready" = "Készülök";
 "Writing it down" = "Leírom";
 "Paste" = "Beillesztés";
-"The previous clipboard couldn't be restored." = "A vágólap korábbi tartalmát nem sikerült visszaállítani.";
 "%@ pastes it until you quit." = "%@: beillesztés, amíg ki nem lép.";
 "You can paste it from the menu, until you quit Ramble." = "A menüből beillesztheti, amíg ki nem lép a Ramble-ből.";
 "Allow Accessibility, so Ramble can type for you." = "Engedélyezze a Kisegítő lehetőségeket, hogy a Ramble írhasson Ön helyett.";
@@ -410,7 +386,6 @@
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Az opcionális héber modell a Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, CC BY 4.0 licenc alatt, az ivrit.ai hanganyagán tanítva. GGUF-konverzió: vladkens.";
 "Remove Hebrew?" = "Eltávolítja a héber modellt?";
 "Dictation in other languages keeps working. To get Hebrew back, you download %@ MB again." = "A más nyelvű diktálás továbbra is működik. Ha vissza szeretné kapni a hébert, újra le kell töltenie %@ MB-ot.";
-"macOS blocks typing right now, as in password fields. Your words are waiting." = "A macOS most nem engedi a gépelést, például egy jelszómezőben. A szavai várnak.";
 "Opens System Settings, where you can add the Hebrew keyboard." = "Megnyitja a Rendszerbeállításokat, ahol hozzáadhatja a héber billentyűzetet.";
 "Hebrew is downloaded" = "A héber modell letöltve";
 "Imported file" = "Importált fájl";
@@ -481,8 +456,6 @@
 "Couldn’t change the settings for AI apps." = "Nem sikerült módosítani az MI-alkalmazások beállításait.";
 "Reconnect" = "Újracsatlakoztatás";
 "Prompt copied" = "Utasítás kimásolva";
-"No text field" = "Nincs szövegmező";
-"Typing is blocked" = "A gépelés le van tiltva";
 "Copied. No text field here. Press ⌘V to paste." = "Kimásolva. Itt nincs szövegmező. Beillesztés: ⌘V.";
 "Copied. macOS blocks typing here. Press ⌘V to paste." = "Kimásolva. A macOS itt nem engedi a gépelést. Beillesztés: ⌘V.";
 "Dismiss" = "Bezárás";
@@ -503,7 +476,6 @@
 "“Bullet point”" = "„Bullet point”";
 "“Send it”" = "„Send it”";
 "More" = "Továbbiak";
-"The speech model is still downloading." = "A beszédmodell letöltése még tart.";
 "Save" = "Mentés";
 "Voice Lock" = "Voice Lock";
 "Start recording" = "Felvétel indítása";
@@ -514,8 +486,6 @@
 "Copy last dictation" = "Legutóbbi diktálás másolása";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Beilleszti a legutóbbi diktálást az aktív alkalmazásba. Az Option nyomva tartásával másolhatja.";
 " The recording couldn’t be kept." = " Nem sikerült megőrizni a felvételt.";
-" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " A felvétel el van mentve. Ha legközelebb megnyitja a Ramble-t, a menüben, a „Helyreállított felvételek” alatt találja.";
-"%@ is blocking paste" = "%@ blokkolja a beillesztést";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> A Ramble-lel rögzítve. Az átirat ezen a Macen készült.";
 "After that, Ramble works without the internet." = "Utána a Ramble internet nélkül működik.";
 "Allow microphone…" = "Mikrofon engedélyezése…";
@@ -607,12 +577,8 @@
 "Stop and insert" = "Leállítás és beillesztés";
 "Stop and quit" = "Leállítás és kilépés";
 "Stopped when Ramble quit." = "Leállt, amikor a Ramble kilépett.";
-"If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings." = "Ha ezt a felvételt sikerül helyreállítani, a menüben, a „Helyreállított felvételek” alatt találja.";
 "The dictations and their audio are removed from this Mac." = "A diktálások és a hangjuk törlődnek erről a Macről.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "A legutóbbi felvételről hiányzik a Mac hangja. Engedélyezze a Ramble-t a Képernyő- és rendszerhangfelvétel részben, majd indítsa újra az appot.";
-"The speech model is being deleted." = "A beszédmodell törlése folyamatban.";
-"The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "A beszédmodell előkészítése ehhez a Machez. Ez általában 20–40 másodpercig tart, és csak egyszer történik meg.";
-"The speech model is still being checked." = "A beszédmodell ellenőrzése még tart.";
 "This copy of Ramble comes without the Terminal command." = "A Ramble ezen példányához nem tartozik terminálparancs.";
 "This copy of Ramble comes without the plugin for AI apps." = "A Ramble ezen példányához nem tartozik bővítmény MI-alkalmazásokhoz.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Ehhez a szótárfájlhoz a Ramble újabb verziója kell (formátum: %@).";
@@ -734,15 +700,11 @@
 "I talk, Ramble types, and the room stays out of it." = "Én beszélek, a Ramble ír, a szoba zaja pedig kimarad.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Ez a hangom egy átlagos napon, átlagos tempóban.";
 "When someone else speaks, leave their words where they are." = "Ha más beszél, hagyd ki a szavait.";
-" (Settings → Advanced → Show support folder)." = " (Beállítások → Haladó → Támogatási mappa megjelenítése).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "A Ramble most nem tudja elkülöníteni a hangját. Nézze meg a Beállítások „A hangom” részét.";
-"Nothing was recognized. The recording stays only until you quit Ramble." = "Nem sikerült felismerni a beszédet. A felvétel a Ramble bezárásakor törlődik.";
-"Nothing was recognized. The recording is in Ramble." = "Semmit sem sikerült felismerni. A felvétel a Ramble-ben van.";
-"Too quiet to hear. The recording is in Ramble." = "Túl halk, nem hallani. A felvétel a Ramble-ben van.";
-"Too quiet to hear. The recording stays only until you quit Ramble." = "Túl halk, nem hallani. A felvétel a Ramble bezárásakor törlődik.";
-"Your voice wasn’t heard. The recording is in Ramble." = "A hangja nem hallatszott. A felvétel a Ramble-ben van.";
+" The recording stays only until you quit Ramble." = " A felvétel a Ramble bezárásakor törlődik.";
+"Nothing recognized." = "Semmit sem sikerült felismerni.";
+" The recording is in Ramble." = " A felvétel a Ramble-ben van.";
 "General" = "Általános";
-" The recording is in Ramble, where you can transcribe it again." = " A felvétel a Ramble-ben van, ott újból átírhatja.";
 " Your recording is saved. You’ll find it in Ramble the next time you open it." = " A felvétel el van mentve. Ha legközelebb megnyitja a Ramble-t, ott megtalálja.";
 "If Ramble can bring this recording back, you’ll find it in Ramble." = "Ha ezt a felvételt sikerül helyreállítani, a Ramble-ben találja.";
 "%@ of 10 s" = "%@ / 10 mp";
@@ -837,7 +799,6 @@
 "Your voice wasn't heard. Not pasted." = "A hangja nem hallatszott. Nincs beillesztve.";
 
 /* LoudEmptyTake */
-"Too noisy to be sure what you said. The recording is in Ramble." = "Túl nagy volt a zaj, a Ramble nem értette biztosan, mit mondott. A felvétel a Ramble-ben van.";
 "Read it again" = "Újbóli felismerés";
 "Transcribe anyway" = "Átírás mindenképp";
 
@@ -846,13 +807,13 @@
 "Now the same, whispered. It takes about 12 seconds." = "Most ugyanez suttogva. Körülbelül 12 másodpercig tart.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "A hangja el van mentve. A suttogását később is hozzáadhatja a Beállításokban.";
 "Add your whisper, and Ramble understands it better when others talk." = "Adja hozzá a suttogását, és a Ramble jobban érti majd, amikor mások beszélnek.";
-"Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Semmi sem lett leírva: a Ramble még nem ismeri a suttogását. A felvétel a Ramble-ben van.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Suttog? A Ramble kevesebbet hibázik, ha már ismeri a suttogását.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Angolul suttog? Egy jobb beszédmodell kevesebbet hibázik.";
 "Whispering in Russian? You can try a second speech model." = "Oroszul suttog? Kipróbálhat egy második beszédmodellt.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "A Ramble nem biztos benne, hogy Ön volt az. Nincs beillesztve.";
+"That didn’t sound like you." = "Ez nem az Ön hangjának tűnt.";
 "Someone else was talking. Ramble can leave out most of that." = "Valaki más beszélt. A Ramble ki tudja hagyni a szavai nagy részét.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Valaki más beszélt. Adja hozzá a hangját, és a Ramble kihagyja mások szavainak nagy részét.";
 "Only a guess from your lips. Not pasted." = "Csak tipp az ajkai alapján. Nincs beillesztve.";

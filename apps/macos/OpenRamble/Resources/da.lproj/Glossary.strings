@@ -1,7 +1,6 @@
 /* Words only the Mac app says, read before the shared Localizable table.
    English is the key itself. */
 
-"No microphone" = "Ingen mikrofon";
 "Writing" = "Skriver ned";
 "Ready. Hold %@ and speak." = "Klar. Hold %@ nede, og tal.";
 "Listening. Press %@ to finish." = "Lytter. Tryk på %@ for at afslutte.";
@@ -9,7 +8,6 @@
 "only your microphone" = "kun din mikrofon";
 "not your microphone" = "uden din mikrofon";
 "no sound coming in" = "der kommer ingen lyd";
-"Pasted" = "Indsat";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Hent · %@ MB";
@@ -39,9 +37,7 @@
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Filen med dine dikteringer var beskadiget. Ramble hentede det tilbage, der kunne reddes. Dikteringer uden tekst kan genkendes igen.";
-"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Din stemme blev ikke hørt. Lydoptagelsen gemmes kun, indtil du slutter Ramble.";
 "This dictation couldn’t be saved." = "Denne diktering kunne ikke gemmes.";
-"These words aren’t saved. Paste or delete them before you quit Ramble." = "Disse ord er ikke gemt. Indsæt eller slet dem, før du afslutter Ramble.";
 "Saved in Ramble." = "Gemt i Ramble.";
 "It is no longer in Ramble." = "Det er ikke længere i Ramble.";
 
@@ -65,9 +61,10 @@
 "Ready · Only me · Hold %@" = "Klar · Kun mig · Hold %@ nede";
 
 /* DictationReadiness */
-"Dictation needs Accessibility access. Open Ramble." = "Diktering kræver adgang til Tilgængelighed. Åbn Ramble.";
-"The speech model isn’t downloaded yet. Open Ramble." = "Talemodellen er ikke hentet endnu. Åbn Ramble.";
-"The speech model needs repair. Open Ramble." = "Talemodellen skal repareres. Åbn Ramble.";
+"Dictation needs Accessibility access." = "Diktering kræver adgang til Tilgængelighed.";
+"The speech model isn’t downloaded yet." = "Talemodellen er ikke hentet endnu.";
+"The speech model needs repair." = "Talemodellen skal repareres.";
+"The speech model is still getting ready." = "Talemodellen er ikke klar endnu.";
 
 /* WaitingWords */
 "Saved in Ramble. %@ pastes it." = "Gemt i Ramble. %@ indsætter den.";
@@ -556,9 +553,9 @@
 "Microphone level" = "Mikrofonens niveau";
 "Your microphone is at %@. Turn it up, or come closer." = "Din mikrofon står på %@. Skru op, eller kom tættere på.";
 "Turn it up" = "Skru op";
-"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "For stille til at høre. Din mikrofon står på %@. Skru op, og prøv igen.";
+"Too quiet to hear." = "For stille til at høre.";
 "Click where the words are and press ⌘Z." = "Klik der, hvor ordene står, og tryk på ⌘Z.";
-"Your microphone is now at %@. Try again." = "Din mikrofon står nu på %@. Prøv igen.";
+"Microphone at %@. Try again." = "Mikrofon på %@. Prøv igen.";
 "The camera is on only while you dictate, and no picture is saved." = "Kameraet er kun tændt, mens du dikterer, og intet billede gemmes.";
 "One download, %@." = "Én download, %@.";
 "Do you often whisper in English?" = "Hvisker du ofte på engelsk?";
@@ -628,6 +625,10 @@
 "Uses the camera to understand your whisper in English." = "Bruger kameraet til at forstå din hvisken på engelsk.";
 "To turn it off, say “%@”." = "Slå det fra ved at sige »%@«.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble er ikke sikker på, at det var dig. Klik i stedet på »%@« i Ramble.";
-"If you paste it, Ramble also learns your whisper." = "Hvis du indsætter det, lærer Ramble også din hvisken.";
+"What you had copied before is gone." = "Det, du havde kopieret før, er væk.";
 "Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble lærer, hvordan dine læber bevæger sig. Den gemmer kun tal, kun på denne Mac.";
 "May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Må Ramble lære, hvordan dine læber bevæger sig? Den gemmer kun tal, kun på denne Mac.";
+"Recording stopped early. Check the text." = "Optagelsen stoppede for tidligt. Tjek teksten.";
+"Recording stopped because audio couldn’t be saved to disk." = "Optagelsen stoppede, fordi lyden ikke kunne gemmes på disken.";
+"The microphone was disconnected." = "Mikrofonen blev frakoblet.";
+"No audio is arriving from the microphone." = "Der kommer ingen lyd fra mikrofonen.";

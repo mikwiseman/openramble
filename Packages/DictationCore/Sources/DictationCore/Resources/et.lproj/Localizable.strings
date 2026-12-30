@@ -18,7 +18,6 @@
 "Accessibility" = "Accessibility";
 "Accessibility access" = "Accessibility";
 "Accessibility access needs repair" = "Accessibility-luba vajab parandamist";
-"Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Ramble’i Accessibility-luba lülitati välja, seega dikteerimine peatus. Lülitage see sisse rakenduses System Settings.";
 "Accessibility was turned off for Ramble. Turn it on in System Settings." = "Ramble’i Accessibility-luba lülitati välja. Lülitage see sisse rakenduses System Settings.";
 "Activate, then press the keys you want" = "Aktiveerige väli ja vajutage soovitud klahve";
 "Add" = "Lisa";
@@ -48,15 +47,12 @@
 "Couldn't copy the dictation." = "Dikteerimist ei õnnestunud kopeerida.";
 "Couldn't copy the transcript." = "Ärakirja ei õnnestunud kopeerida.";
 "Couldn't delete the old version's recovery texts. " = "Vana versiooni taastamistekste ei õnnestunud kustutada. ";
-"Couldn't handle the selected microphone's audio format: %@" = "Valitud mikrofoni helivormingut ei õnnestunud töödelda: %@";
 "Couldn't move the recording to the Trash." = "Salvestist ei õnnestunud prügikasti teisaldada.";
-"Couldn’t pause the transcription that runs in the Terminal." = "Terminalis käivat tekstistamist ei õnnestunud pausile panna.";
 "Couldn't pause the recording." = "Salvestamist ei õnnestunud pausile panna.";
 "Couldn’t bring back unfinished dictations: %@" = "Lõpetamata dikteerimisi ei saanud taastada: %@";
 "Couldn’t create the folders Ramble needs: %@" = "Ramble’ile vajalikke kaustu ei õnnestunud luua: %@";
 "Couldn't put the files in place: %@" = "Faile ei õnnestunud oma kohale paigutada: %@";
 "Couldn't recognize that recording again." = "Seda salvestist ei õnnestunud uuesti tuvastada.";
-"Couldn't record audio: %@" = "Heli ei õnnestunud salvestada: %@";
 "Couldn't record audio: no free disk space." = "Heli ei õnnestunud salvestada: kettal pole vaba ruumi.";
 "Couldn’t record the others in the call: %@." = "Vestluskaaslasi ei õnnestunud salvestada: %@.";
 "Couldn't rename the recording." = "Salvestist ei õnnestunud ümber nimetada.";
@@ -105,8 +101,6 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble ei taasta enam lõpetamata dikteerimisi";
 "Key %@" = "Klahv %@";
 "Last %@" = "Viimased %@";
-"Ramble learned %@ words from your correction." = "Ramble õppis teie parandusest %@ sõna.";
-"Ramble learned one word from your correction." = "Ramble õppis teie parandusest ühe sõna.";
 "Left Command" = "Vasak Command";
 "Left Control" = "Vasak Control";
 "Left Option" = "Vasak Option";
@@ -120,7 +114,6 @@
 "Microphone" = "Mikrofon";
 "Microphone Settings" = "Mikrofoni seaded";
 "Microphone access" = "mikrofon";
-"The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Ramble’i mikrofoniluba lülitati välja, seega dikteerimine peatus. Lülitage see sisse rakenduses System Settings.";
 "The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again." = "Ramble’i mikrofoniluba lülitati välja. Lülitage see sisse rakenduses System Settings ja avage siis Ramble uuesti.";
 "Microphone and Accessibility access" = "mikrofon ja Accessibility";
 "Move recording to Trash" = "Teisalda salvestis prügikasti";
@@ -175,8 +168,8 @@
 "Recording no longer on disk" = "Salvestist pole enam kettal";
 "Recording paused" = "Salvestamine on pausil";
 "Recording screen" = "Ekraani salvestamine";
-"Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription." = "Salvestamine peatus, sest heli ei õnnestunud kettale salvestada. Mälus olnud heli säilitati tekstistamiseks.";
-"Recording stopped unexpectedly." = "Salvestamine peatus ootamatult.";
+" What you said until then is in Ramble." = " See, mida seni ütlesite, on Ramble'is.";
+"The microphone stopped." = "Mikrofon peatus.";
 "Recording stopped, waiting for the speech model to load" = "Salvestamine lõppes, ootan kõnemudeli laadimist";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "Salvestamine peatus: faili ei saanud enam kirjutada. Kõik kuni selle hetkeni säilitati.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "Salvestamine peatus: Macis sai ruum otsa. Kõik kuni selle hetkeni säilitati.";
@@ -238,7 +231,6 @@
 "Text inserted" = "Tekst sisestatud";
 "That dictation's audio is gone." = "Selle dikteerimise heli pole enam alles.";
 "That folder didn't work: %@" = "Seda kausta ei saanud kasutada: %@";
-"The Mac went to sleep, so recording had to stop." = "Mac läks unerežiimi, seega pidi salvestamine lõppema.";
 "Ramble couldn’t check which files are safe to delete, so it deleted nothing." = "Ramble ei saanud kontrollida, milliseid faile on ohutu kustutada, seega ei kustutanud see midagi.";
 "The app has no bundle identifier." = "Rakendusel pole paketi identifikaatorit.";
 "The audio and transcript are still available." = "Heli ja ärakiri on endiselt saadaval.";
@@ -252,10 +244,8 @@
 "The file couldn't be opened." = "Faili ei õnnestunud avada.";
 "The key you hold down while dictating" = "Klahv, mida dikteerimise ajal all hoiate";
 "The microphone cut out for %@ s. Check the text." = "Mikrofon ei töötanud %@ s. Vaadake tekst üle.";
-"The microphone or audio device was disconnected. Dictation stopped." = "Mikrofon või heliseade ühendati lahti. Dikteerimine peatus.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Mikrofonist heli ei saabu. Kontrollige, kas peakomplekt on selle Maciga ühendatud.";
 "The microphone stopped (%@)." = "Mikrofon peatus (%@).";
-"The microphone stopped responding: %@" = "Mikrofon lakkas vastamast: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Valitud mikrofon pole ühendatud. Dikteerimiseks kasutatakse süsteemi vaikemikrofoni.";
 "The speech model didn’t start. Download it again: %@ MB." = "Kõnemudel ei käivitunud. Laadige see uuesti alla: %@ MB.";
 "The model's file list is corrupted: %@" = "Mudeli faililoend on rikutud: %@";
@@ -272,7 +262,6 @@
 "A newer Ramble saved this dictionary (format %@). Update Ramble to change it. Nothing is lost." = "Selle sõnastiku salvestas uuem Ramble (vorming %@). Muutmiseks värskendage Ramble’it. Midagi pole kadunud.";
 "The rest of this recording is being transcribed. The audio is complete." = "Salvestise ülejäänud osa tekstistatakse. Heli on täielik.";
 "The speech model isn't ready yet." = "Kõnemudel pole veel valmis.";
-"The text was inserted, but the previous clipboard couldn't be restored." = "Tekst sisestati, kuid lõikelaua eelmist sisu ei õnnestunud taastada.";
 "The transcript can't be saved. The recording continues." = "Ärakirja ei saa salvestada. Salvestamine jätkub.";
 "Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Nende heli on salvestatud, nii et midagi pole kadunud. Ramble kustutab selle seitsme päeva pärast.";
 "This Mac can't record other apps' audio" = "See Mac ei saa teiste rakenduste heli salvestada";
@@ -321,24 +310,14 @@
 "the device changed" = "seade vahetus";
 "the emoji panel" = "emojipaneel";
 "the files passed verification, but Core ML couldn't load the model: %@" = "failid läbisid kontrolli, kuid Core ML ei suutnud mudelit laadida: %@";
-"Starting the microphone took too long. Dictation was stopped." = "Mikrofoni käivitamine võttis liiga kaua. Dikteerimine peatati.";
-" The recording couldn't be kept: %@" = " Salvestist ei õnnestunud säilitada: %@";
-" The recording couldn't be kept." = " Salvestist ei õnnestunud säilitada.";
-" The recording is kept on this Mac for a few days" = " Salvestist säilitatakse selles Macis mõni päev";
 "Too short. Hold the key a little longer." = "Liiga lühike. Hoia klahvi veidi kauem all.";
-"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Mikrofon ei salvestanud midagi. Kontrollige, kas valitud on õige mikrofon ja see pole vaigistatud.";
-"The speech model is still getting ready. This dictation was kept." = "Kõnemudel alles valmistub. See dikteerimine on alles.";
-"Transcribing took too long and was stopped." = "Tekstistamine võttis liiga kaua ja peatati.";
-"Nothing was recognized, so nothing was inserted." = "Midagi ei tuvastatud, seega ei sisestatud midagi.";
-"There were no words left to type." = "Kirjutamiseks ei jäänud ühtegi sõna.";
+"The microphone recorded nothing." = "Mikrofon ei salvestanud midagi.";
 "There were no words left, so the old text was kept." = "Ühtegi sõna ei jäänud, seega jäeti vana tekst alles.";
 "Nothing new was recognized, so the text was kept." = "Midagi uut ei tuvastatud, seega jäeti tekst muutmata.";
 "Nothing recognized" = "Midagi ei tuvastatud";
-"Heard only silence from %@." = "Seadmest „%@“ tuli ainult vaikus.";
+"No sound from %@." = "Seadmest „%@“ ei tule heli.";
 "Still nothing recognized." = "Endiselt ei tuvastatud midagi.";
-"The text was inserted, but pressing Return failed." = "Tekst sisestati, kuid Returni vajutamine nurjus.";
-"Couldn't record audio." = "Heli ei õnnestunud salvestada.";
-"Couldn't transcribe speech." = "Kõnet ei õnnestunud tekstistada.";
+"Couldn’t write this down." = "Seda ei õnnestunud üles kirjutada.";
 "The dictionary file couldn't be read: %@" = "Sõnastikufaili ei õnnestunud lugeda: %@";
 "[couldn't transcribe this part]" = "[seda osa ei õnnestunud tekstistada]";
 "No display found for recording" = "Salvestamiseks ei leitud ekraani";
@@ -358,10 +337,8 @@
 "Unfinished dictations: %@" = "Lõpetamata dikteerimisi: %@";
 "Dictation keeps using the current model. Nothing was changed." = "Dikteerimine kasutab edasi praegust mudelit. Midagi ei muudetud.";
 "The paste couldn't be confirmed in time. Your words are waiting and may already be in place." = "Kleepimist ei õnnestunud õigel ajal kinnitada. Teie sõnad ootavad ja võivad juba õiges kohas olla.";
-"A previous paste is still finishing. Your words are waiting." = "Eelmine kleepimine alles lõpeb. Teie sõnad ootavad.";
-"The words couldn't be pasted. They are waiting." = "Sõnu ei õnnestunud kleepida. Need ootavad.";
-"The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting." = "Sõnu ei õnnestunud kleepida ja lõikelaua eelmist sisu ei õnnestunud taastada. Teie sõnad ootavad.";
 "Copied. Press ⌘V to paste." = "Kopeeritud. Kleepimiseks vajutage ⌘V.";
+"If your words aren’t there, press ⌘V." = "Kui teie sõnu seal pole, vajutage ⌘V.";
 "Typing works again." = "Kirjutamine töötab jälle.";
 "No text field. Click one, then tap %@." = "Tekstivälja pole. Klõpsake väljal ja vajutage klahvi %@.";
 "Not pasted." = "Ei kleebitud.";
@@ -379,7 +356,6 @@
 "Getting ready" = "Valmistun";
 "Writing it down" = "Kirjutan üles";
 "Paste" = "Kleebi";
-"The previous clipboard couldn't be restored." = "Lõikelaua eelmist sisu ei õnnestunud taastada.";
 "%@ pastes it until you quit." = "%@ kleebib selle, kuni rakenduse sulgete.";
 "You can paste it from the menu, until you quit Ramble." = "Saate selle menüüst kleepida, kuni Ramble’i sulgete.";
 "Allow Accessibility, so Ramble can type for you." = "Lubage Accessibility, et Ramble saaks teie eest kirjutada.";
@@ -410,7 +386,6 @@
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Valikuline heebrea keele mudel on Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, litsents CC BY 4.0, treenitud ivrit.ai helisalvestistel. GGUF-teisendus: vladkens.";
 "Remove Hebrew?" = "Kas eemaldada heebrea keel?";
 "Dictation in other languages keeps working. To get Hebrew back, you download %@ MB again." = "Dikteerimine teistes keeltes töötab edasi. Kui soovite heebrea keele tagasi, laadite uuesti alla %@ MB.";
-"macOS blocks typing right now, as in password fields. Your words are waiting." = "macOS ei luba praegu kirjutada, nagu näiteks paroolilahtris. Teie sõnad ootavad.";
 "Opens System Settings, where you can add the Hebrew keyboard." = "Avab rakenduse System Settings, kus saate lisada heebrea klaviatuuri.";
 "Hebrew is downloaded" = "Heebrea keel on alla laaditud";
 "Imported file" = "Imporditud fail";
@@ -481,8 +456,6 @@
 "Couldn’t change the settings for AI apps." = "TI-rakenduste seadeid ei õnnestunud muuta.";
 "Reconnect" = "Ühenda uuesti";
 "Prompt copied" = "Päring kopeeritud";
-"No text field" = "Tekstivälja pole";
-"Typing is blocked" = "Kirjutamine on blokeeritud";
 "Copied. No text field here. Press ⌘V to paste." = "Kopeeritud. Siin pole tekstivälja. Kleepimiseks vajutage ⌘V.";
 "Copied. macOS blocks typing here. Press ⌘V to paste." = "Kopeeritud. macOS ei luba siia kirjutada. Kleepimiseks vajutage ⌘V.";
 "Dismiss" = "Sulge";
@@ -503,7 +476,6 @@
 "“Bullet point”" = "„Bullet point“";
 "“Send it”" = "„Send it“";
 "More" = "Veel";
-"The speech model is still downloading." = "Kõnemudelit alles laaditakse alla.";
 "Save" = "Salvesta";
 "Voice Lock" = "Voice Lock";
 "Start recording" = "Alusta salvestamist";
@@ -514,8 +486,6 @@
 "Copy last dictation" = "Kopeeri viimane dikteerimine";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Kleebib viimase dikteerimise esiplaanil olevasse rakendusse. Kopeerimiseks hoidke all Option.";
 " The recording couldn’t be kept." = " Salvestist ei õnnestunud säilitada.";
-" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Teie salvestis on alles. Kui Ramble’i järgmine kord avate, leiate selle menüüst „Taastatud salvestised“ alt.";
-"%@ is blocking paste" = "%@ blokeerib kleepimist";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Salvestatud Ramble'iga. See ärakiri loodi selles Macis.";
 "After that, Ramble works without the internet." = "Pärast seda töötab Ramble ilma internetita.";
 "Allow microphone…" = "Luba mikrofon…";
@@ -607,12 +577,8 @@
 "Stop and insert" = "Lõpeta ja sisesta";
 "Stop and quit" = "Lõpeta ja sulge";
 "Stopped when Ramble quit." = "Peatus, kui Ramble suleti.";
-"If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings." = "Kui Ramble’il õnnestub see salvestis taastada, leiate selle menüüst „Taastatud salvestised“ alt.";
 "The dictations and their audio are removed from this Mac." = "Dikteerimised ja nende heli kustutatakse sellest Macist.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Eelmises salvestises polnud Maci heli. Lubage Ramble jaotises „Screen & System Audio Recording“ ja taaskäivitage rakendus.";
-"The speech model is being deleted." = "Kõnemudelit kustutatakse.";
-"The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Kõnemudelit valmistatakse selle Maci jaoks ette. Tavaliselt võtab see 20–40 sekundit ja juhtub ainult üks kord.";
-"The speech model is still being checked." = "Kõnemudelit alles kontrollitakse.";
 "This copy of Ramble comes without the Terminal command." = "Selles Ramble’i koopias pole Terminali käsku.";
 "This copy of Ramble comes without the plugin for AI apps." = "Selles Ramble’i koopias pole TI-rakenduste pistikprogrammi.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Selle sõnastikufaili jaoks on vaja Ramble'i uuemat versiooni (vorming %@).";
@@ -734,15 +700,11 @@
 "I talk, Ramble types, and the room stays out of it." = "Mina räägin, Ramble kirjutab ja ruumi müra jääb välja.";
 "This is my voice on an ordinary day, at an ordinary pace." = "See on minu hääl tavalisel päeval, tavalises tempos.";
 "When someone else speaks, leave their words where they are." = "Kui keegi teine räägib, jäta tema sõnad kõrvale.";
-" (Settings → Advanced → Show support folder)." = " (Seaded → Täpsemalt → Näita tugikausta).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble ei suuda praegu teie häält teistest eristada. Vaadake seadetes valikut „Minu hääl“.";
-"Nothing was recognized. The recording stays only until you quit Ramble." = "Midagi ei tuvastatud. Salvestis on alles ainult seni, kuni sulgete Ramble'i.";
-"Nothing was recognized. The recording is in Ramble." = "Midagi ei tuvastatud. Salvestis on Ramble'is.";
-"Too quiet to hear. The recording is in Ramble." = "Liiga vaikne, ei ole kuulda. Salvestis on Ramble'is.";
-"Too quiet to hear. The recording stays only until you quit Ramble." = "Liiga vaikne, ei ole kuulda. Salvestis on alles ainult seni, kuni sulgete Ramble'i.";
-"Your voice wasn’t heard. The recording is in Ramble." = "Teie häält ei olnud kuulda. Salvestis on Ramble'is.";
+" The recording stays only until you quit Ramble." = " Salvestis on alles ainult seni, kuni sulgete Ramble'i.";
+"Nothing recognized." = "Midagi ei tuvastatud.";
+" The recording is in Ramble." = " Salvestis on Ramble'is.";
 "General" = "Üldine";
-" The recording is in Ramble, where you can transcribe it again." = " Salvestis on Ramble’is, seal saate selle uuesti tekstistada.";
 " Your recording is saved. You’ll find it in Ramble the next time you open it." = " Teie salvestis on alles. Leiate selle Ramble’ist, kui rakenduse järgmine kord avate.";
 "If Ramble can bring this recording back, you’ll find it in Ramble." = "Kui Ramble’il õnnestub see salvestis taastada, leiate selle Ramble’ist.";
 "%@ of 10 s" = "%@ / 10 s";
@@ -837,7 +799,6 @@
 "Your voice wasn't heard. Not pasted." = "Teie häält polnud kuulda. Midagi ei kleebitud.";
 
 /* LoudEmptyTake */
-"Too noisy to be sure what you said. The recording is in Ramble." = "Oli liiga lärmakas, et teie jutust kindlalt aru saada. Salvestis on Ramble’is.";
 "Read it again" = "Tuvasta uuesti";
 "Transcribe anyway" = "Tekstista ikkagi";
 
@@ -846,13 +807,13 @@
 "Now the same, whispered. It takes about 12 seconds." = "Nüüd sama asi sosinal. See võtab umbes 12 sekundit.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Teie hääl on salvestatud. Ka oma sosina saate hiljem seadetes lisada.";
 "Add your whisper, and Ramble understands it better when others talk." = "Lisage oma sosin ja Ramble saab sellest paremini aru, kui teised räägivad.";
-"Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Midagi ei kirjutatud: Ramble ei tunne veel teie sosinat. Salvestis on Ramble’is.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Sosistate? Ramble eksib vähem, kui ta tunneb teie sosinat.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Sosistate inglise keeles? Parem kõnemudel teeb vähem vigu.";
 "Whispering in Russian? You can try a second speech model." = "Sosistate vene keeles? Võite proovida teist kõnemudelit.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble pole kindel, et see olite teie. Ei kleebitud.";
+"That didn’t sound like you." = "See ei kõlanud nagu teie hääl.";
 "Someone else was talking. Ramble can leave out most of that." = "Keegi teine rääkis. Ramble saab suurema osa sellest välja jätta.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Keegi teine rääkis. Lisage oma hääl ja Ramble jätab välja suurema osa teiste jutust.";
 "Only a guess from your lips. Not pasted." = "Ainult oletus teie huulte järgi. Ei kleebitud.";

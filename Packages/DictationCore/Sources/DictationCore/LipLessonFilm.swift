@@ -74,7 +74,7 @@ public struct LipLessonFilm: Sendable, Equatable {
 extension FinishedTake {
     /// Whether Voice Lock is sure that these are the person's words, so that their lips may be learned from them.
     ///
-    /// Not what waited for a click or was put in later, not what the Lock couldn't compare, and nothing of
+    /// Not what stayed out or was put in later, not what the Lock couldn't compare, and nothing of
     /// which only a part is there. Whose face was in the picture the voice doesn't know (`LipWitness`).
     ///
     /// Nor what the ear didn't hear like that: words that the lips brought would teach them their own mistakes.

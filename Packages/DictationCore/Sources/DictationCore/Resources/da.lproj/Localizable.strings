@@ -18,7 +18,6 @@
 "Accessibility" = "Tilgængelighed";
 "Accessibility access" = "adgang til Tilgængelighed";
 "Accessibility access needs repair" = "Adgangen til Tilgængelighed skal repareres";
-"Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Tilgængelighed blev slået fra for Ramble, så dikteringen stoppede. Slå det til i Systemindstillinger.";
 "Accessibility was turned off for Ramble. Turn it on in System Settings." = "Tilgængelighed blev slået fra for Ramble. Slå det til i Systemindstillinger.";
 "Activate, then press the keys you want" = "Aktiver, og tryk derefter på de taster, du vil bruge";
 "Add" = "Tilføj";
@@ -48,15 +47,12 @@
 "Couldn't copy the dictation." = "Dikteringen kunne ikke kopieres.";
 "Couldn't copy the transcript." = "Transskriptionen kunne ikke kopieres.";
 "Couldn't delete the old version's recovery texts. " = "Gendannelsesteksterne fra den gamle version kunne ikke slettes. ";
-"Couldn't handle the selected microphone's audio format: %@" = "Den valgte mikrofons lydformat kunne ikke håndteres: %@";
 "Couldn't move the recording to the Trash." = "Optagelsen kunne ikke flyttes til papirkurven.";
-"Couldn’t pause the transcription that runs in the Terminal." = "Transskriptionen, der kører i Terminal, kunne ikke sættes på pause.";
 "Couldn't pause the recording." = "Optagelsen kunne ikke sættes på pause.";
 "Couldn’t bring back unfinished dictations: %@" = "Ufærdige dikteringer kunne ikke gendannes: %@";
 "Couldn’t create the folders Ramble needs: %@" = "De mapper, Ramble har brug for, kunne ikke oprettes: %@";
 "Couldn't put the files in place: %@" = "Filerne kunne ikke lægges på plads: %@";
 "Couldn't recognize that recording again." = "Optagelsen kunne ikke genkendes igen.";
-"Couldn't record audio: %@" = "Der kunne ikke optages lyd: %@";
 "Couldn't record audio: no free disk space." = "Der kunne ikke optages lyd: ingen ledig diskplads.";
 "Couldn’t record the others in the call: %@." = "De andre i opkaldet kunne ikke optages: %@.";
 "Couldn't rename the recording." = "Optagelsen kunne ikke omdøbes.";
@@ -105,8 +101,6 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble gendanner ikke længere ufærdige dikteringer";
 "Key %@" = "Tast %@";
 "Last %@" = "Seneste %@";
-"Ramble learned %@ words from your correction." = "Ramble lærte %@ ord af din rettelse.";
-"Ramble learned one word from your correction." = "Ramble lærte ét ord af din rettelse.";
 "Left Command" = "Venstre Command";
 "Left Control" = "Venstre Control";
 "Left Option" = "Venstre Option";
@@ -120,7 +114,6 @@
 "Microphone" = "Mikrofon";
 "Microphone Settings" = "Mikrofonindstillinger";
 "Microphone access" = "adgang til mikrofonen";
-"The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Mikrofonen blev slået fra for Ramble, så dikteringen stoppede. Slå den til i Systemindstillinger.";
 "The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again." = "Mikrofonen blev slået fra for Ramble. Slå den til i Systemindstillinger, og åbn så Ramble igen.";
 "Microphone and Accessibility access" = "adgang til mikrofonen og Tilgængelighed";
 "Move recording to Trash" = "Flyt optagelsen til papirkurven";
@@ -175,8 +168,8 @@
 "Recording no longer on disk" = "Optagelsen findes ikke længere på disken";
 "Recording paused" = "Optagelsen er sat på pause";
 "Recording screen" = "Optager skærm";
-"Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription." = "Optagelsen stoppede, fordi lyden ikke kunne gemmes på disken. Lyden i hukommelsen blev bevaret til transskription.";
-"Recording stopped unexpectedly." = "Optagelsen stoppede uventet.";
+" What you said until then is in Ramble." = " Det, du nåede at sige, ligger i Ramble.";
+"The microphone stopped." = "Mikrofonen stoppede.";
 "Recording stopped, waiting for the speech model to load" = "Optagelsen er stoppet, venter på, at talemodellen indlæses";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "Optagelsen stoppede: der kunne ikke længere skrives til den. Alt indtil da blev gemt.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "Optagelsen stoppede: der var ikke mere plads på denne Mac. Alt indtil da blev gemt.";
@@ -238,7 +231,6 @@
 "Text inserted" = "Tekst indsat";
 "That dictation's audio is gone." = "Lyden fra den diktering findes ikke længere.";
 "That folder didn't work: %@" = "Den mappe kunne ikke bruges: %@";
-"The Mac went to sleep, so recording had to stop." = "Din Mac gik på vågeblus, så optagelsen måtte stoppe.";
 "Ramble couldn’t check which files are safe to delete, so it deleted nothing." = "Ramble kunne ikke tjekke, hvilke filer der er sikre at slette, så den slettede ingenting.";
 "The app has no bundle identifier." = "Appen har intet bundle-id.";
 "The audio and transcript are still available." = "Lyden og transskriptionen er stadig tilgængelige.";
@@ -252,10 +244,8 @@
 "The file couldn't be opened." = "Filen kunne ikke åbnes.";
 "The key you hold down while dictating" = "Den tast, du holder nede, mens du dikterer";
 "The microphone cut out for %@ s. Check the text." = "Mikrofonen faldt ud i %@ s. Tjek teksten.";
-"The microphone or audio device was disconnected. Dictation stopped." = "Mikrofonen eller lydenheden blev frakoblet. Dikteringen er stoppet.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Der kommer ingen lyd fra mikrofonen. Kontroller, at dit headset er tilsluttet denne Mac.";
 "The microphone stopped (%@)." = "Mikrofonen stoppede (%@).";
-"The microphone stopped responding: %@" = "Mikrofonen holdt op med at svare: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Den valgte mikrofon er ikke tilsluttet. Diktering bruger systemets standardmikrofon.";
 "The speech model didn’t start. Download it again: %@ MB." = "Talemodellen startede ikke. Hent den igen: %@ MB.";
 "The model's file list is corrupted: %@" = "Modellens filliste er beskadiget: %@";
@@ -272,7 +262,6 @@
 "A newer Ramble saved this dictionary (format %@). Update Ramble to change it. Nothing is lost." = "En nyere Ramble har gemt denne ordbog (format %@). Opdater Ramble for at ændre den. Intet er gået tabt.";
 "The rest of this recording is being transcribed. The audio is complete." = "Resten af optagelsen transskriberes. Lyden er komplet.";
 "The speech model isn't ready yet." = "Talemodellen er ikke klar endnu.";
-"The text was inserted, but the previous clipboard couldn't be restored." = "Teksten blev indsat, men udklipsholderens tidligere indhold kunne ikke gendannes.";
 "The transcript can't be saved. The recording continues." = "Transskriptionen kan ikke gemmes. Optagelsen fortsætter.";
 "Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Lyden er gemt, så intet er gået tabt. Ramble sletter den efter syv dage.";
 "This Mac can't record other apps' audio" = "Denne Mac kan ikke optage lyd fra andre apps";
@@ -321,24 +310,14 @@
 "the device changed" = "enheden blev skiftet";
 "the emoji panel" = "emojipanelet";
 "the files passed verification, but Core ML couldn't load the model: %@" = "filerne bestod kontrollen, men Core ML kunne ikke indlæse modellen: %@";
-"Starting the microphone took too long. Dictation was stopped." = "Det tog for lang tid at starte mikrofonen. Dikteringen blev stoppet.";
-" The recording couldn't be kept: %@" = " Lydoptagelsen kunne ikke gemmes: %@";
-" The recording couldn't be kept." = " Lydoptagelsen kunne ikke gemmes.";
-" The recording is kept on this Mac for a few days" = " Lydoptagelsen gemmes på denne Mac i nogle dage";
 "Too short. Hold the key a little longer." = "For kort. Hold tasten nede lidt længere.";
-"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Mikrofonen optog ingenting. Kontroller, at den rigtige mikrofon er valgt og ikke er slået fra.";
-"The speech model is still getting ready. This dictation was kept." = "Talemodellen er ikke klar endnu. Dikteringen er gemt.";
-"Transcribing took too long and was stopped." = "Transskriptionen tog for lang tid og blev stoppet.";
-"Nothing was recognized, so nothing was inserted." = "Intet blev genkendt, så intet blev indsat.";
-"There were no words left to type." = "Der var ingen ord tilbage at skrive.";
+"The microphone recorded nothing." = "Mikrofonen optog ingenting.";
 "There were no words left, so the old text was kept." = "Der var ingen ord tilbage, så den gamle tekst blev bevaret.";
 "Nothing new was recognized, so the text was kept." = "Intet nyt blev genkendt, så teksten blev bevaret.";
 "Nothing recognized" = "Intet genkendt";
-"Heard only silence from %@." = "Hørte kun stilhed fra %@.";
+"No sound from %@." = "Ingen lyd fra %@.";
 "Still nothing recognized." = "Stadig intet genkendt.";
-"The text was inserted, but pressing Return failed." = "Teksten blev indsat, men tryk på Return mislykkedes.";
-"Couldn't record audio." = "Der kunne ikke optages lyd.";
-"Couldn't transcribe speech." = "Talen kunne ikke transskriberes.";
+"Couldn’t write this down." = "Det kunne ikke skrives ned.";
 "The dictionary file couldn't be read: %@" = "Ordbogsfilen kunne ikke læses: %@";
 "[couldn't transcribe this part]" = "[denne del kunne ikke transskriberes]";
 "No display found for recording" = "Ingen skærm fundet til optagelse";
@@ -358,10 +337,8 @@
 "Unfinished dictations: %@" = "Ufærdige dikteringer: %@";
 "Dictation keeps using the current model. Nothing was changed." = "Diktering bruger fortsat den nuværende model. Intet blev ændret.";
 "The paste couldn't be confirmed in time. Your words are waiting and may already be in place." = "Indsættelsen kunne ikke bekræftes i tide. Dine ord venter og er måske allerede på plads.";
-"A previous paste is still finishing. Your words are waiting." = "En tidligere indsættelse er ved at blive færdig. Dine ord venter.";
-"The words couldn't be pasted. They are waiting." = "Ordene kunne ikke indsættes. De venter.";
-"The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting." = "Ordene kunne ikke indsættes, og udklipsholderens tidligere indhold kunne ikke gendannes. Dine ord venter.";
 "Copied. Press ⌘V to paste." = "Kopieret. Tryk på ⌘V for at indsætte.";
+"If your words aren’t there, press ⌘V." = "Hvis dine ord ikke er der, så tryk på ⌘V.";
 "Typing works again." = "Indtastning virker igen.";
 "No text field. Click one, then tap %@." = "Intet tekstfelt. Klik i et, og tryk så på %@.";
 "Not pasted." = "Ikke indsat.";
@@ -379,7 +356,6 @@
 "Getting ready" = "Gør klar";
 "Writing it down" = "Skriver ned";
 "Paste" = "Indsæt";
-"The previous clipboard couldn't be restored." = "Udklipsholderens tidligere indhold kunne ikke gendannes.";
 "%@ pastes it until you quit." = "%@ indsætter den, indtil du slutter Ramble.";
 "You can paste it from the menu, until you quit Ramble." = "Du kan indsætte teksten fra menuen, indtil du afslutter Ramble.";
 "Allow Accessibility, so Ramble can type for you." = "Giv adgang til Tilgængelighed, så Ramble kan skrive for dig.";
@@ -410,7 +386,6 @@
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Den valgfrie model til hebraisk er Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licenseret under CC BY 4.0 og trænet på lyd fra ivrit.ai. GGUF-konvertering af vladkens.";
 "Remove Hebrew?" = "Vil du fjerne hebraisk?";
 "Dictation in other languages keeps working. To get Hebrew back, you download %@ MB again." = "Diktering på andre sprog virker stadig. Vil du have hebraisk tilbage, skal du hente %@ MB igen.";
-"macOS blocks typing right now, as in password fields. Your words are waiting." = "macOS blokerer indtastning lige nu, ligesom i felter til adgangskoder. Dine ord venter.";
 "Opens System Settings, where you can add the Hebrew keyboard." = "Åbner Systemindstillinger, hvor du kan tilføje det hebraiske tastatur.";
 "Hebrew is downloaded" = "Hebraisk er hentet";
 "Imported file" = "Importeret fil";
@@ -481,8 +456,6 @@
 "Couldn’t change the settings for AI apps." = "Indstillingerne for AI-apps kunne ikke ændres.";
 "Reconnect" = "Forbind igen";
 "Prompt copied" = "Prompt kopieret";
-"No text field" = "Intet tekstfelt";
-"Typing is blocked" = "Indtastning er blokeret";
 "Copied. No text field here. Press ⌘V to paste." = "Kopieret. Der er intet tekstfelt her. Tryk på ⌘V for at indsætte.";
 "Copied. macOS blocks typing here. Press ⌘V to paste." = "Kopieret. macOS blokerer indtastning her. Tryk på ⌘V for at indsætte.";
 "Dismiss" = "Luk";
@@ -503,7 +476,6 @@
 "“Bullet point”" = "»Bullet point«";
 "“Send it”" = "»Send it«";
 "More" = "Mere";
-"The speech model is still downloading." = "Talemodellen hentes stadig.";
 "Save" = "Gem";
 "Voice Lock" = "Voice Lock";
 "Start recording" = "Start optagelse";
@@ -514,8 +486,6 @@
 "Copy last dictation" = "Kopier seneste diktering";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Indsætter den seneste diktering i den aktive app. Hold Option nede for at kopiere i stedet.";
 " The recording couldn’t be kept." = " Lydoptagelsen kunne ikke gemmes.";
-" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Din optagelse er gemt. Næste gang du åbner Ramble, finder du den i menuen under »Gendannede optagelser«.";
-"%@ is blocking paste" = "%@ blokerer indsætning";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Optaget med Ramble. Denne transskription er lavet på denne Mac.";
 "After that, Ramble works without the internet." = "Derefter virker Ramble uden internet.";
 "Allow microphone…" = "Tillad mikrofon…";
@@ -607,12 +577,8 @@
 "Stop and insert" = "Stop og indsæt";
 "Stop and quit" = "Stop og slut";
 "Stopped when Ramble quit." = "Stoppet, da Ramble blev afsluttet.";
-"If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings." = "Hvis Ramble kan gendanne optagelsen, finder du den i menuen under »Gendannede optagelser«.";
 "The dictations and their audio are removed from this Mac." = "Dikteringerne og deres lyd fjernes fra denne Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Den seneste optagelse fik ingen lyd fra det, denne Mac afspiller. Tillad Ramble under »Optagelse af skærm og systemlyd«, og genstart appen.";
-"The speech model is being deleted." = "Talemodellen slettes.";
-"The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Talemodellen gøres klar til denne Mac. Det tager som regel 20–40 sekunder og sker kun én gang.";
-"The speech model is still being checked." = "Talemodellen kontrolleres stadig.";
 "This copy of Ramble comes without the Terminal command." = "Terminal-kommandoen følger ikke med denne kopi af Ramble.";
 "This copy of Ramble comes without the plugin for AI apps." = "Pluginet til AI-apps følger ikke med denne kopi af Ramble.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Denne ordbogsfil kræver en nyere version af Ramble (format %@).";
@@ -734,15 +700,11 @@
 "I talk, Ramble types, and the room stays out of it." = "Jeg taler, Ramble skriver, og rummet bliver udenfor.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Det her er min stemme på en helt almindelig dag, i et almindeligt tempo.";
 "When someone else speaks, leave their words where they are." = "Når en anden taler, så lad deres ord ligge.";
-" (Settings → Advanced → Show support folder)." = " (Indstillinger → Avanceret → Vis supportmappe).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble kan ikke kende din stemme fra andres lige nu. Se under »Min stemme« i Indstillinger.";
-"Nothing was recognized. The recording stays only until you quit Ramble." = "Intet blev genkendt. Lydoptagelsen gemmes kun, indtil du slutter Ramble.";
-"Nothing was recognized. The recording is in Ramble." = "Intet blev genkendt. Lydoptagelsen ligger i Ramble.";
-"Too quiet to hear. The recording is in Ramble." = "For stille til at høre. Lydoptagelsen ligger i Ramble.";
-"Too quiet to hear. The recording stays only until you quit Ramble." = "For stille til at høre. Lydoptagelsen gemmes kun, indtil du slutter Ramble.";
-"Your voice wasn’t heard. The recording is in Ramble." = "Din stemme blev ikke hørt. Lydoptagelsen ligger i Ramble.";
+" The recording stays only until you quit Ramble." = " Lydoptagelsen gemmes kun, indtil du slutter Ramble.";
+"Nothing recognized." = "Intet blev genkendt.";
+" The recording is in Ramble." = " Lydoptagelsen ligger i Ramble.";
 "General" = "Generelt";
-" The recording is in Ramble, where you can transcribe it again." = " Optagelsen ligger i Ramble, hvor du kan transskribere den igen.";
 " Your recording is saved. You’ll find it in Ramble the next time you open it." = " Din optagelse er gemt. Du finder den i Ramble, næste gang du åbner appen.";
 "If Ramble can bring this recording back, you’ll find it in Ramble." = "Hvis Ramble kan gendanne optagelsen, finder du den i Ramble.";
 "%@ of 10 s" = "%@ af 10 s";
@@ -837,7 +799,6 @@
 "Your voice wasn't heard. Not pasted." = "Din stemme blev ikke hørt. Intet blev indsat.";
 
 /* LoudEmptyTake */
-"Too noisy to be sure what you said. The recording is in Ramble." = "Der var for meget støj til at være sikker på, hvad du sagde. Optagelsen ligger i Ramble.";
 "Read it again" = "Læs igen";
 "Transcribe anyway" = "Transskriber alligevel";
 
@@ -846,13 +807,13 @@
 "Now the same, whispered. It takes about 12 seconds." = "Nu det samme, hvisket. Det tager omkring 12 sekunder.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Din stemme er gemt. Du kan også tilføje din hvisken senere i Indstillinger.";
 "Add your whisper, and Ramble understands it better when others talk." = "Tilføj din hvisken, så forstår Ramble den bedre, når andre taler.";
-"Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Intet blev skrevet: Ramble kender ikke din hvisken endnu. Optagelsen ligger i Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Hvisker du? Ramble laver færre fejl, når den kender din hvisken.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Hvisker du på engelsk? En bedre talemodel laver færre fejl.";
 "Whispering in Russian? You can try a second speech model." = "Hvisker du på russisk? Du kan prøve en anden talemodel.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble er ikke sikker på, at det var dig. Ikke indsat.";
+"That didn’t sound like you." = "Det lød ikke som dig.";
 "Someone else was talking. Ramble can leave out most of that." = "En anden talte. Ramble kan udelade det meste af det.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "En anden talte. Tilføj din stemme, så udelader Ramble det meste af det, andre siger.";
 "Only a guess from your lips. Not pasted." = "Kun et gæt ud fra dine læber. Ikke indsat.";

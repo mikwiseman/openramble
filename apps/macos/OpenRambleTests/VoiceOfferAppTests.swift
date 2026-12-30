@@ -4,9 +4,8 @@ import DictationCore
 import LocalASR
 import XCTest
 
-/// Post-dictation voice / whisper offer card, VoiceOver once-only announcement,
-/// settings persistence, navigation to `.teachVoice`, and suppression over
-/// full-screen talks or active recordings.
+/// What Home offers after a dictation: settings persistence, navigation to `.teachVoice`, and
+/// the empty take that was a whisper.
 @MainActor
 final class VoiceOfferAppTests: XCTestCase {
     func testWhisperLessonRetryCannotDropItsVoiceLockAfterChoosingEveryone() async throws {
@@ -145,220 +144,32 @@ final class VoiceOfferAppTests: XCTestCase {
         }
     }
 
-    // MARK: - Copy and OverlayContent
+    // MARK: - Words
 
-    func testVoiceOfferCopyAndExisting26LanguageButtons() {
-        let enVoice = VoiceOffer(kind: .voice, language: .english)
-        XCTAssertEqual(
-            enVoice.message,
-            "Someone else was talking. Add your voice, and Ramble leaves out most of what others say."
-        )
-        XCTAssertEqual(enVoice.actionTitle, "Add my voice…")
-        XCTAssertEqual(enVoice.dismissTitle, "Not now")
-
-        let ruVoice = VoiceOffer(kind: .voice, language: .russian)
-        XCTAssertEqual(
-            ruVoice.message,
-            "Рядом говорил кто-то ещё. Добавьте свой голос, и Ramble не будет записывать большую часть чужих слов."
-        )
-        XCTAssertEqual(ruVoice.actionTitle, L10n.mac("Add my voice…", language: .russian))
-        XCTAssertEqual(ruVoice.dismissTitle, L10n.tr("Not now", language: .russian))
-
-        let enWhisper = VoiceOffer(kind: .whisper, language: .english)
-        XCTAssertEqual(
-            enWhisper.message,
-            "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble."
-        )
-        XCTAssertEqual(enWhisper.actionTitle, "Add my whisper…")
-        XCTAssertEqual(enWhisper.dismissTitle, "Not now")
-
-        let ruWhisper = VoiceOffer(kind: .whisper, language: .russian)
-        XCTAssertEqual(
-            ruWhisper.message,
-            L10n.tr("Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble.", language: .russian)
-        )
-        XCTAssertEqual(ruWhisper.actionTitle, L10n.mac("Add my whisper…", language: .russian))
-
-        // The lesson begins with what Ramble doesn't know yet.
-        XCTAssertEqual(VoiceOffer(kind: .firstWhisper, language: .english).actionTitle, "Add my voice…")
-        XCTAssertEqual(
-            VoiceOffer(kind: .firstWhisper, knowsVoice: true, language: .english).actionTitle, "Add my whisper…"
-        )
-
-        // A download says how much it is before anybody presses.
-        let english = VoiceOffer(kind: .betterEnglish, megabytes: 994, language: .english)
-        XCTAssertEqual(english.message, "Whispering in English? A better speech model makes fewer mistakes. One download, 994 MB.")
-        XCTAssertTrue(VoiceOffer.size(995, language: .russian).hasSuffix("МБ."), VoiceOffer.size(995, language: .russian))
-        XCTAssertEqual(english.actionTitle, "Get it")
-        XCTAssertEqual(english.dismissTitle, "Not now")
-        let russian = VoiceOffer(kind: .betterRussian, megabytes: 270, language: .english)
-        XCTAssertEqual(russian.message, "Whispering in Russian? You can try a second speech model. One download, 270 MB.")
-        XCTAssertEqual(russian.actionTitle, "Get it")
-        for language in AppLanguage.allCases where language != .english {
-            for model in [english, russian] {
-                let offer = VoiceOffer(kind: model.kind, megabytes: 994, language: language)
+    /// The button names the lesson that comes first, and a download says how much it is before
+    /// anybody presses.
+    func testTheButtonOfAnOfferSaysWhereItLeads() {
+        for language in AppLanguage.allCases {
+            let voice = VoiceOffer(kind: .voice, language: language).actionTitle
+            let whisper = VoiceOffer(kind: .whisper, language: language).actionTitle
+            XCTAssertNotEqual(voice, whisper, "\(language)")
+            XCTAssertEqual(VoiceOffer(kind: .firstWhisper, language: language).actionTitle, voice)
+            XCTAssertEqual(VoiceOffer(kind: .firstWhisper, knowsVoice: true, language: language).actionTitle, whisper)
+            for kind in [VoiceOfferKind.betterEnglish, .betterRussian] {
+                let offer = VoiceOffer(kind: kind, megabytes: 994, language: language)
                 XCTAssertTrue(offer.message.contains("994"), "\(language)")
-                XCTAssertNotEqual(offer.actionTitle, model.actionTitle, "\(language)")
+                XCTAssertFalse([voice, whisper].contains(offer.actionTitle), "\(language)")
             }
         }
-
-        let heWhisper = VoiceOffer(kind: .whisper, language: .hebrew)
-        // A Hebrew letter or the mark before "Ramble": either way the line begins at the right.
-        let first = heWhisper.message.unicodeScalars.first?.value ?? 0
-        XCTAssertTrue(first == 0x200F || (0x05D0...0x05EA).contains(first), heWhisper.message)
+        XCTAssertTrue(VoiceOffer.size(995, language: .russian).hasSuffix("МБ."), VoiceOffer.size(995, language: .russian))
     }
 
-    func testOverlayContentStandaloneAndAttachedToCopiedWaitingCard() {
-        let offer = VoiceOffer(kind: .voice, language: .english)
+    // MARK: - AppState integration, persistence and navigation
 
-        // Standalone offer appears even if the listening window size is tiny.
-        for size in DictationOverlaySize.allCases {
-            let content = OverlayContent.make(
-                state: .idle,
-                notice: nil,
-                elapsed: 0,
-                size: size,
-                voiceOffer: offer
-            )
-            XCTAssertEqual(content.voiceOffer, offer)
-            XCTAssertEqual(content.panelWidth, 356)
-            XCTAssertTrue(content.usesPanel)
-            XCTAssertNil(content.glyph, "quiet offer wears no warning sign")
-            XCTAssertFalse(content.showsDictatedWords)
-            XCTAssertEqual(content.voice, .speech(offer.message, urgent: false))
-        }
-
-        // Attached cleanly to a calm Copied card, never to an uncopied error card.
-        let copied = WaitingWords(words: "Check the draft.", cause: .noTextField, isCopied: true)
-        let withCopied = OverlayContent.make(
-            state: .idle,
-            notice: nil,
-            elapsed: 0,
-            waiting: copied,
-            voiceOffer: offer
-        )
-        XCTAssertEqual(withCopied.voiceOffer, offer)
-
-        let uncopied = WaitingWords(words: "Check the draft.", cause: .notPasted, isCopied: false)
-        let withUncopied = OverlayContent.make(
-            state: .idle,
-            notice: nil,
-            elapsed: 0,
-            waiting: uncopied,
-            voiceOffer: offer
-        )
-        XCTAssertNil(withUncopied.voiceOffer)
-    }
-
-    // MARK: - OverlayModel & VoiceOver once-only
-
-    func testVoiceOverReadsOfferOnceEvenAcrossLateDismissAndHover() {
-        let announcer = FakeAnnouncer()
-        let model = OverlayModel(
-            announcer: announcer,
-            noticeDuration: .milliseconds(120),
-            offerDuration: .seconds(5)
-        )
-        let offer = VoiceOffer(kind: .voice, language: .english)
-
-        // Show right after a take whose async `.dismiss` is still in flight.
-        model.show(.transcribing, elapsed: 2)
-        XCTAssertTrue(model.showVoiceOffer(offer))
-        XCTAssertTrue(model.isVisible)
-        XCTAssertEqual(announcer.messages, [offer.message])
-        XCTAssertEqual(announcer.announcements.first?.urgent, false)
-
-        // Late `.dismiss` from overlayQueue must neither hide the offer nor re-announce it.
-        model.hide()
-        XCTAssertTrue(model.isVisible)
-        XCTAssertEqual(model.voiceOffer, offer)
-        XCTAssertEqual(announcer.messages, [offer.message])
-
-        // Re-showing the same offer ID or hovering never repeats VoiceOver.
-        model.setVoiceOfferHovered(true)
-        model.setVoiceOfferHovered(false)
-        XCTAssertTrue(model.showVoiceOffer(offer))
-        XCTAssertEqual(announcer.messages, [offer.message])
-    }
-
-    func testVoiceOverReadsOfferOnceWhenAttachedToCopiedWaitingCard() {
-        let announcer = FakeAnnouncer()
-        let model = OverlayModel(announcer: announcer, offerDuration: .seconds(5))
-        let copied = WaitingWords(words: "Send the draft.", cause: .noTextField, isCopied: true)
-        let offer = VoiceOffer(kind: .voice, language: .english)
-
-        model.setWaiting(copied)
-        let afterWaitingCount = announcer.messages.count
-        XCTAssertEqual(afterWaitingCount, 1)
-
-        XCTAssertTrue(model.showVoiceOffer(offer))
-        XCTAssertEqual(announcer.messages.count, 2)
-        XCTAssertEqual(announcer.messages.last, offer.message)
-        XCTAssertEqual(announcer.announcements.last?.urgent, false)
-
-        // When the Copied card leaves first, the offer stays visible without re-announcing.
-        model.setWaiting(nil)
-        XCTAssertTrue(model.isVisible)
-        XCTAssertEqual(model.voiceOffer, offer)
-        XCTAssertEqual(announcer.messages.count, 2)
-    }
-
-    func testOfferButtonsAutoHideAndPanelFocusBehavior() async throws {
-        let overlay = DictationOverlay(
-            announcer: FakeAnnouncer(),
-            noticeDuration: .milliseconds(120),
-            offerDuration: .milliseconds(120)
-        )
-        let offer = VoiceOffer(kind: .voice, language: .english)
-
-        let actions = Box<[VoiceOfferKind]>([])
-        let dismissed = Box<[VoiceOfferKind]>([])
-        overlay.onVoiceOfferAction = { actions.value.append($0) }
-        overlay.onVoiceOfferNotNow = { dismissed.value.append($0) }
-
-        XCTAssertTrue(overlay.showVoiceOffer(offer))
-        let panel = try XCTUnwrap(overlay.activePanel)
-        XCTAssertTrue(panel.styleMask.contains(.nonactivatingPanel), "offer must never steal keyboard focus")
-        XCTAssertFalse(panel.ignoresMouseEvents, "offer buttons must accept clicks")
-        XCTAssertEqual(panel.sharingType, .readOnly, "offer shows no dictated words")
-
-        // Unclicked auto-hide leaves without counting as "Not now" and restores mouse pass-through.
-        try await waitUntil { overlay.shownTake.voiceOffer == nil && panel.ignoresMouseEvents }
-        XCTAssertEqual(actions.value, [])
-        XCTAssertEqual(dismissed.value, [])
-
-        // Clicking action button fires callback once and closes.
-        let second = VoiceOffer(kind: .whisper, language: .english)
-        XCTAssertTrue(overlay.showVoiceOffer(second))
-        overlay.shownTake.triggerVoiceOfferAction()
-        XCTAssertEqual(actions.value, [.whisper])
-        XCTAssertNil(overlay.shownTake.voiceOffer)
-        XCTAssertTrue(panel.ignoresMouseEvents)
-
-        // Clicking "Not now" fires dismiss callback once and closes.
-        let third = VoiceOffer(kind: .voice, language: .english)
-        XCTAssertTrue(overlay.showVoiceOffer(third))
-        overlay.shownTake.dismissVoiceOfferAsNotNow()
-        XCTAssertEqual(dismissed.value, [.voice])
-        XCTAssertNil(overlay.shownTake.voiceOffer)
-    }
-
-    func testNewDictationClearsVisibleOfferWithoutRecordingNotNow() {
-        let model = OverlayModel(announcer: FakeAnnouncer(), offerDuration: .seconds(5))
-        let dismissed = Box<[VoiceOfferKind]>([])
-        model.onVoiceOfferNotNow = { dismissed.value.append($0) }
-
-        XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .voice, language: .english)))
-        model.show(.preparing, elapsed: 0)
-        XCTAssertNil(model.voiceOffer)
-        XCTAssertEqual(dismissed.value, [])
-    }
-
-    // MARK: - AppState integration, persistence, navigation, and suppression
-
+    /// Home shows it, the small window doesn't, and only what somebody could see counts as asked.
     func testAppStateOffersVoicePersistsStateAndNavigatesToTeachVoice() async throws {
         let h = try makeHarness()
-        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(5))
+        let overlay = DictationOverlay(announcer: FakeAnnouncer())
         h.overlayOverride = overlay
         let state = h.makeState()
 
@@ -371,13 +182,18 @@ final class VoiceOfferAppTests: XCTestCase {
         defer { watching.cancel() }
 
         state.evaluateVoiceOfferAfterTake(samples: makeVoicedSpeech(seconds: 2.0), notice: nil)
-        try await waitUntil { overlay.shownTake.voiceOffer?.kind == .voice }
-
+        try await waitUntil { state.shownHomeOffer?.kind == .voice }
+        XCTAssertFalse(overlay.shownTake.isVisible)
+        XCTAssertEqual(state.voiceOfferState.voice.shownCount, 0)
+        state.homeOfferEndsWithTheNextTake()
+        XCTAssertNotNil(state.homeOffer, "whoever hasn't opened Home has not answered")
+        state.homeOfferWasSeen()
+        state.homeOfferWasSeen()
         XCTAssertEqual(state.voiceOfferState.voice.shownCount, 1)
         XCTAssertEqual(state.voiceOfferState.voice.lastShownAt, baseTime)
 
-        // Clicking "Add my voice…" opens `.teachVoice` for the spoken lesson.
-        overlay.shownTake.triggerVoiceOfferAction()
+        // The button opens `.teachVoice` for the spoken lesson.
+        state.openVoiceOffer(.voice)
         XCTAssertNil(state.pendingVoiceLockExtraMark)
         XCTAssertEqual(requests.value.last, .page(.teachVoice))
 
@@ -388,8 +204,8 @@ final class VoiceOfferAppTests: XCTestCase {
         // Same day: suppressed without running a second offer.
         now.value = baseTime.addingTimeInterval(3_600)
         state.evaluateVoiceOfferAfterTake(samples: makeVoicedSpeech(seconds: 2.0), notice: nil)
-        try await Task.sleep(for: .milliseconds(50))
-        XCTAssertNil(overlay.shownTake.voiceOffer)
+        try await waitUntil { state.voiceOfferTask == nil }
+        XCTAssertNil(state.homeOffer)
         XCTAssertEqual(state.voiceOfferState.voice.shownCount, 1)
 
         // Persisted in settings across a fresh AppState using the same defaults.
@@ -399,8 +215,6 @@ final class VoiceOfferAppTests: XCTestCase {
 
     func testAppStateStopsAfterThreeOffersInAll() async throws {
         let h = try makeHarness()
-        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(5))
-        h.overlayOverride = overlay
         let state = h.makeState()
 
         let now = Box(baseTime)
@@ -410,48 +224,19 @@ final class VoiceOfferAppTests: XCTestCase {
         for day in 0..<3 {
             now.value = baseTime.addingTimeInterval(Double(day) * 86_400)
             state.evaluateVoiceOfferAfterTake(samples: makeVoicedSpeech(seconds: 2.0), notice: nil)
-            try await waitUntil { overlay.shownTake.voiceOffer?.kind == .voice }
-            overlay.dismissVoiceOffer()
+            try await waitUntil { state.homeOffer?.kind == .voice }
+            state.homeOfferWasSeen()
+            state.homeOfferEndsWithTheNextTake()
+            XCTAssertNil(state.homeOffer)
         }
         XCTAssertEqual(state.voiceOfferState.voice.shownCount, 3)
 
         // Day 4: lifetime cap reached.
         now.value = baseTime.addingTimeInterval(3 * 86_400)
         state.evaluateVoiceOfferAfterTake(samples: makeVoicedSpeech(seconds: 2.0), notice: nil)
-        try await Task.sleep(for: .milliseconds(50))
-        XCTAssertNil(overlay.shownTake.voiceOffer)
+        try await waitUntil { state.voiceOfferTask == nil }
+        XCTAssertNil(state.homeOffer)
         XCTAssertEqual(state.voiceOfferState.voice.shownCount, 3)
-    }
-
-    func testAppStateNeverOffersAgainAfterNotNowTwice() async throws {
-        let h = try makeHarness()
-        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(5))
-        h.overlayOverride = overlay
-        let state = h.makeState()
-
-        let now = Box(baseTime)
-        state.voiceOfferClock = { now.value }
-        state.voiceOfferCountVoices = { _ in SpeakerVoiceCounts(voiced: 50, one: 50, mixed: 25) }
-
-        // Day 1 -> Not now #1
-        state.evaluateVoiceOfferAfterTake(samples: makeVoicedSpeech(seconds: 2.0), notice: nil)
-        try await waitUntil { overlay.shownTake.voiceOffer?.kind == .voice }
-        overlay.shownTake.dismissVoiceOfferAsNotNow()
-        XCTAssertEqual(state.voiceOfferState.voice.notNowCount, 1)
-
-        // Day 2 -> Not now #2
-        now.value = baseTime.addingTimeInterval(86_400)
-        state.evaluateVoiceOfferAfterTake(samples: makeVoicedSpeech(seconds: 2.0), notice: nil)
-        try await waitUntil { overlay.shownTake.voiceOffer?.kind == .voice }
-        overlay.shownTake.dismissVoiceOfferAsNotNow()
-        XCTAssertEqual(state.voiceOfferState.voice.notNowCount, 2)
-
-        // Day 3 -> permanently silenced
-        now.value = baseTime.addingTimeInterval(2 * 86_400)
-        state.evaluateVoiceOfferAfterTake(samples: makeVoicedSpeech(seconds: 2.0), notice: nil)
-        try await Task.sleep(for: .milliseconds(50))
-        XCTAssertNil(overlay.shownTake.voiceOffer)
-        XCTAssertEqual(state.voiceOfferState.voice.shownCount, 2)
     }
 
     // MARK: - An empty take that was a whisper
@@ -490,8 +275,6 @@ final class VoiceOfferAppTests: XCTestCase {
         h.activeInputDeviceUIDOverride = { _ in "built-in-mic" }
         try h.installModelMarker()
         try h.installDiarizationModelMarker()
-        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(5))
-        h.overlayOverride = overlay
         let recognizer = ReadinessControlledRecognizer(hasSpeakerConditioning: true)
         await recognizer.setFileResult(ASRResult(text: "Check the draft tonight.", audioDuration: 2.4, processingDuration: 0))
         h.recognizer = recognizer
@@ -519,7 +302,8 @@ final class VoiceOfferAppTests: XCTestCase {
         state.voiceLockEnabled = false
         let unlocked = await state.isUntaughtWhisper(whisper, on: deviceKey, level: nil)
         XCTAssertFalse(unlocked)
-        XCTAssertFalse(state.offerWhisperLesson(for: session))
+        state.offerWhisperLesson(for: session)
+        XCTAssertNil(state.homeOffer)
         state.voiceLockEnabled = true
         let silence = await state.isUntaughtWhisper([Float](repeating: 0, count: whisper.count), on: deviceKey, level: nil)
         XCTAssertFalse(silence)
@@ -537,16 +321,10 @@ final class VoiceOfferAppTests: XCTestCase {
         let requests = Box<[WindowRequest]>([])
         let watching = state.windowRequests().sink { requests.value.append($0) }
         defer { watching.cancel() }
-        XCTAssertTrue(state.offerWhisperLesson(for: session))
-        XCTAssertEqual(overlay.shownTake.voiceOffer?.kind, .whisper)
-        XCTAssertEqual(state.voiceOfferState.whisper.shownCount, 1)
-
-        // Once a day.
+        state.offerWhisperLesson(for: session)
+        XCTAssertEqual(state.shownHomeOffer?.kind, .whisper)
         now.value = baseTime.addingTimeInterval(3_600)
-        let sameDay = await state.isUntaughtWhisper(whisper, on: deviceKey, level: nil)
-        XCTAssertFalse(sameDay)
-
-        overlay.shownTake.triggerVoiceOfferAction()
+        state.openVoiceOffer(.whisper)
         XCTAssertEqual(state.pendingVoiceLockExtraMark, .whispered)
         XCTAssertEqual(requests.value.last, .page(.teachVoice))
         XCTAssertFalse(state.canReadAgainAfterWhisperLesson)
@@ -648,46 +426,18 @@ final class VoiceOfferAppTests: XCTestCase {
         XCTAssertTrue(again)
     }
 
-    func testWhisperOfferNeverReturnsAfterNotNowTwice() async throws {
-        let h = try makeHarness()
-        h.activeInputDeviceUIDOverride = { _ in "built-in-mic" }
-        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(5))
-        h.overlayOverride = overlay
-        let state = h.makeState()
-        let now = Box(baseTime)
-        state.voiceOfferClock = { now.value }
-        let (deviceKey, _) = teachVoice(state)
-        let whisper = whisper, heard = person(0.34)
-        state.personInSound = { _ in heard }
-
-        for day in 0..<2 {
-            now.value = baseTime.addingTimeInterval(Double(day) * 86_400)
-            let isWhisper = await state.isUntaughtWhisper(whisper, on: deviceKey, level: nil)
-            XCTAssertTrue(isWhisper)
-            XCTAssertTrue(state.offerWhisperLesson(for: DictationSessionID()))
-            overlay.shownTake.dismissVoiceOfferAsNotNow()
-            XCTAssertEqual(state.voiceOfferState.whisper.notNowCount, day + 1)
-        }
-        now.value = baseTime.addingTimeInterval(2 * 86_400)
-        let third = await state.isUntaughtWhisper(whisper, on: deviceKey, level: nil)
-        XCTAssertFalse(third)
-        XCTAssertFalse(state.offerWhisperLesson(for: DictationSessionID()))
-    }
-
     func testFailedWhisperNeverHarmsSpokenVoiceAndLessonCooldownSuppressesSameDayOffer() async throws {
         let h = try makeHarness()
         h.activeInputDeviceUIDOverride = { _ in "built-in-mic" }
         let state = h.makeState()
         let now = Box(baseTime)
         state.voiceOfferClock = { now.value }
-        let (deviceKey, profile) = teachVoice(state)
-        let whisper = whisper, heard = person(0.34)
-        state.personInSound = { _ in heard }
+        let (_, profile) = teachVoice(state)
 
         // Completing the spoken voice lesson starts a 24 h cooldown on whisper offers.
         state.voiceLockTeachingState = .completed
-        let sameDay = await state.isUntaughtWhisper(whisper, on: deviceKey, level: nil)
-        XCTAssertFalse(sameDay, "finished voice lesson suppresses same-day whisper offer")
+        state.offerWhisperLesson(for: DictationSessionID())
+        XCTAssertNil(state.homeOffer, "finished voice lesson suppresses same-day whisper offer")
 
         // A failed whisper attempt (e.g. denied microphone) leaves the spoken voice untouched.
         state.resetVoiceLockTeachingUI()
@@ -698,8 +448,8 @@ final class VoiceOfferAppTests: XCTestCase {
         XCTAssertFalse(state.hasWhisperedVoiceMark)
 
         now.value = baseTime.addingTimeInterval(86_401)
-        let nextDay = await state.isUntaughtWhisper(whisper, on: deviceKey, level: nil)
-        XCTAssertTrue(nextDay)
+        state.offerWhisperLesson(for: DictationSessionID())
+        XCTAssertEqual(state.homeOffer?.kind, .whisper)
     }
 
     private func makeSteppedAudio(stepDBFS: [Double]) -> [Float] {
@@ -716,36 +466,6 @@ final class VoiceOfferAppTests: XCTestCase {
 
     private func makeFDDT(longLikeness: [Float], voiced: Float = 1.0) -> [Float] {
         longLikeness.flatMap { [$0, $0, 0.0, voiced] }
-    }
-
-    func testAppStateSuppressesOverFullScreenTalkAndDismissesWhenRecordingStarts() async throws {
-        let h = try makeHarness()
-        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(5))
-        h.overlayOverride = overlay
-        let state = h.makeState()
-
-        let now = Box(baseTime)
-        state.voiceOfferClock = { now.value }
-        state.voiceOfferCountVoices = { _ in SpeakerVoiceCounts(voiced: 60, one: 35, mixed: 0) }
-        state.isOverFullScreenTalk = { true }
-
-        // Suppressed over a full-screen talk without burning a count.
-        state.evaluateVoiceOfferAfterTake(samples: makeVoicedSpeech(seconds: 2.0), notice: nil)
-        try await Task.sleep(for: .milliseconds(50))
-        XCTAssertNil(overlay.shownTake.voiceOffer)
-        XCTAssertEqual(state.voiceOfferState.voice.shownCount, 0)
-
-        // Leaving full-screen allows the offer; starting a recording dismisses it at once.
-        state.isOverFullScreenTalk = { false }
-        state.evaluateVoiceOfferAfterTake(samples: makeVoicedSpeech(seconds: 2.0), notice: nil)
-        try await waitUntil { overlay.shownTake.voiceOffer?.kind == .voice }
-
-        state.startRecording()
-        try await waitUntil { state.meetingState == .recording }
-        XCTAssertNil(overlay.shownTake.voiceOffer)
-
-        state.stopRecording()
-        try await waitUntil { state.meetingState == .idle }
     }
 
     // MARK: - Synthetic audio fixtures

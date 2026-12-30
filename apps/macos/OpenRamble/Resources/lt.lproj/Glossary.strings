@@ -1,7 +1,6 @@
 /* Words only the Mac app says, read before the shared Localizable table.
    English is the key itself. */
 
-"No microphone" = "Nėra mikrofono";
 "Writing" = "Užrašau";
 "Ready. Hold %@ and speak." = "Paruošta. Laikykite klavišą %@ ir kalbėkite.";
 "Listening. Press %@ to finish." = "Klausausi. Paspauskite klavišą %@, kad baigtumėte.";
@@ -9,7 +8,6 @@
 "only your microphone" = "tik jūsų mikrofonas";
 "not your microphone" = "be jūsų mikrofono";
 "no sound coming in" = "garso nėra";
-"Pasted" = "Įklijuota";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Atsisiųsti · %@ MB";
@@ -39,9 +37,7 @@
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Failas su jūsų diktavimais buvo sugadintas. Ramble atkūrė, ką galėjo. Diktavimus be teksto galima atpažinti iš naujo.";
-"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Jūsų balso nesigirdėjo. Įrašas liks tik tol, kol išeisite iš Ramble.";
 "This dictation couldn’t be saved." = "Šio diktavimo išsaugoti nepavyko.";
-"These words aren’t saved. Paste or delete them before you quit Ramble." = "Šie žodžiai neišsaugoti. Įklijuokite arba ištrinkite juos prieš uždarydami Ramble.";
 "Saved in Ramble." = "Išsaugota programoje Ramble.";
 "It is no longer in Ramble." = "Programoje Ramble to nebėra.";
 
@@ -65,9 +61,10 @@
 "Ready · Only me · Hold %@" = "Paruošta · Tik aš · Laikykite klavišą %@";
 
 /* DictationReadiness */
-"Dictation needs Accessibility access. Open Ramble." = "Diktavimui reikia „Accessibility“ leidimo. Atidarykite Ramble.";
-"The speech model isn’t downloaded yet. Open Ramble." = "Kalbos modelis dar neatsisiųstas. Atidarykite Ramble.";
-"The speech model needs repair. Open Ramble." = "Kalbos modelį reikia pataisyti. Atidarykite Ramble.";
+"Dictation needs Accessibility access." = "Diktavimui reikia „Accessibility“ leidimo.";
+"The speech model isn’t downloaded yet." = "Kalbos modelis dar neatsisiųstas.";
+"The speech model needs repair." = "Kalbos modelį reikia pataisyti.";
+"The speech model is still getting ready." = "Kalbos modelis dar ruošiamas.";
 
 /* WaitingWords */
 "Saved in Ramble. %@ pastes it." = "Išsaugota programoje Ramble. %@ įklijuoja.";
@@ -556,9 +553,9 @@
 "Microphone level" = "Mikrofono lygis";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofono lygis yra %@. Pagarsinkite arba prieikite arčiau.";
 "Turn it up" = "Pagarsinti";
-"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Per tylu, nesigirdi. Mikrofono lygis yra %@. Pagarsinkite ir bandykite dar kartą.";
+"Too quiet to hear." = "Per tylu, nesigirdi.";
 "Click where the words are and press ⌘Z." = "Spustelėkite ten, kur yra žodžiai, ir paspauskite ⌘Z.";
-"Your microphone is now at %@. Try again." = "Mikrofono lygis dabar yra %@. Bandykite dar kartą.";
+"Microphone at %@. Try again." = "Mikrofono lygis: %@. Bandykite dar kartą.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera įjungta tik tol, kol diktuojate, ir joks vaizdas neišsaugomas.";
 "One download, %@." = "Vienas atsisiuntimas, %@.";
 "Do you often whisper in English?" = "Ar dažnai šnabždate angliškai?";
@@ -628,6 +625,10 @@
 "Uses the camera to understand your whisper in English." = "Naudoja kamerą, kad suprastų jūsų šnabždesį angliškai.";
 "To turn it off, say “%@”." = "Kad išjungtumėte, pasakykite „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nėra tikras, kad tai buvote jūs. Spustelėkite „%@“ Ramble programoje.";
-"If you paste it, Ramble also learns your whisper." = "Jei įklijuosite, Ramble išmoks ir jūsų šnabždesį.";
+"What you had copied before is gone." = "To, ką buvote nukopijavę anksčiau, nebėra.";
 "Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "„Ramble“ mokosi, kaip juda jūsų lūpos. Saugomi tik skaičiai ir tik šiame „Mac“.";
 "May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Ar „Ramble“ gali mokytis, kaip juda jūsų lūpos? Saugomi tik skaičiai ir tik šiame „Mac“.";
+"Recording stopped early. Check the text." = "Įrašymas baigėsi per anksti. Patikrinkite tekstą.";
+"Recording stopped because audio couldn’t be saved to disk." = "Įrašymas sustabdytas: garso nepavyko išsaugoti diske.";
+"The microphone was disconnected." = "Mikrofonas atjungtas.";
+"No audio is arriving from the microphone." = "Iš mikrofono negaunama garso.";

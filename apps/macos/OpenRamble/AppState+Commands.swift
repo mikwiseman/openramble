@@ -47,7 +47,7 @@ extension AppState {
         case .stopping: L10n.tr("Saving recording")
         case .idle, .recording, .paused: L10n.tr("No recording is running")
         }
-        notify(DictationNotice(kind: .info, message: reason))
+        notify(DictationNotice(kind: .info, topic: .bookmarked, message: reason))
     }
 
     /// ⌘C in the list: the chosen items as text, the oldest first, as they were

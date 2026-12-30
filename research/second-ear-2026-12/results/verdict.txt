@@ -1,0 +1,206 @@
+
+== table cafe, lock off
+join                 mac 22.32 -> 20.21  gap -2.11 [-5.53,+0.21]  fewer +9% [-1,+25]  better/worse 57/42 of 140, 17 people, 3078 words
+phone                mac 22.32 -> 24.50  gap +2.18 [-1.89,+5.15]  fewer -10% [-27,+7]  better/worse 48/59 of 140, 17 people, 3078 words
+net                  mac 22.32 -> 16.80  gap -5.52 [-8.07,-3.65]  fewer +25% [+19,+32]  better/worse 67/27 of 140, 17 people, 3078 words
+join@bad             mac 22.32 -> 20.86  gap -1.46 [-6.17,+2.53]  fewer +7% [-12,+27]  better/worse 58/44 of 140, 17 people, 3078 words
+simple               mac 22.32 -> 25.76  gap +3.44 [+0.56,+6.80]  fewer -15% [-29,-3]  better/worse 40/57 of 140, 17 people, 3078 words
+pick-conf            mac 22.32 -> 18.19  gap -4.13 [-6.53,-2.53]  fewer +18% [+12,+29]  better/worse 39/12 of 140, 17 people, 3078 words
+pick-perfect         mac 22.32 -> 16.93  gap -5.39 [-7.67,-3.94]  fewer +24% [+18,+34]  better/worse 48/0 of 140, 17 people, 3078 words
+join safe            mac 22.32 -> 17.87  gap -4.45 [-7.64,-1.94]  fewer +20% [+8,+35]  better/worse 48/19 of 140, 17 people, 3078 words
+join@bad safe        mac 22.32 -> 18.94  gap -3.38 [-6.07,-1.39]  fewer +15% [+6,+26]  better/worse 40/19 of 140, 17 people, 3078 words
+net safe             mac 22.32 -> 16.67  gap -5.65 [-8.09,-3.86]  fewer +25% [+20,+32]  better/worse 66/25 of 140, 17 people, 3078 words
+   join safe against pick-conf: 18.19 -> 17.87 gap -0.32 [-2.73,+2.09] fewer +2% [-10,+16]
+   join safe against net safe: 16.67 -> 17.87 gap +1.20 [-2.25,+4.81] fewer -7% [-26,+15]
+
+== table cafe, lock on
+join                 mac 22.09 -> 20.24  gap -1.85 [-5.95,+1.52]  fewer +8% [-8,+25]  better/worse 60/41 of 140, 17 people, 3078 words
+phone                mac 22.09 -> 24.46  gap +2.37 [-2.34,+6.36]  fewer -11% [-36,+9]  better/worse 47/54 of 140, 17 people, 3078 words
+net                  mac 22.09 -> 17.22  gap -4.87 [-7.34,-2.77]  fewer +22% [+16,+28]  better/worse 67/25 of 140, 17 people, 3078 words
+join@bad             mac 22.09 -> 20.24  gap -1.85 [-6.15,+1.90]  fewer +8% [-10,+28]  better/worse 56/35 of 140, 17 people, 3078 words
+simple               mac 22.09 -> 23.52  gap +1.43 [-1.09,+4.14]  fewer -6% [-21,+4]  better/worse 45/58 of 140, 17 people, 3078 words
+mac3                 mac 22.09 ->  7.70  gap -14.39 [-19.28,-10.40]  fewer +65% [+58,+74]  better/worse 96/5 of 140, 17 people, 3078 words
+mac3phone            mac 22.09 ->  7.99  gap -14.10 [-18.35,-10.56]  fewer +64% [+56,+74]  better/worse 95/9 of 140, 17 people, 3078 words
+ceil                 mac 22.09 ->  7.37  gap -14.72 [-21.03,-10.14]  fewer +67% [+59,+73]  better/worse 96/3 of 140, 17 people, 3078 words
+phone@bad            mac 22.09 -> 52.66  gap +30.57 [+25.21,+35.69]  fewer -138% [-208,-90]  better/worse 10/113 of 140, 17 people, 3078 words
+mac3ceil             mac 22.09 ->  4.26  gap -17.84 [-25.79,-11.96]  fewer +81% [+72,+87]  better/worse 102/3 of 140, 17 people, 3078 words
+pick-conf            mac 22.09 -> 18.81  gap -3.28 [-5.57,-1.76]  fewer +15% [+8,+25]  better/worse 39/11 of 140, 17 people, 3078 words
+pick-perfect         mac 22.09 -> 17.35  gap -4.74 [-7.17,-3.13]  fewer +21% [+15,+32]  better/worse 47/0 of 140, 17 people, 3078 words
+pick-conf@bad        mac 22.09 -> 22.64  gap +0.55 [-0.14,+1.73]  fewer -2% [-8,+1]  better/worse 6/7 of 140, 17 people, 3078 words
+pick-perfect@bad     mac 22.09 -> 21.38  gap -0.71 [-1.42,-0.11]  fewer +3% [+1,+5]  better/worse 10/0 of 140, 17 people, 3078 words
+join safe            mac 22.09 -> 18.00  gap -4.09 [-7.58,-1.05]  fewer +19% [+5,+35]  better/worse 49/20 of 140, 17 people, 3078 words
+join@bad safe        mac 22.09 -> 18.88  gap -3.22 [-5.76,-1.27]  fewer +15% [+6,+27]  better/worse 39/15 of 140, 17 people, 3078 words
+mac3 safe            mac 22.09 ->  8.45  gap -13.65 [-17.87,-9.98]  fewer +62% [+53,+72]  better/worse 92/4 of 140, 17 people, 3078 words
+mac3phone safe       mac 22.09 ->  8.19  gap -13.91 [-17.84,-10.63]  fewer +63% [+53,+75]  better/worse 91/6 of 140, 17 people, 3078 words
+net safe             mac 22.09 -> 17.19  gap -4.91 [-7.33,-2.88]  fewer +22% [+17,+28]  better/worse 64/22 of 140, 17 people, 3078 words
+   join safe against pick-conf: 18.81 -> 18.00 gap -0.81 [-3.74,+2.26] fewer +4% [-13,+21]
+   join safe against net safe: 17.19 -> 18.00 gap +0.81 [-2.31,+3.93] fewer -5% [-21,+15]
+
+== sim cafe, lock off
+join                 mac 25.00 -> 19.70  gap -5.30 [-8.50,-2.67]  fewer +21% [+10,+34]  better/worse 53/12 of 120, 61 people, 1640 words
+phone                mac 25.00 -> 25.73  gap +0.73 [-1.54,+3.06]  fewer -3% [-14,+6]  better/worse 35/41 of 120, 61 people, 1640 words
+net                  mac 25.00 -> 21.22  gap -3.78 [-7.33,-1.21]  fewer +15% [+5,+29]  better/worse 40/15 of 120, 61 people, 1640 words
+simple               mac 25.00 -> 18.23  gap -6.77 [-10.02,-4.03]  fewer +27% [+19,+37]  better/worse 56/16 of 120, 61 people, 1640 words
+join@napkin          mac 25.00 -> 21.10  gap -3.90 [-6.31,-1.99]  fewer +16% [+8,+26]  better/worse 50/12 of 120, 61 people, 1640 words
+join@pocket          mac 25.00 -> 26.59  gap +1.59 [-1.03,+3.88]  fewer -6% [-15,+4]  better/worse 30/32 of 120, 61 people, 1640 words
+join@neighbour       mac 25.00 -> 24.15  gap -0.85 [-3.21,+1.16]  fewer +3% [-5,+14]  better/worse 43/25 of 120, 61 people, 1640 words
+join@far             mac 25.00 -> 22.93  gap -2.07 [-4.54,+0.15]  fewer +8% [-1,+19]  better/worse 43/21 of 120, 61 people, 1640 words
+pick-conf            mac 25.00 -> 22.74  gap -2.26 [-3.75,-0.76]  fewer +9% [+4,+15]  better/worse 27/12 of 120, 61 people, 1640 words
+pick-perfect         mac 25.00 -> 20.67  gap -4.33 [-5.84,-2.84]  fewer +17% [+13,+22]  better/worse 35/0 of 120, 61 people, 1640 words
+join safe            mac 25.00 -> 19.51  gap -5.49 [-8.13,-3.42]  fewer +22% [+14,+33]  better/worse 46/8 of 120, 61 people, 1640 words
+join@far safe        mac 25.00 -> 22.44  gap -2.56 [-4.12,-1.20]  fewer +10% [+5,+16]  better/worse 30/9 of 120, 61 people, 1640 words
+join@napkin safe     mac 25.00 -> 21.95  gap -3.05 [-4.62,-1.55]  fewer +12% [+6,+20]  better/worse 31/4 of 120, 61 people, 1640 words
+join@neighbour safe  mac 25.00 -> 23.17  gap -1.83 [-3.07,-0.52]  fewer +7% [+2,+13]  better/worse 26/6 of 120, 61 people, 1640 words
+join@pocket safe     mac 25.00 -> 24.21  gap -0.79 [-1.87,+0.23]  fewer +3% [-1,+7]  better/worse 13/9 of 120, 61 people, 1640 words
+net safe             mac 25.00 -> 20.79  gap -4.21 [-7.34,-2.02]  fewer +17% [+9,+28]  better/worse 35/12 of 120, 61 people, 1640 words
+   join safe against pick-conf: 22.74 -> 19.51 gap -3.23 [-5.59,-1.34] fewer +14% [+6,+25]
+   join safe against net safe: 20.79 -> 19.51 gap -1.28 [-3.72,+1.29] fewer +6% [-7,+19]
+
+== sim cafe, lock on
+join                 mac 24.88 -> 19.21  gap -5.67 [-8.28,-3.04]  fewer +23% [+14,+33]  better/worse 50/11 of 120, 61 people, 1640 words
+phone                mac 24.88 -> 25.91  gap +1.04 [-1.25,+3.50]  fewer -4% [-16,+5]  better/worse 31/33 of 120, 61 people, 1640 words
+net                  mac 24.88 -> 21.34  gap -3.54 [-6.04,-1.53]  fewer +14% [+7,+24]  better/worse 39/20 of 120, 61 people, 1640 words
+simple               mac 24.88 -> 16.59  gap -8.29 [-11.18,-5.45]  fewer +33% [+27,+41]  better/worse 59/10 of 120, 61 people, 1640 words
+join@napkin          mac 24.88 -> 20.49  gap -4.39 [-7.11,-2.20]  fewer +18% [+10,+28]  better/worse 47/14 of 120, 61 people, 1640 words
+join@pocket          mac 24.88 -> 28.11  gap +3.23 [-0.21,+6.33]  fewer -13% [-24,+1]  better/worse 24/31 of 120, 61 people, 1640 words
+join@neighbour       mac 24.88 -> 24.27  gap -0.61 [-3.00,+1.56]  fewer +2% [-7,+12]  better/worse 31/23 of 120, 61 people, 1640 words
+join@far             mac 24.88 -> 22.01  gap -2.87 [-5.15,-0.99]  fewer +12% [+4,+20]  better/worse 36/15 of 120, 61 people, 1640 words
+mac3                 mac 24.88 -> 20.61  gap -4.27 [-7.17,-2.01]  fewer +17% [+8,+30]  better/worse 46/24 of 120, 61 people, 1640 words
+mac3phone            mac 24.88 -> 15.12  gap -9.76 [-13.30,-6.58]  fewer +39% [+30,+51]  better/worse 58/9 of 120, 61 people, 1640 words
+ceil                 mac 24.88 -> 12.62  gap -12.26 [-15.53,-8.79]  fewer +49% [+44,+56]  better/worse 68/5 of 120, 61 people, 1640 words
+join@front           mac 24.88 -> 16.16  gap -8.72 [-11.67,-5.82]  fewer +35% [+28,+44]  better/worse 59/6 of 120, 61 people, 1640 words
+phone@held           mac 24.88 ->  7.56  gap -17.32 [-22.13,-12.17]  fewer +70% [+64,+77]  better/worse 76/3 of 120, 61 people, 1640 words
+phone@neighbour      mac 24.88 -> 94.76  gap +69.88 [+64.10,+76.88]  fewer -281% [-426,-206]  better/worse 1/115 of 120, 61 people, 1640 words
+mac3ceil             mac 24.88 -> 11.28  gap -13.60 [-17.78,-9.27]  fewer +55% [+47,+63]  better/worse 66/7 of 120, 61 people, 1640 words
+pick-conf            mac 24.88 -> 22.99  gap -1.89 [-3.53,-0.49]  fewer +8% [+2,+14]  better/worse 23/11 of 120, 61 people, 1640 words
+pick-perfect         mac 24.88 -> 21.16  gap -3.72 [-5.28,-2.22]  fewer +15% [+10,+19]  better/worse 31/0 of 120, 61 people, 1640 words
+pick-conf@neighbour  mac 24.88 -> 29.09  gap +4.21 [+1.10,+8.75]  fewer -17% [-36,-5]  better/worse 0/6 of 120, 61 people, 1640 words
+pick-perfect@neighbour mac 24.88 -> 24.82  gap -0.06 [-0.21,+0.00]  fewer +0% [+0,+1]  better/worse 1/0 of 120, 61 people, 1640 words
+pick-conf@held       mac 24.88 ->  7.74  gap -17.13 [-21.98,-12.17]  fewer +69% [+63,+76]  better/worse 75/2 of 120, 61 people, 1640 words
+pick-perfect@held    mac 24.88 ->  7.38  gap -17.50 [-22.29,-12.44]  fewer +70% [+65,+78]  better/worse 76/0 of 120, 61 people, 1640 words
+join safe            mac 24.88 -> 19.27  gap -5.61 [-8.21,-3.18]  fewer +23% [+14,+33]  better/worse 45/8 of 120, 61 people, 1640 words
+join@far safe        mac 24.88 -> 22.74  gap -2.13 [-3.71,-0.73]  fewer +9% [+3,+15]  better/worse 25/10 of 120, 61 people, 1640 words
+join@front safe      mac 24.88 -> 16.89  gap -7.99 [-10.84,-5.62]  fewer +32% [+25,+43]  better/worse 51/4 of 120, 61 people, 1640 words
+join@napkin safe     mac 24.88 -> 21.10  gap -3.78 [-6.29,-1.94]  fewer +15% [+8,+25]  better/worse 29/8 of 120, 61 people, 1640 words
+join@neighbour safe  mac 24.88 -> 23.96  gap -0.91 [-2.14,+0.13]  fewer +4% [-1,+9]  better/worse 18/10 of 120, 61 people, 1640 words
+join@pocket safe     mac 24.88 -> 24.70  gap -0.18 [-1.28,+0.65]  fewer +1% [-3,+5]  better/worse 13/9 of 120, 61 people, 1640 words
+mac3 safe            mac 24.88 -> 19.94  gap -4.94 [-7.24,-3.01]  fewer +20% [+13,+30]  better/worse 36/10 of 120, 61 people, 1640 words
+mac3phone safe       mac 24.88 -> 15.12  gap -9.76 [-12.95,-6.75]  fewer +39% [+32,+49]  better/worse 52/4 of 120, 61 people, 1640 words
+net safe             mac 24.88 -> 21.28  gap -3.60 [-5.91,-1.74]  fewer +14% [+8,+23]  better/worse 35/15 of 120, 61 people, 1640 words
+   join safe against pick-conf: 22.99 -> 19.27 gap -3.72 [-5.77,-1.76] fewer +16% [+8,+26]
+   join safe against net safe: 21.28 -> 19.27 gap -2.01 [-4.18,+0.40] fewer +9% [-2,+20]
+
+== meet meet, lock off
+join                 mac 17.24 -> 14.35  gap -2.90 [-4.39,-1.51]  fewer +17% [+9,+26]  better/worse 63/28 of 250, 20 people, 3346 words
+phone                mac 17.24 -> 18.74  gap +1.49 [-1.28,+4.43]  fewer -9% [-29,+7]  better/worse 68/66 of 250, 20 people, 3346 words
+net                  mac 17.24 -> 14.79  gap -2.45 [-4.02,-0.97]  fewer +14% [+5,+23]  better/worse 54/28 of 250, 20 people, 3346 words
+pick-conf            mac 17.24 -> 15.72  gap -1.52 [-2.78,-0.23]  fewer +9% [+1,+15]  better/worse 44/11 of 250, 20 people, 3346 words
+pick-perfect         mac 17.24 -> 12.97  gap -4.27 [-5.83,-2.90]  fewer +25% [+18,+33]  better/worse 68/0 of 250, 20 people, 3346 words
+join safe            mac 17.24 -> 14.44  gap -2.81 [-4.09,-1.68]  fewer +16% [+10,+24]  better/worse 39/11 of 250, 20 people, 3346 words
+net safe             mac 17.24 -> 14.49  gap -2.75 [-3.87,-1.74]  fewer +16% [+10,+23]  better/worse 44/17 of 250, 20 people, 3346 words
+   join safe against pick-conf: 15.72 -> 14.44 gap -1.29 [-2.91,+0.21] fewer +8% [-1,+18]
+   join safe against net safe: 14.49 -> 14.44 gap -0.06 [-1.18,+0.98] fewer +0% [-7,+8]
+
+== meet meet, lock on
+join                 mac 16.59 -> 13.36  gap -3.23 [-4.91,-1.68]  fewer +19% [+11,+28]  better/worse 60/28 of 250, 20 people, 3346 words
+phone                mac 16.59 -> 15.72  gap -0.87 [-3.67,+1.97]  fewer +5% [-13,+20]  better/worse 74/54 of 250, 20 people, 3346 words
+net                  mac 16.59 -> 13.60  gap -2.99 [-4.78,-1.26]  fewer +18% [+8,+28]  better/worse 58/31 of 250, 20 people, 3346 words
+join@bad             mac 16.59 -> 13.63  gap -2.96 [-4.68,-1.46]  fewer +18% [+10,+25]  better/worse 59/29 of 250, 20 people, 3346 words
+phone@bad            mac 16.59 -> 18.44  gap +1.85 [-0.65,+4.36]  fewer -11% [-28,+4]  better/worse 69/69 of 250, 20 people, 3346 words
+simple               mac 16.59 -> 16.35  gap -0.24 [-1.89,+1.54]  fewer +1% [-10,+10]  better/worse 48/41 of 250, 20 people, 3346 words
+pick-conf            mac 16.59 -> 14.11  gap -2.48 [-3.81,-1.30]  fewer +15% [+9,+21]  better/worse 44/9 of 250, 20 people, 3346 words
+pick-perfect         mac 16.59 -> 11.75  gap -4.84 [-6.71,-3.22]  fewer +29% [+22,+37]  better/worse 74/0 of 250, 20 people, 3346 words
+pick-conf@bad        mac 16.59 -> 15.12  gap -1.46 [-2.77,-0.25]  fewer +9% [+2,+16]  better/worse 41/16 of 250, 20 people, 3346 words
+pick-perfect@bad     mac 16.59 -> 12.67  gap -3.92 [-4.97,-2.91]  fewer +24% [+19,+28]  better/worse 69/0 of 250, 20 people, 3346 words
+join safe            mac 16.59 -> 13.84  gap -2.75 [-4.52,-1.23]  fewer +17% [+8,+25]  better/worse 37/14 of 250, 20 people, 3346 words
+join@bad safe        mac 16.59 -> 14.29  gap -2.30 [-3.65,-1.13]  fewer +14% [+8,+20]  better/worse 38/18 of 250, 20 people, 3346 words
+net safe             mac 16.59 -> 14.14  gap -2.45 [-3.71,-1.31]  fewer +15% [+9,+21]  better/worse 42/23 of 250, 20 people, 3346 words
+   join safe against pick-conf: 14.11 -> 13.84 gap -0.27 [-2.06,+1.45] fewer +2% [-10,+14]
+   join safe against net safe: 14.14 -> 13.84 gap -0.30 [-1.95,+1.33] fewer +2% [-10,+13]
+
+== meet meet3, lock off
+
+== meet meet3, lock on
+mac3                 mac 16.59 -> 12.10  gap -4.48 [-7.11,-2.19]  fewer +27% [+15,+37]  better/worse 76/29 of 250, 20 people, 3346 words
+mac3phone            mac 16.59 -> 12.22  gap -4.36 [-6.89,-1.94]  fewer +26% [+13,+37]  better/worse 78/32 of 250, 20 people, 3346 words
+mac3 safe            mac 16.59 -> 13.48  gap -3.11 [-4.71,-1.76]  fewer +19% [+11,+27]  better/worse 45/13 of 250, 20 people, 3346 words
+mac3phone safe       mac 16.59 -> 12.79  gap -3.80 [-5.99,-2.04]  fewer +23% [+13,+34]  better/worse 48/12 of 250, 20 people, 3346 words
+
+== own own, lock off
+join                 mac 30.78 -> 11.85  gap -18.93 [-28.73,-10.27]  fewer +62% [+39,+80]  better/worse 72/14 of 132, 14 people, 3021 words
+phone                mac 30.78 -> 25.16  gap -5.63 [-10.14,-1.61]  fewer +18% [+7,+28]  better/worse 47/37 of 132, 14 people, 3021 words
+net                  mac 30.78 ->  8.81  gap -21.98 [-31.87,-12.40]  fewer +71% [+50,+84]  better/worse 79/14 of 132, 14 people, 3021 words
+pick-conf            mac 30.78 -> 23.90  gap -6.89 [-10.70,-3.33]  fewer +22% [+12,+31]  better/worse 29/14 of 132, 14 people, 3021 words
+pick-perfect         mac 30.78 -> 20.13  gap -10.66 [-15.29,-6.58]  fewer +35% [+25,+43]  better/worse 47/0 of 132, 14 people, 3021 words
+join safe            mac 30.78 -> 11.72  gap -19.07 [-28.75,-10.70]  fewer +62% [+41,+80]  better/worse 60/6 of 132, 14 people, 3021 words
+net safe             mac 30.78 ->  9.67  gap -21.12 [-30.56,-12.91]  fewer +69% [+54,+80]  better/worse 72/11 of 132, 14 people, 3021 words
+   join safe against pick-conf: 23.90 -> 11.72 gap -12.18 [-21.13,-4.29] fewer +51% [+21,+76]
+   join safe against net safe: 9.67 -> 11.72 gap +2.05 [-2.65,+6.58] fewer -21% [-67,+28]
+
+== own own, lock on
+join                 mac  5.10 ->  5.93  gap +0.83 [-0.73,+2.48]  fewer -16% [-48,+18]  better/worse 21/17 of 132, 14 people, 3021 words
+phone                mac  5.10 ->  6.49  gap +1.39 [+0.06,+2.71]  fewer -27% [-55,-1]  better/worse 16/23 of 132, 14 people, 3021 words
+net                  mac  5.10 ->  6.12  gap +1.03 [-0.97,+3.68]  fewer -20% [-78,+26]  better/worse 27/11 of 132, 14 people, 3021 words
+mac3                 mac  5.10 ->  5.00  gap -0.10 [-2.72,+3.27]  fewer +2% [-90,+43]  better/worse 30/10 of 132, 14 people, 3021 words
+simple               mac  5.10 ->  5.99  gap +0.89 [-0.20,+2.19]  fewer -18% [-55,+4]  better/worse 14/23 of 132, 14 people, 3021 words
+join@bad             mac  5.10 ->  5.83  gap +0.73 [-0.62,+2.32]  fewer -14% [-36,+17]  better/worse 21/22 of 132, 14 people, 3021 words
+pick-conf            mac  5.10 ->  4.83  gap -0.26 [-1.06,+0.43]  fewer +5% [-11,+19]  better/worse 7/5 of 132, 14 people, 3021 words
+pick-perfect         mac  5.10 ->  4.17  gap -0.93 [-1.65,-0.35]  fewer +18% [+10,+32]  better/worse 16/0 of 132, 14 people, 3021 words
+join safe            mac  5.10 ->  4.53  gap -0.56 [-1.18,+0.09]  fewer +11% [-2,+23]  better/worse 17/7 of 132, 14 people, 3021 words
+join@bad safe        mac  5.10 ->  5.23  gap +0.13 [-1.04,+1.69]  fewer -3% [-22,+28]  better/worse 19/12 of 132, 14 people, 3021 words
+mac3 safe            mac  5.10 ->  3.21  gap -1.89 [-2.97,-0.99]  fewer +37% [+30,+47]  better/worse 27/6 of 132, 14 people, 3021 words
+net safe             mac  5.10 ->  4.77  gap -0.33 [-1.42,+1.17]  fewer +6% [-16,+36]  better/worse 24/8 of 132, 14 people, 3021 words
+   join safe against pick-conf: 4.83 -> 4.53 gap -0.30 [-1.22,+0.67] fewer +6% [-18,+28]
+   join safe against net safe: 4.77 -> 4.53 gap -0.23 [-2.02,+1.19] fewer +5% [-49,+24]
+
+== table quiet, lock off
+join                 mac  1.92 ->  1.85  gap -0.06 [-0.28,+0.17]  fewer +3% [-8,+16]  better/worse 7/6 of 140, 17 people, 3078 words
+phone                mac  1.92 ->  1.95  gap +0.03 [-0.27,+0.36]  fewer -2% [-21,+16]  better/worse 6/8 of 140, 17 people, 3078 words
+net                  mac  1.92 ->  2.05  gap +0.13 [-0.11,+0.42]  fewer -7% [-18,+7]  better/worse 3/5 of 140, 17 people, 3078 words
+pick-conf            mac  1.92 ->  1.85  gap -0.06 [-0.30,+0.20]  fewer +3% [-9,+18]  better/worse 5/4 of 140, 17 people, 3078 words
+pick-perfect         mac  1.92 ->  1.69  gap -0.23 [-0.38,-0.07]  fewer +12% [+4,+24]  better/worse 6/0 of 140, 17 people, 3078 words
+join safe            mac  1.92 ->  1.88  gap -0.03 [-0.16,+0.07]  fewer +2% [-5,+7]  better/worse 2/1 of 140, 17 people, 3078 words
+net safe             mac  1.92 ->  2.01  gap +0.10 [-0.06,+0.32]  fewer -5% [-16,+4]  better/worse 2/3 of 140, 17 people, 3078 words
+   join safe against pick-conf: 1.85 -> 1.88 gap +0.03 [-0.24,+0.30] fewer -2% [-23,+11]
+   join safe against net safe: 2.01 -> 1.88 gap -0.13 [-0.44,+0.11] fewer +6% [-7,+18]
+
+== table quiet, lock on
+join                 mac  2.11 ->  1.98  gap -0.13 [-0.37,+0.10]  fewer +6% [-7,+15]  better/worse 8/5 of 140, 17 people, 3078 words
+phone                mac  2.11 ->  1.82  gap -0.29 [-0.66,+0.06]  fewer +14% [-4,+30]  better/worse 8/4 of 140, 17 people, 3078 words
+net                  mac  2.11 ->  2.01  gap -0.10 [-0.22,+0.00]  fewer +5% [+0,+10]  better/worse 3/0 of 140, 17 people, 3078 words
+mac3                 mac  2.11 ->  2.50  gap +0.39 [-0.34,+1.21]  fewer -18% [-64,+15]  better/worse 6/7 of 140, 17 people, 3078 words
+pick-conf            mac  2.11 ->  1.82  gap -0.29 [-0.64,-0.05]  fewer +14% [+3,+28]  better/worse 7/1 of 140, 17 people, 3078 words
+pick-perfect         mac  2.11 ->  1.69  gap -0.42 [-0.73,-0.16]  fewer +20% [+9,+35]  better/worse 8/0 of 140, 17 people, 3078 words
+join safe            mac  2.11 ->  2.05  gap -0.06 [-0.20,+0.06]  fewer +3% [-3,+8]  better/worse 3/1 of 140, 17 people, 3078 words
+mac3 safe            mac  2.11 ->  1.92  gap -0.19 [-0.54,+0.09]  fewer +9% [-6,+25]  better/worse 5/3 of 140, 17 people, 3078 words
+net safe             mac  2.11 ->  2.05  gap -0.06 [-0.17,+0.00]  fewer +3% [+0,+9]  better/worse 2/0 of 140, 17 people, 3078 words
+   join safe against pick-conf: 1.82 -> 2.05 gap +0.23 [+0.00,+0.58] fewer -12% [-36,+0]
+   join safe against net safe: 2.05 -> 2.05 gap +0.00 [-0.12,+0.12] fewer +0% [-8,+4]
+
+== sim quiet, lock off
+join                 mac  5.49 ->  6.10  gap +0.61 [-0.44,+1.48]  fewer -11% [-29,+8]  better/worse 7/16 of 120, 61 people, 1640 words
+phone                mac  5.49 ->  5.24  gap -0.24 [-1.36,+0.62]  fewer +4% [-14,+22]  better/worse 9/10 of 120, 61 people, 1640 words
+net                  mac  5.49 ->  5.55  gap +0.06 [-0.64,+0.51]  fewer -1% [-9,+11]  better/worse 2/5 of 120, 61 people, 1640 words
+pick-conf            mac  5.49 ->  4.76  gap -0.73 [-2.16,+0.06]  fewer +13% [-1,+34]  better/worse 7/3 of 120, 61 people, 1640 words
+pick-perfect         mac  5.49 ->  4.39  gap -1.10 [-2.56,-0.25]  fewer +20% [+6,+41]  better/worse 9/0 of 120, 61 people, 1640 words
+join safe            mac  5.49 ->  5.49  gap +0.00 [-0.36,+0.33]  fewer +0% [-7,+7]  better/worse 3/4 of 120, 61 people, 1640 words
+net safe             mac  5.49 ->  5.79  gap +0.30 [+0.07,+0.56]  fewer -6% [-10,-1]  better/worse 0/5 of 120, 61 people, 1640 words
+   join safe against pick-conf: 4.76 -> 5.49 gap +0.73 [-0.05,+2.16] fewer -15% [-52,+1]
+   join safe against net safe: 5.79 -> 5.49 gap -0.30 [-0.75,+0.15] fewer +5% [-3,+13]
+
+== sim quiet, lock on
+join                 mac  5.24 ->  6.65  gap +1.40 [+0.16,+2.81]  fewer -27% [-62,-3]  better/worse 7/16 of 120, 61 people, 1640 words
+phone                mac  5.24 ->  5.61  gap +0.37 [-0.27,+1.06]  fewer -7% [-24,+5]  better/worse 10/10 of 120, 61 people, 1640 words
+net                  mac  5.24 ->  5.55  gap +0.30 [+0.00,+0.58]  fewer -6% [-12,+0]  better/worse 1/6 of 120, 61 people, 1640 words
+mac3                 mac  5.24 ->  5.91  gap +0.67 [-0.26,+2.21]  fewer -13% [-54,+5]  better/worse 8/8 of 120, 61 people, 1640 words
+pick-conf            mac  5.24 ->  5.00  gap -0.24 [-0.73,+0.13]  fewer +5% [-3,+16]  better/worse 7/4 of 120, 61 people, 1640 words
+pick-perfect         mac  5.24 ->  4.57  gap -0.67 [-1.15,-0.29]  fewer +13% [+7,+22]  better/worse 10/0 of 120, 61 people, 1640 words
+join safe            mac  5.24 ->  5.24  gap +0.00 [-0.34,+0.30]  fewer +0% [-7,+6]  better/worse 2/3 of 120, 61 people, 1640 words
+mac3 safe            mac  5.24 ->  5.24  gap +0.00 [-0.28,+0.42]  fewer +0% [-9,+5]  better/worse 4/3 of 120, 61 people, 1640 words
+net safe             mac  5.24 ->  5.49  gap +0.24 [+0.00,+0.47]  fewer -5% [-8,+0]  better/worse 0/4 of 120, 61 people, 1640 words
+   join safe against pick-conf: 5.00 -> 5.24 gap +0.24 [-0.24,+0.84] fewer -5% [-21,+5]
+   join safe against net safe: 5.49 -> 5.24 gap -0.24 [-0.63,+0.15] fewer +4% [-4,+10]
+sim cafe en lock 0 20.02 -> 14.02 fewer 30% [20,41]
+sim cafe ru lock 0 32.47 -> 27.74 fewer 15% [7,29]
+sim cafe en lock 1 18.70 -> 12.80 fewer 32% [18,44]
+sim cafe ru lock 1 34.15 -> 28.96 fewer 15% [2,29]

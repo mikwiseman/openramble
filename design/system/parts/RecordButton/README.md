@@ -5,7 +5,7 @@ Record is always in the same place, at the foot of the list, and it is the only 
 - While it runs, the same button is the clock, with a flag for this moment, pause and Stop. Try it: the clock runs here too.
 - On the Mac a soft red round the dot grows with every voice that is recorded, from 14 to 32 across, and in silence it is gone. With Reduce Motion it doesn't grow and only gets clearer. No bars and no grass: the red already says that the microphone is open.
 - What else can be recorded is behind the small arrow. A new way to record goes there and gets no button of its own.
-- What passes by, such as "Deleted" with Undo, stands right over it.
+- What passes by stands right over it: "Deleted" with Undo, and for six seconds the answer to a click that the page has no place for. The pointer holds it there.
 - On the Mac it lies on the list, which is glass, as paper with a fine edge. When the list is away it is glass itself and floats over the page: at the end of a dock, or at the foot of a page that has none. The arrow stays with it, and only in the smallest window is it the dot and one word there. On the page of the recording that runs it is the dock.
 
 ## In code

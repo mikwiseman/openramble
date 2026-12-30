@@ -146,6 +146,8 @@ final class OnlyLipsTests: XCTestCase {
         var start = 0.0
         /// The first pictures without a face, of a hundred.
         var hidden = 0
+        /// When the camera gave its first picture, in seconds after the sound began, and how long that sound is.
+        var opens = 0.0, seconds = 4.0
         /// Only every so many of its 25 pictures a second came.
         var each = 1
         var says = OnlyLipsTests.guess
@@ -160,10 +162,10 @@ final class OnlyLipsTests: XCTestCase {
             return take
         }
         func finish(audioEndTimestamp: Double) async -> LipCutTakeSnapshot {
-            let crop = [UInt8](repeating: 9, count: LipCutFrame.pixelsPerCrop), first = audioEndTimestamp - 4
+            let crop = [UInt8](repeating: 9, count: LipCutFrame.pixelsPerCrop), first = audioEndTimestamp - seconds
             return LipCutTakeSnapshot(
                 cameraUID: "one", audioStartTimestamp: first, audioEndTimestamp: audioEndTimestamp,
-                cuts: stride(from: 0, to: 100, by: each).map {
+                cuts: stride(from: 0, to: Int(seconds * 25), by: each).filter { Double($0) / 25 >= opens }.map {
                     let time = first + Double($0) / 25
                     return $0 < hidden ? .unseen(at: time) : .init(timestampSeconds: time, lip: crop, face: crop, faceSeen: true)
                 }
@@ -214,7 +216,7 @@ final class OnlyLipsTests: XCTestCase {
         _ film: Film, heard: String = "", isLocked: Bool = true, isOn: Bool = true, withCamera: Bool = true, samples: [Float] = room, seconds: Double = 4,
         signs: [Double]? = nil, ofOne: [Double]? = nil, expectsEnglish: Bool = true, matcher: (any LipVoiceMatching)? = nil, clock: any LipDeadlineClock = HandClock(),
         rewrites: Bool = false, knowsMouth: Bool = false, english: [TwoReaders.Word] = [], englishTakes: Duration = .zero,
-        lock: VoiceLockWordFilterResult? = nil, unlocked: String? = nil, lost: Duration? = nil,
+        lock: VoiceLockWordFilterResult? = nil, unlocked: String? = nil, like: Float? = nil, lost: Duration? = nil,
         whileWriting: (@MainActor (DictationController) async throws -> Void)? = nil
     ) async throws -> Take {
         let inserter = FakeInserter(), overlay = FakeOverlay()
@@ -236,6 +238,7 @@ final class OnlyLipsTests: XCTestCase {
         controller.readsLipsWithoutASound = { isOn }
         if let lock { controller.filterVoiceLockWords = { _, _ in lock } }
         if let unlocked { controller.readWithoutVoiceLock = { _, _ in unlocked } }
+        if let like { controller.voiceMarksForLostWords = { _ in LeadingEarSource.Voice(mark: [1], lock: [], spokenWholeSimilarity: like) } }
         controller.onUnsureWordsWritten = { _, _ in out.unsure += 1 }
         controller.explainSilence = { _, unheard in
             out.unheard.append(unheard)
@@ -449,7 +452,9 @@ final class OnlyLipsTests: XCTestCase {
         let out = try await dictate(Film(), rewrites: true)
         XCTAssertEqual(out.typed, [])
         XCTAssertEqual(out.rewritten, [])
-        XCTAssertEqual(out.instruction?.lowercased(), Self.guess)
+        XCTAssertNil(out.instruction)
+        XCTAssertEqual(out.finished.map { $0.text.lowercased() }, [Self.guess], "it is in History")
+        XCTAssertEqual(out.notices.map(\.topic), [.nothingRecognized])
         XCTAssertNil(out.recovery)
         XCTAssertEqual(out.notices.map(\.holdReason), [.onlyLips])
         XCTAssertEqual(out.notices.map(\.recoverableText), [nil])
@@ -483,9 +488,9 @@ final class OnlyLipsTests: XCTestCase {
             XCTAssertEqual(out.typed, [])
             XCTAssertEqual(out.finished.map(\.text), [""])
             XCTAssertEqual(out.finished.map(\.holdReason), [nil])
-            XCTAssertEqual(out.notices.map(\.message), usual.notices.map(\.message))
+            XCTAssertEqual(out.notices.map(\.topic), usual.notices.map(\.topic))
             XCTAssertEqual(out.reports.last, reason)
-            XCTAssertEqual(out.unheard, [reason == .notSure ? .onlyLips : .tooQuiet])
+            XCTAssertEqual(out.unheard, [reason == .notSure ? .refused : .tooQuiet], "words the lips weren't sure of weren't too quiet")
         }
     }
 
@@ -503,7 +508,38 @@ final class OnlyLipsTests: XCTestCase {
         // Somebody spoke, and Voice Lock didn't know them.
         let voice = BlankWhisperTests.sound(breath: 0.01, voice: 0.05)
         let refused = try await dictate(Film(each: 3, sureness: -0.7), samples: voice)
-        XCTAssertEqual(refused.unheard, [.refused])
+        XCTAssertEqual(refused.notices.map(\.topic), [.notYou])
+    }
+
+    /// A camera needs a moment to open, and the person has begun by then.
+    func testAShortTakeIsReadThoughTheCameraOpenedLate() async throws {
+        for seconds in [2.0, 2.5, 3.0] {
+            let film = Film(opens: 0.6, seconds: seconds)
+            let out = try await dictate(film, samples: Array(Self.room.prefix(Int(seconds * 16_000))), seconds: seconds)
+            XCTAssertTrue(out.wasWritten(), "\(seconds): \(out)")
+            XCTAssertEqual(out.reports.last, .onlyLips)
+            // Where an ear heard the words, too, theirs are written: they have the first one.
+            let heard = "So " + Self.guess
+            let both = try await dictate(film, samples: Array(Self.room.prefix(Int(seconds * 16_000))), seconds: seconds, signs: [0, 0, 0, 0, 1, 0], english: heard
+                .split(separator: " ").map { TwoReaders.Word(text: String($0), certainty: 0.5, start: 0, end: 1) })
+            XCTAssertEqual(both.words, [heard.lowercased()])
+        }
+        let late = try await dictate(Film(opens: 1.6, seconds: 2.5), samples: Array(Self.room.prefix(40_000)), seconds: 2.5)
+        XCTAssertEqual(late.typed, [])
+        XCTAssertEqual(late.reports.last, .noFace)
+    }
+
+    /// It was asleep, and took two seconds. Only the beginning is missing then, and nobody looked away.
+    func testALongerTakeIsReadFromTheCamerasFirstPictureOn() async throws {
+        for (seconds, opens) in [(3.0, 1.5), (4.0, 1.7), (4.0, 2.4)] {
+            let film = Film(opens: opens, seconds: seconds), samples = Array(Self.room.prefix(Int(seconds * 16_000)))
+            let out = try await dictate(film, samples: samples, seconds: seconds)
+            XCTAssertTrue(out.wasWritten(), "\(seconds) \(opens): \(out)")
+            XCTAssertEqual(out.reports.last, .onlyLips)
+            // Beside a whisper half of the take has to show the face, so they are asked once more, alone.
+            let whispered = try await dictate(film, samples: samples, seconds: seconds, signs: [0, 0, 0, 0, 1, 0])
+            XCTAssertTrue(whispered.wasWritten(), "\(seconds) \(opens): \(whispered)")
+        }
     }
 
     func testNobodyAsksThemWhereItIsOffOrSomebodyWasHeard() async throws {
@@ -528,7 +564,7 @@ final class OnlyLipsTests: XCTestCase {
         for samples in [room, loudRoom] {
             let out = try await dictate(Film(), isOn: false, samples: samples)
             XCTAssertEqual(out.unheard, [.onlyLips])
-            XCTAssertEqual(out.notices.map(\.message), ["Too quiet to hear. The recording is in Ramble."])
+            XCTAssertEqual(out.notices.map(\.topic), [.nothingRecognized])
             XCTAssertEqual(out.finished.map(\.wasTooQuiet), [true])
             XCTAssertEqual(out.finished.map(\.voiceWasRefused), [false])
         }
@@ -540,18 +576,18 @@ final class OnlyLipsTests: XCTestCase {
         XCTAssertEqual(onlyTheRoom.unheard, [.other], "a microphone turned up hears more of the room, too")
         XCTAssertEqual(onlyTheRoom.finished.map(\.wasTooQuiet), [true])
         let colleague = try await dictate(Film(), isOn: false, samples: BlankWhisperTests.sound(breath: 0.01, voice: 0.05))
-        XCTAssertEqual(colleague.unheard, [.refused])
+        XCTAssertEqual(colleague.notices.map(\.topic), [.notYou])
         XCTAssertEqual(colleague.finished.map(\.voiceWasRefused), [true])
     }
 
-    /// Voice Lock refused a voice. Where the lips don't say anything it may have been the person's, and "Transcribe
-    /// again" helps. Where they do, it was somebody else's.
+    /// Voice Lock refused a voice. Where the lips don't say anything it may have been the person's, and "Write it
+    /// anyway" helps. Where they do, it was somebody else's.
     func testAVoiceThatWasRefusedKeepsItsOwnNoticeWhereTheLipsAreStill() async throws {
         let voice = BlankWhisperTests.sound(breath: 0.01, voice: 0.05)
         let still = try await dictate(Film(sureness: -0.7), samples: voice)
         XCTAssertEqual(still.finished.map(\.voiceWasRefused), [true])
         XCTAssertEqual(still.typed, [])
-        XCTAssertEqual(still.unheard, [.refused])
+        XCTAssertEqual(still.notices.map(\.topic), [.notYou])
         // A colleague's words, and somebody else at this Mac, whose own words "Only me" keeps out. Where nobody can
         // tell the two apart, the refusal stands.
         let spoken: [(words: String, isWritten: Bool)] = [("We went to the beach with all of them", true), (Self.guess, false), ("", false)]
@@ -605,8 +641,83 @@ final class OnlyLipsTests: XCTestCase {
     func testAMicrophoneThatCutOutIsSaidHereToo() async throws {
         let out = try await dictate(Film(), lost: .milliseconds(700))
         XCTAssertEqual(out.words, [Self.guess])
-        XCTAssertEqual(out.notices.map(\.message), [DictationNotice.microphoneGap(.milliseconds(700))?.message])
+        XCTAssertEqual(out.notices, [DictationNotice.microphoneGap(.milliseconds(700))])
         XCTAssertEqual(out.unsure, 0, "the warning needs the block")
+    }
+
+    /// Half whispered and half aloud, so soft that hardly anything of it reaches the usual loudness.
+    private nonisolated static let softVoice = BlankWhisperTests.sound(breath: 0.002, voice: 0.01, room: 0.0001)
+    /// A whisper that rises less over the room than its limit.
+    private nonisolated static let lostInTheRoom = BlankWhisperTests.sound(breath: 0.0003, voice: 0, room: 0.001)
+    /// The small network takes such a voice for nobody and isn't sure.
+    private nonisolated static let doubted = [0, 0, 0.3, 0, 0.7, -1.0]
+
+    /// The person's own soft whisper, on 30 December. No whisper for the network, nobody for Voice Lock, and the lips
+    /// weren't sure either. Two doubts don't make a stranger: a take without a voice in it that is a little like the
+    /// person goes in, and nobody is asked.
+    func testTheirOwnSoftWhisperIsNotThrownAway() async throws {
+        XCTAssertFalse(BlankWhisper.isOne(Self.lostInTheRoom))
+        let unsure = Film(sureness: -0.7)
+        for (film, camera, signs) in [
+            (unsure, true, Self.doubted), (unsure, true, [0, 0, 0.1, 0, 0.9, -12]),
+            (Film(says: Self.circles), true, Self.doubted), (Film(), false, Self.doubted),
+        ] {
+            let out = try await dictate(
+                film, withCamera: camera, samples: Self.lostInTheRoom, signs: signs, unlocked: "Meet me at the old pharmacy", like: 0.16
+            )
+            XCTAssertTrue(out.wasWritten("meet me at the old pharmacy"), "\(out)")
+            XCTAssertEqual(out.unsure, 1, "one click takes it back")
+        }
+    }
+
+    /// Lips that say the same bring the ear's words in at once, and so does a mouth that spoke, whatever it said:
+    /// whose voice it was is known a little, and the words of an ear are better.
+    func testTheLipsBringTheirSoftVoiceIn() async throws {
+        let nearly = "said the blue older the printer", other = "Meet me at the old pharmacy"
+        for (film, unlocked) in [(Film(says: nearly, sureness: -0.7), Self.guess), (Film(sureness: -0.6), other)] {
+            let out = try await dictate(film, samples: Self.softVoice, signs: Self.doubted, unlocked: unlocked, like: 0.3)
+            XCTAssertTrue(out.wasWritten(unlocked.lowercased()), "\(out)")
+            XCTAssertEqual(film.asked.count, 1)
+        }
+    }
+
+    /// Somebody else who speaks softly while the person is silent, and a take with a voice in it that Voice Lock doesn't
+    /// know. Nothing of it goes in. The words are in History, and the notice doesn't blame the microphone.
+    func testASoftVoiceOfSomebodyElseStaysOut() async throws {
+        let words = "Meet me at the old pharmacy", still = Film(sureness: -0.7)
+        XCTAssertTrue(BlankWhisper.mayHoldAVoice(BlankWhisper.signs(of: Self.softVoice)))
+        for (like, sound) in [
+            (0.02, Self.lostInTheRoom), (0.14, Self.lostInTheRoom), (nil, Self.lostInTheRoom), (0.3, Self.softVoice),
+        ] as [(Float?, [Float])] {
+            let out = try await dictate(still, samples: sound, signs: Self.doubted, unlocked: words, like: like)
+            XCTAssertEqual(out.typed, [])
+            XCTAssertNil(out.recovery, "nobody is asked")
+            XCTAssertEqual(out.finished.map(\.text), [words])
+            XCTAssertEqual(out.finished.map(\.holdReason), [.veryQuietAmbiguous])
+            XCTAssertEqual(out.finished.map(\.leftOutByLock), [true])
+            XCTAssertEqual(out.notices.map(\.topic), [.notYou])
+            XCTAssertEqual(out.unheard, [])
+        }
+        // Their words beside a mouth that spoke without a sound.
+        let silent = try await dictate(Film(sureness: -0.6), samples: Self.softVoice, signs: Self.doubted, unlocked: words, like: 0.02)
+        XCTAssertTrue(silent.wasWritten(), "\(silent)")
+        // The network is sure that nobody sat there, or knew only one microphone.
+        for (signs, one) in [([0, 0, 0, 0, 1, 0], nil), (nil, Self.doubted)] as [([Double]?, [Double]?)] {
+            let out = try await dictate(still, samples: Self.softVoice, signs: signs, ofOne: one, unlocked: words, like: 0.3)
+            XCTAssertEqual(out.typed, [])
+            XCTAssertNil(out.recovery, "\(signs ?? [])")
+        }
+        // Where it wasn't soft, Voice Lock's word stands.
+        let loud = try await dictate(still, samples: BlankWhisperTests.sound(breath: 0.01, voice: 0.05), signs: Self.doubted, unlocked: words, like: 0.3)
+        XCTAssertNil(loud.recovery)
+        XCTAssertEqual(loud.notices.map(\.topic), [.notYou])
+    }
+
+    /// Where no ear found a word it stays "too quiet".
+    func testASoftVoiceWithoutWordsIsStillTooQuiet() async throws {
+        let out = try await dictate(Film(), isOn: false, withCamera: false, samples: Self.softVoice, signs: Self.doubted, like: 0.3)
+        XCTAssertEqual(out.unheard, [.tooQuiet])
+        XCTAssertEqual(out.finished.map(\.wasTooQuiet), [true])
     }
 
     /// The three microphones hear a little of a whisper in a colleague's voice, too. While the person listens or
@@ -625,7 +736,7 @@ final class OnlyLipsTests: XCTestCase {
             }
             let somebodyElse = try await dictate(Film(), samples: voice, signs: signs, english: certain(Self.guess))
             XCTAssertEqual(somebodyElse.typed, [], "\(whisper)")
-            XCTAssertEqual(somebodyElse.unheard, [.refused], "\(whisper)")
+            XCTAssertEqual(somebodyElse.notices.map(\.topic), [.notYou], "\(whisper)")
         }
     }
 

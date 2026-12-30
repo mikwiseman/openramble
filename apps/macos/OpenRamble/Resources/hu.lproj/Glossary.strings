@@ -1,7 +1,6 @@
 /* Words only the Mac app says, read before the shared Localizable table.
    English is the key itself. */
 
-"No microphone" = "Nincs mikrofon";
 "Writing" = "Leírom";
 "Ready. Hold %@ and speak." = "Kész. Tartsa nyomva ezt: %@, és beszéljen.";
 "Listening. Press %@ to finish." = "Hallgatom. A befejezéshez nyomja meg ezt: %@.";
@@ -9,7 +8,6 @@
 "only your microphone" = "csak a mikrofonja";
 "not your microphone" = "a mikrofonja nem rögzül";
 "no sound coming in" = "nem jön hang";
-"Pasted" = "Beillesztve";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Letöltés · %@ MB";
@@ -39,9 +37,7 @@
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "A diktálásait tartalmazó fájl megsérült. A Ramble visszahozta, amit lehetett. A szöveg nélküli diktálások újra felismerhetők.";
-"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "A hangja nem hallatszott. A felvétel csak addig marad meg, amíg ki nem lép a Ramble-ből.";
 "This dictation couldn’t be saved." = "Nem sikerült menteni ezt a diktálást.";
-"These words aren’t saved. Paste or delete them before you quit Ramble." = "Ezek a szavak nincsenek elmentve. Illessze be vagy törölje őket, mielőtt kilép a Ramble-ből.";
 "Saved in Ramble." = "Mentve a Ramble-ben.";
 "It is no longer in Ramble." = "Ez már nincs meg a Ramble-ben.";
 
@@ -65,9 +61,10 @@
 "Ready · Only me · Hold %@" = "Kész · Csak én · Tartsa nyomva: %@";
 
 /* DictationReadiness */
-"Dictation needs Accessibility access. Open Ramble." = "A diktáláshoz engedély kell a Kisegítő lehetőségekben. Nyissa meg a Ramble-t.";
-"The speech model isn’t downloaded yet. Open Ramble." = "A beszédmodell még nincs letöltve. Nyissa meg a Ramble-t.";
-"The speech model needs repair. Open Ramble." = "A beszédmodell javításra szorul. Nyissa meg a Ramble-t.";
+"Dictation needs Accessibility access." = "A diktáláshoz engedély kell a Kisegítő lehetőségekben.";
+"The speech model isn’t downloaded yet." = "A beszédmodell még nincs letöltve.";
+"The speech model needs repair." = "A beszédmodell javításra szorul.";
+"The speech model is still getting ready." = "A beszédmodell még készül.";
 
 /* WaitingWords */
 "Saved in Ramble. %@ pastes it." = "Mentve a Ramble-ben. Beillesztés: %@.";
@@ -556,9 +553,9 @@
 "Microphone level" = "Mikrofon szintje";
 "Your microphone is at %@. Turn it up, or come closer." = "A mikrofon szintje %@. Állítsa feljebb, vagy jöjjön közelebb.";
 "Turn it up" = "Feljebb";
-"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Túl halk, nem hallani. A mikrofon szintje %@. Állítsa feljebb, és próbálja újra.";
+"Too quiet to hear." = "Túl halk, nem hallani.";
 "Click where the words are and press ⌘Z." = "Kattintson oda, ahol a szavak vannak, és nyomja meg a ⌘Z billentyűket.";
-"Your microphone is now at %@. Try again." = "A mikrofon szintje most %@. Próbálja újra.";
+"Microphone at %@. Try again." = "A mikrofon szintje %@. Próbálja újra.";
 "The camera is on only while you dictate, and no picture is saved." = "A kamera csak addig működik, amíg diktál, és egyetlen képet sem ment.";
 "One download, %@." = "Egy letöltés, %@.";
 "Do you often whisper in English?" = "Gyakran suttog angolul?";
@@ -628,6 +625,10 @@
 "Uses the camera to understand your whisper in English." = "A kamera segítségével érti meg az angol suttogását.";
 "To turn it off, say “%@”." = "Kikapcsoláshoz mondja ezt: „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "A Ramble nem biztos benne, hogy Ön volt az. Kattintson inkább a Ramble-ben erre: „%@”.";
-"If you paste it, Ramble also learns your whisper." = "Ha beilleszti, a Ramble a suttogását is megtanulja.";
+"What you had copied before is gone." = "Amit korábban kimásolt, elveszett.";
 "Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "A Ramble megtanulja, hogyan mozog az ajka. Csak számokat őriz meg, és csak ezen a Macen.";
 "May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Megtanulhatja a Ramble, hogyan mozog az ajka? Csak számokat őriz meg, és csak ezen a Macen.";
+"Recording stopped early. Check the text." = "A felvétel túl korán leállt. Ellenőrizze a szöveget.";
+"Recording stopped because audio couldn’t be saved to disk." = "A felvétel leállt, mert a hangot nem sikerült a lemezre menteni.";
+"The microphone was disconnected." = "A mikrofon lecsatlakozott.";
+"No audio is arriving from the microphone." = "Nem érkezik hang a mikrofonból.";

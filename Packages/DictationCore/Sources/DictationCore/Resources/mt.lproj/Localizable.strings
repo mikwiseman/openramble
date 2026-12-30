@@ -18,7 +18,6 @@
 "Accessibility" = "Accessibility";
 "Accessibility access" = "aċċess għal Accessibility";
 "Accessibility access needs repair" = "L-aċċess għal Accessibility irid jissewwa";
-"Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Accessibility ntefa għal Ramble, għalhekk id-dettatura waqfet. Erġa’ ixgħlu f’System Settings.";
 "Accessibility was turned off for Ramble. Turn it on in System Settings." = "Accessibility ntefa għal Ramble. Erġa’ ixgħlu f’System Settings.";
 "Activate, then press the keys you want" = "Attiva, imbagħad agħfas it-tasti li trid";
 "Add" = "Żid";
@@ -48,15 +47,12 @@
 "Couldn't copy the dictation." = "Id-dettatura ma setgħetx tiġi kkupjata.";
 "Couldn't copy the transcript." = "It-traskrizzjoni ma setgħetx tiġi kkupjata.";
 "Couldn't delete the old version's recovery texts. " = "It-testi tal-irkupru tal-verżjoni l-qadima ma setgħux jitħassru. ";
-"Couldn't handle the selected microphone's audio format: %@" = "Il-format tal-awdjo tal-mikrofonu magħżul ma setax jiġi pproċessat: %@";
 "Couldn't move the recording to the Trash." = "Ir-reġistrazzjoni ma setgħetx titmexxa għat-Trash.";
-"Couldn’t pause the transcription that runs in the Terminal." = "It-traskrizzjoni li għaddejja fit-Terminal ma setgħetx titwaqqaf għal ftit.";
 "Couldn't pause the recording." = "Ir-reġistrazzjoni ma setgħetx tiġi ppawżata.";
 "Couldn’t bring back unfinished dictations: %@" = "Id-dettaturi mhux mitmuma ma setgħux jiġu rkuprati: %@";
 "Couldn’t create the folders Ramble needs: %@" = "Il-folders li jeħtieġ Ramble ma setgħux jinħolqu: %@";
 "Couldn't put the files in place: %@" = "Il-fajls ma setgħux jitqiegħdu f'posthom: %@";
 "Couldn't recognize that recording again." = "Dik ir-reġistrazzjoni ma setgħetx terġa' tingħaraf.";
-"Couldn't record audio: %@" = "L-awdjo ma setax jiġi rreġistrat: %@";
 "Couldn't record audio: no free disk space." = "L-awdjo ma setax jiġi rreġistrat: m'hemmx spazju fuq id-diska.";
 "Couldn’t record the others in the call: %@." = "L-oħrajn fis-sejħa ma setgħux jiġu rreġistrati: %@.";
 "Couldn't rename the recording." = "Ir-reġistrazzjoni ma setgħetx tingħata isem ġdid.";
@@ -105,8 +101,6 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble waqaf jirkupra d-dettaturi mhux mitmuma";
 "Key %@" = "Tasta %@";
 "Last %@" = "L-aħħar %@";
-"Ramble learned %@ words from your correction." = "Kliem li Ramble tgħallem mill-korrezzjoni tiegħek: %@.";
-"Ramble learned one word from your correction." = "Ramble tgħallem kelma waħda mill-korrezzjoni tiegħek.";
 "Left Command" = "Command tax-xellug";
 "Left Control" = "Control tax-xellug";
 "Left Option" = "Option tax-xellug";
@@ -120,7 +114,6 @@
 "Microphone" = "Mikrofonu";
 "Microphone Settings" = "Issettjar tal-mikrofonu";
 "Microphone access" = "aċċess għall-mikrofonu";
-"The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Il-mikrofonu ntefa għal Ramble, għalhekk id-dettatura waqfet. Erġa’ ixgħlu f’System Settings.";
 "The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again." = "Il-mikrofonu ntefa għal Ramble. Erġa’ ixgħlu f’System Settings, imbagħad erġa’ iftaħ Ramble.";
 "Microphone and Accessibility access" = "aċċess għall-mikrofonu u għal Accessibility";
 "Move recording to Trash" = "Mexxi r-reġistrazzjoni għat-Trash";
@@ -175,8 +168,8 @@
 "Recording no longer on disk" = "Ir-reġistrazzjoni m'għadhiex fuq id-diska";
 "Recording paused" = "Ir-reġistrazzjoni fil-pawża";
 "Recording screen" = "Qed jiġi rreġistrat l-iskrin";
-"Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription." = "Ir-reġistrazzjoni waqfet għax l-awdjo ma setax jiġi ssejvjat fuq id-diska. L-awdjo fil-memorja nżamm għat-traskrizzjoni.";
-"Recording stopped unexpectedly." = "Ir-reġistrazzjoni waqfet għal għarrieda.";
+" What you said until then is in Ramble." = " Dak li għedt sa dak il-ħin jinsab f’Ramble.";
+"The microphone stopped." = "Il-mikrofonu waqaf.";
 "Recording stopped, waiting for the speech model to load" = "Ir-reġistrazzjoni waqfet, qed tistenna li jitgħabba l-mudell tad-diskors";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "Ir-reġistrazzjoni waqfet: ma setgħetx tibqa' tinkiteb. Dak kollu sa dak il-mument inżamm.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "Ir-reġistrazzjoni waqfet: dan il-Mac spiċċalu l-ispazju. Dak kollu sa dak il-mument inżamm.";
@@ -238,7 +231,6 @@
 "Text inserted" = "It-test iddaħħal";
 "That dictation's audio is gone." = "L-awdjo ta' dik id-dettatura m'għadux hemm.";
 "That folder didn't work: %@" = "Dak il-folder ma ħadimx: %@";
-"The Mac went to sleep, so recording had to stop." = "Il-Mac mar jorqod, għalhekk ir-reġistrazzjoni kellha tieqaf.";
 "Ramble couldn’t check which files are safe to delete, so it deleted nothing." = "Ramble ma setax jiċċekkja liema fajls jistgħu jitħassru bla periklu, għalhekk ma ħassar xejn.";
 "The app has no bundle identifier." = "L-app m'għandhiex bundle identifier.";
 "The audio and transcript are still available." = "L-awdjo u t-traskrizzjoni għadhom disponibbli.";
@@ -252,10 +244,8 @@
 "The file couldn't be opened." = "Il-fajl ma setax jinfetaħ.";
 "The key you hold down while dictating" = "It-tasta li żżomm magħfusa waqt li tiddetta";
 "The microphone cut out for %@ s. Check the text." = "Il-mikrofonu waqaf jaħdem għal %@ s. Iċċekkja t-test.";
-"The microphone or audio device was disconnected. Dictation stopped." = "Il-mikrofonu jew l-apparat tal-awdjo ġie skonnettjat. Id-dettatura waqfet.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Ma qed jasal l-ebda awdjo mill-mikrofonu. Iċċekkja li l-headset tiegħek huwa mqabbad ma' dan il-Mac.";
 "The microphone stopped (%@)." = "Il-mikrofonu waqaf (%@).";
-"The microphone stopped responding: %@" = "Il-mikrofonu waqaf iwieġeb: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Il-mikrofonu li għażilt mhux imqabbad. Id-dettatura qed tuża d-default tas-sistema.";
 "The speech model didn’t start. Download it again: %@ MB." = "Il-mudell tat-taħdit ma bediex. Erġa’ niżżlu: %@ MB.";
 "The model's file list is corrupted: %@" = "Il-lista tal-fajls tal-mudell għandha ħsara: %@";
@@ -272,7 +262,6 @@
 "A newer Ramble saved this dictionary (format %@). Update Ramble to change it. Nothing is lost." = "Dan id-dizzjunarju ġie ssejvjat minn Ramble aktar ġdid (format %@). Aġġorna Ramble biex tibdlu. Ma ntilef xejn.";
 "The rest of this recording is being transcribed. The audio is complete." = "Il-bqija ta' din ir-reġistrazzjoni qed tiġi traskritta. L-awdjo huwa komplut.";
 "The speech model isn't ready yet." = "Il-mudell tad-diskors għadu mhux lest.";
-"The text was inserted, but the previous clipboard couldn't be restored." = "It-test iddaħħal, imma l-kontenut ta' qabel tal-clipboard ma setax jerġa' lura.";
 "The transcript can't be saved. The recording continues." = "It-traskrizzjoni ma tistax tiġi ssejvjata. Ir-reġistrazzjoni għadha għaddejja.";
 "Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Il-ħoss tagħhom huwa ssejvjat, għalhekk ma ntilef xejn. Ramble iħassru wara sebat ijiem.";
 "This Mac can't record other apps' audio" = "Dan il-Mac ma jistax jirreġistra l-awdjo ta' apps oħra";
@@ -321,24 +310,14 @@
 "the device changed" = "l-apparat inbidel";
 "the emoji panel" = "il-pannell tal-emoji";
 "the files passed verification, but Core ML couldn't load the model: %@" = "il-fajls għaddew mill-verifika, imma Core ML ma setax jgħabbi l-mudell: %@";
-"Starting the microphone took too long. Dictation was stopped." = "Il-mikrofonu dam wisq biex jinxtegħel. Id-dettatura twaqqfet.";
-" The recording couldn't be kept: %@" = " Ir-reġistrazzjoni ma setgħetx tinżamm: %@";
-" The recording couldn't be kept." = " Ir-reġistrazzjoni ma setgħetx tinżamm.";
-" The recording is kept on this Mac for a few days" = " Ir-reġistrazzjoni tinżamm fuq dan il-Mac għal ftit jiem";
 "Too short. Hold the key a little longer." = "Qasira wisq. Żomm il-buttuna magħfusa ftit iktar.";
-"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Il-mikrofonu ma rreġistra xejn. Iċċekkja li l-mikrofonu t-tajjeb huwa magħżul u mhux imsikket.";
-"The speech model is still getting ready. This dictation was kept." = "Il-mudell tad-diskors għadu qed jitħejja. Din id-dettatura nżammet.";
-"Transcribing took too long and was stopped." = "It-traskrizzjoni damet wisq u twaqqfet.";
-"Nothing was recognized, so nothing was inserted." = "Ma ngħaraf xejn, għalhekk ma ddaħħal xejn.";
-"There were no words left to type." = "Ma baqgħet l-ebda kelma x’tinkiteb.";
+"The microphone recorded nothing." = "Il-mikrofonu ma rreġistra xejn.";
 "There were no words left, so the old text was kept." = "Ma baqgħet l-ebda kelma, għalhekk inżamm it-test il-qadim.";
 "Nothing new was recognized, so the text was kept." = "Ma ngħaraf xejn ġdid, għalhekk it-test inżamm.";
 "Nothing recognized" = "Ma ngħaraf xejn";
-"Heard only silence from %@." = "Minn %@ instema' biss silenzju.";
+"No sound from %@." = "L-ebda ħoss minn %@.";
 "Still nothing recognized." = "Għadu ma ngħaraf xejn.";
-"The text was inserted, but pressing Return failed." = "It-test iddaħħal, imma ma rnexxiex jingħafas Return.";
-"Couldn't record audio." = "L-awdjo ma setax jiġi rreġistrat.";
-"Couldn't transcribe speech." = "It-taħdit ma setax jiġi traskritt.";
+"Couldn’t write this down." = "Dan ma setax jinkiteb.";
 "The dictionary file couldn't be read: %@" = "Il-fajl tad-dizzjunarju ma setax jinqara: %@";
 "[couldn't transcribe this part]" = "[din il-parti ma setgħetx tiġi traskritta]";
 "No display found for recording" = "Ma nstab l-ebda skrin biex jiġi rreġistrat";
@@ -358,10 +337,8 @@
 "Unfinished dictations: %@" = "Dettaturi mhux mitmuma: %@";
 "Dictation keeps using the current model. Nothing was changed." = "Id-dettatura tibqa' tuża l-mudell kurrenti. Ma nbidel xejn.";
 "The paste couldn't be confirmed in time. Your words are waiting and may already be in place." = "Il-waħħil ma setax jiġi kkonfermat fil-ħin. Il-kliem tiegħek qed jistenna u forsi diġà qiegħed f'postu.";
-"A previous paste is still finishing. Your words are waiting." = "Waħħil ta' qabel għadu qed jispiċċa. Il-kliem tiegħek qed jistenna.";
-"The words couldn't be pasted. They are waiting." = "Il-kliem ma setax jitwaħħal. Qed jistenna.";
-"The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting." = "Il-kliem ma setax jitwaħħal, u l-kontenut ta' qabel tal-clipboard ma setax jerġa' lura. Il-kliem tiegħek qed jistenna.";
 "Copied. Press ⌘V to paste." = "Ikkupjat. Agħfas ⌘V biex twaħħal.";
+"If your words aren’t there, press ⌘V." = "Jekk kliemek mhux hemm, agħfas ⌘V.";
 "Typing works again." = "It-tajpjar jerġa' jaħdem.";
 "No text field. Click one, then tap %@." = "L-ebda qasam tat-test. Ikklikkja fuq wieħed, imbagħad agħfas %@.";
 "Not pasted." = "Mhux imwaħħal.";
@@ -379,7 +356,6 @@
 "Getting ready" = "Qed nitħejja";
 "Writing it down" = "Qed nikteb";
 "Paste" = "Waħħal";
-"The previous clipboard couldn't be restored." = "Il-kontenut ta' qabel tal-clipboard ma setax jerġa' lura.";
 "%@ pastes it until you quit." = "%@ iwaħħlu sakemm toħroġ mill-app.";
 "You can paste it from the menu, until you quit Ramble." = "Tista’ twaħħlu mill-menu, sakemm toħroġ minn Ramble.";
 "Allow Accessibility, so Ramble can type for you." = "Ippermetti Accessibility, biex Ramble ikun jista’ jikteb għalik.";
@@ -410,7 +386,6 @@
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Il-mudell opzjonali tal-Ebrajk huwa Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, liċenzjat taħt CC BY 4.0, imħarreġ fuq awdjo ta' ivrit.ai. Konverżjoni GGUF minn vladkens.";
 "Remove Hebrew?" = "Tneħħi l-Ebrajk?";
 "Dictation in other languages keeps working. To get Hebrew back, you download %@ MB again." = "Id-dettatura f’lingwi oħra tibqa’ taħdem. Biex iġġib lura l-Ebrajk, trid terġa’ tniżżel %@ MB.";
-"macOS blocks typing right now, as in password fields. Your words are waiting." = "Bħalissa macOS qed jimblokka t-tajpjar, bħal fil-kaxxi tal-password. Kliemek qed jistenna.";
 "Opens System Settings, where you can add the Hebrew keyboard." = "Jiftaħ System Settings, fejn tista' żżid it-tastiera Ebrajka.";
 "Hebrew is downloaded" = "L-Ebrajk tniżżel";
 "Imported file" = "Fajl importat";
@@ -481,8 +456,6 @@
 "Couldn’t change the settings for AI apps." = "L-issettjar għall-apps AI ma setax jinbidel.";
 "Reconnect" = "Erġa' qabbad";
 "Prompt copied" = "Prompt ikkupjat";
-"No text field" = "L-ebda qasam tat-test";
-"Typing is blocked" = "It-tajpjar huwa mblukkat";
 "Copied. No text field here. Press ⌘V to paste." = "Ikkupjat. M'hawnx qasam tat-test. Agħfas ⌘V biex twaħħal.";
 "Copied. macOS blocks typing here. Press ⌘V to paste." = "Ikkupjat. Hawn macOS qed jimblokka t-tajpjar. Agħfas ⌘V biex twaħħal.";
 "Dismiss" = "Agħlaq";
@@ -503,7 +476,6 @@
 "“Bullet point”" = "“Bullet point”";
 "“Send it”" = "“Send it”";
 "More" = "Aktar";
-"The speech model is still downloading." = "Il-mudell tad-diskors għadu qed jitniżżel.";
 "Save" = "Issejvja";
 "Voice Lock" = "Voice Lock";
 "Start recording" = "Ibda r-reġistrazzjoni";
@@ -514,8 +486,6 @@
 "Copy last dictation" = "Ikkopja l-aħħar dettatura";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Iwaħħal l-aħħar dettatura fl-app attiva. Żomm Option biex tikkopjaha minflok.";
 " The recording couldn’t be kept." = " Ir-reġistrazzjoni ma setgħetx tinżamm.";
-" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Ir-reġistrazzjoni tiegħek ġiet issejvjata. Meta terġa’ tiftaħ Ramble, issibha fil-menu taħt “Reġistrazzjonijiet irkuprati”.";
-"%@ is blocking paste" = "%@ qed jimblokka t-twaħħil";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Irreġistrat b'Ramble. Din it-traskrizzjoni saret fuq dan il-Mac.";
 "After that, Ramble works without the internet." = "Wara dan, Ramble jaħdem mingħajr internet.";
 "Allow microphone…" = "Ippermetti l-mikrofonu…";
@@ -607,12 +577,8 @@
 "Stop and insert" = "Waqqaf u daħħal";
 "Stop and quit" = "Waqqaf u oħroġ";
 "Stopped when Ramble quit." = "Waqfet meta Ramble ingħalaq.";
-"If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings." = "Jekk din ir-reġistrazzjoni tkun tista’ tiġi rkuprata, issibha fil-menu taħt “Reġistrazzjonijiet irkuprati”.";
 "The dictations and their audio are removed from this Mac." = "Id-dettaturi u l-awdjo tagħhom jitneħħew minn dan il-Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "L-aħħar reġistrazzjoni ma semgħet xejn minn dak li jdoqq dan il-Mac. Ippermetti lil Ramble taħt “Screen & System Audio Recording”, imbagħad erġa' iftaħ l-app.";
-"The speech model is being deleted." = "Il-mudell tad-diskors qed jitħassar.";
-"The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Il-mudell tad-diskors qed jitħejja għal dan il-Mac. Normalment dan jieħu 20–40 sekonda, u jiġri darba biss.";
-"The speech model is still being checked." = "Il-mudell tad-diskors għadu qed jiġi vverifikat.";
 "This copy of Ramble comes without the Terminal command." = "Din il-kopja ta’ Ramble ma fihiex il-kmand tat-Terminal.";
 "This copy of Ramble comes without the plugin for AI apps." = "Din il-kopja ta’ Ramble ma fihiex il-plugin għall-apps AI.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Dan il-fajl tad-dizzjunarju jeħtieġ verżjoni aktar ġdida ta' Ramble (format %@).";
@@ -734,15 +700,11 @@
 "I talk, Ramble types, and the room stays out of it." = "Jien nitkellem, Ramble jikteb, u l-ħoss tal-kamra jibqa’ barra.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Dan huwa leħni f’ġurnata ordinarja, b’pass ordinarju.";
 "When someone else speaks, leave their words where they are." = "Meta jitkellem xi ħadd ieħor, ħalli kliemu barra.";
-" (Settings → Advanced → Show support folder)." = " (Issettjar → Avvanzati → Uri l-folder tal-appoġġ).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Bħalissa Ramble ma jistax jagħżel leħnek minn ta’ ħaddieħor. Ara “Leħni” fl-Issettjar.";
-"Nothing was recognized. The recording stays only until you quit Ramble." = "Ma ngħaraf xejn. Ir-reġistrazzjoni tibqa’ biss sakemm toħroġ minn Ramble.";
-"Nothing was recognized. The recording is in Ramble." = "Ma ngħaraf xejn. Ir-reġistrazzjoni tinsab f’Ramble.";
-"Too quiet to hear. The recording is in Ramble." = "Baxx wisq biex jinstema’. Ir-reġistrazzjoni tinsab f’Ramble.";
-"Too quiet to hear. The recording stays only until you quit Ramble." = "Baxx wisq biex jinstema’. Ir-reġistrazzjoni tibqa’ biss sakemm toħroġ minn Ramble.";
-"Your voice wasn’t heard. The recording is in Ramble." = "Leħnek ma nstemax. Ir-reġistrazzjoni tinsab f’Ramble.";
+" The recording stays only until you quit Ramble." = " Ir-reġistrazzjoni tibqa’ biss sakemm toħroġ minn Ramble.";
+"Nothing recognized." = "Ma ngħaraf xejn.";
+" The recording is in Ramble." = " Ir-reġistrazzjoni tinsab f’Ramble.";
 "General" = "Ġenerali";
-" The recording is in Ramble, where you can transcribe it again." = " Ir-reġistrazzjoni qiegħda f’Ramble, fejn tista’ terġa’ tittraskriviha.";
 " Your recording is saved. You’ll find it in Ramble the next time you open it." = " Ir-reġistrazzjoni tiegħek ġiet issejvjata. Issibha f’Ramble meta terġa’ tiftħu.";
 "If Ramble can bring this recording back, you’ll find it in Ramble." = "Jekk din ir-reġistrazzjoni tkun tista’ tiġi rkuprata, issibha f’Ramble.";
 "%@ of 10 s" = "%@ minn 10 s";
@@ -837,7 +799,6 @@
 "Your voice wasn't heard. Not pasted." = "Leħnek ma nstemax. Ma twaħħal xejn.";
 
 /* LoudEmptyTake */
-"Too noisy to be sure what you said. The recording is in Ramble." = "Kien hemm wisq storbju biex Ramble ikun ċert x’għidt. Ir-reġistrazzjoni qiegħda f’Ramble.";
 "Read it again" = "Erġa’ agħraf";
 "Transcribe anyway" = "Ittraskrivi xorta";
 
@@ -846,13 +807,13 @@
 "Now the same, whispered. It takes about 12 seconds." = "Issa l-istess ħaġa, bit-tpespis. Dan jieħu madwar 12-il sekonda.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Leħnek ġie ssejvjat. Aktar tard tista’ żżid ukoll it-tpespis tiegħek, fl-Issettjar.";
 "Add your whisper, and Ramble understands it better when others talk." = "Żid it-tpespis tiegħek, u Ramble jifhmu aħjar meta jitkellmu l-oħrajn.";
-"Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Ma nkiteb xejn: Ramble għadu ma jafx it-tpespis tiegħek. Ir-reġistrazzjoni qiegħda f’Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Qed tpespes? Ramble jagħmel inqas żbalji meta jkun jaf it-tpespis tiegħek.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Qed tpespes bl-Ingliż? Mudell tad-diskors aħjar jagħmel inqas żbalji.";
 "Whispering in Russian? You can try a second speech model." = "Qed tpespes bir-Russu? Tista’ tipprova t-tieni mudell tad-diskors.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble mhux ċert li kont int. Mhux imwaħħal.";
+"That didn’t sound like you." = "Ma nstemax bħal leħnek.";
 "Someone else was talking. Ramble can leave out most of that." = "Kien qed jitkellem ħaddieħor. Ramble jista’ jħalli barra l-biċċa l-kbira ta’ dak li qal.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Kien qed jitkellem ħaddieħor. Żid leħnek, u Ramble iħalli barra l-biċċa l-kbira ta’ dak li jgħidu l-oħrajn.";
 "Only a guess from your lips. Not pasted." = "Suppożizzjoni biss, minn xufftejk. Mhux imwaħħal.";
