@@ -273,10 +273,27 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
         guard session.canAddOutput(output) else { throw ScreenRecordingError.cameraUnavailable }
         session.addOutput(output)
         session.commitConfiguration()
+        try await startCamera(session, on: queue) { session in
+            session.startRunning()
+            return session.isRunning
+        }
+    }
+
+    /// The session can fail after accepting both the input and the output.
+    func startCamera(_ session: AVCaptureSession, on queue: DispatchQueue,
+                     start: @escaping @Sendable (AVCaptureSession) -> Bool) async throws {
+        guard !cameraEnded else { throw CancellationError() }
         cameraSession = session
         cameraQueue = queue
         let box = SendableCaptureSession(session)
-        queue.async { box.value.startRunning() }
+        let running = await withCheckedContinuation { answer in
+            queue.async { answer.resume(returning: start(box.value)) }
+        }
+        guard !cameraEnded, cameraSession === session else { throw CancellationError() }
+        guard running else {
+            stopCamera()
+            throw ScreenRecordingError.cameraUnavailable
+        }
     }
 
     private func showOverlay() async throws {

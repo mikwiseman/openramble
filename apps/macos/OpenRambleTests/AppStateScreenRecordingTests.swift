@@ -1,3 +1,4 @@
+import AVFoundation
 import AppKit
 import DictationCore
 import XCTest
@@ -269,6 +270,23 @@ final class AppStateScreenRecordingTests: XCTestCase {
         XCTAssertEqual(state.meetingState, .idle)
         XCTAssertEqual(harness.screenCapture.startCount, 0)
         XCTAssertEqual(harness.meetingCapture.startCount, 0)
+    }
+
+    func testAConfiguredCameraThatNeverRunsFailsTheChange() async {
+        let capture = ScreenRecordingCapture(
+            directory: FileManager.default.temporaryDirectory, options: ScreenRecordingOptions()
+        )
+        do {
+            try await capture.startCamera(AVCaptureSession(), on: DispatchQueue(label: "test.camera")) { _ in
+                XCTAssertFalse(Thread.isMainThread)
+                return false
+            }
+            XCTFail("the session did not start")
+        } catch ScreenRecordingError.cameraUnavailable {
+            XCTAssertFalse(capture.options.cameraEnabled)
+        } catch {
+            XCTFail("unexpected error \(error)")
+        }
     }
 
     func testStopEndsCameraUseBeforeTheAudioDrain() async throws {
