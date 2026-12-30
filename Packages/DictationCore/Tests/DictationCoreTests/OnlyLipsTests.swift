@@ -674,8 +674,10 @@ final class OnlyLipsTests: XCTestCase {
     /// The block says that the next dictation listens. "Undo" would hide it.
     func testNothingIsOfferedBackUnderTheNextDictation() async throws {
         let film = Film(), out = try await dictate(film) { controller in
-            while controller.state != .inserting, controller.state != .idle { await Task.yield() }
-            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            // The key goes down in the moment in which the words land.
+            controller.onTextInserted = { [weak controller] _ in
+                controller?.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            }
             for _ in 0..<1_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
             controller.cancel()
         }
