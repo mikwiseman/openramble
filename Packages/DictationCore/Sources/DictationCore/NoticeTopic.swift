@@ -41,6 +41,8 @@ public enum NoticeTopic: String, Sendable, CaseIterable {
     // The person did something, and this is the answer.
     case cancelled, saved
     case switched, switchedWithMore, louderMicrophone
+    /// An AI app asked something, and has the answer now.
+    case answered
     case nothingToContinue
 
     // Keys that work in every app, and this is the answer.
@@ -101,7 +103,7 @@ public enum NoticeTopic: String, Sendable, CaseIterable {
              .recordingTrouble, .recordingCutShort, .other: .line(.seconds(4))
         case .switched: .line(.seconds(2))
         case .louderMicrophone: .line(.seconds(3))
-        case .switchedWithMore: .line(.seconds(5))
+        case .switchedWithMore, .answered: .line(.seconds(5))
 
         case .notPasted, .copied, .editFailed, .mayBeThere: .card
 

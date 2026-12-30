@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "Nahrávání se zastavilo, protože zvuk nešlo uložit na disk.";
 "The microphone was disconnected." = "Mikrofon se odpojil.";
 "No audio is arriving from the microphone." = "Z mikrofonu nepřichází žádný zvuk.";
+"An AI app" = "AI aplikace";
+"%@ asks:" = "%@ se ptá:";
+"Answer" = "Odpovědět";
+"Tap %@ to answer." = "Stiskněte %@ a odpovězte.";
+"%@ has your answer." = "%@ má vaši odpověď.";

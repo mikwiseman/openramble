@@ -382,6 +382,24 @@ public enum StorageInventory {
                 backup: .included
             ),
 
+            // What an AI app asks, and the answer: each there for a moment, until the other side has it
+            FileEntry(
+                name: "Questions",
+                match: .exact("Questions"),
+                what: "Private folder in which the command line and the app hand over a question and its answer",
+                deletedBy: [.automatic],
+                mode: 0o700,
+                backup: .excluded
+            ),
+            FileEntry(
+                name: "Questions/<id>.(question|reply).json",
+                match: .regex(#"^Questions/[0-9A-F-]{36}\.(?:question|reply)\.json(?:\.taken)?$"#),
+                what: "A question of an AI app, or the spoken answer to it",
+                deletedBy: [.automatic],
+                mode: 0o600,
+                backup: .excluded
+            ),
+
             // Technical support logs, local stats, and paired local-network devices
             FileEntry(
                 name: "SupportLogs",

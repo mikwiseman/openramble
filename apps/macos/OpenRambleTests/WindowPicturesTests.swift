@@ -865,9 +865,22 @@ final class WindowPicturesTests: XCTestCase {
         for language in [AppLanguage.english, .russian] {
             L10n.shared.language = language
             let said = language == .russian ? "Встретимся у входа в семь." : "Let’s meet at the door at seven."
-            for name in ["not-pasted", "copied", "not-you", "not-checked", "only-lips", "short", "quiet"] {
+            let question = try XCTUnwrap(SpokenQuestion(
+                language == .russian ? "Кнопка оплаты: зелёная или синяя? Синяя лучше видна на белом."
+                    : "The pay button: green or blue? Blue stands out more on white.", from: "Claude Code", asker: 1
+            ))
+            for name in [
+                "not-pasted", "copied", "not-you", "not-checked", "only-lips", "short", "quiet", "asked", "answering", "answered",
+            ] {
                 let model = OverlayModel(announcer: FakeAnnouncer())
                 switch name {
+                case "asked": model.setQuestion(question, answered: nil)
+                case "answering":
+                    model.setQuestion(question, answered: question)
+                    model.show(.listening, elapsed: 2)
+                    model.setHandsFree(finishKey: "Right Command", teaches: true)
+                    model.growLines()
+                case "answered": model.showOutcome(.answered("Claude Code", words: said))
                 case "not-pasted": model.setWaiting(WaitingWords(words: said, cause: .notPasted))
                 case "copied": model.setWaiting(WaitingWords(words: said, cause: .noTextField, isCopied: true))
                 case "quiet": model.showNotice(DictationNotice(

@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "Запись остановлена: не удалось сохранить звук на диск.";
 "The microphone was disconnected." = "Микрофон отключился.";
 "No audio is arriving from the microphone." = "С микрофона не поступает звук.";
+"An AI app" = "ИИ-приложение";
+"%@ asks:" = "%@ спрашивает:";
+"Answer" = "Ответить";
+"Tap %@ to answer." = "Нажмите %@, чтобы ответить.";
+"%@ has your answer." = "Ответ передан: %@.";

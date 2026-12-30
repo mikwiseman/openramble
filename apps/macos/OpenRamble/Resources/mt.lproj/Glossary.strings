@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "Ir-reġistrazzjoni waqfet għax l-awdjo ma setax jiġi ssejvjat fuq id-diska.";
 "The microphone was disconnected." = "Il-mikrofonu ġie skonnettjat.";
 "No audio is arriving from the microphone." = "Ma qed jasal l-ebda awdjo mill-mikrofonu.";
+"An AI app" = "App AI";
+"%@ asks:" = "%@ qed tistaqsi:";
+"Answer" = "Wieġeb";
+"Tap %@ to answer." = "Agħfas %@ biex twieġeb.";
+"%@ has your answer." = "%@ għandha r-risposta tiegħek.";

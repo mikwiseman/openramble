@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "Aufnahme gestoppt, weil das Audio nicht auf der Festplatte gesichert werden konnte.";
 "The microphone was disconnected." = "Das Mikrofon wurde getrennt.";
 "No audio is arriving from the microphone." = "Vom Mikrofon kommt kein Ton.";
+"An AI app" = "Eine KI-App";
+"%@ asks:" = "%@ fragt:";
+"Answer" = "Antworten";
+"Tap %@ to answer." = "Drücke kurz %@, um zu antworten.";
+"%@ has your answer." = "%@ hat deine Antwort.";

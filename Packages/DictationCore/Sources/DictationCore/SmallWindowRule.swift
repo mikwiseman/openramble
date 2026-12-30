@@ -22,7 +22,7 @@ extension NoticeTopic {
              .clipboardIsLost, .undoByHand, .notCopied, .nothingSelected, .nothingToContinue,
              .nothingDictated, .cannotRewrite, .recordingTrouble, .recordingCutShort, .other: .failure
         case .tooShort, .tooQuiet: .unheard
-        case .guess, .switched, .switchedWithMore, .louderMicrophone, .bookmarked, .fromIPhone: .quiet
+        case .guess, .switched, .switchedWithMore, .louderMicrophone, .answered, .bookmarked, .fromIPhone: .quiet
         case .notPasted, .copied, .editFailed, .mayBeThere, .triedInRamble,
              .pasted, .saved, .cancelled, .returnNotPressed, .terminalNotPaused,
              .standsInRamble, .foundAtStart, .historyWasDamaged, .dictionary, .setting, .answer: .nowhere

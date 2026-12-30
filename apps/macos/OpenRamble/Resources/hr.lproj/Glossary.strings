@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "Snimanje je zaustavljeno jer se zvuk nije mogao spremiti na disk.";
 "The microphone was disconnected." = "Mikrofon je odspojen.";
 "No audio is arriving from the microphone." = "S mikrofona ne stiže zvuk.";
+"An AI app" = "AI aplikacija";
+"%@ asks:" = "%@ pita:";
+"Answer" = "Odgovori";
+"Tap %@ to answer." = "Pritisnite %@ za odgovor.";
+"%@ has your answer." = "%@ ima vaš odgovor.";

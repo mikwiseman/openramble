@@ -82,6 +82,17 @@ protocol WaitingWordsPresenting: AnyObject {
     func setKeyDown(_ down: Bool)
 }
 
+/// A question that an AI app asks, and its two buttons. The application owns it.
+@MainActor
+protocol QuestionPresenting: AnyObject {
+    var onAnswer: (() -> Void)? { get set }
+    var onNotNow: (() -> Void)? { get set }
+    /// - Parameters:
+    ///   - question: the one that waits for its answer, or `nil`.
+    ///   - answered: the one that the running take answers.
+    func setQuestion(_ question: SpokenQuestion?, answered: SpokenQuestion?)
+}
+
 /// A notice card that carries one button back to the application.
 @MainActor
 protocol NoticeActionPresenting: AnyObject {
@@ -525,7 +536,22 @@ extension DictationOverlay: WaitingWordsPresenting {
     }
 
     func setKeyDown(_ down: Bool) {
-        model.isKeyDown = down
+        model.setKeyDown(down)
+    }
+}
+
+extension DictationOverlay: QuestionPresenting {
+    var onAnswer: (() -> Void)? {
+        get { model.onAnswer }
+        set { model.onAnswer = newValue }
+    }
+    var onNotNow: (() -> Void)? {
+        get { model.onNotNow }
+        set { model.onNotNow = newValue }
+    }
+
+    func setQuestion(_ question: SpokenQuestion?, answered: SpokenQuestion?) {
+        model.setQuestion(question, answered: answered)
     }
 }
 
@@ -568,6 +594,8 @@ final class OverlayModel: ObservableObject {
     enum Saying: Equatable {
         /// Words that could not land. The application owns them; the block only shows them.
         case waiting(WaitingWords)
+        /// An AI app asks. The application owns the question, too.
+        case question(SpokenQuestion)
         case notice(DictationNotice)
         /// How a waiting take just ended, or what a click did.
         case outcome(TakeOutcome)
@@ -581,6 +609,12 @@ final class OverlayModel: ObservableObject {
     var notice: DictationNotice? { if case let .notice(notice) = rule.said?.saying { notice } else { nil } }
     var outcome: TakeOutcome? { if case let .outcome(outcome) = rule.said?.saying { outcome } else { nil } }
     var isSample: Bool { rule.said?.saying == .sample }
+    /// The question that waits. It stays where it is until a press of the key has shown whether it's a tap.
+    var asked: SpokenQuestion? {
+        if case let .question(question) = isKeyDown ? rule.held : rule.said?.saying { question } else { nil }
+    }
+    /// The one that the running take answers.
+    @Published private(set) var answered: SpokenQuestion?
 
     /// The take's field of reeds. A new take plants a new one.
     let reeds = ReedMotion(size: .capsule, seed: 3)
@@ -617,10 +651,12 @@ final class OverlayModel: ObservableObject {
     /// The dictation key, as the block draws and names it.
     @Published var key: DictationHotkey = SettingsDefaults.hotkey
     /// Whether the real key is down: the drawn one goes down with it.
-    @Published var isKeyDown = false
+    @Published private(set) var isKeyDown = false
     var onWaitingAction: (() -> Void)?
     var onWaitingLater: (() -> Void)?
     var onWaitingHoverChange: ((Bool) -> Void)?
+    var onAnswer: (() -> Void)?
+    var onNotNow: (() -> Void)?
     private var isWaitingHovered = false
     var onNoticeAction: ((DictationNotice) -> Void)?
     var onTakeBack: (() -> Void)?
@@ -678,6 +714,8 @@ final class OverlayModel: ObservableObject {
             handsFreeFinishKey: handsFreeFinishKey,
             teachesFinishKey: teachesFinishKey,
             waiting: waiting,
+            asked: asked,
+            answered: answered,
             outcome: outcome,
             livePreview: livePreview,
             key: key,
@@ -800,7 +838,7 @@ final class OverlayModel: ObservableObject {
     /// How long it stays, or `nil` where only an answer ends it.
     private func seconds(for saying: Saying) -> Duration? {
         switch saying {
-        case .waiting: nil
+        case .waiting, .question: nil
         case let .notice(notice): noticeDuration ?? notice.staysFor
         case let .outcome(outcome): outcomeDuration ?? outcome.topic.duration
         case .sample: sampleDuration
@@ -846,6 +884,27 @@ final class OverlayModel: ObservableObject {
         decide { rule in
             if let waiting { rule.hold(.waiting(waiting)) } else { rule.release() }
         }
+    }
+
+    func setQuestion(_ question: SpokenQuestion?, answered: SpokenQuestion?) {
+        atOnce {
+            if self.answered != answered { self.answered = answered }
+            decide { rule in
+                if let question {
+                    if rule.held != .question(question) { rule.hold(.question(question)) }
+                } else if case .question = rule.held {
+                    rule.release()
+                }
+            }
+        }
+    }
+
+    /// The real key went down or came up over something that it answers.
+    func setKeyDown(_ down: Bool) {
+        guard isKeyDown != down else { return }
+        atOnce { isKeyDown = down }
+        // A take that began under a question has its tone still to come.
+        if isVisible { announceContent() }
     }
 
     /// Say how a waiting take ended, or what a click did, then leave.
@@ -1194,16 +1253,64 @@ struct OverlayView: View {
     private func inside(_ content: OverlayContent) -> some View {
         if let waiting = content.waiting {
             waitingWords(waiting)
+        } else if content.isAsked, let question = content.question {
+            asked(question)
         } else if !content.isTake {
             line(content)
-        } else if content.size.saysWhatHappens {
+        } else if let question = content.question {
+            VStack(spacing: 0) {
+                whatIsAsked(question)
+                    // The window of a take keeps its height.
+                    .lineLimit(3)
+                    .padding([.horizontal, .top], 16)
+                take(content)
+            }
+        } else {
+            take(content)
+        }
+    }
+
+    // MARK: A question
+
+    private func whatIsAsked(_ question: SpokenQuestion) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            aside(L10n.mac("%@ asks:", question.name))
+            sentence(question.text)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func asked(_ question: SpokenQuestion) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            whatIsAsked(question).accessibilityElement(children: .combine)
+            HStack(spacing: 4) {
+                Button {
+                    model.onAnswer?()
+                } label: {
+                    HStack(spacing: 8) {
+                        KeyCap(title: model.key.shortTitle, isPressed: model.isKeyDown, onInk: true)
+                        Text(L10n.mac("Answer"))
+                    }
+                }
+                .buttonStyle(.pill(.ink, height: Self.button))
+                .accessibilityLabel(L10n.mac("Answer"))
+                Button(L10n.tr("Not now")) { model.onNotNow?() }
+                    .buttonStyle(.pill(.quiet, height: Self.button))
+            }
+        }
+        .padding(16)
+    }
+
+    // MARK: A take
+
+    @ViewBuilder
+    private func take(_ content: OverlayContent) -> some View {
+        if content.size.saysWhatHappens {
             takeInWords(content).transition(.opacity)
         } else {
             takeInReeds(content).transition(.opacity)
         }
     }
-
-    // MARK: A take
 
     private func takeInWords(_ content: OverlayContent) -> some View {
         let switches = model.isPointedAt ? content.switches : []
@@ -1301,6 +1408,13 @@ struct OverlayView: View {
             .padding(.trailing, 18)
             .padding(.vertical, hint == nil ? 0 : 12)
             .frame(minHeight: Bauspiel.Size.capsuleHeight)
+        } else if case let .answered(_, said) = content.outcome {
+            VStack(alignment: .leading, spacing: 2) {
+                sentence(words)
+                aside(said).lineLimit(2)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
         } else if let action = content.noticeActionTitle {
             VStack(alignment: .leading, spacing: 12) {
                 sentence(words)

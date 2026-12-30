@@ -1263,6 +1263,7 @@ final class BlockingModelDownloader: ModelDownloading, @unchecked Sendable {
 final class FakeHotkeyMonitor: HotkeyMonitoring {
     // Hardware state can change independently of callback delivery.
     var isKeyDown = true
+    var pressedAt: ContinuousClock.Instant?
     var releasedAt: ContinuousClock.Instant?
     var onPress: (() -> Void)?
     var onRelease: (() -> Void)?

@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "Înregistrarea s-a oprit deoarece sunetul nu a putut fi salvat pe disc.";
 "The microphone was disconnected." = "Microfonul a fost deconectat.";
 "No audio is arriving from the microphone." = "Nu sosește niciun sunet de la microfon.";
+"An AI app" = "O aplicație IA";
+"%@ asks:" = "%@ întreabă:";
+"Answer" = "Răspundeți";
+"Tap %@ to answer." = "Apăsați %@ pentru a răspunde.";
+"%@ has your answer." = "%@ are răspunsul dvs.";

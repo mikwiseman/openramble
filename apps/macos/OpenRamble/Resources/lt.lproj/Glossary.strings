@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "Įrašymas sustabdytas: garso nepavyko išsaugoti diske.";
 "The microphone was disconnected." = "Mikrofonas atjungtas.";
 "No audio is arriving from the microphone." = "Iš mikrofono negaunama garso.";
+"An AI app" = "DI programa";
+"%@ asks:" = "%@ klausia:";
+"Answer" = "Atsakyti";
+"Tap %@ to answer." = "Kad atsakytumėte, paspauskite %@.";
+"%@ has your answer." = "%@ gavo jūsų atsakymą.";

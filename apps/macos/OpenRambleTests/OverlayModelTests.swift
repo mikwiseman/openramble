@@ -891,6 +891,35 @@ final class OverlayModelWaitingTests: XCTestCase {
         XCTAssertEqual(model.content.waiting, waiting)
     }
 
+    /// An AI app asks. The question waits like words do, a dictation goes first, and nothing moves under a
+    /// key that is down until it's known whether it only taps. While somebody answers, it says what.
+    func testAQuestionWaitsAndSaysWhoHearsTheAnswer() throws {
+        let question = try XCTUnwrap(SpokenQuestion("Green or blue?", from: "Claude Code", asker: 1))
+        model.setQuestion(question, answered: nil)
+        XCTAssertTrue(model.isVisible)
+        XCTAssertTrue(model.content.isAsked && model.content.hasButtons && model.content.showsDictatedWords)
+        XCTAssertTrue(announcer.messages.joined().contains(question.text))
+
+        model.show(.listening, elapsed: 0)
+        XCTAssertNil(model.content.question, "this dictation goes somewhere else")
+        model.hide()
+        XCTAssertTrue(model.content.isAsked)
+
+        model.setKeyDown(true)
+        model.show(.listening, elapsed: 0)
+        XCTAssertTrue(model.content.isAsked)
+        let cues = announcer.cues
+        model.setKeyDown(false)
+        XCTAssertEqual(announcer.cues, cues + 1, "the microphone is open")
+        model.setQuestion(question, answered: question)
+        XCTAssertTrue(model.content.isTake && !model.content.hasButtons)
+        XCTAssertEqual(model.content.question, question)
+
+        model.setQuestion(nil, answered: question)
+        model.hide()
+        XCTAssertFalse(model.isVisible)
+    }
+
     /// Whoever sees the words arrive needs no word about it. Who can't see it hears it, but
     /// never into an open microphone.
     func testWhatTheScreenShowsAnywayIsOnlySpoken() {

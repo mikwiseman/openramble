@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "Tallennus pysähtyi, koska ääntä ei voitu tallentaa levylle.";
 "The microphone was disconnected." = "Mikrofoni irrotettiin.";
 "No audio is arriving from the microphone." = "Mikrofonista ei tule ääntä.";
+"An AI app" = "Tekoälyappi";
+"%@ asks:" = "%@ kysyy:";
+"Answer" = "Vastaa";
+"Tap %@ to answer." = "Vastaa napauttamalla %@.";
+"%@ has your answer." = "%@ sai vastauksesi.";

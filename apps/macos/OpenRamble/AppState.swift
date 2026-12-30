@@ -1062,6 +1062,7 @@ public final class AppState {
         didSet {
             guard oldValue != waitingWords else { return }
             waitingPresenter?.setWaiting(waitingWords, key: hotkey)
+            showQuestion()
             watchTypingProtection()
             if waitingWords?.leavesByItself != true {
                 copiedDismissal?.cancel()
@@ -1070,6 +1071,19 @@ public final class AppState {
             }
         }
     }
+
+    /// What AI apps ask, the first one in the small window. See `AppState+Questions`.
+    @ObservationIgnored var questions: [SpokenQuestion] = [] {
+        didSet { showQuestion() }
+    }
+    /// The one that the running take answers.
+    @ObservationIgnored var answered: (session: DictationSessionID, question: SpokenQuestion)? {
+        didSet { showQuestion() }
+    }
+    /// They tell when whoever asked is gone.
+    @ObservationIgnored var askers: [UUID: any DispatchSourceProcess] = [:]
+    /// The key is down over it, and nobody knows yet whether that is a tap.
+    @ObservationIgnored var questionUnderKey: (question: SpokenQuestion, limit: Task<Void, Never>)?
 
     /// Words hidden by another take, kept in memory until the block is free.
     private var unseenWaitingWords = UnseenWaitingWords()
@@ -2298,7 +2312,7 @@ public final class AppState {
     private let accessibilityManager: any AccessibilityManaging
     /// Keeps one level update in flight at a time. See `LevelUpdateGate`.
     private let levelGate = LevelUpdateGate()
-    private let hotkeyMonitor: any HotkeyMonitoring
+    let hotkeyMonitor: any HotkeyMonitoring
     private let lastTakeShortcutMonitor: (any ShortcutMonitoring)?
     private let recordingShortcutMonitor: (any ShortcutMonitoring)?
     private let screenRecordingShortcutMonitor: (any ShortcutMonitoring)?
@@ -3553,6 +3567,7 @@ public final class AppState {
                 self?.showSwitchMarks()
                 self?.flushNoticeAfterSession(state)
                 self?.goWhereItWasAsked()
+                self?.followAnswer()
                 // A take that ended without saying anything leaves nothing
                 // for the next one to say.
                 if state == .preparing {
@@ -3729,7 +3744,8 @@ public final class AppState {
             controller.onTextInserted = { [weak self] text in
                 guard let self, !self.isRunningTakeDeleted else { return }
                 self.recordSuccessfulDictation(text)
-                guard self.learnFromEdits else { return }
+                // An answer stands in no field that somebody could correct.
+                guard self.learnFromEdits, self.controller?.takeTarget?.takesWords == nil else { return }
                 self.editWatcher.beginWatching(
                     inserted: text,
                     onTyped: { [weak self] typed in self?.writingHabits.learn(typed: typed) },
@@ -5911,6 +5927,14 @@ public final class AppState {
         observe(keyboardNotifications, .said(LocalNotice.dictionaryChanged)) { state in
             state.reloadDictionaryFromStore()
         }
+        beginHearingQuestions()
+        let questionToken = keyboardNotifications.addObserver(
+            forName: .said(LocalNotice.question), object: nil, queue: nil
+        ) { [weak self] notification in
+            let id = notification.object as? String
+            Task { @MainActor in self?.hearQuestion(id) }
+        }
+        systemObservers.append((keyboardNotifications, questionToken))
         // Local `openramble listen` starts a hands-free take over Darwin
         // DistributedNotificationCenter (zero sockets).
         let listenToken = keyboardNotifications.addObserver(
@@ -6007,7 +6031,7 @@ public final class AppState {
         (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false
     }
 
-    private var sessionIsAvailable: Bool {
+    var sessionIsAvailable: Bool {
         !macIsAsleep && !screenIsLocked && !audience.anotherPersonIsLoggedIn
     }
 
@@ -6610,7 +6634,7 @@ public final class AppState {
                 self.keyWentDownOverWaitingWords()
                 return
             }
-            self.beginKeyTake()
+            self.beginKeyTakeOverAQuestion()
         }
         hotkeyMonitor.onRelease = { [weak self] in
             guard let self else { return }
@@ -6625,13 +6649,14 @@ public final class AppState {
                 self.keyCameUpOverWaitingWords()
                 return
             }
-            guard self.keyBeganLastTake else { return }
+            guard self.keyBeganLastTake, !self.keyCameUpOverAQuestion() else { return }
             self.controller?.stop(
                 releasedAt: self.hotkeyMonitor.releasedAt ?? .now, pressedAt: self.hotkeyMonitor.pressedAt
             )
         }
         hotkeyMonitor.onDoubleTap = { [weak self] in
             guard let self, self.sessionIsAvailable else { return }
+            self.leaveQuestionUnderKey()
             // Hands-free never starts while words wait. The monitor swallowed
             // the first tap's release, so this second tap stands in for it: a
             // hold left running here would open the microphone with the key up.
@@ -6665,6 +6690,7 @@ public final class AppState {
             // errors. The person pressed the shortcut, rather than dictated.
             guard let self else { return }
             self.pressDuringRecovery = nil
+            self.leaveQuestionUnderKey()
             self.endWaitingKeyHold()
             // What is being written now is the take before this press. "Send"
             // pressed right after a dictation must not delete it, only the
@@ -6691,7 +6717,7 @@ public final class AppState {
 
     /// Every dictation key can take the game's pending permission request.
     /// Otherwise launch capture first. The preparing callback cuts the game.
-    private func beginKeyTake(
+    func beginKeyTake(
         handsFree: Bool = false, hardware: Bool = false, destination: (() -> TargetApplication?)? = nil
     ) {
         if !microphoneGranted, gamePermissionTask != nil, accessibilityGranted, dictationState == .idle {
