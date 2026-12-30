@@ -148,4 +148,9 @@ public enum NoticeTopic: String, Sendable, CaseIterable {
         default: false
         }
     }
+
+    /// Permanent data or clipboard loss, which must not be overwritten or dropped by routine earlier-take notices.
+    public var isPermanentLoss: Bool {
+        self == .speechIsLost || self == .clipboardIsLost
+    }
 }

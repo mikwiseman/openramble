@@ -1027,7 +1027,7 @@ final class OverlayModel: ObservableObject {
             if notice.topic != .clipboardIsLost {
                 earlier.message = L10n.mac("The dictation before: %@", notice.message)
             }
-            return decide { $0.owe(.notice(earlier)) }
+            return decide { $0.owe(.notice(earlier), isPermanent: notice.topic.isPermanentLoss) }
         }
         if notice.topic.place == .aloud { return say(notice.message) }
         decide { $0.say(.notice(notice), notice.weight, ofThisTake: ofThisTake) }
