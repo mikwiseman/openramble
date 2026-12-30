@@ -62,9 +62,10 @@ final class AppStateQuestionTests: XCTestCase {
     private func ask(_ text: String, asker: Int32 = ProcessInfo.processInfo.processIdentifier) throws -> Task<QuestionPost.Ending, any Error> {
         let post = try QuestionPost(support: AppPaths(root: harness.root).support())
         let question = try XCTUnwrap(SpokenQuestion(text, from: "Claude Code", asker: asker))
-        return Task {
+        let center = harness.keyboardNotifications
+        return Task.detached {
             try await post.ask(question, for: .seconds(60), pickup: .seconds(60), tell: {
-                harness.keyboardNotifications.post(name: Notification.Name(LocalNotice.question), object: question.id.uuidString)
+                center.post(name: Notification.Name(LocalNotice.question), object: question.id.uuidString)
             })
         }
     }
