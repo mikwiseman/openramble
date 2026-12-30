@@ -4,6 +4,17 @@ import XCTest
 
 /// One dictation begins while the last one is just closing its file.
 final class RecordingGateTests: XCTestCase {
+    private let directory = FileManager.default.temporaryDirectory
+        .appending(path: "recording-gate-\(UUID().uuidString)", directoryHint: .isDirectory)
+
+    override func setUpWithError() throws {
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: directory)
+    }
+
     func testWhoeverComesAMomentTooEarlyWaitsForTheOneBefore() async {
         let gate = RecordingGate()
         XCTAssertTrue(gate.tryEnter())
@@ -60,10 +71,6 @@ final class RecordingGateTests: XCTestCase {
     /// The whole way of a take: its sound is written, its file closed and kept, although the disk
     /// was taken when each of these began.
     func testATakeKeepsItsFileWhereTheDiskWasBusyForAMoment() async throws {
-        let directory = FileManager.default.temporaryDirectory
-            .appending(path: "recording-gate-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
         let url = directory.appending(path: "take.wav"), writer = WAVWriter(url: url)
         try writer.open()
         let disk = RecordingDiskState(writer: writer) { _ in }, sink = FrameSink()
@@ -83,6 +90,57 @@ final class RecordingGateTests: XCTestCase {
         let kept = try await take.durableURL()
         XCTAssertEqual(kept, url)
         XCTAssertNil(disk.recordedFailure)
+        XCTAssertEqual(try Data(contentsOf: url).count, 44 + 4, "the header and two samples")
+    }
+
+    /// Two files at most are open in the whole app. The takes before this one may both still be closing theirs.
+    private func bothFilesAreClosing() async throws -> [RecordingWriterCloseReservation] {
+        let first = await RecordingWriterCloseContainment.shared.reserveInTurn(within: .seconds(20))
+        let second = await RecordingWriterCloseContainment.shared.reserveInTurn(within: .seconds(20))
+        return try [XCTUnwrap(first), XCTUnwrap(second)]
+    }
+
+    func testATakeGetsItsFileWhenOneOfTheTwoBeforeHasClosed() async throws {
+        let closing = try await bothFilesAreClosing()
+        let coordinator = RecordingWriterOpenCoordinator(open: { _ in }, dispose: { _ in })
+        let (results, answer) = AsyncStream<Bool>.makeStream()
+        let isComing = coordinator.begin(writer: WAVWriter(url: directory.appending(path: "take.wav")), session: DictationSessionID()) {
+            if case let .opened(managedWriter) = $0 {
+                managedWriter.scheduleAbandon()
+                answer.yield(true)
+            } else {
+                answer.yield(false)
+            }
+        }
+        XCTAssertTrue(isComing)
+        try await Task.sleep(for: .milliseconds(30))
+        closing.forEach(RecordingWriterCloseContainment.shared.release)
+        guard isComing else { return }
+        let isOpen = await results.first { _ in true }
+        XCTAssertEqual(isOpen, true)
+    }
+
+    func testATakeThatIsOverBeforeItsTurnOpensNoFile() async throws {
+        let closing = try await bothFilesAreClosing()
+        let opened = Inside(), session = DictationSessionID()
+        let (disposals, disposed) = AsyncStream<Void>.makeStream()
+        let coordinator = RecordingWriterOpenCoordinator(open: { _ in opened.come() }, dispose: { _ in disposed.yield() })
+        coordinator.begin(writer: WAVWriter(url: directory.appending(path: "take.wav")), session: session) { _ in }
+        coordinator.cancel(session: session)
+        await disposals.first { _ in true }
+        closing.forEach(RecordingWriterCloseContainment.shared.release)
+        try await Task.sleep(for: .milliseconds(30))
+        XCTAssertEqual(opened.most, 0)
+    }
+
+    /// Its own file failed, so the copy from memory may be the only recording there is.
+    func testTheCopyFromMemoryWaitsForItsTurn() async throws {
+        let closing = try await bothFilesAreClosing()
+        let copy = MemoryRecoveryWAV(originalURL: directory.appending(path: "take.wav"), samples: [0.1, 0.2], sampleRate: 16_000)
+        let written = Task { try await copy.materialize() }
+        try await Task.sleep(for: .milliseconds(30))
+        closing.forEach(RecordingWriterCloseContainment.shared.release)
+        let url = try await written.value
         XCTAssertEqual(try Data(contentsOf: url).count, 44 + 4, "the header and two samples")
     }
 }

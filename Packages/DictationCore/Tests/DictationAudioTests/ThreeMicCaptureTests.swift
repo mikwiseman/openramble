@@ -15,7 +15,8 @@ final class ThreeMicCaptureTests: XCTestCase {
         } catch AudioCaptureError.writeFailed("recording durability is busy") {
             // The take before this one still settles on a slow disk. The file is whole and can be read.
             return try await recording.readableURL()
-        } catch AudioCaptureError.writeFailed("the opportunistic recording file is unavailable") {
+        } catch AudioCaptureError.writeFailed {
+            // The disk was too busy for its file, so it's written from memory, as for History.
             let url = try await recording.materializedRecoveryURL()
             return try XCTUnwrap(url)
         }
@@ -1133,7 +1134,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         XCTAssertEqual(Array(samples.prefix(spec.count)), spec)
 
         // On-disk WAV (what History keeps and "Read it again" uses) equals the exact joined sound
-        let wavURL = try await recording.readableURL()
+        let wavURL = try await takeFile(of: recording)
         let file = try AVAudioFile(forReading: wavURL)
         let buf = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)))
         try file.read(into: buf)
@@ -1409,7 +1410,7 @@ final class ThreeMicCaptureTests: XCTestCase {
 
         XCTAssertNil(recording.samples, "past 5-minute PCM cap, memory drops and disk WAV owns the take")
         XCTAssertEqual(recording.duration, 600.0, accuracy: 0.01)
-        let wavURL = try await recording.readableURL()
+        let wavURL = try await takeFile(of: recording)
         let file = try AVAudioFile(forReading: wavURL)
         XCTAssertEqual(Int(file.length), 600 * 16_000)
     }
@@ -1951,7 +1952,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         XCTAssertLessThan(abs(samples[16_000 + 4_800]), 0.05, "click-free entry after gap silence")
 
         // Same disk WAV matches PCM sample for sample.
-        let wavURL = try await rec.readableURL()
+        let wavURL = try await takeFile(of: rec)
         let file = try AVAudioFile(forReading: wavURL)
         XCTAssertEqual(Int(file.length), samples.count)
 

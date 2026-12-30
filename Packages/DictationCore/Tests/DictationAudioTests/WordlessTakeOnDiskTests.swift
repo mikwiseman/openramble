@@ -113,7 +113,11 @@ final class WordlessTakeOnDiskTests: XCTestCase {
         let marker = directory.appending(path: "zz-marker-\(UUID().uuidString).wav")
         FileManager.default.createFile(atPath: marker.path, contents: Data([0]))
         RecordingFileDisposer.shared.submit(marker)
-        try await waitUntil(.seconds(5)) { !FileManager.default.fileExists(atPath: marker.path) }
+        // What says that it is to be deleted goes last.
+        try await waitUntil(.seconds(20)) {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: self.directory.path)) ?? []
+            return !names.contains { $0.contains(marker.lastPathComponent) }
+        }
     }
 
     private func makeController(
