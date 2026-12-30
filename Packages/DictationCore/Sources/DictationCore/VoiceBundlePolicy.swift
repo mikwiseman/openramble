@@ -19,6 +19,10 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
     case lips
     /// What "Read my lips" reads a whisper with: FLARE (`lips.gguf`, ~430 MB).
     case lipReader
+    /// What lets the English helper see the lips while it listens (`sees.ormouth`, ~12 MB).
+    /// It fits that one lip reader and that one English helper, and comes behind them
+    /// (`SeeingLayersRule`).
+    case seeingLayers
 
     public var id: Self { self }
 
@@ -27,7 +31,7 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
         switch self {
         case .englishHelper: .english
         case .russianHelper, .otherRussianHelper: .russian
-        case .cleaner, .lips, .lipReader: nil
+        case .cleaner, .lips, .lipReader, .seeingLayers: nil
         }
     }
 
@@ -40,9 +44,9 @@ public enum VoiceBundleItem: String, CaseIterable, Identifiable, Sendable, Hasha
     }
 
     /// Whether this item needs Apple silicon with at least 16 GB of memory. The
-    /// lip reader only takes part beside the English model.
+    /// lip reader only takes part beside the English model, and so do the layers for both.
     public var requiresLanguageHelperHardware: Bool {
-        language != nil || self == .lipReader
+        language != nil || self == .lipReader || self == .seeingLayers
     }
 
     /// Whether an Intel Mac is not offered this item. There the sound cleaner
@@ -135,6 +139,29 @@ extension VoiceBundleItem {
         states: [VoiceBundleItem: VoiceBundleItemState], canDownload: [VoiceBundleItem: Bool]
     ) -> Bool {
         canDownload[self] == true || (states[self] ?? .notInstalled) != .notInstalled
+    }
+}
+
+/// When the layers come that let the English model see the lips.
+///
+/// They follow "Read my lips" by themselves and in silence: no plan wants them, so no row
+/// says that they are missing or that they failed. Without them the lips are read as before.
+public enum SeeingLayersRule {
+    /// The two models that they fit. Beside one of them alone they do nothing.
+    public static let models: [VoiceBundleItem] = [.lipReader, .englishHelper]
+
+    /// Whether the click that turns the lips on brings them along, now or behind the models.
+    /// - Parameter here: What is on this Mac, whole and checked.
+    public static func comeAlong(here: Set<VoiceBundleItem>, canDownload: [VoiceBundleItem: Bool]) -> Bool {
+        canDownload[.seeingLayers] == true && !here.contains(.seeingLayers)
+            && models.allSatisfy { here.contains($0) || canDownload[$0] == true }
+    }
+
+    /// Whether they may be fetched now: the lips are on, and both models are here.
+    public static func isTheirTurn(
+        in plan: VoiceBundlePlan, here: Set<VoiceBundleItem>, canDownload: [VoiceBundleItem: Bool]
+    ) -> Bool {
+        plan.wanted.contains(.lipReader) && here.isSuperset(of: models) && comeAlong(here: here, canDownload: canDownload)
     }
 }
 

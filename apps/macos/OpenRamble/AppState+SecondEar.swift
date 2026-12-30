@@ -260,8 +260,9 @@ extension AppState {
             guard let rows = await self?.voice(in: samples)?.lock else { return nil }
             return stride(from: 0, to: rows.count, by: 4).map { rows[$0] }
         }
-        // No version fetches this file yet. Somebody who tries it has laid it there.
-        if follow != nil, let layers = paths.installedModel(at: Self.seeingLayersFile),
+        // They fit one lip reader and one English model. The engine refuses any others, and then
+        // everybody listens as without them.
+        if follow != nil, let layers = installedSeeingLayers,
            let ask = secondEars.englishSeeing(with: URL(fileURLWithPath: layers), { [weak self] samples in
                await self?.voice(in: samples).flatMap { SpeakerConditioning($0) }
            }) {

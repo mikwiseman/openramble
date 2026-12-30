@@ -10,6 +10,7 @@ final class VoiceBundlePolicyTests: XCTestCase {
         .otherRussianHelper: 886_385_216,
         .lips: 12_000_000,
         .lipReader: 429_905_088,
+        .seeingLayers: 11_611_136,
     ]
 
     private let allDownloadable: [VoiceBundleItem: Bool] = [
@@ -19,6 +20,7 @@ final class VoiceBundlePolicyTests: XCTestCase {
         .otherRussianHelper: true,
         .lips: true,
         .lipReader: true,
+        .seeingLayers: true,
     ]
 
     // MARK: - Plan selection by choices and spoken languages
@@ -41,6 +43,53 @@ final class VoiceBundlePolicyTests: XCTestCase {
         XCTAssertEqual(SecondEar.Language.allCases.map { VoiceBundleItem($0).language }, SecondEar.Language.allCases)
         XCTAssertEqual(VoiceBundleItem(.russian), .russianHelper, "the other one is asked for by name")
         XCTAssertEqual(VoiceBundleItem.otherRussianHelper.language, .russian)
+    }
+
+    // MARK: - What comes behind the lips
+
+    /// They fit one lip reader and one English model, and beside one of them alone they do nothing.
+    func testTheSeeingLayersComeBehindTheTwoModelsThatTheyBelongTo() {
+        let reads = VoiceBundlePlan(onlyMyVoice: false, readsMyLips: true)
+        let both = Set(SeeingLayersRule.models)
+        XCTAssertEqual(both, [.lipReader, .englishHelper])
+        XCTAssertTrue(SeeingLayersRule.isTheirTurn(in: reads, here: both, canDownload: allDownloadable))
+        XCTAssertFalse(
+            SeeingLayersRule.isTheirTurn(
+                in: VoiceBundlePlan(onlyMyVoice: true, readsMyLips: false), here: both, canDownload: allDownloadable
+            ), "nobody's lips are read"
+        )
+        // Whoever put both models there by hand gets them, too.
+        XCTAssertTrue(SeeingLayersRule.isTheirTurn(in: reads, here: both, canDownload: [.seeingLayers: true]))
+
+        for model in SeeingLayersRule.models {
+            let other = both.subtracting([model])
+            XCTAssertFalse(SeeingLayersRule.isTheirTurn(in: reads, here: other, canDownload: allDownloadable), "\(model) isn't here")
+            XCTAssertTrue(SeeingLayersRule.comeAlong(here: other, canDownload: allDownloadable), "it comes first")
+            var addresses = allDownloadable
+            addresses[model] = false
+            XCTAssertFalse(SeeingLayersRule.comeAlong(here: other, canDownload: addresses), "nobody can have \(model)")
+        }
+
+        let all = both.union([.seeingLayers])
+        XCTAssertFalse(SeeingLayersRule.isTheirTurn(in: reads, here: all, canDownload: allDownloadable), "they are here")
+        XCTAssertFalse(SeeingLayersRule.comeAlong(here: all, canDownload: allDownloadable))
+
+        var unpublished = allDownloadable
+        unpublished[.seeingLayers] = false
+        XCTAssertFalse(SeeingLayersRule.isTheirTurn(in: reads, here: both, canDownload: unpublished))
+        XCTAssertFalse(SeeingLayersRule.comeAlong(here: both, canDownload: unpublished))
+    }
+
+    /// No row waits for them, so none can say that they are missing.
+    func testNoPlanNamesTheSeeingLayers() {
+        for onlyMe in [false, true] {
+            for lips in [false, true] {
+                XCTAssertFalse(VoiceBundlePlan(onlyMyVoice: onlyMe, readsMyLips: lips).wanted.contains(.seeingLayers))
+            }
+        }
+        XCTAssertNil(VoiceBundleItem.seeingLayers.language)
+        XCTAssertTrue(VoiceBundleItem.seeingLayers.requiresLanguageHelperHardware, "both models need it")
+        XCTAssertTrue(VoiceBundleItem.seeingLayers.requiresAppleSilicon)
     }
 
     // MARK: - Old settings keep their meaning

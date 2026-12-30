@@ -1,0 +1,20 @@
+{
+  "modelID": "seeing-layers-en",
+  "repository": "mikwiseman/openramble-seeing-layers",
+  "revision": "0000000000000000000000000000000000000000",
+  "runtimeVersion": "ore 1.0",
+  "quantization": "8-bit",
+  "license": "Apache-2.0",
+  "isPlaceholder": true,
+  "files": [
+    {
+      "path": "sees.ormouth",
+      "byteCount": 11611136,
+      "sha256": "62c2fa32695ac00f93598bed76ce8f396dcc110889197233e6c32dce695362d8"
+    }
+  ],
+  "mirror": {
+    "repository": "mikwiseman/openramble",
+    "releaseTag": "models-62c2fa32"
+  }
+}
