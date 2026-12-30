@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "הקלטה של %@ %@, %@ ו%@.";
 
 /* CoveredPage */
-"Your text is hidden" = "הטקסט שלך מוסתר";
+"Your text is hidden." = "הטקסט שלך מוסתר.";
 
 /* ShapeTabs */
 "Versions of this text" = "גרסאות של הטקסט הזה";
@@ -617,6 +617,7 @@
 "Without a sound it works only sometimes." = "בלי קול זה מצליח רק לפעמים.";
 "“%@” is on." = "האפשרות ״%@״ פועלת.";
 "“%@” is off." = "האפשרות ״%@״ כבויה.";
+"You can also say “%@”." = "אפשר גם לומר ״%@״.";
 "Ramble, only me" = "Ramble, רק אני";
 "Ramble, everyone" = "Ramble, כולם";
 "Ramble, read my lips" = "Ramble, קריאת שפתיים";

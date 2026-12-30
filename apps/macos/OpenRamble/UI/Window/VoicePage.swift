@@ -130,12 +130,13 @@ struct VoicePage: View {
     }
 
     private func title(_ text: String, _ role: WindowType.Role) -> some View {
-        Text(text)
-            .written(role, stage.advice != nil || stage == .taught ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: role.size == WindowType.lead.size ? StageSize.lead : .infinity)
-            .accessibilityAddTraits(.isHeader)
+        EvenLines(widest: role.size == WindowType.lead.size ? StageSize.lead : .infinity) {
+            Text(text)
+                .written(role, stage.advice != nil || stage == .taught ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        }
     }
 
     /// Which microphone listens, and while it does the sign of it at the same place.
@@ -169,9 +170,12 @@ struct VoicePage: View {
         // Whoever came here to have their lips read sees how far that is. Nobody else is
         // offered it now: it has its card on Home.
         if state.showsReadsMyLipsSetting, state.readsMyLips {
-            VStack(spacing: 0) {
-                ReadsMyLipsRow(state: state, window: window)
-                if state.showsLearnMyLipsSetting { LearnMyLipsRow(state: state) }
+            SettingsBlock {
+                Group {
+                    ReadsMyLipsRow(state: state, window: window)
+                    if state.showsLearnMyLipsSetting { LearnMyLipsRow(state: state) }
+                }
+                .padding(.horizontal, 16)
             }
         }
     }
@@ -444,11 +448,13 @@ private struct LineToRead: View {
     let words: Int?
 
     var body: some View {
-        text
-            .bauspiel(WindowType.sentenceNarrow)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityLabel(line)
+        EvenLines {
+            text
+                .bauspiel(WindowType.sentenceNarrow)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(line)
+        }
     }
 
     private var text: Text {

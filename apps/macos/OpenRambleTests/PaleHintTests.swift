@@ -23,7 +23,7 @@ final class PaleHintTests: XCTestCase {
     /// How far the strongest dot of the words is from the ground they stand on.
     private func strength(of text: String, isDark: Bool) throws -> Double {
         let size = NSSize(width: 240, height: WindowSize.field)
-        // The well is only a tint, so it needs a page under it.
+        // The page shines through the field, so it needs one under it.
         let field = WellField(title: "You say", text: .constant(text)).frame(width: size.width)
         let host = NSHostingView(rootView: field.background(isDark ? Color.black : .white))
         host.frame = NSRect(origin: .zero, size: size)

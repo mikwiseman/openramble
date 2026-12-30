@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Ierakstīt %@ %@, %@ un %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Jūsu teksts ir paslēpts";
+"Your text is hidden." = "Jūsu teksts ir paslēpts.";
 
 /* ShapeTabs */
 "Versions of this text" = "Šī teksta versijas";
@@ -617,6 +617,7 @@
 "Without a sound it works only sometimes." = "Bez skaņas tas izdodas tikai dažreiz.";
 "“%@” is on." = "„%@” ir ieslēgts.";
 "“%@” is off." = "„%@” ir izslēgts.";
+"You can also say “%@”." = "Varat arī pateikt „%@”.";
 "Ramble, only me" = "Ramble, tikai es";
 "Ramble, everyone" = "Ramble, klausies visus";
 "Ramble, read my lips" = "Ramble, lasi no lūpām";

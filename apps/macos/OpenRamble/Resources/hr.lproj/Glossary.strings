@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Snimi %@ %@, %@ i %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Vaš je tekst skriven";
+"Your text is hidden." = "Vaš je tekst skriven.";
 
 /* ShapeTabs */
 "Versions of this text" = "Verzije ovog teksta";
@@ -617,6 +617,7 @@
 "Without a sound it works only sometimes." = "Bez zvuka uspijeva samo ponekad.";
 "“%@” is on." = "„%@” je uključeno.";
 "“%@” is off." = "„%@” je isključeno.";
+"You can also say “%@”." = "Možete reći i „%@”.";
 "Ramble, only me" = "Ramble, samo ja";
 "Ramble, everyone" = "Ramble, slušaj sve";
 "Ramble, read my lips" = "Ramble, čitaj s usana";

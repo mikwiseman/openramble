@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Irreġistra %@ %@, %@ u %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "It-test tiegħek huwa moħbi";
+"Your text is hidden." = "It-test tiegħek huwa moħbi.";
 
 /* ShapeTabs */
 "Versions of this text" = "Verżjonijiet ta’ dan it-test";
@@ -617,6 +617,7 @@
 "Without a sound it works only sometimes." = "Mingħajr ħoss jaħdem biss xi drabi.";
 "“%@” is on." = "“%@” huwa mixgħul.";
 "“%@” is off." = "“%@” huwa mitfi.";
+"You can also say “%@”." = "Tista’ tgħid ukoll “%@”.";
 "Ramble, only me" = "Ramble, jien biss";
 "Ramble, everyone" = "Ramble, kulħadd";
 "Ramble, read my lips" = "Ramble, aqra xufftejja";

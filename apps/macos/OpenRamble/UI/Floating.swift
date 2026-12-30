@@ -211,8 +211,8 @@ private struct HasDock<Bar: View>: ViewModifier {
 }
 
 /// The words grow pale as they come near to what floats at the foot, and behind it there are none:
-/// half a line under glass would still be read. Where nothing floats `PageScroll` has a short one of
-/// its own, and nowhere are there two.
+/// half a line under glass would still be read. This is for a page of paper. Where the desk shines
+/// through, `DeskFade` does the same with a mask.
 struct DockFade: View {
     /// Room for something that floats over the dock.
     var over: CGFloat = 0
@@ -229,16 +229,20 @@ struct DockFade: View {
 /// read. Before macOS 26, and for whoever asked for less to see through, it is the Mac's own ground
 /// for a sidebar, which turns solid by itself.
 struct SidebarGround: View {
-    /// How much of the window's own colour lies on the glass. With less, the small grey lines are
-    /// under 4.5:1 where a dark or a glaring part of the desk lies behind them.
-    static let paper = Bauspiel.Palette.ground.opacity(0.65)
+    /// How much paper lies on the glass. With less, the small grey lines are under 4.5:1 where a dark
+    /// or a glaring part of the desk lies behind them. In the light it is white, which lets more of
+    /// the desk through for the same words.
+    static func paper(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Bauspiel.Palette.ground.opacity(0.65) : Bauspiel.Palette.sheet.opacity(0.63)
+    }
 
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var isOpaque
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         if #available(macOS 26.0, *), Floating.isGlass(isOpaque: isOpaque, contrast: contrast) {
-            Self.paper
+            Self.paper(scheme)
                 .glassEffect(.regular, in: .rect)
                 .accessibilityHidden(true)
         } else {
@@ -247,23 +251,34 @@ struct SidebarGround: View {
     }
 }
 
-/// What the first run stands on, which has the whole window and no list. A window is no control, so
+/// What every page stands on that is no page of paper (`WindowPage.showsTheDesk`), and the first run,
+/// which has the whole window and no list. A window is no control, so
 /// this is no glass: it is the Mac's own material under a window, the desk shines through it, and the
 /// buttons on it can be glass. It is solid for whoever asked for that, and stays awake behind other
 /// windows: macOS asks for its permissions in front of this one.
 struct StageGround: View {
     /// Over a black desk in the light, and over a white one in the dark, `secondary` keeps 4.5:1.
     /// `caption` doesn't, so no small words stand in it here.
-    static let paper = 0.35
+    ///
+    /// In the light it is white paper on the Mac's brightest material: the colours of the desk come
+    /// through, and the page stays as fresh as the white ones. The dark has its own pair.
+    static func paper(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Bauspiel.Palette.ground.opacity(0.35) : Bauspiel.Palette.sheet.opacity(0.65)
+    }
 
+    static func material(_ scheme: ColorScheme) -> NSVisualEffectView.Material {
+        scheme == .dark ? .underWindowBackground : .popover
+    }
+
+    @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var isOpaque
 
     private var isSolid: Bool { isOpaque || contrast == .increased }
 
     var body: some View {
-        SystemGround(material: .underWindowBackground, state: .active)
-            .overlay { Bauspiel.Palette.ground.opacity(isSolid ? 1 : Self.paper) }
+        SystemGround(material: Self.material(scheme), state: .active)
+            .overlay { isSolid ? Bauspiel.Palette.ground : Self.paper(scheme) }
             .accessibilityHidden(true)
     }
 }
@@ -281,5 +296,5 @@ private struct SystemGround: NSViewRepresentable {
         return ground
     }
 
-    func updateNSView(_ ground: NSVisualEffectView, context: Context) {}
+    func updateNSView(_ ground: NSVisualEffectView, context: Context) { ground.material = material }
 }

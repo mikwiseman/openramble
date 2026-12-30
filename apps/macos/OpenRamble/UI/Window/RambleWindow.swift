@@ -41,7 +41,7 @@ struct RambleWindow: View {
                 // Without a stack of its own the fade would lie in the middle of the page.
                 ZStack(alignment: .bottomLeading) {
                     if record.isThere {
-                        // Under a dock the page does this itself, and a page without paper has none.
+                        // Under a dock the page does this itself, and so does one without paper.
                         ZStack {
                             if !hasDock, record.withoutDock.spot == .page, !window.page.showsTheDesk {
                                 DockFade().transition(.opacity)
@@ -121,7 +121,7 @@ struct RambleWindow: View {
                 // Without the list beside it the window's own buttons lie on
                 // the sheet, and what scrolls goes away under them. The game
                 // owns its top strip for the twelve reeds and Finish, and where the desk shines
-                // through, a strip of paper would show.
+                // through, a strip of paper would show: there the page fades its words itself.
                 if !shape.isListBeside, window.page != .game, !window.page.showsTheDesk {
                     SheetFade(edge: .top, height: WindowSize.bar, closed: 0.6)
                 }
@@ -139,7 +139,7 @@ struct RambleWindow: View {
     /// seen: two halves of them would let the desk itself through. The first run brings its own.
     private var ground: some View {
         ZStack {
-            if window.page == .home {
+            if window.page.showsTheDesk, window.page != .welcome {
                 StageGround().transition(.asymmetric(
                     insertion: .identity,
                     removal: .opacity.animation(Bauspiel.Motion.quick.delay(Bauspiel.Motion.Seconds.quick))
@@ -212,10 +212,11 @@ struct RambleWindow: View {
             WindowSidebar(state: state, window: window, player: player)
                 .frame(width: WindowShape.listWidth)
                 .clipShape(.rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
-                // The same glass as beside the page. With the white of the page in it, it was a
-                // white card: over something light the Mac makes its glass white by itself.
+                // Beside the page its paper is white in the light. Here that made it a white card: over
+                // something light the Mac makes its glass white by itself.
                 .floats(
-                    in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous), paper: SidebarGround.paper
+                    in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous),
+                    paper: Bauspiel.Palette.ground.opacity(0.65)
                 )
                 .padding(WindowSize.paneInset)
                 .transition(.move(edge: .leading))

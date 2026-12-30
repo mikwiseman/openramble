@@ -154,20 +154,23 @@ struct ContrastEdge<Outline: InsettableShape>: ViewModifier {
     }
 }
 
-/// Light paper for a few words where the desk shines through the page, which it still does a
-/// little here. It is no glass: these are words, and their buttons lie flat on it.
+/// Light paper for a few words, for rows and for a field where the desk shines through the page,
+/// which it still does a little here. It is no glass: these are words, and their buttons lie flat on
+/// it. No pane lies on another one.
 struct Pane: ViewModifier {
-    /// Grey words on it keep 4.5:1 wherever they keep it on the page itself.
-    private static let paper = 0.6
-
+    var radius = WindowSize.paneRadius
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
+    /// Grey words on it keep 4.5:1 wherever they keep it on the page itself. In the light it takes
+    /// more to stand out from the page over a dark desk, and in the dark the edge does that.
+    private var paper: Double { scheme == .dark ? 0.6 : 0.8 }
+
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: WindowSize.paneRadius, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
             .background {
-                shape.fill(Bauspiel.Palette.raised.opacity(Self.paper))
+                shape.fill(Bauspiel.Palette.raised.opacity(paper))
                     // Dark paper is no lighter than the page. Some light on it, and an edge as fine as
                     // that of glass, tell them apart.
                     .overlay { if scheme == .dark { shape.fill(Bauspiel.Palette.wellHi) } }
@@ -182,6 +185,24 @@ struct Pane: ViewModifier {
                 }
             }
             .environment(\.pillsLieFlat, true)
+    }
+}
+
+/// What lies under a sentence that stands on the page by itself: a pane where the desk shines
+/// through, and a grey on paper, on which light paper would not be seen.
+struct NoteGround: ViewModifier {
+    let isOnPaper: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isOnPaper {
+            let shape = RoundedRectangle(cornerRadius: WindowSize.rowRadius, style: .continuous)
+            content
+                .background(Bauspiel.Palette.well, in: shape)
+                .modifier(ContrastEdge(shape: shape))
+        } else {
+            content.modifier(Pane(radius: WindowSize.rowRadius))
+        }
     }
 }
 
@@ -542,7 +563,7 @@ struct Hairline: View {
     }
 }
 
-/// A field to write in: a well with room around the words.
+/// A field to write in: light paper with room around the words.
 struct WellField: View {
     /// What goes in it: shown while it is empty, and its name for a screen
     /// reader.
@@ -558,8 +579,7 @@ struct WellField: View {
             .focused($isFocused)
             .padding(.horizontal, 14)
             .frame(height: WindowSize.field)
-            .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous))
-            .modifier(ContrastEdge(shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous)))
+            .modifier(Pane(radius: WindowSize.rowRadius))
             .modifier(FocusRing(shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous), isShown: isFocused))
             .contentShape(.rect)
             .onTapGesture { isFocused = true }
@@ -571,46 +591,112 @@ struct WellField: View {
 
 /// A page that scrolls: its words under one another, no wider than can be read,
 /// clear of the window's own buttons at the top and of the Record button at the
-/// foot.
-struct PageScroll<Content: View>: View {
+/// foot. The head stands still over them, so that the way back is always there.
+struct PageScroll<Head: View, Content: View>: View {
     var width = WindowSize.page
     var spacing: CGFloat = 20
+    /// Then its words end where the page ends, and its buttons can be glass.
+    var isOnPaper = false
+    @ViewBuilder let head: () -> Head
     @ViewBuilder let content: () -> Content
     @Environment(\.windowShape) private var shape
-    /// Whether something is left under the foot of the window.
-    @State private var goesOn = false
+
+    private var hasHead: Bool { Head.self != EmptyView.self }
 
     var body: some View {
-        let foot: CGFloat = 32
+        VStack(spacing: 0) {
+            if hasHead {
+                column(head())
+                    .padding(.top, shape.top)
+                    .padding(.bottom, spacing - DeskFade.over)
+            }
+            if isOnPaper { words } else { words.modifier(DeskFade(hasHead: hasHead)) }
+        }
+    }
+
+    private var words: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: spacing, content: content)
-                .frame(maxWidth: width - shape.side * 2, alignment: .leading)
-                // One middle for every page, and for what floats over it.
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, shape.side)
-                .padding(.top, shape.top)
-                .padding(.bottom, foot)
-                .onGeometryChange(for: Bool.self) { page in
-                    let seen = page.bounds(of: .scrollView)?.height ?? .infinity
-                    return page.frame(in: .scrollView).maxY - seen > foot
-                } action: { goesOn = $0 }
+            column(VStack(alignment: .leading, spacing: spacing, content: content))
+                .padding(.top, hasHead ? 0 : shape.top)
+                .padding(.bottom, 8)
         }
         // Not a part of the page, so that a row that is scrolled to by a key or a screen reader
-        // stops over Record and not behind it.
-        .contentMargins(.bottom, shape.lift, for: .scrollContent)
+        // stops where nothing fades, and over Record and not behind it.
+        .contentMargins(
+            .vertical,
+            EdgeInsets(top: hasHead ? DeskFade.over : 0, leading: 0, bottom: DeskFade.under + shape.lift, trailing: 0),
+            for: .scrollContent
+        )
         .scrollIndicators(.automatic)
-        .overlay(alignment: .bottom) {
-            // Without the list Record floats there, and the window lays the fade that it needs.
-            if shape.lift == 0 {
-                SheetFade(edge: .bottom, height: 24)
-                    .opacity(goesOn ? 1 : 0)
-                    .animation(Bauspiel.Motion.quick, value: goesOn)
-            }
-        }
+    }
+
+    /// One middle for every page, and for what floats over it.
+    private func column(_ part: some View) -> some View {
+        part
+            .frame(maxWidth: width - shape.side * 2, alignment: .leading)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, shape.side)
     }
 }
 
-/// Words that scroll go away at an edge of the sheet without being cut. The
+extension PageScroll where Head == EmptyView {
+    init(
+        width: CGFloat = WindowSize.page, spacing: CGFloat = 20, isOnPaper: Bool = false,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.init(width: width, spacing: spacing, isOnPaper: isOnPaper, head: { EmptyView() }, content: content)
+    }
+}
+
+/// Where the desk shines through a page no paper can lie over words that scroll away. The whole
+/// `ScrollView` is seen through a mask that stands still: at rest nothing stands where it fades, so it
+/// need not know how far the page was scrolled. Glass sees nothing from inside a mask, so what
+/// scrolls lies flat.
+struct DeskFade: ViewModifier {
+    static let over: CGFloat = 12, under: CGFloat = 24
+    /// Wide enough for the Mac's own bar for scrolling, which does not fade. No words stand there.
+    private static let bar: CGFloat = 16
+
+    /// Something of the page stands still over the words.
+    let hasHead: Bool
+    @Environment(\.windowShape) private var shape
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.pillsLieFlat, true)
+            .mask {
+                HStack(spacing: 0) {
+                    VStack(spacing: 0) {
+                        if hasHead {
+                            fade(.top, Self.over)
+                        } else if !shape.isListBeside {
+                            // There the window's own buttons lie on the page.
+                            fade(.top, WindowSize.bar, closed: 0.6)
+                        }
+                        Color.black
+                        if shape.lift > 0 {
+                            // Record floats there, and behind it there are no words.
+                            fade(.bottom, DockSize.room, closed: 1 - DockSize.fade / DockSize.room)
+                        } else {
+                            fade(.bottom, Self.under)
+                        }
+                    }
+                    Color.black.frame(width: Self.bar)
+                }
+            }
+    }
+
+    /// `closed` is the share of it, from the edge, where nothing is seen.
+    private func fade(_ edge: VerticalEdge, _ height: CGFloat, closed: CGFloat = 0) -> some View {
+        LinearGradient(
+            stops: [.init(color: .clear, location: closed), .init(color: .black, location: 1)],
+            startPoint: edge == .top ? .top : .bottom, endPoint: edge == .top ? .bottom : .top
+        )
+        .frame(height: height)
+    }
+}
+
+/// Words that scroll go away at an edge of a page of paper without being cut. The
 /// sheet is one colour, so this looks like a mask and costs nothing.
 struct SheetFade: View {
     let edge: VerticalEdge
@@ -662,18 +748,14 @@ struct PageTitle: View {
     }
 }
 
-/// The title of a page that was opened from another one, and the way back to that: its name stands
-/// where it stood as a title, now on a quiet pill, and the name of this page follows it.
+/// The title of a page that was opened from another one, and before it the way back to that, as the
+/// Mac's own apps have it. Its name is said by the pointer and by a screen reader.
 struct OpenedTitle: View {
-    private static let pillInset: CGFloat = 12
-
     let title: String
     let from: String
     /// For a page that has no other view for its keys.
     let shortcut: KeyboardShortcut?
     let back: () -> Void
-    @State private var isHovered = false
-    @FocusState private var isFocused: Bool
 
     init(_ title: String, from: String, shortcut: KeyboardShortcut? = nil, back: @escaping () -> Void) {
         self.title = title
@@ -683,30 +765,13 @@ struct OpenedTitle: View {
     }
 
     var body: some View {
-        let outline = Capsule(style: .circular)
-        HStack(spacing: 8) {
-            Button(action: back) {
-                Text(from)
-                    .written(WindowType.title, isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
-                    .fixedSize()
-                    .padding(.horizontal, Self.pillInset)
-                    .frame(minHeight: WindowSize.pill)
-                    .background(isHovered ? Bauspiel.Palette.wellHi : Bauspiel.Palette.well, in: outline)
-                    .modifier(ContrastEdge(shape: outline))
-                    .contentShape(outline)
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut(shortcut)
-            .focused($isFocused)
-            .modifier(FocusRing(shape: outline, isShown: isFocused))
-            .onHover { isHovered = $0 }
-            .animation(Bauspiel.Motion.quick, value: isHovered)
-            .help(L10n.mac("Back"))
-            .accessibilityHint(L10n.mac("Back"))
-            // The pill hangs into the margin, so that the word stays where it stood.
-            .padding(.leading, -Self.pillInset)
-            ToolIcon(symbol: "chevron.right", size: 18)
-                .foregroundStyle(Bauspiel.Palette.secondary)
+        HStack(spacing: 14) {
+            Button(action: back) { ToolIcon(symbol: "chevron.left", size: 18).accessibilityHidden(false) }
+                .buttonStyle(.pill(.soft, round: true))
+                .keyboardShortcut(shortcut)
+                .help(from)
+                .accessibilityLabel(from)
+                .accessibilityHint(L10n.mac("Back"))
             PageTitle(title)
         }
         .frame(minHeight: WindowSize.pill)

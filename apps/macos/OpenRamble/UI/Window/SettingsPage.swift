@@ -10,7 +10,7 @@ struct SettingsPage: View {
     var body: some View {
         let group = window.settingsGroup
         ZStack(alignment: .topLeading) {
-            // Nothing slides: the word "Settings" is on every page, and it stays where it is.
+            // Nothing slides: the title and the rows of every page stand at the same place.
             SettingsGroupPage(group: group, state: state, window: window)
                 .id(group)
                 .transition(.opacity)
@@ -36,7 +36,7 @@ struct SettingsPage: View {
     }
 }
 
-/// The title of the first page, and on an opened page the way to it: "Settings" stays where it stood.
+/// The title of a page, and on an opened one the way to the first.
 private struct SettingsTitle: View {
     let group: SettingsGroup
     let window: WindowModel
@@ -50,7 +50,7 @@ private struct SettingsTitle: View {
     }
 }
 
-/// One page: its title, its rows in blocks, and on the first one the doors to the others.
+/// One page: its title, its rows on panes, and on the first one the doors to the others.
 private struct SettingsGroupPage: View {
     let group: SettingsGroup
     var state: AppState
@@ -62,7 +62,9 @@ private struct SettingsGroupPage: View {
     var body: some View {
         ScrollViewReader { proxy in
             PageScroll(spacing: 24) {
-                head
+                SettingsTitle(group: group, window: window)
+            } content: {
+                if group == .privacy { promise }
                 ForEach(SettingsPlan.blocks(rows)) { block in
                     VStack(alignment: .leading, spacing: 12) {
                         if let heading = block.id.heading { SettingsHeading(heading) }
@@ -94,16 +96,11 @@ private struct SettingsGroupPage: View {
         )
     }
 
-    private var head: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SettingsTitle(group: group, window: window)
-            if group == .privacy {
-                Text(L10n.tr("Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for."))
-                    .written(WindowType.text, Bauspiel.Palette.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 600, alignment: .leading)
-            }
-        }
+    private var promise: some View {
+        Text(L10n.tr("Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for."))
+            .written(WindowType.text, Bauspiel.Palette.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 600, alignment: .leading)
     }
 
     private var doors: some View {

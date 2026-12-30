@@ -1584,7 +1584,7 @@ struct OverlayView: View {
     private func aside(_ words: String) -> some View {
         Text(words)
             .bauspiel(Bauspiel.Typography.note)
-            .foregroundStyle(Bauspiel.Palette.secondary)
+            .foregroundStyle(Bauspiel.Palette.ink3)
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -1824,7 +1824,7 @@ struct NewestWords: View {
             // Small: at the size of the words it filled the margin and touched the edge.
             Text(verbatim: "…")
                 .bauspiel(Bauspiel.Typography.smallLabel)
-                .foregroundStyle(Bauspiel.Palette.grey)
+                .foregroundStyle(Bauspiel.Palette.ink3)
                 .accessibilityHidden(true)
         }
         .bauspiel(Bauspiel.Typography.wordsSmall)

@@ -21,16 +21,17 @@ The reeds, or the grass, are the one picture that moves. They show how loud the 
 
 ## Two layers
 
-**What is read lies on paper. What is pressed floats over it.** This says of every part where it stands and what it is made of.
+**What is read lies on paper. What is pressed floats over it.** This says of every part where it stands and what it is made of. Everything stands on the ground through which the desk shines, and only a page of long text is paper from edge to edge.
 
-- **Paper.** A page is `sheet`: solid, still, and from edge to edge. Nothing shows through it. Only Home and the first run, where there is little to read, let the desk through, and what is read there lies on a pane of light paper.
+- **Paper.** Where long text is read, the page is `sheet`: solid, still, and from edge to edge. Nothing shows through it. That is one dictation, one recording, words as they are said, and the game.
+- **Panes.** Every other page lets the desk through: Home, the Dictionary, Settings, Numbers, recording the screen, the lesson of a voice and the first run. Its title stands on the ground, and each group of rows, a field and a chart lie on it as a pane of light paper. No pane lies on another one. A click in the list never changes the colour of the room, except to a page that is read.
 - **Glass.** What floats is the system's own Liquid Glass. Ramble draws none of its own. Only the one main button has a colour, and that is `ink`. Glass is never tinted to make words readable: in the dark a tint turns light over a white page. A sheet of paper on the glass does it.
-- **One dock for each page.** What can be done with a page stands in one bar at its foot: its sound first, then the main button, then the rest behind three dots. The words scroll away under it. A page on which there is nothing to do has no dock. Words fade only where something floats over them, and once.
+- **One dock for each page.** What can be done with a page stands in one bar at its foot: its sound first, then the main button, then the rest behind three dots. The words scroll away under it. A page on which there is nothing to do has no dock. Words fade where something floats over them, and at the edges of a page that lets the desk through, and nowhere twice. On paper more paper lies over them. Where the desk shines through a strip of paper would show, so there a mask that stands still does it (`DeskFade`). Glass sees nothing from inside a mask: what scrolls there lies flat, and the title with its buttons stands over it.
 - **Never glass on glass.** What stands inside something that floats lies flat: the buttons in a dock, the tabs in a sheet. What floats over the list is paper with a fine edge, because the list is glass: Record, what is said over it, and the button that hides the list. Over a page the same things are glass.
 - **Glass is for what is pressed and stands free.** A button in a row, in a card, in a form or in a line of words lies flat. What only says something, such as the sign of an open microphone, is never glass.
-- **A window is no control.** The first run and Home stand on the Mac's own material for a window (`StageGround`) and not on glass: the desk shines softly through it, and the buttons on it can be glass. Every word on it is `ink` or `secondary`, never `caption`. From there to a page of paper the ground fades with the page.
+- **A window is no control.** The ground of these pages is the Mac's own material for a window (`StageGround`) and not glass: the desk shines softly through it, and the buttons on it can be glass. Every small word on it is `ink` or `secondary`, never `caption`. From there to a page of paper the ground fades with the page.
 - **Glass that comes, comes out of glass.** What is said over Record flows out of it and back, and the dots of Numbers widen into the question that was chosen (`FloatingGroup`). With Reduce Motion it is only there.
-- **No page of words stands on glass.** The list does, because there is little to read there, and about two thirds of its ground is paper. The dictation window lies over other people's words, so enough paper lies on its glass (`PaperOnGlass`) that nobody can read what is behind it and everybody can read what is on it.
+- **No page of long text stands on glass.** The list does, because there is little to read there, and about two thirds of its ground is paper. The dictation window lies over other people's words, so enough paper lies on its glass (`PaperOnGlass`) that nobody can read what is behind it and everybody can read what is on it.
 - **A sheet and a popover have no ground of their own.** The system gives them one.
 - **Everything works without glass.** On an older system, with Reduce Transparency and with more contrast, the same things are paper with a fine edge.
 
@@ -57,12 +58,12 @@ Off the Mac every word that can be changed is underlined, and the chosen tab has
 ## Where things stand
 
 - One window, with the list on the left and one page beside it. On the Mac the list stands on glass, the page goes from edge to edge, and a `hairline` parts the two.
-- Nothing lies on a page but the cards on Home (`NeedCard`, and on the Mac the two switches with a picture), the blocks of rows, and what floats. No cards in cards.
+- Nothing lies on a page but the cards on Home (`NeedCard`, and on the Mac the two switches with a picture), the panes of rows, the fields, a chart, and what floats. No cards in cards.
 - Left: the search, three places (Home, Dictionary, Settings), everything that was said, and Record at the foot. Right: one page.
 - On a page the words are above, and the sound of a dictation or a recording is at the foot, on the Mac in the dock. Where there is no sound, its place is not drawn.
 - What asks for one thing at a time is one stage (`CalmStage` on the Mac): the first run, everything that can be tried, the lesson of the voice. What it is about stands in the middle, and the one button at the foot, in the same place on every page.
 - Words begin `page-side` from the edge of the page and `page-top` from its top, and are read no wider than `page-most`.
-- What belongs together stands close, and free room parts the rest. A `hairline` stands only between rows. On the Mac the rows of Settings and of the Dictionary that belong together stand in one quiet block. There are no other boxes.
+- What belongs together stands close, and free room parts the rest. A `hairline` stands only between rows. On the Mac the rows of Settings and of the Dictionary that belong together lie on one pane. There are no other boxes.
 - Everything stands on `grid`. What is pressed is `pill` high, a field is `field`, a row of Settings is at least `setting`.
 - What is pressed is round at both ends. What floats and holds more than a line has corners of 20, a row of 12. A corner inside another one is as much smaller as the room between them, and what stands in a corner of the window is as far from its foot as from its side. What is pressed is at least 24 high and wide, also where its words are smaller, and better 28.
 - Under 860 the list lies over the page. Write `inset-inline`, `start` and `end`, never left and right: Hebrew mirrors everything.

@@ -3,19 +3,17 @@ import SwiftUI
 
 // What the pages of Settings are made of, besides the controls of the window.
 
-/// Rows that belong together stand in one calm block. Its edge ends the last of them, so that
-/// one needs no line of its own.
+/// Rows that belong together lie on one pane. Its edge ends the last of them, so that one needs no
+/// line of its own.
 struct SettingsBlock<Rows: View>: View {
     @ViewBuilder let rows: () -> Rows
 
     var body: some View {
-        let outline = RoundedRectangle(cornerRadius: WindowSize.rowRadius + RowGlow.inset, style: .continuous)
         VStack(alignment: .leading, spacing: 0, content: rows)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.bottom, -1)
-            .background(Bauspiel.Palette.well.opacity(0.6), in: outline)
-            .clipShape(outline)
-            .modifier(ContrastEdge(shape: outline))
+            .clipShape(.rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
+            .modifier(Pane())
     }
 }
 
@@ -36,9 +34,9 @@ struct SettingsHeading: View {
 /// A row that lights up: under the pointer, or because a search led to it.
 struct RowGlow: View {
     static let inset: CGFloat = 4
-    /// For the ring round a whole row. It stays inside the block, which ends at the edge of the row.
+    /// For the ring round a whole row. It stays inside the pane, which ends at the edge of the row.
     static var ring: some InsettableShape {
-        RoundedRectangle(cornerRadius: WindowSize.rowRadius + inset, style: .continuous).inset(by: 2 * inset)
+        RoundedRectangle(cornerRadius: WindowSize.paneRadius, style: .continuous).inset(by: 2 * inset)
     }
 
     let isShown: Bool
@@ -47,7 +45,7 @@ struct RowGlow: View {
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        RoundedRectangle(cornerRadius: WindowSize.rowRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: WindowSize.paneRadius - Self.inset, style: .continuous)
             .fill(isStrong ? Bauspiel.Palette.wellHi : Bauspiel.Palette.well)
             .padding(Self.inset)
             .opacity(isShown ? 1 : 0)
@@ -138,7 +136,12 @@ struct SettingSwitch: View {
 /// belongs to.
 struct ProblemNote: View {
     let text: String
-    init(_ text: String) { self.text = text }
+    let isOnPaper: Bool
+
+    init(_ text: String, isOnPaper: Bool = false) {
+        self.text = text
+        self.isOnPaper = isOnPaper
+    }
 
     var body: some View {
         Text(text)
@@ -147,7 +150,7 @@ struct ProblemNote: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous))
+            .modifier(NoteGround(isOnPaper: isOnPaper))
     }
 }
 

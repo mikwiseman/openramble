@@ -8,17 +8,49 @@ import SwiftUI
 struct HomeSentence: View {
     var state: AppState
     @Environment(\.windowShape) private var shape
+    /// How long it is in one line and in its full size, and how much room there is.
+    @State private var line: CGFloat?
+    @State private var room: CGFloat?
 
     var body: some View {
-        let role = shape.isNarrow ? WindowType.sentenceNarrow : WindowType.sentence
+        let full = shape.isNarrow ? WindowType.sentenceNarrow : WindowType.sentence
+        let role = full.resized(to: SentenceLines.size(full.size, ofOneLine: line, in: room))
         let hold = Sentence(L10n.mac("Hold %@, talk, let go."))
+        let key = HomeWords.key(state.hotkey.shortTitle, isFirst: hold.isFirst(0))
         SentenceLine(
             sentence: hold, role: role, spoken: hold.spoken([state.hotkey.title]),
             ink: Bauspiel.Palette.ink, isCentred: true, besideControl: KeyFace.air(role.size)
         ) { _ in
-            KeyWord(state: state, name: HomeWords.key(state.hotkey.shortTitle, isFirst: hold.isFirst(0)), role: role)
+            KeyWord(state: state, name: key, role: role)
         }
+        // Only to be measured. `ViewThatFits` would make another key of it, which may be held down.
+        .background {
+            SentenceLine(
+                sentence: hold, role: full, spoken: "", isCentred: true, besideControl: KeyFace.air(full.size)
+            ) { _ in
+                KeyFace(name: key, size: full.size, isDown: false, isHovered: false)
+            }
+            .fixedSize()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { long in withoutMoving { line = long } }
+            .hidden()
+        }
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide in withoutMoving { room = wide } }
     }
+}
+
+private extension WindowType.Role {
+    func resized(to size: CGFloat) -> Self {
+        Self(face: face, size: size, lineHeight: lineHeight * size / self.size, tracking: tracking, tabular: tabular)
+    }
+}
+
+/// For what a page measures of itself: it opens with it, so nothing moves.
+@MainActor
+func withoutMoving(_ change: () -> Void) {
+    var how = Transaction()
+    how.disablesAnimations = true
+    withTransaction(how, change)
 }
 
 /// One sentence: its own words are quiet, and the controls stand among them on
@@ -28,7 +60,7 @@ struct SentenceLine<Control: View>: View {
     let role: WindowType.Role
     /// All of it at once, for a screen reader. The controls are read after it.
     let spoken: String
-    var ink = Bauspiel.Palette.caption
+    var ink = Bauspiel.Palette.secondary
     var isCentred = false
     /// Between a control with an edge and the letters or the comma that belong to the same word.
     var besideControl: CGFloat = 0
@@ -63,7 +95,7 @@ struct SentenceLine<Control: View>: View {
 /// that is taller than the words does not push the lines apart.
 struct SentenceLayout: Layout {
     let role: WindowType.Role
-    /// A shorter line stands in the middle of the longest.
+    /// A shorter line stands in the middle of the longest, and no word stands alone in the last.
     var isCentred = false
 
     /// A space in Onest is 0.27 of the size, and the letters stand a little
@@ -83,10 +115,18 @@ struct SentenceLayout: Layout {
         row.reduce(gap * CGFloat(row.count - 1)) { $0 + widths[$1] }
     }
 
+    /// The numbers of the words in each line.
+    private func rows(of widths: [CGFloat], in width: CGFloat) -> [[Int]] {
+        func rows(_ width: CGFloat) -> [[Int]] { SentenceLines.rows(of: widths, gap: gap, in: width) }
+        guard isCentred else { return rows(width) }
+        let line = length(of: Array(widths.indices), widths)
+        return rows(EvenLines.width(in: width, ofOneLine: line) { role.lineHeight * CGFloat(rows($0).count) })
+    }
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let width = proposal.width ?? .infinity
         let widths = subviews.map { $0.sizeThatFits(offer($0, in: width)).width }
-        let rows = SentenceLines.rows(of: widths, gap: gap, in: width)
+        let rows = rows(of: widths, in: width)
         let longest = rows.map { length(of: $0, widths) }.max() ?? 0
         return CGSize(width: longest, height: role.lineHeight * CGFloat(rows.count))
     }
@@ -94,7 +134,7 @@ struct SentenceLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         let widths = subviews.map { $0.sizeThatFits(offer($0, in: bounds.width)).width }
         var y = bounds.minY + baseline
-        for row in SentenceLines.rows(of: widths, gap: gap, in: bounds.width) {
+        for row in rows(of: widths, in: bounds.width) {
             var x = bounds.minX + (isCentred ? max(0, bounds.width - length(of: row, widths)) / 2 : 0)
             for index in row {
                 let size = offer(subviews[index], in: bounds.width)

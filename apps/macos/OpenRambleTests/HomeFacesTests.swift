@@ -144,7 +144,8 @@ final class HomeFacesTests: XCTestCase {
         let room = HomeLayout.room(in: 612, top: shape.top, lift: shape.lift)
         var heights = HomeFaces.Heights()
         XCTAssertNil(heights.whole(of: [.onlyMe, .lips], asks: false, isNarrow: shape.isNarrow), "it is not measured yet")
-        heights.words = [.onlyMe: 54, .lips: 72]
+        heights.words = [.onlyMe: 47, .lips: 65]
+        heights.feet = [.onlyMe: 46, .lips: 46]
         let cards = heights.whole(of: [.onlyMe, .lips], asks: false, isNarrow: shape.isNarrow)
         // A sentence of two lines, and words of three.
         let fit = HomeFit(room: room, above: 82, cards: cards, hasNumbers: true)
@@ -453,7 +454,7 @@ final class HomeFacesTests: XCTestCase {
     /// It begins to move out of the picture that stood there.
     func testAPictureDoesNotJumpWhenItComesAlive() {
         let size = CGSize(width: 308, height: 124)
-        for picture in [ReedPicture.voices, .mouth] {
+        for picture in [ReedPicture.voices, .mouthAlone] {
             for on in [0.0, 1] {
                 XCTAssertEqual(
                     picture.rows(in: size, .init(on: on)), picture.rows(in: size, .init(on: on, life: 1)), "\(picture)"
@@ -499,9 +500,9 @@ final class HomeFacesTests: XCTestCase {
             ReedPicture.words.indices.map { ReedPicture.ink(ofWord: $0, .init(time: time, on: on, life: life)) }
         }
         XCTAssertEqual(inks(0), [0, 0, 0, 0])
-        XCTAssertEqual(inks(0.6), [1, 0, 0, 0])
+        XCTAssertEqual(inks(0.5), [1, 0, 0, 0])
         XCTAssertEqual(inks(2.5), [1, 1, 1, 1], "all of it is said before the picture rests")
-        XCTAssertEqual(inks(0, life: 0), [1, 1, 1, 1], "at rest the whole sentence stands there")
+        XCTAssertEqual(inks(2.5, life: 0.5), [0, 0, 0, 0], "under a mouth that rests there are no words")
         XCTAssertEqual(inks(2.5, on: 0), [0, 0, 0, 0])
     }
 

@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Записати %@ %@, %@ і %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Ваш текст приховано";
+"Your text is hidden." = "Ваш текст приховано.";
 
 /* ShapeTabs */
 "Versions of this text" = "Варіанти цього тексту";
@@ -617,6 +617,7 @@
 "Without a sound it works only sometimes." = "Без звуку виходить лише іноді.";
 "“%@” is on." = "«%@» увімкнено.";
 "“%@” is off." = "«%@» вимкнено.";
+"You can also say “%@”." = "Можна також сказати «%@».";
 "Ramble, only me" = "Ramble, тільки я";
 "Ramble, everyone" = "Ramble, слухай усіх";
 "Ramble, read my lips" = "Ramble, читай по губах";

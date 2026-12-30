@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Registra %@ %@, %@ e %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Il tuo testo è nascosto";
+"Your text is hidden." = "Il tuo testo è nascosto.";
 
 /* ShapeTabs */
 "Versions of this text" = "Versioni di questo testo";
@@ -617,6 +617,7 @@
 "Without a sound it works only sometimes." = "Senza suono funziona solo a volte.";
 "“%@” is on." = "“%@” è attivo.";
 "“%@” is off." = "“%@” è disattivato.";
+"You can also say “%@”." = "Puoi anche dire “%@”.";
 "Ramble, only me" = "Ramble, solo io";
 "Ramble, everyone" = "Ramble, ascolta tutti";
 "Ramble, read my lips" = "Ramble, leggi le mie labbra";

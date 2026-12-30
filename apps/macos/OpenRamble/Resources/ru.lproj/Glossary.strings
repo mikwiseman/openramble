@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Записать %@ %@, %@ и %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Ваш текст скрыт";
+"Your text is hidden." = "Ваш текст скрыт.";
 
 /* ShapeTabs */
 "Versions of this text" = "Варианты этого текста";
@@ -617,6 +617,7 @@
 "Without a sound it works only sometimes." = "Без звука получается лишь иногда.";
 "“%@” is on." = "«%@» включено.";
 "“%@” is off." = "«%@» выключено.";
+"You can also say “%@”." = "Голосом: «%@».";
 "Ramble, only me" = "Ramble, только я";
 "Ramble, everyone" = "Ramble, слушай всех";
 "Ramble, read my lips" = "Ramble, читай по губам";

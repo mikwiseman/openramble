@@ -666,7 +666,7 @@ struct WelcomeTryItView: View {
 
     private var coveredScratchpad: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(L10n.mac("Your text is hidden"))
+            Text(L10n.mac("Your text is hidden."))
                 .written(WindowType.wordsLong, Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button(L10n.tr("Show text")) {

@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Εγγραφή %@ %@, %@ και %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Το κείμενό σας είναι κρυμμένο";
+"Your text is hidden." = "Το κείμενό σας είναι κρυμμένο.";
 
 /* ShapeTabs */
 "Versions of this text" = "Εκδοχές του κειμένου";
@@ -617,6 +617,7 @@
 "Without a sound it works only sometimes." = "Χωρίς ήχο λειτουργεί μόνο μερικές φορές.";
 "“%@” is on." = "Το «%@» είναι ενεργό.";
 "“%@” is off." = "Το «%@» είναι ανενεργό.";
+"You can also say “%@”." = "Μπορείτε να πείτε και «%@».";
 "Ramble, only me" = "Ramble, μόνο εγώ";
 "Ramble, everyone" = "Ramble, άκου όλους";
 "Ramble, read my lips" = "Ramble, διάβασε τα χείλη μου";

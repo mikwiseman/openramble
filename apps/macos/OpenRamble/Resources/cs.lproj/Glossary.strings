@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Nahrát %@ %@, %@ a %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Váš text je skrytý";
+"Your text is hidden." = "Váš text je skrytý.";
 
 /* ShapeTabs */
 "Versions of this text" = "Verze tohoto textu";
@@ -617,6 +617,7 @@
 "Without a sound it works only sometimes." = "Bez hlasu to funguje jen někdy.";
 "“%@” is on." = "„%@“ je zapnuto.";
 "“%@” is off." = "„%@“ je vypnuto.";
+"You can also say “%@”." = "Můžete také říct „%@“.";
 "Ramble, only me" = "Ramble, jen já";
 "Ramble, everyone" = "Ramble, poslouchej všechny";
 "Ramble, read my lips" = "Ramble, odezírej ze rtů";

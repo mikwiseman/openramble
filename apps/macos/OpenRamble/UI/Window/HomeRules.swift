@@ -98,6 +98,14 @@ struct Sentence: Equatable {
 
 /// How words of these widths fall into lines.
 enum SentenceLines {
+    /// How large the words are that would be as long as `line` in `size`. Up to 15% smaller they keep
+    /// to one line. What is longer than that breaks and stays as large as it was.
+    static func size(_ size: CGFloat, ofOneLine line: CGFloat?, in room: CGFloat?) -> CGFloat {
+        guard let line, let room, line > room else { return size }
+        let smaller = (size * room / line * 2).rounded(.down) / 2
+        return smaller >= size * 0.85 ? smaller : size
+    }
+
     /// The numbers of the words in each line. A word wider than the line has
     /// one of its own.
     static func rows(of widths: [CGFloat], gap: CGFloat, in width: CGFloat) -> [[Int]] {

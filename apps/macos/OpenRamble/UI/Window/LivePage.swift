@@ -90,7 +90,7 @@ private struct TroubleBlock: View {
     let trouble: LiveTrouble
 
     var body: some View {
-        NeedBlock(title: trouble.title, detail: trouble.detail) {
+        NeedBlock(title: trouble.title, detail: trouble.detail, isOnPaper: true) {
             if trouble.isPermission {
                 Button(L10n.tr("Open System Settings")) { state.openSystemAudioSettings() }.buttonStyle(.pill)
                 Text(L10n.tr("Finish the current recording first. Relaunching now would end it."))

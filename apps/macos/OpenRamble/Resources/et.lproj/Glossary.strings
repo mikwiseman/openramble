@@ -194,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Salvesta %@ %@, %@ ja %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Teie tekst on peidetud";
+"Your text is hidden." = "Teie tekst on peidetud.";
 
 /* ShapeTabs */
 "Versions of this text" = "Selle teksti versioonid";
@@ -617,6 +617,7 @@
 "Without a sound it works only sometimes." = "Ilma hääleta õnnestub see ainult vahel.";
 "“%@” is on." = "„%@“ on sees.";
 "“%@” is off." = "„%@“ on väljas.";
+"You can also say “%@”." = "Võite öelda ka „%@“.";
 "Ramble, only me" = "Ramble, ainult mina";
 "Ramble, everyone" = "Ramble, kuula kõiki";
 "Ramble, read my lips" = "Ramble, loe huultelt";

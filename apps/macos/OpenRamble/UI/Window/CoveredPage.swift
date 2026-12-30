@@ -19,7 +19,7 @@ struct HiddenWords: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text(L10n.mac("Your text is hidden"))
+            Text(L10n.mac("Your text is hidden."))
                 .written(WindowType.words, Bauspiel.Palette.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
