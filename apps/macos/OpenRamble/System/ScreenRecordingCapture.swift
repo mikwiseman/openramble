@@ -28,6 +28,14 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     private var prepared = false
     private var recording = false
     private var stopping = false
+    /// Counted, because macOS may still be asking about the camera when the recording is stopped.
+    private var stops = 0
+    var cameraPermission = CameraPermission()
+
+    struct CameraPermission: Sendable {
+        var status: @Sendable () -> AVAuthorizationStatus = { AVCaptureDevice.authorizationStatus(for: .video) }
+        var ask: @Sendable () async -> Bool = { await AVCaptureDevice.requestAccess(for: .video) }
+    }
 
     public init(directory: URL,
          options: ScreenRecordingOptions,
@@ -140,6 +148,7 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     }
 
     public func stop() async throws {
+        stops += 1
         guard (recording || stream != nil || prepared || cameraSession != nil), !stopping else {
             throw ScreenRecordingError.notRecording
         }
@@ -226,13 +235,14 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     }
 
     private func prepareCamera() async throws {
-        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        switch cameraPermission.status() {
         case .authorized:
             break
         case .notDetermined:
-            guard await AVCaptureDevice.requestAccess(for: .video) else {
-                throw ScreenRecordingError.permissionDenied(L10n.tr("Camera"))
-            }
+            let before = stops, isAllowed = await cameraPermission.ask()
+            // Nobody would turn it off any more.
+            guard stops == before else { throw CancellationError() }
+            guard isAllowed else { throw ScreenRecordingError.permissionDenied(L10n.tr("Camera")) }
         case .restricted:
             throw ScreenRecordingError.cameraRestricted
         case .denied:

@@ -162,6 +162,31 @@ final class AppStateScreenRecordingTests: XCTestCase {
         try await waitUntil { state.meetingState == .idle && !state.recordings.isEmpty }
     }
 
+    /// macOS asks about the camera for as long as nobody answers. A yes after the recording is over opened a
+    /// camera that nothing in Ramble could shut.
+    func testAYesAfterTheRecordingIsOverOpensNoCamera() async throws {
+        let (answers, answer) = AsyncStream.makeStream(of: Bool.self)
+        let (questions, question) = AsyncStream.makeStream(of: Void.self)
+        let capture = ScreenRecordingCapture(
+            directory: FileManager.default.temporaryDirectory, options: ScreenRecordingOptions()
+        )
+        capture.cameraPermission = .init(status: { .notDetermined }, ask: {
+            question.yield()
+            return await answers.first { _ in true } ?? false
+        })
+        let turnsOn = Task { try await capture.updateCameraEnabled(true) }
+        _ = await questions.first { _ in true }
+        try? await capture.stop()
+        answer.yield(true)
+
+        do {
+            try await turnsOn.value
+            XCTFail("the camera is on")
+        } catch {
+            XCTAssertTrue(error is CancellationError, "\(error)")
+        }
+    }
+
     private func waitForDisplayLoad(_ state: AppState) async throws {
         try await waitUntil {
             !state.isLoadingScreenDisplays

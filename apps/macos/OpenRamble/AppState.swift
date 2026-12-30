@@ -7038,6 +7038,10 @@ public final class AppState {
         Task { [weak self] in
             do {
                 try await screen.updateCameraEnabled(enabled)
+            } catch is CancellationError {
+                // The recording was over before macOS had its answer.
+                self?.isCameraChanging = false
+                return
             } catch {
                 await MainActor.run {
                     guard let self else { return }
