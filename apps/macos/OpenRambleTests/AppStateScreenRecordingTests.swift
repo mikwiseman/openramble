@@ -1,3 +1,4 @@
+import AppKit
 import DictationCore
 import XCTest
 
@@ -44,6 +45,29 @@ final class AppStateScreenRecordingTests: XCTestCase {
         XCTAssertEqual(state.meetingState, .idle)
         XCTAssertEqual(state.screenSetupIssue, nil)
         XCTAssertEqual(harness.screenCapture.startCount, 0)
+    }
+
+    func testSleepingDisplaysAndLockEndTheSetupCameraEvenWithoutARedraw() async throws {
+        let state = try makeState()
+        defer { harness.tearDown() }
+        state.prepareScreenRecording()
+        try await waitForDisplayLoad(state)
+        state.screenRecordingOptions.cameraEnabled = true
+        var stops = 0
+        state.stopScreenPreview = { stops += 1 }
+        XCTAssertTrue(state.screenPreviewIsLive)
+        harness.workspaceNotifications.post(name: NSWorkspace.screensDidSleepNotification, object: nil)
+        XCTAssertFalse(state.screenPreviewIsLive)
+        XCTAssertEqual(stops, 1)
+        harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsLocked"), object: nil)
+        XCTAssertEqual(stops, 2)
+        harness.workspaceNotifications.post(name: NSWorkspace.screensDidWakeNotification, object: nil)
+        XCTAssertFalse(state.screenPreviewIsLive)
+        harness.keyboardNotifications.post(name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
+        XCTAssertTrue(state.screenPreviewIsLive)
+        state.dismissScreenRecordingSetup()
+        XCTAssertFalse(state.screenPreviewIsLive)
+        XCTAssertEqual(stops, 3)
     }
 
     func testLeavingCameraPreviewForAnAudioRecordingReleasesTheCameraForLips() async throws {

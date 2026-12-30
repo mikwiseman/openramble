@@ -1357,6 +1357,7 @@ public final class AppState {
         didSet {
             ask(screenRequest)
             guard oldValue != isScreenRecordingSetupPresented else { return }
+            if !isScreenRecordingSetupPresented { stopScreenPreview?() }
             diagnostics.record(isScreenRecordingSetupPresented ? .screenSetupOpened : .screenSetupClosed)
         }
     }
@@ -2706,7 +2707,7 @@ public final class AppState {
 
     /// Who can see the Mac now. What only a person looking at it needs rests
     /// while nobody can.
-    @ObservationIgnored private var audience = Audience() {
+    private var audience = Audience() {
         didSet { if audience.isThere != oldValue.isThere { audienceChanged() } }
     }
 
@@ -5852,6 +5853,7 @@ public final class AppState {
         // (`cameraMayOpen`). Before the next press is heard, like everything here.
         onMain(workspaceNotifications, NSWorkspace.screensDidSleepNotification) {
             $0.audience.displaysAreAsleep = true
+            $0.stopScreenPreview?()
             $0.cancelLipCameraCapture()
         }
         onMain(workspaceNotifications, NSWorkspace.screensDidWakeNotification) {
@@ -5999,8 +6001,8 @@ public final class AppState {
         systemObservers.append((center, token))
     }
 
-    @ObservationIgnored private var macIsAsleep = false
-    @ObservationIgnored private var screenIsLocked = false
+    private var macIsAsleep = false
+    private var screenIsLocked = false
     private static var screenIsLockedNow: Bool {
         (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false
     }
@@ -6013,7 +6015,16 @@ public final class AppState {
     /// a take there all the same.
     var cameraMayOpen: Bool { sessionIsAvailable && !audience.displaysAreAsleep }
 
+    /// The setup picture has a separate session. Do not wait for SwiftUI to
+    /// redraw a sleeping display before stopping it.
+    @ObservationIgnored var stopScreenPreview: (@MainActor () -> Void)?
+    var screenPreviewIsLive: Bool {
+        isScreenRecordingSetupPresented && meetingState == .idle && screenRecordingOptions.cameraEnabled
+            && screenCameraPermission == .granted && cameraMayOpen
+    }
+
     private func handleSessionLock() {
+        stopScreenPreview?()
         controller?.stopForSessionLock()
         if pasteTask != nil { invalidatePendingPaste() }
         forgetKeyGestures()
@@ -6042,6 +6053,7 @@ public final class AppState {
     /// records, and the only way out of this would be through Escape.
     private func handleSleep() {
         macIsAsleep = true
+        stopScreenPreview?()
         forgetKeyGestures()
         gameRunner?.interrupt()
         stopVoiceLockTeaching()

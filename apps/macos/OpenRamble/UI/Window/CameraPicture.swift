@@ -5,8 +5,14 @@ import SwiftUI
 /// What the camera sees, mirrored as in a mirror. The camera runs only while
 /// this is on the page.
 struct CameraPicture: NSViewRepresentable {
+    let state: AppState
+
     func makeNSView(context: Context) -> Surface { Surface() }
-    func updateNSView(_ view: Surface, context: Context) { view.start() }
+    func updateNSView(_ view: Surface, context: Context) {
+        guard state.screenPreviewIsLive else { view.stop(); return }
+        state.stopScreenPreview = { [weak view] in view?.stop() }
+        view.start()
+    }
     static func dismantleNSView(_ view: Surface, coordinator: ()) { view.stop() }
 
     final class Surface: NSView {
