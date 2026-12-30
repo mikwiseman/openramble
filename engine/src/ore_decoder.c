@@ -346,6 +346,10 @@ static void utf8_case_copy(const char * src, char * dst, int mode) {
             w += l;
             if (!word_start) ++word_index;
             word_start = 1;
+        } else if (l == 1 && cp >= 0x80u) {
+            // Invalid UTF-8 byte: keep it as one byte so output never outgrows input.
+            dst[w++]   = src[i];
+            word_start = 0;
         } else {
             uint32_t out_cp = cp;
             if (mode == 0) {

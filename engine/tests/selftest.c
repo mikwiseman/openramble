@@ -1667,6 +1667,17 @@ static void test_boost_beam_and_span_score(void) {
         CHECK(yo == ye, "yo: %s scores %.3f, %s %.3f", pairs[i][0], yo, pairs[i][1], ye);
     }
 
+    // Invalid non-UTF-8 bytes in vocabulary must not expand and overflow stack buffers.
+    {
+        char bad_utf8[250];
+        memset(bad_utf8, 0xFF, 249);
+        bad_utf8[249] = '\0';
+        const char * bad_list[] = { bad_utf8 };
+        CHECK(ore_session_set_vocabulary(&s, bad_list, 1) == ORE_OK, "bad_utf8: set_vocabulary failed");
+        ore_vocab_entry bad_w = { bad_utf8, ORE_VOCAB_TIER_USER, 1.0f };
+        CHECK(ore_session_set_vocabulary_weighted(&s, &bad_w, 1) == ORE_OK, "bad_utf8: set_vocabulary_weighted failed");
+    }
+
     ore_boost_free(s.dec.boost);
     free(s.dec.pm_slot);
     ore_qact_free(&s.dec.span_qact);
