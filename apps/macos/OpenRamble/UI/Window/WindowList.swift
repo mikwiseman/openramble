@@ -282,8 +282,10 @@ struct WindowList: View {
             .task(id: contents) { @MainActor in
                 guard let contents else {
                     expanded = nil
+                    filled = nil
                     return
                 }
+                if expanded != contents { filled = nil }
                 await Task.yield()
                 guard !Task.isCancelled else { return }
                 expanded = contents
@@ -299,7 +301,8 @@ struct WindowList: View {
     }
 
     private func choose(_ ids: Set<UUID>) {
-        let isFilling = filled != (list.showsResults ? .matches : .library)
+        let current: Contents? = list.lines.isEmpty ? nil : list.showsResults ? .matches : .library
+        let isFilling = current == nil || expanded != current || filled != current
         guard let page = ListIndex.page(choosing: ids, from: window.page, isFilling: isFilling) else {
             // A click under the rows, or one with ⌘ on the only chosen row, lets
             // go of all in the table. The sheet keeps what is open.

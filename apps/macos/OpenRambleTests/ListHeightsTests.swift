@@ -284,6 +284,18 @@ final class ListHeightsTests: XCTestCase {
         XCTAssertEqual(model.page.chosen, ids)
         XCTAssertEqual(table.selectedRowIndexes, IndexSet([3, 151, 300]))
         XCTAssertTrue(NSLocationInRange(3, table.rows(in: table.visibleRect)))
+
+        model.search.query = "neverappearsinthislibrary"
+        for _ in 0..<1_200 where model.search.results?.exact.isEmpty != true {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(model.search.results?.exact.count, 0)
+        model.search.query = ""
+        for _ in 0..<1_200 where table.numberOfRows != 301 { try await Task.sleep(for: .milliseconds(50)) }
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(model.page.chosen, ids)
+        XCTAssertEqual(table.selectedRowIndexes, IndexSet([3, 151, 300]))
     }
 
     /// Returning to a long list also needs the last page after a search.
