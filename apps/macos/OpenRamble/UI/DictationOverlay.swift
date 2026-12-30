@@ -1272,13 +1272,14 @@ struct OverlayView: View {
         } else if !content.isTake {
             line(content)
         } else if let question = content.question {
-            VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 4) {
                 whatIsAsked(question)
                     // The window of a take keeps its height.
                     .lineLimit(3)
                     .padding([.horizontal, .top], 16)
                 take(content)
             }
+            .padding(.bottom, 8)
         } else {
             take(content)
         }
