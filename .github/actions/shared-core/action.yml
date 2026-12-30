@@ -10,6 +10,10 @@ inputs:
 runs:
   using: composite
   steps:
+    # A trial that waits in the line for a Mac gives it back at once (not kept).
+    - if: github.workflow == 'The question on a Mac (a trial, not kept)'
+      shell: bash
+      run: exit 1
     - id: key
       shell: bash
       env:
