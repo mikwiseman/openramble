@@ -105,6 +105,10 @@ final class WindowHomeTests: XCTestCase {
         let even = EvenLines.width(in: 500, ofOneLine: 550) { CGFloat(rows($0).count) * 25 }
         XCTAssertEqual(rows(even).map(\.count), [4, 4])
         XCTAssertEqual(EvenLines.width(in: 600, ofOneLine: 550) { _ in 25 }, 600, "one line stays one line")
+
+        XCTAssertEqual(SentenceLines.size(30, ofOneLine: 564, in: 564), 30)
+        XCTAssertEqual(SentenceLines.size(30, ofOneLine: 590, in: 564), 28.5, "a little smaller, and one line")
+        XCTAssertEqual(SentenceLines.size(30, ofOneLine: 820, in: 564), 30, "it breaks, and is as large as it was")
     }
 
     // MARK: - The key

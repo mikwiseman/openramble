@@ -163,9 +163,6 @@ enum HomeFaces {
     static let tallest: CGFloat = 124
     /// Lower than this a picture shows nothing.
     static let lowest: CGFloat = 56
-    /// Small words in a card are no wider if that costs them no line: then no single word is left
-    /// over in the last.
-    static let line: CGFloat = 240
 
     /// The picture of a card that stands alone is beside its words, and larger where the page is
     /// wide.
@@ -346,49 +343,24 @@ private struct FaceCard<Foot: View>: View {
                 }
                 SmallWords(line).accessibilityHidden(true)
             }
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in atOnce { heights.words[one] = height } }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in withoutMoving { heights.words[one] = height } }
             .frame(minHeight: isAlone ? nil : heights.words.values.max(), alignment: .top)
             // One view also while it holds nothing, so that this is measured too.
             VStack(alignment: .leading, spacing: 0) { foot() }
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in atOnce { heights.feet[one] = height } }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in withoutMoving { heights.feet[one] = height } }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-
-    /// The page opens with what it measures, so nothing moves.
-    private func atOnce(_ change: () -> Void) {
-        var how = Transaction()
-        how.disablesAnimations = true
-        withTransaction(how, change)
-    }
 }
 
-/// The small grey words of a card.
+/// The small grey words of a card, in lines of one length.
 private struct SmallWords: View {
     let words: String
     init(_ words: String) { self.words = words }
 
     var body: some View {
         EvenLines { Text(words).written(WindowType.small, Bauspiel.Palette.secondary) }
-    }
-}
-
-/// Lines no wider than `HomeFaces.line` where that costs none, and else as wide as there is room.
-private struct EvenLines: Layout {
-    private func offer(_ words: LayoutSubview, in width: CGFloat) -> ProposedViewSize {
-        let whole = ProposedViewSize(width: width, height: nil)
-        let even = ProposedViewSize(width: min(width, HomeFaces.line), height: nil)
-        return words.sizeThatFits(even).height > words.sizeThatFits(whole).height ? whole : even
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? HomeFaces.widest
-        return CGSize(width: width, height: subviews.first.map { $0.sizeThatFits(offer($0, in: width)).height } ?? 0)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard let words = subviews.first else { return }
-        words.place(at: bounds.origin, anchor: .topLeading, proposal: offer(words, in: bounds.width))
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
