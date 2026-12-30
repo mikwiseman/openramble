@@ -1077,6 +1077,11 @@ final class AppHarness {
         try installMarker(for: try ModelManifest.bundledDiarization())
     }
 
+    /// The real one, cloned like the voice.
+    func installDiarizationModel(cloningFrom engineDirectory: URL) throws {
+        try installMarker(for: try ModelManifest.bundledDiarization(), cloningFrom: engineDirectory)
+    }
+
     /// The teacher behind "Learn from my dictations", verified and on disk.
     func installLessonTeacherMarker() throws {
         try installMarker(for: try ModelManifest.bundledLessonTeacher())
