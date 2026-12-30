@@ -527,7 +527,8 @@ struct KeyHint: View {
 
 /// The one switch of the app, in two sizes, with the shape of the Mac's own: a long knob on a
 /// filled track. The system's turns grey in a window that is not in front, and there on looks like
-/// off. This one looks the same everywhere: on is an ink track, off a grey one.
+/// off. This one looks the same everywhere: on is an ink track, off a grey one. In the dark ink is
+/// white, so there the knob of off is grey, and what is white is on.
 struct SwitchFace: View {
     static let normal = CGSize(width: Bauspiel.Size.switchWidth, height: Bauspiel.Size.switchHeight)
     /// As high as a line of words.
@@ -541,20 +542,26 @@ struct SwitchFace: View {
 
     @Environment(\.accessibilityReduceMotion) private var still
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.colorScheme) private var scheme
+
+    private var face: Color {
+        isOn ? Bauspiel.Palette.onInk : scheme == .dark ? .white.opacity(0.64) : .white
+    }
 
     var body: some View {
         let track = Capsule(style: .circular)
         let inset = size.height < Self.normal.height ? 1.5 : Bauspiel.Size.switchInset
         let knob = CGSize(width: (size.width * 0.59).rounded(), height: size.height - inset * 2)
         track
-            .fill(isOn ? Bauspiel.Palette.onInk : Color.white)
-            .shadow(color: .black.opacity(0.22), radius: 1.5, y: 0.5)
+            .fill(face)
+            // It would show through the grey knob, and in the dark nobody sees it.
+            .shadow(color: .black.opacity(scheme == .dark ? 0 : 0.22), radius: 1.5, y: 0.5)
             // Under a press it reaches for the other side, as the system's does.
             .frame(width: isPressed && !still ? knob.width * 1.15 : knob.width, height: knob.height)
             .padding(inset)
             .frame(width: size.width, height: size.height, alignment: isOn ? .trailing : .leading)
-            // Half of the edge is a grey that the white knob and the paper both stand clear of, in
-            // the light and in the dark.
+            // Half of the edge is a grey that the knob and the paper both stand clear of, in the
+            // light and in the dark.
             .background(isOn ? Bauspiel.Palette.ink : Bauspiel.Palette.edge.opacity(0.5), in: track)
             .overlay {
                 if !isOn, contrast == .increased {

@@ -663,18 +663,14 @@ struct PageTitle: View {
     }
 }
 
-/// The title of a page that was opened from another one, and the way back to that: its name stands
-/// where it stood as a title, now on a quiet pill, and the name of this page follows it.
+/// The title of a page that was opened from another one, and before it the way back to that, as the
+/// Mac's own apps have it. Its name is said by the pointer and by a screen reader.
 struct OpenedTitle: View {
-    private static let pillInset: CGFloat = 12
-
     let title: String
     let from: String
     /// For a page that has no other view for its keys.
     let shortcut: KeyboardShortcut?
     let back: () -> Void
-    @State private var isHovered = false
-    @FocusState private var isFocused: Bool
 
     init(_ title: String, from: String, shortcut: KeyboardShortcut? = nil, back: @escaping () -> Void) {
         self.title = title
@@ -684,30 +680,13 @@ struct OpenedTitle: View {
     }
 
     var body: some View {
-        let outline = Capsule(style: .circular)
-        HStack(spacing: 8) {
-            Button(action: back) {
-                Text(from)
-                    .written(WindowType.title, isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
-                    .fixedSize()
-                    .padding(.horizontal, Self.pillInset)
-                    .frame(minHeight: WindowSize.pill)
-                    .background(isHovered ? Bauspiel.Palette.wellHi : Bauspiel.Palette.well, in: outline)
-                    .modifier(ContrastEdge(shape: outline))
-                    .contentShape(outline)
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut(shortcut)
-            .focused($isFocused)
-            .modifier(FocusRing(shape: outline, isShown: isFocused))
-            .onHover { isHovered = $0 }
-            .animation(Bauspiel.Motion.quick, value: isHovered)
-            .help(L10n.mac("Back"))
-            .accessibilityHint(L10n.mac("Back"))
-            // The pill hangs into the margin, so that the word stays where it stood.
-            .padding(.leading, -Self.pillInset)
-            ToolIcon(symbol: "chevron.right", size: 18)
-                .foregroundStyle(Bauspiel.Palette.secondary)
+        HStack(spacing: 14) {
+            Button(action: back) { ToolIcon(symbol: "chevron.left", size: 18).accessibilityHidden(false) }
+                .buttonStyle(.pill(.soft, round: true))
+                .keyboardShortcut(shortcut)
+                .help(from)
+                .accessibilityLabel(from)
+                .accessibilityHint(L10n.mac("Back"))
             PageTitle(title)
         }
         .frame(minHeight: WindowSize.pill)

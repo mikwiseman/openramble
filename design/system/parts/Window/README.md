@@ -9,7 +9,7 @@ One window: everything that was said on the left, one page beside it, and Record
 - A page has a title or a sentence, not both. It is read no wider than 860.
 - Under 860 the list lies over the page. Under it nothing else changes its place. On the Mac it is a pane of dense glass then, with corners of 20.
 - **The first run** has no list. It and Home stand on the Mac's own material for a window (`StageGround`), not on glass. No strip of paper lies there: words end under the window's own buttons and over Record.
-- **A page that was opened from another one** has the name of that before its own, on a quiet pill that leads back: "Settings › Privacy", "Home › Numbers".
+- **A page that was opened from another one** has a round button of glass with an arrow back before its title, as the Mac's own apps do. The pointer and VoiceOver say where it leads: "Settings", "Home".
 - On the Mac ⌃⌘S hides the list and brings it back, as the button at the top does.
 - The strip at the top belongs to the window's own buttons. Nothing to press stands there.
 - Nothing opens a second window. What needs a moment alone (teaching a voice, the year, the guide) is a page with a way back.

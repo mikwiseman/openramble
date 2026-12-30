@@ -10,7 +10,7 @@ struct SettingsPage: View {
     var body: some View {
         let group = window.settingsGroup
         ZStack(alignment: .topLeading) {
-            // Nothing slides: the word "Settings" is on every page, and it stays where it is.
+            // Nothing slides: the title and the rows of every page stand at the same place.
             SettingsGroupPage(group: group, state: state, window: window)
                 .id(group)
                 .transition(.opacity)
@@ -36,7 +36,7 @@ struct SettingsPage: View {
     }
 }
 
-/// The title of the first page, and on an opened page the way to it: "Settings" stays where it stood.
+/// The title of a page, and on an opened one the way to the first.
 private struct SettingsTitle: View {
     let group: SettingsGroup
     let window: WindowModel
