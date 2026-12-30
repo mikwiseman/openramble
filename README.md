@@ -93,7 +93,7 @@ The [guide](docs/guide.md) has the voice commands, shortcuts and limits.
 | **iPhone, iPad** | [App Store](https://apps.apple.com/app/openramble/id6841435208) | iOS 26 |
 | **Android** | [Google Play](https://play.google.com/store/apps/details?id=is.waiwai.dictation) | Android 10 |
 | **Windows** | [Download](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) | Windows 10, x64 |
-| **Linux** | [AppImage, deb, rpm](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) | x86-64, an [X11 session](docs/guide.md#linux) |
+| **Linux** | [AppImage, deb, rpm](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) | x86-64, [Wayland or X11](docs/guide.md#linux) |
 
 The first start downloads the speech model once: 894 MB on a computer, 489 MB on a phone. The app is called Ramble, and its website is [ramble.is](https://ramble.is/). The project and its files are called OpenRamble.
 

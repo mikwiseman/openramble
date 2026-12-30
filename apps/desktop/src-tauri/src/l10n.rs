@@ -16,9 +16,10 @@
 
 use crate::roadmap::{set_setting, settings};
 use serde::Serialize;
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
 /// A language the app speaks.
 #[derive(Debug)]
@@ -148,11 +149,35 @@ fn table(language: &Language) -> &'static HashMap<String, String> {
         .unwrap_or_else(|| NONE.get_or_init(HashMap::new))
 }
 
+/// The id of the name of the keys that a Wayland desktop gives. No table has
+/// it: the desktop says it, and it is the same in every language.
+pub const DESKTOP_KEYS: &str = "key.desktop";
+
+static THEIR_NAME: Mutex<Option<String>> = Mutex::new(None);
+
+fn their_name() -> MutexGuard<'static, Option<String>> {
+    THEIR_NAME
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// What the desktop calls those keys, or that it gives none.
+pub fn name_desktop_keys(name: Option<&str>) {
+    *their_name() = name.map(str::to_owned);
+}
+
+pub fn has_desktop_keys() -> bool {
+    their_name().is_some()
+}
+
 /// The text for `id`, with each `{name}` filled from `with`.
 ///
 /// English stands in where the language has no text of its own. An id no
 /// table knows is returned as it is; the tests keep that from shipping.
 pub fn say(language: &Language, id: &str, with: &[(&str, &str)]) -> String {
+    if id == DESKTOP_KEYS {
+        return their_name().clone().unwrap_or_default();
+    }
     let own = table(language).get(id).filter(|text| !text.is_empty());
     let template = own
         .or_else(|| table(english()).get(id))
@@ -243,7 +268,7 @@ pub struct Page {
     pub locale: String,
     pub direction: &'static str,
     /// Every string by its id, English where the language has none.
-    pub strings: BTreeMap<&'static str, &'static str>,
+    pub strings: BTreeMap<&'static str, Cow<'static, str>>,
     pub languages: Vec<Listed>,
 }
 
@@ -334,10 +359,11 @@ impl Words {
             table(language)
                 .iter()
                 .filter(|(_, text)| !text.is_empty())
-                .map(|(id, text)| (id.as_str(), text.as_str()))
+                .map(|(id, text)| (id.as_str(), Cow::from(text.as_str())))
         };
         let mut strings: BTreeMap<_, _> = texts(english()).collect();
         strings.extend(texts(language));
+        strings.extend(their_name().clone().map(|name| (DESKTOP_KEYS, name.into())));
         Page {
             language: language.code,
             locale: locale(language, &self.system),
@@ -506,6 +532,16 @@ mod tests {
         assert_eq!(page.strings["voiceLock.toggle"], "רק אני");
         assert_eq!(page.strings["commands.scratch.en"], "“scratch that”");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_keys_of_a_desktop_are_called_as_it_calls_them() {
+        let words = Words::open(&folder("keys"));
+        assert!(!words.page().strings.contains_key(DESKTOP_KEYS));
+        name_desktop_keys(Some("Ctrl+Super+Space"));
+        assert_eq!(words.page().strings[DESKTOP_KEYS], "Ctrl+Super+Space");
+        assert_eq!(words.say(DESKTOP_KEYS, &[]), "Ctrl+Super+Space");
+        name_desktop_keys(None);
     }
 
     #[test]

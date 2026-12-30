@@ -92,6 +92,7 @@ test("a system that can do less is not promised more", () => {
   assert.deepEqual(ids({ notices: ["notice.toggleOnly", "notice.clipboardOnly", "notice.slowProcessor"] }), ["notice.toggleOnly", "notice.clipboardOnly"]);
   assert.deepEqual(ids({ notices: ["notice.toggleOnly"], phase: "listening" }), ["home.pressAgain"], "nobody can let go of a key that is only pressed");
   assert.deepEqual(ids({ hasKey: false, notices: ["notice.noKey", "notice.clipboardOnly"] }), ["notice.noKey"]);
+  assert.deepEqual(ids({ hasKey: false, notices: ["notice.askKeys"] }), [], "the card asks, and nothing beside it says that there is no key");
 });
 
 test("a microphone that is gone and a voice that is being learned are said there", () => {
@@ -141,6 +142,11 @@ test("nothing is asked where everything works", () => {
 test("what stops every dictation comes first", () => {
   const all = needs({ ...fine, microphone: "off", model: missing, hasKey: false, notices: ["notice.keyStopped", "notice.filesClosed"], voiceLock: { enabled: true, modelReady: false, unreadable: false }, waiting: {} });
   assert.deepEqual(all.map(({ kind }) => kind), ["microphone", "model", "keyStopped", "voiceModel", "notPasted", "file", "noKey"]);
+});
+
+test("a desktop that has to ask is one need, and not a missing key as well", () => {
+  assert.deepEqual(needs({ ...fine, hasKey: false, notices: ["notice.askKeys"] }), [{ kind: "ask", notice: "notice.askKeys" }]);
+  assert.deepEqual(needs({ ...fine, notices: ["notice.askTyping"] }), [{ kind: "ask", notice: "notice.askTyping" }]);
 });
 
 test("a damaged History is said on Home, beside the list of what it holds", () => {
