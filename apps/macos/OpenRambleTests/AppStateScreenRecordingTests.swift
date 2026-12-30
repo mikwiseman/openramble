@@ -46,6 +46,24 @@ final class AppStateScreenRecordingTests: XCTestCase {
         XCTAssertEqual(harness.screenCapture.startCount, 0)
     }
 
+    func testLeavingCameraPreviewForAnAudioRecordingReleasesTheCameraForLips() async throws {
+        let state = try makeState()
+        defer { harness.tearDown() }
+        state.prepareScreenRecording()
+        try await waitForDisplayLoad(state)
+        state.screenRecordingOptions.cameraEnabled = true
+        XCTAssertTrue(state.isScreenRecordingUsingCamera)
+
+        state.startRecording(includingSystemAudio: false)
+        try await waitUntil { state.meetingState == .recording }
+        state.dismissScreenRecordingSetup() // ScreenPage disappeared when the live page opened.
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle }
+        XCTAssertFalse(state.isScreenRecordingSetupPresented)
+        XCTAssertFalse(state.isScreenRecordingUsingCamera)
+        XCTAssertTrue(state.screenRecordingOptions.cameraEnabled)
+    }
+
     func testNotDeterminedMicrophoneIsRequestedInContextAndDoesNotStart() async throws {
         let state = try makeState()
         defer { harness.tearDown() }

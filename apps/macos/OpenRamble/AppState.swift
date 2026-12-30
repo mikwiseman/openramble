@@ -6838,7 +6838,7 @@ public final class AppState {
     }
 
     public func dismissScreenRecordingSetup() {
-        guard meetingState == .idle else { return }
+        // An audio recording can take the window away from the preview, too.
         isScreenRecordingSetupPresented = false
     }
 
