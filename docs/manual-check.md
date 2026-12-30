@@ -77,11 +77,16 @@ for the check.
    under Right Command it reaches the app as ⌘↓, which an empty document has
    nowhere to act on, and in any other field a late chord (⌘A, ⌘↓) acts
    before the paste lands.
-   Set the input volume to zero and hold the key for 2 s: the panel says "No
-   sound from" and names the microphone, and the list in the window gains nothing.
-   Restore the volume, hold the key and tap the desk once without speaking: the panel
-   says "Nothing recognized. The recording is in Ramble.", once, and its page plays,
-   offers "Transcribe again" and Delete, and no Copy.
+   Turn off Only me and Read my lips. Use a microphone with a readable input
+   level. Set it to zero and hold the key for two seconds of silence. Check
+   for "Too quiet to hear." and "Turn it up". With a silent input whose
+   level Ramble cannot read, expect "No sound from" and the device name
+   if known. Neither silent take should appear in the list.
+   Restore the volume and enable history. Hold the key for two seconds and
+   make a clear sound without words. For a saved take with no words and no
+   low-volume warning, check for "Nothing recognized. The recording is in
+   Ramble." once. Its page plays the sound and offers "Transcribe again"
+   and Delete, with no Copy.
 8. Switch focus during transcription and verify insertion returns to the field
    where dictation began, and that the window you went to is in front again.
    Cover rich text, a multiline field, an empty field, a secure field, a second
