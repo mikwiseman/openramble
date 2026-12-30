@@ -5022,6 +5022,20 @@ static void test_bpe_lm_and_alsd_fusion(const char * scratch_path) {
         lm_wr32(uni + 1 * 8 + 4, 0u);  // non-monotonic bi_end[1]=0 < bi_end[0]=1
         CHECK(ore_bpe_lm_open_bytes(buf, total, &err) == NULL, "orlm: accepted non-monotonic CSR");
         lm_wr32(uni + 1 * 8 + 4, 2u);
+
+        // Non-finite F16 scores (NaN / Inf) in unigram, bigram, or trigram tables must be refused.
+        uint8_t * f16_targets[3] = { uni + 0, bi + 4, tri + 2 };
+        const uint16_t bad_f16[2] = { 0x7E00u, 0x7C00u };  // NaN, +Inf
+        for (int ti = 0; ti < 3; ++ti) {
+            uint8_t saved[2];
+            memcpy(saved, f16_targets[ti], 2);
+            for (int bi_idx = 0; bi_idx < 2; ++bi_idx) {
+                lm_wr16(f16_targets[ti], bad_f16[bi_idx]);
+                CHECK(ore_bpe_lm_open_bytes(buf, total, &err) == NULL,
+                      "orlm: accepted non-finite f16 0x%04x at table %d", (unsigned) bad_f16[bi_idx], ti);
+            }
+            memcpy(f16_targets[ti], saved, 2);
+        }
     }
 
     // Open via both in-memory bytes and mmap file, verify exact trigram/bigram/backoff math.
