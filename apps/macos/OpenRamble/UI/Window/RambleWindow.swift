@@ -103,6 +103,7 @@ struct RambleWindow: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             .environment(\.pillsLieFlat, true)
             .animation(still ? nil : Bauspiel.Motion.move, value: place.spot)
+            .animation(still ? nil : Bauspiel.Motion.move, value: place.hasArrow)
     }
 
     private func sheet(_ shape: WindowShape) -> some View {

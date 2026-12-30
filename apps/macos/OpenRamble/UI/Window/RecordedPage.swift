@@ -59,7 +59,6 @@ struct RecordedPage: View {
                         words(talk, isNote: isNote)
                     case .summary:
                         RecordingSummary(state: state, recording: recording)
-                            .padding(.leading, talk.side(isNote: isNote))
                     case .moments:
                         MomentRows(
                             moments: SaidMoment.all(moments, in: talk, speakerNames: recording.speakerNames),

@@ -52,8 +52,11 @@ struct RecordPill: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background { if isLit { Capsule(style: .circular).fill(Bauspiel.Palette.well) } }
-        .animation(Bauspiel.Motion.quick, value: isLit)
+        .background {
+            // Only the light has this pace. What lies in the pill moves with the pill.
+            Capsule(style: .circular).fill(Bauspiel.Palette.well)
+                .animation(Bauspiel.Motion.quick) { $0.opacity(isLit ? 1 : 0) }
+        }
         .floats(paper: isOnGlass ? Self.paper : nil, isOnGlass: isOnGlass, answersPress: isButton)
         .piece("Record", of: glass)
         .onHover { isHovered = $0 }
@@ -93,6 +96,8 @@ private struct RecordPress: View {
     static let side: CGFloat = 18
     static let dot: CGFloat = 16
     static let gap: CGFloat = 12
+    /// At rest the dot is a quiet mark in the same place. It is whole when the microphone opens.
+    private static let rest: CGFloat = 11
 
     var state: AppState
     /// Only the dot and the word have room.
@@ -113,6 +118,7 @@ private struct RecordPress: View {
         let isButton = phase == .idle || phase == .starting
         HStack(spacing: Self.gap) {
             LiveDot(isOn: phase != .paused && phase != .stopping, size: Self.dot)
+                .animation(still ? nil : Bauspiel.Motion.move) { $0.scaleEffect(isButton ? Self.rest / Self.dot : 1) }
                 .background {
                     VoiceGlow(isOn: phase == .recording) { max(state.liveLevels.microphone, state.liveLevels.system) }
                         .frame(width: GlowMotion.size, height: GlowMotion.size)
@@ -157,13 +163,20 @@ private struct RecordPress: View {
             tap()
             return .handled
         }
-        .help(phase == .idle ? ShortcutHint.text(L10n.tr("Start recording"), "⌘N") : isPaused ? L10n.tr("Resume recording") : "")
+        // It is no key for dictating, and says so.
+        .help(
+            phase == .idle ? ShortcutHint.text(L10n.tr("Start recording"), "⌘N") + "\n" + Self.purpose
+                : isPaused ? L10n.tr("Resume recording") : ""
+        )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(name(of: phase))
         .accessibilityValue(phase == .recording || isPaused ? RecordingTime.spoken(state.liveDuration) : "")
+        .accessibilityHint(phase == .idle ? Self.purpose : "")
         .accessibilityAddTraits(isButton ? .isButton : [])
         .accessibilityAction { if isButton { tap() } }
     }
+
+    private static var purpose: String { L10n.mac("Voice note or meeting") }
 
     private func word(_ text: String) -> some View {
         Text(text).written(WindowType.textStrong).lineLimit(1).minimumScaleFactor(0.8)
