@@ -179,13 +179,14 @@ struct RambleWindow: View {
             }
         case .numbers: NumbersPage(state: state, window: window)
         case .welcome: WelcomePage(state: state, window: window)
-        case let .said(ids): said(ids)
+        case .said: said
         }
     }
 
     @ViewBuilder
-    private func said(_ ids: Set<UUID>) -> some View {
-        if state.coverHistoryText, state.liveRecording.map({ !ids.contains($0.id) }) ?? true {
+    private var said: some View {
+        // The page of a running recording covers its own words. Chosen with something else it isn't there.
+        if state.coverHistoryText, state.liveRecording.map({ window.page.open != $0.id }) ?? true {
             CoveredPage(state: state)
         } else if let id = window.page.open {
             if state.liveRecording?.id == id {

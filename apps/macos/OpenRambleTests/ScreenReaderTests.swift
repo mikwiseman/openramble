@@ -911,6 +911,25 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertFalse(found().contains { $0.role == kAXButtonRole && times.contains($0.name) })
     }
 
+    /// A running recording that is chosen together with a dictation brings none of its hidden words to the page.
+    func testHiddenWordsStayHiddenBesideARunningRecording() async throws {
+        let id = try dictate("A confidential offer.")
+        let state = harness.makeState(), model = WindowModel()
+        state.coverHistoryText = true
+        state.reloadHistoryForTests()
+        _ = show(state, model)
+        state.startNewRecording()
+        try await wait("the recording") { state.meetingState == .recording && state.liveRecording != nil }
+        let live = try XCTUnwrap(state.liveRecording?.id)
+        model.go(to: .said([id, live]))
+        try await wait("the page is covered") {
+            found().contains { $0.role == kAXButtonRole && $0.name == L10n.tr("Show text") }
+        }
+        XCTAssertFalse(axStrings().contains { $0.contains("confidential") })
+        state.coverHistoryText = false
+        try await wait("both are there") { axStrings().contains { $0.contains("confidential") } }
+    }
+
     /// In a narrow window Record floats over the page. What scrolls to a row scrolls no further than
     /// it must, and a click on the row would then meet Record.
     func testARowThatIsScrolledToStopsOverRecord() async throws {
