@@ -143,6 +143,85 @@ final class TakeSaveTests: XCTestCase {
         try await until { !controller.hasUnfinishedTakes && !FileManager.default.fileExists(atPath: path) }
         XCTAssertEqual(notices.count, 1)
     }
+
+    /// The disk stood still until nobody waited any more. Then the take's own file is written
+    /// and the copy from memory, too, and automatic recovery would bring both back.
+    func testACopyThatComesTooLateDoesNotBringTheTakeBackTwice() async throws {
+        let left = try await leftOnDisk(ownFile: 64_044)
+        XCTAssertEqual(left, ["take.wav"])
+    }
+
+    func testACopyThatComesTooLateReplacesHalfAFile() async throws {
+        let left = try await leftOnDisk(ownFile: 32_044)
+        XCTAssertEqual(left, ["memory-recovery-late.wav"])
+    }
+
+    func testACopyThatComesTooLateStaysWhereThereIsNoOtherFile() async throws {
+        let left = try await leftOnDisk(ownFile: nil)
+        XCTAssertEqual(left, ["memory-recovery-late.wav"])
+    }
+
+    private func leftOnDisk(ownFile: Int?) async throws -> [String] {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let gate = Gate()
+        let controller = DictationController(
+            capture: LateCopyCapture(folder: folder, gate: gate, ownFile: ownFile),
+            transcribe: { _ in throw ASREngineError.inferenceFailed("injected") },
+            transcribeSamples: { _ in ASRResult(text: "", audioDuration: 2, processingDuration: 0) },
+            inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(),
+            recordingReadableDeadline: .milliseconds(30), recordingPreserveDeadline: .milliseconds(30),
+            recoveryForegroundGrace: .milliseconds(5)
+        )
+        var gaveUp = false
+        controller.onStageFailure = { stage, _, _ in gaveUp = gaveUp || stage == .readableFile }
+        controller.onFinishedTake = { _ in
+            XCTFail("nobody waited for it")
+            return false
+        }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until { controller.state == .listening }
+        controller.stop()
+        try await until { controller.state == .idle && gaveUp }
+        await gate.open()
+        // A mark that says what is to be deleted stays where that file was never there.
+        let files = {
+            ((try? FileManager.default.contentsOfDirectory(atPath: self.folder.path)) ?? [])
+                .filter { $0.hasSuffix(".wav") }
+        }
+        try await until { !controller.hasUnfinishedTakes && files().count == 1 }
+        return files()
+    }
+}
+
+/// Neither file is written before the gate opens.
+private struct LateCopyCapture: AudioCapturing {
+    let folder: URL
+    let gate: Gate
+    let ownFile: Int?
+
+    private var url: URL { folder.appending(path: "take.wav") }
+
+    func startRecording() async throws -> URL { url }
+    func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (url, 2) }
+    func abortRecording() async {}
+    func freezeRecording(session: DictationSessionID, expectedURL: URL) async throws -> CapturedRecording {
+        let writer = Task<URL, Error> { [gate, ownFile, url] in
+            await gate.pass()
+            guard let ownFile else { throw CocoaError(.fileWriteOutOfSpace) }
+            try Data(count: ownFile).write(to: url)
+            return url
+        }
+        return CapturedRecording(
+            url: url, duration: 2, samples: Array(repeating: 0.2, count: 32_000),
+            readableTask: writer, durableTask: writer,
+            materializeRecovery: { [folder] in
+                _ = await writer.result
+                let copy = folder.appending(path: "memory-recovery-late.wav")
+                try Data(count: 64_044).write(to: copy)
+                return copy
+            }
+        )
+    }
 }
 
 private struct SaveCapture: AudioCapturing {

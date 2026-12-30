@@ -2093,8 +2093,19 @@ public final class DictationController {
         if let url {
             recording.disposition.register([url])
             if recording.disposition.isDeleted { throw CancellationError() }
+            if Task.isCancelled { await leaveOneFile(recording.url, or: url) }
         }
         return url
+    }
+
+    /// Nobody waits for the copy any more, so automatic recovery brings the take back. Its own
+    /// file may have been written meanwhile, and then it would come back twice.
+    private func leaveOneFile(_ own: URL, or copy: URL) async {
+        guard own != copy else { return }
+        let isOwnWhole = await Task.detached(priority: .utility) {
+            TakeFile.holdsSpeech(at: own) && TakeFile.seconds(at: own) >= TakeFile.seconds(at: copy)
+        }.value
+        disposer.submit(isOwnWhole ? copy : own)
     }
 
     /// Whether a dictation that could not be finished ends up in the list of
