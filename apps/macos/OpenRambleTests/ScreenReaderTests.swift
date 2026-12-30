@@ -1015,10 +1015,11 @@ final class ScreenReaderTests: XCTestCase {
         let state = harness.makeState(), model = WindowModel()
         let words = (1...8).map { "Keycloak \($0)" }
         for word in words { XCTAssertNotNil(state.addToDictionary(DictionaryDraft(said: "cloak \(word.last!)", written: word))) }
-        _ = show(state, model)
+        let window = show(state, model)
         model.search.query = "keycloak"
         func seen() -> [String] { words.filter { word in found().contains { $0.name.contains(word) } } }
         try await wait("the first five") { seen().count == ListFind.atFirst }
+        try keepPicture("search-first-five", of: window)
         let all = try XCTUnwrap(found().last { $0.role == kAXButtonRole && $0.name == L10n.tr("Show all") })
         XCTAssertEqual(AXUIElementPerformAction(all.element, kAXPressAction as CFString), .success)
         try await wait("all of them") { seen() == words }
