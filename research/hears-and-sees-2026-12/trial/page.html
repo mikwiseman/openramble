@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Ten minutes of whispering</title>
+<style>
+  :root { --paper: #f3efe6; --ink: #1b1a17; --soft: #6f6a5f; --line: #d9d2c3; --one: #d8432b; --two: #1b1a17; color-scheme: light dark }
+  @media (prefers-color-scheme: dark) { :root { --paper: #171613; --ink: #f3efe6; --soft: #a49d8e; --line: #37342d; --one: #f0654c; --two: #f3efe6 } }
+  * { box-sizing: border-box; margin: 0 }
+  body { background: var(--paper); color: var(--ink); font: 18px/1.45 ui-sans-serif, system-ui, sans-serif; min-height: 100vh; display: flex; flex-direction: column; padding: 5vh 6vw }
+  main { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 32px; max-width: 1100px; width: 100%; margin: 0 auto }
+  h1 { font: 500 clamp(34px, 6vw, 80px)/1.08 ui-serif, "New York", Georgia, serif; letter-spacing: -.02em; text-wrap: balance }
+  p { color: var(--soft); max-width: 34em; min-height: 1.45em }
+  p.heard { color: var(--ink) }
+  textarea { position: fixed; inset: auto 0 0 0; height: 1px; width: 1px; opacity: .01; border: 0; resize: none }
+  button { font: inherit; color: var(--ink); background: none; border: 1.5px solid var(--line); border-radius: 99px; padding: 10px 22px; cursor: pointer }
+  button.main { background: var(--ink); color: var(--paper); border-color: var(--ink) }
+  button:focus-visible { outline: 3px solid var(--one); outline-offset: 3px }
+  nav { display: flex; gap: 12px; flex-wrap: wrap }
+  ol { display: flex; gap: 6px; list-style: none; padding: 0; min-height: 8px; max-width: 1100px; width: 100%; margin: 0 auto }
+  ol li { flex: 1; height: 8px; border-radius: 9px; background: var(--line) }
+  ol li.done { background: var(--ink) } ol li.now { background: var(--one) }
+  .ways { display: grid; grid-template-columns: 1fr 1fr; gap: 24px }
+  .way b { display: block; font: 600 clamp(80px, 17vw, 220px)/.9 ui-sans-serif, system-ui, sans-serif; letter-spacing: -.06em; margin-left: -.05em }
+  .way i { display: block; height: 14px; background: var(--two); border-radius: 3px; margin: 14px 0; min-width: 3px }
+  .way.new b { color: var(--one) } .way.new i { background: var(--one) }
+  .way span { color: var(--soft) }
+  @media (max-width: 620px) { .ways { gap: 14px } body { padding: 4vh 5vw } }
+</style>
+<ol id="dots" aria-hidden="true"></ol>
+<main>
+  <h1 id="title" aria-live="polite"></h1>
+  <div id="ways" class="ways" hidden></div>
+  <p id="hint" aria-live="polite"></p>
+  <nav id="acts"></nav>
+</main>
+<textarea id="pad" aria-label="Ramble writes here" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+<script>
+const $ = id => document.getElementById(id), pad = $("pad")
+let view = {}, keyUp = null, first = null, timer = null, busy = false
+
+async function step(name, said = {}) {
+  if (busy) return
+  busy = true
+  try {
+    const answer = await fetch(name, { method: "POST", body: JSON.stringify(said) })
+    if (!answer.ok) throw 0
+    show(await answer.json())
+  } catch { title("The trial has ended.", "Its window was closed, and the model is out again."); acts() }
+  finally { busy = false }
+}
+function title(words, hint = "", heard = false) { $("title").textContent = words; $("hint").textContent = hint; $("hint").className = heard ? "heard" : "" }
+function acts(...list) {
+  $("acts").replaceChildren(...list.map(([words, act, isMain]) => {
+    const button = Object.assign(document.createElement("button"), { textContent: words, onclick: act })
+    if (isMain) button.className = "main"
+    return button
+  }))
+}
+function dots(at, of) {
+  $("dots").replaceChildren(...Array.from({ length: of || 0 }, (_, n) =>
+    Object.assign(document.createElement("li"), { className: n < at ? "done" : n === at ? "now" : "" })))
+}
+function listen() { clearTimeout(timer); pad.value = ""; keyUp = first = null; pad.focus() }
+function send(text) { clearTimeout(timer); step("text", { at: view.at, text, waited: first && keyUp ? first - keyUp : null }) }
+
+const ends = {
+  helps: "It helps you.", harms: "It harms you.", "no-difference": "No clear difference.",
+  "too-few": "It was hardly asked, so this says nothing yet."
+}
+function show(now) {
+  view = now
+  $("ways").hidden = true
+  const whispers = now.stage === "quiet" || now.stage === "whisper"
+  dots(now.at, whispers ? now.of : 0)
+  switch (now.stage) {
+    case "start":
+      if (now.obstacles.length) { title(now.obstacles[0], now.obstacles.slice(1).join(" ")); acts(["Look again", () => step("look"), true]) }
+      else { title("Ten minutes of whispering", (now.isBusy ? "Your Mac is busy with other work, and then Ramble may skip the new model. Later is better. " : "") + "Whisper what stands here into Ramble, looking at the screen. It begins in a quiet room."); acts(["Begin", () => step("go"), true]) }
+      break
+    case "quiet": title(now.sentence, now.hint || "Hold your key and whisper it. It is quiet around you."); break
+    case "noise":
+      title("Now let somebody talk.", (now.hint ? now.hint + " " : "") + "Play an English talk on your phone, half a metre beside you, a little louder than your whisper. Leave it on until the end.")
+      acts(["It is on", () => step("go"), true]); break
+    case "whisper": title(now.sentence, now.hint || "Whisper it."); break
+    case "over": over(now.result); break
+    case "kept": title("It stays in your Ramble.", "Tell Claude, and it can become part of the next version."); acts(); break
+    case "out": title("It is out again.", "Your Ramble is as it was."); acts(); break
+  }
+  if (whispers) {
+    acts(["Nothing came", () => send("")], ["I misspoke", () => step("again")], ...(now.stage === "whisper" && now.at > 11 ? [["Stop here", () => step("finish")]] : []))
+    listen()
+  }
+}
+function over(result) {
+  title(ends[result.verdict], `Wrong words of 100. ${result.better} sentences better with it, ${result.worse} worse, ${result.sentences - result.better - result.worse} the same. It was asked in ${result.asked} of ${result.sentences}.`)
+  const most = Math.max(result.with.of100, result.without.of100, 1)
+  $("ways").hidden = !result.sentences
+  $("ways").replaceChildren(...[["With the new model", result.with, "way new"], ["Without", result.without, "way"]].map(([name, way, kind]) => {
+    const box = Object.assign(document.createElement("div"), { className: kind })
+    const bar = document.createElement("i")
+    bar.style.width = 100 * way.of100 / most + "%"
+    box.append(Object.assign(document.createElement("b"), { textContent: Math.round(way.of100) }), bar,
+      Object.assign(document.createElement("span"), { textContent: name }))
+    return box
+  }))
+  acts(["Take it out", () => step("out"), true], ["Keep it", () => step("keep")])
+}
+// The words come in one piece or in several. Once they have stood still for a moment, the next sentence comes.
+pad.addEventListener("input", () => {
+  first ??= performance.now()
+  $("hint").textContent = pad.value; $("hint").className = "heard"
+  clearTimeout(timer)
+  timer = setTimeout(() => pad.value.trim() && send(pad.value), 1300)
+})
+addEventListener("keyup", () => { if (first === null) keyUp = performance.now() })
+addEventListener("click", event => { if (event.target.tagName !== "BUTTON" && view.sentence) pad.focus() })
+addEventListener("focus", () => { if (view.sentence) pad.focus() })
+step("look")
+</script>
+</html>
