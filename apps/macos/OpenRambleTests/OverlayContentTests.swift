@@ -145,6 +145,7 @@ final class OverlayContentTests: XCTestCase {
                         XCTAssertEqual(smaller.voice, normal.voice)
                         XCTAssertEqual(smaller.switches, normal.switches)
                         XCTAssertFalse(smaller.showsKeyCap)
+                        XCTAssertEqual(smaller.size, size)
                         let first = made(size, teaches: true)
                         XCTAssertEqual(first.showsKeyCap, normal.showsKeyCap, "once the way out is in sight")
                         XCTAssertEqual(first.size, first.showsKeyCap ? .small : size)

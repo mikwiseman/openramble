@@ -266,6 +266,7 @@ struct OverlayContent: Equatable {
         // They count while somebody speaks. Once the microphone has closed there is nothing to turn.
         if state == .listening { content.switches = switches }
         content.teachesFinishKey = teachesFinishKey
+        content.size = size
         // The key does not fit into the smallest one.
         return content.inSize(size == .tiny && content.showsKeyCap ? .small : size)
     }
