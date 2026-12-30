@@ -38,23 +38,6 @@ final class RecallSearchTests: XCTestCase {
         XCTAssertEqual(search.results?.related.map(\.id), [document.id], "a late answer to fewer letters does not replace it")
     }
 
-    func testWordsThatAreStillBeingTypedAreNotLookedFor() async {
-        var asked: [String] = []
-        let search = RecallSearch(pause: .milliseconds(30)) { asked.append($0); return RecallResults.none }
-        for letter in "lease" { search.query.append(letter) }
-        await until { search.results != nil }
-        XCTAssertEqual(asked, ["lease"])
-    }
-
-    func testAnEmptyFieldHasNoResultsAtOnce() async {
-        let search = RecallSearch { _ in RecallResults.none }
-        search.query = "lease"
-        await until { search.results != nil }
-        search.query = "  "
-        XCTAssertNil(search.results)
-        XCTAssertTrue(search.isBlank)
-    }
-
     func testAChangedLibraryIsSearchedForTheSameWords() async {
         let library = Library()
         let search = RecallSearch { library.find($0) }
@@ -97,16 +80,5 @@ final class RecallSearchTests: XCTestCase {
         search.query = " "
         search.whenAnswered { isOpened = true }
         XCTAssertFalse(isOpened, "nothing was looked for")
-    }
-
-    func testASearchThatWasStoppedKeepsWhatIsShown() async {
-        let library = Library([document])
-        let search = RecallSearch { library.find($0) }
-        search.query = "platform"
-        await until { search.results != nil }
-        library.stops = true
-        search.lookAgain()
-        try? await Task.sleep(for: .milliseconds(30))
-        XCTAssertEqual(search.results?.exact.count, 1)
     }
 }

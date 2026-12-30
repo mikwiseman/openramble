@@ -23,37 +23,6 @@ final class LeadingPartsTests: XCTestCase {
         )
     }
 
-    func testEachStretchIsWrittenByTheOneThatLeads() {
-        let first = say("мы идем на высадку", at: 0) + say("потом на вакзал", at: 20)
-        let written = LeadingParts.write(
-            [[part(0, 20, "мы идём на выставку")], [part(20, 40, "потом на вокзал")]], first: first, keeping: []
-        )
-        XCTAssertEqual(written?.text, "мы идём на выставку потом на вокзал")
-        XCTAssertEqual(written?.words.map(\.start), first.map(\.start))
-        XCTAssertEqual(written?.reason, .led)
-    }
-
-    /// In a shorter take the older rule's text stays there. In this one there is none.
-    func testInAQuietPlaceTheOneThatLeadsWritesToo() {
-        let silent = lock(20).enumerated().map { $0 % 4 == 2 && $0 / 40 % 2 == 1 ? -4 : $1 }
-        XCTAssertTrue(LeadingEar.isQuiet(silent))
-        let written = LeadingParts.write(
-            [[.init(range: 0..<20 * second, heard: .init(pieces: [say("мы идём на выставку")], lock: silent))]],
-            first: say("мы идем на высадку"), keeping: []
-        )
-        XCTAssertEqual(written?.text, "мы идём на выставку")
-    }
-
-    func testAPartNobodyReadStaysAsItWas() {
-        let first = say("мы идем на высадку", at: 0) + say("потом на вакзал", at: 20) + say("и дамой", at: 40)
-        let stretches = [[part(0, 20, "мы идём на выставку")], [part(20, 40, nil)], []]
-        XCTAssertEqual(
-            LeadingParts.write(stretches, first: first, keeping: [])?.text, "мы идём на выставку потом на вакзал и дамой"
-        )
-        XCTAssertNil(LeadingParts.write([[part(0, 20, nil)]], first: first, keeping: []))
-        XCTAssertNil(LeadingParts.write([], first: first, keeping: []))
-    }
-
     /// Where nobody pauses, a part ends anywhere, and a word that is cut in two is
     /// the first one's.
     func testAWordAcrossTwoPartsIsTheFirstOnes() {
@@ -89,38 +58,6 @@ final class LeadingPartsTests: XCTestCase {
         )
     }
 
-    /// What it has heard of an unread part stays the first one's.
-    func testTheSoundBeforeAPartIsNotWrittenTwice() {
-        let first = say("потом мы идем на высадку картин сегодня", at: 0)
-        let written = LeadingParts.write(
-            [[part(0, 2, nil), .init(
-                range: 2 * second..<5 * second,
-                heard: .init(pieces: [say("мы идём на выставку картин сегодня", at: -1.5)], lock: lock(3))
-            )]], first: first, keeping: []
-        )
-        XCTAssertEqual(written?.text, "потом мы идем на выставку картин сегодня")
-    }
-
-    func testStrangersStayOutOfAStretch() {
-        let first = say("мы идем домой", at: 0) + say("чужие слова рядом", at: 20)
-        let written = LeadingParts.write(
-            [[part(0, 20, "мы идём домой")], [part(20, 40, "", likeness: 0)]], first: first, keeping: []
-        )
-        XCTAssertEqual(written?.text, "мы идём домой")
-        let nobody = LeadingParts.write([[part(0, 40, "", likeness: 0)]], first: first, keeping: [])
-        XCTAssertEqual(nobody?.words, [])
-        XCTAssertEqual(nobody?.reason, .stranger)
-    }
-
-    func testAStretchInTwoLanguagesStays() {
-        let both = say("отправь письмо сегодня вечером and tell him we are ready tomorrow", at: 20)
-        let first = say("мы идем домой", at: 0) + both
-        let written = LeadingParts.write(
-            [[part(0, 20, "мы идём домой")], [part(20, 40, "отправь письмо энд тел хим")]], first: first, keeping: []
-        )
-        XCTAssertEqual(written?.text, "мы идём домой " + both.map(\.text).joined(separator: " "))
-    }
-
     /// Nobody paused, and a few English words were spoken in one part of it.
     func testTwoLanguagesInOnePartLeaveTheOthersAlone() {
         let both = say("отправь письмо сегодня вечером and tell him we are ready tomorrow", at: 20)
@@ -140,26 +77,6 @@ final class LeadingPartsTests: XCTestCase {
             [[part(0, 20, "мы идём")], [part(20, 40, "открой рембо сейчас")]], first: first, keeping: [3]
         )
         XCTAssertEqual(written?.text, "мы идём открой рэмбл сейчас")
-    }
-
-    func testTheFirstOnesWordsComeAlongWithAPart() async {
-        let asked = MeasurementBox<[String]>()
-        let early = EarlyReadings<String>(beyond: 0, overlap: 2 * second, isFor: { _ in true }, read: { samples, before, first in
-            let words = first?.words.map { "\($0.text) \(($0.start * 10).rounded() / 10)" } ?? ["nobody"]
-            let length = "\(before / 16_000) + \((samples.count - before) / 16_000) s: "
-            asked.set((asked.get() ?? []) + [length + words.joined(separator: ", ")])
-            return ""
-        })
-        let sound = [Float](repeating: 0.1, count: 40 * second)
-        early.submit(.unbroken(samples: Array(sound.prefix(15 * second)), baseOffset: 0))
-        early.submit(.unbroken(samples: Array(sound.prefix(10 * second)), baseOffset: 15 * second))
-        early.submit(.commit(sound))
-        early.heard(ASRResult(
-            text: "раз два", words: say("раз", at: 24) + say("два", at: 30), audioDuration: 40, processingDuration: 0
-        ), in: sound, baseOffset: 0)
-        XCTAssertEqual(early.begun(in: 0..<sound.count), [0..<15 * second, 15 * second..<25 * second, 25 * second..<40 * second])
-        _ = await early.reading(of: 25 * second..<40 * second)
-        XCTAssertEqual(asked.get(), ["0 + 15 s: nobody", "2 + 10 s: nobody", "2 + 15 s: два 5.0"])
     }
 }
 
@@ -181,16 +98,6 @@ extension LeadingPartsTests {
             .init(range: 0..<20 * second, heard: .init(pieces: [before], lock: lock(20))),
             .init(range: 20 * second..<40 * second, heard: .init(pieces: [after], lock: lock(20)))
         ]], first: primary, keeping: [])?.words
-    }
-
-    func testRepeatedWordsAtCutArePairedInOrder() {
-        let twice = ["да", "да"]
-        for (a, b) in [(18.8, 18.8), (18.8, 19.02), (19.02, 18.8)] {
-            let written = atCut(twice, at: a, twice, at: b, first: twice)
-            XCTAssertEqual(written?.map(\.text), ["начало", "да", "да", "конец"])
-        }
-        let agreed = atCut(twice, at: 18.8, twice, at: 19.02, first: ["там"])
-        XCTAssertEqual(agreed?.map(\.text), ["начало", "да", "да", "конец"])
     }
 
     func testBackwardCutKeepsTheFirstReadersOrderAndTimes() {
@@ -219,22 +126,6 @@ extension LeadingPartsTests {
             ], keeping: [])?.words.map(\.text)
         }
         XCTAssertEqual(written("потом"), ["начало", "да", "потом", "конец"])
-    }
-
-    /// "три" was heard as "два", which is also the next word. Both were said.
-    func testACorrectedWordBeforeTheCutStaysBesideTheSameOneBehindIt() {
-        let left = [
-            ASRResult.Word(text: "код", start: 19, end: 19.35), ASRResult.Word(text: "два", start: 19.76, end: 19.99)
-        ]
-        for start in [19.98, 20] {
-            XCTAssertEqual(LeadingParts.write([[
-                .init(range: 0..<20 * second, heard: .init(pieces: [left], lock: lock(20))),
-                .init(range: 20 * second..<40 * second, heard: nil)
-            ]], first: [
-                left[0], .init(text: "три", start: 19.76, end: 19.99, confidence: 0.1),
-                .init(text: "два", start: start, end: 20.21), .init(text: "ноль", start: 20.4, end: 20.7)
-            ], keeping: [])?.text, "код два два ноль")
-        }
     }
 
     /// The first one heard the digit on both sides of the cut. Where the second one

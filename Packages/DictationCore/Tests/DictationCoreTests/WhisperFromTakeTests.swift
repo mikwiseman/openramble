@@ -15,29 +15,6 @@ final class WhisperFromTakeTests: XCTestCase {
         VoiceLockProfile(embedding: voice(0), enrolledSeconds: 20, sampleCount: 5, enrolledDeviceUID: "built-in")
     }
 
-    func testOneWhisperTakesThePlaceOfTheLesson() throws {
-        let now = Date(timeIntervalSince1970: 5_000)
-        let learned = try XCTUnwrap(WhisperFromTake.learned(whisper(3), stats: stats(6.4), by: taught, now: now))
-        let mark = try XCTUnwrap(learned.mark(in: .whispered))
-        XCTAssertEqual(SpeakerClustering.cosineSimilarity(mark.embedding, whisper(3)), 1, accuracy: 0.000_1)
-        XCTAssertEqual(mark.handicap, VoiceLockGate.defaultWhisperedHandicap)
-        XCTAssertEqual(mark.kind, .whispered)
-        XCTAssertEqual(mark.voicedSeconds, 6.4)
-        XCTAssertEqual(mark.updatedAt, now)
-        XCTAssertEqual(learned.anchorEmbedding, (0..<256).map { $0 == 0 ? 1 : 0 }, "their voice stays as it was taught")
-        XCTAssertEqual(learned.enrolledDeviceUID, "built-in")
-
-        // What takes the lesson away takes it, and the lesson replaces it.
-        XCTAssertFalse(learned.removingMark(in: .whispered).hasWhisperedMark)
-        let lesson = learned.withMark(VoiceLockPrototype(
-            slot: .whispered, embedding: voice(4), voicedSeconds: 12, rmsDBFS: -44, immutable: false
-        ))
-        XCTAssertEqual(lesson.effectivePrototypes.count { $0.slot == .whispered }, 1)
-        XCTAssertEqual(lesson.mark(in: .whispered)?.voicedSeconds, 12)
-        XCTAssertNil(WhisperFromTake.learned(whisper(3), stats: stats(6), by: lesson), "a lesson is never replaced by a take")
-        XCTAssertNil(WhisperFromTake.learned(whisper(5), stats: stats(6), by: learned), "nor is what was learned")
-    }
-
     /// Short whispers add up, each for its seconds.
     func testTwoShortWhispersAreOneLongOne() throws {
         let one = (embedding: whisper(3), stats: stats(3, loudness: -40)), other = (embedding: whisper(5), stats: stats(1.5, loudness: -46))

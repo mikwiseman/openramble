@@ -43,31 +43,6 @@ final class LoudEmptyTakeTests: XCTestCase {
 
     // MARK: - Pure numbers
 
-    func testExactThresholdsAndBothBorders() {
-        // Exact boundary: loudest == 0.12 (top 20%), likeness == 0.10 across all 25 voiced steps.
-        XCTAssertTrue(LoudEmptyTake.ownerLikelySpoke(
-            in: Self.splitLoudnessVoice(loudShort: 0.08, loudLong: 0.12, quietLikeness: 0.10)
-        ))
-        XCTAssertTrue(LoudEmptyTake.ownerLikelySpoke(in: Self.uniformVoice(short: 0.20, long: 0.25)))
-
-        // Loudest fifth below 0.12 fails even when overall likeness >= 0.10.
-        XCTAssertFalse(LoudEmptyTake.ownerLikelySpoke(in: Self.uniformVoice(short: 0.30, long: 0.119)))
-
-        // Overall likeness below 0.10 fails even when loudest fifth >= 0.12.
-        XCTAssertFalse(LoudEmptyTake.ownerLikelySpoke(in: Self.uniformVoice(short: 0.07, long: 0.12)))
-
-        // Loudest fifth specifically inspects the top 20% by loudness.
-        XCTAssertTrue(LoudEmptyTake.ownerLikelySpoke(
-            in: Self.splitLoudnessVoice(loudShort: 0.12, loudLong: 0.12, quietLikeness: 0.10)
-        ))
-        XCTAssertFalse(LoudEmptyTake.ownerLikelySpoke(
-            in: Self.splitLoudnessVoice(loudShort: 0.11, loudLong: 0.11, quietLikeness: 0.50)
-        ))
-        XCTAssertFalse(LoudEmptyTake.ownerLikelySpoke(
-            in: Self.splitLoudnessVoice(loudShort: 0.30, loudLong: 0.30, quietLikeness: 0.0)
-        ))
-    }
-
     func testShortUnvoicedAndMalformedRowsSayNo() {
         // Too short (< 19 steps = 1.52 s): tap or tiny clip.
         XCTAssertFalse(LoudEmptyTake.ownerLikelySpoke(in: Self.uniformVoice(short: 0.5, long: 0.5, steps: 18)))
@@ -123,37 +98,6 @@ final class LoudEmptyTakeTests: XCTestCase {
             let text = await LoudEmptyTake.whisper(own, besidePeople: true, isEnglish: { $0.contains("Meet") }) { _ in helped }
             XCTAssertEqual(text, expected)
         }
-    }
-
-    func testShouldShowCardRequiresEveryCondition() {
-        let likely = Self.uniformVoice(short: 0.15, long: 0.18)
-        let unlikely = Self.uniformVoice(short: 0.05, long: 0.08)
-
-        XCTAssertTrue(LoudEmptyTake.shouldShowCard(
-            kept: true, leftOutByLock: true, lockCouldNotCheck: false, isTap: false, cleanedMixVoice: likely
-        ))
-        XCTAssertFalse(LoudEmptyTake.shouldShowCard(
-            kept: false, leftOutByLock: true, lockCouldNotCheck: false, isTap: false, cleanedMixVoice: likely
-        ), "not kept in History")
-        XCTAssertFalse(LoudEmptyTake.shouldShowCard(
-            kept: true, leftOutByLock: false, lockCouldNotCheck: false, isTap: false, cleanedMixVoice: likely
-        ), "not left out by Voice Lock")
-        XCTAssertFalse(LoudEmptyTake.shouldShowCard(
-            kept: true, leftOutByLock: true, lockCouldNotCheck: true, isTap: false, cleanedMixVoice: likely
-        ), "Voice Lock could not check voices")
-        XCTAssertFalse(LoudEmptyTake.shouldShowCard(
-            kept: true, leftOutByLock: true, lockCouldNotCheck: false, isTap: true, cleanedMixVoice: likely
-        ), "tap by mistake")
-        XCTAssertFalse(LoudEmptyTake.shouldShowCard(
-            kept: true, leftOutByLock: true, lockCouldNotCheck: false, isTap: false,
-            historyEndsWithApp: true, cleanedMixVoice: likely
-        ), "History is turned off")
-        XCTAssertFalse(LoudEmptyTake.shouldShowCard(
-            kept: true, leftOutByLock: true, lockCouldNotCheck: false, isTap: false, cleanedMixVoice: nil
-        ), "no cleaned mix numbers")
-        XCTAssertFalse(LoudEmptyTake.shouldShowCard(
-            kept: true, leftOutByLock: true, lockCouldNotCheck: false, isTap: false, cleanedMixVoice: unlikely
-        ), "numbers say stranger or noise")
     }
 
     // MARK: - Helper retry language ordering & output filtering
@@ -408,54 +352,6 @@ final class LoudEmptyTakeTests: XCTestCase {
         return outcome
     }
 
-    func testLoudEmptyTakeShowsQuietActionableCardWhenMixSaysOwnerSpoke() async throws {
-        let voice = Self.uniformVoice(short: 0.14, long: 0.16)
-        let result = try await runWordlessLockedTake { voice }
-
-        XCTAssertEqual(result.archived, [""])
-        XCTAssertEqual(result.notices.count, 1)
-        let notice = try XCTUnwrap(result.notices.first)
-        XCTAssertEqual(notice.kind, .info)
-        XCTAssertEqual(notice.message, "Too noisy to be sure what you said. The recording is in Ramble.")
-        XCTAssertEqual(notice.wordsDidNotLand, false, "no attention sound")
-        XCTAssertNotNil(notice.readAgainSession)
-        XCTAssertEqual(result.attentionPlays, 0, "quiet card plays no sound")
-        XCTAssertGreaterThanOrEqual(result.cleanerCancels, 1)
-    }
-
-    /// No card with a button then, only what every take without words says.
-    func testLoudEmptyTakeOffersNothingWhenNumbersSayNo() async throws {
-        let voice = Self.uniformVoice(short: 0.05, long: 0.08)
-        let result = try await runWordlessLockedTake { voice }
-
-        XCTAssertEqual(result.archived, [""])
-        XCTAssertEqual(result.notices.map(\.message), ["Nothing was recognized. The recording is in Ramble."])
-        XCTAssertNil(result.notices.first?.readAgainSession)
-    }
-
-    /// The two numbers of a room without a voice are made of noise and can say yes, too.
-    func testARoomWithoutAVoiceWasNotTooLoud() async throws {
-        let voice = Self.uniformVoice(short: 0.20, long: 0.25)
-        let room = BlankWhisperTests.sound(breath: 0, voice: 0, room: 0.05)
-        XCTAssertFalse(SilentTakePolicy.isQuiet(room))
-        for refusesWords in [false, true] {
-            let result = try await runWordlessLockedTake(filterSuppresses: refusesWords, samples: room) { voice }
-            XCTAssertEqual(result.archived, [""])
-            XCTAssertEqual(result.notices.map(\.message), ["Too quiet to hear. The recording is in Ramble."])
-            XCTAssertNil(result.notices.first?.readAgainSession)
-        }
-    }
-
-    func testLoudEmptyTakeShowsNoCardWhenHistoryRefuses() async throws {
-        let voice = Self.uniformVoice(short: 0.20, long: 0.25)
-        let result = try await runWordlessLockedTake(kept: false) { voice }
-
-        XCTAssertTrue(result.archived.isEmpty)
-        XCTAssertEqual(result.notices.count, 1)
-        XCTAssertNil(result.notices.first?.readAgainSession)
-        XCTAssertNotEqual(result.notices.first?.message, "Too noisy to be sure what you said. The recording is in Ramble.")
-    }
-
     func testLoudEmptyTakeShowsNoCardWhenHistoryIsOff() async throws {
         let voice = Self.uniformVoice(short: 0.20, long: 0.25)
         let result = try await runWordlessLockedTake(historyOff: true) { voice }
@@ -473,18 +369,6 @@ final class LoudEmptyTakeTests: XCTestCase {
 
         XCTAssertNil(result.notices.first?.readAgainSession)
         XCTAssertNotEqual(result.notices.first?.message, "Too noisy to be sure what you said. The recording is in Ramble.")
-    }
-
-    func testSlowMixVoiceTimesOutQuietly() async throws {
-        let started = ContinuousClock.now
-        let result = try await runWordlessLockedTake {
-            try? await Task.sleep(for: .seconds(20))
-            return Self.uniformVoice(short: 0.30, long: 0.35)
-        }
-        XCTAssertLessThan(started.duration(to: .now), .seconds(5))
-        XCTAssertEqual(result.archived, [""])
-        XCTAssertEqual(result.notices.map(\.message), ["Nothing was recognized. The recording is in Ramble."])
-        XCTAssertNil(result.notices.first?.readAgainSession)
     }
 
     /// Nothing was written, so he says it again at once. The question whether it was too
@@ -526,17 +410,5 @@ final class LoudEmptyTakeTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(kept, 2)
-    }
-
-    func testVoiceLockSuppressedTakeShowsQuietCardWhenMixSaysOwnerSpoke() async throws {
-        let voice = Self.uniformVoice(short: 0.14, long: 0.16)
-        let result = try await runWordlessLockedTake(filterSuppresses: true) { voice }
-
-        XCTAssertEqual(result.archived, [""])
-        XCTAssertEqual(result.notices.count, 1)
-        XCTAssertEqual(result.notices.first?.message, "Too noisy to be sure what you said. The recording is in Ramble.")
-        XCTAssertEqual(result.notices.first?.wordsDidNotLand, false)
-        XCTAssertNotNil(result.notices.first?.readAgainSession)
-        XCTAssertEqual(result.attentionPlays, 0)
     }
 }

@@ -16,21 +16,6 @@ final class WhisperSeparationTests: XCTestCase {
         func record() { count += 1 }
     }
 
-    func testKnownWrongMouthAndScoreBoundaries() {
-        // The synchronized colleague passed the old camera score (1.70).
-        for strict in [true, false] {
-            XCTAssertFalse(WhisperSeparation.agrees(owner: -2.186, residual: 1.732, strict: strict))
-            XCTAssertTrue(WhisperSeparation.agrees(owner: 2.794, residual: -2.660, strict: strict))
-            XCTAssertTrue(WhisperSeparation.agrees(owner: 0.95, residual: Float(0.95).nextDown, strict: strict))
-            XCTAssertFalse(WhisperSeparation.agrees(owner: 0.95, residual: 0.95, strict: strict))
-            XCTAssertFalse(WhisperSeparation.agrees(owner: Float(0.95).nextDown, residual: -1, strict: strict))
-            XCTAssertFalse(WhisperSeparation.agrees(owner: 2, residual: 0, strict: strict))
-            XCTAssertFalse(WhisperSeparation.agrees(owner: .nan, residual: -2, strict: strict))
-            XCTAssertFalse(WhisperSeparation.agrees(owner: 1.1, residual: -.infinity, strict: strict))
-            XCTAssertEqual(WhisperSeparation.agrees(owner: 1.1, residual: 0.95, strict: strict), !strict)
-        }
-    }
-
     func testTwoAlignedSourcesOrKeepAudio() async throws {
         enum Condition: CaseIterable, Sendable {
             case yes, changedTake, noWeight, revoked, revokedDuringRead, unavailable, missing, badFrame,

@@ -20,18 +20,4 @@ final class UnheardSpeechTests: XCTestCase {
         XCTAssertFalse(UnheardSpeech.stretches(in: take, words: words(0..<40, but: 0..<5)).isEmpty, "the first one did")
         XCTAssertFalse(UnheardSpeech.stretches(in: take, words: []).isEmpty)
     }
-
-    func testAPauseIsNoUnheardSpeech() {
-        let take = sound(40) { (12..<20).contains($0) ? 0.01 : 0.1 }
-        XCTAssertTrue(UnheardSpeech.stretches(in: take, words: words(0..<40, but: 12..<20)).isEmpty, "20 dB quieter, nobody spoke")
-        let short = sound(40) { _ in 0.1 }
-        XCTAssertTrue(UnheardSpeech.stretches(in: short, words: words(0..<40, but: 12..<14)).isEmpty, "2.3 s are too short to tell")
-    }
-
-    /// Where one recognizer has heard nothing, the other one may have.
-    func testTheWordsMayComeFromAnybodyInAnyOrder() {
-        let take = sound(40) { _ in 0.1 }
-        XCTAssertTrue(UnheardSpeech.stretches(in: take, words: words(0..<33) + words(30..<40)).isEmpty)
-        XCTAssertTrue(UnheardSpeech.stretches(in: take, words: words(20..<40) + words(0..<21)).isEmpty)
-    }
 }

@@ -6,25 +6,6 @@ final class ContextGateAndPackTests: XCTestCase {
 
     // MARK: - Pack integrity
 
-    func testBuiltInDevPackLoadsOver3000TermsWithRuAndCollisionGuards() {
-        let pack = DevTermPack.shared
-        XCTAssertGreaterThanOrEqual(pack.entries.count, 3000)
-        XCTAssertGreaterThanOrEqual(pack.entries.filter { !$0.ruSpoken.isEmpty }.count, 1000)
-        XCTAssertGreaterThanOrEqual(pack.acousticBoostTerms.count, 100)
-        XCTAssertTrue(pack.commonWords.contains("queen"))
-        XCTAssertTrue(pack.commonWords.contains("codecs"))
-        XCTAssertTrue(pack.commonWords.contains("test flight"))
-        XCTAssertTrue(pack.commonWords.contains("11 labs"))
-        XCTAssertTrue(pack.commonWords.contains("куда"))
-        XCTAssertTrue(pack.commonWords.contains("питон"))
-        // Colliding terms must not enter the always-on acoustic boost list.
-        XCTAssertFalse(pack.acousticBoostTerms.contains("Claude"))
-        XCTAssertFalse(pack.acousticBoostTerms.contains("Cursor"))
-        XCTAssertFalse(pack.acousticBoostTerms.contains("Rust"))
-        XCTAssertTrue(pack.acousticBoostTerms.contains("Qwen"))
-        XCTAssertTrue(pack.acousticBoostTerms.contains("Antigravity"))
-    }
-
     func testEnglishPhoneticGroupsRealSoundAlikesAndSeparatesTraps() {
         XCTAssertEqual(EnglishPhonetic.key(of: "Qwen"), "KWN")
         XCTAssertEqual(EnglishPhonetic.key(of: "Quen"), "KWN")

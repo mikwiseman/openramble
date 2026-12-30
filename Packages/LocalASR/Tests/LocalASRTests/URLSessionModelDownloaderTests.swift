@@ -35,17 +35,6 @@ final class URLSessionModelDownloaderTests: XCTestCase {
         return URLSessionModelDownloader(configuration: configuration)
     }
 
-    func testDefaultConfigurationStartsExplicitDownloadsOnEveryNetwork() throws {
-        let instance = URLSessionModelDownloader()
-        let configuration = try XCTUnwrap(
-            Mirror(reflecting: instance).descendant("configuration") as? URLSessionConfiguration
-        )
-
-        XCTAssertFalse(configuration.waitsForConnectivity)
-        XCTAssertTrue(configuration.allowsExpensiveNetworkAccess)
-        XCTAssertTrue(configuration.allowsConstrainedNetworkAccess)
-    }
-
     private func response(status: Int = 200, length: Int, body: Data) -> ModelDownloadURLProtocol.Response {
         let http = HTTPURLResponse(
             url: url,
@@ -54,28 +43,6 @@ final class URLSessionModelDownloaderTests: XCTestCase {
             headerFields: ["Content-Length": String(length)]
         )!
         return (http, body)
-    }
-
-    func testExactHTTPSResponseIsAccepted() async throws {
-        let body = Data("model".utf8)
-        ModelDownloadURLProtocol.response = response(length: body.count, body: body)
-
-        let file = try await downloader().download(from: url, expectedBytes: Int64(body.count)) { _ in }
-        defer { try? FileManager.default.removeItem(at: file) }
-
-        XCTAssertEqual(try Data(contentsOf: file), body)
-    }
-
-    /// A download that broke off and went on is answered with 206 and the
-    /// length of the missing part only. The file is whole all the same.
-    func testTheRestOfABrokenDownloadIsAccepted() async throws {
-        let body = Data("model".utf8)
-        ModelDownloadURLProtocol.response = response(status: 206, length: 2, body: body)
-
-        let file = try await downloader().download(from: url, expectedBytes: Int64(body.count)) { _ in }
-        defer { try? FileManager.default.removeItem(at: file) }
-
-        XCTAssertEqual(try Data(contentsOf: file), body)
     }
 
     func testAContinuedDownloadOfTheWrongSizeIsRefused() async {

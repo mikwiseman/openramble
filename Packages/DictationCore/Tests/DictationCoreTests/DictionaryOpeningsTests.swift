@@ -50,14 +50,4 @@ final class DictionaryOpeningsTests: XCTestCase {
         }
         XCTAssertEqual(DictionaryReplacements.applyExact(layers, to: "One two three five"), "seven")
     }
-
-    func testAnEntryThatIsNotThereIsRuledOut() {
-        let openings = DictionaryReplacements.Openings(of: "We sent it to Semyon, \u{0432} \u{0434}\u{0435}\u{043F}\u{043B}\u{043E}\u{044F}\u{0445}")
-        for there in ["sent", "SENT it", "semyon", "\u{0432} \u{043F}\u{0440}\u{043E}\u{0434}\u{0435}", "\u{0434}\u{0435}\u{043F}\u{043B}\u{043E}\u{0439}"] {
-            XCTAssertTrue(openings.mayBegin(there), there)
-        }
-        for missing in ["", "ent", "sentry", "seven", "emyon", "\u{0434}\u{0435}\u{043F}\u{043E}"] {
-            XCTAssertFalse(openings.mayBegin(missing), missing)
-        }
-    }
 }

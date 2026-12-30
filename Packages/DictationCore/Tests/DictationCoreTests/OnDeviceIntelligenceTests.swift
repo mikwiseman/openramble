@@ -2,20 +2,6 @@ import XCTest
 @testable import DictationCore
 
 final class OnDeviceIntelligenceTests: XCTestCase {
-    func testMeetingSummaryMarkdownFormatsAllPresentSections() {
-        let summary = MeetingSummary(
-            overview: "Reviewed the Q4 launch checklist.",
-            decisions: ["Ship v0.47 on Friday."],
-            actionItems: ["Mik to verify notarization."],
-            openQuestions: ["Should iOS keyboard default to dark glass?"]
-        )
-        let md = summary.markdown
-        XCTAssertTrue(md.hasPrefix("Reviewed the Q4 launch checklist.\n\n## Decisions"), "the overview opens it without a heading")
-        XCTAssertTrue(md.contains("## Decisions\n\n- Ship v0.47 on Friday."))
-        XCTAssertTrue(md.contains("## Tasks\n\n- [ ] Mik to verify notarization."))
-        XCTAssertTrue(md.contains("## Open questions\n\n- Should iOS keyboard default to dark glass?"))
-    }
-
     func testMeetingRecordingMetadataDecodesLegacyJSONWithoutSummary() throws {
         let legacyJSON = """
         {

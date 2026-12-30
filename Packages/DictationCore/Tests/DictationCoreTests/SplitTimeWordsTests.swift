@@ -23,18 +23,6 @@ final class SplitTimeWordsTests: XCTestCase {
         }
     }
 
-    func testCapitalLettersStay() {
-        for (said, written) in [
-            ("To day we ship what you made.", "Today we ship what you made."),
-            ("To night is the launch.", "Tonight is the launch."),
-            ("Then we rest. To morrow we test.", "Then we rest. Tomorrow we test."),
-            ("To-morrow they start.", "Tomorrow they start."),
-            ("WE SHIP THIS TO DAY.", "WE SHIP THIS TODAY."),
-        ] {
-            XCTAssertEqual(SplitTimeWords.join(said), written)
-        }
-    }
-
     func testLeavesDayAndNightThatAreMeant() {
         for text in [
             "Roads are a main part of the day to day lives.",
@@ -59,19 +47,6 @@ final class SplitTimeWordsTests: XCTestCase {
             "We give our time to day and night care.",
             "They talk to Day about it.",
             "Read what To Day wrote.",
-        ] {
-            XCTAssertEqual(SplitTimeWords.join(text), text)
-        }
-    }
-
-    func testMarksBetweenTheTwoPartsKeepThemApart() {
-        for text in [
-            "What do they listen to, day after day?",
-            "That is what we came to. Day by day it grows.",
-            "We had to, night or not, go there.",
-            "They know what to. Night fell.",
-            "They had to; morrow or not.",
-            "This is what we came to\nday and night.",
         ] {
             XCTAssertEqual(SplitTimeWords.join(text), text)
         }

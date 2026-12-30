@@ -105,7 +105,10 @@ test_on() {
     | tee "$log" \
     | grep --line-buffered -E "^(Test Suite '.*' (started|passed|failed)|Test Case '.*' failed|\*\* .* \*\*)|error:" || true
   if ! grep -qE "\*\* (TEST EXECUTE|TEST) SUCCEEDED \*\*" "$log"; then
-    grep -E -A12 "error:|failed|Failing" "$log" | head -60
+    # The simulator complains about itself in hundreds of dated lines, and the tests' names were lost in
+    # them. The end counts: xcodebuild lists what failed, and what it had to start again, there.
+    grep -vE '^[0-9]{4}-[0-9]{2}-[0-9]{2} ' "$log" \
+      | grep -E -A12 "error:|failed|Failing|Restarting after|exceeded" | tail -60
     echo "The iOS app's test-without-building failed on $dest." >&2
     return 1
   fi

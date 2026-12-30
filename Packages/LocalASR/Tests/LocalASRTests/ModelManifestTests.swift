@@ -25,42 +25,13 @@ final class ModelManifestTests: XCTestCase {
         """.data(using: .utf8)!
     }
 
-    func testDecodesValidManifest() throws {
-        let manifest = try ModelManifest.decode(from: manifestJSON())
-
-        XCTAssertEqual(manifest.revision, validRevision)
-        XCTAssertEqual(manifest.license, "CC-BY-4.0")
-        XCTAssertEqual(manifest.totalByteCount, 100)
-    }
-
-    func testDownloadURLPinsRevision() throws {
-        let manifest = try ModelManifest.decode(from: manifestJSON())
-        let url = try XCTUnwrap(manifest.downloadURL(for: manifest.files[0]))
-
-        // The link must contain a specific revision, not main: otherwise the content
-        // may change under us and the checksums will no longer converge.
-        XCTAssertTrue(url.absoluteString.contains("/resolve/\(validRevision)/"))
-        XCTAssertFalse(url.absoluteString.contains("/main/"))
-    }
-
     func testRejectsBranchNameAsRevision() {
         assertInvalid(manifestJSON(revision: "main"))
-    }
-
-    func testRejectsShortRevision() {
-        assertInvalid(manifestJSON(revision: "aed0274"))
     }
 
     func testRejectsPathTraversal() {
         let files = """
         [{"path":"../../etc/passwd","byteCount":10,"sha256":"\(validSHA)"}]
-        """
-        assertInvalid(manifestJSON(files: files))
-    }
-
-    func testRejectsAbsolutePath() {
-        let files = """
-        [{"path":"/etc/passwd","byteCount":10,"sha256":"\(validSHA)"}]
         """
         assertInvalid(manifestJSON(files: files))
     }

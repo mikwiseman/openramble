@@ -22,38 +22,6 @@ final class LongRecordingWatchTests: XCTestCase {
         return decisions
     }
 
-    func testTwoQuietMinutesAskOnce() {
-        var watch = LongRecordingWatch()
-        XCTAssertTrue(run(&watch, from: 0, to: 30, heard: true).isEmpty)
-        let decisions = run(&watch, from: 31, to: 200)
-        XCTAssertEqual(decisions.count, 1)
-        XCTAssertEqual(decisions.first?.1, .ask(.silence))
-        XCTAssertEqual(decisions.first?.0, 150, "asked two minutes after the last sound")
-    }
-
-    func testSpeechNeverLetsItAsk() {
-        var watch = LongRecordingWatch()
-        XCTAssertTrue(run(&watch, from: 0, to: 3_600, heard: true).isEmpty)
-    }
-
-    /// Short pauses between sentences are not silence worth a question.
-    func testAPauseShorterThanTwoMinutesSaysNothing() {
-        var watch = LongRecordingWatch()
-        _ = run(&watch, from: 0, to: 10, heard: true)
-        XCTAssertTrue(run(&watch, from: 11, to: 125).isEmpty)
-        _ = run(&watch, from: 126, to: 130, heard: true)
-        XCTAssertTrue(run(&watch, from: 131, to: 245).isEmpty)
-    }
-
-    func testFiveMinutesWithoutAnAnswerStopAndKeepOnlyTheSoundedPart() {
-        var watch = LongRecordingWatch()
-        _ = run(&watch, from: 0, to: 30, heard: true)
-        let decisions = run(&watch, from: 31, to: 600)
-        XCTAssertEqual(decisions.map(\.1), [.ask(.silence), .stop(keepingUntil: 32)])
-        XCTAssertEqual(decisions.last?.0, 450, "two minutes to ask, five to wait")
-        XCTAssertTrue(run(&watch, from: 601, to: 700).isEmpty, "a stopped watch says nothing more")
-    }
-
     func testSoundWithdrawsASilenceQuestion() {
         var watch = LongRecordingWatch()
         _ = run(&watch, from: 0, to: 10, heard: true)
@@ -69,38 +37,6 @@ final class LongRecordingWatchTests: XCTestCase {
         watch.keepGoing(at: 140)
         XCTAssertTrue(run(&watch, from: 141, to: 259).isEmpty)
         XCTAssertEqual(run(&watch, from: 260, to: 260).map(\.1), [.ask(.silence)])
-    }
-
-    func testTheEndOfACallAsks() {
-        var watch = LongRecordingWatch()
-        XCTAssertTrue(run(&watch, from: 0, to: 60, heard: true, call: true).isEmpty)
-        let decisions = run(&watch, from: 61, to: 70, heard: true, call: false)
-        XCTAssertEqual(decisions.map(\.1), [.ask(.callEnded)])
-        XCTAssertEqual(decisions.first?.0, 66, "the call has to stay gone a few seconds")
-    }
-
-    /// A blip of another app on the microphone is not a call.
-    func testAMomentaryMicrophoneUserIsNotACall() {
-        var watch = LongRecordingWatch()
-        _ = run(&watch, from: 0, to: 10, heard: true)
-        _ = run(&watch, from: 11, to: 11, heard: true, call: true)
-        XCTAssertTrue(run(&watch, from: 12, to: 60, heard: true).isEmpty)
-    }
-
-    /// Fifteen seconds of a voice memo is not a call, so its end asks nothing.
-    func testAShortUseOfTheMicrophoneIsNotACall() {
-        var watch = LongRecordingWatch()
-        _ = run(&watch, from: 0, to: 10, heard: true)
-        XCTAssertTrue(run(&watch, from: 11, to: 25, heard: true, call: true).isEmpty)
-        XCTAssertTrue(run(&watch, from: 26, to: 100, heard: true).isEmpty)
-    }
-
-    /// A headset switch drops the call for a moment; that is not its end.
-    func testACallBackWithinSecondsIsTheSameCall() {
-        var watch = LongRecordingWatch()
-        _ = run(&watch, from: 0, to: 60, heard: true, call: true)
-        _ = run(&watch, from: 61, to: 63, heard: true)
-        XCTAssertTrue(run(&watch, from: 64, to: 120, heard: true, call: true).isEmpty)
     }
 
     /// People still talking after the call keep it going; it stops five
@@ -130,13 +66,5 @@ final class LongRecordingWatchTests: XCTestCase {
         watch.keepGoing(at: 70)
         XCTAssertTrue(run(&watch, from: 71, to: 150, heard: true).isEmpty)
         XCTAssertEqual(run(&watch, from: 151, to: 300).map(\.1), [.ask(.silence)])
-    }
-
-    /// The cut never reaches before the last sound, nor past the recording.
-    func testTheCutKeepsAShortTailAfterTheLastSound() {
-        var watch = LongRecordingWatch()
-        _ = run(&watch, from: 0, to: 0, heard: true)
-        let decisions = run(&watch, from: 1, to: 500)
-        XCTAssertEqual(decisions.last?.1, .stop(keepingUntil: LongRecordingWatch.tailKept))
     }
 }

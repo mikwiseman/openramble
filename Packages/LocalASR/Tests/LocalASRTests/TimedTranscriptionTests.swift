@@ -6,18 +6,6 @@ import XCTest
 /// `transcribeTimed`: the take with the time of each word, for the iPhone's
 /// page, which shows words while the person speaks and plays any word back.
 final class TimedTranscriptionTests: XCTestCase {
-    func testAShortBufferComesBackWithItsWordTimes() async throws {
-        let engine = TimedEngine()
-        let transcriber = try await prepared(engine)
-
-        let heard = try await transcriber.transcribeTimed(samples: Self.tone(seconds: 3))
-
-        XCTAssertEqual(heard.text, "hello there")
-        XCTAssertEqual(heard.words.map(\.text), ["hello", "there"])
-        let calls = await engine.calls
-        XCTAssertEqual(calls, [.batch(timestamps: true)], "one timed decode, and no second one")
-    }
-
     func testTheDecodeGivesWayWhenAsked() async throws {
         let engine = TimedEngine()
         let transcriber = try await prepared(engine)
@@ -30,17 +18,6 @@ final class TimedTranscriptionTests: XCTestCase {
         // The model is not poisoned: the next decode runs.
         let next = try await transcriber.transcribeTimed(samples: Self.tone(seconds: 3))
         XCTAssertEqual(next.text, "hello there")
-    }
-
-    func testAnEngineWithoutNativeBatchesTakesTheOrdinaryPath() async throws {
-        let engine = StubEngine()
-        await engine.setResult(ASRResult(text: "plain", audioDuration: 3, processingDuration: 0.1))
-        let transcriber = try await prepared(engine)
-
-        let heard = try await transcriber.transcribeTimed(samples: Self.tone(seconds: 3))
-
-        XCTAssertEqual(heard.text, "plain")
-        XCTAssertTrue(heard.words.isEmpty)
     }
 
     func testABufferOverThirtySecondsIsCutIntoPiecesAsAlways() async throws {

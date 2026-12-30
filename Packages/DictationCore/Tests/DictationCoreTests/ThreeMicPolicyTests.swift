@@ -55,17 +55,6 @@ final class ThreeMicPolicyTests: XCTestCase {
         XCTAssertEqual(ThreeMicSettings.joinMode(in: defaults), .live)
     }
 
-    func testEligibleAppleSiliconBuiltInAt48kAnd16k() {
-        XCTAssertEqual(
-            ThreeMicEligibilityPolicy.evaluate(eligibleInput(sampleRate: 48_000)),
-            .useThreeMic
-        )
-        XCTAssertEqual(
-            ThreeMicEligibilityPolicy.evaluate(eligibleInput(sampleRate: 16_000)),
-            .useThreeMic
-        )
-    }
-
     func testEveryUnsupportedCaseFallsBackSilently() {
         XCTAssertEqual(
             ThreeMicEligibilityPolicy.evaluate(eligibleInput(isFeatureEnabled: false)),

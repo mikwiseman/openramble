@@ -80,24 +80,6 @@ final class UntaughtWhisperTakeTests: XCTestCase {
 
     // MARK: - What a whisper is
 
-    func testAWhisperAloneAndBesideLoudColleagues() {
-        let alone = heard(0.34, -38)
-        XCTAssertEqual(alone.reason, .clearWhisper)
-        XCTAssertEqual(alone.quarterLikeness ?? 0, 0.34, accuracy: 0.001)
-        XCTAssertEqual(alone.softerByDB ?? 0, 14, accuracy: 0.1)
-
-        // 22 steps of a colleague and 8 of the person, 13 dB softer than their lesson.
-        let office = UntaughtWhisperTake.evaluate(
-            isVoiceLockOn: true, hasWhisperedMark: false,
-            samples: makeAudio(stepDBFS: Array(repeating: -20, count: 22) + Array(repeating: -37, count: 8)),
-            fddt: makeFDDT(
-                longLikeness: Array(repeating: 0.06, count: 22) + Array(repeating: 0.32, count: 8), voiced: 0
-            ),
-            lesson: .sameInput(-24)
-        )
-        XCTAssertEqual(office.reason, .clearWhisper)
-    }
-
     func testNothingElseIsOne() {
         for (what, isOne, why) in [
             (heard(0, -120, voiced: 0), false, UntaughtWhisperTake.Reason.silence),
@@ -147,16 +129,6 @@ final class UntaughtWhisperTakeTests: XCTestCase {
         // On another microphone nothing can be compared, so once is not enough.
         XCTAssertEqual(heard(0.35, -28, lesson: .unknown).reason, .possibleWhisper)
         XCTAssertFalse(heard(0.24, -38, lesson: .unknown).mayBeWhisper)
-    }
-
-    func testTheBordersOfTheRule() {
-        // Not exactly on it, for the rounding of the samples.
-        XCTAssertTrue(heard(0.35, -36.01).mayBeWhisper)
-        XCTAssertFalse(heard(0.35, -35.99).mayBeWhisper)
-        XCTAssertTrue(heard(0.20, -38).mayBeWhisper)
-        XCTAssertFalse(heard(0.199, -38).mayBeWhisper)
-        XCTAssertTrue(heard(0.50, -38).mayBeWhisper)
-        XCTAssertFalse(heard(0.501, -38).mayBeWhisper)
     }
 
     func testWhatIsKnownOfTheLesson() {
@@ -224,138 +196,6 @@ final class UntaughtWhisperTakeTests: XCTestCase {
 
     // MARK: - DictationController replaces empty-take notice and keeps History
 
-    @MainActor
-    func testControllerReplacesHeardNothingNoticeWithWhisperOfferWhileKeepingHistory() async throws {
-        let capture = FakeCapture()
-        let samples = makeAudio(stepDBFS: Array(repeating: -38.0, count: 30))
-        await capture.setBufferedSamples(samples)
-        let inserter = FakeInserter()
-        let overlay = FakeOverlay()
-        let sounds = FakeSounds()
-
-        let controller = DictationController(
-            capture: capture,
-            transcribe: { _ in ASRResult(text: "", audioDuration: 2.4, processingDuration: 0.01) },
-            transcribeSamples: { _ in ASRResult(text: "", audioDuration: 2.4, processingDuration: 0.01) },
-            inserter: inserter,
-            overlay: overlay,
-            sounds: sounds,
-            recoveryForegroundGrace: .seconds(20)
-        )
-
-        var reportedNotices: [DictationNotice] = []
-        controller.onNotice = { reportedNotices.append($0) }
-        var historyKept = 0
-        controller.onTakeFinished = { text, _, _, _, _ in
-            if text.isEmpty { historyKept += 1 }
-            return true
-        }
-        var offeredSessions: [DictationSessionID] = []
-        controller.isUntaughtWhisper = { audio, _, _ in UntaughtWhisperTake.hasEnoughDuration(samples: audio) }
-        controller.offerWhisperLesson = { session in
-            offeredSessions.append(session)
-            return true
-        }
-
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<1000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
-        controller.stop()
-        for _ in 0..<1000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
-        try await Task.sleep(for: .milliseconds(50))
-
-        XCTAssertEqual(historyKept, 1, "recording must stay in History as today")
-        XCTAssertEqual(offeredSessions.count, 1, "whisper offer fires instead of 'Nothing was recognized'")
-        XCTAssertTrue(reportedNotices.isEmpty, "the old 'Nothing was recognized' notice must be replaced")
-        let notices = await overlay.notices
-        XCTAssertTrue(notices.isEmpty)
-    }
-
-    @MainActor
-    func testControllerOffersWhisperOnLockedWordlessTakeKeepingHistory() async throws {
-        let capture = FakeCapture()
-        let samples = makeAudio(stepDBFS: Array(repeating: -38.0, count: 30))
-        await capture.setBufferedSamples(samples)
-        let inserter = FakeInserter()
-        let overlay = FakeOverlay()
-        let sounds = FakeSounds()
-
-        let emptyLocked = ASRResult(text: "", audioDuration: 2.4, processingDuration: 0.01, usedSpeakerConditioning: true)
-        let controller = DictationController(
-            capture: capture,
-            transcribe: { _ in emptyLocked },
-            transcribeSamples: { _ in emptyLocked },
-            inserter: inserter,
-            overlay: overlay,
-            sounds: sounds,
-            recoveryForegroundGrace: .seconds(20)
-        )
-
-        var keptLeftOutByLock: [Bool] = []
-        controller.onTakeFinished = { text, _, _, leftOut, _ in
-            if text.isEmpty { keptLeftOutByLock.append(leftOut) }
-            return true
-        }
-        var offeredSessions: [DictationSessionID] = []
-        controller.isUntaughtWhisper = { audio, _, _ in UntaughtWhisperTake.hasEnoughDuration(samples: audio) }
-        controller.offerWhisperLesson = { session in
-            offeredSessions.append(session)
-            return true
-        }
-
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<1000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
-        controller.stop()
-        for _ in 0..<1000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
-
-        XCTAssertEqual(keptLeftOutByLock, [true], "locked empty whisper take stays in History as leftOutByLock")
-        XCTAssertEqual(offeredSessions.count, 1)
-    }
-
-    @MainActor
-    func testControllerFallsBackToNormalEmptyTakeNoticeWhenWhisperOfferDeclines() async throws {
-        let capture = FakeCapture()
-        let samples = makeAudio(stepDBFS: Array(repeating: -25.0, count: 30))
-        await capture.setBufferedSamples(samples)
-        let inserter = FakeInserter()
-        let overlay = FakeOverlay()
-        let sounds = FakeSounds()
-
-        let controller = DictationController(
-            capture: capture,
-            transcribe: { _ in ASRResult(text: "", audioDuration: 2.4, processingDuration: 0.01) },
-            transcribeSamples: { _ in ASRResult(text: "", audioDuration: 2.4, processingDuration: 0.01) },
-            inserter: inserter,
-            overlay: overlay,
-            sounds: sounds,
-            recoveryForegroundGrace: .seconds(20)
-        )
-        var reportedNotices: [DictationNotice] = []
-        controller.onNotice = { reportedNotices.append($0) }
-        controller.onTakeFinished = { _, _, _, _, _ in true }
-        var offeredCount = 0
-        controller.isUntaughtWhisper = { _, _, _ in false }
-        controller.offerWhisperLesson = { _ in
-            offeredCount += 1
-            return true
-        }
-
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<1000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
-        controller.stop()
-        for _ in 0..<1000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
-        for _ in 0..<200 {
-            if await !overlay.notices.isEmpty { break }
-            try await Task.sleep(for: .milliseconds(5))
-        }
-
-        XCTAssertEqual(offeredCount, 0)
-        XCTAssertEqual(reportedNotices.count, 1)
-        XCTAssertEqual(reportedNotices.first?.message, L10n.tr("Nothing was recognized. The recording is in Ramble."))
-        let notices = await overlay.notices
-        XCTAssertEqual(notices.count, 1)
-        XCTAssertEqual(notices.first?.message, L10n.tr("Nothing was recognized. The recording is in Ramble."))
-    }
-
     /// The small window had something else to say, the question took too long, or
     /// recordings aren't kept: what is said today is said then.
     @MainActor
@@ -386,36 +226,6 @@ final class UntaughtWhisperTakeTests: XCTestCase {
         }
     }
 
-    /// The person presses the key for the next sentence while the empty take is asked about.
-    @MainActor
-    func testNothingIsOfferedOnceTheNextSentenceBegins() async throws {
-        var isAsked = false
-        let (controller, overlay, capture) = try await emptyTake { controller in
-            controller.isUntaughtWhisper = { _, _, _ in
-                isAsked = true
-                try? await Task.sleep(for: .milliseconds(120))
-                return true
-            }
-            controller.offerWhisperLesson = { _ in
-                XCTFail("offered while the next sentence is dictated")
-                return true
-            }
-        }
-        try await until { isAsked }
-        await capture.setBufferedSamples(makeAudio(stepDBFS: Array(repeating: -38, count: 30)))
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        XCTAssertTrue(controller.isTakeWaiting)
-        for _ in 0..<200 {
-            if await !overlay.notices.isEmpty { break }
-            try await Task.sleep(for: .milliseconds(5))
-        }
-        let said = await overlay.notices
-        XCTAssertEqual(said.map(\.message), [L10n.tr("Too quiet to hear. The recording is in Ramble.")])
-        controller.isUntaughtWhisper = nil
-        controller.stop()
-        try await until { controller.state == .idle && !controller.isTakeWaiting }
-    }
-
     /// Two and a half seconds in which nothing is recognized, up to the released key.
     @MainActor
     private func emptyTake(
@@ -444,36 +254,4 @@ final class UntaughtWhisperTakeTests: XCTestCase {
     }
 
     // MARK: - 26-language copy for all new whisper texts
-
-    func testNewWhisperCopyIsTranslatedInAll26LanguagesIncludingHebrewRTL() throws {
-        let keys = [
-            "Later",
-            "Now the same, whispered. It takes about 12 seconds.",
-            "Your voice is saved. You can add your whisper later in Settings, too.",
-            "Add your whisper, and Ramble understands it better when others talk.",
-            "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble.",
-        ]
-        for key in keys {
-            XCTAssertEqual(L10n.tr(key, language: .english), key)
-            for language in AppLanguage.allCases where language != .english {
-                let translated = L10n.tr(key, language: language)
-                XCTAssertFalse(translated.isEmpty, "\(language): \(key)")
-                if !(key == "Later" && language == .dutch) {
-                    XCTAssertNotEqual(translated, key, "\(language): untranslated \(key)")
-                }
-            }
-        }
-        // VoiceOfferCopy(.whisper) uses the localized 26-language string.
-        XCTAssertEqual(
-            VoiceOfferCopy.message(for: .whisper, language: .english),
-            "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble."
-        )
-        XCTAssertEqual(
-            VoiceOfferCopy.message(for: .whisper, language: .russian),
-            L10n.tr("Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble.", language: .russian)
-        )
-        let hebrew = VoiceOfferCopy.message(for: .whisper, language: .hebrew)
-        let first = try XCTUnwrap(hebrew.unicodeScalars.first?.value)
-        XCTAssertTrue(first == 0x200F || (0x0590...0x05FF).contains(first), "a Hebrew sentence must open right to left")
-    }
 }

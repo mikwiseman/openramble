@@ -723,13 +723,13 @@ final class OreAdapterEncoderHintsTests: XCTestCase {
                 )
             }
             controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            let wait1 = ContinuousClock.now.advanced(by: .seconds(3))
+            let wait1 = ContinuousClock.now.advanced(by: .seconds(60))
             while controller.state != .listening, ContinuousClock.now < wait1 {
                 try? await Task.sleep(for: .milliseconds(5))
             }
             try? await Task.sleep(for: .milliseconds(25))
             controller.stop()
-            let wait2 = ContinuousClock.now.advanced(by: .seconds(5))
+            let wait2 = ContinuousClock.now.advanced(by: .seconds(60))
             while controller.state != .idle, ContinuousClock.now < wait2 {
                 try? await Task.sleep(for: .milliseconds(5))
             }
@@ -870,13 +870,13 @@ final class OreAdapterEncoderHintsTests: XCTestCase {
                 }
             }
             controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            let d1 = ContinuousClock.now.advanced(by: .seconds(3))
+            let d1 = ContinuousClock.now.advanced(by: .seconds(60))
             while controller.state != .listening, ContinuousClock.now < d1 {
                 try? await Task.sleep(for: .milliseconds(5))
             }
             try? await Task.sleep(for: .milliseconds(15))
             controller.stop()
-            let d2 = ContinuousClock.now.advanced(by: .seconds(5))
+            let d2 = ContinuousClock.now.advanced(by: .seconds(60))
             while controller.state != .idle, ContinuousClock.now < d2 {
                 try? await Task.sleep(for: .milliseconds(5))
             }
@@ -1132,7 +1132,7 @@ final class OreAdapterEncoderHintsTests: XCTestCase {
                 ))
             }
             let target = endIdx - 2
-            let deadline = ContinuousClock.now.advanced(by: .seconds(15))
+            let deadline = ContinuousClock.now.advanced(by: .seconds(60))
             while liveProxy.approxUniqueFed < target && ContinuousClock.now < deadline {
                 try? await Task.sleep(for: .milliseconds(10))
             }

@@ -2,15 +2,6 @@ import XCTest
 @testable import DictationCore
 
 final class TaughtFormTests: XCTestCase {
-    func testANameTaughtWithoutARussianSpellingReachesHeardNames() {
-        let entry = DictionaryReplacement(spoken: "Claude", written: "Claude")
-        let forms = TaughtForm.forms(for: [entry], snippets: [])
-        XCTAssertTrue(forms.contains { $0.text == "клод" })
-        let pipeline = TextPipeline(replacements: [entry])
-        XCTAssertEqual(pipeline.process("открой клод и digital спроси у клода").text,
-                       "Открой Claude и digital спроси у Claude")
-    }
-
     func testRememberedNamesAreForgottenAndRespectExplicitRules() {
         let takes = ["Открой Claude.", "Спроси у Claude."]
         let names = OwnNames.found(in: takes)

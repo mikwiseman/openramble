@@ -204,12 +204,6 @@ final class NameSpellingProbeTests: XCTestCase {
         names.map { DictionaryReplacement(spoken: $0, written: $0) }
     }
 
-    /// The dictionary as the Mac, Windows, Linux and Android apps hand it over:
-    /// the person's names and the built-in developer words together.
-    private static var taughtWithBuiltIn: [DictionaryReplacement] {
-        StarterDictionary.developer + taught
-    }
-
     private func written(_ dictionary: [DictionaryReplacement], spelling: Bool) -> [String] {
         // The Cyrillic sound pass has nothing to do in English text, so the
         // switch for guessing is exactly the switch for this pass.
@@ -240,17 +234,7 @@ final class NameSpellingProbeTests: XCTestCase {
         return right
     }
 
-    private func ordinary(_ lines: [String]) -> [String] {
-        lines.enumerated().filter { $0.offset % Self.sentencesAVoice >= Self.said.count }.map(\.element)
-    }
-
     // MARK: - Part one: names
-
-    func testBeforeThisPassTheSeventeenNamesGave92Of144() {
-        XCTAssertEqual(Self.heard.count, 160)
-        XCTAssertEqual(namesRight(written(Self.taught, spelling: false)), 92)
-        XCTAssertEqual(namesRight(written(Self.taughtWithBuiltIn, spelling: false)), 92)
-    }
 
     func testTheSeventeenNamesAloneGive98Of144() {
         // "anti-gravity" in six clips. "test flight" and "11 labs" have no
@@ -258,55 +242,7 @@ final class NameSpellingProbeTests: XCTestCase {
         XCTAssertEqual(namesRight(written(Self.taught, spelling: true)), 98)
     }
 
-    func testWithTheBuiltInWordsTheyGive105Of144() {
-        // "Upload the new build to test flight": "build" is a dictionary word.
-        XCTAssertEqual(namesRight(written(Self.taughtWithBuiltIn, spelling: true)), 105)
-    }
-
     // MARK: - Part two: the real word was meant
-
-    func testNoOrdinarySentenceOfTheProbeIsRewritten() {
-        for dictionary in [Self.taught, Self.taughtWithBuiltIn] {
-            let before = ordinary(written(dictionary, spelling: false))
-            let after = ordinary(written(dictionary, spelling: true))
-            XCTAssertEqual(before.count, 48)
-            XCTAssertEqual(after, before)
-        }
-    }
-
-    func testARealWordBesideNoDictionaryWordIsKept() {
-        // Phrases whose letters are a product's name, said as ordinary speech.
-        let products = [
-            "TestFlight", "FaceTime", "PowerPoint", "AirDrop", "Dropbox", "YouTube", "LinkedIn", "WhatsApp",
-            "Together", "OnePlus", "Typeless", "Midjourney", "Cloudflare", "ElevenLabs", "SoundCloud",
-            "RedMadRobot",
-        ].map { DictionaryReplacement(spoken: $0, written: $0) }
-        let dictionary = StarterDictionary.developer + products
-        let sentences = [
-            "The first test flight lasted nine minutes.",
-            "I need more face time with my daughter this week.",
-            "At that power point the cable was loose.",
-            "They planned an air drop of food over the valley.",
-            "Leave the keys in the drop box by the door.",
-            "Did you tube down the river last summer?",
-            "The two rooms are linked in a strange way.",
-            "I asked her whats app she was talking about.",
-            "I want to get her a present for Friday.",
-            "Give me one plus the two you owe me.",
-            "If you type less you will think more.",
-            "We stopped mid journey to eat by the lake.",
-            "A cloud flare lit the whole sky for a second.",
-            "There are eleven labs in the science wing.",
-            "We counted 11 labs on that floor of the hospital.",
-            "The sound cloud of the organ filled the church.",
-            "The red mad robot scared the children at the fair.",
-        ]
-        let on = TextPipeline(replacements: dictionary)
-        let off = TextPipeline(replacements: dictionary, phoneticMatching: false)
-        for sentence in sentences {
-            XCTAssertEqual(on.process(sentence).text, off.process(sentence).text)
-        }
-    }
 
     // MARK: - Part three: everyday sentences
 

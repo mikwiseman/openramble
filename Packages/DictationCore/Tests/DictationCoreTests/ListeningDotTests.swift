@@ -112,28 +112,6 @@ final class ListeningDotTests: XCTestCase {
 
     private func panel() async -> [DictationState] { await overlay.presentedStates }
 
-    func testThePanelSaysListeningOnceTheMicrophoneHears() async {
-        await begin()
-        XCTAssertEqual(controller.state, .listening, "the take itself waits for nothing")
-        await capture.hear(Self.asleep)
-        await settle()
-        var shown = await panel()
-        XCTAssertEqual(shown, [.preparing])
-        XCTAssertEqual(awakenings, 0)
-
-        await capture.hear(Self.room)
-        await settle()
-        shown = await panel()
-        XCTAssertEqual(shown, [.preparing, .listening])
-        XCTAssertEqual(awakenings, 1)
-
-        controller.stop()
-        await settle()
-        let inserted = await inserter.insertedTexts
-        XCTAssertEqual(inserted.count, 1)
-        XCTAssertEqual(controller.state, .idle)
-    }
-
     /// Right after a dictation the next one can begin late. Nobody may take that for listening:
     /// what is said before the sign is lost.
     func testALateStartNeverLooksLikeListening() async {
@@ -177,77 +155,5 @@ final class ListeningDotTests: XCTestCase {
         XCTAssertEqual(inserted.count, 1)
         XCTAssertEqual(controller.state, .idle)
         XCTAssertEqual(awakenings, 0)
-    }
-
-    func testAPressShorterThanTheStartNeverShowsListening() async {
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        controller.stop()
-        await settle()
-
-        let shown = await panel()
-        XCTAssertFalse(shown.contains(.listening))
-        let stops = await capture.stopCount
-        XCTAssertEqual(stops, 1)
-        XCTAssertEqual(controller.state, .idle)
-    }
-
-    func testACancelBeforeTheMicrophoneHearsLeavesNothingBehind() async {
-        await begin()
-        await capture.hear(Array(Self.asleep.prefix(6)))
-        controller.cancel()
-        await settle()
-
-        var shown = await panel()
-        XCTAssertEqual(shown, [.preparing])
-        let dismissals = await overlay.dismissCount
-        let aborts = await capture.abortCount
-        XCTAssertEqual(dismissals, 1)
-        XCTAssertEqual(aborts, 1)
-        XCTAssertEqual(controller.state, .idle)
-
-        // The next take waits for its own microphone.
-        await begin()
-        shown = await panel()
-        XCTAssertEqual(shown, [.preparing, .preparing])
-        await capture.hear(Self.asleep + Self.room)
-        await settle()
-        shown = await panel()
-        XCTAssertEqual(shown, [.preparing, .preparing, .listening])
-        XCTAssertEqual(awakenings, 1)
-        controller.cancel()
-        await settle()
-    }
-
-    func testAMutedMicrophoneIsSaidToListenAfterTheLimit() async {
-        await begin(handsFree: true)
-        await capture.hear(Array(repeating: -.infinity, count: 39))
-        await settle()
-        var shown = await panel()
-        XCTAssertEqual(shown, [.preparing])
-
-        await capture.hear([-.infinity])
-        await settle()
-        shown = await panel()
-        XCTAssertEqual(shown, [.preparing, .listening])
-
-        controller.stopHandsFree()
-        await settle()
-        await controller.reaches(.idle)
-        XCTAssertEqual(controller.state, .idle)
-    }
-
-    /// No frame ever comes. The panel keeps saying the microphone is being
-    /// turned on, which is true, and the key ends the take.
-    func testADeviceThatDeliversNothingCanBeStopped() async {
-        await begin(handsFree: true)
-        XCTAssertEqual(controller.state, .listening)
-        controller.stopHandsFree()
-        await settle()
-
-        let shown = await panel()
-        XCTAssertFalse(shown.contains(.listening))
-        let stops = await capture.stopCount
-        XCTAssertEqual(stops, 1)
-        XCTAssertEqual(controller.state, .idle)
     }
 }

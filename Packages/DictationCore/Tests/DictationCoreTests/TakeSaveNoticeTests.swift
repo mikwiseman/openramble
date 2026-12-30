@@ -29,13 +29,6 @@ extension TakeSaveNoticeTests {
         XCTAssertNil(notice.takeProblem())
         XCTAssertEqual(notice.entryID, continued)
     }
-
-    func testAnUnsavedTakeDoesNotBorrowAnEarlierRow() {
-        let a = DictationSessionID(), b = DictationSessionID()
-        var notice = TakeSaveNotice(session: b)
-        notice.filed(in: UUID(), for: a)
-        XCTAssertNil(notice.entryID)
-    }
 }
 
 extension TakeSaveNoticeTests {

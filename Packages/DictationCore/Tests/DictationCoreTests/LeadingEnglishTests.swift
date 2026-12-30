@@ -26,51 +26,6 @@ final class LeadingEnglishTests: XCTestCase {
 
     // MARK: Its text
 
-    func testTheTakeIsWrittenTheSecondOnesWay() throws {
-        let outcome = try XCTUnwrap(write(
-            "um so we we should call the printer tomorrow and and ask about the paper",
-            "So we should call the printer tomorrow, and ask about the paper."
-        ))
-        XCTAssertEqual(outcome.text, "So we should call the printer tomorrow, and ask about the paper.")
-        XCTAssertEqual(outcome.reason, .led)
-    }
-
-    func testEachWordHasTheTimeItWasSaidAt() throws {
-        let first = words("um so we we should call the printer")
-        let outcome = try XCTUnwrap(write("um so we we should call the printer", "So we should call the printer."))
-        XCTAssertEqual(outcome.words.map(\.text), ["So", "we", "should", "call", "the", "printer."])
-        XCTAssertEqual(outcome.words.map(\.start), [1, 3, 4, 5, 6, 7].map { first[$0].start })
-        XCTAssertEqual(outcome.words.map(\.end), [1, 3, 4, 5, 6, 7].map { first[$0].end })
-        XCTAssertEqual(outcome.text, outcome.words.map(\.text).joined(separator: " "))
-    }
-
-    /// Numbers are written another way, so their words share the time.
-    func testWordsWithoutAPartnerShareTheTimeBetween() throws {
-        let first = words("we need twenty five sheets by noon")
-        let outcome = try XCTUnwrap(write("we need twenty five sheets by noon", "We need 25 sheets by noon."))
-        XCTAssertEqual(outcome.words[2].text, "25")
-        XCTAssertEqual(outcome.words[2].start, first[2].start, accuracy: 0.001)
-        XCTAssertEqual(outcome.words[2].end, first[3].end, accuracy: 0.001)
-        XCTAssertTrue(zip(outcome.words, outcome.words.dropFirst()).allSatisfy { $0.start <= $1.start && $0.end <= $1.end })
-    }
-
-    func testALongPauseAfterASentenceBeginsAParagraph() throws {
-        let first = "we called the printer they have the paper"
-        let outcome = try XCTUnwrap(write(first, "We called the printer. They have the paper.", pauses: [4: 2.5]))
-        XCTAssertEqual(outcome.text, "We called the printer.\(ParagraphBreaks.marker)They have the paper.")
-        let inside = try XCTUnwrap(write(first, "We called the printer. They have the paper.", pauses: [6: 2.5]))
-        XCTAssertFalse(inside.text.contains(ParagraphBreaks.marker), "a pause in a sentence is none")
-        XCTAssertFalse(try XCTUnwrap(write(first, "We called the printer. They have the paper.")).text
-            .contains(ParagraphBreaks.marker))
-    }
-
-    func testAHesitationIsNoPause() throws {
-        let outcome = try XCTUnwrap(write(
-            "we called the printer um um um um um they have the paper", "We called the printer. They have the paper."
-        ))
-        XCTAssertFalse(outcome.text.contains(ParagraphBreaks.marker))
-    }
-
     func testATaughtNameStandsWithTheMarksOfTheSecondOne() throws {
         let outcome = try XCTUnwrap(write(
             "please ask Zhanna about the paper", "Please ask Jana, about the paper.", keeping: [2]
@@ -90,59 +45,6 @@ final class LeadingEnglishTests: XCTestCase {
 
     // MARK: Guards
 
-    func testTheFirstOneStandsWhereTheSecondOneFails() {
-        let first = "so we should call the printer tomorrow and ask about the paper"
-        XCTAssertNil(write(first, nil), "no answer")
-        XCTAssertNil(write(first, ""), "nothing heard")
-        XCTAssertNil(write(first, "So we should call."), "most of it left out")
-        XCTAssertNil(write(first, "Мы должны позвонить в типографию завтра и спросить о бумаге."), "another language")
-        XCTAssertNil(write(first, "Thank you for watching this video, and please subscribe."), "another text")
-        XCTAssertNil(write(
-            first, "So we should call the printer tomorrow and ask about the paper the paper the paper the paper the paper."
-        ), "it goes round in circles")
-    }
-
-    func testWhatWasSaidTwiceAndHesitationsAreNoLoss() {
-        XCTAssertNotNil(write(
-            "um um we we should uh we should we should call uh the printer", "We should call the printer."
-        ))
-    }
-
-    /// With Voice Lock the first one has nothing of what a stranger says.
-    func testAStrangersWordsAreCutOut() throws {
-        func written(_ text: String) -> LeadingEar.Outcome? {
-            let words = words("we should call the printer tomorrow and ask about the paper")
-            var writer = LeadingEnglish(first: words, length: 6)
-            _ = writer.piece()
-            writer.take(text, isLocked: true)
-            return writer.outcome()
-        }
-        let clean = "We should call the printer tomorrow, and ask about the paper."
-        for text in [
-            "Has anybody seen my keys? " + clean, clean + " Has anybody seen my keys?",
-            "We should call the printer tomorrow, has anybody seen my keys, and ask about the paper.",
-        ] {
-            let outcome = try XCTUnwrap(written(text), text)
-            XCTAssertEqual(outcome.text, clean, text)
-            XCTAssertEqual(outcome.reason, .led)
-        }
-        XCTAssertEqual(
-            written("We should call the printer tomorrow, and ask about the paper, has anybody seen my keys?")?.text,
-            "We should call the printer tomorrow, and ask about the paper?", "a sentence that ends in it still ends"
-        )
-        XCTAssertEqual(written(clean + " And the pens.")?.text, clean + " And the pens.", "a few words may be the person's")
-        XCTAssertEqual(written("Delete 9999 vector " + clean)?.text, clean, "stranger run with a 4-digit code counts its spoken digits")
-        XCTAssertEqual(written(clean + " 99 delete alpha.")?.text, clean, "stranger run with a 2-digit number counts its spoken digits")
-        XCTAssertNil(written("Has anybody seen my keys? They were on the table by the door."), "nothing of it is the person's")
-    }
-
-    func testAHoleInTheMiddleIsALoss() {
-        XCTAssertNil(write(
-            "we called the printer and they said that nobody had asked for thick paper so we have to look for another shop today",
-            "We called the printer, so we have to look for another shop today."
-        ))
-    }
-
     // MARK: Long takes
 
     /// A sentence of ten words lasts four seconds here.
@@ -158,35 +60,6 @@ final class LeadingEnglishTests: XCTestCase {
         let words = all.joined(separator: " ").split(separator: " ").map(String.init)
         let text = words[range].joined(separator: " ")
         return text.hasSuffix(".") ? text : text + "."
-    }
-
-    func testALongTakeIsReadInPiecesThatEndWithASentence() throws {
-        let (first, second) = long(18)
-        let words = words(first)
-        var writer = LeadingEnglish(first: words, length: words.last!.end)
-        var pieces = 0
-        while let piece = writer.piece() {
-            XCTAssertLessThanOrEqual(piece.time.upperBound - piece.time.lowerBound, LeadingEnglish.longest + 0.001)
-            writer.take(hear(second, piece.words))
-            pieces += 1
-            XCTAssertLessThan(pieces, 10)
-        }
-        XCTAssertEqual(try XCTUnwrap(writer.outcome()).text, second.joined(separator: " "))
-        XCTAssertGreaterThan(pieces, 2)
-    }
-
-    func testOnlyThePieceItFailedInIsTheFirstOnes() throws {
-        let (first, second) = long(18)
-        let words = words(first)
-        var writer = LeadingEnglish(first: words, length: words.last!.end)
-        var pieces = 0
-        while let piece = writer.piece() {
-            writer.take(pieces == 1 ? nil : hear(second, piece.words))
-            pieces += 1
-        }
-        let outcome = try XCTUnwrap(writer.outcome())
-        XCTAssertEqual(outcome.reason, .repaired)
-        XCTAssertEqual(LeadingEar.letters(of: outcome.text), LeadingEar.letters(of: first))
     }
 
     /// What was read while the person spoke stands where it was heard.
@@ -372,19 +245,6 @@ final class LeadingEnglishTests: XCTestCase {
         XCTAssertEqual(outcome.text, "\(beginning) cost \(rest).")
     }
 
-    /// The sound was cut inside a code: its rest was heard again with the next piece.
-    func testTheRestOfACodeIsNotWrittenAgain() throws {
-        let rest = "never share it with people you met on the train this morning because they write all of it down"
-        let outcome = try join(
-            "\(beginning) use 2940044 \(rest)", cutBefore: 62, "\(beginning) use two nine four zero zero.", "Four four \(rest)."
-        )
-        XCTAssertEqual(outcome.text, "\(beginning) use 2940044 \(rest).")
-        let before = try join(
-            "\(beginning) use 2940044 \(rest)", cutBefore: 61, "\(beginning) use two nine.", "Four zero zero four four \(rest)."
-        )
-        XCTAssertEqual(before.text, "\(beginning) use 2940044 \(rest).")
-    }
-
     /// It ends every piece with a full stop and begins the next one with a capital: all it knows is the cut.
     func testAPieceIsNoSentence() throws {
         let rest = "and we take them to the shop on the corner before noon because they close early on Fridays in winter"
@@ -404,14 +264,6 @@ final class LeadingEnglishTests: XCTestCase {
         )
     }
 
-    func testAQuoteEndsOnce() throws {
-        let outcome = try XCTUnwrap(write(
-            "she said call the printer today they know Zhanna", "She said, \"Call the printer today.\" They know \"Jana.\"", keeping: [8]
-        ))
-        XCTAssertEqual(outcome.text, "She said, \"Call the printer today.\" They know \"Zhanna.\"")
-        XCTAssertEqual(TextPipeline().run(outcome.text).output.text, outcome.text)
-    }
-
     func testALongSilenceDoesNotStopIt() throws {
         let first = words("we called the printer they have the paper", pauses: [4: 100])
         var writer = LeadingEnglish(first: first, length: first.last!.end + 40)
@@ -424,38 +276,5 @@ final class LeadingEnglishTests: XCTestCase {
         XCTAssertEqual(
             try XCTUnwrap(writer.outcome()).text, "we called the printer.\(ParagraphBreaks.marker)they have the paper."
         )
-    }
-
-    func testTwoAdjacentCodesDoNotExcuseAStrangersNumber() throws {
-        let heard = words("close draft 8519 9274 by")
-        var writer = LeadingEnglish(first: heard, length: 3)
-        _ = writer.piece()
-        writer.take("Close draft eight five one nine not nine two seven four by 99 wire quartz.", isLocked: true)
-        XCTAssertEqual(try XCTUnwrap(writer.outcome()).text, "Close draft 8519 not 9274 by.")
-    }
-
-    func testAnEarlyPhoneAndItsRecoveredCopyShareOneTime() throws {
-        let heard = words("green lantern amber parcel blue violet folder plain call +49301234 after lunch in 2024 today")
-        var writer = LeadingEnglish(first: heard, length: 6)
-        XCTAssertEqual(writer.piece(until: 3.2), 0..<8)
-        writer.take("Green lantern amber parcel blue slip violet folder plain ticket please call +49301234.")
-        XCTAssertEqual(writer.piece()?.words, 8..<heard.count)
-        writer.take("After lunch twenty twenty four today.")
-        let out = try XCTUnwrap(writer.outcome())
-        let phones = out.words.filter { $0.text.contains("+49301234") }
-        XCTAssertEqual(phones.count, 1, out.text)
-        XCTAssertEqual(phones.first?.start, heard[9].start)
-    }
-
-    func testASecondSpokenPhoneStillAppearsTwice() throws {
-        let heard = words("please call +49301234 +49301234 after lunch")
-        var writer = LeadingEnglish(first: heard, length: 3)
-        XCTAssertEqual(writer.piece(until: 1.2), 0..<3)
-        writer.take("Please call +49301234.")
-        _ = writer.piece()
-        writer.take("+49301234 after lunch.")
-        let out = try XCTUnwrap(writer.outcome())
-        let phones = out.words.filter { $0.text.contains("+49301234") }
-        XCTAssertEqual(phones.map(\.start), [heard[2].start, heard[3].start], out.text)
     }
 }

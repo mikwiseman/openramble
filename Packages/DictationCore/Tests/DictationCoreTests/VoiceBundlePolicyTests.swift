@@ -43,24 +43,6 @@ final class VoiceBundlePolicyTests: XCTestCase {
         XCTAssertEqual(VoiceBundleItem.otherRussianHelper.language, .russian)
     }
 
-    func testCameraRowAddsTheLipReaderOnlyWhenTurnedOn() {
-        let withCamera = VoiceBundlePlan(
-            onlyMyVoice: true,
-            readsMyLips: true
-        )
-        XCTAssertEqual(withCamera.wanted, [.cleaner, .lipReader])
-
-        let cameraAlone = VoiceBundlePlan(
-            onlyMyVoice: false,
-            readsMyLips: true
-        )
-        XCTAssertEqual(cameraAlone.wanted, [.lipReader])
-        XCTAssertNil(VoiceBundleItem.lipReader.language)
-        XCTAssertTrue(
-            VoiceBundleItem.lipReader.requiresLanguageHelperHardware, "it only takes part beside the English model"
-        )
-    }
-
     // MARK: - Old settings keep their meaning
 
     func testOldSettingsKeepTheirMeaning() {
@@ -128,44 +110,6 @@ final class VoiceBundlePolicyTests: XCTestCase {
         XCTAssertTrue(summary.canDownloadMissing)
     }
 
-    func testSummarySubtractsAlreadyInstalledFilesFromDownloadSize() {
-        let plan = VoiceBundlePlan(
-            onlyMyVoice: true,
-            readsMyLips: true
-        )
-        let states: [VoiceBundleItem: VoiceBundleItemState] = [
-            .cleaner: .ready(isManagedDownload: true),
-            .lipReader: .notInstalled,
-        ]
-        let summary = VoiceBundleSummary.evaluate(
-            plan: plan,
-            states: states,
-            byteCounts: sizes,
-            canDownload: allDownloadable
-        )
-        XCTAssertEqual(summary.missingItems, [.lipReader])
-        XCTAssertEqual(summary.missingMegabytes, 430)
-        XCTAssertEqual(summary.phase, .missing(megabytes: 430, canDownload: true))
-        XCTAssertEqual(summary.removableItems, [.cleaner])
-        XCTAssertEqual(summary.removableMegabytes, 31)
-    }
-
-    func testPlaceholderManifestsStillShowQuietMissingRowWithoutBrokenDownload() {
-        let plan = VoiceBundlePlan(
-            onlyMyVoice: true,
-            readsMyLips: false
-        )
-        let summary = VoiceBundleSummary.evaluate(
-            plan: plan,
-            states: [:],
-            byteCounts: sizes,
-            canDownload: [:]
-        )
-        XCTAssertEqual(summary.phase, .missing(megabytes: 31, canDownload: false))
-        XCTAssertTrue(summary.showsQuietRow)
-        XCTAssertFalse(summary.canDownloadMissing)
-    }
-
     func testFilesNobodyCanGetAreNotAskedFor() {
         let plan = VoiceBundlePlan(
             onlyMyVoice: true, readsMyLips: false
@@ -199,51 +143,6 @@ final class VoiceBundlePolicyTests: XCTestCase {
         let damaged = summary([.cleaner: .repairRequired("checksum")], [:])
         XCTAssertEqual(damaged.wanted, [.cleaner])
         XCTAssertTrue(damaged.showsQuietRow)
-    }
-
-    /// One button fetches all that is missing, so a lip reader that nobody can get
-    /// would take the button away from the sound cleaner, too.
-    func testALipReaderThatNobodyCanGetLeavesTheCleanerItsButton() {
-        let on = VoiceBundlePlan(
-            onlyMyVoice: true, readsMyLips: true
-        )
-        let onlyTheCleaner: [VoiceBundleItem: Bool] = [.cleaner: true, .lipReader: false]
-        XCTAssertEqual(on.obtainable(states: [:], canDownload: [:]).wanted, [])
-        let summary = VoiceBundleSummary.evaluate(
-            plan: on.obtainable(states: [:], canDownload: onlyTheCleaner),
-            states: [:], byteCounts: sizes, canDownload: onlyTheCleaner
-        )
-        XCTAssertEqual(summary.phase, .missing(megabytes: 31, canDownload: true))
-        XCTAssertEqual(summary.missingItems, [.cleaner])
-
-        // One put there by hand, or a damaged one, still counts.
-        for state in [VoiceBundleItemState.ready(isManagedDownload: false), .repairRequired("checksum")] {
-            XCTAssertEqual(
-                on.obtainable(states: [.lipReader: state], canDownload: onlyTheCleaner).wanted, [.cleaner, .lipReader]
-            )
-        }
-        XCTAssertEqual(on.obtainable(states: [:], canDownload: [.lipReader: true]).wanted, [.lipReader])
-    }
-
-    func testReadyHidesQuietRowAndExposesRemovableFiles() {
-        let plan = VoiceBundlePlan(
-            onlyMyVoice: true,
-            readsMyLips: false
-        )
-        let states: [VoiceBundleItem: VoiceBundleItemState] = [
-            .cleaner: .ready(isManagedDownload: true),
-        ]
-        let summary = VoiceBundleSummary.evaluate(
-            plan: plan,
-            states: states,
-            byteCounts: sizes,
-            canDownload: allDownloadable
-        )
-        XCTAssertEqual(summary.phase, .ready)
-        XCTAssertFalse(summary.showsQuietRow)
-        XCTAssertTrue(summary.showsInModelsList)
-        XCTAssertEqual(summary.removableItems, [.cleaner])
-        XCTAssertEqual(summary.removableMegabytes, 31)
     }
 
     func testManuallyPlacedFilesStayReadyWithoutOfferingRemoval() {

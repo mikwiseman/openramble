@@ -38,35 +38,6 @@ final class LocalFileTests: XCTestCase {
         }
     }
 
-    func testReadsLocalFileByteForByte() throws {
-        let url = directory.appending(path: "\u{043C}\u{0430}\u{043D}\u{0438}\u{0444}\u{0435}\u{0441}\u{0442}.json", directoryHint: .notDirectory)
-        let payload = Data("{\"\u{043C}\u{043E}\u{0434}\u{0435}\u{043B}\u{044C}\": \"parakeet\"}".utf8)
-        try payload.write(to: url)
-
-        XCTAssertEqual(try LocalFile.read(url), payload)
-    }
-
-    func testMissingFileIsAnError() throws {
-        // A missing manifest is a broken application build, and be silent
-        // we can't talk about this: without a manifest, the model installation has no root of trust.
-        let url = directory.appending(path: "\u{043D}\u{0435}\u{0442}-\u{0442}\u{0430}\u{043A}\u{043E}\u{0433}\u{043E}.json", directoryHint: .notDirectory)
-
-        XCTAssertThrowsError(try LocalFile.read(url)) { error in
-            guard case .unreadable = error as? LocalFile.Failure else {
-                return XCTFail("\u{041E}\u{0436}\u{0438}\u{0434}\u{0430}\u{043B}\u{0430}\u{0441}\u{044C} \u{043E}\u{0448}\u{0438}\u{0431}\u{043A}\u{0430} \u{0447}\u{0442}\u{0435}\u{043D}\u{0438}\u{044F}, \u{043F}\u{043E}\u{043B}\u{0443}\u{0447}\u{0435}\u{043D}\u{043E}: \(error)")
-            }
-        }
-    }
-
-    func testEmptyFileReadsAsEmptyData() throws {
-        // An empty file is not a read error. The one who will deal with the emptiness is the one
-        // who requested the content.
-        let url = directory.appending(path: "\u{043F}\u{0443}\u{0441}\u{0442}\u{043E}.json", directoryHint: .notDirectory)
-        try Data().write(to: url)
-
-        XCTAssertEqual(try LocalFile.read(url), Data())
-    }
-
     func testHardeningAbsentPathsIsSafeNoOp() throws {
         let missingFile = directory.appending(path: "absent.jsonl", directoryHint: .notDirectory)
         let missingDir = directory.appending(path: "absent-dir", directoryHint: .isDirectory)

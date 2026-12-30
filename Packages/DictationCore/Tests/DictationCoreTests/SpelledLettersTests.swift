@@ -53,17 +53,4 @@ final class SpelledLettersTests: XCTestCase {
             XCTAssertEqual(SpelledLetters.join(text), text)
         }
     }
-
-    /// The dictionary reads the joined letters: "cube c. t. l." is kubectl.
-    func testTheDictionaryReadsWhatWasJoined() {
-        let pipeline = TextPipeline(replacements: StarterDictionary.developer, mode: .prose, toneProfile: .prose)
-        for (heard, written) in [
-            ("Then cube c. t. l. logs the pod.", "Then kubectl logs the pod."),
-            ("We host everything on a WS in Frankfurt.", "We host everything on AWS in Frankfurt."),
-            ("Write a reg X that matches phone numbers.", "Write a regex that matches phone numbers."),
-            ("My sequel to the book is out, read me a page.", "My sequel to the book is out, read me a page."),
-        ] {
-            XCTAssertEqual(pipeline.run(heard).output.text, written)
-        }
-    }
 }

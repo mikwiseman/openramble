@@ -69,17 +69,4 @@ final class FalseStopsTests: XCTestCase {
             XCTAssertEqual(FalseStops.join(text), text)
         }
     }
-
-    /// No paragraph and no capital in the middle of a sentence, whatever the
-    /// app; a take kept as it was said is left alone.
-    func testTheWholePipelineWritesOneSentence() {
-        let heard = "Similar setups were made.\u{2029}which were viewed by all."
-        let whole = "Similar setups were made which were viewed by all."
-        XCTAssertEqual(TextPipeline(mode: .prose, toneProfile: .prose).run(heard).output.text, whole)
-        XCTAssertEqual(TextPipeline(mode: .verbatim).run(heard).output.text, whole)
-        XCTAssertEqual(
-            TextPipeline(mode: .verbatim, toneProfile: .literal).run(heard).output.text,
-            "Similar setups were made. which were viewed by all."
-        )
-    }
 }

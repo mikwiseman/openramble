@@ -27,9 +27,10 @@ final class TakeSaveTests: XCTestCase {
             },
             inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(),
             recordingRecovery: recovery,
-            captureFreezeDeadline: freeze == nil ? .seconds(2) : .milliseconds(50),
-            recordingPreserveDeadline: .milliseconds(250),
-            recoveryForegroundGrace: move == nil ? .milliseconds(60) : .seconds(1)
+            // Only what a test holds back is late, never a file that a busy Mac writes slowly.
+            captureFreezeDeadline: freeze == nil ? .seconds(30) : .milliseconds(50),
+            recordingPreserveDeadline: .seconds(60),
+            recoveryForegroundGrace: gate == nil && move == nil ? .seconds(20) : .milliseconds(60)
         )
         controller.historyEndsWithApp = { false }
         controller.onNotice = { [weak self] notice in self?.notices.append(notice) }
@@ -41,6 +42,7 @@ final class TakeSaveTests: XCTestCase {
         try await until { controller.state == .listening }
         controller.stop()
         try await until { controller.state == .idle }
+        while gate == nil, let move, await !move.isWaitedAt { try await Task.sleep(for: .milliseconds(5)) }
         return controller
     }
 
@@ -122,6 +124,22 @@ final class TakeSaveTests: XCTestCase {
         await gate.open()
         XCTAssertEqual(notices.first?.reason, .stopTimedOut)
         XCTAssertFalse(notices.contains { $0.message.contains("is saved") })
+    }
+
+    /// The disk is so slow that the take's own file comes only after "Delete all".
+    func testDeleteAllBeforeTheFileIsWrittenLeavesNothing() async throws {
+        let write = Gate(), move = Gate()
+        let controller = try await run(gate: write, writes: true, move: move)
+        checkPending()
+        controller.deleteTakesLeftForRecovery()
+        // The first look finds no file yet and leaves a mark.
+        try await until { (try? FileManager.default.contentsOfDirectory(atPath: self.folder.path))?.isEmpty == false }
+        try await Task.sleep(for: .milliseconds(50))
+        await write.open()
+        await move.open()
+        try await until { !controller.hasUnfinishedTakes }
+        try await until { self.wavs().isEmpty }
+        XCTAssertEqual(notices.count, 1)
     }
 
     func testRecoveryMoveCommitsAfterItsDeadline() async throws {

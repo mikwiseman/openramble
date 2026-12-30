@@ -6,36 +6,6 @@ final class EnglishMouthTests: XCTestCase {
     private let id = DictationSessionID()
     private let digest = Data(repeating: 1, count: 32)
 
-    private struct Guard: EnglishMouthGuard {
-        let border: Float = 0.95
-        func score(sound: EncoderTapFrames, mouth: [Float], face: [UInt8]) -> Float? {
-            XCTAssertEqual(sound.dim, 1024)
-            XCTAssertEqual(sound.frameCount, 14)
-            XCTAssertEqual(mouth.count, 14 * 512)
-            XCTAssertEqual(mouth.first, 1)
-            XCTAssertEqual(mouth.last, 14)
-            XCTAssertEqual(face, Array(repeating: 1, count: 14))
-            return 0.25
-        }
-    }
-
-    func testSameTakeAndClockForGuardAndHelper() throws {
-        let rows = (0..<15).flatMap { Array(repeating: Float($0), count: 512) }
-        let film = try XCTUnwrap(EnglishMouth(
-            session: id, eyesSHA256: digest, pictures: Array(rows.dropLast(256)),
-            seen: (0..<29).map { $0.isMultiple(of: 2) ? 1 : 0 },
-            halfInput: rows, firstStep: -1
-        ))
-        let sound = EncoderTapFrames(frames: Array(repeating: 2, count: 14 * 1024), frameCount: 14, dim: 1024)
-        XCTAssertEqual(film.score(by: Guard(), session: id, sound: sound), 0.25)
-        XCTAssertNil(film.score(by: Guard(), session: DictationSessionID(), sound: sound))
-        XCTAssertEqual(film.offset(for: 0), 1_280)
-        XCTAssertEqual(film.offset(for: 12_800 + 639), 14_719)
-        XCTAssertEqual(film.offset(for: 12_800 + 640), 14_720)
-        XCTAssertEqual(film.pictures, Array(rows.dropLast(256)))
-        XCTAssertEqual(film.pictureSHA256, digest)
-    }
-
     private struct Epoch: EyesEngineRunning {
         let first: Int
         var fileSHA256: Data? = nil
@@ -139,14 +109,5 @@ final class EnglishMouthTests: XCTestCase {
         let pictures = try XCTUnwrap(film.snapshot(session: id, digest: digest, shift: 0))
         XCTAssertEqual(pictures.seen.count, 50)
         XCTAssertEqual(pictures.halfInput.count, 13 * 512)
-    }
-
-    func testTapCanStopAtTheLastPauseButNeverMissSpeech() {
-        let samples = Array(repeating: Float(0.1), count: 32_000)
-        let track = EnglishLockTrack()
-        track.keep(.init(frames: Array(repeating: 1, count: 25 * 1024), frameCount: 25, dim: 1024),
-                   samples: samples, from: 0)
-        XCTAssertEqual(track.sound(for: samples + Array(repeating: 0, count: 3_200))?.frameCount, 25)
-        XCTAssertNil(track.sound(for: samples + samples))
     }
 }

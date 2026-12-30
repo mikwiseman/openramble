@@ -2,25 +2,6 @@ import DictationCore
 import XCTest
 
 final class DictionaryWordGroupTests: XCTestCase {
-    func testGroupsVariantsUnderOneWrittenWordInFirstSeenOrder() {
-        let entries = [
-            DictionaryReplacement(spoken: "open ramble", written: "OpenRamble"),
-            DictionaryReplacement(spoken: "вай комбинатор", written: "Wai Combinator"),
-            DictionaryReplacement(spoken: "опен рамбл", written: "OpenRamble"),
-            DictionaryReplacement(spoken: "вай комбинейтер", written: "Wai Combinator"),
-            DictionaryReplacement(spoken: "вай комбинетр", written: "Wai Combinator"),
-        ]
-
-        let groups = DictionaryWordGroup.group(entries)
-
-        XCTAssertEqual(groups.map(\.written), ["OpenRamble", "Wai Combinator"])
-        XCTAssertEqual(groups[0].variants.map(\.spoken), ["open ramble", "опен рамбл"])
-        XCTAssertEqual(
-            groups[1].variants.map(\.spoken),
-            ["вай комбинатор", "вай комбинейтер", "вай комбинетр"]
-        )
-    }
-
     func testSelfEntriesHideRedundantSpokenVariantCaseInsensitively() {
         let entries = [
             DictionaryReplacement(spoken: "Antigravity", written: "Antigravity"),

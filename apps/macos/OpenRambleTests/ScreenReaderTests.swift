@@ -921,6 +921,8 @@ final class ScreenReaderTests: XCTestCase {
         state.startNewRecording()
         try await wait("the recording") { state.meetingState == .recording && state.liveRecording != nil }
         let live = try XCTUnwrap(state.liveRecording?.id)
+        // The window opens a new recording by itself, a moment later on a busy Mac.
+        try await wait("its own page") { model.page.open == live }
         model.go(to: .said([id, live]))
         try await wait("the page is covered") {
             found().contains { $0.role == kAXButtonRole && $0.name == L10n.tr("Show text") }

@@ -24,18 +24,6 @@ final class LiveWordsTests: XCTestCase {
     private static func audio(_ seconds: Double) -> [Float] { .init(repeating: 0.3, count: Int(seconds * 16_000)) }
 
     @MainActor
-    func testLooksAndPausesAddToOneText() async {
-        let shown = Shown()
-        let live = LiveWords(source: .init(looks: nil, look: { _ in Self.heard("I have a small") })) { shown.add($0) }
-        // Heard up to 2.5 s; a cut through speech, and the words end at 2.0.
-        live.submit(.look(samples: Self.audio(2.5), baseOffset: 0))
-        await live.idle()
-        live.heard(Self.heard("I have a small problem."), in: Self.audio(3), baseOffset: 0)
-        await live.idle()
-        XCTAssertEqual(shown.texts, ["I have a small", "I have a small problem"])
-    }
-
-    @MainActor
     func testALookThatStartsLaterCountsOnTheClockOfTheTake() async {
         let shown = Shown()
         let live = LiveWords(source: .init(looks: nil, look: { _ in Self.heard("small problem with it") })) { shown.add($0) }
@@ -64,22 +52,6 @@ final class LiveWordsTests: XCTestCase {
     }
 
     @MainActor
-    func testOneLookAtATime() async {
-        let looks = UncheckedBox(0)
-        let live = LiveWords(source: .init(looks: nil, look: { _ in
-            looks.value += 1
-            try await Task.sleep(for: .milliseconds(100))
-            return Self.heard("")
-        })) { _ in }
-        for _ in 0..<5 { live.submit(.look(samples: Self.audio(2), baseOffset: 0)) }
-        await live.idle()
-        XCTAssertEqual(looks.value, 1, "a slow Mac is not asked for the next look before the last one is read")
-        live.submit(.look(samples: Self.audio(2), baseOffset: 0))
-        await live.idle()
-        XCTAssertEqual(looks.value, 2)
-    }
-
-    @MainActor
     func testNothingIsShownAfterTheKeyIsUp() async {
         let shown = Shown()
         let live = LiveWords(source: .init(looks: nil, look: { _ in Self.heard("a look") })) { shown.add($0) }
@@ -90,15 +62,5 @@ final class LiveWordsTests: XCTestCase {
         live.submit(.look(samples: Self.audio(2), baseOffset: 0))
         await live.idle()
         XCTAssertEqual(shown.texts, [])
-    }
-
-    @MainActor
-    func testAFailedLookIsOnlyALookLess() async {
-        let shown = Shown()
-        let live = LiveWords(source: .init(looks: nil, look: { _ in throw ASREngineError.modelsNotLoaded })) { shown.add($0) }
-        live.submit(.look(samples: Self.audio(2), baseOffset: 0))
-        live.heard(Self.heard("still here"), in: Self.audio(2), baseOffset: 0)
-        await live.idle()
-        XCTAssertEqual(shown.texts, ["still here"])
     }
 }

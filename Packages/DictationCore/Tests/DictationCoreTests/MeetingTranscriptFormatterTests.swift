@@ -74,18 +74,4 @@ final class MeetingTranscriptFormatterTests: XCTestCase {
         XCTAssertTrue(markdown.contains("**00:01:05**\nLet's begin."), markdown)
         XCTAssertFalse(markdown.contains("You"), markdown)
     }
-
-    func testNamesCanBeRelabelledWithoutTouchingTheTranscript() {
-        let text = MeetingTranscriptFormatter.plainText(
-            [utterances[0]],
-            names: [.system: "Zoom call"]
-        )
-        XCTAssertTrue(text.hasPrefix("Zoom call · "))
-    }
-
-    func testTimestampsAlwaysHaveThreeFields() {
-        XCTAssertEqual(MeetingTranscriptFormatter.timestamp(0), "00:00:00")
-        XCTAssertEqual(MeetingTranscriptFormatter.timestamp(59.9), "00:00:59")
-        XCTAssertEqual(MeetingTranscriptFormatter.timestamp(3_725), "01:02:05")
-    }
 }

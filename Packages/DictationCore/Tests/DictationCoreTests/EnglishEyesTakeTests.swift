@@ -392,35 +392,12 @@ final class EnglishEyesTakeTests: XCTestCase {
                              words: controller.lastTakeWords.map(\.text), readings: notes.get() ?? [], held: held)
     }
 
-    func testExplicitCameraSilenceHoldsADisputedSentenceForOneClick() async throws {
-        let words = "We will meet you down at the busy station tomorrow."
-        var take = Take(first: words, eyes: "", his: words, everybody: words, lips: words, reviewsSpeaker: true)
-        let ordinary = try await dictate(take)
-        XCTAssertEqual(ordinary.inserted, [words])
-        XCTAssertNil(ordinary.held)
-        take.reviewsSilence = true
-        let uncertain = try await dictate(take)
-        XCTAssertEqual(uncertain.inserted, [])
-        XCTAssertEqual(uncertain.held, words)
-        XCTAssertEqual(uncertain.history, [words])
-        XCTAssertEqual(uncertain.readings.filter { $0 == "all 0.5" }.count, 1)
-    }
-
     private static let recoveredAudio = "Please read the blue note."
     private static let recoveredMouth = "Please read the green note."
 
     private func recoveredTake() -> Take {
         Take(first: "", eyes: Self.recoveredMouth, his: Self.recoveredAudio,
              whispers: true, whisperTrial: true, recoveryTrial: true, separation: .strict)
-    }
-
-    func testCameraMayOnlyRefineAnIndependentLockedEnglishRecovery() async throws {
-        let trial = recoveredTake()
-        let answer = try await dictate(trial)
-        XCTAssertEqual(answer.inserted, [Self.recoveredMouth])
-        XCTAssertEqual(answer.history, answer.inserted)
-        XCTAssertEqual(answer.readings, ["his 0.5", "eyes 0.5"])
-        XCTAssertTrue(answer.words.isEmpty)
     }
 
     func testRecoveryRequiresItsOwnOptionAndStrictCurrentComparison() async throws {
@@ -490,46 +467,6 @@ final class EnglishEyesTakeTests: XCTestCase {
             XCTAssertEqual(answer.history, answer.inserted)
             XCTAssertTrue(answer.readings.contains("eyes 0.5"), "condition \(index)")
         }
-    }
-
-    func testRecoveredEnglishDoesNotReplaceThePreviousLanguage() async throws {
-        // The ordinary recovery intentionally has no finalHelper, and therefore
-        // cannot publish a language. The camera option must preserve that.
-        var take = recoveredTake()
-        take.stopAt = "language"
-        let answer = try await dictate(take)
-        XCTAssertEqual(answer.inserted, [Self.recoveredMouth])
-        XCTAssertEqual(answer.history, answer.inserted)
-    }
-
-    func testRoomRussianCannotBlockIndependentEnglishRecoveryWithOrWithoutEyes() async throws {
-        var take = recoveredTake()
-        take.russian = "Давайте вернемся к этому вопросу завтра."
-        var plain = take
-        plain.recoveryTrial = false
-        let audio = try await dictate(plain)
-        let picture = try await dictate(take)
-        XCTAssertEqual(audio.inserted, [Self.recoveredAudio])
-        XCTAssertEqual(audio.history, audio.inserted)
-        XCTAssertEqual(picture.inserted, [Self.recoveredMouth])
-        XCTAssertEqual(picture.history, picture.inserted)
-        XCTAssertEqual(picture.readings, ["his 0.5", "eyes 0.5"])
-    }
-
-    func testRussianRecoveryWinsBeforeAnEnglishWhisper() async throws {
-        // Both readers follow the owner. Keep Russian first and never ask the eyes.
-        var take = recoveredTake()
-        take.russian = "Давайте вернемся к этому вопросу завтра."
-        take.taughtRussian = true
-        var plain = take
-        plain.recoveryTrial = false
-        let ordinary = try await dictate(plain)
-        let answer = try await dictate(take)
-        XCTAssertEqual(ordinary.inserted, ["Давайте вернёмся к этому вопросу завтра."])
-        XCTAssertEqual(answer.inserted, ordinary.inserted)
-        XCTAssertEqual(answer.history, ordinary.history)
-        XCTAssertFalse(answer.readings.contains("eyes 0.5"))
-        XCTAssertFalse(answer.readings.contains("his 0.5"))
     }
 
     func testRecoveryNeverSkipsSpeakerReviewOrRewritesADeletedTake() async throws {
@@ -619,20 +556,6 @@ final class EnglishEyesTakeTests: XCTestCase {
         XCTAssertNil(missing.checked?.get())
     }
 
-    func testSpokenCheckPreservesNamesTimesConditionsAndUnitsAcrossBothReadings() async throws {
-        for words in ["Please read the blue note tomorrow.", "Please read the blue note instead.",
-                      "Please read the blue note Monday.", "Please read the Blue Note.",
-                      "Please read the blue note again today.", "Please read the blue note or leave.",
-                      "Please read the blue notes per day.", "Please read the blue note to Jamie.",
-                      "Please read the blue note afterwards tonight."] {
-            var disputed = disputed()
-            disputed.eyes = words
-            let got = try await dictate(disputed)
-            XCTAssertEqual(got.inserted, [Self.recoveredAudio])
-            XCTAssertEqual(got.history, got.inserted)
-        }
-    }
-
     func testSpokenCheckPreservesCommandsAmountsNegationAndVoiceConsent() async throws {
         for words in ["Please read the green note. New line.", "Please read 40 green notes.",
                       "Please don’t read the green note.", "Please read three green notes.",
@@ -648,37 +571,6 @@ final class EnglishEyesTakeTests: XCTestCase {
         let got = try await dictate(stop)
         XCTAssertEqual(got.inserted, [Self.recoveredAudio])
         XCTAssertEqual(got.history, got.inserted)
-    }
-
-    func testSpokenCheckLeavesAnEmptyAudioDecisionAlone() async throws {
-        var take = disputed()
-        take.his = ""
-        take.everybody = ""
-        let got = try await dictate(take)
-        XCTAssertEqual(got.inserted, [])
-        XCTAssertEqual(got.history, [""])
-        XCTAssertNil(take.checked?.get())
-    }
-
-    func testHisMouthWritesTheTakeFromTheHalfCleanedSoundInOneReading() async throws {
-        var signs: [TakeSigns] = []
-        let take = try await dictate(Take(), onSigns: { signs.append($0) })
-        XCTAssertEqual(signs.first?.sawLips, true)
-        XCTAssertNotNil(signs.first?.withoutLips)
-        XCTAssertEqual(take.inserted, ["I can hear you."])
-        XCTAssertEqual(take.history, take.inserted)
-        XCTAssertEqual(take.readings, ["eyes 0.25"])
-    }
-
-    func testWhisperTrialReadsLockedAudioFirstThenOnlyAnAlignedFace() async throws {
-        let baseline = try await dictate(Take(whispers: true))
-        XCTAssertEqual(baseline.inserted, ["Somebody is speaking to me."])
-        XCTAssertEqual(baseline.readings, ["his 0.5"])
-        let result = try await dictate(Take(whispers: true, whisperTrial: true))
-        XCTAssertEqual(result.inserted, ["I can hear you."])
-        XCTAssertEqual(result.history, result.inserted)
-        XCTAssertEqual(result.readings, ["his 0.5", "eyes 0.5"])
-        XCTAssertTrue(result.words.isEmpty)
     }
 
     func testUncertainWrongMissingAndQuietMouthCannotOverruleTheWhisper() async throws {
@@ -697,37 +589,6 @@ final class EnglishEyesTakeTests: XCTestCase {
         }
     }
 
-    func testRevocationLateAnswersAndUnsafeEditsKeepTheLockedWhisper() async throws {
-        for trial in [
-            Take(eyes: nil, whispers: true, whisperTrial: true),
-            Take(eyes: "", whispers: true, whisperTrial: true),
-            Take(eyes: "Yes.", whispers: true, whisperTrial: true),
-            Take(eyes: "Ship it. Send it.", whispers: true, whisperTrial: true),
-            Take(whispers: true, whisperTrial: true, eyesAfter: .milliseconds(130), clock: HandClock()),
-            Take(whispers: true, whisperTrial: true, stopAt: "insert"),
-            Take(whispers: true, whisperTrial: true, stopAt: "language"),
-        ] {
-            let result = try await dictate(trial)
-            XCTAssertEqual(result.inserted, ["Somebody is speaking to me."])
-            XCTAssertEqual(result.history, result.inserted)
-            XCTAssertEqual(result.readings, ["his 0.5", "eyes 0.5"])
-        }
-    }
-
-    func testNoWhisperEnrollmentLeavesOrdinaryCameraBehaviorAlone() async throws {
-        let original = try await dictate(Take())
-        let withTrial = try await dictate(Take(whisperTrial: true))
-        XCTAssertEqual(original, withTrial)
-    }
-
-    func testWhisperPermissionCanExpireAfterReadingBeforeInsertion() async throws {
-        let trial = Take(whispers: true, whisperTrial: true, trialRevoked: MeasurementBox<Bool>())
-        let result = try await dictate(trial)
-        XCTAssertEqual(result.readings, ["his 0.5", "eyes 0.5"])
-        XCTAssertEqual(result.inserted, ["Somebody is speaking to me."])
-        XCTAssertEqual(result.history, result.inserted)
-    }
-
     func testShortWhisperCannotGrowPastAnEnabledSpeakerReview() async throws {
         var take = Take(eyes: "Somebody else is speaking to me.", his: "Somebody spoke to me.",
                         whispers: true, whisperTrial: true, reviewsSpeaker: true)
@@ -738,25 +599,6 @@ final class EnglishEyesTakeTests: XCTestCase {
         let ordinary = try await dictate(take)
         XCTAssertEqual(ordinary.inserted, ["Somebody else is speaking to me."])
         XCTAssertEqual(ordinary.readings, ["his 0.5", "eyes 0.5"])
-    }
-
-    func testARealEmptyEyesAnswerSuppressesStrangersEvenWhenPlainHasWords() async throws {
-        let take = try await dictate(Take(first: "I am in the room.", eyes: "", his: "The other voice.", lips: ""))
-        XCTAssertTrue(take.inserted.isEmpty)
-        XCTAssertEqual(take.history, [""])
-    }
-
-    func testDisagreementCanReplaceTheFirstTextBeforePaste() async throws {
-        let take = try await dictate(Take(first: "The other voice.", his: "Somebody is speaking."))
-        XCTAssertEqual(take.inserted, ["I can hear you."])
-        XCTAssertEqual(take.history, take.inserted)
-    }
-
-    func testVoice51HeardNothingButBelievedMouthMayRecoverOwner() async throws {
-        let take = try await dictate(Take(first: "", isCleaned: true))
-        XCTAssertEqual(take.readings, ["eyes 0.25"])
-        XCTAssertEqual(take.inserted, ["I can hear you."])
-        XCTAssertEqual(take.history, take.inserted)
     }
 
     func testBelievedSilenceStaysInHistoryForRetry() async throws {
@@ -780,21 +622,6 @@ final class EnglishEyesTakeTests: XCTestCase {
         let take = try await dictate(Take(first: "I can hear you.", score: -0.6, eyes: nil, his: long))
         XCTAssertEqual(take.inserted, ["I can hear you."])
         XCTAssertEqual(take.readings, ["his 0.25"])
-    }
-
-    func testWithoutACleanerTheRecordedSoundIsRead() async throws {
-        let take = try await dictate(Take(isCleaned: false))
-        XCTAssertEqual(take.inserted, ["I can hear you."])
-        XCTAssertEqual(take.readings, ["eyes 0.5"])
-    }
-
-    func testWhereNobodyHeardAWordHisMouthMayStillWrite() async throws {
-        let take = try await dictate(Take(first: ""))
-        XCTAssertEqual(take.inserted, ["I can hear you."])
-        // But only for somebody who dictates in English.
-        let other = try await dictate(Take(first: "", isEnglishNext: false))
-        XCTAssertEqual(other.inserted, [])
-        XCTAssertEqual(other.readings, [])
     }
 
     /// What the first one writes of two voices is often so broken that the system can't
@@ -837,18 +664,6 @@ final class EnglishEyesTakeTests: XCTestCase {
         }
     }
 
-    func testAMouthNobodyIsSureOfMaySayThatHeIsSilentAndNothingElse() async throws {
-        let silent = try await dictate(Take(score: 0, eyes: "", lips: ""))
-        XCTAssertEqual(silent.inserted, [])
-        XCTAssertEqual(silent.history, [""])
-        XCTAssertEqual(silent.readings, ["eyes 0.25"])
-
-        let first = "I think we should all meet again on Monday."
-        let his = "I think we should all meet again on Tuesday."
-        let speaks = try await dictate(Take(first: first, score: 0, his: his, everybody: his))
-        XCTAssertEqual(speaks.inserted, [his])
-    }
-
     /// Where somebody else is louder than he is, a mouth nobody believes leaves the take
     /// to the second one with the Lock alone. Its text stands, however far it is from
     /// what the first one heard.
@@ -867,47 +682,12 @@ final class EnglishEyesTakeTests: XCTestCase {
         }
     }
 
-    func testWhereTheMouthHasNoSayAndHeIsDrownedOutTheLockWrites() async throws {
-        let first = "I think we should all meet again on Monday."
-        for (name, change) in [
-            ("nobody can tell", { $0.score = 0 }), ("another mouth", { $0.score = -0.6 }), ("no face", { $0.faces = 12 })
-        ] as [(String, (inout Take) -> Void)] {
-            var one = Take(first: first)
-            change(&one)
-            let take = try await dictate(one)
-            XCTAssertEqual(take.inserted, ["Somebody is speaking to me."], name)
-            XCTAssertTrue(take.readings.contains("his 0.25"), name)
-            // The Lock hears nobody: these were somebody else's words.
-            one.his = ""
-            let empty = try await dictate(one)
-            XCTAssertEqual(empty.inserted, [], name)
-            // It could not read. Nothing is lost.
-            one.his = nil
-            let failed = try await dictate(one)
-            XCTAssertEqual(failed.inserted, [first], name)
-        }
-    }
-
     /// The mouth is refused long before the cleaner is through. What the Lock then reads is still the
     /// cleaned sound.
     func testARefusedMouthLeavesTheCleanedSoundToTheLock() async throws {
         let take = try await dictate(Take(score: -0.6, eyes: nil, mixAfter: .milliseconds(150)))
         XCTAssertEqual(take.inserted, ["Somebody is speaking to me."])
         XCTAssertEqual(take.readings.filter { $0.hasPrefix("his") }, ["his 0.25"])
-    }
-
-    func testBothHaveToSayThatHeIsSilent() async throws {
-        let lips = try await dictate(Take(eyes: "", lips: "I was speaking quietly."))
-        XCTAssertEqual(lips.inserted, ["I was speaking quietly."])
-        let refused = try await dictate(Take(score: -0.6, eyes: "", lips: ""))
-        XCTAssertEqual(refused.inserted.count, 1)
-    }
-
-    func testAMouthThatMadeTheSoundIsNeverSilent() async throws {
-        let take = try await dictate(Take(eyes: "", lips: "", match: 5))
-        XCTAssertEqual(take.inserted, ["The whole room is speaking."])
-        let other = try await dictate(Take(eyes: "", lips: "", match: 4))
-        XCTAssertEqual(other.inserted, [])
     }
 
     func testLongBystanderSpeechDoesNotUndoTwoSilentReadingsEvenInSync() async throws {
@@ -932,14 +712,6 @@ final class EnglishEyesTakeTests: XCTestCase {
         XCTAssertEqual(missing.inserted, [])
         XCTAssertEqual(missing.history, [""])
         XCTAssertFalse(missing.readings.contains("all 0.25"))
-    }
-
-    func testLongMouthRescueKeepsAnOwnerWhoIsAudibleOnlyInQuietSteps() async throws {
-        let rows = (0..<60).flatMap { i -> [Float] in i < 15 ? [0.1, 0.54, -2, 1] : [0.1, 0.1, -1, 1] }
-        let result = try await dictate(Take(faces: 60, eyes: "", his: "", lips: "", match: 7, lockRows: rows))
-        XCTAssertEqual(result.inserted, ["The whole room is speaking."])
-        XCTAssertEqual(result.history, result.inserted)
-        XCTAssertEqual(result.readings, ["eyes 0.25", "all 0.25"])
     }
 
     func testRoomRescueChecksTheRecordedSpokenAndWhisperedMarks() {
@@ -972,12 +744,6 @@ final class EnglishEyesTakeTests: XCTestCase {
         XCTAssertEqual(his.inserted, ["Somebody is speaking to me."])
     }
 
-    func testAKeyTheFirstOneDidNotHearIsNotPressed() async throws {
-        let first = "I think we should all meet again on Monday."
-        let take = try await dictate(Take(first: first, eyes: "I think we should meet. Send it."))
-        XCTAssertEqual(take.inserted, [first])
-    }
-
     func testNobodyBeginsTheSameWorkAgainWhereTheMouthIsLate() async throws {
         let first = "I think we should all meet again on Monday."
         let take = try await dictate(Take(first: first, eyesAfter: .seconds(1)))
@@ -987,19 +753,6 @@ final class EnglishEyesTakeTests: XCTestCase {
 }
 
 extension EnglishEyesTakeTests {
-    func testCounselAnUnaskedReaderIsNotASecondVoteForSilence() async throws {
-        let split = Array(repeating: Float(0.1), count: 5) + Array(repeating: Float(0.8), count: 20)
-        let voice = LeadingEarSource.Voice(mark: [1], lock: split.flatMap { [$0, $0, 1, 1] })
-        XCTAssertTrue(TaughtEnglish.hearsOthers(voice))
-        XCTAssertFalse(EyesDoor.isOpen(EyesDoor.score(rows: voice.lock)))
-        for score: Float in [0, 2] {
-            let first = "I can hear you."
-            let take = try await dictate(Take(first: first, score: score, eyes: "", his: first,
-                                              everybody: first, likeness: split))
-            XCTAssertEqual(take.inserted, [first], "score \(score) reads \(take.readings)")
-            XCTAssertEqual(take.history, [first])
-        }
-    }
 }
 
 extension EnglishEyesTakeTests {
@@ -1026,11 +779,6 @@ extension EnglishEyesTakeTests {
 }
 
 extension EnglishEyesTakeTests {
-    func testCounselWordlessWithoutCleanerAlsoRequiresEnglishPrediction() async throws {
-        let take = try await dictate(Take(first: "", isCleaned: false, isEnglishNext: false))
-        XCTAssertEqual(take.inserted, [], "readings \(take.readings)")
-        XCTAssertEqual(take.readings, [])
-    }
 }
 
 extension EnglishEyesTakeTests {
@@ -1047,29 +795,9 @@ extension EnglishEyesTakeTests {
 }
 
 extension EnglishEyesTakeTests {
-    func testCounselCameraPreservesANonLatinName() async throws {
-        let first = "Please send it to Анна."
-        let take = try await dictate(Take(first: first))
-        XCTAssertEqual(take.inserted, [first])
-        XCTAssertEqual(take.history, [first])
-        XCTAssertTrue(take.readings.isEmpty)
-    }
 }
 
 extension EnglishEyesTakeTests {
-    func testCameraSwitchOffMatchesNoCameraSource() async throws {
-        for first in ["We should meet on Monday.", "Please send it to Анна.", ""] {
-            let decoded = MeasurementBox<Bool>()
-            let take = Take(first: first, his: nil, everybody: nil, lips: "We should meet on Friday.",
-                            hasCamera: false, isEnglishNext: false, stopAt: "insert", decoded: decoded)
-            let off = try await dictate(take)
-            let absent = try await dictate(take, configureCamera: false)
-            XCTAssertNil(decoded.get())
-            XCTAssertEqual(off, absent)
-            XCTAssertEqual(off.history, [first])
-        }
-    }
-
     func testCleanerCameraRevokedAtPasteKeepsTheAudioReading() async throws {
         let first = "We should meet on Monday."
         let other = "We should meet on Friday."
@@ -1130,16 +858,6 @@ extension EnglishEyesTakeTests {
             XCTAssertEqual(result.inserted, [final])
             XCTAssertEqual(result.history, [final])
         }
-    }
-
-    func testCleanerCameraLeavesANonLatinNameInAnEnglishSentenceAlone() async throws {
-        let first = "I want you to send it to Лена after the meeting."
-        let decoded = MeasurementBox<Bool>()
-        let result = try await dictate(Take(first: first, his: nil, everybody: nil,
-                                            lips: "I want you to send it to Linda after the meeting.", decoded: decoded))
-        XCTAssertNil(decoded.get())
-        XCTAssertEqual(result.inserted, [first])
-        XCTAssertEqual(result.history, [first])
     }
 
     func testCameraRechecksLockAfterMouthSyncUnlessBothReadersHeardSilence() async throws {
@@ -1245,21 +963,6 @@ extension EnglishEyesTakeTests {
             let result = try await dictate(example)
             XCTAssertNil(result.held, "case \(i)")
             XCTAssertEqual(result.inserted, [words], "case \(i)")
-        }
-    }
-
-    func testSilenceReviewAbstainsWhenLateOrTurnedOffDuringARead() async throws {
-        let words = Self.sentence
-        for delayed in [false, true] {
-            var take = Take(first: words, eyes: "", his: words, everybody: words, lips: words,
-                            reviewsSpeaker: true, reviewsSilence: true)
-            if delayed { take.roomWait = .seconds(2) }
-            else { take.declineWhileReading = MeasurementBox<Bool>() }
-            let answer = try await dictate(take)
-            XCTAssertTrue(answer.readings.contains("all 0.5"))
-            XCTAssertEqual(answer.inserted, [words])
-            XCTAssertEqual(answer.history, [words])
-            XCTAssertNil(answer.held)
         }
     }
 

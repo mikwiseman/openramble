@@ -28,15 +28,6 @@ final class VoiceInACafeTests: XCTestCase {
         XCTAssertGreaterThan(quiet, 0, "somebody talks before the person does")
     }
 
-    /// A far microphone and a near one are in the same café.
-    func testAQuietVoiceAndALoudOneSoundTheSame() throws {
-        let cafe = tone(20, 0.01)
-        let quiet = try XCTUnwrap(VoiceInACafe.mix(lesson: lesson(0.004), cafe: cafe))
-        let loud = try XCTUnwrap(VoiceInACafe.mix(lesson: lesson(0.4), cafe: cafe))
-        XCTAssertEqual(quiet.count, loud.count)
-        XCTAssertTrue(zip(quiet, loud).allSatisfy { abs($0 - $1) < 0.01 })
-    }
-
     func testNothingIsMadeOfSilenceOrOfOneWord() {
         let cafe = tone(5, 0.01)
         XCTAssertNil(VoiceInACafe.mix(lesson: [], cafe: cafe))

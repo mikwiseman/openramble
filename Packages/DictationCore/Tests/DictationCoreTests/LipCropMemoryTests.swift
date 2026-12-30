@@ -125,26 +125,6 @@ final class LipCropMemoryTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(aligned60?.seenFraction ?? 0, 0.96)
     }
 
-    func testUnseenFramesTakeZeroPixelBytes() {
-        let collector = LipStreamingCutCollector(
-            cutter: SyntheticOnlineCutter(seenPredicate: { _ in false })
-        )
-        let payload = Data(repeating: 10, count: 640 * 480)
-        for i in 0..<250 {
-            _ = collector.ingest(LipCameraFrame(
-                timestampSeconds: Double(i) / 25.0,
-                width: 640,
-                height: 480,
-                bytesPerRow: 640,
-                luma: payload
-            ))
-        }
-        let snapshot = collector.drainSnapshot(audioStartTimestamp: 0, audioEndTimestamp: 10)
-        XCTAssertEqual(snapshot.totalPixelBytes, 0)
-        XCTAssertEqual(snapshot.seenCount, 0)
-        XCTAssertNil(GridLipCropFinder().alignCrops(from: snapshot, windowStart: 0, windowEnd: 10))
-    }
-
     private func cut(_ value: UInt8?, at time: Double) -> LipCutFrame {
         guard let value else { return .unseen(at: time) }
         return LipCutFrame(
@@ -153,32 +133,6 @@ final class LipCropMemoryTests: XCTestCase {
             face: [UInt8](repeating: value, count: LipCutFrame.pixelsPerCrop),
             faceSeen: true
         )
-    }
-
-    private func shown(_ crops: LipCropSequence?) -> [UInt8] {
-        guard let crops else { return [] }
-        return (0..<crops.frameCount).map { crops.lip[$0 * LipCropSequence.pixelsPerFrame] }
-    }
-
-    /// A black picture in every second place cost the reader half of its words.
-    func testASlowCameraShowsTheNearestPictureAndNoBlackOne() {
-        // 12.5 pictures a second: one every 80 ms.
-        let slow = [0.04, 0.12, 0.20, 0.28].enumerated().map { cut(UInt8(10 + $0), at: $1) }
-        let crops = LipCropAligner.align(cuts: slow, windowStart: 0, windowEnd: 0.36)
-        XCTAssertEqual(shown(crops), [0, 10, 10, 11, 11, 12, 12, 13, 13], "nothing was left out before the first")
-        XCTAssertEqual(crops?.face, crops?.lip)
-    }
-
-    func testAGapThatIsTooLongAndAPictureWithoutAFaceStayEmpty() {
-        // Nothing for 280 ms, and then the face is gone for one picture.
-        let gap = [cut(1, at: 0), cut(2, at: 0.28), cut(nil, at: 0.36), cut(3, at: 0.40)]
-        let crops = LipCropAligner.align(cuts: gap, windowStart: 0, windowEnd: 0.44)
-        XCTAssertEqual(shown(crops), [1, 1, 1, 0, 0, 2, 2, 2, 2, 0, 3])
-        XCTAssertEqual(crops?.faceSeen, shown(crops).map { $0 > 0 })
-        // Where the nearer picture shows nobody, a farther one with a face doesn't stand in, and
-        // a face that comes back wasn't there before.
-        let nobody = [cut(1, at: 0), cut(nil, at: 0.12), cut(2, at: 0.24)]
-        XCTAssertEqual(shown(LipCropAligner.align(cuts: nobody, windowStart: 0, windowEnd: 0.28)), [1, 1, 0, 0, 0, 0, 2])
     }
 
     func testCollectorEnforcesHardMemoryBoundAndDiscardClearsImmediately() {

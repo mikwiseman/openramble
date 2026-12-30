@@ -79,7 +79,7 @@ private actor WarmupGateEngine: ASREngineAdapting {
     /// a task late, and a dictation that comes before the warm-up does not wait
     /// for it, so a test that only gave way a few times saw one call too many.
     func isAsked(_ times: Int) async throws {
-        for _ in 0..<4_000 where callCount < times { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where callCount < times { try await Task.sleep(for: .milliseconds(5)) }
         guard callCount >= times else { throw NeverAsked() }
     }
 

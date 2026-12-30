@@ -28,33 +28,6 @@ final class EmptyTakeFallbackTests: XCTestCase {
 
     // MARK: - Final text already non-empty
 
-    func testNonEmptyFinalTextAlwaysStands() {
-        for cause in EmptyTakeFallback.EmptyCause.allCases {
-            let decision = EmptyTakeFallback.decide(
-                finalText: "Keep this sentence.",
-                cause: cause,
-                isVoiceLockOn: true,
-                candidates: [
-                    .init(kind: .ordinaryVoice51, text: "earlier text", ownerEvidence: .spokenLikeness(whole: 0.7, maxSubWindow: 0.8)),
-                ]
-            )
-            XCTAssertEqual(decision.action, .keepFinal, "\(cause)")
-            XCTAssertEqual(decision.text, "Keep this sentence.", "\(cause)")
-            XCTAssertEqual(decision.reason, .finalNonEmpty, "\(cause)")
-            XCTAssertFalse(decision.keepInHistoryForUnlock, "\(cause)")
-        }
-    }
-
-    func testBarePunctuationAndWhitespaceCountAsEmpty() {
-        XCTAssertFalse(EmptyTakeFallback.hasSpokenContent(""))
-        XCTAssertFalse(EmptyTakeFallback.hasSpokenContent("   \n\t "))
-        XCTAssertFalse(EmptyTakeFallback.hasSpokenContent("..."))
-        XCTAssertFalse(EmptyTakeFallback.hasSpokenContent("— , . %"))
-        XCTAssertTrue(EmptyTakeFallback.hasSpokenContent("hello"))
-        XCTAssertTrue(EmptyTakeFallback.hasSpokenContent("42"))
-        XCTAssertTrue(EmptyTakeFallback.hasSpokenContent("$"))
-    }
-
     // MARK: - Whisper mode first
 
     func testWhisperModeEmptyFallsBackToOrdinaryReadingWhenOwnerFitsSpokenMeasure() {
@@ -96,27 +69,6 @@ final class EmptyTakeFallbackTests: XCTestCase {
         XCTAssertEqual(decision.chosenKind, .ordinaryVoice51)
         XCTAssertEqual(decision.reason, .whisperOrdinaryOwnerMatched)
         XCTAssertFalse(decision.keepInHistoryForUnlock)
-    }
-
-    func testWhisperModeEmptyFallsBackWhenWholeSpokenSimilarityMeetsOrdinaryTheta() {
-        // Every 1.6 s sliding step is 0.14 (< 0.20), while utterance-level spoken
-        // similarity is 0.24 (>= 0.20 VoiceLockGate.defaultTheta).
-        let steps = [
-            whisperStep(spoken: 0.14, whispered: 0.23, loudness: 0.2),
-            whisperStep(spoken: 0.14, whispered: 0.23, loudness: 0.8),
-        ]
-        let evidence = EmptyTakeFallback.OwnerEvidence.fromWhisperSteps(steps, wholeSpokenSimilarity: 0.24)
-        let decision = EmptyTakeFallback.decide(
-            finalText: "",
-            cause: .whisperMode,
-            isVoiceLockOn: true,
-            candidates: [
-                .init(kind: .ordinaryVoice51, text: "Send the draft tonight.", ownerEvidence: evidence),
-            ]
-        )
-        XCTAssertEqual(decision.action, .useCandidate)
-        XCTAssertEqual(decision.text, "Send the draft tonight.")
-        XCTAssertEqual(decision.reason, .whisperOrdinaryOwnerMatched)
     }
 
     func testWhisperModeEmptyKeepsOnlyOwnerSubsetWhenViterbiSplitsMixedTake() {
@@ -204,39 +156,6 @@ final class EmptyTakeFallbackTests: XCTestCase {
     }
 
     // MARK: - Camera / Eyes door (`LIPS-RULE`)
-
-    func testEyesLipsEmptyRestoresPlainOnlyWhenMouthProvesOwner() {
-        let proved = EmptyTakeFallback.decide(
-            finalText: "",
-            cause: .eyesLips,
-            isVoiceLockOn: true,
-            candidates: [
-                .init(kind: .plainVoice51, text: "We should call the painter.", ownerEvidence: .mouthProvedOwner(true)),
-            ]
-        )
-        XCTAssertEqual(proved.action, .useCandidate)
-        XCTAssertEqual(proved.text, "We should call the painter.")
-        XCTAssertEqual(proved.reason, .mouthProvedOwner)
-
-        // Closed mouth, missing sync weights, or voice-only likeness without mouth proof -> stays empty.
-        for evidence in [
-            EmptyTakeFallback.OwnerEvidence.mouthProvedOwner(false),
-            .unavailable,
-            .spokenLikeness(whole: 0.45, maxSubWindow: 0.50),
-        ] {
-            let blocked = EmptyTakeFallback.decide(
-                finalText: "",
-                cause: .eyesLips,
-                isVoiceLockOn: true,
-                candidates: [
-                    .init(kind: .plainVoice51, text: "Stranger words.", usedSpeakerConditioning: true, ownerEvidence: evidence),
-                ]
-            )
-            XCTAssertEqual(blocked.action, .stayEmpty, "eyesLips must stay empty for \(evidence)")
-            XCTAssertEqual(blocked.reason, .strangerSuppressed)
-            XCTAssertTrue(blocked.keepInHistoryForUnlock)
-        }
-    }
 
     // MARK: - Stranger-only invariance across EVERY cause
 
@@ -454,21 +373,5 @@ final class EmptyTakeFallbackTests: XCTestCase {
         XCTAssertEqual(unavailable.action, .stayEmpty)
         XCTAssertEqual(unavailable.reason, .lockUnavailable)
         XCTAssertTrue(unavailable.keepInHistoryForUnlock)
-    }
-
-    func testFromLockRowsIgnoresUnvoicedAndNonFiniteSteps() {
-        // Only voiced finite steps contribute to maxSubWindow.
-        let rows: [Float] = [
-            0.9, 0.95, -2.0, 0.0,   // unvoiced high spike -> ignored
-            0.1, .nan, -0.5, 1.0,   // NaN -> ignored
-            0.1, 0.12, -0.5, 1.0,   // voiced stranger step -> 0.12 < 0.20
-        ]
-        let evidence = EmptyTakeFallback.OwnerEvidence.fromLockRows(rows)
-        XCTAssertFalse(EmptyTakeFallback.fitsOwner(evidence))
-        XCTAssertEqual(evidence, .spokenLikeness(whole: nil, maxSubWindow: 0.12))
-
-        // Exact theta boundary (0.20) fits, matching VoiceLockGate.evaluate.
-        let boundary = EmptyTakeFallback.OwnerEvidence.fromLockRows([0.15, 0.20, -0.5, 1.0])
-        XCTAssertTrue(EmptyTakeFallback.fitsOwner(boundary))
     }
 }

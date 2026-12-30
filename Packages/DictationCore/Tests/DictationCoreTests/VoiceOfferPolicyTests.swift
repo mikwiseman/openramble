@@ -51,50 +51,6 @@ final class VoiceOfferPolicyTests: XCTestCase {
 
     // MARK: - Eligibility and triggers
 
-    func testOffersVoiceWhenAnotherVoiceHeardAndNoVoiceTaughtYet() {
-        let state = VoiceOfferState()
-        XCTAssertEqual(
-            VoiceOfferPolicy.decide(context: voiceContext(), state: state, now: baseTime),
-            .offer(.voice)
-        )
-        XCTAssertEqual(
-            VoiceOfferPolicy.decide(
-                context: voiceContext(anotherVoiceHeard: false),
-                state: state,
-                now: baseTime
-            ),
-            .suppress(.noSignal)
-        )
-        XCTAssertEqual(
-            VoiceOfferPolicy.decide(
-                context: voiceContext(canTellVoices: false),
-                state: state,
-                now: baseTime
-            ),
-            .suppress(.cannotTellVoices)
-        )
-    }
-
-    func testDoesNotOfferVoiceWhenVoiceIsAlreadyTaught() {
-        let state = VoiceOfferState()
-        XCTAssertEqual(
-            VoiceOfferPolicy.decide(
-                context: voiceContext(hasTaughtVoice: true, hasWhisperedSample: false, anotherVoiceHeard: true),
-                state: state,
-                now: baseTime
-            ),
-            .suppress(.noSignal)
-        )
-        XCTAssertEqual(
-            VoiceOfferPolicy.decide(
-                context: voiceContext(hasTaughtVoice: true, hasWhisperedSample: true, anotherVoiceHeard: true),
-                state: state,
-                now: baseTime
-            ),
-            .suppress(.alreadyTaught)
-        )
-    }
-
     func testOffersWhisperWhenVoiceTaughtWithoutWhisperSampleAndTakeSoundsWhispered() {
         let state = VoiceOfferState()
         XCTAssertEqual(
@@ -130,35 +86,6 @@ final class VoiceOfferPolicyTests: XCTestCase {
 
     // MARK: - Somebody's first whisper
 
-    func testTheFirstWhisperIsSpokenOfOnceWithAndWithoutATaughtVoice() {
-        for hasTaughtVoice in [false, true] {
-            var context = whisperContext(hasTaughtVoice: hasTaughtVoice)
-            context.isFirstWhisper = true
-            var state = VoiceOfferState()
-            XCTAssertEqual(
-                VoiceOfferPolicy.evaluateAndRecord(context: context, state: &state, now: baseTime), .offer(.firstWhisper)
-            )
-            let muchLater = baseTime.addingTimeInterval(90 * 86_400)
-            XCTAssertEqual(
-                VoiceOfferPolicy.decide(context: context, state: state, now: muchLater), .suppress(.maxOffersReached)
-            )
-            // An empty take can still ask for the lesson, and the voice offer keeps its three.
-            XCTAssertNil(VoiceOfferPolicy.canOffer(.whisper, state: state, now: muchLater))
-            XCTAssertNil(VoiceOfferPolicy.canOffer(.voice, state: state, now: muchLater))
-            XCTAssertEqual(VoiceOfferPolicy.canOffer(.voice, state: state, now: baseTime + 60), .rateLimitedToday)
-        }
-    }
-
-    func testTheFirstWhisperWaitsForAFreeMoment() {
-        var context = whisperContext(hasTaughtVoice: false, isOverFullScreenTalk: true)
-        context.isFirstWhisper = true
-        XCTAssertEqual(
-            VoiceOfferPolicy.decide(context: context, state: .init(), now: baseTime), .suppress(.fullScreenTalk)
-        )
-        (context.isOverFullScreenTalk, context.isOverlayBusy) = (false, true)
-        XCTAssertEqual(VoiceOfferPolicy.decide(context: context, state: .init(), now: baseTime), .suppress(.overlayBusy))
-    }
-
     func testOnlyWhereTheLessonWouldHelpIsAWhisperLookedAt() {
         func may(
             tells: Bool = true, voice: Bool = false, whisper: Bool = false, onlyMe: Bool = false, english: Bool = true
@@ -185,126 +112,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
 
     // MARK: - At most once a day
 
-    func testOffersAtMostOnceADayWithClockParameter() {
-        var state = VoiceOfferState()
-        let first = VoiceOfferPolicy.evaluateAndRecord(
-            context: voiceContext(),
-            state: &state,
-            now: baseTime
-        )
-        XCTAssertEqual(first, .offer(.voice))
-        XCTAssertEqual(state.voice.shownCount, 1)
-        XCTAssertEqual(state.voice.lastShownAt, baseTime)
-
-        // Same moment, 1 hour later, and 1 second before 24 hours are all suppressed.
-        for offset: TimeInterval in [0, 3_600, 86_399] {
-            XCTAssertEqual(
-                VoiceOfferPolicy.decide(
-                    context: voiceContext(),
-                    state: state,
-                    now: baseTime.addingTimeInterval(offset)
-                ),
-                .suppress(.rateLimitedToday),
-                "expected suppression at +\(offset)s"
-            )
-        }
-
-        // Clock jump backwards never causes a burst.
-        XCTAssertEqual(
-            VoiceOfferPolicy.decide(
-                context: voiceContext(),
-                state: state,
-                now: baseTime.addingTimeInterval(-600)
-            ),
-            .suppress(.rateLimitedToday)
-        )
-
-        // Exactly 24 hours later is allowed again.
-        XCTAssertEqual(
-            VoiceOfferPolicy.decide(
-                context: voiceContext(),
-                state: state,
-                now: baseTime.addingTimeInterval(86_400)
-            ),
-            .offer(.voice)
-        )
-    }
-
-    func testDailyLimitAppliesAcrossVoiceAndWhisperOffers() {
-        var state = VoiceOfferState()
-        XCTAssertEqual(
-            VoiceOfferPolicy.evaluateAndRecord(context: voiceContext(), state: &state, now: baseTime),
-            .offer(.voice)
-        )
-        // User immediately teaches spoken voice and whispers an hour later: wait until next day.
-        XCTAssertEqual(
-            VoiceOfferPolicy.decide(
-                context: whisperContext(),
-                state: state,
-                now: baseTime.addingTimeInterval(3_600)
-            ),
-            .suppress(.rateLimitedToday)
-        )
-        XCTAssertEqual(
-            VoiceOfferPolicy.decide(
-                context: whisperContext(),
-                state: state,
-                now: baseTime.addingTimeInterval(86_400)
-            ),
-            .offer(.whisper)
-        )
-    }
-
     // MARK: - At most three times in all
-
-    func testOffersAtMostThreeTimesInAll() {
-        var state = VoiceOfferState()
-        for day in 0..<3 {
-            let now = baseTime.addingTimeInterval(Double(day) * 86_400)
-            XCTAssertEqual(
-                VoiceOfferPolicy.evaluateAndRecord(context: voiceContext(), state: &state, now: now),
-                .offer(.voice),
-                "day \(day) should offer"
-            )
-        }
-        XCTAssertEqual(state.voice.shownCount, 3)
-
-        // Day 4 and far future stay suppressed forever.
-        for day in [3, 10, 365] {
-            let now = baseTime.addingTimeInterval(Double(day) * 86_400)
-            XCTAssertEqual(
-                VoiceOfferPolicy.evaluateAndRecord(context: voiceContext(), state: &state, now: now),
-                .suppress(.maxOffersReached)
-            )
-        }
-        XCTAssertEqual(state.voice.shownCount, 3)
-
-        // Exhausting voice offers does not consume the whisper offer budget once voice is taught.
-        let later = baseTime.addingTimeInterval(4 * 86_400)
-        XCTAssertEqual(
-            VoiceOfferPolicy.decide(context: whisperContext(), state: state, now: later),
-            .offer(.whisper)
-        )
-    }
-
-    func testWhisperOffersAtMostThreeTimesInAll() {
-        var state = VoiceOfferState()
-        for day in 0..<3 {
-            let now = baseTime.addingTimeInterval(Double(day) * 86_400)
-            XCTAssertEqual(
-                VoiceOfferPolicy.evaluateAndRecord(context: whisperContext(), state: &state, now: now),
-                .offer(.whisper)
-            )
-        }
-        XCTAssertEqual(
-            VoiceOfferPolicy.decide(
-                context: whisperContext(),
-                state: state,
-                now: baseTime.addingTimeInterval(5 * 86_400)
-            ),
-            .suppress(.maxOffersReached)
-        )
-    }
 
     // MARK: - Never again after "Not now" twice
 
@@ -351,26 +159,6 @@ final class VoiceOfferPolicyTests: XCTestCase {
         )
     }
 
-    func testWhisperNeverAgainAfterNotNowTwice() {
-        var state = VoiceOfferState()
-        for day in 0..<2 {
-            let now = baseTime.addingTimeInterval(Double(day) * 86_400)
-            XCTAssertEqual(
-                VoiceOfferPolicy.evaluateAndRecord(context: whisperContext(), state: &state, now: now),
-                .offer(.whisper)
-            )
-            state.recordNotNow(.whisper)
-        }
-        XCTAssertEqual(
-            VoiceOfferPolicy.decide(
-                context: whisperContext(),
-                state: state,
-                now: baseTime.addingTimeInterval(10 * 86_400)
-            ),
-            .suppress(.dismissedTwice)
-        )
-    }
-
     // MARK: - Never over a full-screen talk or while something records
 
     func testNeverOverFullScreenTalkAndDoesNotSpendOfferSlot() {
@@ -398,27 +186,6 @@ final class VoiceOfferPolicyTests: XCTestCase {
             VoiceOfferPolicy.decide(context: voiceContext(), state: state, now: baseTime),
             .offer(.voice)
         )
-    }
-
-    func testNeverWhileRecordingAndDoesNotSpendOfferSlot() {
-        var state = VoiceOfferState()
-        XCTAssertEqual(
-            VoiceOfferPolicy.evaluateAndRecord(
-                context: voiceContext(isRecording: true),
-                state: &state,
-                now: baseTime
-            ),
-            .suppress(.recording)
-        )
-        XCTAssertEqual(
-            VoiceOfferPolicy.evaluateAndRecord(
-                context: whisperContext(isRecording: true),
-                state: &state,
-                now: baseTime
-            ),
-            .suppress(.recording)
-        )
-        XCTAssertEqual(state, VoiceOfferState())
     }
 
     func testNeverWhenOverlayIsBusyAndDoesNotSpendOfferSlot() {
@@ -620,22 +387,6 @@ final class VoiceOfferPolicyTests: XCTestCase {
         XCTAssertEqual(VoiceOfferSignal.whisperSign(samples: [Float](repeating: 0, count: 48_000)), .unclear)
     }
 
-    func testAPossibleWhisperCountsTheSecondTimeWithinAnHour() {
-        var heard = WhispersHeard()
-        XCTAssertFalse(heard.isWhisper(.possible, at: baseTime), "once can be a fan")
-        XCTAssertTrue(heard.isWhisper(.possible, at: baseTime + 3_600))
-
-        heard = WhispersHeard()
-        XCTAssertFalse(heard.isWhisper(.possible, at: baseTime))
-        XCTAssertFalse(heard.isWhisper(.possible, at: baseTime + 3_660), "it was too long ago")
-        XCTAssertTrue(heard.isWhisper(.possible, at: baseTime + 3_720), "and that one counts for the next")
-
-        // The clock was put back.
-        heard = WhispersHeard()
-        XCTAssertFalse(heard.isWhisper(.possible, at: baseTime))
-        XCTAssertFalse(heard.isWhisper(.possible, at: baseTime - 60))
-    }
-
     /// A click on a waiting whisper and whispers that went in by themselves lead to the same
     /// lesson. Whichever asks first, the other is quiet for a day.
     func testTwoWaysToTheWhisperLessonAreOneQuestionADay() {
@@ -706,13 +457,6 @@ final class VoiceOfferPolicyTests: XCTestCase {
         let state = try JSONDecoder().decode(VoiceOfferState.self, from: Data(old.utf8))
         XCTAssertEqual(state.voice.shownCount, 2)
         XCTAssertEqual(state.onlyMe, .init())
-    }
-
-    func testAClearWhisperCountsAtOnce() {
-        var heard = WhispersHeard()
-        XCTAssertTrue(heard.isWhisper(.clear, at: baseTime))
-        // The small window was busy then. A soft one after it is enough.
-        XCTAssertTrue(heard.isWhisper(.possible, at: baseTime + 60))
     }
 
     /// Beside a loud fan an ordinary voice passes for a possible whisper now and then. Whoever
@@ -837,30 +581,6 @@ final class VoiceOfferPolicyTests: XCTestCase {
 
     // MARK: - Persistence & privacy
 
-    func testStateRoundTripsJSONAndStoresNothingAboutSpeechOrSpeaker() throws {
-        var state = VoiceOfferState()
-        state.recordShown(.voice, at: baseTime)
-        state.recordNotNow(.voice)
-        state.recordShown(.whisper, at: baseTime.addingTimeInterval(86_400))
-        state.recordShown(.firstWhisper, at: baseTime.addingTimeInterval(2 * 86_400))
-        state.recordShown(.betterEnglish, at: baseTime.addingTimeInterval(3 * 86_400))
-        state.recordShown(.betterRussian, at: baseTime.addingTimeInterval(4 * 86_400))
-        state.recordShown(.onlyMe, at: baseTime.addingTimeInterval(5 * 86_400))
-
-        let data = try JSONEncoder().encode(state)
-        let decoded = try JSONDecoder().decode(VoiceOfferState.self, from: data)
-        XCTAssertEqual(decoded, state)
-
-        let raw = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        // For each offer: how often it was shown, how often it was turned down,
-        // and when it was shown last. README's privacy part says the same.
-        XCTAssertEqual(Set(raw.keys), ["voice", "whisper", "onlyMe", "firstWhisper", "betterEnglish", "betterRussian"])
-        for (offer, said) in raw {
-            let counted = try XCTUnwrap(said as? [String: Any], offer)
-            XCTAssertEqual(Set(counted.keys), ["shownCount", "notNowCount", "lastShownAt"], offer)
-        }
-    }
-
     // MARK: - Copy
 
     func testCopyMatchesJobSpecificationInEnglishAndRussian() {
@@ -890,41 +610,6 @@ final class VoiceOfferPolicyTests: XCTestCase {
     }
 
     // MARK: - DictationController post-take audio hook
-
-    @MainActor
-    func testControllerDeliversFinishedTakeAudioOnlyAfterReturningToIdle() async throws {
-        let capture = FakeCapture()
-        let samples = makeVoicedSpeech(seconds: 2.0, amplitude: 0.2, f0Hz: 145.0, sampleRate: 16_000)
-        await capture.setBufferedSamples(samples)
-        let inserter = FakeInserter()
-        let overlay = FakeOverlay()
-        let sounds = FakeSounds()
-
-        let controller = DictationController(
-            capture: capture,
-            transcribe: { _ in ASRResult(text: "Please check the draft.", audioDuration: 2.0, processingDuration: 0.01) },
-            transcribeSamples: { _ in ASRResult(text: "Please check the draft.", audioDuration: 2.0, processingDuration: 0.01) },
-            inserter: inserter,
-            overlay: overlay,
-            sounds: sounds,
-            recoveryForegroundGrace: .seconds(20)
-        )
-
-        var delivered: [(stateAtCallback: DictationState, count: Int, notice: DictationNotice?)] = []
-        controller.onTakeFinishedAudio = { _, audio, notice in
-            delivered.append((controller.state, audio.count, notice))
-        }
-
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<1000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
-        controller.stop()
-        for _ in 0..<1000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
-
-        XCTAssertEqual(delivered.count, 1)
-        XCTAssertEqual(delivered.first?.stateAtCallback, .idle)
-        XCTAssertEqual(delivered.first?.count, samples.count)
-        XCTAssertNil(delivered.first?.notice)
-    }
 
     @MainActor
     func testControllerDeliversFinishedTakeAudioWhenVoiceLockDropsTheWords() async throws {

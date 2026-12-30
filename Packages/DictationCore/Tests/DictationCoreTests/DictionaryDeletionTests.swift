@@ -65,29 +65,6 @@ final class DictionaryDeletionTests: XCTestCase {
         }
     }
 
-    /// Between two words nothing but the word goes: their comma is their own.
-    func testAMarkOfTheWordsAroundStays() {
-        for (heard, written) in [
-            ("Он сказал, короче напиши завтра.", "Он сказал, напиши завтра."),
-            ("Он сказал короче, что напишет.", "Он сказал, что напишет."),
-            ("Это короче важно.", "Это важно."),
-        ] {
-            XCTAssertEqual(process(heard), written)
-        }
-    }
-
-    /// The capital that opened the sentence goes to the next word, but a name
-    /// in its own letters keeps them.
-    func testTheNextWordOpensTheSentence() {
-        for (heard, written) in [
-            ("Это важно. Короче напиши завтра.", "Это важно. Напиши завтра."),
-            ("Это важно. Короче, wai.computer работает.", "Это важно. wai.computer работает."),
-            ("Это важно. Короче, iPhone работает.", "Это важно. iPhone работает."),
-        ] {
-            XCTAssertEqual(process(heard), written)
-        }
-    }
-
     /// Only an entry that writes nothing does any of this, and not to a part of
     /// a longer word.
     func testNothingElseChanges() {

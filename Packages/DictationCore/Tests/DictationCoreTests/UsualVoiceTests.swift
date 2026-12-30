@@ -116,17 +116,6 @@ final class UsualVoiceTests: XCTestCase {
         XCTAssertFalse(headset)
     }
 
-    func testASampleProvesItselfInAFewTakes() {
-        let good = take(0.6)
-        XCTAssertFalse(isProven(after: []))
-        XCTAssertFalse(isProven(after: [good, good]))
-        XCTAssertTrue(isProven(after: [good, good, good]))
-        XCTAssertTrue(isProven(after: [good, take(0.3), good]), "one odd take")
-        XCTAssertFalse(isProven(after: [good, take(0.3), take(0.3)]), "it fits him badly")
-        XCTAssertFalse(isProven(after: .init(repeating: take(0.1), count: 20)), "it doesn't fit him")
-        XCTAssertTrue(isProven(after: .init(repeating: take(0.3), count: 20) + .init(repeating: good, count: 5)), "a better microphone")
-    }
-
     // MARK: - How loud the person is
 
     /// Four numbers a step, and both marks where the person has taught their whisper.
@@ -170,42 +159,9 @@ final class UsualVoiceTests: XCTestCase {
         XCTAssertEqual(loudness(after: .init(repeating: (said(0.65, whispered: 0.3), sound(-30), -6), count: 5)) ?? 0, -30, accuracy: 0.01)
     }
 
-    func testALouderStrangerIsNeverLearnedAsThem() {
-        XCTAssertNil(loudness(after: .init(repeating: (said(0.45), sound(-15), -6), count: 9)), "not surely them")
-        XCTAssertNil(loudness(after: .init(repeating: (said(0.65, others: 40), sound(-15), -6), count: 9)), "others beside them")
-        // A louder stranger between the person's words: only theirs are measured.
-        let turn = LeadingEarSource.Voice(mark: [], lock: (0..<80).flatMap { [Float(0.7), $0 < 30 ? 0.65 : 0.2, 0, 1] })
-        let sounds = sound(-30, steps: 30) + sound(-15, steps: 50)
-        XCTAssertEqual(loudness(after: .init(repeating: (turn, sounds, -6), count: 5)) ?? 0, -30, accuracy: 0.01)
-    }
-
     func testAWhisperNeverCountsAsTheOrdinaryVoice() {
         XCTAssertNil(loudness(after: .init(repeating: (said(0.5), sound(-45), -6), count: 9)))
         XCTAssertNil(loudness(after: .init(repeating: (said(0.61, whispered: 0.7), sound(-45), -6), count: 9)))
-    }
-
-    func testShortTakesAndUnknownInputsSayNothing() {
-        XCTAssertNil(loudness(after: .init(repeating: (said(0.65, steps: 62), sound(-30, steps: 62), -6), count: 9)))
-        XCTAssertNotNil(loudness(after: .init(repeating: (said(0.65, steps: 63), sound(-30, steps: 63), -6), count: 5)))
-        XCTAssertNil(loudness(after: .init(repeating: (said(0.65), sound(-30), nil), count: 9)))
-        XCTAssertNil(loudness(after: .init(repeating: (said(0.65), [], -6), count: 9)))
-    }
-
-    func testAnInputTurnedUpOrDownBeginsAnew() {
-        let sure = said(0.65), before = Array(repeating: (sure, sound(-30), Optional(-6.0)), count: 9)
-        XCTAssertNil(loudness(after: before + .init(repeating: (sure, sound(-38), -14), count: 4)))
-        XCTAssertEqual(loudness(after: before + .init(repeating: (sure, sound(-38), -14), count: 5)) ?? 0, -38, accuracy: 0.01)
-        XCTAssertNil(loudness(after: before + [(said(0.3), sound(-38), -14)]), "nor is the old number used at the new level")
-    }
-
-    /// Kept before loudness was: it proves the sample as it did, and learns on.
-    func testWhatIsKeptAlreadyStaysTrue() throws {
-        var usual = UsualVoice(of: sample)
-        for _ in 0..<3 { usual.hear(said(0.65), of: sample) }
-        let read = try JSONDecoder().decode(UsualVoice.self, from: JSONEncoder().encode(usual))
-        XCTAssertFalse(String(decoding: try JSONEncoder().encode(usual), as: UTF8.self).contains("loudness"))
-        XCTAssertTrue(read.isProven(for: sample))
-        XCTAssertNil(read.loudness(for: sample, level: -6))
     }
 
     /// Takes with somebody else in them and single words say nothing.

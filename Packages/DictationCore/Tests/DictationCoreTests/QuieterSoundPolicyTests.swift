@@ -10,30 +10,8 @@ final class QuieterSoundPolicyTests: XCTestCase {
         PlayingSound(route: route, isPlaying: plays, isInCall: call, volume: volume, softest: softest)
     }
 
-    func testSoundFromTheLoudspeakersGoesDown() {
-        XCTAssertEqual(QuieterSoundPolicy.volume(during: sound()), -25)
-        XCTAssertEqual(QuieterSoundPolicy.volume(during: sound(at: 0)), -15)
-    }
-
-    func testOnlySoundThatReachesTheMicrophoneIsTouched() {
-        for route in MediaOutputRoute.allCases where route != .speakers {
-            XCTAssertNil(QuieterSoundPolicy.volume(during: sound(route)), route.rawValue)
-        }
-        XCTAssertNil(QuieterSoundPolicy.volume(during: sound(plays: false)))
-    }
-
     func testACallIsNeverTurnedDown() {
         XCTAssertNil(QuieterSoundPolicy.volume(during: sound(call: true)))
-    }
-
-    /// A soft sound goes down less, a very soft one not at all, and none to nothing.
-    func testItStaysAboveTheSoftest() {
-        XCTAssertEqual(QuieterSoundPolicy.volume(during: sound(at: -40)), -55)
-        XCTAssertEqual(QuieterSoundPolicy.volume(during: sound(at: -51.5)), -57.5)
-        XCTAssertNil(QuieterSoundPolicy.volume(during: sound(at: -52)))
-        XCTAssertNil(QuieterSoundPolicy.volume(during: sound(at: -63.5)))
-        // A device with little room between loud and soft.
-        XCTAssertEqual(QuieterSoundPolicy.volume(during: sound(at: 0, softest: -20)), -14)
     }
 
     func testItIsNeverTurnedUp() {

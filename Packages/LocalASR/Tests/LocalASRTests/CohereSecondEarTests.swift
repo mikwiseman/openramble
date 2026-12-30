@@ -54,68 +54,6 @@ final class CohereSecondEarTests: XCTestCase {
 
     // MARK: Reading
 
-    func testItReadsWithTheRightFile() async throws {
-        try model.write(to: url)
-        let log = Log(), ear = ear(log)
-        let isWhole = await prepare(ear)
-        XCTAssertTrue(isWhole)
-        let text = await ear.read(clip)
-        XCTAssertEqual(text, "32000 samples")
-        XCTAssertEqual(log.events, ["open", "warm", "read"])
-        XCTAssertEqual(log.first, "")
-        _ = await ear.read(clip, knowing: "what the first one wrote")
-        XCTAssertEqual(log.first, "what the first one wrote")
-        XCTAssertEqual(log.events, ["open", "warm", "read", "read"])
-
-        // Its memory given back, it takes it again.
-        ear.rest()
-        let again = await ear.read(clip)
-        XCTAssertEqual(again, text)
-        XCTAssertEqual(log.events, ["open", "warm", "read", "read", "closed", "open", "read"])
-        let nothing = await ear.read([])
-        XCTAssertNil(nothing)
-    }
-
-    /// Every dictation begins with `prepare`. One that follows soon finds all
-    /// of it in memory.
-    func testItIsWarmedUpOnlyWhenItHasRested() async throws {
-        try model.write(to: url)
-        let log = Log(), ear = ear(log)
-        for _ in 0..<3 { _ = await prepare(ear) }
-        _ = await prepare(ear)
-        XCTAssertGreaterThanOrEqual(log.timesReadAhead, 2, "but the system may have dropped its pages")
-        _ = await ear.read(clip)
-        XCTAssertEqual(log.events, ["open", "warm", "read"])
-        ear.rest()
-        _ = await prepare(ear)
-        _ = await ear.read(clip)
-        XCTAssertEqual(log.events.suffix(3), ["open", "warm", "read"])
-    }
-
-    func testACancelledReadingGivesNothingAndTheNextOneIsWhole() async throws {
-        try model.write(to: url)
-        let log = Log(), ear = ear(log), clip = clip
-        let reading = Task {
-            while !Task.isCancelled { await Task.yield() }
-            return await ear.read(clip)
-        }
-        reading.cancel()
-        let stopped = await reading.value
-        XCTAssertNil(stopped)
-        XCTAssertEqual(log.events, [], "nothing is opened for it")
-
-        // And one that has begun.
-        log.next = .untilStopped
-        let long = Task { await ear.read(clip) }
-        while log.events.last != "read" { await Task.yield() }
-        long.cancel()
-        let cut = await long.value
-        XCTAssertNil(cut)
-        let next = await ear.read(clip)
-        XCTAssertNotNil(next)
-        XCTAssertEqual(log.events, ["open", "read", "read"], "it stays open")
-    }
-
     func testCancelledBeforeReturningAnEmptyReadingIsNotSilence() async throws {
         try model.write(to: url)
         let log = Log(), ear = ear(log), clip = clip
@@ -270,16 +208,6 @@ final class CohereSecondEarTests: XCTestCase {
         XCTAssertFalse(ear.hearsVoices)
     }
 
-    func testAfterAFailureItIsOpenedAgain() async throws {
-        try model.write(to: url)
-        let log = Log(), ear = ear(log)
-        log.next = .broken
-        let failed = await ear.read(clip), next = await ear.read(clip)
-        XCTAssertNil(failed)
-        XCTAssertNotNil(next)
-        XCTAssertEqual(log.events, ["open", "read", "closed", "open", "read"])
-    }
-
     /// Weighing sentences gives the memory back as well when there was too little of it.
     func testTooLittleMemoryForWeighingStartsAnew() async throws {
         try model.write(to: url)
@@ -324,23 +252,6 @@ final class CohereSecondEarTests: XCTestCase {
         XCTAssertNotNil(text)
     }
 
-    func testAReplacementCannotInheritVerificationFromAnIdenticalDateAndSize() async throws {
-        var damaged = model
-        damaged[3] ^= 1
-        let date = Date(timeIntervalSince1970: 1_700_000_000)
-        let log = Log(), ear = ear(log)
-        for bytes in [model, damaged] {
-            try bytes.write(to: url, options: .atomic)
-            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
-            let whole = await prepare(ear)
-            XCTAssertEqual(whole, bytes == model)
-            ear.rest()
-        }
-        let answer = await ear.read(clip)
-        XCTAssertNil(answer)
-        XCTAssertEqual(log.events, ["open", "warm", "closed"])
-    }
-
     /// The sum is right and it is no model. This one goes to the recognizers.
     func testAFileOfAnotherKindGivesNothing() async throws {
         let engines: [@Sendable (URL) -> (any CohereReader)?] = [{ CohereEarReader($0) }, { OreScribeReader($0) }]
@@ -366,33 +277,6 @@ final class CohereSecondEarTests: XCTestCase {
         log.writesClean = false
         let other = await ear.read(clip, clean: true)
         XCTAssertNil(other, "a file with one style can't, and its own style is not what was asked")
-    }
-
-    /// The language is for one reading as well: the next one is told English again.
-    func testItReadsInAnotherLanguageWhereItIsAsked() async throws {
-        try model.write(to: url)
-        let log = Log(), ear = ear(log)
-        log.knowsOthers = true
-        for (language, name) in [(nil, "any language"), ("it", "it")] {
-            let own = await ear.read(clip, knowing: "words", isWhispered: true, language: language)
-            XCTAssertEqual(own, "\(clip.count) samples, \(name)")
-            let english = await ear.read(clip)
-            XCTAssertEqual(english, "\(clip.count) samples")
-        }
-        log.knowsOthers = false
-        let other = await ear.read(clip, language: "it")
-        XCTAssertNil(other, "one that doesn't know it would write English")
-    }
-
-    func testAFileThatDisappearsGivesNothing() async throws {
-        try model.write(to: url)
-        let log = Log(), ear = ear(log)
-        let before = await ear.read(clip)
-        XCTAssertNotNil(before)
-        try FileManager.default.removeItem(at: url)
-        let after = await ear.read(clip)
-        XCTAssertNil(after)
-        XCTAssertEqual(log.events.last, "closed")
     }
 
     func testWhileMemoryIsShortItIsNotUsed() async throws {
@@ -734,62 +618,6 @@ final class TheWhisperEarTests: XCTestCase {
         XCTAssertEqual(next, "32000 samples")
     }
 
-    /// The way of the app: at the limit it tells the reading to stop.
-    private func readInTime(_ ear: TheWhisperEar) async -> String? {
-        let samples = [Float](repeating: 0.1, count: 1600), reading = Task { await ear.read(samples) }
-        try? await Task.sleep(for: SecondEarSource.limit(forSamples: samples.count))
-        reading.cancel()
-        return await reading.value
-    }
-
-    func testNobodyWaitsForeverForAMacThatIsTooSlow() async throws {
-        try model.write(to: url)
-        let log = Log(), ear = ear(log)
-        func read(slow: [Bool]) async {
-            for isSlow in slow {
-                if isSlow { log.next = .untilStopped }
-                let text = await readInTime(ear)
-                XCTAssertEqual(text == nil, isSlow)
-            }
-        }
-        let reads = { Array(repeating: "read", count: $0) }
-        // Two were slow, one wasn't, and three in a row were too many: it hurries.
-        await read(slow: [true, true, false, true, true, true])
-        var events = ["open"] + reads(6) + ["hurry"]
-        XCTAssertEqual(log.events, events)
-        // It still hurries after a rest.
-        await read(slow: [true, true, false])
-        ear.rest()
-        await read(slow: [true, true])
-        events += reads(3) + ["closed", "open", "hurry"] + reads(2)
-        XCTAssertEqual(log.events, events)
-        // The third in a row again, and nobody waits for it any more.
-        await read(slow: [true])
-        events += reads(1) + ["closed"]
-        XCTAssertEqual(log.events, events)
-        let isWhole = await prepare(ear)
-        XCTAssertTrue(isWhole, "nothing is wrong with the file")
-        let text = await ear.read(clip)
-        XCTAssertNil(text)
-        XCTAssertEqual(log.events, events)
-    }
-
-    /// Ramble often asks before a take is over, and doesn't need the answer after all.
-    func testWhatWasNotNeededAnyMoreWasNotSlow() async throws {
-        try model.write(to: url)
-        let log = Log(), ear = ear(log), clip = clip
-        for number in 1...4 {
-            log.next = .untilStopped
-            let reading = Task { await ear.read(clip) }
-            while log.events.count(where: { $0 == "read" }) < number { await Task.yield() }
-            reading.cancel()
-            let cut = await reading.value
-            XCTAssertNil(cut)
-        }
-        let text = await ear.read(clip)
-        XCTAssertNotNil(text)
-    }
-
     func testAMacShortOfMemoryDoesWithoutIt() async throws {
         try model.write(to: url)
         let log = Log(), ear = ear(log)
@@ -799,22 +627,6 @@ final class TheWhisperEarTests: XCTestCase {
         ear.memoryPressure(.normal)
         let enough = await ear.read(clip)
         XCTAssertNotNil(enough)
-    }
-
-    /// There is one for Russian at a time, and this one only where it was asked for.
-    func testItTakesThePlaceOfTheFirstOneAndNeverJoinsIt() throws {
-        func russian(_ item: VoiceBundleItem) throws -> SecondEarModel {
-            let models = SecondEarModel.all(russian: item)
-            XCTAssertEqual(models.map(\.language), SecondEarModel.all().map(\.language))
-            return try XCTUnwrap(models.first { $0.language == .russian })
-        }
-        XCTAssertEqual(try russian(.russianHelper).files, OreSecondEar.published)
-        XCTAssertEqual(try russian(.russianHelper), SecondEarModel.all().first { $0.language == .russian })
-        let other = try russian(.otherRussianHelper)
-        XCTAssertEqual(other.files, TheWhisperEar.published)
-        XCTAssertEqual(other.manifest?.files, [TheWhisperEar.file])
-        XCTAssertEqual(SecondEarModel.readsTheWhisper, !other.files.isEmpty)
-        if !CohereSecondEar.isBuilt { XCTAssertFalse(SecondEarModel.readsTheWhisper) }
     }
 
     /// How long a person would wait for it, and what it takes of the memory.

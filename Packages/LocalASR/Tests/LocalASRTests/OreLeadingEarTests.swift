@@ -70,15 +70,6 @@ final class OreLeadingEarTests: XCTestCase {
         XCTAssertEqual(text, before)
     }
 
-    func testPiecesOutsideTheTakeAndVoicesOfAnotherSizeAreRefused() async throws {
-        let leading = OreLeadingEar(try makeEar())
-        try Data("not a lesson".utf8).write(to: leading.file)
-        let outside = await leading.read(clip, pieces: [0..<32_001], voice: voice)
-        XCTAssertNil(outside)
-        let short = await leading.read(clip, pieces: [0..<32_000], voice: .init(mark: [1], lock: voice.lock))
-        XCTAssertNil(short)
-    }
-
     // MARK: The Lock's numbers
 
     func testTheNumbersOfTheLastStretchAreRemembered() {

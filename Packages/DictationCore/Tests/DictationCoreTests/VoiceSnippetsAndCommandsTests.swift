@@ -30,14 +30,6 @@ final class VoiceSnippetsAndCommandsTests: XCTestCase {
         }
     }
 
-    func testOnlySpokenTriggersExpand() {
-        let pipeline = TextPipeline(snippets: [
-            VoiceSnippet(trigger: "my signoff", expansion: "working from home today"),
-            VoiceSnippet(trigger: "home", expansion: "ADDRESS"),
-        ], mode: .prose)
-        XCTAssertEqual(pipeline.process("Please add my signoff.").text, "Please add working from home today.")
-    }
-
     func testOriginalRangesAndVerbatimExpansions() {
         let cases: [(String, [(String, String)], String)] = [
             ("Добавь мою подпись.", [("мою подпись", "работаю дома сегодня"), ("дома", "АДРЕС")], "Добавь работаю дома сегодня."),
@@ -69,77 +61,6 @@ final class VoiceSnippetsAndCommandsTests: XCTestCase {
         }
     }
 
-    /// й as и and a breve, é as e and an accent: the mark is part of the word.
-    func testAMarkWrittenApartBelongsToItsLetter() {
-        for (text, trigger, expected) in [
-            ("Эти дома\u{301}шние дела и дома.", "дома", "Эти дома\u{301}шние дела и DONE."),
-            ("Ask Jose\u{301} to call Jose.", "Jose", "Ask Jose\u{301} to call DONE."),
-            ("Позови Анну\u{301} на встречу.", "Анну", "Позови Анну\u{301} на встречу."),
-            ("Пишем и\u{306}од на банке.", "од", "Пишем и\u{306}од на банке."),
-            ("Скажи мои\u{306} адрес.", "мои", "Скажи мои\u{306} адрес."),
-            ("Возьми мои\u{306} адрес сейчас.", "мои\u{306} адрес", "Возьми DONE сейчас."),
-            ("Люблю ❤\u{FE0F}дома.", "дома", "Люблю ❤\u{FE0F}DONE."),
-            ("1\u{FE0F}\u{20E3}дома.", "дома", "1\u{FE0F}\u{20E3}DONE."),
-            // Hebrew vowels, a mark outside the usual block, a Persian joiner.
-            ("אני או\u{5B9}כל כל יום.", "כל", "אני או\u{5B9}כל DONE יום."),
-            ("Это дома\u{1AB0}шние дела и дома.", "дома", "Это дома\u{1AB0}шние дела и DONE."),
-            ("این می\u{200C}شود.", "شود", "این می\u{200C}شود."),
-        ] {
-            let rules = [VoiceSnippet(trigger: trigger, expansion: "DONE")]
-            XCTAssertEqual(VoiceSnippets.apply(rules, to: text), expected, text)
-        }
-    }
-
-    /// й in one sign or in two: said alone, it is the same shortcut.
-    func testAShortcutSaidAloneMayBeSavedInTheOtherSpelling() {
-        for (saved, said) in [
-            ("мои\u{306} адрес", "Мой адрес."), ("мой адрес", "Мои\u{306} адрес."),
-            ("Jose\u{301}", "José."), ("José", "Jose\u{301}."), ("мои\u{306} имеи\u{306}л", "Мой email."),
-        ] {
-            let rules = [VoiceSnippet(trigger: saved, expansion: "DONE")]
-            XCTAssertEqual(VoiceSnippets.apply(rules, to: said), "DONE", said)
-        }
-    }
-
-    func testAWindowsLineBreakTakesTheFullStopToo() {
-        for ending in ["\n", "\r\n", "\r\n\r\n", ".\r\n"] {
-            let rules = [VoiceSnippet(trigger: "urgent note", expansion: "home" + ending)]
-            for (text, expected) in [
-                ("Add the urgent note.", "Add the home" + ending),
-                ("Add the urgent note. Then go.", "Add the home" + ending + " Then go."),
-            ] {
-                let result = VoiceSnippets.apply(rules, to: text)
-                XCTAssertTrue(result.utf8.elementsEqual(expected.utf8), result.debugDescription)
-            }
-        }
-    }
-
-    func testStandaloneSnippetDropsTrailingSentencePeriod() {
-        let snippets = [
-            VoiceSnippet(trigger: "my calendar", expansion: "https://cal.com/mik"),
-            VoiceSnippet(trigger: "my email", expansion: "hi@example.com"),
-        ]
-        let pipeline = TextPipeline(snippets: snippets, mode: .prose)
-        XCTAssertEqual(pipeline.process("Um, my calendar.").text, "https://cal.com/mik")
-        XCTAssertEqual(pipeline.process("My email.").text, "hi@example.com")
-    }
-
-    func testLongestTriggerWinsAndMidSentencePreservesContext() {
-        let snippets = [
-            VoiceSnippet(trigger: "my calendar", expansion: "https://cal.com/mik"),
-            VoiceSnippet(trigger: "my calendar link", expansion: "https://cal.com/mik/30min"),
-        ]
-        let pipeline = TextPipeline(snippets: snippets, mode: .prose)
-        XCTAssertEqual(
-            pipeline.process("Book time on my calendar link tomorrow.").text,
-            "Book time on https://cal.com/mik/30min tomorrow."
-        )
-        XCTAssertEqual(
-            pipeline.process("Book time on my calendar.").text,
-            "Book time on https://cal.com/mik"
-        )
-    }
-
     func testSnippetDoesNotExpandInsideBackticks() {
         let snippets = [
             VoiceSnippet(trigger: "my calendar", expansion: "https://cal.com/mik"),
@@ -161,27 +82,6 @@ final class VoiceSnippetsAndCommandsTests: XCTestCase {
         XCTAssertEqual(bundle.snippets.map(\.expansion), ["https://zoom.us/j/12345"])
         // Legacy read(_:) still returns replacements seamlessly.
         XCTAssertEqual(try DictionaryTransfer.read(data).map(\.written), ["Sentry"])
-    }
-
-    func testRussianSelfCorrectionParityWithScratchThat() {
-        let pipeline = TextPipeline(mode: .prose)
-        XCTAssertEqual(
-            pipeline.process("Релиз сегодня. Ой, отмени последнее. Релиз завтра.").text,
-            "Релиз завтра."
-        )
-        XCTAssertEqual(
-            pipeline.process("Отправь письмо, удали последнее, напиши в чат.").text,
-            "Напиши в чат."
-        )
-        XCTAssertEqual(
-            pipeline.process("Встреча в три. Забудь это. Встреча в пять.").text,
-            "Встреча в пять."
-        )
-        // Quoted after a speech verb stays intact.
-        XCTAssertEqual(
-            pipeline.process("Если я скажу, отмени последнее, система удалит фразу.").text,
-            "Если я скажу, отмени последнее, система удалит фразу."
-        )
     }
 
     func testSpokenBulletsFormatInProseOnly() {

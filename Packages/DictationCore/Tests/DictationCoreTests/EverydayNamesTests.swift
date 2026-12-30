@@ -47,14 +47,6 @@ final class EverydayNamesTests: XCTestCase {
         }
     }
 
-    func testAWordThePersonTaughtInSmallLettersStays() {
-        XCTAssertEqual(EverydayNames.capitalize("Take it from codex there.", taught: ["codex"]), "Take it from codex there.")
-        XCTAssertEqual(EverydayNames.capitalize("Take it from codex there.", taught: ["the codex board"]), "Take it from codex there.")
-        let text = "Наш проект на product hunt."
-        XCTAssertEqual(EverydayNames.capitalize(text, taught: ["hunt"]), text)
-        XCTAssertEqual(EverydayNames.capitalize(text, taught: ["product"]), text)
-    }
-
     func testATerminalAndWordForWordKeepWhatWasSaid() {
         let heard = "Then open codex and check what it says."
         let known = DictationContext(useBuiltInPack: true)

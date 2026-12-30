@@ -12,6 +12,7 @@ import XCTest
 actor Gate {
     private var isOpen = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
+    var isWaitedAt: Bool { !waiters.isEmpty }
 
     func pass() async {
         guard !isOpen else { return }

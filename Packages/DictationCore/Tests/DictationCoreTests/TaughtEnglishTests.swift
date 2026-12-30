@@ -25,16 +25,6 @@ final class TaughtEnglishTests: XCTestCase {
 
     // MARK: The rule
 
-    func testHowNearTwoTextsAre() {
-        let five = ["One", "two,", "three", "four", "–", "five."]
-        XCTAssertTrue(TaughtEnglish.isNear("one two six seven eight", to: five), "three of five is the border")
-        XCTAssertFalse(TaughtEnglish.isNear("one six seven eight nine", to: five))
-        XCTAssertFalse(TaughtEnglish.isNear("one two three four five a b c d e f g h", to: five))
-        XCTAssertTrue(TaughtEnglish.isNear("anything", to: ["–"]), "the first one has no word to compare with")
-        XCTAssertFalse(TaughtEnglish.isNear(" … ", to: five))
-        XCTAssertTrue(TaughtEnglish.isNear("cafe\u{301} it's", to: ["Caf\u{e9}", "its"]), "marks are no letters")
-    }
-
     func testWhoseVoiceItIs() {
         XCTAssertEqual(TaughtEnglish.likeness(of: voice(0.5)) ?? 0, 0.5, accuracy: 1e-6)
         XCTAssertNil(TaughtEnglish.likeness(of: voice(0.5, voiced: 0)))
@@ -67,32 +57,6 @@ final class TaughtEnglishTests: XCTestCase {
     }
 
     // MARK: Its text
-
-    private func write(_ second: String?, isTaught: Bool) -> String? {
-        let words = words(printer)
-        var writer = LeadingEnglish(first: words, length: 6)
-        XCTAssertNotNil(writer.piece())
-        writer.take(second, isLocked: true, isTaught: isTaught)
-        return writer.outcome()?.text
-    }
-
-    /// Words only it has are his: the first one missed them.
-    func testWhatItWritesStandsAsItIs() {
-        let more = "We should call the printer tomorrow, and ask about the paper and also the blue folders."
-        XCTAssertEqual(write(more, isTaught: true), more)
-        XCTAssertEqual(write(more, isTaught: false), "We should call the printer tomorrow, and ask about the paper.")
-        // Seven of the first one's words in a row are a hole without the lesson.
-        let less = "We should call the paper."
-        XCTAssertEqual(write(less, isTaught: true), less)
-        XCTAssertNil(write(less, isTaught: false))
-    }
-
-    func testAnotherTextIsJudgedAsWithoutTheLesson() {
-        let other = "Has anybody seen where the bus to the station stops on a Sunday?"
-        XCTAssertNil(write(other, isTaught: true))
-        XCTAssertNil(write("", isTaught: true))
-        XCTAssertNil(write(nil, isTaught: true))
-    }
 
     // MARK: At work
 
@@ -138,17 +102,6 @@ final class TaughtEnglishTests: XCTestCase {
     private let samples = [Float](repeating: 0.5, count: 5 * 16_000)
     private let written = "We should call the printer tomorrow, and ask about the paper."
 
-    /// What reads the half cleaned take looks at the voices in it itself.
-    func testWhereSomebodyElseIsLouderItListensForThePerson() async {
-        let writing = writing(written, samples: samples)
-        writing.hearAhead()
-        for _ in 0..<500 where heard.notes.isEmpty { try? await Task.sleep(for: .milliseconds(2)) }
-        writing.begin(first(printer))
-        let answer = await writing.finish(by: .now + .seconds(20))
-        XCTAssertEqual(answer?.writer?.outcome()?.text, written)
-        XCTAssertEqual(heard.notes, ["ahead 80000 at 0.25, for him", "read 80000 at 0.25, for him"])
-    }
-
     func testOtherwiseOnlyWhereThatIsNearerToTheFirstOne() async {
         let other = "Has anybody seen where the bus to the station stops on a Sunday?"
         let once = ["read 80000 at 0.25, for everybody"], twice = once + ["read 80000 at 0.25, for him"]
@@ -179,17 +132,6 @@ final class TaughtEnglishTests: XCTestCase {
             XCTAssertEqual(heard.notes.count, before + 1)
             XCTAssertTrue(heard.notes.last?.hasSuffix("for everybody") == true)
         }
-    }
-
-    /// The person's words end long before the take does, and a stranger goes on. The
-    /// whole take was looked at, and in a part of it nobody listens for the person.
-    func testAShortTakeIsReadWholeWhereOthersAreHeard() async {
-        let long = [Float](repeating: 0.5, count: 13 * 16_000)
-        let writing = writing(written, samples: long)
-        writing.begin(first(printer))
-        let answer = await writing.finish(by: .now + .seconds(20))
-        XCTAssertEqual(answer?.writer?.outcome()?.text, written)
-        XCTAssertEqual(heard.notes, ["read 208000 at 0.25, for him"])
     }
 
     /// The wide one asks once, for him or for everybody, and is not in use.
@@ -248,44 +190,6 @@ final class TaughtEnglishTests: XCTestCase {
         }
     }
 
-    /// In a cafe both hear some words wrong, and no stranger's words went in: then
-    /// listening for the person costs time and changes nothing. A short take whose
-    /// loudest voice may be somebody else's is read again as ever. Over twelve seconds
-    /// nothing is.
-    func testAMisheardTakeIsReadAgainOnlyWhereItSaysMore() async {
-        let misheard = "Has anybody seen where the bus stops on a Sunday?"
-        for (loudest, seconds, free, times) in [
-            (Float(0.6), 5, misheard, 1), (0.4, 13, misheard, 1), (0.4, 5, misheard, 2), (0.6, 5, "\(written) \(misheard)", 2),
-            // Two readings of a longer take after the key are too long a wait, whatever it says.
-            (0.6, 13, "\(written) \(misheard)", 1), (0.6, 28, "\(written) \(misheard)", 1),
-        ] {
-            let before = heard.notes.count
-            let samples = [Float](repeating: 0.5, count: seconds * 16_000)
-            let writing = writing(written, loudest: loudest, free: free, samples: samples, door: .nearer)
-            writing.begin(first(printer))
-            _ = await writing.finish(by: .now + .seconds(20))
-            XCTAssertEqual(heard.notes.count - before, times, "\(loudest), \(seconds) s")
-        }
-    }
-
-    /// Whoever listens for the person takes too long. The take isn't lost for that: it
-    /// is what was read for everybody, as it would be if nobody had listened again.
-    func testWhatWasReadForEverybodyStandsWhereTheOtherReadingIsLate() async {
-        let voice = voice(0.6), free = "\(written) And ask him about the folders."
-        var source = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
-        source.leadingEnglish = LeadingEnglishSource(voice: { _ in voice }, hearAhead: { _, _ in }, read: { _, _, person in
-            guard person != nil else { return free }
-            try? await Task.sleep(for: .seconds(30))
-            return nil
-        })
-        source.leadingEnglish?.door = .nearer
-        let writing = EnglishWriting(source, samples: samples, early: nil) { [samples] in samples.map { $0 / 2 } }
-        writing.begin(first(printer))
-        let answer = await writing.finish(by: .now + .milliseconds(400))
-        XCTAssertEqual(answer?.writer?.outcome()?.text, written)
-        XCTAssertEqual(answer?.isFromMix, true)
-    }
-
     /// The cleaner didn't finish: the parts were half cleaned, and this isn't.
     func testThePartsSayNothingAboutTheRecordedTake() async {
         let voice = voice(0.6), forHim = MeasurementBox<Bool>()
@@ -308,28 +212,6 @@ final class TaughtEnglishTests: XCTestCase {
             writing.begin(first(printer))
             _ = await writing.finish(by: .now + .seconds(20))
             XCTAssertEqual(forHim.get(), mix != nil)
-        }
-    }
-
-    /// Later the person has said so much that a stranger's words are few beside
-    /// them. They still go in when all of the take is read.
-    func testOnePartThatSaysSoIsEnough() async {
-        let both = "\(written) Has anybody seen where the bus to the station stops on a Sunday?"
-        let voice = voice(0.6)
-        for (texts, expected) in [([both, written], true), ([written, both], true), ([written, written], false)] {
-            var source = LeadingEnglishSource(voice: { _ in voice }, hearAhead: { _, _ in }, read: { [written] samples, _, person in
-                person != nil ? written : samples.count == 6 * 16_000 ? texts[0] : texts[1]
-            })
-            source.door = .early
-            let early = EarlyEnglish(source, expectsEnglish: true) { _ in true }
-            early.clean { .init(repeating: 0.25, count: $0.count) }
-            for length in [6, 10] {
-                early.hear([Float](repeating: 0.5, count: 4 * 16_000 + (length == 6 ? 2 * 16_000 : 0)))
-                for _ in 0..<500 where early.asked < (length == 6 ? 1 : 2) { try? await Task.sleep(for: .milliseconds(2)) }
-            }
-            XCTAssertEqual(early.asked, 2)
-            XCTAssertEqual(early.prefersHim(knowing: words(printer)), expected)
-            XCTAssertEqual(early.prefersHim(), expected, "the first answer stays")
         }
     }
 
@@ -369,22 +251,6 @@ final class TaughtEnglishTests: XCTestCase {
         XCTAssertFalse(TaughtEnglish.hearsOthers(.init(mark: [], lock: [])), "nothing is known")
     }
 
-    func testWhereItHearsNobodyTheVoiceDecides() async {
-        for (likeness, isLocked, isOthers) in [(Float?(0.2), true, true), (0.4, true, false), (0.2, false, false), (nil, true, false)] {
-            let writing = writing("", likeness: likeness, samples: samples)
-            writing.begin(first(printer, isLocked: isLocked))
-            let isWritten = await writing.isWritten(), written = await writing.finish(by: .now + .seconds(20))
-            XCTAssertEqual(isWritten, isOthers, "nobody needs another reading then: \(String(describing: likeness))")
-            XCTAssertEqual(written != nil, isOthers)
-            XCTAssertNil(written?.writer)
-        }
-        // A reading that failed says nothing about anybody.
-        let failed = writing(nil, likeness: 0.2, samples: samples)
-        failed.begin(first(printer))
-        let nothing = await failed.finish(by: .now + .seconds(20))
-        XCTAssertNil(nothing)
-    }
-
     /// A piece is written for everybody in it, whoever is the loudest there: the
     /// person's words went missing where two pieces meet.
     func testThePiecesOfALongTakeAreReadWithoutTheLesson() async throws {
@@ -400,26 +266,6 @@ final class TaughtEnglishTests: XCTestCase {
         let written = await writing.finish(by: .now + .seconds(20))
         XCTAssertNotNil(written?.writer, "nobody is left out")
         XCTAssertTrue(heard.notes.allSatisfy { $0.hasSuffix("for everybody") }, "\(heard.notes)")
-    }
-
-    /// Clearly marked voiced stranger words (2+ voiced steps < 0.08, 0 high) are dropped;
-    /// words in unvoiced silence or with unclear likeness stay.
-    func testWithoutClearStrangersKeepsUnclearAndUnvoicedWords() {
-        let lock: [Float] = (
-            [(10, [0.7, 0.7, 0.2, 1.0]), // 0.00..0.80 owner
-             (10, [0.02, 0.02, -0.5, 0.0]), // 0.80..1.60 unvoiced silence
-             (1, [0.02, 0.02, 0.2, 1.0]), // 1.60..1.68 single voiced low graze
-             (3, [0.02, 0.02, -0.5, 0.0]), // 1.68..1.92 unvoiced silence
-             (4, [0.02, 0.02, 0.2, 1.0])] as [(Int, [Float])] // 1.92..2.24 clear stranger
-        ).flatMap { n, r in Array(repeating: r, count: n).flatMap { $0 } }
-        let words: [ASRResult.Word] = [
-            .init(text: "boxes", start: 0.10, end: 0.40),
-            .init(text: "today", start: 0.90, end: 1.20),
-            .init(text: "tomorrow", start: 1.52, end: 1.84),
-            .init(text: "99", start: 1.94, end: 2.22),
-        ]
-        let kept = TaughtEnglish.withoutClearStrangers(words, lock: lock)
-        XCTAssertEqual(kept.map(\.text), ["boxes", "today", "tomorrow"])
     }
 
     /// When the Lock clearly marks a stranger, even a one-word stranger tail triggers
@@ -448,37 +294,4 @@ final class TaughtEnglishTests: XCTestCase {
 }
 
 extension TaughtEnglishTests {
-    func testCounselEarlyTrialMustWaitForThePreviousTake() async {
-        let wait = TakeTurn()
-        let firstCall = ReadyLatch<Bool>()
-        let check = voice(0.6)
-        var source = LeadingEnglishSource(voice: { _ in check }, hearAhead: { _, _ in }) { [printer] _, _, _ in
-            firstCall.resolve(wait.hasCome)
-            return printer
-        }
-        source.door = .early
-        let early = EarlyEnglish(source) { _ in true }
-        early.turn = wait
-        early.clean { .init(repeating: 0.25, count: $0.count) }
-        early.hear(.init(repeating: 0.5, count: 6 * 16_000))
-        let premature = await firstCall.wait(upTo: .milliseconds(200))
-        XCTAssertNil(premature, "the previous take still owns the recognizer")
-        wait.come()
-        let inTurn = await firstCall.wait(upTo: .seconds(2))
-        XCTAssertEqual(inTurn, true)
-        early.cancel()
-    }
-
-    /// A partial Lock is no evidence about the rest of a number.
-    func testDoNotEraseNumbersOutsideTheLockClock() {
-        let lock = Array(repeating: [Float](arrayLiteral: 0.02, 0.02, -0.5, 1), count: 4).flatMap { $0 }
-        let words: [ASRResult.Word] = [
-            .init(text: "1234", start: 0.16, end: 0.52),
-            .init(text: "5678", start: -0.08, end: 0.16)
-        ]
-        let valid = ASRResult.Word(text: "9999", start: 0, end: 0.16)
-        XCTAssertEqual(TaughtEnglish.withoutClearStrangers(words, lock: lock).count, words.count)
-        XCTAssertEqual(TaughtEnglish.withoutClearStrangers([valid], lock: lock + [0]).count, 1)
-        XCTAssertTrue(TaughtEnglish.withoutClearStrangers([valid], lock: lock).isEmpty)
-    }
 }

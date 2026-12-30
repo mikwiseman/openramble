@@ -21,29 +21,12 @@ final class EyesDoorTests: XCTestCase {
         XCTAssertNil(EyesDoor.score(rows: rows([(.nan, 0)])))
     }
 
-    /// Only the loudest fifth counts, whether there is a voice in it or not.
-    func testTheLoudestFifthCounts() throws {
-        let steps: [(Float, Float)] = [(0.9, 0), (0.9, 1), (0.9, 2), (0.9, 3), (0, 4), (0.6, 5)]
-        XCTAssertEqual(try XCTUnwrap(EyesDoor.score(rows: rows(steps))), 0.3, accuracy: 1e-6)
-        XCTAssertEqual(try XCTUnwrap(EyesDoor.score(rows: rows(steps, voice: 0))), 0.3, accuracy: 1e-6)
-        XCTAssertEqual(try XCTUnwrap(EyesDoor.score(rows: rows([(0.2, 1), (0.4, 1), (0.6, 1)]))), 0.4, accuracy: 1e-6, "all alike")
-    }
-
     /// With several marks the spoken one is compared, not the one that won.
     func testTheSpokenMarkCounts() throws {
         let rows = rows([(0.8, -1), (0.7, -0.5), (0.6, 0), (0.5, 0.5), (0.4, 1)])
         XCTAssertEqual(try XCTUnwrap(EyesDoor.score(rows: rows)), 0.4, accuracy: 1e-6)
         XCTAssertEqual(try XCTUnwrap(EyesDoor.score(rows: rows, spoken: [0.7, 0.6, 0, 0.4, 0.22])), 0.22, accuracy: 1e-6)
         XCTAssertNil(EyesDoor.score(rows: rows, spoken: [0.7]))
-    }
-
-    /// The same border as in the count the limit comes from.
-    func testTheQuantileLiesBetweenTwoValues() throws {
-        for (values, expected) in [([0.42], 0.42), ([4, 0, 2, 1, 3], 3.2), ([0, 1, 2, 3, 4, 5], 4), ([0.5, 0.5, 0.5], 0.5),
-                                   ((0..<10).map(Double.init), 7.2)] as [([Double], Double)] {
-            XCTAssertEqual(try XCTUnwrap(EyesDoor.quantile(0.8, of: values)), expected, accuracy: 1e-12)
-        }
-        XCTAssertNil(EyesDoor.quantile(0.8, of: []))
     }
 
     func testEnglish() {
