@@ -554,6 +554,7 @@ final class RecordingWriterOpenCoordinator: @unchecked Sendable {
         let disposition: RecordingDisposition?
         let writer: WAVWriter
         var completion: Completion?
+        var isOpening = false
         var isCancelled = false
     }
 
@@ -611,6 +612,17 @@ final class RecordingWriterOpenCoordinator: @unchecked Sendable {
                     result: .failure(.writeFailed("recording writer cleanup is still in progress"))
                 )
             }
+            // Cancellation can give the place to another take until this point.
+            // From here on even a cancelled open occupies it until the syscall returns.
+            let mayOpen = lock.withLock {
+                guard active?.id == operation.id else { return false }
+                active?.isOpening = true
+                return true
+            }
+            guard mayOpen else {
+                RecordingWriterCloseContainment.shared.release(reservation)
+                return
+            }
             let managedWriter = ManagedRecordingWriter(
                 writer: writer,
                 reservation: reservation
@@ -646,16 +658,23 @@ final class RecordingWriterOpenCoordinator: @unchecked Sendable {
     }
 
     func cancel(session: DictationSessionID) {
+        var unopened: WAVWriter?
         let completion: Completion? = lock.withLock {
             guard var operation = active,
                   operation.session == session,
                   !operation.isCancelled else { return nil }
+            if !operation.isOpening {
+                active = nil
+                unopened = operation.writer
+                return operation.completion
+            }
             operation.isCancelled = true
             let completion = operation.completion
             operation.completion = nil
             active = operation
             return completion
         }
+        if let unopened { dispose(unopened) }
         completion?(.cancelled)
     }
 
