@@ -9,8 +9,7 @@ extension AppState {
     /// of that sound would get quieter with it, so then it is left alone.
     func turnSoundDown() {
         guard microphoneHears, quieterSound, !isRecordingInProgress else { return }
-        // A paused take can still be transcribing when the next microphone wakes.
-        if dictationState == .listening && isRamblePaused { return }
+        if isRamblePaused { return }
         quieterSoundController.dictationStarted(
             isMusicPaused: mediaPlaybackController.didPauseMediaForCurrentSession
         )
@@ -22,31 +21,42 @@ extension AppState {
     /// typing a space character. Returns `true` when Spacebar was consumed.
     @discardableResult
     public func handleHandsFreeSpacebar(at now: Date = Date()) -> Bool {
-        let decision = ramblePauseState.spacebarDecision(
-            isHandsFreeMode: isHandsFreeActive,
-            interceptSpacebar: true
-        )
-        switch decision {
-        case .pauseRecording:
-            // "Paused" is said only when the sound really stops being taken.
-            guard controller?.setPaused(true) == true else { return false }
-            _ = ramblePauseState.pause(at: now)
-            isRamblePaused = true
-            quieterSoundController.dictationEnded(isPause: true)
-            (overlay as? any OverlayModePresenting)?.setRamblePaused(true)
+        guard let controller else { return false }
+        let queued = controller.queuedHandsFreeMicrophone
+        var tracking = ramblePauseState
+        if let queued {
+            if let queuedPauseState, queuedPauseState.sessionID == queued.session.rawValue {
+                tracking = queuedPauseState
+            } else {
+                tracking.start(sessionID: queued.session.rawValue, at: queued.since)
+            }
+        }
+        let decision = tracking.spacebarDecision(isHandsFreeMode: isHandsFreeActive)
+        guard decision != .passThrough else { return false }
+        let pause = decision == .pauseRecording
+        guard controller.setPaused(pause) else { return false }
+        if pause { tracking.pause(at: now) } else { tracking.resume(at: now) }
+        if queued != nil {
+            queuedPauseState = tracking
+        } else {
+            ramblePauseState = tracking
             persistActiveRecoveryCheckpoint(at: now)
-            return true
-        case .resumeRecording:
-            guard controller?.setPaused(false) == true else { return false }
-            _ = ramblePauseState.resume(at: now)
+        }
+        if pause {
+            showRamblePause(true)
+            quieterSoundController.dictationEnded(isPause: true)
+        } else {
             isRamblePaused = false
             turnSoundDown()
             (overlay as? any OverlayModePresenting)?.resumeRamble()
-            persistActiveRecoveryCheckpoint(at: now)
-            return true
-        case .passThrough:
-            return false
         }
+        return true
+    }
+
+    /// Finishing a previous draft must leave the open microphone's pause alone.
+    func showRamblePause(_ paused: Bool) {
+        isRamblePaused = queuedPauseState?.isPaused ?? paused
+        (overlay as? any OverlayModePresenting)?.setRamblePaused(isRamblePaused)
     }
 
     /// Saves a live checkpoint (e.g. rolling preview update or periodic timer) for crash recovery.
@@ -56,10 +66,14 @@ extension AppState {
     }
 
     func beginRambleSessionTracking(sessionID: UUID = UUID(), at now: Date = Date()) {
-        ramblePauseState.start(sessionID: sessionID, at: now)
-        isRamblePaused = false
+        if let queuedPauseState, queuedPauseState.sessionID == sessionID {
+            ramblePauseState = queuedPauseState
+            self.queuedPauseState = nil
+        } else {
+            ramblePauseState.start(sessionID: sessionID, at: now)
+        }
         lastLivePreviewText = nil
-        (overlay as? any OverlayModePresenting)?.setRamblePaused(false)
+        showRamblePause(ramblePauseState.isPaused)
         persistActiveRecoveryCheckpoint(at: now)
         startRecoveryCheckpointTimer()
     }
@@ -79,8 +93,7 @@ extension AppState {
         if ramblePauseState.isActive {
             _ = ramblePauseState.finish(at: now)
         }
-        isRamblePaused = false
-        (overlay as? any OverlayModePresenting)?.setRamblePaused(false)
+        showRamblePause(false)
         if let store = crashRecoveryDraftStore {
             try? store.markCleanFinish(id: activeID)
             reloadPendingRecoveryDrafts()

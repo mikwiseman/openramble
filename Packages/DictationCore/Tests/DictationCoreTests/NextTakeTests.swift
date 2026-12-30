@@ -25,6 +25,12 @@ private actor QueueCapture: AudioCapturing {
     private var variedSound = false
     func varySound() { variedSound = true }
 
+    nonisolated let paused = MeasurementBox<Bool>()
+    nonisolated func setPaused(_ value: Bool) -> Bool {
+        paused.set(value)
+        return true
+    }
+
     func refuseStart(_ number: Int) { refusedStart = number }
     func holdNextStart(until gate: Gate) { startGate = gate }
     func holdNextWake(until gate: Gate) { wakeGate = gate }
@@ -841,6 +847,30 @@ final class NextTakeTests: XCTestCase {
     }
 
     // MARK: - Hands-free
+
+    func testSpacePausesTheOpenMicrophoneWhileThePreviousTakeIsWritten() async throws {
+        let controller = makeController()
+        try await sayTheFirst(controller)
+        var awake = false
+        controller.onMicrophoneAwake = { awake = true }
+        controller.begin(handsFree: true, isEnabled: true, isModelReady: true)
+        XCTAssertFalse(controller.setPaused(true), "still opening")
+        try await until("the second microphone") { awake }
+        XCTAssertEqual(controller.state, .transcribing)
+        XCTAssertTrue(controller.setPaused(true))
+        XCTAssertEqual(capture.paused.get(), true)
+
+        await recognizer.letWrite(1)
+        try await until("handover") { controller.state == .listening }
+        XCTAssertEqual(capture.paused.get(), true)
+        XCTAssertTrue(controller.setPaused(false))
+        XCTAssertEqual(capture.paused.get(), false)
+        controller.stopHandsFree()
+        XCTAssertFalse(controller.setPaused(true))
+        await recognizer.letWrite(2)
+        try await until("both takes") { controller.state == .idle }
+        XCTAssertEqual(inserter.pasted, ["First. > Letter", "Second. > Letter"])
+    }
 
     func testADoubleTapWhileTheLastTakeIsWrittenListensHandsFree() async throws {
         let controller = makeController()

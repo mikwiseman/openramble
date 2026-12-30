@@ -417,6 +417,30 @@ final class AppStateNextTakeTests: XCTestCase {
         XCTAssertEqual(state.crashRecoveryDraftStore?.loadAll().count, 0)
     }
 
+    func testTheNextHandsFreeTakeStaysPausedThroughTheFirstPaste() async throws {
+        await harness.inserter.holdInsertions()
+        let state = try await firstTakeIsBeingWritten()
+        try await until("the first paste") { state.dictationState == .inserting }
+        try await pressAgain()
+        try await until("the second microphone") { state.microphoneHears }
+        harness.monitor.onDoubleTap?()
+        let first = state.ramblePauseState
+        XCTAssertTrue(state.handleHandsFreeSpacebar())
+        XCTAssertTrue(harness.capture.pause.withLock { $0 })
+        XCTAssertTrue(state.isRamblePaused)
+        XCTAssertEqual(state.ramblePauseState, first, "the first draft has no new pause")
+
+        await harness.inserter.releaseInsertions()
+        try await until("handover") { state.dictationState == .listening }
+        XCTAssertTrue(state.isRamblePaused)
+        XCTAssertTrue(state.ramblePauseState.isPaused)
+        XCTAssertTrue(state.handleHandsFreeSpacebar())
+        XCTAssertFalse(harness.capture.pause.withLock { $0 })
+        XCTAssertFalse(state.isRamblePaused)
+        harness.monitor.onSingleTapWhileHandsFree?()
+        try await until("both takes") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+    }
+
     func testADoubleTapListensHandsFree() async throws {
         let state = try await firstTakeIsBeingWritten()
         try await pressAgain()

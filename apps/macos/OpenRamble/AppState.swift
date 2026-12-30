@@ -1862,6 +1862,7 @@ public final class AppState {
     // MARK: - Roadmap Features State (#2, #4, #5, #6, #8, #9, #10, #11, #12, #14, #17, #19, #20, #21, #22, #23, #40)
 
     public var ramblePauseState = RamblePauseState()
+    @ObservationIgnored var queuedPauseState: RamblePauseState?
     public var isRamblePaused = false {
         // A paused microphone may send no level callbacks before resuming.
         didSet { if oldValue != isRamblePaused { resetSilenceTimer() } }
@@ -3584,8 +3585,7 @@ public final class AppState {
                     self?.stopRecoveryCheckpointTimer()
                     self?.controller?.releaseDeliveredWords()
                     self?.lastLivePreviewText = nil
-                    self?.isRamblePaused = false
-                    (self?.overlay as? any OverlayModePresenting)?.setRamblePaused(false)
+                    self?.showRamblePause(false)
                     if let self {
                         self.ramblePauseState = RamblePauseState()
                         self.reloadPendingRecoveryDrafts()
@@ -3695,8 +3695,8 @@ public final class AppState {
                     self?.resetSilenceTimer()
                 } else {
                     // The next microphone can open while the paused take is being written.
-                    self?.isRamblePaused = false
-                    (self?.overlay as? any OverlayModePresenting)?.setRamblePaused(false)
+                    self?.queuedPauseState = nil
+                    self?.showRamblePause(false)
                 }
                 self?.isHandsFreeActive = active
                 self?.spacebarPauseInterceptor.setActive(active)

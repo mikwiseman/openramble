@@ -312,6 +312,19 @@ private struct EyesTake {
         take.camera = english?.reads ?? EnglishHelperReads()
     }
 
+    /// Eyes can follow the same pause across the handover to the recognizer.
+    mutating func notePause(_ paused: Bool, at sample: Int, seam: Int) {
+        let now = source.nowSeconds()
+        if paused {
+            if pausedAt == nil { pausedAt = (sample, now) }
+        } else if let pause = pausedAt {
+            pausedAt = nil
+            provider.noteHandsFreePause(
+                atSample: pause.sample, seamSamples: seam, pauseStartSeconds: pause.seconds, resumeSeconds: now
+            )
+        }
+    }
+
     /// Stops the camera immediately (green light off) and starts flushing final hints.
     mutating func keyIsUp() {
         guard !didKeyUp else { return }
@@ -6653,35 +6666,37 @@ public final class DictationController {
 
     // MARK: - Pause
 
+    /// The microphone can be ahead of the recognizer. An opening or stopped take
+    /// must never pause the one that still owns the input.
+    public var queuedHandsFreeMicrophone: (session: DictationSessionID, since: Date)? {
+        guard let take = nextTakes.last, take.isHandsFree, take.isOpen,
+              take.session == microphoneOwner, case let .open(_, since) = take.microphone else { return nil }
+        return (take.session, since)
+    }
+
     /// Keep what is said from now on out of the take, or let it in again.
     /// `false` when nothing is being recorded or the microphone cannot pause.
     public func setPaused(_ paused: Bool) -> Bool {
-        guard state == .listening else { return false }
+        let queued = queuedHandsFreeMicrophone != nil
+        guard queued || (state == .listening && microphoneOwner == currentSession && !deferredStopRequested) else {
+            return false
+        }
         let sampleBeforePause = capture.recordedSampleCount
         let isDone = capture.setPaused(paused)
+        guard isDone else { return false }
         // The sound leaves the pause out and the camera's clock doesn't, so nobody
         // could say any more which picture belongs to which word on the legacy path.
-        if paused, isDone { endLips() }
-        // For Eyes, `EyesTakeTimeline` tracks omitted hands-free pauses and their
-        // synthetic silence seam so post-resume mouth pictures stay aligned.
-        if isDone, var eyesTake = eyes {
-            let nowTime = eyesTake.source.nowSeconds()
+        if queued, let index = nextTakes.indices.last {
             if paused {
-                if eyesTake.pausedAt == nil {
-                    eyesTake.pausedAt = (sample: sampleBeforePause, seconds: nowTime)
-                }
-            } else if let pause = eyesTake.pausedAt {
-                eyesTake.pausedAt = nil
-                eyesTake.provider.noteHandsFreePause(
-                    atSample: pause.sample,
-                    seamSamples: capture.pauseSeamSamples,
-                    pauseStartSeconds: pause.seconds,
-                    resumeSeconds: nowTime
-                )
+                nextTakes[index].lips?.end()
+                nextTakes[index].lips = nil
             }
-            eyes = eyesTake
+            nextTakes[index].eyes?.notePause(paused, at: sampleBeforePause, seam: capture.pauseSeamSamples)
+        } else {
+            if paused { endLips() }
+            eyes?.notePause(paused, at: sampleBeforePause, seam: capture.pauseSeamSamples)
         }
-        return isDone
+        return true
     }
 
     /// Whose words are written has changed. What was read ahead in every take that isn't written
