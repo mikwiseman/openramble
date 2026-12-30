@@ -8777,7 +8777,9 @@ public final class AppState {
             health: systemChannel,
             now: now
         )
+        let microphoneRequested = live.screenOptions?.microphoneEnabled ?? true
         let nextMicrophone = MicrophoneHealth.make(
+            requested: microphoneRequested,
             startFailure: microphoneStartFailure,
             elapsed: elapsed,
             health: microphoneChannel,
@@ -8810,16 +8812,18 @@ public final class AppState {
             silentSystemProbeAt = nil
         }
 
-        let micBuffersStalled = microphoneChannel.lastBlockAt.map {
-            min(elapsed, $0.duration(to: now).appSeconds) >= 4
-        } ?? false
-        let micWentDigitallyDead = microphoneChannel.lastNonZeroAt.map {
-            min(elapsed, $0.duration(to: now).appSeconds) >= 5
-        } ?? false
-        if case .unheard = nextMicrophone {
-            await capture.recoverMicrophone()
-        } else if micBuffersStalled || micWentDigitallyDead {
-            await capture.recoverMicrophone()
+        if microphoneRequested {
+            let micBuffersStalled = microphoneChannel.lastBlockAt.map {
+                min(elapsed, $0.duration(to: now).appSeconds) >= 4
+            } ?? false
+            let micWentDigitallyDead = microphoneChannel.lastNonZeroAt.map {
+                min(elapsed, $0.duration(to: now).appSeconds) >= 5
+            } ?? false
+            if case .unheard = nextMicrophone {
+                await capture.recoverMicrophone()
+            } else if micBuffersStalled || micWentDigitallyDead {
+                await capture.recoverMicrophone()
+            }
         }
         if nextMicrophone != liveMicrophoneHealth {
             liveMicrophoneHealth = nextMicrophone

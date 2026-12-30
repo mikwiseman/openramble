@@ -146,11 +146,13 @@ enum MicrophoneHealth: Equatable {
     static let worrySeconds: TimeInterval = CaptureHealth.worrySeconds
 
     static func make(
+        requested: Bool = true,
         startFailure: String?,
         elapsed: TimeInterval,
         health: MeetingCapture.ChannelHealth,
         now: ContinuousClock.Instant
     ) -> MicrophoneHealth {
+        if !requested { return .idle }
         if let startFailure { return .unavailable(reason: startFailure) }
         if let lastAudible = health.lastAudibleAt {
             let since = min(elapsed, seconds(from: lastAudible, to: now))
