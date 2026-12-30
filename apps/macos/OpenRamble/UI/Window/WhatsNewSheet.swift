@@ -18,7 +18,7 @@ struct WhatsNewCard: View {
                 .written(WindowType.lead)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button(L10n.tr("Settings…")) { window.carryOut(.setting(.windowSize)) }
+            Button(L10n.tr("Settings…"), action: openSettings)
                 .buttonStyle(.pill(.ink))
                 .fixedSize()
             Button(action: state.dismissWhatsNewCard) {
@@ -34,6 +34,11 @@ struct WhatsNewCard: View {
         .modifier(Pane())
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.mac("What’s New in Ramble"))
+    }
+
+    func openSettings() {
+        state.markWhatsNewSeen()
+        window.carryOut(.setting(.windowSize))
     }
 }
 

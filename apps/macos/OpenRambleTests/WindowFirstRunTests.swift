@@ -259,7 +259,11 @@ final class WindowFirstRunTests: XCTestCase {
         for _ in 0..<30_000 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertTrue(state.offersWhatsNew)
 
-        state.markWhatsNewSeen()
+        let window = WindowModel()
+        WhatsNewCard(state: state, window: window).openSettings()
+        XCTAssertEqual(window.page, .settings)
+        XCTAssertEqual(window.pointedSetting, .windowSize)
+        XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), WhatsNew.currentMilestone)
         XCTAssertFalse(state.offersWhatsNew)
         let next = harness.makeState()
         XCTAssertTrue(next.isPastTheFirstRun())
