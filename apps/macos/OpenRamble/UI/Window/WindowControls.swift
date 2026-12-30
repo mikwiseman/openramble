@@ -157,17 +157,18 @@ struct ContrastEdge<Outline: InsettableShape>: ViewModifier {
 /// Light paper for a few words where the desk shines through the page, which it still does a
 /// little here. It is no glass: these are words, and their buttons lie flat on it.
 struct Pane: ViewModifier {
-    /// Grey words on it keep 4.5:1 wherever they keep it on the page itself.
-    private static let paper = 0.6
-
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Grey words on it keep 4.5:1 wherever they keep it on the page itself. In the light it takes
+    /// more to stand out from the page over a dark desk, and in the dark the edge does that.
+    private var paper: Double { scheme == .dark ? 0.6 : 0.8 }
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: WindowSize.paneRadius, style: .continuous)
         content
             .background {
-                shape.fill(Bauspiel.Palette.raised.opacity(Self.paper))
+                shape.fill(Bauspiel.Palette.raised.opacity(paper))
                     // Dark paper is no lighter than the page. Some light on it, and an edge as fine as
                     // that of glass, tell them apart.
                     .overlay { if scheme == .dark { shape.fill(Bauspiel.Palette.wellHi) } }

@@ -2,7 +2,8 @@ Home is one large sentence that says what Ramble does, and the words in it that 
 
 On the Mac it is "Hold right ⌘, talk, let go.", all of it in ink, and only the key can be changed. Everything else Ramble arranges by itself, but for two choices that are the person's own: **Only me** and **Read my lips**. Each is a card under the sentence.
 
-- The whole card is the switch. A small picture made of strokes shows what it does, and one line says it. The name, a short button and the switch stand in one line, with one middle.
+- The whole card is the switch. A small picture made of strokes shows what it does, and one line says it. The name and the switch stand in one line.
+- At the foot of a card stands one more thing, at the same height in both: under **Only me** what to say to turn it by voice, under **Read my lips** **Try it**. A foot that has nothing to say takes no room.
 - Under the cards stand the numbers, and before there are any, "Ramble types where your cursor is, in any app."
 - One click brings everything that it needs. What costs something, a camera or a download, is said once before it happens, with **Turn on** and **Not now**.
 - When something is missing, the card says the one thing that helps, with its button.
