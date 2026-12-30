@@ -27,10 +27,9 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Floats over the page. `paper` is a sheet that lies on the glass, for what floats over
-    /// something else than Ramble's own page and is read. `tint` is for the one main button, and
-    /// `answersPress` for what is itself a button. `isOnGlass` says that glass lies under it: then
-    /// it is only paper, and glass again as soon as it stands on the page.
+    /// Floats over the page. `paper` is a sheet that lies on the glass, for what is read. `tint` is
+    /// for the one main button, and `answersPress` for what is itself a button. `isOnGlass` says that
+    /// glass lies under it: then it is only paper, and glass again as soon as it stands on the page.
     func floats<Outline: InsettableShape>(
         in outline: Outline = Capsule(style: .circular), paper: Color? = nil, tint: Color? = nil,
         isOnGlass: Bool = false, answersPress: Bool = false
@@ -86,6 +85,110 @@ private struct Floats<Outline: InsettableShape>: ViewModifier {
                     lineWidth: Bauspiel.Line.contrastEdge
                 )
             }
+    }
+}
+
+// MARK: - What floats over other apps
+
+extension View {
+    /// Floats over other apps, in a window that is clear for `FloatingPanel.margin` round it. It is
+    /// read, so paper lies in the glass, and the glass ends in a clear rim.
+    func floatsOverApps<Outline: InsettableShape>(in outline: Outline) -> some View {
+        modifier(FloatsOverApps(outline: outline))
+    }
+}
+
+private struct FloatsOverApps<Outline: InsettableShape>: ViewModifier {
+    let outline: Outline
+    @Environment(\.accessibilityReduceTransparency) private var isOpaque
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *), Floating.isGlass(isOpaque: isOpaque, contrast: contrast) {
+            // A view of its own under the words. The reeds move thirty times a second, and nothing
+            // of the glass is drawn again for them.
+            content.background { GroundOverApps(outline: outline) }
+        } else {
+            content.floats(in: outline)
+        }
+    }
+}
+
+@available(macOS 26.0, *)
+private struct GroundOverApps<Outline: InsettableShape>: View {
+    let outline: Outline
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        paper
+            .overlay { if PaperOnGlass.hasLightAndShade { light } }
+            .glassEffect(PaperOnGlass.isOnClearGlass ? Glass.clear : Glass.regular, in: outline)
+            .overlay {
+                if PaperOnGlass.hasLightAndShade {
+                    ShadeOutside(outline: outline, isDark: scheme == .dark)
+                }
+            }
+            .accessibilityHidden(true)
+    }
+
+    /// Goes over into the clear rim. Thin sheets, each half a point smaller than the one under it,
+    /// make that soft edge: a blur would be worked out again with everything that moves over it.
+    private var paper: some View {
+        let sheets = 6
+        let sheet = 1 - pow(1 - PaperOnGlass.share, 1 / Double(sheets))
+        return ZStack {
+            ForEach(0..<sheets, id: \.self) { number in
+                outline
+                    .inset(by: PaperOnGlass.rim - 1 + CGFloat(number) / 2)
+                    .fill(Bauspiel.Palette.page.opacity(sheet))
+            }
+        }
+    }
+
+    /// Light falls on the rim from above, and a little of it comes back from below.
+    private var light: some View {
+        let (top, side, foot) = scheme == .dark ? (0.5, 0.12, 0.26) : (0.85, 0.25, 0.5)
+        return outline.strokeBorder(
+            LinearGradient(
+                stops: [
+                    Gradient.Stop(color: .white.opacity(top), location: 0),
+                    Gradient.Stop(color: .white.opacity(side), location: 0.45),
+                    Gradient.Stop(color: .white.opacity(side), location: 0.7),
+                    Gradient.Stop(color: .white.opacity(foot), location: 1),
+                ],
+                startPoint: .top, endPoint: .bottom
+            ),
+            lineWidth: 1
+        )
+    }
+}
+
+/// The shade of something that floats, cut out where the thing itself is: through glass it would be
+/// seen as dirt. One picture, drawn again only when the size changes.
+private struct ShadeOutside<Outline: InsettableShape>: View {
+    let outline: Outline
+    let isDark: Bool
+
+    var body: some View {
+        let room = FloatingPanel.margin
+        // A narrow one where it ends, and a wide one under it. Three times the radius and the way
+        // down fit into the room, so no edge of the window cuts them.
+        let near = isDark ? 0.34 : 0.14
+        let wide = isDark ? 0.4 : 0.2
+        Canvas { context, size in
+            let block = outline.path(in: CGRect(origin: .zero, size: size).insetBy(dx: room, dy: room))
+            context.clip(to: block, options: .inverse)
+            var first = context
+            first.addFilter(.shadow(color: .black.opacity(wide), radius: 6.5, y: 4, options: .shadowOnly))
+            first.fill(block, with: .color(.black))
+            var second = context
+            second.addFilter(.shadow(color: .black.opacity(near), radius: 1, y: 0.5, options: .shadowOnly))
+            second.fill(block, with: .color(.black))
+        }
+        .padding(-room)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

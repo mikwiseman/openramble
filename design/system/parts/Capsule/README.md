@@ -4,7 +4,7 @@ While the key is held a small capsule floats over the other app: the reeds, red 
 - It arrives in 150 ms from the moment the key goes down, and is gone in 200 when the words have landed.
 - For ten seconds it says "Listening", then the time. The width stays the same.
 - On the Mac it is one width for a whole dictation: getting ready, listening and writing change in place. Only a pause, and a take with the key let go, make it wider, because there it says what the key does: "Space to go on", "⌘ to finish". It glides there.
-- On the Mac it is Liquid Glass with a sheet of paper on it (`PaperOnGlass`), so its words can be read over every page. With the pointer on it, it grows for the two switches.
+- On the Mac it is Liquid Glass with a sheet of paper on it (`PaperOnGlass`), so its words can be read over every page. The paper ends before the edge: the rim stays clear, with light on it from above and a shade outside it, so that it floats also over a page of its own colour. With the pointer on it, it grows for the two switches.
 - When the words could not land, it becomes a small panel that keeps them, and says so.
 - It comes in three sizes, chosen in Settings. Normal is the one from the start. **Small** is the reeds alone, 84 by 32, and with the hands free the key that finishes. **Tiny** is 44 by 18 and only ever the reeds.
 - Only a dictation that goes well is made smaller. A notice, words that wait and how they ended look the same in every size: the window grows for them. A screen reader hears the same in every size.
