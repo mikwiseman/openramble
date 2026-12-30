@@ -877,6 +877,8 @@ final class AppHarness {
     /// What "Learn from my dictations" finds on this Mac. Without it there is no helper,
     /// as on an Intel Mac.
     var lessons: LessonCenter.Surroundings?
+    /// The bridge to the MacBook's three microphones, as the app gives it to itself.
+    var threeMicProvider: OreThreeMicProvider?
     /// Optional microphone UID override for per-microphone Voice Lock tests.
     var activeInputDeviceUIDOverride: (@Sendable (AudioDeviceID?) -> String?)?
     /// Optional hidden lip-reading test overrides (off by default so existing tests
@@ -1050,7 +1052,7 @@ final class AppHarness {
                 lipReadingClock: lipReadingClockOverride ?? { LipMonotonicClock.seconds() },
                 lipReadingDeadline: lipReadingDeadlineOverride,
                 lipReadingLanguageDetector: lipReadingLanguageDetectorOverride ?? SecondEars.isEnglish
-            ).learning(in: lessons, atRest: atRest)
+            ).learning(in: lessons, atRest: atRest, microphones: threeMicProvider)
         )
     }
 
@@ -1170,9 +1172,11 @@ final class AppHarness {
 }
 
 private extension AppEnvironment {
-    func learning(in lessons: LessonCenter.Surroundings?, atRest: Set<String>) -> AppEnvironment {
+    func learning(
+        in lessons: LessonCenter.Surroundings?, atRest: Set<String>, microphones: OreThreeMicProvider?
+    ) -> AppEnvironment {
         var environment = self
-        (environment.lessons, environment.atRest) = (lessons, atRest)
+        (environment.lessons, environment.atRest, environment.threeMicProvider) = (lessons, atRest, microphones)
         return environment
     }
 }

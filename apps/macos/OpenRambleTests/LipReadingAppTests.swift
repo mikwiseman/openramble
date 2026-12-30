@@ -2,6 +2,7 @@ import AVFoundation
 import CoreVideo
 import DictationCore
 import LocalASR
+import os
 import XCTest
 
 /// Mac app wiring tests for hidden lip reading (REVIEW-1 #5, #6, #7, #8, #9, #10)
@@ -636,6 +637,22 @@ final class LipReadingAppTests: XCTestCase {
         await state.refreshModelState()
         XCTAssertFalse(state.early.isOn)
         XCTAssertEqual(state.controller?.readsLipsWithoutASound?(), true)
+    }
+
+    /// A whisper that would wait for a click, and the lips where nothing aims, ask the network about one microphone.
+    func testTheAppAsksTheNetworkAboutOneMicrophone() async throws {
+        let opened = OSAllocatedUnfairLock(initialState: 0)
+        harness.threeMicProvider = OreThreeMicProvider(isEnabled: { false }, keepers: OreKeeperLoader {
+            opened.withLock { $0 += 1 }
+            return nil
+        })
+        let state = harness.makeState()
+        await state.refreshModelState()
+        XCTAssertEqual(opened.withLock { $0 }, 0, "nobody has asked yet")
+        let ask = try XCTUnwrap(state.controller?.signsOfOneMicrophone)
+        let signs = await ask([Float](repeating: 0.01, count: 16_000))
+        XCTAssertNil(signs, "this Mac has no file of the network")
+        XCTAssertEqual(opened.withLock { $0 }, 1, "the question got there")
     }
 
     // MARK: - The camera's permission

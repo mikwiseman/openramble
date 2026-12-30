@@ -3497,10 +3497,10 @@ public final class AppState {
             controller.lipReading = { [weak self] in self?.lipReadingSource() }
             controller.isReadFromTheScreen = { [weak self] in self?.isReadingLines == true && self?.isPractice($0) == true }
             controller.readsLipsWithoutASound = { true }
-            if let threeMicProvider {
-                controller.signsOfOneMicrophone = { samples in
-                    await Task.detached(priority: .userInitiated) { threeMicProvider.signs(ofOneMicrophone: samples) }.value
-                }
+            // Looked for with every question: while this is set up the microphones aren't there yet.
+            controller.signsOfOneMicrophone = { [weak self] samples in
+                guard let microphones = await self?.threeMicProvider else { return nil }
+                return await Task.detached(priority: .userInitiated) { microphones.signs(ofOneMicrophone: samples) }.value
             }
             controller.certainEnglish = { [weak self] samples in
                 guard let certain = await self?.secondEars.sureEnglish else { return nil }
