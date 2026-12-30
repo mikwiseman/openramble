@@ -119,7 +119,8 @@ An [automatic check](scripts/check-network-surface.sh) fails the build if any ot
 | Model | Size | Licence | Where it comes from |
 |---|---:|---|---|
 | OpenRamble Voice 5.1 `Q8_0` (Mac, Windows, Linux) | 894 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
-| OpenRamble Voice 5.1 `Q4_plus_heads` (iPhone, Android, browser) | 489 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
+| OpenRamble Voice 5.1 `Q4_careful` (iPhone, Android) | 489 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
+| OpenRamble Voice 5.1 `Q4_plus_heads` (browser) | 489 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
 | Speaker model (Mac, iPhone) | 14 MB | MIT / CC BY 4.0 | Hugging Face (`FluidInference/speaker-diarization-coreml`) |
 | Speaker model (Windows, Linux, Android) | 7 MB | CC BY 4.0 | Hugging Face (`FluidInference/speaker-diarization-coreml`) |
 | Optional English model (Mac with Apple silicon and 16 GB of memory) | 995 MB | Apache 2.0 | Hugging Face (`mikwiseman/openramble-second-ear-english`), GitHub Releases fallback |

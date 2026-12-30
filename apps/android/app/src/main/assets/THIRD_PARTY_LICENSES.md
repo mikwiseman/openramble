@@ -103,7 +103,11 @@ endorse OpenRamble.
 
 On macOS, Windows, and Linux OpenRamble uses the `Q8_0` quantization, one file
 of `894238180` bytes (`openramble-voice-v5-Q8_0.gguf`). On iOS and Android
-OpenRamble uses `Q4_plus_heads`, one file of `489487844` bytes
+OpenRamble uses `Q4_careful`, one file of `489487844` bytes
+(`openramble-voice-v5-Q4_careful.gguf`, pinned revision `60f0d246238d17cdecf32f12d2dc17c2b669bdc3`):
+the same weights in 4 bits, where each rounding error is carried into the
+weights beside it. The browser version, and phones that have not downloaded
+the new file yet, use `Q4_plus_heads` in the same size
 (`openramble-voice-v5-Q4_plus_heads.gguf`). Each file is verified against its
 SHA-256 checksum. The app downloads from Hugging Face first and keeps a
 byte-identical mirror in this repository's GitHub Releases (`models-2e016d73`)

@@ -49,6 +49,9 @@ class ModelUpgradeFallbackTest {
     private val candidateV52 = bundledFallbacks.single { it.modelID == "openramble-voice-v5-2-gguf" }
     private val candidateFallbacks = listOf(v51Manifest) + (bundledFallbacks - candidateV52)
 
+    /** What every phone holds before this update. */
+    private val v5Manifest = bundledFallbacks.first()
+
     private val v4Manifest: ModelManifest
         get() = candidateFallbacks.first {
             it.modelID == "openramble-voice-v4-gguf" &&
@@ -96,17 +99,26 @@ class ModelUpgradeFallbackTest {
     fun shippingAssetsBundlePreviousMobileManifestsForOfflineUpgrade() {
         val rawArray = File("src/main/assets/previous-model-manifest.json").readText()
         val parsed = ModelManifest.parseList(rawArray)
-        assertTrue("Expected v5.2, v4, and v3 fallback manifests", parsed.size >= 3)
+        assertTrue("Expected v5, v5.2, v4, and v3 fallback manifests", parsed.size >= 4)
 
         assertFalse(parsed.any { it.modelID == v51Manifest.modelID })
         assertEquals(735_786_948L, candidateV52.primaryFile.byteCount)
         val v51 = v51Manifest
-        assertEquals("openramble-voice-v5-gguf", v51.modelID)
-        assertEquals("openramble-voice-v5-Q4_plus_heads.gguf", v51.primaryFile.path)
+        assertEquals("openramble-voice-v5-1-gguf", v51.modelID)
+        assertEquals("openramble-voice-v5-Q4_careful.gguf", v51.primaryFile.path)
         assertEquals(489_487_844L, v51.primaryFile.byteCount)
         assertEquals(
-            "c1e8dc0924f70dc02f5415dea425768e016f6bb84c35df73585b6d7382cba0c4",
+            "39a5c29e02fa8f1a49162e4a3d97485912e93b0aeaeeb7e7c5c1420069573fe2",
             v51.primaryFile.sha256,
+        )
+
+        assertEquals("openramble-voice-v5-gguf", v5Manifest.modelID)
+        assertEquals("v5", v5Manifest.version)
+        assertEquals("openramble-voice-v5-Q4_plus_heads.gguf", v5Manifest.primaryFile.path)
+        assertEquals(489_487_844L, v5Manifest.primaryFile.byteCount)
+        assertEquals(
+            "c1e8dc0924f70dc02f5415dea425768e016f6bb84c35df73585b6d7382cba0c4",
+            v5Manifest.primaryFile.sha256,
         )
 
         val v4 = parsed.first { it.modelID == "openramble-voice-v4-gguf" }
@@ -120,6 +132,24 @@ class ModelUpgradeFallbackTest {
         // parseList also accepts a single manifest object cleanly.
         val single = ModelManifest.parseList(File("src/main/assets/model-manifest.json").readText())
         assertEquals(listOf(v51Manifest), single)
+    }
+
+    @Test
+    fun aPhoneWithTheFileOfTheVersionBeforeGoesOnWritingOffline() = runTest {
+        val before = installSparseModel(folder.root, v5Manifest)
+        val opened = mutableListOf<File?>()
+        val setup = ModelSetup(
+            manifest = v51Manifest, modelsRoot = folder.root, scope = this,
+            onReadyChanged = { opened += it }, speakerManifest = shippingSpeaker,
+            previousManifests = bundledFallbacks,
+            downloader = { _, _, _, _ -> error("nothing is downloaded before the person asks") },
+        )
+        setup.refresh()
+
+        assertEquals(listOf<File?>(before), opened)
+        assertEquals(ModelPhase.Ready(before), setup.phase.value)
+        assertTrue("Settings offers the new file", setup.upgradeAvailable.value)
+        assertTrue(before.isFile)
     }
 
     @Test
@@ -162,7 +192,7 @@ class ModelUpgradeFallbackTest {
         assertEquals(ModelPhase.Ready(v51File), setup.phase.value)
         assertEquals(v51Manifest, setup.activeManifest.value)
         assertTrue(setup.upgradeAvailable.value)
-        assertEquals("v5", setup.activeManifest.value.version)
+        assertEquals("v5.1", setup.activeManifest.value.version)
 
         setup.refresh()
 
