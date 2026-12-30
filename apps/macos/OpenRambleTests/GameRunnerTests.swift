@@ -2761,6 +2761,7 @@ final class GameRunnerTests: XCTestCase {
             workspaceNotifications: harness.workspaceNotifications,
             notifications: harness.notifications,
             importRecognizer: harness.importEngine,
+            clipboardRestoreReporter: harness.clipboardRestoreReporter,
             announcer: harness.announcer,
             playSystemAudioProbe: {},
             trashItem: { try FileManager.default.removeItem(at: $0) }

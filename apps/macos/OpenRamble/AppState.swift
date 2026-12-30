@@ -156,7 +156,7 @@ public struct AppEnvironment {
     /// there is nothing to prove, but you will have to prove it in the README.
     public var focusedFieldReader: any FocusedFieldReading
     /// Where the inserter reports a clipboard it could not put back.
-    public var clipboardRestoreReporter: ClipboardRestoreReporter?
+    public var clipboardRestoreReporter: ClipboardRestoreReporter
     /// One-release upgrade cleanup for voice files staged by the retired MCP
     /// helper. Test environments default to a no-op and never touch the real
     /// user's Darwin temporary directory.
@@ -332,7 +332,7 @@ public struct AppEnvironment {
         localTranscriber: (any DictationRecognizing)? = nil,
         importRecognizer: (any DictationRecognizing)? = nil,
         focusedFieldReader: any FocusedFieldReading = SystemFocusedFieldReader(),
-        clipboardRestoreReporter: ClipboardRestoreReporter? = nil,
+        clipboardRestoreReporter: ClipboardRestoreReporter,
         cleanupLegacyAgentStaging: @escaping @Sendable () throws -> Void = {},
         makeMeetingCapture: @escaping MeetingCaptureFactory = { directory, device, includeSystemAudio, onLevels, onSegment, onFailure in
             MeetingCapture(
@@ -570,6 +570,7 @@ public struct AppEnvironment {
             notifications: .default,
             localTranscriber: transcriber,
             importRecognizer: LocalTranscriber(),
+            clipboardRestoreReporter: restoreReporter,
             cleanupLegacyAgentStaging: {
                 try LegacyAgentStagingCleanup.removeAbandonedAudio(
                     bundleIdentifier: Bundle.main.bundleIdentifier
@@ -2304,7 +2305,7 @@ public final class AppState {
     let intelligence: any OnDeviceIntelligenceServicing
     let inserter: any TextInserting
     let targetApplicationSnapshot: @Sendable () -> TargetApplication?
-    private let clipboardRestoreReporter: ClipboardRestoreReporter?
+    private let clipboardRestoreReporter: ClipboardRestoreReporter
     let overlay: any OverlayPresenting
     private let makeSounds: @MainActor (@escaping @MainActor () -> Bool) -> any Sounding
     private let makeCapture: (
@@ -4012,7 +4013,7 @@ public final class AppState {
             // The paste landed, but the person's own clipboard could not be put
             // back. The insertion still counts as one; losing what they had
             // copied is said here, on the side, rather than swallowed.
-            clipboardRestoreReporter?.onFailure { [weak self] in
+            clipboardRestoreReporter.onFailure { [weak self] in
                 Task { @MainActor [weak self] in
                     self?.notify(
                         DictationNotice(

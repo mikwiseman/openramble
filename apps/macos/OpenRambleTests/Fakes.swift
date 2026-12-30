@@ -701,6 +701,7 @@ final class AppHarness {
     let suiteName: String
     let defaults: UserDefaults
     let focusedField = FakeFocusedField()
+    let clipboardRestoreReporter = ClipboardRestoreReporter()
     let permissions = FakePermissions()
     let microphonePermissionFlow = FakeMicrophonePermissionFlow()
     let accessibilityManager = FakeAccessibilityManager()
@@ -986,6 +987,7 @@ final class AppHarness {
                 localTranscriber: recognizer ?? warmUpEngine.map { LocalTranscriber(engine: $0) },
                 importRecognizer: importEngine,
                 focusedFieldReader: focusedField,
+                clipboardRestoreReporter: clipboardRestoreReporter,
                 cleanupLegacyAgentStaging: cleanupLegacyAgentStaging,
                 makeMeetingCapture: { [meetingCapture, nextMeetingCapture] directory, _, includeSystemAudio, onLevels, onSegment, _ in
                     let meetingCapture = nextMeetingCapture.withLock { next in

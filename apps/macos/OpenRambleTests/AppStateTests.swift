@@ -2569,6 +2569,19 @@ final class RecoveredFileTests: XCTestCase {
         XCTAssertEqual(state.recoveredText, "Ping test")
     }
 
+    /// The words landed, only the person's clipboard could not be put back. The dictation is no failure, so this is
+    /// said beside it.
+    func testALostClipboardIsSaidWhereTheWordsLanded() async throws {
+        let state = harness.makeState()
+        XCTAssertNil(state.lastNotice)
+
+        harness.clipboardRestoreReporter.report()
+        await settle()
+
+        XCTAssertEqual(state.lastNotice?.message, "The text was inserted, but the previous clipboard couldn't be restored.")
+        XCTAssertNotEqual(state.lastNotice?.wordsDidNotLand, true)
+    }
+
     /// One failed dictation keeps its text, then "Insert Last Dictation" is
     /// clicked and its paste is held open, as it is until the restore floor.
     private func recoveredTextWaitingForItsPaste() async throws -> AppState {
