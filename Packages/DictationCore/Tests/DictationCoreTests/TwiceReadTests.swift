@@ -158,11 +158,11 @@ final class TwiceReadTests: XCTestCase {
 
     private func read(
         _ first: String, _ source: SecondEarSource, _ look: LipLook, signs: [Double]? = nil, expectsEnglish: Bool = true,
-        samples: Int = 32_000, isProven: Bool = true
+        samples: Int = 32_000, isProven: Bool = true, isUntaught: Bool = false
     ) async throws -> TwiceRead {
         try await DictationController.readTwice(
             XCTUnwrap(AimSigns(signs ?? whisper)), recognized: take(first), samples: [Float](repeating: 0.1, count: samples), by: source,
-            expectsEnglish: expectsEnglish, scope: TakeScope(), look: look, isProven: isProven, begins: {}
+            expectsEnglish: expectsEnglish, scope: TakeScope(), look: look, isProven: isProven, isUntaught: isUntaught, begins: {}
         )
     }
 
@@ -266,6 +266,22 @@ final class TwiceReadTests: XCTestCase {
                 longLook(["call him in march", "bring the green cup"], sureness: sureness), samples: 352_000
             )
             XCTAssertEqual(LipTeam.words(read.words(orFirst: "") ?? ""), LipTeam.words(expected))
+        }
+    }
+
+    /// Of somebody whose voice nobody taught, a film in stretches has no say. So nobody reads it, and the words wait for nothing.
+    func testNobodyWaitsForALongFilmOfSomebodyNew() async throws {
+        for (samples, reads) in [(160_000, 1), (224_000, 0)] {
+            let asked = Counter(), film = longLook(["call him in march", "bring the green cup"])
+            let read = try await read(
+                "call him in march", source(hears: "call him in march", likeness: 0.4),
+                LipLook(mouth: film.mouth) {
+                    asked.add()
+                    return await film.read()
+                }, samples: samples, isUntaught: true
+            )
+            XCTAssertEqual(LipTeam.words(read.words(orFirst: "call him in march") ?? ""), LipTeam.words("call him in march"))
+            XCTAssertEqual(asked.count, reads, "\(samples)")
         }
     }
 

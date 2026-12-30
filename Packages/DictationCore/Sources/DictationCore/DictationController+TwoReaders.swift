@@ -85,7 +85,8 @@ extension DictationController {
         guard signs.isWhisper || mayBeLost || !isUntaught && signs.isNobody(firstWords: firstWords) else { return .notAsked }
         let isGuess = TwoReaders.isGuess(recognized.text, expectsEnglish: expectsEnglish)
         guard isGuess ? signs.isWhisper : isEnglish || TwoReaders.isUnclear(recognized.text) else { return .notAsked }
-        let look = mayRead && (signs.isWhisper || mayBeLost) && source.lipListeners != nil ? look : nil
+        let look = mayRead && (signs.isWhisper || mayBeLost) && source.lipListeners != nil
+            && (!isUntaught || LipListeners.mayHelpSomebodyNew(signs, in: samples)) ? look : nil
         // Whoever has words already waits less for their lips, and not at all where they can't be in time.
         let patience = (look?.left() ?? whisperPatience) - (firstWords == 0 ? .zero : SeenSpeaking.sooner)
         if mayBeLost {

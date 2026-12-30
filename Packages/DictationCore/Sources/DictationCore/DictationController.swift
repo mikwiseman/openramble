@@ -4411,7 +4411,8 @@ public final class DictationController {
            effectiveText == recognized.text, eyes(for: session) == nil,
            let samples = bufferedSamples, let source = self.helper {
             // Without a taught voice the lips have nothing to add to a whisper that nobody disturbs.
-            var look = primaryIntact && (!isUntaught || signs.isWhisper && !signs.isAlone) ? lookAtLips(of: samples, for: session) : nil
+            let mayLook = !isUntaught || signs.isWhisper && LipListeners.mayHelpSomebodyNew(signs, in: samples)
+            var look = primaryIntact && mayLook ? lookAtLips(of: samples, for: session) : nil
             let lipsAreLate = ReadyLatch<Bool>(), lipsWereAsked = ReadyLatch<Bool>()
             look?.cameTooLate = { lipsAreLate.resolve(true) }
             look?.isAsked = { lipsWereAsked.resolve(true) }
@@ -7451,7 +7452,7 @@ public final class DictationController {
               let helper, helper.sureEnglish != nil else { return false }
         let film = helper.lipListeners == nil ? nil : lips(for: scope.id)
         let isUntaught = knowsVoice?() == false
-        let readsLips = film.map { isUntaught ? !signs.isAlone : $0.source.isVoiceLockOn() } == true
+        let readsLips = film.map { isUntaught ? LipListeners.mayHelpSomebodyNew(signs, in: samples) : $0.source.isVoiceLockOn() } == true
         guard signs.isWhisper, !signs.isNobody(firstWords: 1) else {
             // A whisper that nobody noticed, perhaps (`SeenSpeaking`). The rest of the take goes on as ever.
             if readsLips, !isUntaught, SeenSpeaking.isPossible(signs, firstWords: 1), let film,
