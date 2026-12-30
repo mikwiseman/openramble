@@ -147,7 +147,8 @@ final class HomeFacesTests: XCTestCase {
         let room = HomeLayout.room(in: 612, top: shape.top, lift: shape.lift)
         var heights = HomeFaces.Heights()
         XCTAssertNil(heights.whole(of: [.onlyMe, .lips], asks: false, isNarrow: shape.isNarrow), "it is not measured yet")
-        heights.words = [.onlyMe: 54, .lips: 72]
+        heights.words = [.onlyMe: 47, .lips: 65]
+        heights.feet = [.onlyMe: 46, .lips: 46]
         let cards = heights.whole(of: [.onlyMe, .lips], asks: false, isNarrow: shape.isNarrow)
         // A sentence of two lines, and words of three.
         let fit = HomeFit(room: room, above: 82, cards: cards, hasNumbers: true)
