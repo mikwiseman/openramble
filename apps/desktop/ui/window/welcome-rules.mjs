@@ -38,9 +38,13 @@ export function microphoneStep(microphone) {
 /** Limits of this computer that concern the key and what is typed with it. */
 const ABOUT_THE_KEY = ["notice.toggleOnly", "notice.clipboardOnly"];
 
-/** Without a key there is nothing to press here, only how to get one: `steps`. */
+/** What a Wayland desktop has to ask the person, the first that is open. */
+export const asked = (notices) => ["notice.askKeys", "notice.askTyping"].find((notice) => notices.includes(notice)) ?? null;
+
+/** Where a desktop can ask for the key, that is what a press does: "ask". Where none can be had there is only how to get one: `steps`. */
 export function keyStep({ hotkey, notices }) {
   const notes = notices.filter((notice) => ABOUT_THE_KEY.includes(notice));
+  if (asked(notices)) return { hint: asked(notices), isDone: false, act: "ask", steps: [], notes };
   if (notices.includes("notice.noKey") || !hotkey) {
     return { hint: "notice.noKey", isDone: false, steps: ["setup.keyStep1", "setup.keyStep2", "setup.keyStep3", "setup.keyStep4"], notes: [] };
   }
@@ -66,7 +70,7 @@ export function modelStep({ model, download, notices = [], language = "en" }) {
 
 /** Limits that belong to none of the three. Damaged files are said where their things are. */
 export const otherNotices = (notices) =>
-  notices.filter((notice) => !["notice.noKey", "notice.keyStopped", "notice.slowProcessor", ...ABOUT_THE_KEY].includes(notice) && !notice.endsWith("Damaged"));
+  notices.filter((notice) => !["notice.noKey", "notice.askKeys", "notice.askTyping", "notice.keyStopped", "notice.slowProcessor", ...ABOUT_THE_KEY].includes(notice) && !notice.endsWith("Damaged"));
 
 // ---------- what comes after them ----------
 

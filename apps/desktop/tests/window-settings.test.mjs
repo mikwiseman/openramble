@@ -46,7 +46,7 @@ test("a computer shows the settings it has, in the order of the list", { skip },
   const bare = await settings("model=ready&notray=1&noplayerctl=1&notices=notice.slowProcessor,notice.clipboardOnly");
   const rows = await here(bare);
   assert.ok(rows.includes("quit") && rows.includes("limits") && !rows.includes("pauseMusic"));
-  await says(bare, row("limits"), "ydotool");
+  await says(bare, row("limits"), "Ctrl+V");
   assert.equal(await bare.$(`${row("login")} small`), null, "nothing waits in a tray that is not there");
   await bare.click(does("quit"));
   assert.equal(await bare.evaluate(() => window.__preview.quit), true);

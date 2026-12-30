@@ -86,6 +86,25 @@ impl Target {
         self.app_id.as_deref()
     }
 
+    /// What X11 has `seen`, or whatever has the keyboard on a Wayland desktop.
+    ///
+    /// Such a desktop does not say what that is, only that it is none of the
+    /// windows of X11, and Ramble's are among those. GNOME puts a window of its
+    /// own in its place, which has no name of an app. So words go to where the
+    /// person is when they are written.
+    #[cfg(target_os = "linux")]
+    fn or_out_of_sight(seen: Option<Self>) -> Option<Self> {
+        if !types_through_the_portal() {
+            return seen;
+        }
+        let of_an_app = seen.filter(|window| window.app_id.is_some());
+        of_an_app.or(Some(Self {
+            focus: x11rb::NONE,
+            active: x11rb::NONE,
+            app_id: None,
+        }))
+    }
+
     /// The same window, whatever in it has the keyboard.
     fn is_same_window(&self, other: &Self) -> bool {
         #[cfg(target_os = "linux")]
@@ -193,6 +212,12 @@ impl Drop for Visiting {
     }
 }
 
+#[cfg(target_os = "linux")]
+fn types_through_the_portal() -> bool {
+    use super::linux_session::{detect, InjectionTier};
+    detect().injection == InjectionTier::Portal
+}
+
 /// Ask the screen something.
 ///
 /// Not through the clipboard: the words of the last dictation may be on their
@@ -212,7 +237,7 @@ fn on_screen<T>(ask: impl FnOnce(&X11Clipboard) -> Option<T>) -> Option<T> {
 fn front() -> Option<Target> {
     #[cfg(target_os = "linux")]
     {
-        on_screen(X11Clipboard::focused_window)
+        Target::or_out_of_sight(on_screen(X11Clipboard::focused_window))
     }
     #[cfg(windows)]
     {
@@ -229,7 +254,7 @@ impl ClipboardState {
     fn target(&self) -> Option<Target> {
         #[cfg(target_os = "linux")]
         {
-            self.selection.as_ref()?.focused_window()
+            Target::or_out_of_sight(self.selection.as_ref()?.focused_window())
         }
         #[cfg(not(target_os = "linux"))]
         {
@@ -396,6 +421,30 @@ impl X11Clipboard {
         let value = property.ok()?.reply().ok()?;
         let number = value.value32()?.next();
         number
+    }
+
+    /// The key that writes a "v", which another one does on a Dvorak keyboard. By
+    /// the first layout that has a "v": a Russian one has none, and there the
+    /// shortcut is found by the place of the key.
+    fn key_of_v(&self) -> Option<u8> {
+        use x11rb::connection::Connection;
+        use x11rb::protocol::xproto::ConnectionExt;
+
+        let (first, last) = (
+            self.connection.setup().min_keycode,
+            self.connection.setup().max_keycode,
+        );
+        let map = self
+            .connection
+            .get_keyboard_mapping(first, last - first + 1)
+            .ok()?
+            .reply()
+            .ok()?;
+        let each = usize::from(map.keysyms_per_keycode).max(1);
+        let signs = map.keysyms.iter().enumerate();
+        let v = signs.filter(|(_, sign)| **sign == u32::from(b'v'));
+        let (_, place) = v.map(|(at, _)| (at % each, at / each)).min()?;
+        Some(first + u8::try_from(place).ok()?)
     }
 
     fn window_wm_class(&self, window: x11rb::protocol::xproto::Window) -> Option<Vec<u8>> {
@@ -761,10 +810,12 @@ fn paste_checked(
     let prepared = with_clipboard(|state| {
         state.require_target(target)?;
         #[cfg(target_os = "linux")]
-        let paste_with_shift = state
-            .selection
-            .as_ref()
-            .is_some_and(|selection| selection.focused_window_is_terminal(target.active));
+        let paste_with_shift = if target.active == x11rb::NONE {
+            receipt::active_app().is_some_and(|app| is_linux_terminal_wm_class(app.as_bytes()))
+        } else {
+            let selection = state.selection.as_ref();
+            selection.is_some_and(|selection| selection.focused_window_is_terminal(target.active))
+        };
         #[cfg(not(target_os = "linux"))]
         let paste_with_shift = false;
 
@@ -915,6 +966,10 @@ fn send_paste(
         let _ = with_shift;
         super::windows_paste::send_paste(ready)
     }
+    #[cfg(target_os = "linux")]
+    if types_through_the_portal() {
+        return paste_through_the_portal(with_shift, ready);
+    }
     #[cfg(not(windows))]
     {
         use enigo::{Enigo, Keyboard, Settings};
@@ -967,6 +1022,41 @@ fn send_paste(
         #[cfg(not(target_os = "linux"))]
         paste_chord(with_shift, ready, || {}, press)
     }
+}
+
+/// The same shortcut, typed on a keyboard that the desktop lends for it.
+#[cfg(target_os = "linux")]
+fn paste_through_the_portal(
+    with_shift: bool,
+    ready: impl Fn() -> Result<(), InjectError>,
+) -> Result<(), InjectError> {
+    use enigo::{Direction, Key};
+
+    /// The numbers of X11 are those of the kernel and eight more.
+    const X11: i32 = 8;
+    const V: i32 = 47;
+    let v = on_screen(X11Clipboard::key_of_v).map_or(V, |code| i32::from(code) - X11);
+    super::linux_portal::with_keyboard(|press| {
+        paste_chord(
+            with_shift,
+            ready,
+            || {},
+            |key, direction| {
+                let code = match key {
+                    Key::Control => 29,
+                    Key::Shift => 42,
+                    _ => v,
+                };
+                if direction != Direction::Release {
+                    press(code, true)?;
+                }
+                if direction != Direction::Press {
+                    press(code, false)?;
+                }
+                Ok(())
+            },
+        )
+    })
 }
 
 #[cfg(not(windows))]

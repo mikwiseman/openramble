@@ -3,13 +3,11 @@
 // Space and Enter, opens the keys to choose from. It goes down when the real
 // key does: the page says so with `setDown`.
 
-import { app, setHotkey } from "./app.js";
-import { openMenu } from "./controls.js";
+import { app } from "./app.js";
+import { keyItems, openMenu } from "./controls.js";
 import { make } from "./dom.js";
 import { capital, capPress, HOLD, isTaking } from "./home-rules.mjs";
 import { recorder } from "./recorder.js";
-
-const KEYS = ["rightControl", "rightAlt", "rightShift", "leftControl"];
 
 /** `name` is how the key is called at its place in the sentence. */
 export function homeKey(name) {
@@ -24,7 +22,7 @@ export function homeKey(name) {
   const show = () => node.classList.toggle("is-down", isDown || press.isDown);
 
   function choose() {
-    openMenu(node, KEYS.map((id) => ({ label: capital(say.say(`key.${id}`), say.locale), isChosen: id === app.hotkey?.id, does: `key-${id}`, act: () => id !== app.hotkey?.id && setHotkey(id) })), { name: about });
+    openMenu(node, keyItems().map((item) => ({ ...item, label: capital(item.label, say.locale) })), { name: about });
   }
   function hold() {
     if (press.heldLongEnough() !== "start") return;

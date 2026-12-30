@@ -132,7 +132,13 @@ pub fn session_notices(
     // Windows and macOS place no restrictions comparable to a Linux
     // session's on a tool that has been granted its permissions.
     #[cfg(target_os = "linux")]
-    let mut notices = crate::adapters::linux_session::detect().notices();
+    let mut notices = {
+        use crate::adapters::{linux_portal, linux_session};
+        linux_session::detect().notices(linux_session::Allowed {
+            keys: crate::l10n::has_desktop_keys(),
+            typing: linux_portal::may_type(),
+        })
+    };
     #[cfg(not(target_os = "linux"))]
     let mut notices = Vec::new();
     // The engine words this for the command line, in English. The window
@@ -1188,15 +1194,38 @@ pub struct DictationKey {
     pub code: &'static str,
 }
 
-pub fn hotkey_available() -> bool {
+/// Whether there is a key to hold now.
+fn hotkey_available() -> bool {
     #[cfg(target_os = "linux")]
     {
         use crate::adapters::linux_session::{detect, HotkeyCapability};
-        if detect().hotkey == HotkeyCapability::Unavailable {
-            return false;
+        match detect().hotkey {
+            HotkeyCapability::Unavailable => return false,
+            HotkeyCapability::Portal => return crate::l10n::has_desktop_keys(),
+            _ => {}
         }
     }
     true
+}
+
+/// Have a Wayland desktop ask the person what they have not allowed yet: which
+/// keys to hold, and whether Ramble may type. With `other_keys` it asks for the
+/// keys although it has some. Returns when they have answered.
+#[tauri::command]
+pub fn ask_desktop(app: tauri::AppHandle, other_keys: bool) {
+    #[cfg(target_os = "linux")]
+    {
+        use crate::adapters::linux_portal;
+        if other_keys || !crate::l10n::has_desktop_keys() {
+            linux_portal::choose_keys();
+        }
+        if crate::l10n::has_desktop_keys() && !linux_portal::may_type() {
+            linux_portal::ask_to_type();
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = other_keys;
+    let _ = app.emit_to("main", "notices-changed", ());
 }
 
 #[tauri::command]

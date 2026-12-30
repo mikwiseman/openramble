@@ -3,8 +3,8 @@
 // the download. It is alone in the window, so it says its own problems. What
 // stands when is decided in welcome-rules.mjs.
 
-import { app, attempt, complain, downloadNews, isVoiceLockComing, line, listen, on, refresh, setHotkey, startDownload } from "./app.js";
-import { announce, changeWord, note, pill, progress } from "./controls.js";
+import { app, attempt, complain, downloadNews, isVoiceLockComing, line, listen, on, refresh, startDownload } from "./app.js";
+import { announce, askPill, changeWord, keyItems, note, pill, progress } from "./controls.js";
 import { attribute, direct, make, part, show, sign, write } from "./dom.js";
 import { isPlainKey } from "./keys.mjs";
 import { lesson } from "./lesson.js";
@@ -32,7 +32,7 @@ const now = () => ({
   isDone: isDone(),
   model: app.model,
   hotkey: app.hotkey,
-  keyBlocked: app.notices.includes("notice.noKey"),
+  keyBlocked: ["notice.noKey", "notice.askKeys"].some((notice) => app.notices.includes(notice)),
   dictations: app.history.length,
   recordings: app.recordings.length,
   // Counted also where nothing is kept.
@@ -203,20 +203,16 @@ function steps({ isReplay, leave, teach, visitCafe }) {
     }
   }
 
-  const KEYS = ["rightControl", "rightAlt", "rightShift", "leftControl"];
-  const keyWord = () => changeWord({
-    value: say.say(`key.${app.hotkey.id}`), name: say.label("dictating.key"), does: "key",
-    items: () => KEYS.map((id) => ({ label: say.say(`key.${id}`), isChosen: id === app.hotkey.id, act: () => setHotkey(id) })),
-  });
+  const keyWord = () => changeWord({ value: say.say(`key.${app.hotkey.id}`), name: say.label("dictating.key"), does: "key", items: keyItems });
   function paintKey() {
-    const { hint, isDone, steps, notes: limits } = keyStep(app);
+    const { hint, isDone, act, steps, notes: limits } = keyStep(app);
     key.hints.draw([hint, app.hotkey?.id], () => {
       const sentence = make("span");
       if (hint === "try.how") say.into(sentence, hint, { key: keyWord() });
       else write(sentence, say.say(hint));
       return sentence;
     });
-    key.control.draw([isDone], () => (isDone ? tick() : []));
+    key.control.draw([isDone, act], () => (isDone ? tick() : act === "ask" ? askPill() : []));
     key.more.draw([steps.length, limits.join()], () => [steps.length > 0 && make("ol", {}, steps.map((id) => make("li", {}, say.say(id)))), limits.map(small)]);
   }
 

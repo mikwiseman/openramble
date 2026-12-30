@@ -2,7 +2,7 @@
 // that helps. What it is about is decided in needs.mjs.
 
 import { app, attempt, copyWaiting, getSecondEar, getVoiceLock, invoke, line, refresh, startDownload, tell, VOICE_LOCK_BYTES } from "./app.js";
-import { copyPill, pill, progress } from "./controls.js";
+import { askPill, copyPill, pill, progress } from "./controls.js";
 import { attribute, make, own, write } from "./dom.js";
 
 /** What a "Not now" was about: a download of this size. */
@@ -123,6 +123,7 @@ export function needCard(frame, need) {
         acts(act(isMissing ? "voice.downloadNew" : "voice.retry", startDownload), quiet("take.later", putNewerAway)),
       );
     },
+    ask: () => show(words(say.say(need.notice)), acts(askPill())),
     keyStopped: () => show(words(say.say("notice.keyStopped")), acts(act("tray.quit", () => attempt("quit")))),
     voiceModel() {
       show(

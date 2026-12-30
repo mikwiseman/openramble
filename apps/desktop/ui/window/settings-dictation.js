@@ -1,24 +1,24 @@
 // The rows of the first group of Settings: how a dictation starts, who is heard,
 // and how the words are written. And the one row about recordings.
 
-import { VOICE_LOCK_BYTES, app, attempt, getSecondEar, getVoiceLock, isVoiceLockComing, line, refresh, resetVoiceLock, setHotkey, setMicrophone, setPreference, setVoiceLock, whoIsHeard } from "./app.js";
-import { ask, changeWord, choiceWord, morePill, pill, settingRow } from "./controls.js";
+import { VOICE_LOCK_BYTES, app, attempt, getSecondEar, getVoiceLock, isVoiceLockComing, line, refresh, resetVoiceLock, setMicrophone, setPreference, setVoiceLock, whoIsHeard } from "./app.js";
+import { ask, askPill, changeWord, choiceWord, keyItems, morePill, pill, settingRow } from "./controls.js";
 import { make } from "./dom.js";
 import { mayPlay } from "./game-rules.mjs";
 import { doorLabel } from "./game.js";
-import { KEYS, SIZES, STYLES, canChangeWhoIsHeard, hebrewChoices, keyNotice, voiceState } from "./settings-rules.mjs";
+import { SIZES, STYLES, canChangeWhoIsHeard, hebrewChoices, keyNotice, voiceState } from "./settings-rules.mjs";
+import { asked } from "./welcome-rules.mjs";
 import { drawnRow, fact, hint, turnRow, wrong } from "./settings-rows.js";
 
 function key() {
   return drawnRow(() => [app.hotkey?.id, keyNotice(app.notices)], () => {
     const title = app.say.label("settings.key");
-    const names = Object.fromEntries(KEYS.map((id) => [id, app.say.say(`key.${id}`)]));
+    const notice = keyNotice(app.notices);
+    if (asked(app.notices)) return settingRow({ id: "key", title, hint: app.say.say(notice), control: askPill() });
     // A session that cannot watch a key has none to choose.
     if (!app.hotkey) return settingRow({ id: "key", title, hint: app.say.say("notice.noKey") });
-    return settingRow({
-      id: "key", title, hint: app.say.say(keyNotice(app.notices), { key: names[app.hotkey.id] }),
-      control: choiceWord({ name: title, does: "key", options: KEYS.map((id) => ({ id, label: names[id] })), choice: app.hotkey.id, choose: setHotkey }),
-    });
+    const value = app.say.say(`key.${app.hotkey.id}`);
+    return settingRow({ id: "key", title, hint: app.say.say(notice, { key: value }), control: changeWord({ value, name: title, does: "key", items: keyItems }) });
   });
 }
 

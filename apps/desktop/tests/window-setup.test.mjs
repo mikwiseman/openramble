@@ -307,6 +307,19 @@ test("the key can be another one", { skip }, async () => {
   await says(page, `${step("key")} .step-hint`, "right Alt");
 });
 
+test("where the desktop gives the keys, it is asked for them, and for others", { skip }, async () => {
+  const page = await open("first=1&portal=1&model=ready");
+  await page.click(`${step("key")} ${does("ask-desktop")}`);
+  await isTicked(page, "key");
+  await says(page, does("key"), "Ctrl+Super+Space");
+  await page.click(does("leave"));
+  await isOn(page, "home");
+  await page.focus(does("key"));
+  await page.keyboard.press("Enter");
+  await page.click(does("key-others"));
+  await says(page, does("key"), "Pause");
+});
+
 test("a session that cannot watch a key says how to get one, and Ramble still records", { skip }, async () => {
   const page = await open("first=1&nokey=1&model=ready");
   await isOn(page, "welcome");
@@ -415,7 +428,7 @@ test("another language does not begin anew", { skip }, async () => {
 });
 
 test("everything is reached in the smallest window, in long languages", { skip }, async () => {
-  for (const query of ["first=1&model=ready", "first=1&nokey=1&microphone=off&notices=notice.slowProcessor"]) {
+  for (const query of ["first=1&model=ready", "first=1&portal=1&model=ready", "first=1&nokey=1&microphone=off&notices=notice.slowProcessor"]) {
     for (const language of ["de", "ru", "he"]) {
       const page = await open(`${query}&language=${language}`, { width: 620, height: 560 });
       await isOn(page, "welcome");

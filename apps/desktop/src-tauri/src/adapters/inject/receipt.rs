@@ -13,6 +13,8 @@ mod linux;
 #[cfg(windows)]
 use super::super::windows_paste::Field;
 #[cfg(target_os = "linux")]
+pub(super) use linux::active_app;
+#[cfg(target_os = "linux")]
 use linux::Field;
 
 #[derive(Clone, Copy, PartialEq, Eq)]

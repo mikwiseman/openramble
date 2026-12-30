@@ -31,6 +31,8 @@ pub enum Key {
     AltGr,
     MetaLeft,
     MetaRight,
+    /// Those that a Wayland desktop tells about, as if they were one.
+    Desktop,
     Other(u32),
 }
 
@@ -54,6 +56,9 @@ pub enum Hotkey {
     RightAlt,
     RightShift,
     LeftControl,
+    /// The keys that the person chose in a window of their Wayland desktop.
+    /// Never offered beside the others, and never saved.
+    Desktop,
 }
 
 impl Default for Hotkey {
@@ -75,6 +80,7 @@ impl Hotkey {
             Hotkey::RightAlt => Key::AltGr,
             Hotkey::RightShift => Key::ShiftRight,
             Hotkey::LeftControl => Key::ControlLeft,
+            Hotkey::Desktop => Key::Desktop,
         }
     }
 
@@ -88,6 +94,7 @@ impl Hotkey {
             Hotkey::RightAlt => "key.rightAlt",
             Hotkey::RightShift => "key.rightShift",
             Hotkey::LeftControl => "key.leftControl",
+            Hotkey::Desktop => crate::l10n::DESKTOP_KEYS,
         }
     }
 
@@ -98,6 +105,8 @@ impl Hotkey {
             Hotkey::RightAlt => "AltRight",
             Hotkey::RightShift => "ShiftRight",
             Hotkey::LeftControl => "ControlLeft",
+            // Such a desktop keeps the keys from every page.
+            Hotkey::Desktop => "",
         }
     }
 }
@@ -126,6 +135,14 @@ impl HotkeyStore {
             .current
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// The keys are the desktop's to give. What was chosen for X11 stays saved.
+    pub fn leave_to_the_desktop(&self) {
+        *self
+            .current
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Hotkey::Desktop;
     }
 
     pub fn choose(&self, key: Hotkey) -> std::io::Result<()> {

@@ -13,7 +13,8 @@ Hold the key, talk, let go. The text appears where your cursor is, and your clip
 | | Dictation key | Without holding |
 |---|---|---|
 | Mac | right ⌘ | press it twice, then once to stop |
-| Windows, Linux | right Ctrl | press it twice, then once to stop |
+| Windows, Linux with X11 | right Ctrl | press it twice, then once to stop |
+| Linux with Wayland | [Ctrl+Super+Space](#linux), or the keys you choose | press them twice, then once to stop |
 | iPhone, Android | the record button, or the Ramble keyboard in another app | tap, then tap again |
 
 You can choose another key in Settings. On the Mac, Escape cancels the dictation, and **Turn sound down while I talk** (on macOS 14.2 and later) lowers music and video on built-in speakers while you speak, never in headphones or in a call.
@@ -229,8 +230,11 @@ The installer is not signed yet, so Windows warns when you start it the first ti
 ## Linux
 
 - The packages are built on Ubuntu 22.04 and need a system at least as new.
-- The dictation key works in an **X11 session**. Wayland does not let an app listen to the keyboard. Sign in to an X11 session to use the key, or press Record in Ramble's window and copy the words.
-- On Wayland, Ramble types through `ydotool` if it is running, or `wtype` outside GNOME. Otherwise it copies the text and you press Ctrl+V.
+- On **Wayland**, as in Ubuntu 26.04, press **Allow** on Ramble's first page. Your desktop then asks two things. The first is which keys you hold: it proposes Ctrl+Super+Space, and the pencil beside them takes others. The second is called "Remote Desktop" and lets Ramble paste your words: turn on **Allow Remote Interaction**, then press **Share**. Nobody gets into your computer that way. While Ramble pastes, GNOME shows its orange sign for a moment.
+- That needs a desktop that can lend an app keys, such as GNOME 48 or newer. KDE Plasma can too, but nobody has tried Ramble there yet. Ramble says so when yours cannot: sign in to an X11 session then, or press Record in Ramble's window and copy the words.
+- If you do not let Ramble paste, it copies the words and you press Ctrl+V.
+- On Wayland the words go where the cursor is when they are ready, so stay in that window until they are there. The terminals kitty, Alacritty and foot do not take them, because they do not tell Ramble that they are terminals: copy the words from Ramble's window there.
+- In an **X11** session the key works at once: hold the right Ctrl.
 - Some clipboard managers, such as Clipman in Xfce, can keep dictated text although Ramble marks it as private.
 
 ## Try new things early

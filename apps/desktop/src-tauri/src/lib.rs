@@ -31,7 +31,11 @@ pub mod voice_game;
 pub mod voice_lock;
 
 use adapters::block_window;
+#[cfg(target_os = "linux")]
+use adapters::hotkey::Hotkey;
 use adapters::hotkey::{HotkeyStore, HotkeyTracker};
+#[cfg(target_os = "linux")]
+use adapters::linux_session::HotkeyCapability;
 use dictation::Dictation;
 use ramble_core::hotkey::Action;
 use runner::Runner;
@@ -66,6 +70,8 @@ fn spawn_hotkey_listener(
     std::thread::spawn(move || {
         let origin = Instant::now();
         let mut bound = hotkey_store.current();
+        #[cfg(target_os = "linux")]
+        let is_the_desktops = bound == Hotkey::Desktop;
         let mut tracker = HotkeyTracker::new(bound);
         let window = app.clone();
         let key_event = move |key, pressed, at: Instant| {
@@ -123,7 +129,12 @@ fn spawn_hotkey_listener(
         #[cfg(windows)]
         let result = adapters::windows_keyboard::listen(key_event);
         #[cfg(target_os = "linux")]
-        let result = adapters::linux_keyboard::listen(key_event);
+        let result = if is_the_desktops {
+            listen_to_the_desktop(&app, key_event);
+            return;
+        } else {
+            adapters::linux_keyboard::listen(key_event)
+        };
         // The Mac has an app of its own; there this one is only built.
         #[cfg(not(any(windows, target_os = "linux")))]
         let result = {
@@ -145,10 +156,36 @@ fn spawn_hotkey_listener(
     });
 }
 
+/// On a Wayland desktop: its portal tells about the keys that the person chose.
+#[cfg(target_os = "linux")]
+fn listen_to_the_desktop(
+    app: &tauri::AppHandle,
+    mut on_key: impl FnMut(adapters::hotkey::Key, bool, Instant),
+) {
+    let words = app.state::<l10n::Words>();
+    let title = || words.say("dictating.key", &[]);
+    let on_change = |name: Option<&str>| {
+        l10n::name_desktop_keys(name);
+        let _ = app.emit("language", words.page());
+        let hotkey = commands::dictation_hotkey(app.state());
+        let _ = app.emit("hotkey-changed", hotkey);
+        let _ = app.emit_to("main", "notices-changed", ());
+        tray::speak(app);
+    };
+    let on_key = |pressed, at| on_key(Hotkey::Desktop.key(), pressed, at);
+    adapters::linux_portal::listen(title, on_key, on_change);
+}
+
 /// Start the application.
 pub fn run() {
     #[cfg(target_os = "linux")]
-    adapters::linux_x11::init_threads();
+    {
+        adapters::linux_x11::init_threads();
+        // Under Wayland, through XWayland. A window of Wayland cannot stay above
+        // the others or keep its hands off the keyboard, and the take block has
+        // to do both: the words belong into the window underneath.
+        gtk::gdk::set_allowed_backends("x11,*");
+    }
 
     let (Some(dictation), Some(root)) = (Dictation::new(), dictation::support_root()) else {
         eprintln!("OpenRamble could not find a place to keep its files.");
@@ -166,6 +203,11 @@ pub fn run() {
         words.clone(),
     ));
     let hotkey_store = Arc::new(HotkeyStore::open(&root));
+    #[cfg(target_os = "linux")]
+    if adapters::linux_session::detect().hotkey == HotkeyCapability::Portal {
+        adapters::linux_portal::open(&root);
+        hotkey_store.leave_to_the_desktop();
+    }
     let turns = Turns::default();
 
     let for_setup = Arc::clone(&dictation);
@@ -257,6 +299,7 @@ pub fn run() {
             commands::model_report,
             commands::dictation_hotkey,
             commands::set_dictation_hotkey,
+            commands::ask_desktop,
             commands::session_notices,
             commands::put_notice_away,
             commands::microphone,
@@ -445,8 +488,8 @@ pub fn run() {
             runner.write_beside();
             runner.look_after_a_press(adapters::inject::target_of_another_app);
             app.manage(Arc::clone(&runner));
-            let watch_hotkey = commands::hotkey_available();
-            if watch_hotkey {
+            let (can_watch, has_hotkey) = hotkey_of_this_session();
+            if can_watch {
                 spawn_hotkey_listener(app.handle().clone(), runner, Arc::clone(&hotkey_for_setup));
             }
 
@@ -497,10 +540,10 @@ pub fn run() {
             }
             tray::refresh(&handle);
             // A fresh install needs the model download. Wayland sessions
-            // without a global hotkey need the instructions in Settings.
+            // without a global hotkey need to be told how to get one.
             if show_settings_on_launch(
                 settings_on_setup.swap(false, Ordering::Relaxed),
-                watch_hotkey,
+                has_hotkey,
                 for_setup.model_is_ready(),
             ) {
                 present_settings(&handle);
@@ -778,6 +821,18 @@ fn keep_everything(app: &tauri::AppHandle, patience: Duration) {
     // Explicitly, before Tauri tears the process down: ggml aborts at exit()
     // with a model still loaded.
     dictation.shutdown();
+}
+
+/// Whether the key can be watched here, and whether there is one already: a
+/// Wayland desktop has to ask the person first.
+fn hotkey_of_this_session() -> (bool, bool) {
+    #[cfg(target_os = "linux")]
+    match adapters::linux_session::detect().hotkey {
+        HotkeyCapability::Unavailable => return (false, false),
+        HotkeyCapability::Portal => return (true, adapters::linux_portal::has_keys()),
+        _ => {}
+    }
+    (true, true)
 }
 
 fn show_settings_on_launch(requested: bool, watch_hotkey: bool, model_ready: bool) -> bool {

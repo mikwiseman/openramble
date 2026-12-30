@@ -50,7 +50,7 @@ export function readGroup(tops, line, isAtEnd) {
 
 export const KEYS = ["rightControl", "rightAlt", "rightShift", "leftControl"];
 /** What stands under the key: how else it works, or why it does not. */
-export const keyNotice = (notices) => ["notice.noKey", "notice.keyStopped", "notice.toggleOnly"].find((notice) => notices.includes(notice)) ?? "dictating.handsFree";
+export const keyNotice = (notices) => ["notice.askKeys", "notice.askTyping", "notice.noKey", "notice.keyStopped", "notice.toggleOnly"].find((notice) => notices.includes(notice)) ?? "dictating.handsFree";
 export const STYLES = ["auto", "prose", "casual", "code", "literal"];
 export const SIZES = ["normal", "small", "tiny"];
 export const HEBREW = ["off", "automatic", "always"];

@@ -62,6 +62,12 @@ impl Field {
         Some(pid)
     }
 
+    fn is_active_window(&self) -> bool {
+        self.call(ACCESSIBLE, "GetState", None)
+            .and_then(|v| v.get::<(Vec<u32>,)>())
+            .is_some_and(|(state,)| state.first().is_some_and(|bits| bits & (1 << 1) != 0))
+    }
+
     fn is_focused(&self) -> bool {
         // AT-SPI editable and focused, restricted to plain text and entry.
         // Password fields have their own role and are never read.
@@ -75,8 +81,8 @@ impl Field {
                 .is_some_and(|(role,)| matches!(role, 61 | 79))
     }
 
-    pub fn focused(target: &Target) -> Option<Self> {
-        let pid = on_screen(|x| x.number(target.active, x.atom(b"_NET_WM_PID")?))?;
+    /// Where every app that speaks of itself is listed.
+    fn registry(pid: u32) -> Option<Self> {
         let session = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE).ok()?;
         let (address,) = session
             .call_sync(
@@ -103,12 +109,17 @@ impl Field {
             gio::Cancellable::NONE,
         )
         .ok()?;
-        let mut field = Self {
+        Some(Self {
             bus,
             name: "org.a11y.atspi.Registry".into(),
             path: ROOT.into(),
             pid,
-        };
+        })
+    }
+
+    pub fn focused(target: &Target) -> Option<Self> {
+        let pid = on_screen(|x| x.number(target.active, x.atom(b"_NET_WM_PID")?))?;
+        let mut field = Self::registry(pid)?;
         let until = Instant::now() + Duration::from_millis(100);
         for (name, root) in field.children()? {
             if Instant::now() >= until {
@@ -136,6 +147,15 @@ impl Field {
             }
         }
         None
+    }
+
+    fn at(&self, (name, path): (String, ObjectPath)) -> Self {
+        Self {
+            bus: self.bus.clone(),
+            name,
+            path: path.into(),
+            pid: self.pid,
+        }
     }
 
     fn property(&self, key: &str) -> Option<i32> {
@@ -188,4 +208,29 @@ impl Field {
     pub fn unselect(&self, _: i32) {
         let _ = self.call(TEXT, "RemoveSelection", Some((0i32,).to_variant()));
     }
+}
+
+/// The app whose window is in front, as it calls itself: a Wayland desktop tells
+/// nobody else. Apps of GTK say it, and those are most terminals.
+pub(in super::super) fn active_app() -> Option<String> {
+    let registry = Field::registry(0)?;
+    let until = Instant::now() + Duration::from_millis(100);
+    let apps = registry.children()?.into_iter();
+    let app = apps
+        .take_while(|_| Instant::now() < until)
+        .map(|app| registry.at(app))
+        .find(|app| {
+            let windows = app.children().unwrap_or_default().into_iter().take(32);
+            windows
+                .map(|window| app.at(window))
+                .any(|window| window.is_active_window())
+        })?;
+    let (name,) = app
+        .call(
+            "org.freedesktop.DBus.Properties",
+            "Get",
+            Some((ACCESSIBLE, "Name").to_variant()),
+        )?
+        .get::<(Variant,)>()?;
+    name.get()
 }

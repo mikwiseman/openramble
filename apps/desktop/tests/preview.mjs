@@ -23,6 +23,9 @@
 //                      settings-, dictionary-, devices-, numbersDamaged)
 //             &nokey=1               a session that cannot watch a key
 //                                    (Wayland: notice.noKey comes with it)
+//             &portal=1              a Wayland desktop that has not asked yet:
+//                                    it gives Ctrl+Super+Space, and Pause when
+//                                    it is asked for other keys
 //             &stall=1               a download that stops arriving halfway
 //             &refuse=1              a system that refuses start at sign-in
 //             &empty=1               no history yet
@@ -160,6 +163,8 @@ function standIn(languages, tables, manifestTotalBytes, gameData) {
     return languages.find((language) => language.code === (primary === "iw" ? "he" : primary));
   };
   let chosen = asked.get("language");
+  // The keys that a Wayland desktop gave, as it calls them.
+  let given = null;
   const page = () => {
     const language = languages.find((one) => one.code === chosen) ?? system.map(spoken).find(Boolean) ?? spoken("en");
     const own = system.map(spoken).filter(Boolean);
@@ -168,7 +173,7 @@ function standIn(languages, tables, manifestTotalBytes, gameData) {
       language: language.code,
       locale: system.find((tag) => spoken(tag) === language) ?? language.code,
       direction: language.code === "he" ? "rtl" : "ltr",
-      strings: { ...tables.en, ...tables[language.code] },
+      strings: { ...tables.en, ...tables[language.code], ...(given && { "key.desktop": given }) },
       languages: listed,
     };
   };
@@ -854,7 +859,14 @@ function standIn(languages, tables, manifestTotalBytes, gameData) {
       chosen = code;
       emit("language", page());
     },
-    dictation_hotkey: () => (asked.has("nokey") ? null : { id: key, code: KEYS[key] }),
+    dictation_hotkey: () => (asked.has("nokey") ? null : !asked.has("portal") ? { id: key, code: KEYS[key] } : given && { id: "desktop", code: "" }),
+    ask_desktop: ({ otherKeys }) => {
+      given = otherKeys ? "Pause" : "Ctrl+Super+Space";
+      window.__preview.notices = window.__preview.notices.filter((one) => one !== "notice.askKeys");
+      emit("language", page());
+      emit("hotkey-changed", answers.dictation_hotkey());
+      emit("notices-changed");
+    },
     set_dictation_hotkey: ({ key: next }) => {
       if (!(next in KEYS)) throw { id: "error.hotkey", with: { detail: `unknown key "${next}"` } };
       key = next;
@@ -1441,7 +1453,7 @@ function standIn(languages, tables, manifestTotalBytes, gameData) {
     with: {},
     holds: {},
     fits: null,
-    notices: [...(asked.has("nokey") ? ["notice.noKey"] : []), ...(asked.get("notices") || "").split(",").filter(Boolean)],
+    notices: [...(asked.has("nokey") ? ["notice.noKey"] : []), ...(asked.has("portal") ? ["notice.askKeys"] : []), ...(asked.get("notices") || "").split(",").filter(Boolean)],
   };
   window.__TAURI__ = {
     core: {

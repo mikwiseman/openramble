@@ -98,5 +98,8 @@ for the check.
 24. On Wayland, confirm that whatever cannot work is stated in the window
     rather than failing silently. A dictation tool that quietly does
     nothing is worse than one that says it cannot.
+    On GNOME, press **Allow** and answer both windows, then dictate into the
+    text editor and into the terminal: once letting go of Space first, once of
+    Super first. Start Ramble again: nothing may be asked a second time.
 25. Launch the AppImage on Ubuntu 22.04, the build baseline for the Linux
     packages. The AppImage needs the glibc version it was built against.

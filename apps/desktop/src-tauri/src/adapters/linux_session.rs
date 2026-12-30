@@ -3,7 +3,7 @@
 //! X11 lets any program watch the keyboard and type into any window. Wayland,
 //! deliberately, does not — and that is not a bug to work around but a security
 //! decision. What a dictation tool can do there depends on the compositor, the
-//! portals installed, and whether the person has a virtual-input daemon running.
+//! portals installed, and what the person has allowed there: see `linux_portal`.
 //!
 //! The rule this module exists to enforce: **whatever cannot work is said, not
 //! silently skipped**. A dictation tool that quietly does nothing is worse than
@@ -11,7 +11,7 @@
 //! tell the difference between "broken" and "I did not hold the key properly"
 //! and will keep trying.
 
-use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 /// Which display server this session is running.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -23,21 +23,14 @@ pub enum DisplayServer {
     Unknown,
 }
 
-/// How the finished text can be delivered on this session.
-///
-/// Ordered best to worst. Each tier is strictly less pleasant than the one
-/// above, and the person is told which one they got whenever it is not the best.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+/// How the finished text can be delivered on this session, best to worst.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InjectionTier {
     /// Synthesize the paste directly. What X11 allows and what everything else
     /// is an approximation of.
     Direct,
-    /// A virtual input device via ydotool's daemon. Works on any compositor, but
-    /// needs the daemon running and permission on `/dev/uinput`.
-    VirtualDevice,
-    /// The compositor's own virtual-keyboard protocol, through wtype. Fast where
-    /// it exists; GNOME does not implement it.
-    CompositorProtocol,
+    /// A keyboard that the desktop lends, once the person has allowed it.
+    Portal,
     /// Nothing can type for us. The text goes to the clipboard and the person
     /// pastes it themselves.
     ///
@@ -47,16 +40,6 @@ pub enum InjectionTier {
 }
 
 impl InjectionTier {
-    /// What to tell the person, as the sentence's id in the language tables.
-    /// `None` when nothing needs saying.
-    pub fn notice(self) -> Option<&'static str> {
-        match self {
-            InjectionTier::Direct | InjectionTier::VirtualDevice => None,
-            InjectionTier::CompositorProtocol => None,
-            InjectionTier::ClipboardOnly => Some("notice.clipboardOnly"),
-        }
-    }
-
     /// Can we put the text in place ourselves?
     pub fn types_for_you(self) -> bool {
         self != InjectionTier::ClipboardOnly
@@ -68,6 +51,8 @@ impl InjectionTier {
 pub enum HotkeyCapability {
     /// Press and release are both visible, so hold-to-talk works.
     HoldToTalk,
+    /// The desktop tells about keys that the person chose in a window of its own.
+    Portal,
     /// Only activation is visible, so dictation must be started and stopped by
     /// two separate presses.
     ///
@@ -87,28 +72,36 @@ pub struct SessionCapabilities {
     pub hotkey: HotkeyCapability,
 }
 
+/// What the person has allowed where the desktop asks them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Allowed {
+    pub keys: bool,
+    pub typing: bool,
+}
+
 impl SessionCapabilities {
     /// Everything a person should be told: plain sentences, each named by
     /// its id in the language tables.
     ///
     /// Empty when the session can do everything.
-    pub fn notices(&self) -> Vec<&'static str> {
-        if self.hotkey == HotkeyCapability::Unavailable {
-            return vec!["notice.noKey"];
+    pub fn notices(&self, allowed: Allowed) -> Vec<&'static str> {
+        match self.hotkey {
+            HotkeyCapability::Unavailable => return vec!["notice.noKey"],
+            // The same press of a button asks about the typing as well.
+            HotkeyCapability::Portal if !allowed.keys => return vec!["notice.askKeys"],
+            _ => {}
         }
 
         let mut notices = Vec::new();
-        if let Some(notice) = self.injection.notice() {
-            notices.push(notice);
+        match self.injection {
+            InjectionTier::Portal if !allowed.typing => notices.push("notice.askTyping"),
+            InjectionTier::ClipboardOnly => notices.push("notice.clipboardOnly"),
+            _ => {}
         }
         if self.hotkey == HotkeyCapability::ToggleOnly {
             notices.push("notice.toggleOnly");
         }
         notices
-    }
-
-    pub fn is_fully_supported(&self) -> bool {
-        self.notices().is_empty()
     }
 }
 
@@ -133,100 +126,67 @@ pub fn detect_display_server(
     }
 }
 
-/// Which injection tier this session gets.
+/// Which injection tier this session gets, where the portal lends a keyboard or
+/// does not.
 ///
 /// Pure, so the whole decision table is testable without a desktop attached.
-pub fn choose_injection(
-    display_server: DisplayServer,
-    ydotool_socket: bool,
-    wtype_available: bool,
-    compositor: Option<&str>,
-) -> InjectionTier {
+pub fn choose_injection(display_server: DisplayServer, has_portal: bool) -> InjectionTier {
     match display_server {
         // X11 and an unknown session both allow direct synthesis; on an unknown
         // session that is a guess, but a wrong guess degrades to "nothing was
         // typed", which the person can see, rather than to a silent misbehaviour.
         DisplayServer::X11 | DisplayServer::Unknown => InjectionTier::Direct,
-        DisplayServer::Wayland => {
-            if ydotool_socket {
-                return InjectionTier::VirtualDevice;
-            }
-            // GNOME's compositor does not implement the virtual-keyboard
-            // protocol, so wtype is present but does nothing there. Preferring it
-            // would produce the exact silent failure this module exists to avoid.
-            let gnome = compositor
-                .map(|name| name.to_lowercase().contains("gnome"))
-                .unwrap_or(false);
-            if wtype_available && !gnome {
-                return InjectionTier::CompositorProtocol;
-            }
-            InjectionTier::ClipboardOnly
-        }
+        DisplayServer::Wayland if has_portal => InjectionTier::Portal,
+        DisplayServer::Wayland => InjectionTier::ClipboardOnly,
     }
 }
 
-/// Default socket path for `ydotoold` when `YDOTOOL_SOCKET` is not set.
-pub fn default_ydotool_socket(xdg_runtime_dir: Option<&str>) -> PathBuf {
-    match xdg_runtime_dir.map(str::trim).filter(|dir| !dir.is_empty()) {
-        Some(dir) => Path::new(dir).join(".ydotool_socket"),
-        None => PathBuf::from("/run/user/1000/.ydotool_socket"),
-    }
-}
-
-/// Look at the running system and decide.
-pub fn detect() -> SessionCapabilities {
-    let env = |name: &str| std::env::var(name).ok();
-    let display_server = detect_display_server(
-        env("WAYLAND_DISPLAY").as_deref(),
-        env("XDG_SESSION_TYPE").as_deref(),
-        env("DISPLAY").as_deref(),
-    );
-
-    let ydotool_socket = env("YDOTOOL_SOCKET")
-        .map(|path| Path::new(&path).exists())
-        .unwrap_or_else(|| default_ydotool_socket(env("XDG_RUNTIME_DIR").as_deref()).exists());
-    let wtype_available = which("wtype");
-    let compositor = env("XDG_CURRENT_DESKTOP");
-
-    let injection = choose_injection(
-        display_server,
-        ydotool_socket,
-        wtype_available,
-        compositor.as_deref(),
-    );
-
-    SessionCapabilities {
-        display_server,
-        injection,
-        hotkey: choose_hotkey(display_server),
-    }
-}
-
-fn choose_hotkey(display_server: DisplayServer) -> HotkeyCapability {
+fn choose_hotkey(display_server: DisplayServer, has_portal: bool) -> HotkeyCapability {
     match display_server {
         DisplayServer::X11 | DisplayServer::Unknown => HotkeyCapability::HoldToTalk,
-        // The listener uses X11. XWayland cannot see keys in native Wayland apps.
+        // XWayland cannot see keys in native Wayland apps.
+        DisplayServer::Wayland if has_portal => HotkeyCapability::Portal,
         DisplayServer::Wayland => HotkeyCapability::Unavailable,
     }
 }
 
-/// Is a command on the PATH?
-fn which(command: &str) -> bool {
-    let Ok(path) = std::env::var("PATH") else {
-        return false;
-    };
-    std::env::split_paths(&path).any(|directory| directory.join(command).exists())
+/// Look at the running system and decide, once.
+pub fn detect() -> &'static SessionCapabilities {
+    static SESSION: OnceLock<SessionCapabilities> = OnceLock::new();
+    SESSION.get_or_init(|| {
+        let env = |name: &str| std::env::var(name).ok();
+        let display_server = detect_display_server(
+            env("WAYLAND_DISPLAY").as_deref(),
+            env("XDG_SESSION_TYPE").as_deref(),
+            env("DISPLAY").as_deref(),
+        );
+        let (keys, typing) = match display_server {
+            #[cfg(target_os = "linux")]
+            DisplayServer::Wayland => super::linux_portal::offered(),
+            _ => (false, false),
+        };
+        SessionCapabilities {
+            display_server,
+            injection: choose_injection(display_server, typing),
+            hotkey: choose_hotkey(display_server, keys),
+        }
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    const ALL: Allowed = Allowed {
+        keys: true,
+        typing: true,
+    };
+
     /// What the session tells the person, as the English table says it.
-    fn said(session: &SessionCapabilities) -> Vec<String> {
+    fn said(session: &SessionCapabilities, allowed: Allowed) -> Vec<String> {
         let english = crate::l10n::named("en").unwrap();
         session
-            .notices()
+            .notices(allowed)
             .into_iter()
             .map(|id| {
                 let sentence = crate::l10n::say(english, id, &[]);
@@ -263,91 +223,76 @@ mod tests {
         );
     }
 
+    /// The whole table: what a session can do, with a portal and without one.
     #[test]
-    fn x11_can_type_directly() {
-        assert_eq!(
-            choose_injection(DisplayServer::X11, false, false, None),
-            InjectionTier::Direct
-        );
+    fn a_wayland_session_does_what_its_portal_offers() {
+        use DisplayServer::{Unknown, Wayland, X11};
+        for (server, has_portal, injection, hotkey) in [
+            (
+                X11,
+                true,
+                InjectionTier::Direct,
+                HotkeyCapability::HoldToTalk,
+            ),
+            (
+                Unknown,
+                false,
+                InjectionTier::Direct,
+                HotkeyCapability::HoldToTalk,
+            ),
+            (
+                Wayland,
+                true,
+                InjectionTier::Portal,
+                HotkeyCapability::Portal,
+            ),
+            (
+                Wayland,
+                false,
+                InjectionTier::ClipboardOnly,
+                HotkeyCapability::Unavailable,
+            ),
+        ] {
+            assert_eq!(choose_injection(server, has_portal), injection);
+            assert_eq!(choose_hotkey(server, has_portal), hotkey);
+        }
     }
 
-    #[test]
-    fn wayland_prefers_a_virtual_device_when_one_is_running() {
-        assert_eq!(
-            choose_injection(DisplayServer::Wayland, true, true, Some("GNOME")),
-            InjectionTier::VirtualDevice
-        );
+    fn wayland(injection: InjectionTier, hotkey: HotkeyCapability) -> SessionCapabilities {
+        SessionCapabilities {
+            display_server: DisplayServer::Wayland,
+            injection,
+            hotkey,
+        }
     }
 
-    /// GNOME ships wtype-compatible tooling that does nothing, because its
-    /// compositor does not implement the protocol. Preferring it there would
-    /// produce exactly the silent failure this module exists to prevent.
+    /// One question at a time, and none that was answered.
     #[test]
-    fn wtype_is_not_trusted_on_gnome() {
-        assert_eq!(
-            choose_injection(DisplayServer::Wayland, false, true, Some("GNOME")),
-            InjectionTier::ClipboardOnly
-        );
-        assert_eq!(
-            choose_injection(DisplayServer::Wayland, false, true, Some("ubuntu:GNOME")),
-            InjectionTier::ClipboardOnly
-        );
-        // On a compositor that does implement it, it is the right choice.
-        assert_eq!(
-            choose_injection(DisplayServer::Wayland, false, true, Some("sway")),
-            InjectionTier::CompositorProtocol
-        );
+    fn what_the_person_has_not_allowed_yet_is_asked_for() {
+        let session = wayland(InjectionTier::Portal, HotkeyCapability::Portal);
+        let allowed = |keys, typing| session.notices(Allowed { keys, typing });
+        assert_eq!(allowed(false, false), ["notice.askKeys"]);
+        assert_eq!(allowed(false, true), ["notice.askKeys"]);
+        assert_eq!(allowed(true, false), ["notice.askTyping"]);
+        assert!(allowed(true, true).is_empty());
     }
 
-    #[test]
-    fn wayland_with_nothing_available_falls_back_to_the_clipboard() {
-        assert_eq!(
-            choose_injection(DisplayServer::Wayland, false, false, Some("GNOME")),
-            InjectionTier::ClipboardOnly
-        );
-    }
-
-    /// The point of the whole module: a degraded session says so.
+    /// The point of the whole module: a degraded session says so, and what to
+    /// do about it.
     #[test]
     fn a_degraded_session_explains_itself() {
-        let limited = SessionCapabilities {
-            display_server: DisplayServer::Wayland,
-            injection: InjectionTier::ClipboardOnly,
-            hotkey: HotkeyCapability::HoldToTalk,
-        };
-        assert!(!limited.is_fully_supported());
-        let notices = said(&limited);
+        let limited = wayland(InjectionTier::ClipboardOnly, HotkeyCapability::Portal);
+        let notices = said(&limited, ALL);
         assert_eq!(notices.len(), 1);
-        // It says what to do about it, not merely what is wrong.
-        assert!(
-            notices[0].contains("copies") && notices[0].contains("Ctrl+V"),
-            "{}",
-            notices[0]
-        );
-        assert!(notices[0].contains("ydotool"), "{}", notices[0]);
-    }
+        assert!(notices[0].contains("Ctrl+V"), "{}", notices[0]);
 
-    #[test]
-    fn a_wayland_session_explains_why_its_key_cannot_work() {
-        let session = SessionCapabilities {
-            display_server: DisplayServer::Wayland,
-            injection: InjectionTier::CompositorProtocol,
-            hotkey: choose_hotkey(DisplayServer::Wayland),
-        };
-        assert_eq!(session.hotkey, HotkeyCapability::Unavailable);
-        assert!(said(&session)
-            .iter()
-            .any(|notice| notice.contains("Wayland") && notice.contains("X11")));
-    }
+        let keyless = wayland(InjectionTier::Portal, HotkeyCapability::Unavailable);
+        let notices = said(&keyless, ALL);
+        assert_eq!(notices.len(), 1);
+        assert!(notices[0].contains("Wayland") && notices[0].contains("X11"));
 
-    #[test]
-    fn a_toggle_only_session_explains_the_changed_gesture() {
-        let toggle = SessionCapabilities {
-            display_server: DisplayServer::Wayland,
-            injection: InjectionTier::VirtualDevice,
-            hotkey: HotkeyCapability::ToggleOnly,
-        };
-        let notices = said(&toggle);
+        let toggle = wayland(InjectionTier::Direct, HotkeyCapability::ToggleOnly);
+        let notices = said(&toggle, ALL);
         assert_eq!(notices.len(), 1);
         assert!(notices[0].contains("again to stop"), "{}", notices[0]);
     }
@@ -360,31 +305,18 @@ mod tests {
             injection: InjectionTier::Direct,
             hotkey: HotkeyCapability::HoldToTalk,
         };
-        assert!(full.is_fully_supported());
-        assert!(full.notices().is_empty());
+        assert!(full
+            .notices(Allowed {
+                keys: false,
+                typing: false
+            })
+            .is_empty());
     }
 
     #[test]
-    fn the_tiers_are_ordered_best_first() {
-        assert!(InjectionTier::Direct < InjectionTier::ClipboardOnly);
-        assert!(InjectionTier::VirtualDevice < InjectionTier::ClipboardOnly);
+    fn only_the_clipboard_leaves_the_paste_to_the_person() {
         assert!(InjectionTier::Direct.types_for_you());
+        assert!(InjectionTier::Portal.types_for_you());
         assert!(!InjectionTier::ClipboardOnly.types_for_you());
-    }
-
-    #[test]
-    fn default_ydotool_socket_follows_xdg_runtime_dir() {
-        assert_eq!(
-            default_ydotool_socket(Some("/run/user/1005")),
-            PathBuf::from("/run/user/1005/.ydotool_socket")
-        );
-        assert_eq!(
-            default_ydotool_socket(Some("")),
-            PathBuf::from("/run/user/1000/.ydotool_socket")
-        );
-        assert_eq!(
-            default_ydotool_socket(None),
-            PathBuf::from("/run/user/1000/.ydotool_socket")
-        );
     }
 }
