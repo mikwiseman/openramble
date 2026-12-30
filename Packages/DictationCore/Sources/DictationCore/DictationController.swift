@@ -5934,9 +5934,9 @@ public final class DictationController {
             var nextLanguage: LastLanguage?, spokenLanguage: SecondEar.Language?
             if !isInUnasked, shouldContinue(session), !isRunningTakeDeleted, !transformed || isWithoutFallback {
                 let confirmedText = audioFallback?.output.text ?? finalOutput.text
-                // Reading an aimed take twice rules out a third reading, not
+                // Reading twice or recovering words rules out another reading, not
                 // confirmation of the language for the next blank take.
-                let confirming = isReadTwice ? helper : finalHelper
+                let confirming = isReadTwice || recoveredText != nil ? helper : finalHelper
                 if let language = confirming?.language(of: confirmedText) {
                     spokenLanguage = language
                     nextLanguage = LastLanguage(language)
