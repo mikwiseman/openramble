@@ -311,6 +311,8 @@ extension AppState {
     }
 
     func forgetLastWhisper() {
+        mayHaveWhisperedAt = nil
+        whispersHeard = WhispersHeard()
         timesWhisperForgotten += 1
         lastWhisper = LastWhisper()
         listenForWhispers()
