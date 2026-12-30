@@ -2370,8 +2370,7 @@ public final class DictationController {
         guard file.state != .deleteRequested, deletedThrough.map({ session > $0 }) ?? true else { return }
         // A later dictation has the window by now, and the ear.
         let isNews = state == .idle && currentSession == nil && nextTakes.isEmpty && shownTake == session
-        guard isNews || notice.kind == .failure else { return }
-        onNotice?(notice)
+        if isNews || notice.kind == .failure { onNotice?(notice) }
         guard isNews else {
             if notice.topic.outlastsTheNextTake { presentNotice(notice, session: session) }
             return
