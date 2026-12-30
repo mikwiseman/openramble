@@ -2250,6 +2250,7 @@ public final class DictationController {
         // Publishing the state can end the take. `insert` asks again.
         state = .inserting
         dismissOverlay(session: session)
+        let run = Self.asAGuess(run, for: target)
         let outcome = await insert(
             run.output, provenance: run.provenance, recognizedAt: .now, microphoneStartup: nil,
             microphone: recording.microphone, phases: nil, target: target, session: session
@@ -2269,6 +2270,19 @@ public final class DictationController {
             session, saying: notice, audioNotSaved: archive == .textOnly, lostAudio: notice == nil ? recording.lostAudio : nil
         )
         offerToTakeBack(session, from: target, said: said)
+    }
+
+    /// What goes in although Ramble isn't sure of it. Words can be taken back, a sent message can't. In a terminal a
+    /// line break can run what stands before it, and Ramble doesn't know every terminal: only prose keeps its lines.
+    private static func asAGuess(_ run: TextPipeline.Run, for target: TargetApplication?) -> TextPipeline.Run {
+        let isProse = PromptModePolicy().mode(for: target) == .prose, said = run.output.text
+        let text = isProse ? said : said.split(whereSeparator: \.isNewline).joined(separator: " ")
+        return TextPipeline.Run(
+            output: TextPipeline.Output(text: text, command: nil),
+            provenance: text == said ? run.provenance : PipelineProvenance(
+                afterDictionary: run.provenance.afterDictionary, finalText: text, spans: ProtectedSpanDetector.detect(in: text)
+            )
+        )
     }
 
     /// What went wrong is told first, and the next dictation, which may listen already, needs the block for itself.
@@ -6015,8 +6029,10 @@ public final class DictationController {
             if acceptedFromCamera, mouthWasForgotten() {
                 if transformed { if await holdsTheInstruction() { return } } else if !(await holdAnotherVoice()) { return }
             }
-            // Words can be taken back, a sent message can't.
-            if isInUnasked { finalOutput = TextPipeline.Output(text: finalOutput.text, command: nil) }
+            if isInUnasked {
+                run = Self.asAGuess(TextPipeline.Run(output: finalOutput, provenance: run.provenance), for: insertionTarget)
+                finalOutput = run.output
+            }
             let outcome = await insert(
                 finalOutput,
                 provenance: run.provenance,

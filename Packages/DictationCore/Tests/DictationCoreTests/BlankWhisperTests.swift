@@ -134,9 +134,10 @@ final class BlankWhisperTests: XCTestCase {
     @MainActor
     private func take(
         _ samples: [Float], isLocked: Bool = true, words: String? = "meet me at nine", aim: AimSigns? = nil,
-        prepare: (DictationController) -> Void = { _ in }
+        app: String? = nil, prepare: (DictationController) -> Void = { _ in }
     ) async throws -> (controller: DictationController, asked: Int, finished: [FinishedTake], notices: [DictationNotice], pasted: [String]) {
         let capture = AimedCapture(samples, aim), inserter = FakeInserter(), overlay = FakeOverlay()
+        inserter.frontmost = app.map { TargetApplication(bundleIdentifier: $0, processIdentifier: 7, localizedName: "") }
         let nothing = ASRResult(text: "", audioDuration: 4, processingDuration: 0.01, usedSpeakerConditioning: isLocked)
         let controller = DictationController(
             capture: capture, transcribe: { _ in nothing }, transcribeSamples: { _ in nothing },
@@ -211,6 +212,20 @@ final class BlankWhisperTests: XCTestCase {
         let rewrite = try await take(whisper, aim: sign) { $0.transformBeforeInsert = { _, _ in "Blue." } }
         XCTAssertEqual(rewrite.pasted, [])
         XCTAssertNotNil(rewrite.controller.pendingEditInstruction)
+    }
+
+    /// In a terminal a line break can run what stands before it. Words that Ramble isn't sure of bring none there, and
+    /// none into an app that it doesn't know.
+    @MainActor
+    func testAGuessRunsNothingInATerminal() async throws {
+        let whisper = Self.sound(breath: 0.01, voice: 0)
+        for (app, end) in [("com.apple.Terminal", ""), ("org.alacritty", ""), ("com.apple.Notes", "\n")] {
+            let take = try await take(
+                whisper, words: "meet me at nine new line", aim: AimSigns([0.1, 0, 0, 0, 0.9, 0])?.ofOneMicrophone, app: app
+            )
+            XCTAssertEqual(take.pasted.map { $0.lowercased() }, ["meet me at nine" + end], app)
+            XCTAssertEqual(take.finished.map(\.text), take.pasted, app)
+        }
     }
 
     /// Four or eight people who talk at once leave no more quiet than a fan does, and a whisper that is softer than
