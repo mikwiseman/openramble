@@ -388,6 +388,27 @@ final class HistoryCommandTests: XCTestCase {
         }
     }
 
+    func testAnOpenSearchFollowsCorrectionsAndChangesBehindThePage() async throws {
+        let id = try recording("Lighthouse")
+        let state = harness.makeState(), model = WindowModel()
+        state.coverHistoryText = false
+        state.reloadRecordings()
+        let window = try await open(state, at: id, model: model)
+        let line = try XCTUnwrap(state.transcript(for: id).first)
+        model.search.query = "lighthouse"
+        try await waitUntil({ model.search.results?.exact.first?.id == id }, "the recording")
+        state.fixWordInRecording(recordingID: id, utteranceID: line.id, WordCorrection(
+            wordIndex: 0, spoken: "Lighthouse", written: "Harbour", replaceAll: false, always: false
+        ))
+        try await waitUntil({ model.search.results?.exact.isEmpty == true }, "the old passage is gone")
+
+        model.isListHidden = true
+        try await waitUntil({ !(window.firstResponder is NSTableView) }, "the sidebar is hidden")
+        let entry = HistoryEntry(date: Date(), text: "Lighthouse", audioFileName: nil)
+        state.history = [entry]
+        try await waitUntil({ model.search.results?.exact.first?.id == entry.id }, "a match while the list is hidden")
+    }
+
     /// Back in the list with a word in the field, ⌘F returns to that word.
     func testSearchKeepsWhatWasTyped() async throws {
         _ = try dictate(["First words."])

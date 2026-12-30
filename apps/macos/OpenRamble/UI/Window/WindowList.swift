@@ -424,8 +424,8 @@ private struct KeepsTheList: ViewModifier {
                 list.sort(state, window)
                 list.lookBesideTheList(state, window)
             }
-            .onChange(of: state.history) { followTheLibrary() }
-            .onChange(of: state.recordings) { followTheLibrary() }
+            .onChange(of: state.history) { list.sort(state, window) }
+            .onChange(of: state.recordings) { list.sort(state, window) }
             .onChange(of: window.scope) { list.sort(state, window) }
             .onChange(of: window.search.results) { list.sort(state, window) }
             .onChange(of: window.search.query) { before, _ in
@@ -443,12 +443,6 @@ private struct KeepsTheList: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
                 list.sort(state, window)
             }
-    }
-
-    private func followTheLibrary() {
-        list.sort(state, window)
-        // Another take in the library is looked through as well.
-        if !window.search.isBlank { window.search.lookAgain() }
     }
 }
 
