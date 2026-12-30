@@ -98,6 +98,12 @@ final class TakeBackTests: XCTestCase {
         model.setTakeBackHovered(false)
         try await wait { model.outcome == nil }
 
+        // Beside the card the window takes no clicks and does not hear that the pointer went away.
+        model.showOutcome(.unsure)
+        model.setTakeBackHovered(true)
+        model.pointerLeft()
+        try await wait { model.outcome == nil }
+
         // Whatever else is said stays as long as it did, and has no button.
         model.showOutcome(.knowsWhisper)
         model.triggerTakeBack()

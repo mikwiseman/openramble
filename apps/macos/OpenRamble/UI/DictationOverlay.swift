@@ -691,6 +691,7 @@ final class OverlayModel: ObservableObject {
     var onWaitingDelete: ((WaitingWords) -> Void)?
     var onWaitingHoverChange: ((Bool) -> Void)?
     private var isWaitingHovered = false
+    private var isTakeBackHovered = false
     var canTriggerNoticeAction: ((DictationSessionID) -> Bool)?
     var onNoticeAction: ((DictationSessionID) -> Void)?
     var onLouderMicrophone: (() -> Void)?
@@ -723,6 +724,7 @@ final class OverlayModel: ObservableObject {
     func pointerLeft() {
         if isWaitingHovered { setWaitingHovered(false) }
         setVoiceOfferHovered(false)
+        setTakeBackHovered(false)
     }
 
     var content: OverlayContent {
@@ -920,7 +922,8 @@ final class OverlayModel: ObservableObject {
 
     /// Whoever has the pointer on "Undo" is about to press it.
     func setTakeBackHovered(_ hovered: Bool) {
-        guard outcome == .unsure else { return }
+        guard outcome == .unsure, isTakeBackHovered != hovered else { return }
+        isTakeBackHovered = hovered
         if hovered { outcomeHide?.cancel() } else { hideOutcome(after: outcomeDuration ?? .seconds(3)) }
     }
 
@@ -935,6 +938,7 @@ final class OverlayModel: ObservableObject {
     }
 
     private func clearOutcome() {
+        isTakeBackHovered = false
         outcomeHide?.cancel()
         outcomeHide = nil
         outcome = nil
