@@ -625,6 +625,23 @@ int main(int argc, char ** argv) {
     CHECK(fabsf(pose0.cx - 320.0f) < 1.0f && fabsf(pose0.cy - 214.0f) < 1.0f && pose0.scale > 0.5f,
           "mouth: unexpected pose0 (%.2f, %.2f, %.3f)", (double) pose0.cx, (double) pose0.cy, (double) pose0.scale);
 
+    // Extreme or non-finite prior angle in damped similarity fit must finish immediately, never loop forever.
+    {
+        const float su[4] = { -10.0f, 10.0f, -10.0f, 10.0f };
+        const float sv[4] = { -10.0f, -10.0f, 10.0f, 10.0f };
+        const float dx[4] = { 100.0f, 120.0f, 100.0f, 120.0f };
+        const float dy[4] = { 100.0f, 100.0f, 120.0f, 120.0f };
+        const float wt[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+        ore_mouth_pose prior_huge = { 110.0f, 110.0f, 1.0f, 1e20f };
+        ore_mouth_pose prior_inf  = { 110.0f, 110.0f, 1.0f, INFINITY };
+        ore_mouth_pose fit_out    = { 0 };
+        CHECK(ore_mouth_fit_similarity_damped(su, sv, dx, dy, wt, 4, &prior_huge, 0.5f, &fit_out) == 1 &&
+                  isfinite(fit_out.angle) && isfinite(fit_out.scale),
+              "mouth: huge prior angle must terminate with finite pose");
+        CHECK(ore_mouth_fit_similarity_damped(su, sv, dx, dy, wt, 4, &prior_inf, 0.5f, &fit_out) == 0,
+              "mouth: infinite prior angle must be rejected");
+    }
+
     ore_mouth_tracker * trk = ore_mouth_tracker_create(ORE_MOUTH_TRACKER_ANCHOR_KLT);
     CHECK(trk != NULL && ore_mouth_tracker_state_bytes(trk) > 0, "mouth: tracker create");
 
