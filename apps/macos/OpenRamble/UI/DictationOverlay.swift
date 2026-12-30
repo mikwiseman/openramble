@@ -179,6 +179,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
             }
         }
         model.onWordsShownChange = { [weak self] in self?.applyWordsMode() }
+        model.onNextTake = { [weak self] in self?.position() }
         model.onBlockMove = { [weak self] in self?.checkCard() }
         pointer.onMove = { [weak self] event in
             guard let self else { return }
@@ -671,6 +672,8 @@ final class OverlayModel: ObservableObject {
     var onSwitchMark: ((MainSwitch) -> Void)?
     /// The block started or stopped showing dictated words, or something to press.
     var onWordsShownChange: (() -> Void)?
+    /// A new take in the same visible window can be on another display.
+    var onNextTake: (() -> Void)?
     private var changesAtOnce = 0
 
     /// The window hears of a change when all of it is there. Halfway it would be made anew for a take
@@ -964,13 +967,15 @@ final class OverlayModel: ObservableObject {
         // Once text is recognized, the destination application is the only
         // useful feedback surface. Do not cover it with a redundant insertion HUD.
         guard state != .inserting, state != .idle else { return hide(whilePasting: state == .inserting) }
+        let opens = (state == .preparing || state == .listening) && !isMicrophoneOpen
+        let reusesWindow = opens && isVisible
         atOnce {
             // Words that came late belong to a take that is over.
             if self.state == .idle { livePreview = nil }
             // Opening a closed microphone starts a take, even while the last
             // take's notice is still up and its hiding never ran: the new take
             // gets its tone, and the same notice ending it is news again.
-            if state == .preparing || state == .listening, !isMicrophoneOpen {
+            if opens {
                 lastAnnouncement = nil
                 unsaid = nil
                 hasCuedThisTake = false
@@ -995,6 +1000,7 @@ final class OverlayModel: ObservableObject {
             // What the last take left behind goes in the same moment.
             decide { state == .transcribing ? $0.write() : $0.begin() }
         }
+        if reusesWindow { onNextTake?() }
     }
 
     /// Panel shortcut for VoiceOver.
