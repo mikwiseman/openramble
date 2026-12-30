@@ -2330,12 +2330,13 @@ int ore_score_span_internal(struct ore_session * s, const char * text, int64_t t
     }
 
     const double frame_ms = ore_session_joint_frame_ms(s);
-    if (frame_ms > 0.0 && (double) t0_ms >= frame_ms * (double) d->last_T) {
+    const double max_ms   = frame_ms * (double) d->last_T;
+    if (frame_ms > 0.0 && (double) t0_ms >= max_ms) {
         free(ids);
         return ORE_ERR_INVALID;
     }
     int f0 = frame_ms > 0.0 ? (int) floor((double) t0_ms / frame_ms) : 0;
-    int f1 = frame_ms > 0.0 ? (int) ceil((double) t1_ms / frame_ms) : d->last_T;
+    int f1 = (frame_ms > 0.0 && (double) t1_ms < max_ms) ? (int) ceil((double) t1_ms / frame_ms) : d->last_T;
     if (f0 < 0) f0 = 0;
     if (f0 >= d->last_T) f0 = d->last_T - 1;
     if (f1 <= f0) f1 = f0 + 1;

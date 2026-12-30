@@ -1444,6 +1444,13 @@ static void test_boost_beam_and_span_score(void) {
     CHECK(sc_qwen > sc_quen + 0.5f, "span: expected Qwen (%.3f) > Quen (%.3f)", sc_qwen, sc_quen);
     CHECK(ore_score_span(&s, "unknown_xyz", 0, 240, &sc_quen) == ORE_ERR_INVALID,
           "span: unwritable text should return ORE_ERR_INVALID");
+    // Very large t1_ms (e.g. INT64_MAX) must clamp cleanly to the last frame without float-to-int overflow.
+    {
+        float sc_full = -999.0f, sc_huge = -999.0f;
+        CHECK(ore_score_span(&s, "Qwen", 0, 320, &sc_full) == ORE_OK, "span: full clip score failed");
+        CHECK(ore_score_span(&s, "Qwen", 0, INT64_MAX, &sc_huge) == ORE_OK && sc_huge == sc_full,
+              "span: INT64_MAX t1_ms failed or differed from full clip (%.3f vs %.3f)", sc_huge, sc_full);
+    }
     {
         // Against every path written out, over frames where most texts are far
         // off: a stretch of blanks and other words. The predictor is silent
