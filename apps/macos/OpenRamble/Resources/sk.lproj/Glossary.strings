@@ -471,14 +471,14 @@
 "Voice controls" = "Hlasové ovládanie";
 "Ask Ramble to open a setting or to hear only you." = "Požiadajte Ramble, aby otvoril nastavenie alebo počúval len vás.";
 "Voice note or meeting" = "Hlasová poznámka alebo stretnutie";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Stlačte %@ pre poznámku iba z mikrofónu. Pre stretnutie so zvukom tohto Macu použite šípku vedľa Nahrávať.";
+"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Stlačte %@ pre poznámku iba z mikrofónu. Pre stretnutie so zvukom tohto Macu použite šípku vedľa „Nahrať“.";
 "Meeting or call" = "Stretnutie alebo hovor";
 "Recorded" = "Nahráva sa";
 "How to start" = "Ako začať";
 "Your microphone only" = "Iba váš mikrofón";
 "Your microphone and this Mac’s sound" = "Váš mikrofón a zvuk tohto Macu";
-"Press %@ or click Record. Starts right away." = "Stlačte %@ alebo kliknite na Nahrávať. Začne hneď.";
-"Click the arrow beside Record, then “%@”." = "Kliknite na šípku vedľa Nahrávať a potom na „%@“.";
+"Press %@ or click Record. Starts right away." = "Stlačte %@ alebo kliknite na „Nahrať“. Začne hneď.";
+"Click the arrow beside Record, then “%@”." = "Kliknite na šípku vedľa „Nahrať“ a potom na „%@“.";
 "Start voice note" = "Spustiť poznámku";
 "Start meeting recording" = "Nahrať stretnutie";
 "For a group, first choose “%@”." = "Pre skupinu najprv vyberte „%@“.";

@@ -471,14 +471,14 @@
 "Voice controls" = "Гласово управление";
 "Ask Ramble to open a setting or to hear only you." = "Помолете Ramble да отвори настройка или да слуша само вас.";
 "Voice note or meeting" = "Гласова бележка или среща";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Натиснете %@ за гласова бележка само от микрофона. Използвайте стрелката до Запис за среща със звука на този Mac.";
+"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Натиснете %@ за гласова бележка само от микрофона. Използвайте стрелката до „Запиши“ за среща със звука на този Mac.";
 "Meeting or call" = "Среща или разговор";
 "Recorded" = "Записва се";
 "How to start" = "Как да започнете";
 "Your microphone only" = "Само вашият микрофон";
 "Your microphone and this Mac’s sound" = "Вашият микрофон и звукът на този Mac";
-"Press %@ or click Record. Starts right away." = "Натиснете %@ или щракнете върху Запис. Започва веднага.";
-"Click the arrow beside Record, then “%@”." = "Щракнете върху стрелката до Запис, след това „%@“.";
+"Press %@ or click Record. Starts right away." = "Натиснете %@ или щракнете върху „Запиши“. Започва веднага.";
+"Click the arrow beside Record, then “%@”." = "Щракнете върху стрелката до „Запиши“, след това „%@“.";
 "Start voice note" = "Започни бележка";
 "Start meeting recording" = "Запиши среща";
 "For a group, first choose “%@”." = "За група първо изберете „%@“.";

@@ -471,14 +471,14 @@
 "Voice controls" = "Kmandi bil-vuċi";
 "Ask Ramble to open a setting or to hear only you." = "Itlob lil Ramble jiftaħ setting jew jisma’ lilek biss.";
 "Voice note or meeting" = "Nota bil-vuċi jew laqgħa";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Agħfas %@ għal nota bil-vuċi mill-mikrofonu biss. Uża l-vleġġa ħdejn Irrekordja għal laqgħa bil-ħoss ta’ dan il-Mac.";
+"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Agħfas %@ għal nota bil-vuċi mill-mikrofonu biss. Uża l-vleġġa ħdejn “Irreġistra” għal laqgħa bil-ħoss ta’ dan il-Mac.";
 "Meeting or call" = "Laqgħa jew telefonata";
 "Recorded" = "Irrekordjat";
 "How to start" = "Kif tibda";
 "Your microphone only" = "Il-mikrofonu tiegħek biss";
 "Your microphone and this Mac’s sound" = "Il-mikrofonu tiegħek u l-ħoss ta’ dan il-Mac";
-"Press %@ or click Record. Starts right away." = "Agħfas %@ jew ikklikkja Irrekordja. Jibda mill-ewwel.";
-"Click the arrow beside Record, then “%@”." = "Ikklikkja l-vleġġa ħdejn Irrekordja, imbagħad “%@”.";
+"Press %@ or click Record. Starts right away." = "Agħfas %@ jew ikklikkja “Irreġistra”. Jibda mill-ewwel.";
+"Click the arrow beside Record, then “%@”." = "Ikklikkja l-vleġġa ħdejn “Irreġistra”, imbagħad “%@”.";
 "Start voice note" = "Ibda nota bil-vuċi";
 "Start meeting recording" = "Irrekordja laqgħa";
 "For a group, first choose “%@”." = "Għal grupp, l-ewwel agħżel “%@”.";

@@ -245,6 +245,29 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
+    /// Directions beside the arrow in What's New have to name the button on the window.
+    func testWhatsNewUsesTheRecordButtonLabel() throws {
+        let window = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "OpenRamble/UI/Window")
+        let label = L10n.tr("Record", language: .english)
+        var directions = Set<String>()
+        for file in ["WhatsNew.swift", "WhatsNewSheet.swift"] {
+            let code = try String(contentsOf: window.appending(path: file), encoding: .utf8)
+            for request in try Self.requestedStrings(in: code) where request.isMacOnly {
+                if let key = request.key, key.components(separatedBy: CharacterSet.letters.inverted).contains(label) {
+                    directions.insert(key)
+                }
+            }
+        }
+        XCTAssertFalse(directions.isEmpty)
+        for language in AppLanguage.allCases {
+            let record = L10n.tr("Record", language: language)
+            for key in directions {
+                XCTAssertTrue(L10n.mac(key, language: language).contains(record), "\(language): \(key)")
+            }
+        }
+    }
+
     /// Every key of the shared table in one language.
     private func sharedKeys(in language: AppLanguage, under root: URL) throws -> Set<String> {
         let folder = root.appending(path: "Packages/DictationCore/Sources/DictationCore/Resources/\(language.rawValue).lproj")

@@ -471,14 +471,14 @@
 "Voice controls" = "Comenzi vocale";
 "Ask Ramble to open a setting or to hear only you." = "Cereți-i lui Ramble să deschidă o setare sau să vă asculte doar pe dvs.";
 "Voice note or meeting" = "Notă vocală sau întâlnire";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Apasă %@ pentru o notă vocală doar de la microfon. Folosește săgeata de lângă Înregistrează pentru o întâlnire cu sunetul acestui Mac.";
+"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Apăsați %@ pentru o notă vocală doar de la microfon. Folosiți săgeata de lângă „Înregistrați” pentru o întâlnire cu sunetul acestui Mac.";
 "Meeting or call" = "Întâlnire sau apel";
 "Recorded" = "Ce se înregistrează";
 "How to start" = "Cum începi";
 "Your microphone only" = "Doar microfonul tău";
 "Your microphone and this Mac’s sound" = "Microfonul tău și sunetul acestui Mac";
-"Press %@ or click Record. Starts right away." = "Apasă %@ sau dă clic pe Înregistrează. Începe imediat.";
-"Click the arrow beside Record, then “%@”." = "Dă clic pe săgeata de lângă Înregistrează, apoi pe „%@”.";
+"Press %@ or click Record. Starts right away." = "Apăsați %@ sau dați clic pe „Înregistrați”. Începe imediat.";
+"Click the arrow beside Record, then “%@”." = "Dați clic pe săgeata de lângă „Înregistrați”, apoi pe „%@”.";
 "Start voice note" = "Pornește nota vocală";
 "Start meeting recording" = "Înregistrează întâlnirea";
 "For a group, first choose “%@”." = "Pentru un grup, alegeți mai întâi „%@”.";
