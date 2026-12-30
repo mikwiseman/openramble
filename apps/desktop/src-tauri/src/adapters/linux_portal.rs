@@ -32,8 +32,11 @@ const TYPING: &str = "org.freedesktop.portal.RemoteDesktop";
 /// it would not say when that is let go.
 const PROPOSED: &str = "CTRL+LOGO+space";
 
-/// How long the desktop may take where it has nothing to ask the person.
+/// How long the desktop may take where it has nothing to ask the person, while
+/// words wait to be pasted.
 const ANSWER: Duration = Duration::from_secs(3);
+/// And when Ramble starts together with it, right after the person signed in.
+const START: Duration = Duration::from_secs(20);
 
 /// What is kept in `settings.json`: the name under which the desktop knows the
 /// keys, and the token that stands for the permission to type.
@@ -78,11 +81,13 @@ enum Heard {
 /// to the portal first: an app says its name before anything else, or not at all.
 struct Portal {
     bus: gio::DBusConnection,
+    /// How long it may take for all but what it asks the person.
+    patience: Duration,
 }
 
 impl Portal {
     /// Everything that the portal says from now on goes to `line`.
-    fn open(line: Sender<Heard>) -> Result<Self, Refused> {
+    fn open(line: Sender<Heard>, patience: Duration) -> Result<Self, Refused> {
         let nothing = gio::Cancellable::NONE;
         let address = gio::dbus_address_get_for_bus_sync(gio::BusType::Session, nothing)?;
         let flags = gio::DBusConnectionFlags::AUTHENTICATION_CLIENT
@@ -100,7 +105,7 @@ impl Portal {
             }
             Some(message.clone())
         });
-        let portal = Portal { bus };
+        let portal = Portal { bus, patience };
         let gone = "sender='org.freedesktop.DBus',member='NameOwnerChanged',arg0=";
         for signals in [format!("sender='{PORTAL}'"), format!("{gone}'{PORTAL}'")] {
             portal.bus.call_sync(
@@ -111,7 +116,7 @@ impl Portal {
                 Some(&(format!("type='signal',{signals}"),).to_variant()),
                 None,
                 gio::DBusCallFlags::NONE,
-                limit(ANSWER),
+                limit(patience),
                 nothing,
             )?;
         }
@@ -141,7 +146,7 @@ impl Portal {
             Some(&with),
             None,
             gio::DBusCallFlags::NONE,
-            limit(ANSWER),
+            limit(self.patience),
             gio::Cancellable::NONE,
         )
     }
@@ -186,10 +191,24 @@ impl Portal {
         }
     }
 
+    /// A call that never asks the person: what goes wrong is not their answer.
+    fn tell(
+        &self,
+        heard: &Receiver<Heard>,
+        call: (&str, &str),
+        with: Variant,
+    ) -> Result<Options, Refused> {
+        let told = self.ask(heard, call, with, Some(self.patience));
+        told.map_err(|refused| match refused {
+            Refused::ByTheDesktop(_) => refused,
+            _ => Refused::ByTheDesktop(format!("{}: {refused:?}", call.1)),
+        })
+    }
+
     fn session(&self, heard: &Receiver<Heard>, interface: &str) -> Result<ObjectPath, Refused> {
         let options = Options::from([("session_handle_token".into(), "ramble".to_variant())]);
         let with = (options,).to_variant();
-        let made = self.ask(heard, (interface, "CreateSession"), with, Some(ANSWER))?;
+        let made = self.tell(heard, (interface, "CreateSession"), with)?;
         let session = made
             .get("session_handle")
             .and_then(|handle| handle.get::<String>())
@@ -226,7 +245,7 @@ fn read<T: FromVariant>(answer: &Variant) -> Result<T, Refused> {
 /// Whether the portal of this desktop has keys to give, and a keyboard to lend.
 pub fn offered() -> (bool, bool) {
     let (line, _heard) = mpsc::channel();
-    let portal = Portal::open(line);
+    let portal = Portal::open(line, START);
     portal.map_or((false, false), |portal| {
         (portal.has(SHORTCUTS), portal.has(TYPING))
     })
@@ -403,7 +422,7 @@ impl Keys {
         id: String,
         title: &str,
     ) -> Result<Self, Refused> {
-        let portal = Portal::open(line.clone())?;
+        let portal = Portal::open(line.clone(), START)?;
         let session = portal.session(heard, SHORTCUTS)?;
         let about = Options::from([
             ("description".into(), title.to_variant()),
@@ -598,7 +617,7 @@ const KEYBOARD: u32 = 1;
 impl Keyboard {
     fn borrow(within: Option<Duration>) -> Result<Self, Refused> {
         let (line, heard) = mpsc::channel();
-        let portal = Portal::open(line)?;
+        let portal = Portal::open(line, ANSWER)?;
         let session = portal.session(&heard, TYPING)?;
         let mut wanted = Options::from([
             ("types".into(), KEYBOARD.to_variant()),
@@ -609,7 +628,7 @@ impl Keyboard {
             wanted.insert("restore_token".into(), token.to_variant());
         }
         let with = (&session, wanted).to_variant();
-        portal.ask(&heard, (TYPING, "SelectDevices"), with, Some(ANSWER))?;
+        portal.tell(&heard, (TYPING, "SelectDevices"), with)?;
         let with = (&session, "", Options::new()).to_variant();
         let started = portal.ask(&heard, (TYPING, "Start"), with, within)?;
         let devices = started.get("devices").and_then(Variant::get::<u32>);
