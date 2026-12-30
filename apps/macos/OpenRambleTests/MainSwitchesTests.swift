@@ -484,6 +484,14 @@ final class MainSwitchesTests: XCTestCase {
         try await grows(to: line + 2 * NamedSwitches.row + 2 + NamedSwitches.inset)
         XCTAssertEqual(panel.frame.size, size, "the glass grows, and its window stands still")
 
+        // Within the glass and the row's rectangle, but outside its round end.
+        overlay.pointerMoved(to: CGPoint(
+            x: panel.frame.minX + model.blockPlace.minX + NamedSwitches.inset + 1,
+            y: panel.frame.maxY - model.blockPlace.minY - line - 1
+        ))
+        XCTAssertTrue(model.isPointedAt)
+        XCTAssertNil(model.pointedSwitch)
+        XCTAssertTrue(panel.ignoresMouseEvents)
         for one in MainSwitch.allCases {
             let place = try XCTUnwrap(place(of: one, in: panel), "\(one)")
             overlay.pointerMoved(to: place)

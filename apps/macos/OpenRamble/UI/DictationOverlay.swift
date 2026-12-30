@@ -417,7 +417,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
         guard let panel, panel.isVisible else { return }
         // SwiftUI counts from the top of the window, AppKit from the foot of the screen.
         let inWindow = CGPoint(x: place.x - panel.frame.minX, y: panel.frame.maxY - place.y)
-        let isThere = model.blockPlace.contains(inWindow)
+        let isThere = model.contains(inWindow)
         // The window is larger than the card in it, and a click beside the card is for the app below.
         if isCard {
             let isBeside = panel.frame.contains(place) && !isThere
@@ -716,9 +716,18 @@ final class OverlayModel: ObservableObject {
 
     func place(_ one: MainSwitch, at frame: CGRect) { switchPlaces[one] = frame }
 
+    func contains(_ point: CGPoint) -> Bool {
+        guard blockPlace.contains(point) else { return false }
+        let glass: GlassShape = content.usesPanel ? .panel : .capsule
+        return glass.outline.path(in: blockPlace).contains(point)
+    }
+
     func switchMark(at point: CGPoint) -> MainSwitch? {
         guard isVisible, isPointedAt else { return nil }
-        return content.switches.first { switchPlaces[$0.one]?.contains(point) == true }?.one
+        return content.switches.first { mark in
+            guard let frame = switchPlaces[mark.one], frame.contains(point) else { return false }
+            return Capsule(style: .circular).path(in: frame).contains(point)
+        }?.one
     }
 
     /// What the panel draws, or `nil` while its window is off screen.

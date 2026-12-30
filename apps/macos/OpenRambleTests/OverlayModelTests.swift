@@ -1091,6 +1091,13 @@ final class OverlayPanelSizeTests: XCTestCase {
         try await settle()
         overlay.pointerMoved(to: CGPoint(x: panel.frame.minX + 4, y: panel.frame.midY))
         XCTAssertTrue(panel.ignoresMouseEvents)
+        let glass = overlay.shownTake.blockPlace
+        for x in [glass.minX + 1, glass.maxX - 1] {
+            for y in [glass.minY + 1, glass.maxY - 1] {
+                overlay.pointerMoved(to: CGPoint(x: panel.frame.minX + x, y: panel.frame.maxY - y))
+                XCTAssertTrue(panel.ignoresMouseEvents)
+            }
+        }
         overlay.pointerMoved(to: CGPoint(x: panel.frame.midX, y: panel.frame.midY))
         XCTAssertFalse(panel.ignoresMouseEvents)
     }
