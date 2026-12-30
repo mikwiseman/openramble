@@ -1100,5 +1100,19 @@ final class OverlayPanelSizeTests: XCTestCase {
         }
         overlay.pointerMoved(to: CGPoint(x: panel.frame.midX, y: panel.frame.midY))
         XCTAssertFalse(panel.ignoresMouseEvents)
+
+        // The same card comes back with the pointer already in the shadow.
+        let beside = CGPoint(x: panel.frame.minX + 4, y: panel.frame.midY)
+        overlay.setWaiting(nil, key: .rightCommand)
+        overlay.mouseLocation = { beside }
+        overlay.setWaiting(WaitingWords(words: "See you at seven.", cause: .targetChanged), key: .rightCommand)
+        let returned = try XCTUnwrap(overlay.activePanel)
+        for _ in 0 ..< 12_000 {
+            returned.contentView?.layoutSubtreeIfNeeded()
+            if returned.frame.contains(beside), returned.ignoresMouseEvents { break }
+            await Task.yield()
+        }
+        XCTAssertTrue(returned.frame.contains(beside))
+        XCTAssertTrue(returned.ignoresMouseEvents)
     }
 }

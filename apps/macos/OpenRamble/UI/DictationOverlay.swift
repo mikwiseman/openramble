@@ -145,6 +145,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
 
     /// Watches the pointer while the block is on the screen, and only then.
     private let pointer = OverlayPointer()
+    var mouseLocation: () -> CGPoint = { NSEvent.mouseLocation }
     /// The block has buttons and takes every click on it.
     private var isCard = false
 
@@ -173,7 +174,11 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
             }
         }
         model.onWordsShownChange = { [weak self] in self?.applyWordsMode() }
-        pointer.onMove = { [weak self] in self?.pointerMoved(to: NSEvent.mouseLocation, event: $0) }
+        model.onBlockMove = { [weak self] in self?.checkCard() }
+        pointer.onMove = { [weak self] event in
+            guard let self else { return }
+            pointerMoved(to: mouseLocation(), event: event)
+        }
         pointer.onPress = { [weak self] event in self?.press(event) == true }
     }
 
@@ -285,6 +290,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
         applyWordsMode()
         position()
         panel?.orderFrontRegardless()
+        checkCard()
         pointer.start()
     }
 
@@ -364,7 +370,11 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
         let content = model.content
         let showsWords = content.showsDictatedWords, hasButtons = content.hasButtons
         isCard = hasButtons
-        panel.ignoresMouseEvents = !hasButtons && model.pointedSwitch == nil
+        if hasButtons {
+            checkCard()
+        } else {
+            panel.ignoresMouseEvents = model.pointedSwitch == nil
+        }
         let desired: NSWindow.SharingType = showsWords ? .none : .readOnly
         guard panel.sharingType != desired else { return }
         if desired == .readOnly {
@@ -380,6 +390,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
                 position()
                 if model.isVisible {
                     self.panel?.orderFrontRegardless()
+                    checkCard()
                 }
             }
         } else {
@@ -409,6 +420,12 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     }
 
     // MARK: The pointer
+
+    /// A card can move under a stationary pointer. A take only expands on a real move.
+    private func checkCard() {
+        guard isCard else { return }
+        pointerMoved(to: mouseLocation())
+    }
 
     /// While it rests on the block, that says all it can, with the two switches. The block lets
     /// every click through to the app below it, also on "Listening". Only right on a switch it
@@ -449,7 +466,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     /// the monitor could be turned off or the mouse could move to another one.
     private func position() {
         guard let panel else { return }
-        let mouse = NSEvent.mouseLocation
+        let mouse = mouseLocation()
         let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) }
             ?? NSScreen.main
         guard let frame = screen?.visibleFrame else { return }
@@ -462,6 +479,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
             panelSize: panel.frame.insetBy(dx: margin, dy: margin).size
         )
         panel.setFrameOrigin(CGPoint(x: origin.x - margin, y: origin.y - margin))
+        checkCard()
     }
 }
 
@@ -639,7 +657,10 @@ final class OverlayModel: ObservableObject {
     private var resting: Task<Void, Never>?
     /// Where they are, and where the whole block is, from the top left of the window.
     private var switchPlaces: [MainSwitch: CGRect] = [:]
-    var blockPlace = CGRect.zero
+    var blockPlace = CGRect.zero {
+        didSet { if blockPlace != oldValue { onBlockMove?() } }
+    }
+    var onBlockMove: (() -> Void)?
     var onSwitchMark: ((MainSwitch) -> Void)?
     /// The block started or stopped showing dictated words, or something to press.
     var onWordsShownChange: (() -> Void)?
