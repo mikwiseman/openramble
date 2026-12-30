@@ -346,6 +346,7 @@ final class WindowDeleteTests: XCTestCase {
         list.openFirst(state, window, player) { XCTFail("the old Return took the keyboard") }
         window.open(order[1])
         for _ in 0..<12_000 where window.search.results == nil { try await Task.sleep(for: .milliseconds(5)) }
+        guard window.search.results != nil else { return XCTFail("The search never answered") }
         list.sort(state, window)
         XCTAssertEqual(list.contents.order, order)
         XCTAssertEqual(window.page.open, order[1])
