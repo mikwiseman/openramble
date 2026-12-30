@@ -24,6 +24,13 @@ final class MenuBarStatusTests: XCTestCase {
             MenuBarStatus.accessibilityLabel(state: .idle, isDictationReady: true, isRecordingMeeting: true),
             "Ramble: recording"
         )
+        XCTAssertEqual(
+            MenuBarStatus.accessibilityLabel(
+                state: .listening, isPaused: true, isDictationReady: true, isRecordingMeeting: true
+            ),
+            "Ramble: recording",
+            "only the dictation rests"
+        )
         XCTAssertEqual(MenuBarStatus.recordingLine(isPaused: false, duration: 724), "Recording · 12:04")
         XCTAssertEqual(MenuBarStatus.recordingLine(isPaused: true, duration: 724), "Paused · 12:04")
         XCTAssertEqual(

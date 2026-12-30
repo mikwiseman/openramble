@@ -276,14 +276,17 @@ enum ListFind: Hashable, Identifiable {
         }
     }
 
-    /// Settings first, then the dictionary, and no more than `most`: they stand
-    /// above what was said, which is what a search is mostly for.
+    /// So many stand above what was said, which is what a search is mostly for, until somebody asks
+    /// for all of them.
+    static let atFirst = 5
+
+    /// Settings first, then the dictionary, and no more than `most`.
     static func matching(
         _ query: String, words: [DictionaryReplacement], snippets: [VoiceSnippet],
         showsReadsMyLips: Bool = true,
         showsLearnMyLips: Bool = true,
         showsForgetLips: Bool = false,
-        most: Int = 5
+        most: Int = atFirst
     ) -> [ListFind] {
         let wanted = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !wanted.isEmpty else { return [] }
@@ -296,9 +299,10 @@ enum ListFind: Hashable, Identifiable {
             showsLearnMyLips: showsLearnMyLips,
             showsForgetLips: showsForgetLips
         ).prefix(most).map(ListFind.setting)
+        var known = Set(finds)
         func add(_ written: String) {
             let find = ListFind.word(ListIndex.line(of: written))
-            if !finds.contains(find) { finds.append(find) }
+            if known.insert(find).inserted { finds.append(find) }
         }
         for word in words where finds.count < most {
             if holds(word.written) || holds(word.spoken) { add(word.written) }

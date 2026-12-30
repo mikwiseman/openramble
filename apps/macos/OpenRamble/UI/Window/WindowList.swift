@@ -20,6 +20,15 @@ final class ListModel {
     /// Where a search found its words, by item.
     private(set) var passages: [UUID: RecallPassage] = [:]
     private(set) var finds: [ListFind] = []
+    /// It found more of them, which wait behind a button.
+    private(set) var hidesFinds = false
+    /// The search for which all of them are asked for.
+    @ObservationIgnored private var asksForAll: String?
+
+    func showAllFinds(_ state: AppState, _ window: WindowModel) {
+        asksForAll = window.search.query
+        lookBesideTheList(state, window)
+    }
 
     /// The recording that is being named, and its name so far.
     private(set) var naming: UUID?
@@ -54,7 +63,7 @@ final class ListModel {
             if let id = lines[index].item?.id, chosen.contains(id) { rows.insert(first + index) }
         }
         if let live, chosen.contains(live) {
-            let liveRow = finds.isEmpty ? 0 : finds.count + 1
+            let liveRow = finds.isEmpty ? 0 : finds.count + (hidesFinds ? 2 : 1)
             if liveRow < count { rows.insert(liveRow) }
         }
         return rows.count == chosen.count ? rows : IndexSet()
@@ -76,14 +85,17 @@ final class ListModel {
     }
 
     func lookBesideTheList(_ state: AppState, _ window: WindowModel) {
-        finds = ListFind.matching(
+        let all = ListFind.matching(
             window.search.query,
             words: state.replacements,
             snippets: state.snippets,
             showsReadsMyLips: state.showsReadsMyLipsSetting,
             showsLearnMyLips: state.showsLearnMyLipsSetting,
-            showsForgetLips: state.showsForgetLearnedLipsSetting
+            showsForgetLips: state.showsForgetLearnedLipsSetting,
+            most: .max
         )
+        finds = asksForAll == window.search.query ? all : Array(all.prefix(ListFind.atFirst))
+        hidesFinds = finds.count < all.count
         if let hoveredFind, !finds.contains(hoveredFind) { self.hoveredFind = nil }
     }
 
@@ -497,6 +509,12 @@ private struct ListRows: View {
                     .selectionDisabled()
                     .listRowSeparator(.hidden)
                     .listRowBackground(FindGround(find: find, list: list))
+            }
+            if list.hidesFinds {
+                Button(L10n.tr("Show all")) { list.showAllFinds(state, window) }
+                    .buttonStyle(.pill(.quiet, height: 28))
+                    .selectionDisabled()
+                    .listRowSeparator(.hidden)
             }
         }
     }

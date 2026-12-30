@@ -146,6 +146,9 @@ final class NumbersPageTests: XCTestCase {
         XCTAssertEqual(answer.field.opens(NumbersField.least - 1), .entry(id))
         XCTAssertNil(answer.field.opens(0))
         XCTAssertEqual(answer.field.reading(0), "")
+        XCTAssertFalse(answer.field.counts(0), "a free place shows no zero")
+        XCTAssertTrue(answer.field.counts(NumbersField.least - 2))
+        XCTAssertFalse(answer.field.counts(NumbersField.least))
         XCTAssertTrue(answer.lines[1].hasPrefix("Dictations: 2 · Changed: 1 · Counted since "), answer.lines[1])
     }
 

@@ -589,8 +589,13 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertFalse(state.accessibilityGranted)
         model.carryOut(.page(.welcome))
         model.welcomeStage = .around
-        model.around = AroundWalk(at: .key)
+        model.around = AroundWalk(at: .typing)
         let window = showFront(WelcomePage(state: state, window: model))
+        // Return does the one thing that a page is for, here as on every other.
+        try await wait("the page of typing") { self.found().contains { $0.name.hasSuffix(TypingAct.name) } }
+        try press("\r", 36, [], in: window)
+        try await wait("macOS is asked") { self.harness.accessibilityManager.requestCount == 1 }
+        model.around = AroundWalk(at: .key)
 
         func speak(_ samples: [Float], by button: String) async throws {
             mic.samples = samples
@@ -994,6 +999,53 @@ final class ScreenReaderTests: XCTestCase {
         show(SwitchRow(title: "Find my words", hint: "Only on this Mac", isOn: .constant(true)))
         try await wait("the switch") { self.found().contains { $0.role == kAXCheckBoxRole } }
         XCTAssertEqual(found().first { $0.role == kAXCheckBoxRole }?.name, "Find my words, Only on this Mac")
+
+        // "Only me" is such a row, too.
+        window?.close()
+        let state = harness.makeState(), name = Setting.whoIsHeard.title
+        state.voiceLockEnabled = true
+        show(OnlyMeRow(state: state, window: WindowModel()))
+        try await wait("who is heard") { self.found().contains { $0.role == kAXCheckBoxRole } }
+        XCTAssertTrue(found().first { $0.role == kAXCheckBoxRole }?.name.hasPrefix(name + ", ") ?? false)
+        XCTAssertFalse(axStrings().contains(name), "beside the switch it would be read out twice")
+    }
+
+    /// A search shows five settings and words above what was said. The others were nowhere to be found.
+    func testASearchShowsEverythingThatItFound() async throws {
+        let state = harness.makeState(), model = WindowModel()
+        let words = (1...8).map { "Keycloak \($0)" }
+        for word in words { XCTAssertNotNil(state.addToDictionary(DictionaryDraft(said: "cloak \(word.last!)", written: word))) }
+        _ = show(state, model)
+        model.search.query = "keycloak"
+        func seen() -> [String] { words.filter { word in found().contains { $0.name.contains(word) } } }
+        try await wait("the first five") { seen().count == ListFind.atFirst }
+        let all = try XCTUnwrap(found().last { $0.role == kAXButtonRole && $0.name == L10n.tr("Show all") })
+        XCTAssertEqual(AXUIElementPerformAction(all.element, kAXPressAction as CFString), .success)
+        try await wait("all of them") { seen() == words }
+        XCTAssertFalse(found().contains { $0.role == kAXButtonRole && $0.name == L10n.tr("Show all") })
+    }
+
+    /// The row stays chosen while it is changed, and a second click on it threw the change away.
+    func testASecondClickOnAWordKeepsWhatWasTyped() async throws {
+        let state = harness.makeState(), model = WindowModel()
+        for word in ["Keycloak", "Lamp"] {
+            XCTAssertNotNil(state.addToDictionary(DictionaryDraft(said: "my \(word)", written: word)))
+        }
+        model.go(to: .dictionary)
+        _ = show(state, model)
+        func press(_ name: String) async throws {
+            try await wait(name) { self.found().contains { $0.role == kAXButtonRole && $0.name == name } }
+            let row = try XCTUnwrap(found().last { $0.role == kAXButtonRole && $0.name == name })
+            XCTAssertEqual(AXUIElementPerformAction(row.element, kAXPressAction as CFString), .success)
+        }
+        try await press("my Keycloak")
+        try await wait("its words are in the fields") { model.dictionaryDraft.written == "Keycloak" }
+        model.dictionaryDraft.written = "Keycloak 2"
+        try await press("my Keycloak")
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(model.dictionaryDraft.written, "Keycloak 2")
+        try await press("my Lamp")
+        try await wait("another row") { model.dictionaryDraft.written == "Lamp" }
     }
 
     /// Three keys work without a button that is seen. One that is only made clear was still read out.

@@ -1078,6 +1078,8 @@ struct TypingAct: View {
     var height = WindowSize.pill
     /// The least that its words take.
     var words: CGFloat?
+    /// Where it is the one thing to do on a page, Return does it as on every other.
+    var key: KeyboardShortcut?
     @State private var asksToRepair = false
 
     static var name: String { L10n.mac("Type for you") }
@@ -1085,6 +1087,7 @@ struct TypingAct: View {
     var body: some View {
         Button(action: carryOut) { Text(act.title).frame(minWidth: words) }
             .buttonStyle(.pill(kind, height: height))
+            .keyboardShortcut(key)
             .disabled(act == .repairLater)
             .help(help)
             .accessibilityLabel("\(act.title), \(Self.name)")
