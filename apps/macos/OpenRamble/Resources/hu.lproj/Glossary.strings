@@ -227,7 +227,7 @@
 "With details" = "Részletekkel";
 "Like this" = "Így";
 "It gets bigger when you point at it, or when you need to do something." = "Megnő, ha rámutat, vagy ha Önnek tennie kell valamit.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Amíg beszél, a diktálóablak csak a mozgó vonalakat mutatja. Mutasson rá, ha a többit is látni szeretné.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "A diktálóablak alapértelmezett mérete mostantól „%@”. Ha beszéd közben az ablakra mutat, többet láthat.";
 "The dictation before: %@" = "Az előző diktálás: %@";
 "Finish when I stop talking" = "Befejezés, ha elhallgatok";
 "Hands-free" = "Kéz nélkül";

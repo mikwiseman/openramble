@@ -227,7 +227,7 @@
 "With details" = "S detaljima";
 "Like this" = "Ovako";
 "It gets bigger when you point at it, or when you need to do something." = "Poveća se kad pokažete na njega ili kad trebate nešto učiniti.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Dok govorite, prozor za diktiranje prikazuje samo pokretne crte. Pokažite na njega da vidite ostalo.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Zadana veličina prozora za diktiranje sada je „%@”. Pokažite na prozor dok govorite da biste vidjeli više.";
 "The dictation before: %@" = "Prethodni diktat: %@";
 "Finish when I stop talking" = "Završi kad prestanem govoriti";
 "Hands-free" = "Bez držanja";

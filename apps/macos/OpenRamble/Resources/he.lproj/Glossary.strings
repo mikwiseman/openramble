@@ -227,7 +227,7 @@
 "With details" = "עם פרטים";
 "Like this" = "ככה";
 "It gets bigger when you point at it, or when you need to do something." = "גדל כשמצביעים עליו או כשצריך לעשות משהו.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "בזמן שמדברים, חלון ההכתבה מראה רק את הקווים הנעים. מצביעים עליו כדי לראות את השאר.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "גודל ברירת המחדל של חלון ההכתבה הוא ״%@״. מצביעים עליו בזמן הדיבור כדי לראות עוד.";
 "The dictation before: %@" = "ההכתבה הקודמת: %@";
 "Finish when I stop talking" = "סיום כשהדיבור שלי נפסק";
 "Hands-free" = "ללא החזקה";

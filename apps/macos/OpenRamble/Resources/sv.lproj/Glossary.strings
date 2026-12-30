@@ -227,7 +227,7 @@
 "With details" = "Med detaljer";
 "Like this" = "Så här";
 "It gets bigger when you point at it, or when you need to do something." = "Det blir större när du pekar på det eller behöver göra något.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Medan du pratar visar dikteringsfönstret bara de rörliga linjerna. Peka på det för att se resten.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Dikteringsfönstrets standardstorlek är nu ”%@”. Peka på fönstret medan du pratar för att se mer.";
 "The dictation before: %@" = "Den förra dikteringen: %@";
 "Finish when I stop talking" = "Avsluta när jag slutar prata";
 "Hands-free" = "Handsfree";

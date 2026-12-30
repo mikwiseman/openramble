@@ -227,7 +227,7 @@
 "With details" = "Avec détails";
 "Like this" = "Comme ça";
 "It gets bigger when you point at it, or when you need to do something." = "Elle s’agrandit quand vous placez le pointeur dessus ou quand vous devez faire quelque chose.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Pendant que vous parlez, la fenêtre de dictée ne montre que les lignes en mouvement. Placez le pointeur dessus pour voir le reste.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "La taille par défaut de la fenêtre de dictée est désormais « %@ ». Survolez-la pendant que vous parlez pour en voir plus.";
 "The dictation before: %@" = "La dictée précédente : %@";
 "Finish when I stop talking" = "Terminer quand j’arrête de parler";
 "Hands-free" = "Mains libres";

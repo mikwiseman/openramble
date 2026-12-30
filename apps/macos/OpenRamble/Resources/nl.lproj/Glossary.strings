@@ -227,7 +227,7 @@
 "With details" = "Met details";
 "Like this" = "Zo";
 "It gets bigger when you point at it, or when you need to do something." = "Het wordt groter als je het aanwijst of als je iets moet doen.";
-"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Terwijl je praat, toont het dicteervenster alleen de bewegende lijnen. Wijs het aan om de rest te zien.";
+"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "De standaardgrootte van het dicteervenster is nu ‘%@’. Wijs het venster aan terwijl je praat om meer te zien.";
 "The dictation before: %@" = "Het vorige dictaat: %@";
 "Finish when I stop talking" = "Rond af als ik stop met praten";
 "Hands-free" = "Handenvrij";
