@@ -675,6 +675,14 @@ static void test_mel(void) {
     free(pcm);
     free(out);
     ore_mel_free(&m);
+
+    // Invalid mel frequency bounds or non-finite parameters must be refused.
+    CHECK(!ore_mel_init(&m, 16000, 512, 400, 160, 128, 8000.0f, 8000.0f, 0.97f), "mel: f_min == f_max accepted");
+    CHECK(!ore_mel_init(&m, 16000, 512, 400, 160, 128, 9000.0f, 8000.0f, 0.97f), "mel: f_min > f_max accepted");
+    CHECK(!ore_mel_init(&m, 16000, 512, 400, 160, 128, -1.0f, 8000.0f, 0.97f), "mel: negative f_min accepted");
+    CHECK(!ore_mel_init(&m, 16000, 512, 400, 160, 128, NAN, 8000.0f, 0.97f), "mel: NaN f_min accepted");
+    CHECK(!ore_mel_init(&m, 16000, 512, 400, 160, 128, 0.0f, INFINITY, 0.97f), "mel: Inf f_max accepted");
+    CHECK(!ore_mel_init(&m, 16000, 512, 400, 160, 128, 0.0f, 8000.0f, NAN), "mel: NaN pre_emphasis accepted");
 }
 
 // ---- short-clip TDT decoder rescan -----------------------------------------------
@@ -4353,6 +4361,46 @@ static void test_ts_fastconformer(const char * scratch) {
         CHECK(max_err < 1e-4f, "ts: FiLM+FDDT layer 0 mismatch vs textbook reference (max_err=%.6g)", (double) max_err);
         ore_session_close(s);
         ore_model_close(m_ref);
+    }
+
+    // Damaged model metadata (d_ff=0, joint_hidden=0, dither=NaN, f_min==f_max) must be refused on open.
+    {
+        FILE * fp = fopen(scratch, "rb");
+        if (fp) {
+            fseek(fp, 0, SEEK_END);
+            const long fsz = ftell(fp);
+            fseek(fp, 0, SEEK_SET);
+            uint8_t * raw = fsz > 0 ? (uint8_t *) malloc((size_t) fsz) : NULL;
+            if (raw && fread(raw, 1, (size_t) fsz, fp) == (size_t) fsz) {
+                const char * keys[4] = {
+                    "stt.parakeet.encoder.d_ff",
+                    "stt.parakeet.joint.hidden",
+                    "stt.frontend.dither",
+                    "stt.frontend.f_min",
+                };
+                uint32_t bad_u32[4] = { 0u, 0u, 0x7FC00000u, 0x45FA0000u };  // 0, 0, NaN, 8000.0f
+                for (int ki = 0; ki < 4; ++ki) {
+                    const size_t klen = strlen(keys[ki]);
+                    size_t       pos  = 0;
+                    for (size_t p = 0; p + klen + 8 <= (size_t) fsz; ++p) {
+                        if (memcmp(raw + p, keys[ki], klen) == 0) { pos = p + klen + 4; break; }
+                    }
+                    CHECK(pos > 0, "model_meta: key %s not found in synthetic GGUF", keys[ki]);
+                    if (pos > 0) {
+                        uint8_t saved[4];
+                        memcpy(saved, raw + pos, 4);
+                        memcpy(raw + pos, &bad_u32[ki], 4);
+                        const char * oerr = NULL;
+                        ore_model *  bm   = ore_model_open_memory(raw, (size_t) fsz, &oerr);
+                        CHECK(bm == NULL, "model_meta: invalid %s must not open", keys[ki]);
+                        if (bm) ore_model_close(bm);
+                        memcpy(raw + pos, saved, 4);
+                    }
+                }
+            }
+            free(raw);
+            fclose(fp);
+        }
     }
 
     remove(scratch);
