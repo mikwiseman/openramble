@@ -35,6 +35,7 @@ public struct PauseKey: Sendable, Equatable {
     static let soon: TimeInterval = 1
 
     private var lastKeyAt: TimeInterval?
+    private var lastTypedSpaceAt: TimeInterval?
     private var taken = 0, takenAt: TimeInterval?
     private var isHeldForUs = false
 
@@ -52,12 +53,14 @@ public struct PauseKey: Sendable, Equatable {
             if !isHeldForUs { lastKeyAt = now }
             return isHeldForUs ? .isTaken : .passes
         case .space:
-            let isTyped = lastKeyAt.map { now - $0 < Self.typing } ?? false
+            let continuesRow = lastTypedSpaceAt.map { now - $0 < Self.soon } ?? false
+            let isTyped = continuesRow || (lastKeyAt.map { now - $0 < Self.typing } ?? false)
+            lastTypedSpaceAt = isTyped ? now : nil
             isHeldForUs = !isTyped && toggle()
             guard isHeldForUs else {
                 // One in the middle of typing counts as a key. One that somebody presses to go on doesn't, or
                 // every try would put it off by five more seconds.
-                if let last = lastKeyAt, now - last < Self.soon { lastKeyAt = now }
+                if continuesRow || (lastKeyAt.map { now - $0 < Self.soon } ?? false) { lastKeyAt = now }
                 (taken, takenAt) = (0, nil)
                 return .passes
             }
@@ -67,7 +70,7 @@ public struct PauseKey: Sendable, Equatable {
             return .isTaken
         case .writes, .other:
             let spaces = key == .writes && isSoon(now) && isInTheSamePlace() ? taken : 0
-            (lastKeyAt, taken, takenAt) = (now, 0, nil)
+            (lastKeyAt, taken, takenAt, lastTypedSpaceAt) = (now, 0, nil, nil)
             guard spaces > 0 else { return .passes }
             // Paused and gone on already, it is as it was.
             if !spaces.isMultiple(of: 2) { _ = toggle() }
