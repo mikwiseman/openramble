@@ -2987,7 +2987,10 @@ ore_status ore_scribe_open_mouth_memory(ore_scribe * s, const void * bytes, size
 
 int ore_scribe_has_mouth(const ore_scribe * s) { return (s && s->mouth != NULL) ? 1 : 0; }
 
-int ore_scribe_mouth_dim(const ore_scribe * s) { return (s && s->mouth != NULL) ? s->mouth->mouth_dim : 0; }
+int ore_scribe_mouth_dim(const ore_scribe * s) {
+    if (!s || !s->mouth) return 0;
+    return s->mouth->sees_dim > 0 ? s->mouth->sees_dim : s->mouth->mouth_dim;
+}
 
 int ore_scribe_mouth_eyes_sha256(const ore_scribe * s, uint8_t out32[32]) {
     if (!s || !s->mouth || !out32) return 0;
@@ -2995,7 +2998,7 @@ int ore_scribe_mouth_eyes_sha256(const ore_scribe * s, uint8_t out32[32]) {
     return 1;
 }
 
-ore_status ore_scribe_set_mouth(ore_scribe * s, const float * f256, const uint8_t * seen, int P) {
+ore_status ore_scribe_set_mouth(ore_scribe * s, const float * rows, const uint8_t * seen, int P) {
     if (!s) return ORE_ERR_INVALID;
     // The reader lives across takes. Turning the input off must also drop
     // the copied spatial rows, face masks and fitted mouth buffers.
@@ -3006,7 +3009,15 @@ ore_status ore_scribe_set_mouth(ore_scribe * s, const float * f256, const uint8_
 #endif
     }
     const int d = s->mouth ? s->mouth->mouth_dim : 256;
-    return ore_mouth_set_input(&s->mouth_state, f256, seen, P, d);
+    if (!s->mouth || s->mouth->sees_dim == 0 || P <= 0 || !rows || !seen) {
+        return ore_mouth_set_input(&s->mouth_state, rows, seen, P, d);
+    }
+    float * f = (float *) ore_alloc((size_t) P * (size_t) d * sizeof(float));
+    if (!f) return ORE_ERR_MEMORY;
+    ore_mouth_look(s->mouth, rows, seen, P, f);
+    const ore_status rc = ore_mouth_set_input(&s->mouth_state, f, seen, P, d);
+    ore_free(f);
+    return rc;
 }
 
 void ore_scribe_set_mouth_offset(ore_scribe * s, int sample_offset) {

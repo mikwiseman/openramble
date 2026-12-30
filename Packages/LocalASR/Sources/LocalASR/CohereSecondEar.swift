@@ -81,6 +81,8 @@ public final class CohereSecondEar: @unchecked Sendable {
     private let queue = DispatchQueue(label: "is.waiwai.dictation.second-ear-en", qos: .userInitiated)
     private var reader: (any CohereReader)?
     private var eyes: (files: EnglishEyesFiles, judge: (any EnglishMouthGuard)?)?
+    /// The layers of `readSeeing` that were tried last. The reader holds these or those of `eyes`.
+    private var sight: (file: URL, stamp: SecondEarFileStamp, lips: UInt64, isOpen: Bool)?
     /// When the graphics processor last had to do with it.
     private var usedAt: ContinuousClock.Instant?
     /// The file as it was when all of it was read and found right.
@@ -339,7 +341,7 @@ public final class CohereSecondEar: @unchecked Sendable {
                     continuation.resume(returning: false)
                     return
                 }
-                eyes = nil
+                (eyes, sight) = (nil, nil)
                 continuation.resume(returning: reader.loadLock(from: file))
             }
         }
@@ -449,7 +451,7 @@ public final class CohereSecondEar: @unchecked Sendable {
                     continuation.resume(returning: false)
                     return
                 }
-                eyes = nil
+                (eyes, sight) = (nil, nil)
                 continuation.resume(returning: reader.loadMouth(from: file, eyesSHA256: eyesSHA256))
             }
         }
@@ -490,6 +492,7 @@ public final class CohereSecondEar: @unchecked Sendable {
                     continuation.resume(returning: eyes.judge)
                     return
                 }
+                sight = nil
                 guard files.verified(), let judge = load(files.guardURL, digest),
                       reader.loadMouth(from: files.mouthURL, eyesSHA256: files.pictureDigest),
                       files == EnglishEyesFiles(beside: file, digest: digest, lesson: lesson) else {
@@ -537,6 +540,44 @@ public final class CohereSecondEar: @unchecked Sendable {
                 }
             }
         } onCancel: { stop.now() }
+    }
+
+    /// Hears a whisper while it follows the person's voice and sees their lips at once (`LipListeners.seeing`). It needs
+    /// small layers of its own for that, 12 MB in `layers`. They belong to one English model and one lip reader, and
+    /// the engine refuses them beside any other. Nil without them.
+    public func readSeeing(
+        _ samples: [Float], knowing first: String, speakerConditioning: SpeakerConditioning, sight: LipSight, layers: URL
+    ) async -> String? {
+        guard let mouth = MouthConditioning(pictures: sight.rows, seen: sight.seen, pictureCount: sight.seen.count),
+              sight.seen.contains(1) else { return nil }
+        let stop = Stop()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                queue.async { [self] in
+                    guard !stop.isAsked, let reader = opened(), sees(with: layers, theLipsOf: sight.reader, reader) else {
+                        return continuation.resume(returning: nil)
+                    }
+                    continuation.resume(returning: text(
+                        of: samples, knowing: first, clean: false, speakerConditioning: speakerConditioning,
+                        mouthConditioning: mouth, isWhispered: true, language: "en", until: stop
+                    ))
+                }
+            }
+        } onCancel: {
+            stop.now()
+            self.cancelActivePreEncode(onlyShared: true)
+        }
+    }
+
+    /// Opens the layers once for each version of the file, also where they are refused.
+    private func sees(with file: URL, theLipsOf lips: UInt64, _ reader: any CohereReader) -> Bool {
+        guard let stamp = SecondEarFileStamp(of: file) else { return false }
+        if let sight, sight.file == file, sight.stamp == stamp, sight.lips == lips { return sight.isOpen }
+        eyes = nil
+        let mark = Data((0..<8).map { UInt8(truncatingIfNeeded: lips >> (8 * $0)) }) + Data(count: 24)
+        let isOpen = reader.loadMouth(from: file, eyesSHA256: mark)
+        sight = (file, stamp, lips, isOpen)
+        return isOpen
     }
 
     /// Frees temporary CPU and shared Metal scratch buffers while keeping the
@@ -658,7 +699,7 @@ public final class CohereSecondEar: @unchecked Sendable {
     }
 
     private func close() {
-        eyes = nil
+        (eyes, sight) = (nil, nil)
         sidecarAddon = nil
         refusedSidecarAddon = nil
         reader?.trim()
@@ -736,7 +777,7 @@ public final class CohereSecondEar: @unchecked Sendable {
         } else {
             if case let stamp = SecondEarFileStamp(of: lesson), stamp != taken {
                 taken = stamp
-                eyes = nil
+                (eyes, sight) = (nil, nil)
                 let loaded = reader?.loadLock(from: stamp == nil ? nil : lesson) == true
                 // A failed native load leaves the previous lesson attached.
                 if stamp != nil, !loaded { _ = reader?.loadLock(from: nil) }

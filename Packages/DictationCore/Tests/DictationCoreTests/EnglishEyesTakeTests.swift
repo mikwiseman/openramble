@@ -75,7 +75,10 @@ final class EnglishEyesTakeTests: XCTestCase {
         var touchedRecognizer: Bool { true }
         var readsWordlessTakes: Bool { take.readsWordless }
         func hear(_: [Float]) {}
-        func mix(_ samples: [Float]) async -> [Float]? { samples.map { $0 / 2 } }
+        func mix(_ samples: [Float]) async -> [Float]? {
+            if take.mixAfter > .zero { try? await Task.sleep(for: take.mixAfter) }
+            return Task.isCancelled ? nil : samples.map { $0 / 2 }
+        }
         func spokenMix(_ samples: [Float], used: [Float]) async -> LeadingEarSource.Voice? {
             guard take.secondPass != .noMix, used == samples.map({ $0 / 2 }) else { return nil }
             let mark: Float = take.secondPass == .otherProfile ? 0.25 : take.secondPass == .invalidVoice ? 0 : 0.75
@@ -135,6 +138,8 @@ final class EnglishEyesTakeTests: XCTestCase {
         /// How well the mouth goes with the sound.
         var match: Double?
         var eyesAfter: Duration = .zero
+        /// How long the cleaner needs for the half cleaned sound.
+        var mixAfter: Duration = .zero
         /// The take's own clock. The mouth moves it by `eyesAfter`, and nothing else does.
         var clock: HandClock?
         var cameraStopped: ReadyLatch<Bool>?
@@ -880,6 +885,14 @@ final class EnglishEyesTakeTests: XCTestCase {
             let failed = try await dictate(one)
             XCTAssertEqual(failed.inserted, [first], name)
         }
+    }
+
+    /// The mouth is refused long before the cleaner is through. What the Lock then reads is still the
+    /// cleaned sound.
+    func testARefusedMouthLeavesTheCleanedSoundToTheLock() async throws {
+        let take = try await dictate(Take(score: -0.6, eyes: nil, mixAfter: .milliseconds(150)))
+        XCTAssertEqual(take.inserted, ["Somebody is speaking to me."])
+        XCTAssertEqual(take.readings.filter { $0.hasPrefix("his") }, ["his 0.25"])
     }
 
     func testBothHaveToSayThatHeIsSilent() async throws {

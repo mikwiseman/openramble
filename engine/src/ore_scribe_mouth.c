@@ -315,6 +315,14 @@ static int mouth_route_tensor(ore_scribe_mouth * mo, const mouth_tentry * te) {
     const int    D  = mo->mouth_dim;
     const int    A  = mo->adapter_dim;
 
+    const int    E  = mo->sees_dim;
+
+    if (E > 0) {
+        if (j_key_eq(n, nl, "sees.norm.w")) return mouth_bind_vec(mo, te, E, &mo->sees_norm_w);
+        if (j_key_eq(n, nl, "sees.norm.b")) return mouth_bind_vec(mo, te, E, &mo->sees_norm_b);
+        if (j_key_eq(n, nl, "sees.w"))      return mouth_bind_mat(mo, te, D, E, &mo->sees_w);
+        if (j_key_eq(n, nl, "sees.b"))      return mouth_bind_vec(mo, te, D, &mo->sees_b);
+    }
     if (j_key_eq(n, nl, "norm.w")) return mouth_bind_vec(mo, te, 2 * D, &mo->norm_w);
     if (j_key_eq(n, nl, "norm.b")) return mouth_bind_vec(mo, te, 2 * D, &mo->norm_b);
     if (j_key_eq(n, nl, "inn.w"))  return mouth_bind_mat(mo, te, D, 2 * D, &mo->inn_w);
@@ -464,7 +472,7 @@ static int mouth_parse_and_validate(ore_scribe_mouth * mo, const ore_mouth_model
         if (error) *error = "malformed ORMOUTH1 JSON";
         return 0;
     }
-    uint64_t layers = 0, width = 0, end_w = 0, mouth_d = 0, adap = 0, tb = 0, win = 0, steps = 0;
+    uint64_t layers = 0, width = 0, end_w = 0, mouth_d = 0, adap = 0, tb = 0, win = 0, steps = 0, sees = 0;
     int      has_l = 0, has_w = 0, has_e = 0, has_d = 0, has_a = 0, has_tb = 0, has_win = 0;
     int      has_ms = 0, has_ls = 0, has_es = 0;
     const char * t_arr_start = NULL;
@@ -485,6 +493,7 @@ static int mouth_parse_and_validate(ore_scribe_mouth * mo, const ore_mouth_model
         else if (j_key_eq(k, kl, "width"))       { if (!j_u64(&c, &width)) goto bad_json; has_w = 1; }
         else if (j_key_eq(k, kl, "end"))         { if (!j_u64(&c, &end_w)) goto bad_json; has_e = 1; }
         else if (j_key_eq(k, kl, "mouth"))       { if (!j_u64(&c, &mouth_d)) goto bad_json; has_d = 1; }
+        else if (j_key_eq(k, kl, "sees"))        { if (!j_u64(&c, &sees) || sees == 0) goto bad_json; }
         else if (j_key_eq(k, kl, "adapter"))     { if (!j_u64(&c, &adap)) goto bad_json; has_a = 1; }
         else if (j_key_eq(k, kl, "time_blocks")) { if (!j_u64(&c, &tb)) goto bad_json; has_tb = 1; }
         else if (j_key_eq(k, kl, "window"))      { if (!j_u64(&c, &win)) goto bad_json; has_win = 1; }
@@ -521,6 +530,7 @@ static int mouth_parse_and_validate(ore_scribe_mouth * mo, const ore_mouth_model
 
     if (layers == 0 || layers > ORE_MOUTH_MAX_LAYERS || width == 0 || width > ORMOUTH_MAX_DIM ||
         end_w == 0 || end_w > ORMOUTH_MAX_DIM || mouth_d == 0 || mouth_d > ORMOUTH_MAX_DIM ||
+        sees > ORMOUTH_MAX_DIM ||
         adap == 0 || adap > ORMOUTH_MAX_DIM || tb == 0 || tb > ORE_MOUTH_MAX_TBLOCKS ||
         win != ORE_MOUTH_WINDOW) {
         if (error) *error = "unsupported ORMOUTH1 dimensions";
@@ -531,6 +541,7 @@ static int mouth_parse_and_validate(ore_scribe_mouth * mo, const ore_mouth_model
     mo->end_width   = (int) end_w;
     mo->mouth_dim   = (int) mouth_d;
     mo->adapter_dim = (int) adap;
+    mo->sees_dim    = (int) sees;
     mo->time_blocks = (int) tb;
     mo->window      = (int) win;
     mo->steps       = (int) steps;
@@ -578,7 +589,7 @@ static int mouth_parse_and_validate(ore_scribe_mouth * mo, const ore_mouth_model
     {
         jcur tc = { t_arr_start, jend, 0 };
         if (!j_expect(&tc, '[')) goto bad_json;
-        const int expect_total = 6 * mo->time_blocks + 4 + (mo->n_layers + 1) * 7;
+        const int expect_total = 6 * mo->time_blocks + 4 + (mo->n_layers + 1) * 7 + (mo->sees_dim > 0 ? 4 : 0);
         int       bound        = 0;
         j_ws(&tc);
         if (tc.p < tc.end && *tc.p == ']') {
@@ -859,6 +870,28 @@ static void mouth_matvec(const ore_mouth_mat * W, const float * bias, const floa
             if (add) y[r] += v;
             else     y[r]  = v;
         }
+    }
+}
+
+void ore_mouth_look(const ore_scribe_mouth * mo, const float * rows, const uint8_t * seen, int P, float * out) {
+    const int E = mo->sees_dim, D = mo->mouth_dim;
+    float     x[ORMOUTH_MAX_DIM];
+    for (int k = 0; k < P; ++k) {
+        const float * v = rows + (size_t) k * (size_t) E;
+        float *       y = out + (size_t) k * (size_t) D;
+        if (!seen[k]) {
+            memset(y, 0, (size_t) D * sizeof(float));
+            continue;
+        }
+        double mean = 0.0, var = 0.0;
+        for (int i = 0; i < E; ++i) mean += v[i];
+        mean /= E;
+        for (int i = 0; i < E; ++i) var += (v[i] - mean) * (v[i] - mean);
+        const double scale = 1.0 / sqrt(var / E + 1e-5);
+        for (int i = 0; i < E; ++i) {
+            x[i] = (float) ((v[i] - mean) * scale) * mo->sees_norm_w[i] + mo->sees_norm_b[i];
+        }
+        mouth_matvec(&mo->sees_w, mo->sees_b, x, y, 0);
     }
 }
 

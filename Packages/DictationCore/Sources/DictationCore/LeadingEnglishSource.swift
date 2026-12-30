@@ -1060,11 +1060,13 @@ final class EnglishWriting: @unchecked Sendable {
         })
     }
 
-    /// - Parameter looksOn: what is heard ahead goes on, for whoever reads the take in another way.
-    func cancel(looksOn: Bool = false) {
+    /// - Parameters:
+    ///   - looksOn: what is heard ahead goes on, for whoever reads the take in another way.
+    ///   - leavesSound: the sound is still being cleaned for somebody else, who reads it next.
+    func cancel(looksOn: Bool = false, leavesSound: Bool = false) {
         lock.withLock {
             accepted = nil
-            stop(looksOn: looksOn)
+            stop(looksOn: looksOn, leavesSound: leavesSound)
         }
     }
 
@@ -1073,10 +1075,10 @@ final class EnglishWriting: @unchecked Sendable {
 
     // MARK: - With the lock held
 
-    private func stop(looksOn: Bool = false) {
+    private func stop(looksOn: Bool = false, leavesSound: Bool = false) {
         isOver = true
         work?.cancel()
-        sound?.cancel()
+        if !leavesSound { sound?.cancel() }
         if !looksOn {
             ahead?.cancel()
             voiceTask?.cancel()

@@ -1,5 +1,34 @@
 import Foundation
 
+/// What the lip reader made of each picture before it looked for words: numbers for a model that hears and sees at
+/// once (`LipListeners.seeing`). No picture can be made of them again. They are gone with the take.
+public struct LipSight: Sendable, Equatable {
+    /// So many for each picture as the reader has, one picture after another, 25 a second.
+    public let rows: [Float]
+    /// 1 where the mouth was seen, for each picture.
+    public let seen: [UInt8]
+    /// Which reader it was. Another one's numbers mean something else.
+    public let reader: UInt64
+
+    public init(rows: [Float], seen: [UInt8], reader: UInt64 = 0) { (self.rows, self.seen, self.reader) = (rows, seen, reader) }
+
+    /// The same from the first moment of the sound to its last, as the model knows it from its lessons.
+    /// Where the camera had no picture yet or any more, no mouth was seen.
+    /// - Parameter late: how long after the sound the first picture came, in seconds. Under zero where it came before.
+    func beside(soundLasting seconds: Double, startingLate late: Double) -> LipSight? {
+        guard !seen.isEmpty, rows.count.isMultiple(of: seen.count), late.isFinite, seconds > 0, seconds.isFinite else { return nil }
+        let width = rows.count / seen.count, first = Int((late * 25).rounded()), count = Int((seconds * 25).rounded(.up))
+        if first == 0, count == seen.count { return self }
+        var (rows, seen) = ([Float](repeating: 0, count: count * width), [UInt8](repeating: 0, count: count))
+        for place in max(0, first)..<max(0, first, min(count, first + self.seen.count)) {
+            let from = place - first
+            seen[place] = self.seen[from]
+            rows.replaceSubrange(place * width..<(place + 1) * width, with: self.rows[from * width..<(from + 1) * width])
+        }
+        return LipSight(rows: rows, seen: seen, reader: reader)
+    }
+}
+
 /// What the lips of a take seem to say, and what they think of other sentences.
 public struct LipReading: Sendable {
     /// Small letters without marks.
@@ -9,6 +38,8 @@ public struct LipReading: Sendable {
     /// For each word of each sentence and for its end, as natural logarithms. Nil
     /// when the reader was stopped or has gone on to another take.
     public let chances: @Sendable (_ sentences: [String]) async -> [[Double]]?
+    /// Nil where the reader has gone on to another take. A long film has none.
+    public var sight: (@Sendable () async -> LipSight?)?
     /// The longest time of the sound without the mouth, in seconds (`LipFilm.gap`).
     var gap = 0.0
     /// What was read between two cuts of a long film (`LipStretches`). Empty for a short one.
@@ -96,6 +127,10 @@ public struct LipListeners: Sendable {
     let follow: (@Sendable (_ english: String, _ samples: [Float]) async -> String?)?
     /// How much the voice is the person's, for each 80 ms.
     let likeness: @Sendable (_ samples: [Float]) async -> [Float]?
+    /// What the English model hears while it follows the person's voice and sees their lips at once.
+    /// The vote only picks one of the sentences on the table. Where a colleague is in all of them, none
+    /// is right, and this one can write its own. Nil where the Mac hasn't got the part for it.
+    public var seeing: (@Sendable (_ english: String, _ sight: LipSight, _ samples: [Float]) async -> String?)?
 
     public init(
         judge: @escaping @Sendable (_ sentences: [String], _ samples: [Float]) async -> [Judged]?,
@@ -133,7 +168,9 @@ public struct LipListeners: Sendable {
         if isAlone, !earsAgree, look.sawNobody() { return nil }
         // The lips are being read already, so this rarely adds to the wait. Who hears a page
         // in two seconds hears nobody.
+        let before = look.left()
         let own = earsAgree ? nil : await follow?(second, samples).map { isRunaway($0, in: samples) ? "" : $0 }
+        let took = before.flatMap { before in look.left().map { before - $0 } } ?? .zero
         // Nothing is left to choose then. The lips are waited for only to vouch for the person.
         let isSettled = earsAgree || isAlone && own.map { LipTeam.isNearly(second, $0) } == true
             && 2 * LipTeam.words(second).count >= ears.count
@@ -168,9 +205,12 @@ public struct LipListeners: Sendable {
         // Over so many stretches a hand or a turned head makes the reader guess, and guesses win against ears that
         // hardly know themselves. A long whisper is left to the ears unless the lips are sure.
         guard seen.parts.isEmpty || seen.sureness >= SeenSpeaking.leastSureness else { return unchanged }
-        let asked = seen.parts.isEmpty
-            ? await choose(first, second, own, seen, near, in: samples)
-            : await choose([first, second], own, times, seen.parts, near, isAlone: isAlone, in: samples)
+        let written = await sentence(of: seen, besides: second, own, took: took, left: look.left(), in: samples)
+        let asked: String? = if let written { written } else if seen.parts.isEmpty {
+            await choose(first, second, own, seen, near, in: samples)
+        } else {
+            await choose([first, second], own, times, seen.parts, near, isAlone: isAlone, in: samples)
+        }
         // Beside others, where the third reading brought nothing, the first one still stands there.
         let heardAtAll = isAlone ? second : withoutLips?.text ?? first
         guard let chosen = asked, !seen.parts.isEmpty || seen.gap < Self.aWord
@@ -181,6 +221,21 @@ public struct LipListeners: Sendable {
         sure.areSure = areSure && KnownMouth.says(chosen, lips: seen.sentence, english: second, likeness: near)
         // Where the Lock heard nobody, the one in the picture may be who speaks.
         return possible(chosen, in: samples).map { said($0, byMouth: vouches(chosen) && !(isLost && ears.isEmpty), lips: sure) }
+    }
+
+    /// What the English model writes that hears and sees at once. It is asked only where the free reading and the one that
+    /// follows the voice disagree, and for a mouth that Ramble knows, and then its sentence stands. Nil where it isn't asked or
+    /// has nothing to say, and then all vote as before. A film over 12 seconds has several parts, and nobody has tried those.
+    /// - Parameters:
+    ///   - took: how long the reading took that follows the voice. This one is the same with a little more to do.
+    ///   - left: what is left of the longest a person waits.
+    private func sentence(
+        of seen: LipReading, besides english: String, _ own: String?, took: Duration, left: Duration?, in samples: [Float]
+    ) async -> String? {
+        guard let seeing, let own, seen.parts.isEmpty, let sight = seen.sight, !LipTeam.isNearly(own, english) else { return nil }
+        if let left, left < took * 1.5 { return nil }
+        guard let sight = await sight(), !Task.isCancelled else { return nil }
+        return possible(await seeing(english, sight, samples), in: samples)
     }
 
     /// In so many seconds without the mouth there is room for a word, and so many letters it has at least.

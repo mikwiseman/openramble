@@ -116,16 +116,18 @@ ore_status ore_scribe_open_mouth_memory(ore_scribe * scribe, const void * bytes,
 // Queries whether `scribe` has an "ORMOUTH1" sidecar attached, and copies its
 // bound 32-byte `eyes_sha256` digest (returns 1 if loaded, 0 otherwise).
 int ore_scribe_has_mouth(const ore_scribe * scribe);
+// How many numbers a picture has to have for ore_scribe_set_mouth(), 0 without a file.
 int ore_scribe_mouth_dim(const ore_scribe * scribe);
 int ore_scribe_mouth_eyes_sha256(const ore_scribe * scribe, uint8_t out32[32]);
 
 // Configures optional mouth features for subsequent readings on `scribe` (same
 // contract as ore_scribe_set_speaker_cond; active only when Voice Lock is also
-// active). `f256` is row-major [P][256] picture features at 25 fps before the
-// six temporal blocks; `seen` is [P] face-present flags (0/1). Pass P == 0 or
+// active). `rows` is row-major [P][ore_scribe_mouth_dim()] picture features at 25 fps:
+// 256 before the temporal blocks, or what a lip reader's encoder wrote (ore_lips_enc)
+// where the file brings the step from there ("sees"); `seen` is [P] face-present flags (0/1). Pass P == 0 or
 // NULL to switch the mouth off so readings match no-mouth bit-for-bit with zero
 // extra steps. Resets any sample offset back to 0.
-ore_status ore_scribe_set_mouth(ore_scribe * scribe, const float * f256, const uint8_t * seen, int P);
+ore_status ore_scribe_set_mouth(ore_scribe * scribe, const float * rows, const uint8_t * seen, int P);
 
 // Sets the starting sample offset `sample_offset` (>= 0) into the whole take
 // when reading a cut piece while reusing whole-take mouth features set by

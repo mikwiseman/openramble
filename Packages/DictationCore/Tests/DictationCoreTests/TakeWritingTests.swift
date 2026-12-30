@@ -84,6 +84,28 @@ final class TakeWritingTests: XCTestCase {
         return ASRResult(text: text, words: words, audioDuration: 8, processingDuration: 0, usedSpeakerConditioning: true)
     }
 
+    /// The camera has spoken, and nobody needs this writer any more. The sound it waits for is read next
+    /// by whoever knows the voice.
+    func testASoundThatIsReadNextIsCleanedToItsEnd() async {
+        for isLeft in [true, false] {
+            let hasBegun = ReadyLatch<Bool>(), mayEnd = ReadyLatch<Bool>()
+            var source = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+            var leading = LeadingEnglishSource(hearAhead: { _ in }) { _, _ in nil }
+            leading.patience = .seconds(20)
+            source.leadingEnglish = leading
+            let writing = EnglishWriting(source, samples: Self.recorded, early: nil) { [half] in
+                hasBegun.resolve(true)
+                return await mayEnd.waitUntilResolved() == nil ? nil : half
+            }
+            let sound = Task { await writing.sound() }
+            _ = await hasBegun.waitUntilResolved()
+            writing.cancel(leavesSound: isLeft)
+            mayEnd.resolve(true)
+            let first = await sound.value.first
+            XCTAssertEqual(first, isLeft ? 0.25 : 0.5)
+        }
+    }
+
     /// Where the first one is asked along with the take, it hears `first`, hands
     /// it on, and listens until that is enough or `patience` is over. Then it has
     /// heard `last`.

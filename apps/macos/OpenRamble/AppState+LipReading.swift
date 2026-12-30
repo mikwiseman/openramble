@@ -42,6 +42,8 @@ extension AppState {
     /// Where somebody puts the lip reader by hand. It comes and goes with this one file:
     /// whoever deletes it there, or in Settings where Ramble downloaded it, has no camera any more.
     static let lipReaderFile = VoicePackStore.lipReaderFile
+    /// What lets the English model see the lips while it listens (`LipListeners.seeing`), beside the lip reader.
+    static let seeingLayersFile = "LipReader/sees.ormouth"
 
     private var installedLipReader: String? {
         paths.installedModel(at: Self.lipReaderFile)
