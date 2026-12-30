@@ -43,7 +43,8 @@ public protocol EngineWaitPresenting: AnyObject {
 @MainActor
 public protocol HandsFreePresenting: AnyObject {
     /// The key that finishes the take, or `nil` once it is no longer hands-free.
-    func setHandsFree(finishKey: String?)
+    /// - Parameter teaches: The person has not seen this key yet, so every size shows it.
+    func setHandsFree(finishKey: String?, teaches: Bool)
 }
 
 /// A panel that can show rolling live words recognized while speaking.
@@ -97,7 +98,7 @@ protocol TakeBackPresenting: AnyObject {
     func endTakeBack()
 }
 
-/// The two switches under "Listening", while the pointer rests there. A click turns one while
+/// The two switches in the block, while the pointer rests there. A click turns one while
 /// somebody speaks.
 @MainActor
 protocol SwitchMarksPresenting: AnyObject {
@@ -142,7 +143,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     nonisolated(unsafe) private var resizeObserver: (any NSObjectProtocol)?
     nonisolated(unsafe) private var screenObserver: (any NSObjectProtocol)?
 
-    /// Watches the pointer while there is something to click, and only then.
+    /// Watches the pointer while the block is on the screen, and only then.
     private let pointer = OverlayPointer()
     /// The block has buttons and takes every click on it.
     private var isCard = false
@@ -200,8 +201,8 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     }
 
     @MainActor
-    public func setHandsFree(finishKey: String?) {
-        model.setHandsFree(finishKey: finishKey)
+    public func setHandsFree(finishKey: String?, teaches: Bool) {
+        model.setHandsFree(finishKey: finishKey, teaches: teaches)
     }
 
     @MainActor
@@ -284,6 +285,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
         applyWordsMode()
         position()
         panel?.orderFrontRegardless()
+        pointer.start()
     }
 
     /// There is one small window. The one before goes first, and leaves nothing on the screen.
@@ -362,7 +364,6 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
         let content = model.content
         let showsWords = content.showsDictatedWords, hasButtons = content.hasButtons
         isCard = hasButtons
-        if isCard { pointer.start() }
         panel.ignoresMouseEvents = !hasButtons && model.pointedSwitch == nil
         let desired: NSWindow.SharingType = showsWords ? .none : .readOnly
         guard panel.sharingType != desired else { return }
@@ -407,11 +408,11 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
         panel?.orderOut(nil)
     }
 
-    // MARK: The two switches
+    // MARK: The pointer
 
-    /// They come while the pointer rests on the block. The block lets every click through to the
-    /// app below it, also on "Listening". Only right on a switch it takes one, and it knows from
-    /// the pointer when that is.
+    /// While it rests on the block, that says all it can, with the two switches. The block lets
+    /// every click through to the app below it, also on "Listening". Only right on a switch it
+    /// takes one, and it knows from the pointer when that is.
     func pointerMoved(to place: CGPoint) {
         guard let panel, panel.isVisible else { return }
         // SwiftUI counts from the top of the window, AppKit from the foot of the screen.
@@ -425,7 +426,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
             return
         }
         let before = model.pointedSwitch
-        // Off the block no switch is pointed at any more, and the clicks go to the app below again.
+        // Off the block no switch is under the pointer any more, and the clicks go to the app below again.
         model.setPointed(isThere)
         let pointed = model.switchMark(at: inWindow)
         guard pointed != before else { return }
@@ -473,7 +474,6 @@ extension DictationOverlay: SwitchMarksPresenting {
 
     func showSwitches(_ marks: [SwitchMark]) {
         model.showSwitches(marks)
-        if marks.isEmpty { pointer.stop() } else { pointer.start() }
         applyWordsMode()
     }
 }
@@ -606,6 +606,7 @@ final class OverlayModel: ObservableObject {
 
     /// The key that finishes a hands-free take, while one runs.
     @Published private(set) var handsFreeFinishKey: String?
+    private var teachesFinishKey = false
     /// True while hands-free dictation is paused via Spacebar.
     @Published private(set) var isRamblePaused = false
 
@@ -625,12 +626,13 @@ final class OverlayModel: ObservableObject {
     var onTakeBack: (() -> Void)?
     /// The switches this person has. They show themselves only while the pointer rests on the block.
     @Published private(set) var switches: [SwitchMark] = []
-    @Published private(set) var showsSwitches = false
+    /// The pointer rests on the block, which then shows what the person left out of it.
+    @Published private(set) var isPointedAt = false
     /// The one under the pointer.
     @Published var pointedSwitch: MainSwitch?
     /// At the foot of the screen the switches stand over the block, or it would move away.
     @Published var growsUp = false
-    /// Who only passes on the way to another app gets no switches in the way.
+    /// Who only passes on the way to another app gets nothing in the way.
     var rest = Duration.milliseconds(150)
     private var resting: Task<Void, Never>?
     /// Where they are, and where the whole block is, from the top left of the window.
@@ -674,12 +676,13 @@ final class OverlayModel: ObservableObject {
             isWaitingForEngine: isWaitingForEngine,
             hasLingered: hasLingered,
             handsFreeFinishKey: handsFreeFinishKey,
+            teachesFinishKey: teachesFinishKey,
             waiting: waiting,
             outcome: outcome,
             livePreview: livePreview,
             key: key,
             isPaused: isRamblePaused,
-            size: size,
+            size: isPointedAt && state == .listening ? .normal : size,
             switches: switches
         )
     }
@@ -692,26 +695,26 @@ final class OverlayModel: ObservableObject {
 
     /// The pointer came to the block, or left it.
     func setPointed(_ isThere: Bool) {
-        guard isThere, !switches.isEmpty else {
+        guard isThere else {
             resting?.cancel()
             resting = nil
-            if showsSwitches { showsSwitches = false }
+            if isPointedAt { isPointedAt = false }
             if pointedSwitch != nil { pointedSwitch = nil }
             return
         }
-        guard !showsSwitches, resting == nil else { return }
+        guard !isPointedAt, resting == nil else { return }
         let rest = rest
         resting = Task { [weak self] in
             try? await Task.sleep(for: rest)
             guard let self, !Task.isCancelled else { return }
-            showsSwitches = true
+            isPointedAt = true
         }
     }
 
     func place(_ one: MainSwitch, at frame: CGRect) { switchPlaces[one] = frame }
 
     func switchMark(at point: CGPoint) -> MainSwitch? {
-        guard isVisible, showsSwitches else { return nil }
+        guard isVisible, isPointedAt else { return nil }
         return content.switches.first { switchPlaces[$0.one]?.contains(point) == true }?.one
     }
 
@@ -882,8 +885,9 @@ final class OverlayModel: ObservableObject {
     }
 
     /// The take went hands-free, or stopped being so.
-    func setHandsFree(finishKey: String?) {
+    func setHandsFree(finishKey: String?, teaches: Bool = false) {
         guard handsFreeFinishKey != finishKey else { return }
+        teachesFinishKey = teaches
         handsFreeFinishKey = finishKey
         guard state == .listening, notice == nil, isVisible else { return }
         announceContent()
@@ -993,6 +997,8 @@ final class OverlayModel: ObservableObject {
             hasCuedHandsFree = false
             // Hands-free belongs to one take, like the model wait.
             handsFreeFinishKey = nil
+            // The next block comes up under a pointer that only lies there.
+            setPointed(false)
             isRamblePaused = false
             livePreview = nil
             decide { $0.finish() }
@@ -1172,10 +1178,10 @@ struct OverlayView: View {
     }
 
     /// What gives the block of a take another size. It glides there; everything else stands at once.
-    private func outline(of content: OverlayContent) -> [Bool] {
+    private func outline(of content: OverlayContent) -> [AnyHashable] {
         guard content.isTake else { return [] }
         return [
-            model.showsSwitches, content.isPaused, content.showsKeyCap, content.elapsedTimer != nil,
+            content.size, model.isPointedAt, content.isPaused, content.showsKeyCap, content.elapsedTimer != nil,
             content.livePreview != nil,
         ]
     }
@@ -1187,16 +1193,16 @@ struct OverlayView: View {
         } else if !content.isTake {
             line(content)
         } else if content.size.saysWhatHappens {
-            takeInWords(content)
+            takeInWords(content).transition(.opacity)
         } else {
-            takeInReeds(content)
+            takeInReeds(content).transition(.opacity)
         }
     }
 
     // MARK: A take
 
     private func takeInWords(_ content: OverlayContent) -> some View {
-        let switches = model.showsSwitches ? content.switches : []
+        let switches = model.isPointedAt ? content.switches : []
         return VStack(spacing: 0) {
             if model.growsUp { named(switches) }
             TakeLine(

@@ -222,11 +222,11 @@
 "My voice" = "Minu hääl";
 "Where the dictation window appears" = "Kuhu dikteerimisaken ilmub";
 "Size of the dictation window" = "Dikteerimisakna suurus";
-"Normal" = "Tavaline";
-"Small" = "Väike";
 "Tiny" = "Pisike";
+"Small" = "Väike";
+"With details" = "Üksikasjadega";
 "Like this" = "Niimoodi";
-"It gets bigger when you need to do something." = "See läheb suuremaks, kui peate midagi tegema.";
+"It gets bigger when you point at it, or when you need to do something." = "See läheb suuremaks, kui osutate sellele või kui peate midagi tegema.";
 "Finish when I stop talking" = "Lõpeta, kui ma enam ei räägi";
 "Hands-free" = "Käed vabad";
 "Pause music while I talk" = "Peata muusika minu rääkimise ajaks";

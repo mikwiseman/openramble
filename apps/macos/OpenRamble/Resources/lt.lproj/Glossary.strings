@@ -222,11 +222,11 @@
 "My voice" = "Mano balsas";
 "Where the dictation window appears" = "Kur atsiranda diktavimo langas";
 "Size of the dictation window" = "Diktavimo lango dydis";
-"Normal" = "Įprastas";
-"Small" = "Mažas";
 "Tiny" = "Mažytis";
+"Small" = "Mažas";
+"With details" = "Su detalėmis";
 "Like this" = "Štai taip";
-"It gets bigger when you need to do something." = "Jis padidėja, kai jums reikia ką nors padaryti.";
+"It gets bigger when you point at it, or when you need to do something." = "Jis padidėja, kai į jį nukreipiate žymiklį arba kai jums reikia ką nors padaryti.";
 "Finish when I stop talking" = "Baigti, kai nustoju kalbėti";
 "Hands-free" = "Nelaikant klavišo";
 "Pause music while I talk" = "Pristabdyti muziką, kol kalbu";

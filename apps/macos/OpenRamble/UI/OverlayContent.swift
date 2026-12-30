@@ -93,10 +93,13 @@ struct OverlayContent: Equatable {
     var isPaused: Bool = false
     /// How large the person wants the window while they speak. Takes only.
     var size = DictationOverlaySize.normal
+    /// The person has not seen yet which key ends a take that runs with the key let go.
+    var teachesFinishKey = false
     /// Nobody speaks: the window shows itself, because its size or its place
     /// was just changed.
     var isSample = false
-    /// The switches this person has, on or off. The block shows them while the pointer rests on it.
+    /// The switches this person has, on or off. The block shows them while the pointer rests on it,
+    /// and VoiceOver finds them in every size.
     var switches: [SwitchMark] = []
     /// The button under a notice ("Turn it up"), or `nil`.
     var noticeActionTitle: String? = nil
@@ -129,13 +132,13 @@ struct OverlayContent: Equatable {
         text.split(separator: " ").count <= 4 && !text.hasSuffix(".")
     }
 
-    /// The dictation key's cap stands beside the clock: the way out of a
-    /// take that runs with the key let go.
-    var showsKeyCap: Bool { mark == .handsFree && size.showsKeys }
+    /// The dictation key's cap: the way out of a take that runs with the key let go. The smaller
+    /// sizes show it once.
+    var showsKeyCap: Bool { mark == .handsFree && (size.saysWhatHappens || teachesFinishKey) }
 
     /// While the take is paused, the cap of the key that goes on. Without it
     /// only VoiceOver heard how.
-    var resumeKey: String? { isPaused && size.showsKeys ? L10n.tr("Space") : nil }
+    var resumeKey: String? { isPaused && size != .tiny ? L10n.tr("Space") : nil }
 
     /// A fixed width, or `nil` for the capsule, which is as wide as what it
     /// holds, between its least and greatest width. A sentence needs room to
@@ -196,6 +199,7 @@ struct OverlayContent: Equatable {
     ///   - hasLingered: the state has outlasted `titleDelay`.
     ///   - handsFreeFinishKey: the key that ends a hands-free take, while one
     ///     runs; `nil` while the key is held.
+    ///   - teachesFinishKey: that key is shown in every size.
     ///   - waiting: words that could not land.
     ///   - outcome: how a waiting take just ended.
     ///   - livePreview: live rolling words while speaking, or `nil`.
@@ -209,6 +213,7 @@ struct OverlayContent: Equatable {
         isWaitingForEngine: Bool = false,
         hasLingered: Bool = false,
         handsFreeFinishKey: String? = nil,
+        teachesFinishKey: Bool = false,
         waiting: WaitingWords? = nil,
         outcome: TakeOutcome? = nil,
         livePreview: String? = nil,
@@ -260,7 +265,9 @@ struct OverlayContent: Equatable {
         )
         // They count while somebody speaks. Once the microphone has closed there is nothing to turn.
         if state == .listening { content.switches = switches }
-        return content.inSize(size)
+        content.teachesFinishKey = teachesFinishKey
+        // The key does not fit into the smallest one.
+        return content.inSize(size == .tiny && content.showsKeyCap ? .small : size)
     }
 
     /// The window with nobody speaking: the reeds in ink, because red says that
@@ -280,7 +287,6 @@ struct OverlayContent: Equatable {
         if !size.saysWhatHappens {
             content.title = nil
             content.elapsedTimer = nil
-            content.switches = []
         }
         return content
     }

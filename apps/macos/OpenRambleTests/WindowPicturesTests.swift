@@ -915,6 +915,7 @@ final class WindowPicturesTests: XCTestCase {
                 "alone", "off", "on", "one", "pointed", "writing", "paused", "said", "told", "not-you", "undo", "louder",
             ] {
                 let model = OverlayModel(announcer: FakeAnnouncer())
+                model.size = .normal
                 switch name {
                 case "said": model.showOutcome(.switched(off[0], hint: nil))
                 case "told": model.showOutcome(.switched(on[1], hint: LipsQuestion.alsoOnlyMe()))
@@ -936,7 +937,7 @@ final class WindowPicturesTests: XCTestCase {
                     model.showSwitches(name == "off" ? off : name == "one" ? [on[0]] : on)
                     if name != "alone" {
                         model.setPointed(true)
-                        try await wait("the switches") { model.showsSwitches }
+                        try await wait("the switches") { model.isPointedAt }
                     }
                     if name == "pointed" { model.pointedSwitch = .lips }
                 }

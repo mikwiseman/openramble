@@ -222,11 +222,11 @@
 "My voice" = "Leħni";
 "Where the dictation window appears" = "Fejn tidher it-tieqa tad-dettatura";
 "Size of the dictation window" = "Daqs tat-tieqa tad-dettatura";
-"Normal" = "Normali";
-"Small" = "Żgħir";
 "Tiny" = "Ċkejken ħafna";
+"Small" = "Żgħir";
+"With details" = "Bid-dettalji";
 "Like this" = "Hekk";
-"It gets bigger when you need to do something." = "Tikber meta jkollok bżonn tagħmel xi ħaġa.";
+"It gets bigger when you point at it, or when you need to do something." = "Tikber meta tipponta lejha jew meta jkollok bżonn tagħmel xi ħaġa.";
 "Finish when I stop talking" = "Temm meta nieqaf nitkellem";
 "Hands-free" = "Mingħajr ma żżomm it-tast";
 "Pause music while I talk" = "Ippawża l-mużika waqt li nitkellem";

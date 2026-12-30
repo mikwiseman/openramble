@@ -222,11 +222,11 @@
 "My voice" = "Oma ääni";
 "Where the dictation window appears" = "Missä saneluikkuna näkyy";
 "Size of the dictation window" = "Saneluikkunan koko";
-"Normal" = "Normaali";
-"Small" = "Pieni";
 "Tiny" = "Pikkuruinen";
+"Small" = "Pieni";
+"With details" = "Lisätietojen kanssa";
 "Like this" = "Näin";
-"It gets bigger when you need to do something." = "Se suurenee, kun sinun pitää tehdä jotain.";
+"It gets bigger when you point at it, or when you need to do something." = "Se suurenee, kun osoitat sitä tai kun sinun pitää tehdä jotain.";
 "Finish when I stop talking" = "Lopeta, kun lakkaan puhumasta";
 "Hands-free" = "Ilman pohjassa pitämistä";
 "Pause music while I talk" = "Keskeytä musiikki, kun puhun";

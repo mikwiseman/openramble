@@ -222,11 +222,11 @@
 "My voice" = "A hangom";
 "Where the dictation window appears" = "Hol jelenjen meg a diktálóablak";
 "Size of the dictation window" = "A diktálóablak mérete";
-"Normal" = "Normál";
-"Small" = "Kicsi";
 "Tiny" = "Apró";
+"Small" = "Kicsi";
+"With details" = "Részletekkel";
 "Like this" = "Így";
-"It gets bigger when you need to do something." = "Megnő, ha Önnek tennie kell valamit.";
+"It gets bigger when you point at it, or when you need to do something." = "Megnő, ha rámutat, vagy ha Önnek tennie kell valamit.";
 "Finish when I stop talking" = "Befejezés, ha elhallgatok";
 "Hands-free" = "Kéz nélkül";
 "Pause music while I talk" = "Zene szüneteltetése, amíg beszélek";

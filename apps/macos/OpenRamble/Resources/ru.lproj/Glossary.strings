@@ -222,11 +222,11 @@
 "My voice" = "Мой голос";
 "Where the dictation window appears" = "Где появляется окно диктовки";
 "Size of the dictation window" = "Размер окна диктовки";
-"Normal" = "Обычный";
-"Small" = "Маленький";
 "Tiny" = "Крошечный";
+"Small" = "Маленький";
+"With details" = "С подробностями";
 "Like this" = "Вот так";
-"It gets bigger when you need to do something." = "Оно увеличится, если от вас что-то понадобится.";
+"It gets bigger when you point at it, or when you need to do something." = "Оно увеличится, если навести на него указатель или если от вас что-то понадобится.";
 "Finish when I stop talking" = "Закончить, когда я замолчу";
 "Hands-free" = "Без удержания";
 "Pause music while I talk" = "Ставить музыку на паузу, пока я говорю";

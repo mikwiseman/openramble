@@ -2147,6 +2147,14 @@ public final class AppState {
         }
     }
 
+    /// The window draws the key that finishes a take with the hands free once, and once more for
+    /// another key. After that only With details and the pointer show it.
+    private func teachesFinishKey() -> Bool {
+        guard defaults.string(forKey: Keys.shownFinishKey) != hotkey.rawValue else { return false }
+        defaults.set(hotkey.rawValue, forKey: Keys.shownFinishKey)
+        return true
+    }
+
     /// Shows rolling partial text inside the dictation block while speaking.
     /// While words are visible, the panel is excluded from screen captures.
     public var showsLivePreview: Bool {
@@ -2262,6 +2270,7 @@ public final class AppState {
         static let handsFreeSilenceSeconds = "handsFreeSilenceSeconds"
         static let overlayPlacement = "overlayPlacement"
         static let overlaySize = "overlaySize"
+        static let shownFinishKey = "shownFinishKey"
         static let showsLivePreview = "showsLivePreview"
         static let coverHistoryText = "coverHistoryText"
         static let historyRetention = "historyRetention"
@@ -3693,8 +3702,10 @@ public final class AppState {
                 self?.spacebarPauseInterceptor.setActive(active)
                 // The panel shows a lock: the key is up and the microphone is
                 // still live, which is otherwise indistinguishable from holding.
-                (self?.overlay as? any HandsFreePresenting)?
-                    .setHandsFree(finishKey: active ? self?.hotkey.titleInSentence : nil)
+                guard let self else { return }
+                (overlay as? any HandsFreePresenting)?.setHandsFree(
+                    finishKey: active ? hotkey.titleInSentence : nil, teaches: active && teachesFinishKey()
+                )
             }
             controller.onTranscriptionStall = { [weak self] in
                 // Recognition blew its deadline: the engine is presumed wedged

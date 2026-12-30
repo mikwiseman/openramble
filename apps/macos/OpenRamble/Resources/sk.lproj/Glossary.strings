@@ -222,11 +222,11 @@
 "My voice" = "Môj hlas";
 "Where the dictation window appears" = "Kde zobrazovať okno diktovania";
 "Size of the dictation window" = "Veľkosť okna diktovania";
-"Normal" = "Normálna";
-"Small" = "Malá";
 "Tiny" = "Maličká";
+"Small" = "Malá";
+"With details" = "S podrobnosťami";
 "Like this" = "Takto";
-"It gets bigger when you need to do something." = "Zväčší sa, keď máte niečo urobiť.";
+"It gets bigger when you point at it, or when you need to do something." = "Zväčší sa, keď naň ukážete alebo keď máte niečo urobiť.";
 "Finish when I stop talking" = "Skončiť, keď prestanem hovoriť";
 "Hands-free" = "Bez držania";
 "Pause music while I talk" = "Pozastaviť hudbu, kým hovorím";

@@ -222,11 +222,11 @@
 "My voice" = "Moj glas";
 "Where the dictation window appears" = "Kje se prikaže okno za narekovanje";
 "Size of the dictation window" = "Velikost okna za narekovanje";
-"Normal" = "Običajna";
-"Small" = "Majhna";
 "Tiny" = "Drobcena";
+"Small" = "Majhna";
+"With details" = "S podrobnostmi";
 "Like this" = "Takole";
-"It gets bigger when you need to do something." = "Poveča se, ko morate kaj narediti.";
+"It gets bigger when you point at it, or when you need to do something." = "Poveča se, ko pokažete nanj ali ko morate kaj narediti.";
 "Finish when I stop talking" = "Končaj, ko neham govoriti";
 "Hands-free" = "Brez držanja";
 "Pause music while I talk" = "Začasno ustavi glasbo, ko govorim";

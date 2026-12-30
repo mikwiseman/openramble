@@ -222,11 +222,11 @@
 "My voice" = "Mijn stem";
 "Where the dictation window appears" = "Waar het dicteervenster verschijnt";
 "Size of the dictation window" = "Grootte van het dicteervenster";
-"Normal" = "Normaal";
-"Small" = "Klein";
 "Tiny" = "Piepklein";
+"Small" = "Klein";
+"With details" = "Met details";
 "Like this" = "Zo";
-"It gets bigger when you need to do something." = "Het wordt groter als je iets moet doen.";
+"It gets bigger when you point at it, or when you need to do something." = "Het wordt groter als je het aanwijst of als je iets moet doen.";
 "Finish when I stop talking" = "Rond af als ik stop met praten";
 "Hands-free" = "Handenvrij";
 "Pause music while I talk" = "Pauzeer muziek terwijl ik praat";

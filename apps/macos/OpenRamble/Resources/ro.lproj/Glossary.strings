@@ -222,11 +222,11 @@
 "My voice" = "Vocea mea";
 "Where the dictation window appears" = "Unde apare fereastra de dictare";
 "Size of the dictation window" = "Dimensiunea ferestrei de dictare";
-"Normal" = "Normală";
-"Small" = "Mică";
 "Tiny" = "Minusculă";
+"Small" = "Mică";
+"With details" = "Cu detalii";
 "Like this" = "Așa";
-"It gets bigger when you need to do something." = "Se mărește când trebuie să faceți ceva.";
+"It gets bigger when you point at it, or when you need to do something." = "Se mărește când indicați spre ea sau când trebuie să faceți ceva.";
 "Finish when I stop talking" = "Încheiați când nu mai vorbesc";
 "Hands-free" = "Fără a ține tasta apăsată";
 "Pause music while I talk" = "Puneți muzica pe pauză cât vorbesc";

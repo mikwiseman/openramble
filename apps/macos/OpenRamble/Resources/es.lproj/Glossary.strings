@@ -222,11 +222,11 @@
 "My voice" = "Mi voz";
 "Where the dictation window appears" = "Posición de la ventana de dictado";
 "Size of the dictation window" = "Tamaño de la ventana de dictado";
-"Normal" = "Normal";
-"Small" = "Pequeño";
 "Tiny" = "Diminuto";
+"Small" = "Pequeño";
+"With details" = "Con detalles";
 "Like this" = "Así";
-"It gets bigger when you need to do something." = "Se agranda cuando tienes que hacer algo.";
+"It gets bigger when you point at it, or when you need to do something." = "Se agranda cuando la señalas con el puntero o cuando tienes que hacer algo.";
 "Finish when I stop talking" = "Terminar cuando deje de hablar";
 "Hands-free" = "Manos libres";
 "Pause music while I talk" = "Pausar la música mientras hablo";

@@ -222,11 +222,11 @@
 "My voice" = "Min stemme";
 "Where the dictation window appears" = "Hvor dikteringsvinduet vises";
 "Size of the dictation window" = "Dikteringsvinduets størrelse";
-"Normal" = "Normal";
-"Small" = "Lille";
 "Tiny" = "Bittelille";
+"Small" = "Lille";
+"With details" = "Med detaljer";
 "Like this" = "Sådan her";
-"It gets bigger when you need to do something." = "Det bliver større, når du skal gøre noget.";
+"It gets bigger when you point at it, or when you need to do something." = "Det bliver større, når du peger på det, eller når du skal gøre noget.";
 "Finish when I stop talking" = "Afslut, når jeg holder op med at tale";
 "Hands-free" = "Håndfri";
 "Pause music while I talk" = "Sæt musik på pause, mens jeg taler";

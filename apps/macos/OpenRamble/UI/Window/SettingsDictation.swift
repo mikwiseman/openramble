@@ -576,7 +576,7 @@ struct WindowSizeRow: View {
 
     /// Who makes it tiny should not have to fear missing something.
     private var hint: String? {
-        state.overlaySize == .normal ? nil : L10n.mac("It gets bigger when you need to do something.")
+        state.overlaySize == .normal ? nil : L10n.mac("It gets bigger when you point at it, or when you need to do something.")
     }
 }
 

@@ -6,13 +6,14 @@ import Foundation
 /// Only a dictation that goes as it should is made smaller. A notice, words
 /// that wait and how they ended have something to say, so they look the same
 /// in every size: the window grows for them and is small again afterwards.
+/// While the pointer rests on it, it is `normal` whatever was chosen.
 public enum DictationOverlaySize: String, CaseIterable, Identifiable, Sendable {
-    /// The reeds, what happens, and the time.
-    case normal
-    /// The reeds, and with the hands free the key that goes on or finishes.
-    case small
     /// The reeds alone, not much larger than a word.
     case tiny
+    /// The reeds, and in a pause the key that goes on.
+    case small
+    /// The reeds, what happens, the time, and the key that finishes.
+    case normal
 
     public var id: Self { self }
 
@@ -20,17 +21,14 @@ public enum DictationOverlaySize: String, CaseIterable, Identifiable, Sendable {
 
     func title(language: AppLanguage?) -> String {
         switch self {
-        case .normal: L10n.mac("Normal", language: language)
-        case .small: L10n.mac("Small", language: language)
         case .tiny: L10n.mac("Tiny", language: language)
+        case .small: L10n.mac("Small", language: language)
+        case .normal: L10n.mac("With details", language: language)
         }
     }
 
-    /// "Listening" and the time stand beside the reeds.
+    /// "Listening", the time and the key that finishes stand beside the reeds.
     var saysWhatHappens: Bool { self == .normal }
-
-    /// The cap of the key that is the way out, or the way on.
-    var showsKeys: Bool { self != .tiny }
 
     var height: CGFloat {
         switch self {

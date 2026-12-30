@@ -20,6 +20,8 @@ final class OverlayModelTests: XCTestCase {
             noticeDuration: .milliseconds(120),
             titleDelay: .milliseconds(60)
         )
+        // The one that writes what happens.
+        model.size = .normal
         visibility = []
         model.onVisibilityChange = { [weak self] visible in self?.visibility.append(visible) }
     }
@@ -299,14 +301,20 @@ final class OverlayModelTests: XCTestCase {
         }
     }
 
-    func testTheSmallWindowMakesRoomForTheKeyThatFinishes() {
+    func testASmallerWindowMakesRoomOnceForTheKeyThatFinishes() {
         model.size = .small
         model.show(.listening, elapsed: 0)
         model.setHandsFree(finishKey: "Right Command")
+        XCTAssertEqual(drawn(), CGSize(width: 84, height: 32))
+        model.setHandsFree(finishKey: nil)
+        model.setHandsFree(finishKey: "Right Command", teaches: true)
         XCTAssertGreaterThan(drawn().width, 84)
         XCTAssertEqual(drawn().height, 32)
 
         model.size = .tiny
+        XCTAssertGreaterThan(drawn().width, 84)
+        XCTAssertEqual(drawn().height, 32, "the key does not fit into the tiny one")
+        model.show(.transcribing, elapsed: 3)
         XCTAssertEqual(drawn(), CGSize(width: 44, height: 18))
     }
 
@@ -1031,6 +1039,7 @@ final class OverlayPanelSizeTests: XCTestCase {
             noticeDuration: .seconds(30),
             outcomeDuration: .seconds(30)
         )
+        model.size = .normal
         let panel = panel(model)
         defer { panel.close() }
 

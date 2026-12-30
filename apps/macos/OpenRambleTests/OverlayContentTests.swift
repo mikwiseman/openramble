@@ -121,15 +121,16 @@ final class OverlayContentTests: XCTestCase {
     // MARK: - Size
 
     /// The smaller sizes leave out what is said beside the reeds, and nothing
-    /// else: the reeds, their colour and what VoiceOver hears stay.
+    /// else: the reeds, their colour and what VoiceOver hears and can press stay.
     func testASmallerWindowSaysTheSameWithItsReeds() {
         for state in [DictationState.preparing, .listening, .transcribing] {
             for handsFree in [nil, "Right Command"] {
                 for isPaused in [false, true] {
-                    func made(_ size: DictationOverlaySize) -> OverlayContent {
+                    func made(_ size: DictationOverlaySize, teaches: Bool = false) -> OverlayContent {
                         OverlayContent.make(
                             state: state, notice: nil, elapsed: 75, hasLingered: true,
-                            handsFreeFinishKey: handsFree, isPaused: isPaused, size: size
+                            handsFreeFinishKey: handsFree, teachesFinishKey: teaches, isPaused: isPaused, size: size,
+                            switches: [SwitchMark(one: .onlyMe, isOn: true)]
                         )
                     }
                     let normal = made(.normal)
@@ -142,10 +143,13 @@ final class OverlayContentTests: XCTestCase {
                         XCTAssertEqual(smaller.hearsYou, normal.hearsYou)
                         XCTAssertEqual(smaller.accessibilityLabel, normal.accessibilityLabel)
                         XCTAssertEqual(smaller.voice, normal.voice)
+                        XCTAssertEqual(smaller.switches, normal.switches)
+                        XCTAssertFalse(smaller.showsKeyCap)
+                        let first = made(size, teaches: true)
+                        XCTAssertEqual(first.showsKeyCap, normal.showsKeyCap, "once the way out is in sight")
+                        XCTAssertEqual(first.size, first.showsKeyCap ? .small : size)
                     }
-                    XCTAssertEqual(made(.small).showsKeyCap, normal.showsKeyCap, "the way out stays in sight")
                     XCTAssertEqual(made(.small).resumeKey, normal.resumeKey)
-                    XCTAssertFalse(made(.tiny).showsKeyCap)
                     XCTAssertNil(made(.tiny).resumeKey)
                 }
             }
