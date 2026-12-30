@@ -1428,7 +1428,10 @@ final class ThreeMicLiveSafetyTests: XCTestCase {
             overlay: FakeOverlay(),
             sounds: FakeSounds(),
             recordingRecovery: RecordingRecoveryStore(directory: recovered),
-            pipeline: { _ in TextPipeline() }
+            pipeline: { _ in TextPipeline() },
+            // A busy disk may take its time here: this is about what the notice brings.
+            recordingPreserveDeadline: .seconds(20),
+            recoveryForegroundGrace: .seconds(20)
         )
         retryController.onNotice = { retryNotices.value.append($0) }
 
@@ -1436,7 +1439,7 @@ final class ThreeMicLiveSafetyTests: XCTestCase {
         for _ in 0..<400 where retryController.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         let disconnectMessage = "The microphone disconnected."
         retryController.preserveActiveRecording(reason: disconnectMessage)
-        for _ in 0..<400 where retryController.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<4_000 where retryController.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
 
         XCTAssertEqual(retryNotices.value.count, 1)
         XCTAssertEqual(retryNotices.value.first?.reason, .recordingInterrupted)

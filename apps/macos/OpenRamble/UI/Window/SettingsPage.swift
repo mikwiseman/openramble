@@ -29,10 +29,7 @@ struct SettingsPage: View {
     private var keysBack: some View {
         Button(L10n.mac("Back"), action: window.leaveSettingsGroup)
             .keyboardShortcut("[", modifiers: .command)
-            .opacity(0)
-            .allowsHitTesting(false)
-            .focusable(false)
-            .accessibilityHidden(true)
+            .hidden()
     }
 }
 

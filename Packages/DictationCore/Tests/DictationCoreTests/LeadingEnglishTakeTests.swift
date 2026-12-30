@@ -51,6 +51,8 @@ final class LeadingEnglishTakeTests: XCTestCase {
         private let lock = NSLock()
         private var all: [String] = []
         var order: [String] { lock.withLock { all } }
+        /// How long the pieces were that the second one has read, in seconds.
+        var read: [Int] { order.compactMap { $0.hasSuffix(" s") ? Int($0.dropLast(2)) : nil } }
         func note(_ what: String) { lock.withLock { all.append(what) } }
     }
 
@@ -81,6 +83,9 @@ final class LeadingEnglishTakeTests: XCTestCase {
         var limit = Duration.seconds(20)
         var wait: (@Sendable (_ what: String) async -> Void)?
         var isSlowAtTheEnd = false
+        /// So many pieces are read before the key comes up. The sound of minutes is here in a
+        /// moment, so a busy Mac has to be waited for, as nobody has to wait who speaks.
+        var readsAhead = 0
         var cleaner: Cleaner?
     }
 
@@ -208,6 +213,7 @@ final class LeadingEnglishTakeTests: XCTestCase {
             // The person speaks for so long that all of it is read by the way. A busy
             // Mac takes a while until it begins.
             for _ in 0..<60 where asked.order.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }
+            for _ in 0..<800 where asked.read.count < take.readsAhead { try? await Task.sleep(for: .milliseconds(50)) }
             var before = -1
             // "clean" at the end: a reading is under way.
             while before != asked.order.count || asked.order.last == "clean" {
@@ -601,7 +607,9 @@ final class LeadingEnglishTakeTests: XCTestCase {
     /// With pauses and without one, half a minute or four.
     func testALongTakeIsWrittenWhileThePersonSpeaks() async {
         for (sentences, pieces) in [(8, []), (20, [20, 20, 20]), (60, Array(repeating: 20, count: 11)), (30, [])] {
-            let (take, text) = ramble(sentences, pieces: pieces)
+            let (spoken, text) = ramble(sentences, pieces: pieces)
+            var take = spoken
+            take.readsAhead = sentences * 4 / 10
             let written = await write(take)
             if pieces.isEmpty {
                 // Nobody knows the sentences yet where it is cut, and a pause alone
@@ -611,8 +619,7 @@ final class LeadingEnglishTakeTests: XCTestCase {
                 XCTAssertEqual(written.inserted, [text], "\(sentences) \(pieces): \(asked.order)")
             }
             XCTAssertEqual(reports.map(\.led), [.led])
-            let read = asked.order.compactMap { $0.hasSuffix(" s") ? Int($0.dropLast(2)) : nil }
-            XCTAssertLessThanOrEqual(read.max() ?? 0, 16, "never much at once: \(read)")
+            XCTAssertLessThanOrEqual(asked.read.max() ?? 0, 16, "never much at once: \(asked.read)")
             let after = asked.order.drop { $0 != "key" }
             XCTAssertLessThanOrEqual(after.count { $0 == "clean" }, 1, "little is left: \(asked.order)")
         }

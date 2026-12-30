@@ -112,6 +112,31 @@ final class HistoryAudioSafetyMacTests: XCTestCase {
         XCTAssertEqual(shown, [expected], "one notice per take")
     }
 
+    /// Half of the take's own file is on the disk and the whole copy from memory comes too late. Whether the
+    /// words went in or wait, History has them without a sound and never a name of a file that isn't there.
+    func testAppStateNeverPointsAtHalfAFileWhenTheWholeSoundComesTooLate() async throws {
+        for pastes in [true, false] {
+            let harness = try AppHarness()
+            defer { harness.tearDown() }
+            if !pastes { await harness.inserter.setError(.accessibilityPermissionDenied) }
+            let paths = AppPaths(root: harness.root), takes = try paths.takes()
+            let capture = LateCopyMacCapture(directory: takes, samples: [Float](repeating: 0.1, count: 32_000))
+            let state = try await makeReadyState(harness: harness, samplesText: "Ping test", capture: capture)
+
+            try await dictate(harness: harness, state: state, expectsNotice: true)
+            XCTAssertEqual(state.history.map(\.text), ["Ping test"])
+            await capture.letTheCopyThrough()
+            try await Task.sleep(for: .milliseconds(200))
+            try await drainDisposer(in: takes)
+
+            XCTAssertEqual(state.history.map(\.text), ["Ping test"])
+            XCTAssertNil(state.history.first?.audioFileName)
+            XCTAssertEqual(state.waitingWords?.words, pastes ? nil : "Ping test")
+            let left = try FileManager.default.contentsOfDirectory(atPath: takes.path).filter { $0.hasSuffix(".wav") }
+            XCTAssertEqual(left, [], "the row already has the words, so nothing comes back beside it")
+        }
+    }
+
     func testDeletingFailedPasteTextOnlyEntryRetiresWaitingRecoverySoundAfterUndoExpires() async throws {
         let harness = try AppHarness()
         defer { harness.tearDown() }
@@ -528,6 +553,55 @@ private actor MemoryOnlyMacCapture: AudioCapturing {
         )
     }
     func abortRecording() async {}
+}
+
+/// Its own file stopped halfway, and the copy from memory comes only when it is let through.
+private actor LateCopyMacCapture: AudioCapturing {
+    private let url: URL
+    private let copy: URL
+    private let samples: [Float]
+    private var waiter: CheckedContinuation<Void, Never>?
+    private var isThrough = false
+
+    init(directory: URL, samples: [Float]) {
+        url = directory.appending(path: "take-half-\(UUID().uuidString).wav")
+        copy = directory.appending(path: "memory-recovery-\(UUID().uuidString).wav")
+        self.samples = samples
+    }
+
+    func startRecording() async throws -> URL { url }
+    func stopRecording() async throws -> (url: URL, duration: TimeInterval) {
+        throw AudioCaptureError.writeFailed("half a file")
+    }
+    func abortRecording() async {}
+
+    func letTheCopyThrough() {
+        isThrough = true
+        waiter?.resume()
+        waiter = nil
+    }
+
+    private func wait() async {
+        guard !isThrough else { return }
+        await withCheckedContinuation { waiter = $0 }
+    }
+
+    func freezeRecording() async throws -> CapturedRecording {
+        try writeAbandonedTestWAV(to: url, sampleBytes: samples.count, isClosed: true)
+        let failed = Task<URL, Error> { throw AudioCaptureError.writeFailed("half a file") }
+        return CapturedRecording(
+            url: url,
+            duration: Double(samples.count) / 16_000,
+            samples: samples,
+            readableTask: failed,
+            durableTask: failed,
+            materializeRecovery: { [copy, bytes = samples.count * 2] in
+                await self.wait()
+                try writeAbandonedTestWAV(to: copy, sampleBytes: bytes, isClosed: true)
+                return copy
+            }
+        )
+    }
 }
 
 private actor UnwritableMacCapture: AudioCapturing {

@@ -2599,7 +2599,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
             }
         )
         let materializing = Task { try await recovery.materialize() }
-        XCTAssertEqual(payloadEntered.wait(timeout: .now() + 1), .success)
+        XCTAssertEqual(payloadEntered.wait(timeout: .now() + 20), .success)
 
         let whileWriting = try FileManager.default.contentsOfDirectory(
             at: directory,

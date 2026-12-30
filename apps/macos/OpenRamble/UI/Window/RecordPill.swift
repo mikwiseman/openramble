@@ -597,8 +597,7 @@ private struct WorksWithoutTheList: ViewModifier {
                 // The menu prints ⌘F. ⌘K, the older way, stays.
                 Button("") { window.openSearch() }
                     .keyboardShortcut("k", modifiers: .command)
-                    .opacity(0)
-                    .accessibilityHidden(true)
+                    .hidden()
             }
     }
 }

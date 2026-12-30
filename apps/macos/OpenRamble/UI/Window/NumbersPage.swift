@@ -254,6 +254,7 @@ private struct OpenQuestion<Items: View>: View {
                 Text(title).bauspiel(WindowType.button, weight: .medium).lineLimit(1)
                 ToolIcon(symbol: "chevron.up.chevron.down", size: 12)
             }
+            .accessibilityElement(children: .combine)
             .foregroundStyle(Bauspiel.Palette.ink)
             .padding(.leading, 12)
             .padding(.trailing, 8)
