@@ -282,20 +282,23 @@ final class ListHeightsTests: XCTestCase {
         let table = try XCTUnwrap(self.table(in: window.contentView))
         XCTAssertEqual(table.numberOfRows, 301)
         XCTAssertEqual(model.page.chosen, ids)
-        XCTAssertEqual(table.selectedRowIndexes, IndexSet([3, 151, 300]))
+        let rows = IndexSet([3, 151, 300])
+        XCTAssertEqual(table.selectedRowIndexes, rows)
         XCTAssertTrue(NSLocationInRange(3, table.rows(in: table.visibleRect)))
 
         model.search.query = "neverappearsinthislibrary"
-        for _ in 0..<1_200 where model.search.results?.exact.isEmpty != true {
+        for _ in 0..<1_200 where model.search.results?.exact.isEmpty != true || table.numberOfRows != 1 {
             try await Task.sleep(for: .milliseconds(50))
         }
-        try await Task.sleep(for: .milliseconds(300))
         XCTAssertEqual(model.search.results?.exact.count, 0)
+        guard table.numberOfRows == 1 else { return XCTFail("Expected only the empty search message") }
         model.search.query = ""
-        for _ in 0..<1_200 where table.numberOfRows != 301 { try await Task.sleep(for: .milliseconds(50)) }
-        try await Task.sleep(for: .milliseconds(500))
+        for _ in 0..<1_200 where table.numberOfRows != 301 || table.selectedRowIndexes != rows {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertEqual(table.numberOfRows, 301)
         XCTAssertEqual(model.page.chosen, ids)
-        XCTAssertEqual(table.selectedRowIndexes, IndexSet([3, 151, 300]))
+        XCTAssertEqual(table.selectedRowIndexes, rows)
     }
 
     /// Returning to a long list also needs the last page after a search.
