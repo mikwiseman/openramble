@@ -310,6 +310,27 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         }
     }
 
+    /// What the reader made of each picture of the film that `finish(_:within:)` ended, for the model that hears
+    /// and sees at once (`LipListeners.seeing`). That one learned from the reader as everybody gets it, so where a
+    /// part learned this person's lips, the film is read once more without it. The pictures are not.
+    public func numbers(of take: DictationSessionID) async -> LipRows? {
+        guard let (gen, stop) = takeState.current(take), !stop.isAsked else { return nil }
+        return await withCheckedContinuation { continuation in
+            queue.async { [self] in
+                guard takeState.isCurrent(gen), !stop.isAsked, let state = open, state.film == nil else {
+                    return continuation.resume(returning: nil)
+                }
+                guard state.isPersonal else { return continuation.resume(returning: state.numbers) }
+                installAbort(on: state.session, stop: stop)
+                defer {
+                    ore_lips_set_abort(state.session, nil, nil)
+                    withExtendedLifetime(stop) {}
+                }
+                state.readAsEverybodyDoes { continuation.resume(returning: $0) }
+            }
+        }
+    }
+
     /// Number of encoded 25 fps frames ready for `say` and `choose`.
     public var frameCount: Int {
         queue.sync { [self] in
@@ -896,6 +917,26 @@ public final class OreLipsReader: @unchecked Sendable, LipJoin.LipDecoding, LipJ
         }
 
         var isPersonal: Bool { learned != nil }
+
+        /// What was made of the film that is open.
+        var numbers: LipRows? { copy(ore_lips_enc(session)) }
+
+        private func copy(_ first: UnsafePointer<Float>?) -> LipRows? {
+            let width = Int(ore_lips_model_dim(model)), count = Int(ore_lips_frames(session)) * width
+            guard let first, count > 0 else { return nil }
+            return LipRows(reader: ore_lips_model_mark(model), width: width, numbers: Array(UnsafeBufferPointer(start: first, count: count)))
+        }
+
+        /// The same without the part. Whoever waits for it has it before the part is on again, and then the film is open as before.
+        func readAsEverybodyDoes(_ answer: (LipRows?) -> Void) {
+            guard let learned, let eyes = copy(ore_lips_rows(session))?.numbers else { return answer(nil) }
+            let count = Int32(ore_lips_frames(session))
+            clearDecodeCache()
+            let isRead = ore_lips_wear(session, nil) == ORE_OK && ore_lips_encode_rows(session, eyes, count, nil) == ORE_OK
+            answer(isRead ? numbers : nil)
+            if ore_lips_wear(session, learned) != ORE_OK { takeOff() }
+            _ = ore_lips_encode_rows(session, eyes, count, nil)
+        }
 
         private func takeOff() {
             guard let learned else { return }

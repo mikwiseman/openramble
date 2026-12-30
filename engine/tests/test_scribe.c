@@ -2654,6 +2654,8 @@ static void mb_add_tensor(mbuf * jbuf, mbuf * dbuf, int * first, const char * na
 
 typedef struct {
     int     L, W, E, D, A, TB;
+    int     sees;  // numbers a lip reader gives for a picture, 0 where the rows come with D
+    float * sees_nw, * sees_nb, * sees_w, * sees_b;
     float * dw_w[4], * dw_b[4], * tup_w[4], * tup_b[4], * tdn_w[4], * tdn_b[4];
     float * norm_w, * norm_b, * inn_w, * inn_b;
     float * p_nw[8], * p_nb[8], * p_dw[8], * p_db[8], * p_fw[8], * p_fb[8], * p_uw[8];
@@ -2700,6 +2702,7 @@ static void free_synth_mouth(synth_mouth * sm) {
         free(sm->tdn_w[i]); free(sm->tdn_b[i]);
     }
     free(sm->norm_w); free(sm->norm_b); free(sm->inn_w); free(sm->inn_b);
+    free(sm->sees_nw); free(sm->sees_nb); free(sm->sees_w); free(sm->sees_b);
     for (int p = 0; p <= sm->L; ++p) {
         free(sm->p_nw[p]); free(sm->p_nb[p]); free(sm->p_dw[p]); free(sm->p_db[p]);
         free(sm->p_fw[p]); free(sm->p_fb[p]); free(sm->p_uw[p]);
@@ -2721,6 +2724,15 @@ static mbuf serialize_synth_mouth(const synth_mouth * sm, const uint8_t msha[32]
              sm->L, sm->W, sm->E, sm->D, sm->A, sm->TB, mh, lh, eh);
     mb_put(&jbuf, head, strlen(head));
     int first = 1;
+    if (sm->sees) {
+        jbuf.n -= 5;  // "t":[ comes after it
+        snprintf(head, sizeof(head), "\"sees\":%d,\"t\":[", sm->sees);
+        mb_put(&jbuf, head, strlen(head));
+        mb_add_tensor(&jbuf, &dbuf, &first, "sees.norm.w", 1, sm->sees, 0, sm->sees_nw, 0);
+        mb_add_tensor(&jbuf, &dbuf, &first, "sees.norm.b", 1, sm->sees, 0, sm->sees_nb, 0);
+        mb_add_tensor(&jbuf, &dbuf, &first, "sees.w", 2, sm->D, sm->sees, sm->sees_w, as_i8);
+        mb_add_tensor(&jbuf, &dbuf, &first, "sees.b", 1, sm->D, 0, sm->sees_b, 0);
+    }
     for (int i = 0; i < sm->TB; ++i) {
         char nm[64];
         snprintf(nm, sizeof(nm), "t.%d.dw.w", i); mb_add_tensor(&jbuf, &dbuf, &first, nm, 2, 9, sm->D, sm->dw_w[i], 0);
@@ -2858,6 +2870,52 @@ static void ref_mouth_add_double(const synth_mouth * sm, int p, const double * a
     }
 }
 
+// A file that brings the step from the lip reader's own numbers: the same as doing that step
+// first and giving the rows to a file without it.
+static void check_mouth_sees(ore_scribe * s, synth_mouth * sm, const uint8_t msha[32], const uint8_t lsha[32],
+                             const uint8_t esha[32]) {
+    enum { P = 15, SEES = 48 };
+    const int    D = sm->D, S = (P + 1) / 2;
+    const char * err = NULL;
+    float *      raw = sm_rand((size_t) P * SEES, 3.0f), * rows = (float *) calloc((size_t) P * (size_t) D, sizeof(float));
+    uint8_t      seen[P], ref_f[8] = { 0 };
+    double *     ref_a = (double *) calloc((size_t) S * (size_t) D, sizeof(double));
+    mbuf         narrow = serialize_synth_mouth(sm, msha, lsha, esha, 0);
+    sm->sees    = SEES;
+    sm->sees_nw = sm_rand(SEES, 0.5f);
+    sm->sees_nb = sm_rand(SEES, 0.05f);
+    sm->sees_w  = sm_rand((size_t) D * SEES, 0.15f);
+    sm->sees_b  = sm_rand((size_t) D, 0.05f);
+    for (int k = 0; k < P; ++k) {
+        double mean = 0, var = 0;
+        seen[k] = k < 4 || k > 7;
+        for (int i = 0; i < SEES; ++i) mean += raw[k * SEES + i] / SEES;
+        for (int i = 0; i < SEES; ++i) var += (raw[k * SEES + i] - mean) * (raw[k * SEES + i] - mean) / SEES;
+        for (int d = 0; seen[k] && d < D; ++d) {
+            double y = sm->sees_b[d];
+            for (int i = 0; i < SEES; ++i) {
+                y += ((raw[k * SEES + i] - mean) / sqrt(var + 1e-5) * sm->sees_nw[i] + sm->sees_nb[i]) * sm->sees_w[d * SEES + i];
+            }
+            rows[k * D + d] = (float) y;
+        }
+    }
+    ref_mouth_double(sm, rows, seen, P, ref_a, ref_f);
+    for (int as_i8 = 0; as_i8 < 2; ++as_i8) {
+        mbuf file = serialize_synth_mouth(sm, msha, lsha, esha, as_i8);
+        CHECK(ore_scribe_open_mouth_memory(s, file.p, file.n, esha, &err) == ORE_OK && ore_scribe_mouth_dim(s) == SEES,
+              "mouth sees: load failed: %s", err ? err : "?");
+        CHECK(ore_scribe_set_mouth(s, raw, seen, P) == ORE_OK &&
+                  ore_mouth_ensure_computed(s->mouth, s->mouth_gen, &s->mouth_state, s->k, s->pool) == 1, "mouth sees: compute");
+        const double far = distance(s->mouth_state.mouth_a.p, ref_a, (size_t) S * (size_t) D);
+        CHECK(far < (as_i8 ? 5e-2 : 1e-4), "mouth sees %s: dist %.5f", as_i8 ? "i8" : "f32", far);
+        free(file.p);
+    }
+    CHECK(ore_scribe_open_mouth_memory(s, narrow.p, narrow.n, esha, &err) == ORE_OK && ore_scribe_mouth_dim(s) == D,
+          "mouth sees: a file without the step takes its own rows");
+    sm->sees = 0;
+    free(narrow.p); free(raw); free(rows); free(ref_a);
+}
+
 static void check_mouth_adapter(const char * path) {
     network *          w   = make_writing_network(path, ORE_T_F32, 1, 2);
     const char *       err = NULL;
@@ -2969,6 +3027,8 @@ static void check_mouth_adapter(const char * path) {
         }
         ore_scribe_set_mouth_offset(s, 0);
     }
+
+    check_mouth_sees(s, sm, msha, lsha, esha);
 
     // End-to-end bit-identity when P == 0, all seen == 0, or Lock OFF.
     const int n    = 24000;

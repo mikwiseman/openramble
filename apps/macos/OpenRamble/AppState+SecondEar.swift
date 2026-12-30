@@ -255,11 +255,18 @@ extension AppState {
         following follow: (@Sendable (_ english: String, _ samples: [Float]) async -> String?)?
     ) -> LipListeners? {
         guard isLipReadingSwitchActive, let judge = secondEars.englishJudge else { return nil }
-        return LipListeners(judge: judge, follow: follow) { [weak self] samples in
+        var listeners = LipListeners(judge: judge, follow: follow) { [weak self] samples in
             // The first of the four numbers of each step is the likeness to the person.
             guard let rows = await self?.voice(in: samples)?.lock else { return nil }
             return stride(from: 0, to: rows.count, by: 4).map { rows[$0] }
         }
+        // No version fetches this file yet. Somebody who tries it has laid it there.
+        if follow != nil, let layers = paths.installedModel(at: Self.seeingLayersFile) {
+            listeners.seeing = secondEars.englishSeeing(with: URL(fileURLWithPath: layers)) { [weak self] samples in
+                await self?.voice(in: samples).flatMap { SpeakerConditioning($0) }
+            }
+        }
+        return listeners
     }
 
     /// What Voice Lock knows of a take: found already when the take was
