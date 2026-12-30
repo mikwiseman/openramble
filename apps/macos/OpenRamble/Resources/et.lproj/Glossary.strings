@@ -227,6 +227,7 @@
 "With details" = "Üksikasjadega";
 "Like this" = "Niimoodi";
 "It gets bigger when you point at it, or when you need to do something." = "See läheb suuremaks, kui osutate sellele või kui peate midagi tegema.";
+"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Kui räägite, näitab dikteerimisaken ainult liikuvaid jooni. Osutage sellele, et näha ülejäänut.";
 "Finish when I stop talking" = "Lõpeta, kui ma enam ei räägi";
 "Hands-free" = "Käed vabad";
 "Pause music while I talk" = "Peata muusika minu rääkimise ajaks";

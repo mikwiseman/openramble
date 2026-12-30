@@ -14,11 +14,11 @@ struct WhatsNewCard: View {
         // One row, so that the button stays in sight in a small window, however
         // long the sentence is.
         HStack(spacing: 14) {
-            Text(L10n.mac("Whisper, and Ramble writes it."))
+            Text(WhatsNew.Feature.smallWindow.summary())
                 .written(WindowType.lead)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Button(L10n.mac("Try it")) { window.carryOut(.tryIt(.whisper)) }
+            Button(L10n.tr("Settings…")) { window.carryOut(.setting(.windowSize)) }
                 .buttonStyle(.pill(.ink))
                 .fixedSize()
             Button(action: state.dismissWhatsNewCard) {
@@ -197,9 +197,7 @@ struct WhatsNewSheet: View {
                 if let language = feature.model {
                     LanguageModelSwitch(state: state, language: language)
                 } else {
-                    Button(isExpanded ? L10n.mac("Hide demo") : L10n.mac("Try it now")) {
-                        trigger(feature)
-                    }
+                    Button(name(of: feature, isExpanded: isExpanded)) { trigger(feature) }
                     .buttonStyle(.pill(isExpanded ? .quiet : .soft))
                     .disabled(isActionBusy(for: feature))
                 }
@@ -212,6 +210,11 @@ struct WhatsNewSheet: View {
         }
         .padding(.vertical, 14)
         .accessibilityElement(children: .contain)
+    }
+
+    private func name(of feature: WhatsNew.Feature, isExpanded: Bool) -> String {
+        if feature == .smallWindow { return L10n.tr("Settings…") }
+        return isExpanded ? L10n.mac("Hide demo") : L10n.mac("Try it now")
     }
 
     private static let symbolWidth: CGFloat = 24
@@ -232,7 +235,7 @@ struct WhatsNewSheet: View {
             state.dictationState != .idle || state.meetingState != .idle
         case .voiceControls:
             state.dictationState != .idle || state.meetingState != .idle
-        case .englishModel, .russianModel, .voiceNoteVsMeeting:
+        case .smallWindow, .englishModel, .russianModel, .voiceNoteVsMeeting:
             false
         }
     }
@@ -251,6 +254,9 @@ struct WhatsNewSheet: View {
         switch feature {
         case .englishModel, .russianModel:
             break
+
+        case .smallWindow:
+            close(then: .setting(.windowSize))
 
         case .cafeVoiceLock:
             if canRunInlineCafeMix {
@@ -304,7 +310,7 @@ struct WhatsNewSheet: View {
             cafeInlineDemo
         case .voiceNoteVsMeeting:
             recordDryRunPanel
-        case .englishModel, .russianModel, .whisper, .voiceControls:
+        case .smallWindow, .englishModel, .russianModel, .whisper, .voiceControls:
             EmptyView()
         }
     }

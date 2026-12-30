@@ -22,7 +22,9 @@ You can choose another key in Settings. On the Mac, Escape cancels the dictation
 
 Ramble measures microphone volume. After a loud enough sound, it counts seconds of quiet. A whisper can count as quiet, and background noise can restart the timer. Choose **Off** to finish by hand. The timer never runs while you hold the key to dictate.
 
-While you talk, a small window shows that Ramble listens. If it is too much, make it smaller: **Size of the dictation window** in Settings, on the Mac under Advanced, and on Windows and Linux. **Small** shows the moving lines and, when you talk without holding the key, which key to press. **Tiny** is the moving lines alone, hardly larger than a word. It gets bigger when you need to do something, such as when a microphone was unplugged.
+While you talk, a small window shows moving lines, red as long as Ramble listens. On the Mac, point at it to see how long you have talked, which key finishes, and the switches for **Only me** and **Read my lips**. When you talk without holding the key, the Mac shows once which key finishes, and once more if you choose another key.
+
+You can change how large it is: **Size of the dictation window** in Settings, on the Mac under Advanced. On the Mac, **Small** is what you start with, **Tiny** is hardly larger than a word, and **With details** always shows the time and the key. On Windows and Linux you start with **Normal**, which has the word and the time, **Small** shows which key to press when you talk without holding it, and **Tiny** is the lines alone. In every size it gets bigger when you need to do something, such as when a microphone was unplugged.
 
 **No right Ctrl on your keyboard?** On Windows or Linux, click **right Ctrl** in the sentence on Home. Choose **left Ctrl**, **right Shift** or **right Alt**. Home shows the new key.
 

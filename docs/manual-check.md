@@ -50,10 +50,14 @@ for the check.
    brought to the front in between: each text lands in its own app. Do it a
    third time and press Escape during the second: only the first text lands.
 7. Double-press the hotkey to start hands-free recording, then press once to
-   stop. While it records, the panel shows the clock and, beside it, the cap of
-   the key that ends the take. It shows no words unless "Show words while I
-   talk" is on. Set the dictation key to Right Option or Fn first and confirm no
-   panel names Right Command anywhere. Confirm Escape and a conflicting
+   stop. The first time, the panel shows the cap of the key that ends the take
+   beside the moving lines. The second time it shows the lines alone. Put the
+   pointer on it: it grows and shows the time, that key and the switches you
+   have, a click beside a switch still reaches the app below, and it shrinks when
+   the pointer leaves. Do the same in Tiny, and at the bottom of the screen. It
+   shows no words unless "Show words while I talk" is on. Set the dictation key
+   to Right Option or Fn: its cap is shown once more, and no panel names Right
+   Command anywhere. Confirm Escape and a conflicting
    shortcut cancel without inserting text.
    Hold the hotkey and press C right away (a shortcut such as ⌘C): nothing is
    inserted. In an empty TextEdit document, hold it, speak for a second or

@@ -227,6 +227,7 @@
 "With details" = "С подробностями";
 "Like this" = "Вот так";
 "It gets bigger when you point at it, or when you need to do something." = "Оно увеличится, если навести на него указатель или если от вас что-то понадобится.";
+"While you talk, the dictation window shows only the moving lines. Point at it to see the rest." = "Пока вы говорите, в окне диктовки видны только движущиеся линии. Наведите на него указатель, чтобы увидеть остальное.";
 "Finish when I stop talking" = "Закончить, когда я замолчу";
 "Hands-free" = "Без удержания";
 "Pause music while I talk" = "Ставить музыку на паузу, пока я говорю";
