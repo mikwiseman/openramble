@@ -2271,6 +2271,27 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual([sent.returnPresses, asked], [1, 0])
     }
 
+    /// The same where the ears heard them and only their voice is in doubt.
+    func testUnsureWordsBringNoLineIntoATerminal() async throws {
+        let alone = BlankWhisperTests.sound(breath: 0.01, voice: 0)
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in nil }
+        for (app, end) in [("com.apple.Terminal", ""), ("com.apple.Notes", "\n")] {
+            let inserter = FakeInserter()
+            inserter.frontmost = TargetApplication(bundleIdentifier: app, processIdentifier: 7, localizedName: "")
+            _ = try await runTake(
+                samples: alone, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+                transcribeSamples: { _ in
+                    ASRResult(text: "Please call me back. New line.", audioDuration: 4, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear, draftHold: DraftHoldSource(recordedLikeness: { _ in 0.42 }, spokenLikeness: { _ in 0.42 }),
+                testInserter: inserter, configure: { $0.expectsEnglish = true }
+            )
+            let texts = await inserter.insertedTexts
+            XCTAssertEqual(texts, ["Please call me back." + end], app)
+        }
+    }
+
     /// The lips have answered, and only then the camera goes off or the key goes down for the
     /// next take. The words stand, and wait for a click where they waited before. A colleague
     /// is heard by the free reading only, so nothing else may be written in their place.
