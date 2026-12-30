@@ -46,32 +46,31 @@ public final class MacEar: Ear {
 
     // MARK: - The three microphones
 
+    /// Only the wish counts: the engine never runs, and the voice processing never touches the
+    /// sound. Ramble asks in the same way, see `ThreeMicCaptureInput.swift`.
     private func askForThree() async {
-        let engine = AVAudioEngine()
-        self.engine = engine
-        do {
-            try engine.inputNode.setVoiceProcessingEnabled(true)
-            // The music that somebody reads against must not get quieter.
-            engine.inputNode.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
-            // The engine runs only when somebody takes its sound. What it hears is not used.
-            engine.inputNode.installTap(onBus: 0, bufferSize: 4_800, format: nil) { @Sendable _, _ in }
-            engine.prepare()
-            engine.inputNode.isVoiceProcessingBypassed = true
-            try engine.start()
-        } catch {
-            return stopVoiceProcessing()
+        autoreleasepool {
+            let engine = AVAudioEngine()
+            do {
+                try engine.inputNode.setVoiceProcessingEnabled(true)
+                // The music that somebody reads against must not get quieter.
+                engine.inputNode.voiceProcessingOtherAudioDuckingConfiguration = .init(enableAdvancedDucking: false, duckingLevel: .min)
+                engine.inputNode.isVoiceProcessingBypassed = true
+                self.engine = engine
+            } catch {}
         }
-        if await channels(become: { $0 > 1 }) { return }
+        if engine != nil, await channels(become: { $0 > 1 }) { return }
         stopVoiceProcessing()
         _ = await channels(become: { $0 == 1 })
     }
 
+    /// Letting go of the engine ends it. `setVoiceProcessingEnabled(false)` must not be called on
+    /// the way: Ramble died in it.
     private func stopVoiceProcessing() {
-        guard let engine else { return }
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
-        try? engine.inputNode.setVoiceProcessingEnabled(false)
-        self.engine = nil
+        autoreleasepool {
+            engine?.stop()
+            engine = nil
+        }
     }
 
     /// Waits up to four seconds: a Mac needs a moment to change its microphones.

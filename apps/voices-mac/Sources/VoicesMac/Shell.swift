@@ -13,6 +13,8 @@ public final class Shell: NSObject {
     private let ear: any Ear
     private let eye: (any Eye)?
     private var shape: Shape?
+    /// Keeps the screen on while somebody listens: nobody touches the Mac while they turn the phone.
+    private var awake: (any NSObjectProtocol)?
     private let give: Give
     private let files: URL
     /// Files that the page has handed over, by their names.
@@ -44,6 +46,8 @@ public final class Shell: NSObject {
         ear.close()
         eye?.close()
         shape = nil
+        if let awake { ProcessInfo.processInfo.endActivity(awake) }
+        awake = nil
         pages.forgetFilm()
         pages.stream?.end()
         pages.stream = nil
@@ -51,6 +55,7 @@ public final class Shell: NSObject {
 
     private func listen(looks: Bool) async throws -> [String: Any] {
         hush()
+        awake = ProcessInfo.processInfo.beginActivity(options: .idleDisplaySleepDisabled, reason: "Somebody records")
         let stream = Stream()
         pages.stream = stream
         let shape = try await ear.open(

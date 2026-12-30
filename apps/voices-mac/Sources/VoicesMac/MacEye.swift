@@ -17,7 +17,8 @@ public final class MacEye: Eye {
         close()
         guard await AVCaptureDevice.requestAccess(for: .video) else { throw EyeTrouble.notAllowed }
         let found = AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera], mediaType: .video, position: .unspecified)
-        guard let device = found.devices.first(where: { !$0.isContinuityCamera }) else { throw EyeTrouble.notFound }
+        // Behind a shut lid it is still in the list, and sees nothing.
+        guard let device = found.devices.first(where: { !$0.isContinuityCamera && !$0.isSuspended }) else { throw EyeTrouble.notFound }
         let camera = try Camera(device)
         self.camera = camera
         guard await camera.start() else {
