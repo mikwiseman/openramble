@@ -690,6 +690,28 @@ int main(int argc, char ** argv) {
     CHECK(ore_mouth_compute_motion_score(cuts_seen, cuts_seen + 4 * ORE_MOUTH_CUT_PIXELS) > 0.0f,
           "mouth: moving mouth motion == 0");
     ore_mouth_tracker_destroy(trk);
+
+    // NULL or empty image/pose arguments to any mouth tracker kind must be ignored safely.
+    {
+        const ore_mouth_tracker_kind kinds[4] = {
+            ORE_MOUTH_TRACKER_ICLK, ORE_MOUTH_TRACKER_KLT,
+            ORE_MOUTH_TRACKER_ZNCC, ORE_MOUTH_TRACKER_ANCHOR_KLT
+        };
+        ore_mouth_image_view empty_view = { NULL, 0, 0, 0, ORE_MOUTH_FMT_GRAY8 };
+        ore_mouth_image_view ok_view    = { gray_frame, W, H, W, ORE_MOUTH_FMT_GRAY8 };
+        for (int ki = 0; ki < 4; ++ki) {
+            ore_mouth_tracker * nt = ore_mouth_tracker_create(kinds[ki]);
+            CHECK(nt != NULL, "mouth: create tracker kind %d", ki);
+            ore_mouth_tracker_reset(nt, NULL, &pose0);
+            ore_mouth_tracker_reset(nt, &ok_view, NULL);
+            ore_mouth_tracker_reset(nt, &empty_view, &pose0);
+            ore_mouth_track_step s1 = ore_mouth_tracker_step(nt, NULL);
+            ore_mouth_track_step s2 = ore_mouth_tracker_step(nt, &empty_view);
+            CHECK(s1.valid == 0 && s2.valid == 0, "mouth: NULL/empty step must return invalid (kind=%d)", ki);
+            ore_mouth_tracker_destroy(nt);
+        }
+    }
+
     free(gray_frame);
     free(bgra_frame);
 

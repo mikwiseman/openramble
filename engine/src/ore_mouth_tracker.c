@@ -189,7 +189,9 @@ void ore_mouth_tracker_reset_anchor(
     const ore_mouth_pose * vision_pose,
     const ore_mouth_vision_anchor * anchor
 ) {
-    if (!t) return;
+    if (!t || !img || !img->data || img->width <= 0 || img->height <= 0 || img->stride <= 0 || !vision_pose) return;
+    if (!isfinite(vision_pose->cx) || !isfinite(vision_pose->cy) || !isfinite(vision_pose->scale) ||
+        !isfinite(vision_pose->angle) || vision_pose->scale <= 0.0f) return;
     switch (t->kind) {
         case ORE_MOUTH_TRACKER_ICLK:       ore_mouth_iclk_reset(t->state, img, vision_pose); break;
         case ORE_MOUTH_TRACKER_KLT:        ore_mouth_klt_reset(t->state, img, vision_pose);  break;
@@ -206,7 +208,7 @@ void ore_mouth_tracker_reset(ore_mouth_tracker * t, const ore_mouth_image_view *
 ore_mouth_track_step ore_mouth_tracker_step(ore_mouth_tracker * t, const ore_mouth_image_view * img) {
     ore_mouth_track_step zero;
     memset(&zero, 0, sizeof(zero));
-    if (!t) return zero;
+    if (!t || !img || !img->data || img->width <= 0 || img->height <= 0 || img->stride <= 0) return zero;
     switch (t->kind) {
         case ORE_MOUTH_TRACKER_ICLK:       return ore_mouth_iclk_step(t->state, img);
         case ORE_MOUTH_TRACKER_KLT:        return ore_mouth_klt_step(t->state, img);
