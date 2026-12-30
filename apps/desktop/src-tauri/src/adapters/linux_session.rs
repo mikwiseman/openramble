@@ -150,16 +150,21 @@ fn choose_hotkey(display_server: DisplayServer, has_portal: bool) -> HotkeyCapab
     }
 }
 
+/// The display server that this program was started under.
+pub fn display_server() -> DisplayServer {
+    let env = |name: &str| std::env::var(name).ok();
+    detect_display_server(
+        env("WAYLAND_DISPLAY").as_deref(),
+        env("XDG_SESSION_TYPE").as_deref(),
+        env("DISPLAY").as_deref(),
+    )
+}
+
 /// Look at the running system and decide, once.
 pub fn detect() -> &'static SessionCapabilities {
     static SESSION: OnceLock<SessionCapabilities> = OnceLock::new();
     SESSION.get_or_init(|| {
-        let env = |name: &str| std::env::var(name).ok();
-        let display_server = detect_display_server(
-            env("WAYLAND_DISPLAY").as_deref(),
-            env("XDG_SESSION_TYPE").as_deref(),
-            env("DISPLAY").as_deref(),
-        );
+        let display_server = display_server();
         let (keys, typing) = match display_server {
             #[cfg(target_os = "linux")]
             DisplayServer::Wayland => super::linux_portal::offered(),

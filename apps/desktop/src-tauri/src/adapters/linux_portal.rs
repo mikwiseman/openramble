@@ -329,21 +329,41 @@ impl Repeat {
     /// when the last key of the chord goes up before the others. When a Ctrl goes
     /// up first, all that can be noticed is that it repeats no more.
     fn of_this_desktop() -> Option<Self> {
-        let desktop = std::env::var("XDG_CURRENT_DESKTOP").unwrap_or_default();
         const KEYBOARD: &str = "org.gnome.desktop.peripherals.keyboard";
         gio::SettingsSchemaSource::default()?.lookup(KEYBOARD, true)?;
         let keyboard = gio::Settings::new(KEYBOARD);
         let millis = |name| Duration::from_millis(u64::from(keyboard.uint(name)));
-        let repeats = desktop.to_uppercase().contains("GNOME") && keyboard.boolean("repeat");
-        repeats.then(|| Repeat {
+        (is_gnome() && keyboard.boolean("repeat")).then(|| Repeat {
             after: millis("delay"),
             every: millis("repeat-interval"),
         })
     }
 }
 
+/// Asks who is there, and not what the desktop is called: that is not told to a
+/// program that was started in an unusual way.
+fn is_gnome() -> bool {
+    let nothing = gio::Cancellable::NONE;
+    let Ok(bus) = gio::bus_get_sync(gio::BusType::Session, nothing) else {
+        return false;
+    };
+    let has_owner = bus.call_sync(
+        Some("org.freedesktop.DBus"),
+        "/org/freedesktop/DBus",
+        "org.freedesktop.DBus",
+        "NameHasOwner",
+        Some(&("org.gnome.Shell",).to_variant()),
+        None,
+        gio::DBusCallFlags::NONE,
+        limit(ANSWER),
+        nothing,
+    );
+    has_owner.is_ok_and(|answer| answer.get() == Some((true,)))
+}
+
 /// Makes one press and one release of all that the desktop tells about a hold.
 struct Hold {
+    /// Unknown where only the desktop says when a hold ends.
     repeat: Option<Repeat>,
     /// Since when the keys are down, and when they were last heard of.
     down: Option<(Instant, Instant)>,
@@ -361,10 +381,12 @@ impl Hold {
         Some(last + next + LATE)
     }
 
+    /// Whether another press, while the keys are down, is only a repeat.
     fn is_repeat(&self, at: Instant) -> bool {
         let Some((((since, last), repeat), until)) = self.down.zip(self.repeat).zip(self.until())
         else {
-            return false;
+            // Only the desktop says there when a hold ends.
+            return true;
         };
         // Sooner than any repeat it is a second press, and hands-free begins.
         at <= until && (last > since || at + LATE >= since + repeat.after)
@@ -377,9 +399,6 @@ impl Hold {
                 self.down = Some((since, at));
                 vec![]
             }
-            // The release was never told. Without repeats to tell by, the person
-            // presses once more to end it.
-            (Some(_), true) if self.repeat.is_none() => self.end(at),
             (before, true) => {
                 self.down = Some((at, at));
                 let missed = before.map(|(_, last)| (false, last));
@@ -756,9 +775,10 @@ mod tests {
     }
 
     #[test]
-    fn without_repeats_one_more_press_ends_a_hold_whose_release_was_not_told() {
-        let told = [(true, 0), (true, 4000)];
-        assert_eq!(heard(&told, false), [(true, 0), (false, 4000)]);
+    fn a_desktop_that_nothing_is_known_about_may_repeat_too() {
+        let (down, up) = (true, false);
+        let told = [(down, 0), (down, 500), (down, 530), (up, 9000)];
+        assert_eq!(heard(&told, false), [(down, 0), (up, 9000)]);
     }
 
     #[test]

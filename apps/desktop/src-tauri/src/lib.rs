@@ -35,7 +35,7 @@ use adapters::block_window;
 use adapters::hotkey::Hotkey;
 use adapters::hotkey::{HotkeyStore, HotkeyTracker};
 #[cfg(target_os = "linux")]
-use adapters::linux_session::HotkeyCapability;
+use adapters::linux_session::{DisplayServer, HotkeyCapability};
 use dictation::Dictation;
 use ramble_core::hotkey::Action;
 use runner::Runner;
@@ -180,6 +180,12 @@ fn listen_to_the_desktop(
 pub fn run() {
     #[cfg(target_os = "linux")]
     {
+        // XWayland cannot take WebKit's pictures from every graphics card, and
+        // from none where there is no card: the window then stays empty. This way
+        // they go through memory. WebKit reads it once, and so does nobody else yet.
+        if adapters::linux_session::display_server() == DisplayServer::Wayland {
+            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+        }
         adapters::linux_x11::init_threads();
         // Under Wayland, through XWayland. A window of Wayland cannot stay above
         // the others or keep its hands off the keyboard, and the take block has
