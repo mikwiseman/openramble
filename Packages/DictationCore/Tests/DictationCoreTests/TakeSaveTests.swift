@@ -133,6 +133,42 @@ final class TakeSaveTests: XCTestCase {
         XCTAssertEqual(notices, [], "whoever deletes all needs no word about it")
     }
 
+    /// A wordless take with Never belongs in the temporary list, even if Quit
+    /// was requested while its only copy was still being written.
+    func testQuitWithHistoryOffWaitsForALateWordlessTakeToReachTemporaryHistory() async throws {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let gate = Gate()
+        let controller = DictationController(
+            capture: LateCopyCapture(folder: folder, gate: gate, ownFile: nil),
+            transcribe: { _ in throw ASREngineError.inferenceFailed("injected") },
+            transcribeSamples: { _ in ASRResult(text: "", audioDuration: 2, processingDuration: 0) },
+            inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(),
+            recordingReadableDeadline: .milliseconds(30), recordingPreserveDeadline: .milliseconds(30),
+            recoveryForegroundGrace: .milliseconds(250)
+        )
+        controller.historyEndsWithApp = { true }
+        var filed = 0
+        controller.onFinishedTake = { take in
+            XCTAssertTrue(take.text.isEmpty && take.hasWholeAudio)
+            XCTAssertTrue(FileManager.default.fileExists(atPath: take.audio.path))
+            filed += 1
+            return true
+        }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until { controller.state == .listening }
+        controller.stop()
+        try await until { controller.state == .idle }
+        controller.isQuitting = true
+        XCTAssertTrue(controller.hasUnfinishedTakes)
+        await gate.open()
+        try await until { !controller.hasUnfinishedTakes }
+        XCTAssertEqual(filed, 1)
+        XCTAssertFalse(controller.hasTakesLeftForRecovery)
+        // Quit waits for the deletion intent. The actual unlink can finish later.
+        await RecordingFileDisposer.shared.waitUntilIdle()
+        XCTAssertEqual(wavs(), [])
+    }
+
     func testRecoveryMoveCommitsAfterItsDeadline() async throws {
         let move = Gate()
         let controller = try await run(writes: true, move: move)

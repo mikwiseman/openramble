@@ -2086,12 +2086,18 @@ public final class DictationController {
     }
 
     private func recoverySourceURL(
-        for recording: CapturedRecording
+        for recording: CapturedRecording, untilQuit: Bool = false
     ) async throws -> (url: URL, rebuiltFromPCM: Bool) {
         do {
             return (try await readableURL(for: recording), false)
         } catch let readableFailure {
             if historyEndsWithApp?() == true { recording.disposition.disableFailedCopies() }
+            if untilQuit {
+                // This handover already runs behind the foreground grace. A late
+                // success must still reach the temporary list that Quit clears.
+                if let copy = try? await rebuildForRecovery(recording) { return (copy, true) }
+                return (try await recording.readableURL(), false)
+            }
             let rebuilt = try await withTranscriptionDeadline(recordingPreserveDeadline) { [self] in
                 try await rebuildForRecovery(recording)
             }
@@ -2632,11 +2638,12 @@ public final class DictationController {
                 await finishWithoutInsertion(session: session)
                 return
             }
+            let historyOff = historyEndsWithApp?() == true
+            let untilQuit = historyOff && interruption == nil && !lockCouldNotCheck
             let file = Task { [weak self] in
                 guard let self else { throw CancellationError() }
-                return try await self.recoverySourceURL(for: recording)
+                return try await self.recoverySourceURL(for: recording, untilQuit: untilQuit)
             }
-            let historyOff = historyEndsWithApp?() == true
             let mixVoiceTask: Task<LeadingEarSource.Voice?, Never>?
             if leftOutByLock, !lockCouldNotCheck, !isTap, !historyOff, !isOnlyTheRoom, nextTakes.isEmpty,
                let cleaner, cleaner.isOwnerValid, let mixSamples = samples, !mixSamples.isEmpty {
