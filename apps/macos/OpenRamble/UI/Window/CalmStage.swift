@@ -56,7 +56,7 @@ struct CalmStage<Head: View, Middle: View, Foot: View>: View {
 }
 
 /// The one way on, and under it whatever else can be done here. Without a way on its place
-/// stays free: "Skip" is where it was, and nobody presses it for "Next".
+/// stays free: "Not now" is where it was, and nobody presses it for "Next".
 struct StageFoot<Main: View, Rest: View>: View {
     @ViewBuilder let main: () -> Main
     @ViewBuilder let rest: () -> Rest

@@ -15,10 +15,11 @@ struct ShapedText: View {
         // The alignment closure below is not on the main actor, so it takes the
         // number and not the view.
         let size = self.size
-        VStack(alignment: .leading, spacing: size * 0.55) {
-            ForEach(Array(ShapedLine.lines(of: text).enumerated()), id: \.offset) { _, line in
+        let lines = ShapedLine.lines(of: text)
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(lines.enumerated()), id: \.offset) { at, line in
                 HStack(alignment: .firstTextBaseline, spacing: size * 0.55) {
-                    if line.kind == .task || line.kind == .point {
+                    if isInList(line) {
                         mark(line.kind)
                             .frame(width: size * 0.9)
                             // Beside the middle of the first line's small letters.
@@ -27,12 +28,21 @@ struct ShapedText: View {
                     }
                     words(line)
                 }
+                .padding(.top, at == 0 ? 0 : size * (isClose(line, to: lines[at - 1]) ? 0.55 : 1.1))
             }
         }
         .foregroundStyle(Bauspiel.Palette.ink)
         .textSelection(.enabled)
         .frame(maxWidth: .infinity, alignment: .leading)
         .environment(\.layoutDirection, text.runsRightToLeft ? .rightToLeft : .leftToRight)
+    }
+
+    private func isInList(_ line: ShapedLine) -> Bool { line.kind == .task || line.kind == .point }
+
+    /// The points of a list stand together, and a title over its own words. Two paragraphs are seen
+    /// to be two.
+    private func isClose(_ line: ShapedLine, to last: ShapedLine) -> Bool {
+        last.kind == .title || isInList(line) && isInList(last)
     }
 
     @ViewBuilder

@@ -105,6 +105,8 @@ private struct TroubleBlock: View {
 private struct LiveWordsColumn: View {
     var state: AppState
     @State private var words = RunningWords()
+    /// What came last while the page was open. It comes softly, and what was there stands still.
+    @State private var newest: Set<UUID> = []
     @State private var follow = TranscriptFollowState()
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
@@ -140,7 +142,7 @@ private struct LiveWordsColumn: View {
                         .written(WindowType.words, Bauspiel.Palette.caption)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                ForEach(words.parts) { LiveParagraph(part: $0) }
+                ForEach(words.parts) { LiveParagraph(part: $0, isNew: newest.contains($0.id)) }
                 Color.clear.frame(height: LiveField.end - Self.gap + foot).id(Self.end)
             }
             .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
@@ -159,7 +161,9 @@ private struct LiveWordsColumn: View {
             if !follow.followsLatest { toNewest(reader) }
         }
         .animation(still ? nil : Bauspiel.Motion.quick, value: follow.followsLatest)
-        .onChange(of: state.liveTranscript, initial: true) { _, spoken in
+        .onChange(of: state.liveTranscript, initial: true) { before, spoken in
+            // At first both are the same, and nothing is new.
+            newest = Set(spoken.map(\.id)).subtracting(before.map(\.id))
             words = RunningWords(spoken)
         }
     }
@@ -196,6 +200,17 @@ private struct HeightWatch: View {
 
 private struct LiveParagraph: View {
     let part: RunningWords.Part
+    /// How many of its letters stand there whole, and how clear the others are by now.
+    @State private var seen: Int
+    @State private var clear = 0.0
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    private static let steps = 8
+
+    init(part: RunningWords.Part, isNew: Bool) {
+        self.part = part
+        _seen = State(initialValue: isNew ? 0 : part.length)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -215,12 +230,28 @@ private struct LiveParagraph: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .help(RecordingTime.clock(part.start))
         .accessibilityElement(children: .combine)
+        .task(id: part.length) { await show() }
+    }
+
+    /// Only their colour changes: every letter has its place from the first moment.
+    private func show() async {
+        if !still, seen < part.length {
+            for _ in 0..<Self.steps where clear < 1 {
+                try? await Task.sleep(for: .milliseconds(25))
+                guard !Task.isCancelled else { return }
+                clear = min(1, clear + 1 / Double(Self.steps))
+            }
+        }
+        seen = part.length
+        clear = 0
     }
 
     private var words: Text {
-        let quiet: Text = Text(verbatim: part.quiet).foregroundStyle(Bauspiel.Palette.caption)
-        let fresh: Text = Text(verbatim: part.fresh).foregroundStyle(Bauspiel.Palette.ink)
-        return quiet + fresh
+        part.parted(after: still ? part.length : seen).reduce(Text(verbatim: "")) { words, piece in
+            let ink = piece.isFresh ? Bauspiel.Palette.ink : Bauspiel.Palette.caption
+            let next: Text = Text(verbatim: String(piece.text)).foregroundStyle(ink.opacity(piece.isComing ? clear : 1))
+            return words + next
+        }
     }
 }
 

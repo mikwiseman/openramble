@@ -16,6 +16,7 @@ struct RambleWindow: View {
     @State private var filesAwaitingLanguage: [URL] = []
     @State private var isDropTargeted = false
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         GeometryReader { place in
@@ -38,8 +39,13 @@ struct RambleWindow: View {
                 // Without a stack of its own the fade would lie in the middle of the page.
                 ZStack(alignment: .bottomLeading) {
                     if record.isThere {
-                        // Under a dock the page does this itself.
-                        if !hasDock, record.withoutDock.spot == .page { DockFade().transition(.opacity) }
+                        // Under a dock the page does this itself, and a page without paper has none.
+                        ZStack {
+                            if !hasDock, record.withoutDock.spot == .page, !window.page.showsTheDesk {
+                                DockFade().transition(.opacity)
+                            }
+                        }
+                        .animation(Bauspiel.Motion.quick, value: window.page.showsTheDesk)
                         pill(at: hasDock ? record.withDock : record.withoutDock)
                     }
                 }
@@ -103,6 +109,7 @@ struct RambleWindow: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             .environment(\.pillsLieFlat, true)
             .animation(still ? nil : Bauspiel.Motion.move, value: place.spot)
+            .animation(still ? nil : Bauspiel.Motion.move, value: place.hasArrow)
     }
 
     private func sheet(_ shape: WindowShape) -> some View {
@@ -111,16 +118,33 @@ struct RambleWindow: View {
             .overlay(alignment: .top) {
                 // Without the list beside it the window's own buttons lie on
                 // the sheet, and what scrolls goes away under them. The game
-                // owns its top strip for the twelve reeds and Finish, and the first run stands
-                // on the Mac's own ground, where a strip of paper would show.
-                if !shape.isListBeside, window.page != .game, !window.page.isAlone { SheetFade(edge: .top, height: WindowSize.bar, closed: 0.6) }
+                // owns its top strip for the twelve reeds and Finish, and where the desk shines
+                // through, a strip of paper would show.
+                if !shape.isListBeside, window.page != .game, !window.page.showsTheDesk {
+                    SheetFade(edge: .top, height: WindowSize.bar, closed: 0.6)
+                }
             }
-            // The first run brings a ground of its own, which shows what lies behind the window.
-            .background { if !window.page.isAlone { Bauspiel.Palette.sheet } }
+            .background { ground }
+            // Only from one ground to the other. Nothing moves, so it is also for who wants it still.
+            .animation(Bauspiel.Motion.quick, value: window.page.showsTheDesk)
             .overlay(alignment: .leading) {
                 if shape.isListBeside { Bauspiel.Palette.hairline.frame(width: 1).allowsHitTesting(false) }
             }
             .clipped()
+    }
+
+    /// The paper fades over the ground that shows the desk, which is there for as long as it can be
+    /// seen: two halves of them would let the desk itself through. The first run brings its own.
+    private var ground: some View {
+        ZStack {
+            if window.page == .home {
+                StageGround().transition(.asymmetric(
+                    insertion: .identity,
+                    removal: .opacity.animation(Bauspiel.Motion.quick.delay(Bauspiel.Motion.Seconds.quick))
+                ))
+            }
+            Bauspiel.Palette.sheet.opacity(window.page.showsTheDesk ? 0 : 1).zIndex(1)
+        }
     }
 
     @ViewBuilder
@@ -178,7 +202,9 @@ struct RambleWindow: View {
     /// it away.
     private var listOverThePage: some View {
         ZStack(alignment: .leading) {
-            Color.black.opacity(0.12)
+            // In the light the shade of the glass is enough, and more made the page a dirty grey.
+            Color.black.opacity(scheme == .dark ? 0.12 : 0)
+                .contentShape(.rect)
                 .onTapGesture { window.isListHidden = nil }
                 .accessibilityHidden(true)
             WindowSidebar(state: state, window: window, player: player)

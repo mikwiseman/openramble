@@ -117,7 +117,7 @@
 "Export or delete" = "Експортувати або видалити";
 "Nothing yet" = "Поки нічого";
 "Something is missing" = "Чогось бракує";
-"macOS asks for the Mac’s sound the first time you record it." = "macOS спитає про звук Mac, коли ви вперше його записуватимете.";
+"You can dictate. macOS asks once more when you first record." = "Диктувати можна. Під час першого запису macOS запитає ще раз.";
 "Add a device nearby…" = "Додати пристрій поруч…";
 "Show my devices…" = "Показати мої пристрої…";
 "Remove %@" = "Вилучити %@";
@@ -144,7 +144,7 @@
 "Ramble writes “%@” for it now. Add changes that." = "Зараз Ramble пише «%@». Кнопка «Додати» це змінить.";
 "Deletes what you just said" = "Видаляє щойно сказане";
 "What you can say" = "Що можна сказати";
-"New lines, lists and taking something back" = "Нові рядки, списки та скасування сказаного";
+"“New line”, “Scratch that” and more" = "«New line», «Scratch that» та інше";
 "Starts a new line" = "Починає новий рядок";
 "Starts a new paragraph" = "Починає новий абзац";
 "Adds a bullet point" = "Додає пункт списку";
@@ -205,10 +205,9 @@
 
 /* WelcomeRules */
 "The microphone" = "Мікрофон";
-"In macOS it’s called Accessibility" = "У macOS це називається «Доступність»";
-"The speech model is here" = "Модель мовлення вже тут";
+"In macOS it’s called Accessibility." = "У macOS це називається «Доступність».";
+"The speech model is here." = "Модель мовлення вже тут.";
 "The speech model. One download, no account." = "Модель мовлення. Одне викачування, без облікового запису.";
-"Downloading the speech model, %@" = "Викачується модель мовлення, %@";
 
 /* RecordPill */
 "What to record" = "Що записати";
@@ -245,7 +244,7 @@
 "Paste the last dictation" = "Вставити останнє диктування";
 "Edit selected text by voice" = "Редагувати виділений текст голосом";
 "Keep my dictations" = "Зберігати мої диктування";
-"Hide the text in this window" = "Приховувати текст у цьому вікні";
+"For when others can see your screen" = "Коли ваш екран бачать інші";
 "Find my words in Spotlight" = "Знаходити мої слова в Spotlight";
 "My dictations on this Mac" = "Мої диктування на цьому Mac";
 "Permissions" = "Дозволи";
@@ -485,18 +484,18 @@
 "Start meeting recording" = "Почати запис зустрічі";
 "For a group, first choose “%@”." = "Якщо вас кілька, спершу виберіть «%@».";
 "Try new things early" = "Пробувати нове раніше за всіх";
-"You get new features first. Some may not work well yet" = "Ви отримуєте нові функції першими. Деякі ще можуть погано працювати";
-"Early versions arrive as updates. Turning this off also turns off everything below" = "Ранні версії приходять як оновлення. Якщо це вимкнути, вимкнеться й усе нижче";
+"You get new features first. Some may not work well yet." = "Ви отримуєте нові функції першими. Деякі ще можуть погано працювати.";
+"Early versions arrive as updates. Turning this off also turns off everything below." = "Ранні версії приходять як оновлення. Якщо це вимкнути, вимкнеться й усе нижче.";
 "Tell us what works and what doesn’t" = "Розкажіть нам, що працює, а що ні";
 "You write it and send it yourself. Ramble sends nothing." = "Ви пишете й надсилаєте самі. Ramble нічого не надсилає.";
 "Another model for Russian" = "Інша модель для російської";
-"“More accurate Russian” then uses another speech model, TheWhisper" = "Тоді «Точніша російська» використовує іншу модель мовлення, TheWhisper";
+"“More accurate Russian” then uses another speech model, TheWhisper." = "Тоді «Точніша російська» використовує іншу модель мовлення, TheWhisper.";
 "Whisper in other languages" = "Шепіт іншими мовами";
-"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "Тоді «Точніша англійська» розуміє і шепіт італійською, німецькою, французькою та іспанською. Спершу додайте свій шепіт";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first." = "Тоді «Точніша англійська» розуміє і шепіт італійською, німецькою, французькою та іспанською. Спершу додайте свій шепіт.";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Інша необов’язкова російська модель — TheWhisper large-v3-turbo © TheStage AI, ліцензія CC BY 4.0, створена на основі Whisper © OpenAI (MIT). Ми зробили її меншою.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Необов’язкова модель читання по губах — FLARE © Jing-Xuan Zhang та інші, ліцензія MIT. Ми зробили її меншою.";
 "Leave out other people’s whispers" = "Відсіювати чужий шепіт";
-"First add your voice and your whisper. Ramble also learns where you sit" = "Спершу додайте свій голос і свій шепіт. Ramble також запам’ятає, де ви сидите";
+"First add your voice and your whisper. Ramble also learns where you sit." = "Спершу додайте свій голос і свій шепіт. Ramble також запам’ятає, де ви сидите.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Дні";
@@ -530,13 +529,16 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Почнеться одне викачування, %@ МБ. Без облікового запису.";
 "Say hello." = "Скажіть «привіт».";
+"First, the microphone." = "Спочатку мікрофон.";
 "The key is to the right of the space bar. Let go when you are done." = "Клавіша праворуч від пробілу. Коли закінчите, відпустіть.";
 "Let go when you are done. Your words appear below." = "Коли закінчите, відпустіть. Слова з’являться нижче.";
 "Ramble hears you." = "Ramble вас чує.";
 "Red means the microphone is on." = "Червоний колір означає, що мікрофон увімкнено.";
 "Next" = "Далі";
 "Let Ramble type for you." = "Нехай Ramble друкує за вас.";
+"macOS opens System Settings. Switch Ramble on there." = "macOS відкриє Системні параметри. Увімкніть там Ramble.";
 "One download, then you can talk." = "Викачайте один раз, і можна говорити.";
+"Getting ready, %@" = "Готуємося, %@";
 "Show me around" = "Показати, що до чого";
 
 /* The whisper and the lips, to try */
@@ -559,6 +561,8 @@
 "Your microphone is now at %@. Try again." = "Тепер мікрофон стоїть на %@. Спробуйте ще раз.";
 "The camera is on only while you dictate, and no picture is saved." = "Камера увімкнена, лише поки ви диктуєте, і жоден кадр не зберігається.";
 "One download, %@." = "Одне завантаження, %@.";
+"Do you often whisper in English?" = "Часто шепочете англійською?";
+"One more download, %@, makes fewer mistakes. It can wait." = "Ще одне завантаження, %@, і помилок буде менше. Це може зачекати.";
 "This also turns on “%@”." = "Це також увімкне «%@».";
 "Whispering works. This download makes it better in English." = "Шепотіти можна вже зараз. З цим завантаженням англійською буде ще краще.";
 "First read a few lines aloud, so that Ramble knows you." = "Спершу прочитайте вголос кілька рядків, щоб Ramble вас упізнавав.";
@@ -576,6 +580,8 @@
 "“%@” didn’t recognize your voice. Come closer and try again." = "Режим «%@» не впізнав ваш голос. Говоріть ближче і спробуйте ще раз.";
 "Turn off “%@”" = "Вимкнути «%@»";
 "Whisper softly in English and look at the camera." = "Тихо шепочіть англійською і дивіться в камеру.";
+"Ramble can read your lips." = "Ramble вміє читати по губах.";
+"Look at the camera and whisper in English." = "Дивіться в камеру й шепочіть англійською.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble дивиться і на ваші губи, щоб краще розуміти ваш шепіт, коли говорять інші.";
 "An experiment." = "Експеримент.";
 "Whisper this" = "Прошепочіть";
@@ -607,7 +613,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Поки нема чого записати. Тримайте клавішу, поки говорите.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble не розібрав слів. Спробуйте ще раз, трохи гучніше.";
 "Aim the microphones at me" = "Спрямовувати мікрофони на мене";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Коли ви знову диктуєте протягом п’яти хвилин, MacBook чує вас голосніше, а кімнату тихіше";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Коли ви знову диктуєте протягом п’яти хвилин, MacBook чує вас голосніше, а кімнату тихіше.";
 "Without a sound it works only sometimes." = "Без звуку виходить лише іноді.";
 "“%@” is on." = "«%@» увімкнено.";
 "“%@” is off." = "«%@» вимкнено.";

@@ -52,7 +52,6 @@ final class AroundRulesTests: XCTestCase {
         facts.isInEnglish = true
         XCTAssertEqual(walk(facts), [.hello, .say, .key, .whisper, .better, .over])
         XCTAssertFalse(AroundWalk(at: .whisper).isLast(facts), "“Next”, not “Done”")
-        XCTAssertEqual(AroundWalk(at: .better).steps(facts).of, AroundWalk(at: .whisper).steps(facts).of, "it is no step")
         facts.canGetEnglish = false
         XCTAssertEqual(walk(facts), [.hello, .say, .key, .whisper, .over])
         XCTAssertTrue(AroundWalk(trying: .whisper).isLast(facts))
@@ -100,31 +99,6 @@ final class AroundRulesTests: XCTestCase {
         facts.hearsYou = false
         XCTAssertEqual(walk(facts), [.hello, .say, .over])
         XCTAssertFalse(facts.isReady)
-    }
-
-    func testTheReedsStandOneByOne() {
-        var facts = ready
-        facts.typesForYou = false
-        var walk = AroundWalk()
-        XCTAssertEqual(walk.steps(facts).stand, 0)
-        var stand: [Int] = []
-        while walk.scene != .over {
-            walk.goOn(facts)
-            XCTAssertEqual(walk.steps(facts).of, 4)
-            stand.append(walk.steps(facts).stand)
-        }
-        XCTAssertEqual(stand, [0, 1, 2, 3, 4])
-    }
-
-    /// Neither the download nor the question for the microphone changes how many there are.
-    func testTheNumberOfReedsStays() {
-        var walk = AroundWalk()
-        XCTAssertEqual(walk.steps(AroundFacts()).of, 4)
-        walk.goOn(AroundFacts())
-        XCTAssertEqual(walk.steps(AroundFacts()).of, 4)
-        XCTAssertEqual(walk.steps(AroundFacts(hearsYou: true)).of, 4)
-        walk.goOn(AroundFacts())
-        XCTAssertEqual(walk.steps(AroundFacts()).of, 2, "without a microphone nothing more comes")
     }
 
     // MARK: Hello

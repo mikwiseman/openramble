@@ -117,7 +117,7 @@
 "Export or delete" = "Eksporter eller slet";
 "Nothing yet" = "Intet endnu";
 "Something is missing" = "Der mangler noget";
-"macOS asks for the Mac’s sound the first time you record it." = "macOS spørger om lyden fra din Mac, første gang du optager den.";
+"You can dictate. macOS asks once more when you first record." = "Du kan diktere. macOS spørger én gang til, første gang du optager.";
 "Add a device nearby…" = "Tilføj en enhed i nærheden…";
 "Show my devices…" = "Vis mine enheder…";
 "Remove %@" = "Fjern %@";
@@ -144,7 +144,7 @@
 "Ramble writes “%@” for it now. Add changes that." = "Indtil nu skriver Ramble »%@«. »Tilføj« ændrer det.";
 "Deletes what you just said" = "Sletter det, du lige har sagt";
 "What you can say" = "Det kan du sige";
-"New lines, lists and taking something back" = "Nye linjer, lister og at fortryde";
+"“New line”, “Scratch that” and more" = "»New line«, »Scratch that« og mere";
 "Starts a new line" = "Starter en ny linje";
 "Starts a new paragraph" = "Starter et nyt afsnit";
 "Adds a bullet point" = "Tilføjer et punkt på en liste";
@@ -205,10 +205,9 @@
 
 /* WelcomeRules */
 "The microphone" = "Mikrofonen";
-"In macOS it’s called Accessibility" = "I macOS hedder det Tilgængelighed";
-"The speech model is here" = "Talemodellen er på plads";
+"In macOS it’s called Accessibility." = "I macOS hedder det Tilgængelighed.";
+"The speech model is here." = "Talemodellen er på plads.";
 "The speech model. One download, no account." = "Talemodellen. Hentes én gang, ingen konto.";
-"Downloading the speech model, %@" = "Henter talemodellen, %@";
 
 /* RecordPill */
 "What to record" = "Hvad du optager";
@@ -245,7 +244,7 @@
 "Paste the last dictation" = "Indsæt seneste diktering";
 "Edit selected text by voice" = "Rediger markeret tekst med stemmen";
 "Keep my dictations" = "Behold mine dikteringer";
-"Hide the text in this window" = "Skjul teksten i dette vindue";
+"For when others can see your screen" = "Til når andre kan se din skærm";
 "Find my words in Spotlight" = "Find mine ord i Spotlight";
 "My dictations on this Mac" = "Mine dikteringer på denne Mac";
 "Permissions" = "Tilladelser";
@@ -485,18 +484,18 @@
 "Start meeting recording" = "Optag møde";
 "For a group, first choose “%@”." = "Vælg først »%@«, hvis I er flere.";
 "Try new things early" = "Prøv nyheder tidligt";
-"You get new features first. Some may not work well yet" = "Du får nye funktioner først. Nogle virker måske ikke så godt endnu";
-"Early versions arrive as updates. Turning this off also turns off everything below" = "Tidlige versioner kommer som opdateringer. Slår du det fra, slår du også alt herunder fra";
+"You get new features first. Some may not work well yet." = "Du får nye funktioner først. Nogle virker måske ikke så godt endnu.";
+"Early versions arrive as updates. Turning this off also turns off everything below." = "Tidlige versioner kommer som opdateringer. Slår du det fra, slår du også alt herunder fra.";
 "Tell us what works and what doesn’t" = "Fortæl os, hvad der virker, og hvad der ikke gør";
 "You write it and send it yourself. Ramble sends nothing." = "Du skriver og sender selv. Ramble sender intet.";
 "Another model for Russian" = "En anden model til russisk";
-"“More accurate Russian” then uses another speech model, TheWhisper" = "»Mere præcist russisk« bruger så en anden talemodel, TheWhisper";
+"“More accurate Russian” then uses another speech model, TheWhisper." = "»Mere præcist russisk« bruger så en anden talemodel, TheWhisper.";
 "Whisper in other languages" = "Hvisk på andre sprog";
-"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "»Mere præcist engelsk« forstår så også hvisken på italiensk, tysk, fransk og spansk. Tilføj først din hvisken";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first." = "»Mere præcist engelsk« forstår så også hvisken på italiensk, tysk, fransk og spansk. Tilføj først din hvisken.";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Den anden valgfri russiske model er TheWhisper large-v3-turbo © TheStage AI, licenseret under CC BY 4.0 og lavet ud fra Whisper © OpenAI (MIT). Vi har gjort den mindre.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Den valgfri model til læbeaflæsning er FLARE © Jing-Xuan Zhang m.fl., licenseret under MIT. Vi har gjort den mindre.";
 "Leave out other people’s whispers" = "Udelad andres hvisken";
-"First add your voice and your whisper. Ramble also learns where you sit" = "Tilføj først din stemme og din hvisken. Ramble lærer også, hvor du sidder";
+"First add your voice and your whisper. Ramble also learns where you sit." = "Tilføj først din stemme og din hvisken. Ramble lærer også, hvor du sidder.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Dage";
@@ -530,13 +529,16 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Starter én hentning, %@ MB. Ingen konto.";
 "Say hello." = "Sig hej.";
+"First, the microphone." = "Først mikrofonen.";
 "The key is to the right of the space bar. Let go when you are done." = "Tasten er til højre for mellemrumstasten. Slip, når du er færdig.";
 "Let go when you are done. Your words appear below." = "Slip, når du er færdig. Dine ord vises nedenfor.";
 "Ramble hears you." = "Ramble hører dig.";
 "Red means the microphone is on." = "Rød betyder, at mikrofonen er tændt.";
 "Next" = "Næste";
 "Let Ramble type for you." = "Lad Ramble skrive for dig.";
+"macOS opens System Settings. Switch Ramble on there." = "macOS åbner Systemindstillinger. Slå Ramble til dér.";
 "One download, then you can talk." = "Én download, så kan du tale.";
+"Getting ready, %@" = "Gør klar, %@";
 "Show me around" = "Vis mig rundt";
 
 /* The whisper and the lips, to try */
@@ -559,6 +561,8 @@
 "Your microphone is now at %@. Try again." = "Din mikrofon står nu på %@. Prøv igen.";
 "The camera is on only while you dictate, and no picture is saved." = "Kameraet er kun tændt, mens du dikterer, og intet billede gemmes.";
 "One download, %@." = "Én download, %@.";
+"Do you often whisper in English?" = "Hvisker du ofte på engelsk?";
+"One more download, %@, makes fewer mistakes. It can wait." = "Én download mere, %@, giver færre fejl. Det kan vente.";
 "This also turns on “%@”." = "Det slår også »%@« til.";
 "Whispering works. This download makes it better in English." = "Du kan allerede hviske. Med denne overførsel bliver det bedre på engelsk.";
 "First read a few lines aloud, so that Ramble knows you." = "Læs først et par linjer højt, så Ramble kender dig.";
@@ -576,6 +580,8 @@
 "“%@” didn’t recognize your voice. Come closer and try again." = "»%@« genkendte ikke din stemme. Kom tættere på, og prøv igen.";
 "Turn off “%@”" = "Slå »%@« fra";
 "Whisper softly in English and look at the camera." = "Hvisk stille på engelsk, og kig på kameraet.";
+"Ramble can read your lips." = "Ramble kan læse på dine læber.";
+"Look at the camera and whisper in English." = "Kig på kameraet, og hvisk på engelsk.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble ser også på dine læber for bedre at forstå din hvisken, når andre taler.";
 "An experiment." = "Et eksperiment.";
 "Whisper this" = "Hvisk dette";
@@ -607,7 +613,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Der er intet at skrive endnu. Hold tasten nede, mens du taler.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble opfangede ingen ord. Prøv igen, lidt højere.";
 "Aim the microphones at me" = "Ret mikrofonerne mod mig";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Når du dikterer igen inden for fem minutter, hører din MacBook mere af dig og mindre af rummet";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Når du dikterer igen inden for fem minutter, hører din MacBook mere af dig og mindre af rummet.";
 "Without a sound it works only sometimes." = "Uden lyd virker det kun nogle gange.";
 "“%@” is on." = "»%@« er slået til.";
 "“%@” is off." = "»%@« er slået fra.";

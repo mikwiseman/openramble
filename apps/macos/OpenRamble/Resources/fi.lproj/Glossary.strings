@@ -117,7 +117,7 @@
 "Export or delete" = "Vie tai poista";
 "Nothing yet" = "Ei vielä mitään";
 "Something is missing" = "Jotain puuttuu";
-"macOS asks for the Mac’s sound the first time you record it." = "macOS kysyy lupaa Macin ääneen, kun tallennat sitä ensimmäisen kerran.";
+"You can dictate. macOS asks once more when you first record." = "Voit sanella. macOS kysyy vielä kerran, kun tallennat ensimmäisen kerran.";
 "Add a device nearby…" = "Lisää lähellä oleva laite…";
 "Show my devices…" = "Näytä omat laitteet…";
 "Remove %@" = "Poista %@";
@@ -144,7 +144,7 @@
 "Ramble writes “%@” for it now. Add changes that." = "Nyt Ramble kirjoittaa sen tilalle ”%@”. ”Lisää” muuttaa sen.";
 "Deletes what you just said" = "Poistaa sen, mitä juuri sanoit";
 "What you can say" = "Mitä voit sanoa";
-"New lines, lists and taking something back" = "Uudet rivit, luettelot ja peruminen";
+"“New line”, “Scratch that” and more" = "”New line”, ”Scratch that” ja muuta";
 "Starts a new line" = "Aloittaa uuden rivin";
 "Starts a new paragraph" = "Aloittaa uuden kappaleen";
 "Adds a bullet point" = "Lisää luettelomerkin";
@@ -205,10 +205,9 @@
 
 /* WelcomeRules */
 "The microphone" = "Mikrofoni";
-"In macOS it’s called Accessibility" = "macOS:ssä tämän nimi on Käyttöapu";
-"The speech model is here" = "Puhemalli on valmiina";
+"In macOS it’s called Accessibility." = "macOS:ssä tämän nimi on Käyttöapu.";
+"The speech model is here." = "Puhemalli on valmiina.";
 "The speech model. One download, no account." = "Puhemalli. Yksi lataus, ei tiliä.";
-"Downloading the speech model, %@" = "Ladataan puhemallia, %@";
 
 /* RecordPill */
 "What to record" = "Mitä tallennetaan";
@@ -245,7 +244,7 @@
 "Paste the last dictation" = "Sijoita viimeisin sanelu";
 "Edit selected text by voice" = "Muokkaa valittua tekstiä äänellä";
 "Keep my dictations" = "Säilytä saneluni";
-"Hide the text in this window" = "Piilota teksti tässä ikkunassa";
+"For when others can see your screen" = "Kun muut voivat nähdä näyttösi";
 "Find my words in Spotlight" = "Löydä sanani Spotlightilla";
 "My dictations on this Mac" = "Saneluni tällä Macilla";
 "Permissions" = "Luvat";
@@ -485,18 +484,18 @@
 "Start meeting recording" = "Aloita kokoustallennus";
 "For a group, first choose “%@”." = "Jos puhujia on useita, valitse ensin ”%@”.";
 "Try new things early" = "Kokeile uutta etuajassa";
-"You get new features first. Some may not work well yet" = "Saat uudet ominaisuudet ensimmäisenä. Osa ei ehkä vielä toimi kunnolla";
-"Early versions arrive as updates. Turning this off also turns off everything below" = "Varhaiset versiot tulevat päivityksinä. Jos laitat tämän pois päältä, myös kaikki alla oleva menee pois päältä";
+"You get new features first. Some may not work well yet." = "Saat uudet ominaisuudet ensimmäisenä. Osa ei ehkä vielä toimi kunnolla.";
+"Early versions arrive as updates. Turning this off also turns off everything below." = "Varhaiset versiot tulevat päivityksinä. Jos laitat tämän pois päältä, myös kaikki alla oleva menee pois päältä.";
 "Tell us what works and what doesn’t" = "Kerro meille, mikä toimii ja mikä ei";
 "You write it and send it yourself. Ramble sends nothing." = "Kirjoitat ja lähetät itse. Ramble ei lähetä mitään.";
 "Another model for Russian" = "Toinen malli venäjälle";
-"“More accurate Russian” then uses another speech model, TheWhisper" = "”Tarkempi venäjä” käyttää silloin toista puhemallia, jonka nimi on TheWhisper";
+"“More accurate Russian” then uses another speech model, TheWhisper." = "”Tarkempi venäjä” käyttää silloin toista puhemallia, jonka nimi on TheWhisper.";
 "Whisper in other languages" = "Kuiskaa muilla kielillä";
-"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "”Tarkempi englanti” ymmärtää silloin myös italian-, saksan-, ranskan- ja espanjankieliset kuiskaukset. Lisää ensin kuiskauksesi";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first." = "”Tarkempi englanti” ymmärtää silloin myös italian-, saksan-, ranskan- ja espanjankieliset kuiskaukset. Lisää ensin kuiskauksesi.";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Toinen valinnainen venäjän malli on TheWhisper large-v3-turbo © TheStage AI, lisenssi CC BY 4.0, tehty mallista Whisper © OpenAI (MIT). Pienensimme sitä.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Valinnainen huuliltalukija on FLARE © Jing-Xuan Zhang ja muut, lisenssi MIT. Pienensimme sitä.";
 "Leave out other people’s whispers" = "Jätä muiden kuiskaukset pois";
-"First add your voice and your whisper. Ramble also learns where you sit" = "Lisää ensin äänesi ja kuiskauksesi. Ramble oppii myös, missä istut";
+"First add your voice and your whisper. Ramble also learns where you sit." = "Lisää ensin äänesi ja kuiskauksesi. Ramble oppii myös, missä istut.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Päivät";
@@ -530,13 +529,16 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Käynnistää yhden latauksen, %@ Mt. Ei tiliä.";
 "Say hello." = "Sano hei.";
+"First, the microphone." = "Ensin mikrofoni.";
 "The key is to the right of the space bar. Let go when you are done." = "Näppäin on välilyönnin oikealla puolella. Kun olet valmis, päästä irti.";
 "Let go when you are done. Your words appear below." = "Kun olet valmis, päästä irti. Sanasi ilmestyvät alle.";
 "Ramble hears you." = "Ramble kuulee sinut.";
 "Red means the microphone is on." = "Punainen väri kertoo, että mikrofoni on päällä.";
 "Next" = "Seuraava";
 "Let Ramble type for you." = "Anna Ramblen kirjoittaa puolestasi.";
+"macOS opens System Settings. Switch Ramble on there." = "macOS avaa Järjestelmäasetukset. Laita Ramble siellä päälle.";
 "One download, then you can talk." = "Yksi lataus, ja sitten voit puhua.";
+"Getting ready, %@" = "Valmistellaan, %@";
 "Show me around" = "Näytä paikat";
 
 /* The whisper and the lips, to try */
@@ -559,6 +561,8 @@
 "Your microphone is now at %@. Try again." = "Mikrofonisi on nyt tasolla %@. Yritä uudelleen.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera on päällä vain, kun sanelet, eikä yhtään kuvaa tallenneta.";
 "One download, %@." = "Yksi lataus, %@.";
+"Do you often whisper in English?" = "Kuiskaatko usein englanniksi?";
+"One more download, %@, makes fewer mistakes. It can wait." = "Vielä yksi lataus, %@, niin virheitä on vähemmän. Sillä ei ole kiire.";
 "This also turns on “%@”." = "Tämä laittaa päälle myös valinnan ”%@”.";
 "Whispering works. This download makes it better in English." = "Voit jo kuiskata. Tämän latauksen jälkeen se toimii englanniksi vielä paremmin.";
 "First read a few lines aloud, so that Ramble knows you." = "Lue ensin muutama rivi ääneen, jotta Ramble tuntee sinut.";
@@ -576,6 +580,8 @@
 "“%@” didn’t recognize your voice. Come closer and try again." = "”%@” ei tunnistanut ääntäsi. Tule lähemmäs ja yritä uudelleen.";
 "Turn off “%@”" = "Laita ”%@” pois päältä";
 "Whisper softly in English and look at the camera." = "Kuiskaa hiljaa englanniksi ja katso kameraan.";
+"Ramble can read your lips." = "Ramble osaa lukea huuliltasi.";
+"Look at the camera and whisper in English." = "Katso kameraan ja kuiskaa englanniksi.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble katsoo myös huuliasi, jotta se ymmärtää kuiskauksesi paremmin, kun muut puhuvat.";
 "An experiment." = "Kokeilu.";
 "Whisper this" = "Kuiskaa tämä";
@@ -607,7 +613,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Ei vielä mitään kirjoitettavaa. Pidä näppäintä painettuna, kun puhut.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ei saanut sanoista selvää. Yritä uudelleen, hieman kovempaa.";
 "Aim the microphones at me" = "Suuntaa mikrofonit minuun";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Kun sanelet uudelleen viiden minuutin sisällä, MacBook kuulee sinua enemmän ja huonetta vähemmän";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Kun sanelet uudelleen viiden minuutin sisällä, MacBook kuulee sinua enemmän ja huonetta vähemmän.";
 "Without a sound it works only sometimes." = "Ilman ääntä se onnistuu vain joskus.";
 "“%@” is on." = "”%@” on päällä.";
 "“%@” is off." = "”%@” on pois päältä.";

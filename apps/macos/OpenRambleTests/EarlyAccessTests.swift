@@ -147,10 +147,10 @@ final class EarlyAccessTests: XCTestCase {
         XCTAssertTrue(Set(Experiment.all.map(\.id)).isSubset(of: known.map(\.id)))
         for experiment in known {
             for language in AppLanguage.allCases {
-                for words in [experiment.title(language), experiment.sentence(language)] {
-                    XCTAssertFalse(words.isEmpty, "\(experiment.id), \(language)")
-                    XCTAssertFalse(words.hasSuffix("."), "\(experiment.id), \(language): a hint has no final stop")
-                }
+                let title = experiment.title(language)
+                XCTAssertFalse(title.isEmpty, "\(experiment.id), \(language)")
+                XCTAssertFalse(title.hasSuffix("."), "\(experiment.id), \(language): a name has no stop")
+                XCTAssertTrue(experiment.sentence(language).hasSuffix("."), "\(experiment.id), \(language): a sentence has one")
                 if language != .english {
                     XCTAssertNotEqual(
                         experiment.sentence(language), experiment.sentence(.english), "\(experiment.id), \(language)"

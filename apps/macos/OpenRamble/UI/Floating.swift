@@ -190,6 +190,7 @@ private struct HasDock<Bar: View>: ViewModifier {
     @ViewBuilder let bar: () -> Bar
     @Environment(\.windowShape) private var shape
     @Environment(\.dockRoom) private var room
+    @Environment(\.accessibilityReduceMotion) private var still
 
     func body(content: Content) -> some View {
         content
@@ -202,14 +203,16 @@ private struct HasDock<Bar: View>: ViewModifier {
                     .padding(.top, DockSize.head + room.over)
                     .padding(.bottom, DockSize.foot)
                     .background(alignment: .bottom) { DockFade(over: room.over) }
+                    // A recording that ends elsewhere gives Record its place back: both move as one.
+                    .animation(still ? nil : Bauspiel.Motion.move, value: room)
             }
             .preference(key: PageHasDock.self, value: true)
     }
 }
 
 /// The words grow pale as they come near to what floats at the foot, and behind it there are none:
-/// half a line under glass would still be read. Where nothing floats there is no fade, and nowhere
-/// are there two.
+/// half a line under glass would still be read. Where nothing floats `PageScroll` has a short one of
+/// its own, and nowhere are there two.
 struct DockFade: View {
     /// Room for something that floats over the dock.
     var over: CGFloat = 0
@@ -245,18 +248,22 @@ struct SidebarGround: View {
 }
 
 /// What the first run stands on, which has the whole window and no list. A window is no control, so
-/// this is no glass: it is the Mac's own material under a window, the desk shines softly through it,
-/// and the buttons on it can be glass. It turns solid by itself for whoever asked for that. It stays
-/// awake behind other windows: macOS asks for its permissions in front of this one.
+/// this is no glass: it is the Mac's own material under a window, the desk shines through it, and the
+/// buttons on it can be glass. It is solid for whoever asked for that, and stays awake behind other
+/// windows: macOS asks for its permissions in front of this one.
 struct StageGround: View {
-    /// Over a black desk in the light, and over a white one in the dark, grey words keep 4.5:1.
-    static let paper = 0.6
+    /// Over a black desk in the light, and over a white one in the dark, `secondary` keeps 4.5:1.
+    /// `caption` doesn't, so no small words stand in it here.
+    static let paper = 0.35
 
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityReduceTransparency) private var isOpaque
+
+    private var isSolid: Bool { isOpaque || contrast == .increased }
 
     var body: some View {
         SystemGround(material: .underWindowBackground, state: .active)
-            .overlay { Bauspiel.Palette.ground.opacity(contrast == .increased ? 1 : Self.paper) }
+            .overlay { Bauspiel.Palette.ground.opacity(isSolid ? 1 : Self.paper) }
             .accessibilityHidden(true)
     }
 }

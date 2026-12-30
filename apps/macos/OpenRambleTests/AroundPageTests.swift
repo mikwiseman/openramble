@@ -107,7 +107,7 @@ final class AroundPageTests: XCTestCase {
         // Without a sound or too unclear: the same helps, so these two say the same.
         XCTAssertEqual(lead(.lips, true, .without(.noSound)), lead(.lips, true, .without(.unclear)))
         XCTAssertEqual(Set(told.map { lead(.lips, true, $0) }).count, told.count - 1)
-        XCTAssertEqual(lead(.lips, false), ReadsMyLipsCopy.howToTry())
+        XCTAssertEqual(lead(.lips, false), ReadsMyLipsCopy.whatToDo())
         XCTAssertEqual(lead(.lips, false, .brought), lead(.lips, false), "the next try begins")
 
         XCTAssertTrue(WelcomeTrialRules.isDone(.whisper, lips: nil))

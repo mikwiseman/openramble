@@ -117,7 +117,7 @@
 "Export or delete" = "Exporter ou supprimer";
 "Nothing yet" = "Rien pour l’instant";
 "Something is missing" = "Il manque quelque chose";
-"macOS asks for the Mac’s sound the first time you record it." = "macOS demande l’accès au son du Mac la première fois que vous l’enregistrez.";
+"You can dictate. macOS asks once more when you first record." = "Vous pouvez dicter. macOS posera encore une question à votre premier enregistrement.";
 "Add a device nearby…" = "Ajouter un appareil à proximité…";
 "Show my devices…" = "Afficher mes appareils…";
 "Remove %@" = "Supprimer %@";
@@ -144,7 +144,7 @@
 "Ramble writes “%@” for it now. Add changes that." = "Pour l’instant, Ramble écrit « %@ ». « Ajouter » le remplace.";
 "Deletes what you just said" = "Supprime ce que vous venez de dire";
 "What you can say" = "Ce que vous pouvez dire";
-"New lines, lists and taking something back" = "Nouvelles lignes, listes et retours en arrière";
+"“New line”, “Scratch that” and more" = "« New line », « Scratch that » et d’autres";
 "Starts a new line" = "Passe à la ligne";
 "Starts a new paragraph" = "Commence un nouveau paragraphe";
 "Adds a bullet point" = "Ajoute une puce";
@@ -205,10 +205,9 @@
 
 /* WelcomeRules */
 "The microphone" = "Le micro";
-"In macOS it’s called Accessibility" = "Dans macOS, cela s’appelle Accessibilité";
-"The speech model is here" = "Le modèle vocal est là";
+"In macOS it’s called Accessibility." = "Dans macOS, cela s’appelle Accessibilité.";
+"The speech model is here." = "Le modèle vocal est là.";
 "The speech model. One download, no account." = "Le modèle vocal. Un seul téléchargement, sans compte.";
-"Downloading the speech model, %@" = "Téléchargement du modèle vocal : %@";
 
 /* RecordPill */
 "What to record" = "Quoi enregistrer";
@@ -245,7 +244,7 @@
 "Paste the last dictation" = "Coller la dernière dictée";
 "Edit selected text by voice" = "Retoucher à la voix le texte sélectionné";
 "Keep my dictations" = "Conserver mes dictées";
-"Hide the text in this window" = "Masquer le texte dans cette fenêtre";
+"For when others can see your screen" = "Quand d’autres peuvent voir votre écran";
 "Find my words in Spotlight" = "Retrouver mes mots dans Spotlight";
 "My dictations on this Mac" = "Mes dictées sur ce Mac";
 "Permissions" = "Autorisations";
@@ -485,18 +484,18 @@
 "Start meeting recording" = "Enregistrer une réunion";
 "For a group, first choose “%@”." = "Pour un groupe, choisissez d’abord « %@ ».";
 "Try new things early" = "Essayer les nouveautés en avance";
-"You get new features first. Some may not work well yet" = "Vous recevez les nouveautés en premier. Certaines ne marchent peut-être pas encore bien";
-"Early versions arrive as updates. Turning this off also turns off everything below" = "Les versions anticipées arrivent comme des mises à jour. Désactiver cette option désactive aussi tout ce qui suit";
+"You get new features first. Some may not work well yet." = "Vous recevez les nouveautés en premier. Certaines ne marchent peut-être pas encore bien.";
+"Early versions arrive as updates. Turning this off also turns off everything below." = "Les versions anticipées arrivent comme des mises à jour. Désactiver cette option désactive aussi tout ce qui suit.";
 "Tell us what works and what doesn’t" = "Dites-nous ce qui marche et ce qui ne marche pas";
 "You write it and send it yourself. Ramble sends nothing." = "Vous l’écrivez et l’envoyez vous-même. Ramble n’envoie rien.";
 "Another model for Russian" = "Un autre modèle pour le russe";
-"“More accurate Russian” then uses another speech model, TheWhisper" = "« Russe plus précis » utilise alors un autre modèle vocal, TheWhisper";
+"“More accurate Russian” then uses another speech model, TheWhisper." = "« Russe plus précis » utilise alors un autre modèle vocal, TheWhisper.";
 "Whisper in other languages" = "Chuchoter dans d’autres langues";
-"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "« Anglais plus précis » comprend alors aussi les chuchotements en italien, allemand, français et espagnol. Ajoutez d’abord votre chuchotement";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first." = "« Anglais plus précis » comprend alors aussi les chuchotements en italien, allemand, français et espagnol. Ajoutez d’abord votre chuchotement.";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "L’autre modèle russe facultatif est TheWhisper large-v3-turbo © TheStage AI, sous licence CC BY 4.0, créé à partir de Whisper © OpenAI (MIT). Nous l’avons réduit.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Le modèle facultatif de lecture sur les lèvres est FLARE © Jing-Xuan Zhang et d’autres, sous licence MIT. Nous l’avons réduit.";
 "Leave out other people’s whispers" = "Ignorer les chuchotements des autres";
-"First add your voice and your whisper. Ramble also learns where you sit" = "Ajoutez d’abord votre voix et votre chuchotement. Ramble apprend aussi où vous vous installez";
+"First add your voice and your whisper. Ramble also learns where you sit." = "Ajoutez d’abord votre voix et votre chuchotement. Ramble apprend aussi où vous vous installez.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Jours";
@@ -530,13 +529,16 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Lance un seul téléchargement, %@ Mo. Sans compte.";
 "Say hello." = "Dites bonjour.";
+"First, the microphone." = "D’abord, le micro.";
 "The key is to the right of the space bar. Let go when you are done." = "La touche est à droite de la barre d’espace. Relâchez quand vous avez fini.";
 "Let go when you are done. Your words appear below." = "Relâchez quand vous avez fini. Vos mots s’affichent ci-dessous.";
 "Ramble hears you." = "Ramble vous entend.";
 "Red means the microphone is on." = "Le rouge indique que le micro est activé.";
 "Next" = "Suivant";
 "Let Ramble type for you." = "Laissez Ramble écrire pour vous.";
+"macOS opens System Settings. Switch Ramble on there." = "macOS ouvre Réglages Système. Activez-y Ramble.";
 "One download, then you can talk." = "Un téléchargement, et vous pourrez parler.";
+"Getting ready, %@" = "Préparation : %@";
 "Show me around" = "Faire le tour";
 
 /* The whisper and the lips, to try */
@@ -559,6 +561,8 @@
 "Your microphone is now at %@. Try again." = "Votre micro est maintenant à %@. Réessayez.";
 "The camera is on only while you dictate, and no picture is saved." = "La caméra n’est active que pendant que vous dictez, et aucune image n’est enregistrée.";
 "One download, %@." = "Un seul téléchargement, %@.";
+"Do you often whisper in English?" = "Vous chuchotez souvent en anglais ?";
+"One more download, %@, makes fewer mistakes. It can wait." = "Encore un téléchargement, %@, pour moins d’erreurs. Rien ne presse.";
 "This also turns on “%@”." = "Cela active aussi « %@ ».";
 "Whispering works. This download makes it better in English." = "Vous pouvez déjà chuchoter. Avec ce téléchargement, ce sera encore mieux en anglais.";
 "First read a few lines aloud, so that Ramble knows you." = "Lisez d’abord quelques lignes à voix haute, pour que Ramble vous connaisse.";
@@ -576,6 +580,8 @@
 "“%@” didn’t recognize your voice. Come closer and try again." = "« %@ » n’a pas reconnu votre voix. Rapprochez-vous et réessayez.";
 "Turn off “%@”" = "Désactiver « %@ »";
 "Whisper softly in English and look at the camera." = "Chuchotez doucement en anglais et regardez la caméra.";
+"Ramble can read your lips." = "Ramble peut lire sur vos lèvres.";
+"Look at the camera and whisper in English." = "Regardez la caméra et chuchotez en anglais.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble regarde aussi vos lèvres, pour mieux comprendre votre chuchotement quand d’autres parlent.";
 "An experiment." = "Une expérience.";
 "Whisper this" = "Chuchotez ceci";
@@ -607,7 +613,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Rien à écrire pour l’instant. Maintenez la touche pendant que vous parlez.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble n’a compris aucun mot. Réessayez, un peu plus fort.";
 "Aim the microphones at me" = "Diriger les micros vers moi";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Quand vous dictez à nouveau dans les cinq minutes, votre MacBook vous entend mieux, et la pièce moins";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Quand vous dictez à nouveau dans les cinq minutes, votre MacBook vous entend mieux, et la pièce moins.";
 "Without a sound it works only sometimes." = "Sans un son, cela ne marche que parfois.";
 "“%@” is on." = "« %@ » est activé.";
 "“%@” is off." = "« %@ » est désactivé.";

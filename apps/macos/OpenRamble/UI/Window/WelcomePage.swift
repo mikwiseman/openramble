@@ -240,16 +240,32 @@ struct WelcomeTryItView: View {
     /// What to do, the sentence, and under it what came out.
     @ViewBuilder
     private func sayAndSee(compact: Bool) -> some View {
-        leadLine
+        if dare == .lips {
+            // Before anybody looks at a camera, it is said when it is on.
+            VStack(spacing: 4) {
+                leadLine
+                smallLine(L10n.mac("The camera is on only while you dictate, and no picture is saved."))
+            }
+        } else {
+            leadLine
+        }
         help
         sentenceToSay(compact: compact)
         scratchpad
-        if dare == .lips {
-            Text(L10n.mac("The camera is on only while you dictate, and no picture is saved."))
-                .written(WindowType.small, Bauspiel.Palette.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+        if dare == .lips, hasSentence || hasTried || !compact {
+            // Who has tried it once wants to know how much it can. Its place is kept.
+            let isTime = hasSentence || hasTried
+            smallLine(ReadsMyLipsCopy.soundless())
+                .opacity(isTime ? 1 : 0)
+                .accessibilityHidden(!isTime)
         }
+    }
+
+    private func smallLine(_ words: String) -> some View {
+        Text(words)
+            .written(WindowType.small, Bauspiel.Palette.secondary)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var wholePage: some View {
@@ -458,6 +474,8 @@ struct WelcomeTryItView: View {
             && WelcomeTrialRules.isDone(dare, lips: signs?.lips)
         // Said in ink with a sign, because the next try fails too if nobody reads it.
         let told = told, isProblem = told == nil && !hasSentence && !isBusy && whyNothingCame != nil
+        // Until it is known what the lips did, the line still says what to do.
+        let isAnswer = told != nil || isProblem || hasSentence && !isBusy && (dare != .lips || signs?.lips != nil)
         // Who can't see the line under the words of the lips hears them here.
         let underlined = dare == .lips && hasSentence && signs?.lips == .brought ? signs?.line?.arrivals : nil
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -467,7 +485,7 @@ struct WelcomeTryItView: View {
                     .accessibilityHidden(true)
             }
             Text(told ?? text)
-                .written(WindowType.lead, isProblem || told != nil || hasSentence && !isBusy ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
+                .written(WindowType.lead, isAnswer ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -481,8 +499,13 @@ struct WelcomeTryItView: View {
     /// The largest words of the page, because they are what the person does.
     private func sentenceToSay(compact: Bool) -> some View {
         VStack(spacing: 4) {
-            Text(WelcomeTrialRules.askFor(dare ?? .speak))
-                .written(WindowType.smallStrong, Bauspiel.Palette.secondary)
+            if dare == .lips {
+                // The title is about the lips, so the key is told here.
+                HoldAndSpeak(state: state, role: WindowType.lead, how: .whisper)
+            } else {
+                Text(WelcomeTrialRules.askFor(dare ?? .speak))
+                    .written(WindowType.smallStrong, Bauspiel.Palette.secondary)
+            }
             Text(WelcomeTrialRules.samplePrompt(for: dare ?? .speak))
                 .written(compact ? WindowType.wordsLong : WindowType.words)
                 .multilineTextAlignment(.center)
@@ -771,7 +794,8 @@ struct HoldAndSpeak: View {
                 role: role,
                 spoken: hold.spoken([state.hotkey.title]),
                 ink: Bauspiel.Palette.ink,
-                isCentred: true
+                isCentred: true,
+                besideControl: KeyFace.air(role.size)
             ) { _ in
                 KeyWord(state: state, name: key, role: role)
             }
@@ -983,13 +1007,56 @@ private struct TypingStep: View {
 
     var body: some View {
         let step = state.typingStep
-        StepRow(title: TypingAct.name, hint: step.hint, isDone: step.isDone) {
-            FlowRow(spacing: 8, lineSpacing: 8) {
-                ForEach(step.acts, id: \.self) { act in
-                    TypingAct(state: state, act: act, kind: act != step.acts.last ? .quiet : isNext ? .ink : .soft)
+        VStack(alignment: .leading, spacing: 8) {
+            StepRow(title: TypingAct.name, hint: step.hint, isDone: step.isDone) {
+                FlowRow(spacing: 8, lineSpacing: 8) {
+                    ForEach(step.acts, id: \.self) { act in
+                        TypingAct(state: state, act: act, kind: act != step.acts.last ? .quiet : isNext ? .ink : .soft)
+                    }
                 }
             }
+            // In a list of rows only while the person looks for it.
+            if step.acts.contains(.typingSettings) { SwitchInTheList().padding(.bottom, 8) }
         }
+    }
+}
+
+/// Ramble's row in System Settings, drawn, so that it is known again over there. Its switch goes on
+/// once, in the colour that it has on this Mac.
+struct SwitchInTheList: View {
+    @State private var isOn = false
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        HStack(spacing: 10) {
+            Image(nsImage: NSApplication.shared.applicationIconImage)
+                .resizable()
+                .frame(width: 26, height: 26)
+            Text(verbatim: "Ramble").written(WindowType.text)
+            Spacer(minLength: 24)
+            toggle
+        }
+        .padding(.horizontal, 12)
+        .frame(width: 280, height: AroundStage.sign)
+        .background(Bauspiel.Palette.sheet, in: shape)
+        .overlay { shape.strokeBorder(Bauspiel.Palette.hairline, lineWidth: 1) }
+        .task {
+            if !still { try? await Task.sleep(for: .seconds(0.9)) }
+            guard !Task.isCancelled else { return }
+            withAnimation(still ? nil : Bauspiel.Motion.slide) { isOn = true }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var toggle: some View {
+        Capsule(style: .circular)
+            .fill(isOn ? Color(nsColor: .controlAccentColor) : Bauspiel.Palette.divider)
+            .frame(width: 36, height: 22)
+            .overlay(alignment: isOn ? .trailing : .leading) {
+                Circle().fill(Color.white).frame(width: 18, height: 18).padding(2)
+            }
     }
 }
 
@@ -1213,18 +1280,21 @@ private struct WayOut: View {
             switch exit {
             case .tryDictation, .tryWithoutTyping: StageButton(L10n.mac("Try it"), act: tryIt)
             case .notYet: StageButton(L10n.tr("Start"), act: leave).disabled(true)
-            case .done: StageButton(L10n.tr("Done"), act: leave)
+            case .done:
+                if canTry { StageButton(L10n.mac("Try it"), act: tryIt) } else { StageButton(L10n.tr("Done"), act: leave) }
             }
         } rest: {
             switch exit {
-            case .tryDictation, .tryWithoutTyping: Button(L10n.tr("Skip"), action: leave)
-            case .notYet: Button(L10n.tr("Not now"), action: leave)
-            case .done:
-                if state.microphoneGranted, state.modelState.isReady { Button(L10n.mac("Try it"), action: tryIt) }
+            // Everything is there, and a try is only a try.
+            case .tryDictation: Button(L10n.tr("Done"), action: leave)
+            case .tryWithoutTyping, .notYet: Button(L10n.tr("Not now"), action: leave)
+            case .done: if canTry { Button(L10n.tr("Done"), action: leave) }
             }
         }
         .buttonStyle(.pill(.quiet))
     }
+
+    private var canTry: Bool { state.microphoneGranted && state.modelState.isReady }
 }
 
 // MARK: - The language and the field

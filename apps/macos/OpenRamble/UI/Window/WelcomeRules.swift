@@ -45,6 +45,8 @@ struct WelcomeStep: Equatable {
     let isDone: Bool
     /// What leads on comes last, at the edge where the other rows have theirs.
     let acts: [Act]
+    /// What has to be done next is a switch in System Settings, so its row is shown.
+    var showsTheSwitch: Bool { acts.contains(.allowTyping) || acts.contains(.typingSettings) }
 
     static func microphone(isGranted: Bool, isRefused: Bool) -> WelcomeStep {
         if isGranted { return WelcomeStep(hint: L10n.mac("The microphone"), isDone: true, acts: []) }
@@ -59,7 +61,10 @@ struct WelcomeStep: Equatable {
     static func typing(
         _ state: AccessibilityPermissionState, returnedWithoutGrant: Bool, modelState: ModelState
     ) -> WelcomeStep {
-        let status = PermissionStatus.accessibility(state: state, detail: L10n.mac("In macOS it’s called Accessibility"))
+        // Before a press, what comes next: a name of macOS helps nobody to find the switch.
+        let status = PermissionStatus.accessibility(state: state, detail: state == .granted
+            ? L10n.mac("In macOS it’s called Accessibility.")
+            : L10n.mac("macOS opens System Settings. Switch Ramble on there."))
         let canRepair = AccessibilityRepairLink.isEnabled(modelState: modelState)
         let acts: [Act] = switch state {
         case .granted, .repairing: []
@@ -83,12 +88,21 @@ struct WelcomeModel: Equatable {
     let progress: Double?
     let acts: [ModelStatus.Action]
 
-    init(_ state: ModelState, status: ModelStatus, locale: Locale = L10n.shared.language.locale) {
+    /// "Getting ready, 240 of 670 MB", while the speech model comes.
+    static func gettingReady(_ state: ModelState) -> String? {
+        guard case let .downloading(received, total) = state, total > 0 else { return nil }
+        let size = L10n.tr(
+            "%@ of %@ MB", String(VoiceBundleSummary.megabytes(received)), String(VoiceBundleSummary.megabytes(total))
+        )
+        return L10n.mac("Getting ready, %@", size)
+    }
+
+    init(_ state: ModelState, status: ModelStatus) {
         switch state {
         case .ready:
             // The engine may still be waking up. That is not the person's
             // concern: the first dictation waits for it.
-            hint = L10n.mac("The speech model is here")
+            hint = L10n.mac("The speech model is here.")
             isDone = true
             progress = nil
             acts = []
@@ -98,11 +112,9 @@ struct WelcomeModel: Equatable {
             progress = nil
             acts = status.actions
         case .downloading:
-            let share = state.progress ?? 0
-            let percent = share.formatted(.percent.precision(.fractionLength(0)).locale(locale))
-            hint = L10n.mac("Downloading the speech model, %@", percent)
+            hint = Self.gettingReady(state) ?? status.title
             isDone = false
-            progress = share
+            progress = state.progress ?? 0
             acts = status.actions
         case .verifying, .deleting:
             hint = status.title
@@ -333,7 +345,7 @@ enum WelcomeTrialRules {
             case .tookAway: return L10n.mac("Lip reading took out words that someone else said.")
             case .nothing: return L10n.mac("Lip reading changed nothing this time.")
             case let .without(obstacle): return withoutLips(obstacle)
-            case nil: return ReadsMyLipsCopy.howToTry()
+            case nil: return ReadsMyLipsCopy.whatToDo()
             }
         case let .line(_, lead, _): return lead
         case .speak:

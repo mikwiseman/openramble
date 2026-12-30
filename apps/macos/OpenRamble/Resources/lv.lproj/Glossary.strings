@@ -117,7 +117,7 @@
 "Export or delete" = "Eksportēt vai dzēst";
 "Nothing yet" = "Vēl nekā nav";
 "Something is missing" = "Kaut kā trūkst";
-"macOS asks for the Mac’s sound the first time you record it." = "Par Mac skaņu macOS pajautās, kad to ierakstīsiet pirmo reizi.";
+"You can dictate. macOS asks once more when you first record." = "Varat diktēt. Pirmajā ierakstā macOS pajautās vēlreiz.";
 "Add a device nearby…" = "Pievienot tuvumā esošu ierīci…";
 "Show my devices…" = "Rādīt manas ierīces…";
 "Remove %@" = "Noņemt „%@”";
@@ -144,7 +144,7 @@
 "Ramble writes “%@” for it now. Add changes that." = "Pašlaik Ramble tā vietā raksta „%@”. „Pievienot” to nomainīs.";
 "Deletes what you just said" = "Izdzēš tikko pateikto";
 "What you can say" = "Ko varat teikt";
-"New lines, lists and taking something back" = "Jaunas rindas, saraksti un atsaukšana";
+"“New line”, “Scratch that” and more" = "„New line”, „Scratch that” un cits";
 "Starts a new line" = "Sāk jaunu rindu";
 "Starts a new paragraph" = "Sāk jaunu rindkopu";
 "Adds a bullet point" = "Pievieno saraksta punktu";
@@ -205,10 +205,9 @@
 
 /* WelcomeRules */
 "The microphone" = "Mikrofons";
-"In macOS it’s called Accessibility" = "macOS to sauc par „Accessibility”";
-"The speech model is here" = "Runas modelis ir klāt";
+"In macOS it’s called Accessibility." = "macOS to sauc par „Accessibility”.";
+"The speech model is here." = "Runas modelis ir klāt.";
 "The speech model. One download, no account." = "Runas modelis. Viena lejupielāde, bez konta.";
-"Downloading the speech model, %@" = "Lejupielādē runas modeli, %@";
 
 /* RecordPill */
 "What to record" = "Ko ierakstīt";
@@ -245,7 +244,7 @@
 "Paste the last dictation" = "Ielīmēt pēdējo diktātu";
 "Edit selected text by voice" = "Rediģēt atlasīto tekstu ar balsi";
 "Keep my dictations" = "Glabāt manus diktātus";
-"Hide the text in this window" = "Paslēpt tekstu šajā logā";
+"For when others can see your screen" = "Brīžiem, kad jūsu ekrānu redz arī citi";
 "Find my words in Spotlight" = "Atrast manus vārdus ar Spotlight";
 "My dictations on this Mac" = "Mani diktāti šajā Mac";
 "Permissions" = "Atļaujas";
@@ -485,18 +484,18 @@
 "Start meeting recording" = "Ierakstīt sapulci";
 "For a group, first choose “%@”." = "Ja runā vairāki cilvēki, vispirms izvēlieties „%@”.";
 "Try new things early" = "Izmēģināt jaunumus agrāk";
-"You get new features first. Some may not work well yet" = "Jaunās funkcijas vispirms nonāk pie jums. Dažas vēl var nedarboties labi";
-"Early versions arrive as updates. Turning this off also turns off everything below" = "Agrīnās versijas pienāk kā atjauninājumi. Ja to izslēdzat, izslēdzas arī viss zemāk";
+"You get new features first. Some may not work well yet." = "Jaunās funkcijas vispirms nonāk pie jums. Dažas vēl var nedarboties labi.";
+"Early versions arrive as updates. Turning this off also turns off everything below." = "Agrīnās versijas pienāk kā atjauninājumi. Ja to izslēdzat, izslēdzas arī viss zemāk.";
 "Tell us what works and what doesn’t" = "Pastāstiet mums, kas darbojas un kas ne";
 "You write it and send it yourself. Ramble sends nothing." = "Jūs rakstāt un nosūtāt pats. Ramble neko nesūta.";
 "Another model for Russian" = "Cits modelis krievu valodai";
-"“More accurate Russian” then uses another speech model, TheWhisper" = "„Precīzāka krievu valoda” tad izmanto citu runas modeli, TheWhisper";
+"“More accurate Russian” then uses another speech model, TheWhisper." = "„Precīzāka krievu valoda” tad izmanto citu runas modeli, TheWhisper.";
 "Whisper in other languages" = "Čuksti citās valodās";
-"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "„Precīzāka angļu valoda” tad saprot arī čukstus itāļu, vācu, franču un spāņu valodā. Vispirms pievienojiet savus čukstus";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first." = "„Precīzāka angļu valoda” tad saprot arī čukstus itāļu, vācu, franču un spāņu valodā. Vispirms pievienojiet savus čukstus.";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Otrs izvēles krievu valodas modelis ir TheWhisper large-v3-turbo © TheStage AI, licence CC BY 4.0, veidots no Whisper © OpenAI (MIT). Mēs to padarījām mazāku.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Izvēles modelis lasīšanai no lūpām ir FLARE © Jing-Xuan Zhang un citi, licence MIT. Mēs to padarījām mazāku.";
 "Leave out other people’s whispers" = "Nepierakstīt citu cilvēku čukstus";
-"First add your voice and your whisper. Ramble also learns where you sit" = "Vispirms pievienojiet savu balsi un čukstus. Ramble iemācās arī, kur sēžat";
+"First add your voice and your whisper. Ramble also learns where you sit." = "Vispirms pievienojiet savu balsi un čukstus. Ramble iemācās arī, kur sēžat.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Dienas";
@@ -530,13 +529,16 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Sāksies viena lejupielāde, %@ MB. Bez konta.";
 "Say hello." = "Pasakiet „sveiki”.";
+"First, the microphone." = "Vispirms mikrofons.";
 "The key is to the right of the space bar. Let go when you are done." = "Taustiņš ir pa labi no atstarpes taustiņa. Kad viss pateikts, atlaidiet.";
 "Let go when you are done. Your words appear below." = "Kad viss pateikts, atlaidiet. Jūsu vārdi parādīsies zemāk.";
 "Ramble hears you." = "Ramble jūs dzird.";
 "Red means the microphone is on." = "Sarkana krāsa rāda, ka mikrofons ir ieslēgts.";
 "Next" = "Tālāk";
 "Let Ramble type for you." = "Lai Ramble raksta jūsu vietā.";
+"macOS opens System Settings. Switch Ramble on there." = "macOS atver „System Settings”. Ieslēdziet tur Ramble.";
 "One download, then you can talk." = "Viena lejupielāde, un varat runāt.";
+"Getting ready, %@" = "Notiek sagatavošana, %@";
 "Show me around" = "Izrādīt visu";
 
 /* The whisper and the lips, to try */
@@ -559,6 +561,8 @@
 "Your microphone is now at %@. Try again." = "Mikrofona līmenis tagad ir %@. Mēģiniet vēlreiz.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera ir ieslēgta tikai, kamēr diktējat, un neviens attēls netiek saglabāts.";
 "One download, %@." = "Viena lejupielāde, %@.";
+"Do you often whisper in English?" = "Vai bieži čukstat angliski?";
+"One more download, %@, makes fewer mistakes. It can wait." = "Vēl viena lejupielāde, %@, un kļūdu būs mazāk. Tas var pagaidīt.";
 "This also turns on “%@”." = "Tas ieslēdz arī „%@”.";
 "Whispering works. This download makes it better in English." = "Čukstēt var jau tagad. Pēc šīs lejupielādes angliski būs vēl labāk.";
 "First read a few lines aloud, so that Ramble knows you." = "Vispirms skaļi izlasiet dažas rindas, lai Ramble jūs pazītu.";
@@ -576,6 +580,8 @@
 "“%@” didn’t recognize your voice. Come closer and try again." = "„%@” neatpazina jūsu balsi. Pienāciet tuvāk un mēģiniet vēlreiz.";
 "Turn off “%@”" = "Izslēgt „%@”";
 "Whisper softly in English and look at the camera." = "Čukstiet klusi angliski un skatieties kamerā.";
+"Ramble can read your lips." = "Ramble prot lasīt no jūsu lūpām.";
+"Look at the camera and whisper in English." = "Skatieties kamerā un čukstiet angliski.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble skatās arī uz jūsu lūpām, lai labāk saprastu jūsu čukstus, kad citi runā.";
 "An experiment." = "Eksperiments.";
 "Whisper this" = "Nočukstiet šo";
@@ -607,7 +613,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Vēl nav ko pierakstīt. Turiet taustiņu, kamēr runājat.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nesadzirdēja vārdus. Mēģiniet vēlreiz, mazliet skaļāk.";
 "Aim the microphones at me" = "Pavērst mikrofonus pret mani";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Kad piecu minūšu laikā diktējat vēlreiz, MacBook dzird vairāk jūs un mazāk telpu";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Kad piecu minūšu laikā diktējat vēlreiz, MacBook dzird vairāk jūs un mazāk telpu.";
 "Without a sound it works only sometimes." = "Bez skaņas tas izdodas tikai dažreiz.";
 "“%@” is on." = "„%@” ir ieslēgts.";
 "“%@” is off." = "„%@” ir izslēgts.";
