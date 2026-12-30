@@ -300,9 +300,20 @@ extension AppState {
         lastWhisper.heard(voice, stats: stats)
     }
 
+    /// The listener belongs to the take that just ended, even if its task starts after a deletion.
+    func listenForWhispers() {
+        threeMicProvider?.setWhisperListener { [weak self, timesWhisperForgotten] samples in
+            Task { @MainActor in
+                guard let self, self.timesWhisperForgotten == timesWhisperForgotten else { return }
+                await self.rememberWhisper(samples)
+            }
+        }
+    }
+
     func forgetLastWhisper() {
         timesWhisperForgotten += 1
         lastWhisper = LastWhisper()
+        listenForWhispers()
     }
 
     private func followingAWhisper(

@@ -357,6 +357,9 @@ public protocol ThreeMicCaptureProvider: Sendable {
     /// or of each of its pieces.
     func heard(_ samples: [Float], signs: [AimSigns])
 
+    /// Capture the listener before waiting for this take to be written.
+    func afterWriting(_ samples: [Float], signs: [AimSigns]) -> (@Sendable () -> Void)?
+
     /// Registers a hook that immediately frees the active take's raw 48 kHz
     /// three-microphone buffer on "Delete all" or "Delete my voice".
     func registerRawAudioDiscard(
@@ -422,6 +425,9 @@ public extension ThreeMicSession {
 public extension ThreeMicCaptureProvider {
     func wantsThreeMicrophones() -> Bool { true }
     func heard(_: [Float], signs _: [AimSigns]) {}
+    func afterWriting(_ samples: [Float], signs: [AimSigns]) -> (@Sendable () -> Void)? {
+        { self.heard(samples, signs: signs) }
+    }
 
     func isWhisperOwnerEnabled() -> Bool { false }
     func registerRawAudioDiscard(

@@ -206,6 +206,24 @@ final class DraftHoldAppTests: XCTestCase {
     /// A little like the owner's voice, as their whisper is.
     private static let whisperVoiceprint: [Float] = (0..<VoiceLockGate.embeddingDimension).map { $0 == 0 ? 0.6 : $0 == 5 ? 0.8 : 0 }
 
+    /// The listener has queued a main actor task, but Delete all runs before that task begins.
+    func testDeleteAllForgetsAWhisperStillOnItsWay() async throws {
+        let provider = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { true })
+        harness.threeMicProvider = provider
+        let state = try await enrolledState()
+        state.voiceLockEnabled = false
+        let whisper = try XCTUnwrap(AimSigns([1, 0, 0, 0, 0, 0]))
+        let old = Self.whisperNoise(seconds: 6), fresh = Self.whisperNoise(seconds: 7)
+        state.voiceOfSound = { [voice = Self.whisperVoiceprint] samples in
+            XCTAssertEqual(samples.count, fresh.count, "the deleted whisper reached the speaker model")
+            return voice
+        }
+        provider.heard(old, signs: [whisper])
+        state.clearHistory()
+        provider.heard(fresh, signs: [whisper])
+        try await waitUntil { state.lastWhisper.voice == Self.whisperVoiceprint }
+    }
+
     /// Somebody who taught no voice whispers: that voice leads the next whisper, stands in no
     /// lesson, and goes with "Delete my voice". Whoever is known is led by their own.
     func testAWhisperLeadsTheNextOneWhereNoVoiceIsTaught() async throws {

@@ -2996,9 +2996,7 @@ public final class AppState {
             threeMicProvider.setVoiceLockMarksProvider { [weak self] samples16k, deviceUID in
                 await self?.voiceLockMarksForThreeMic(samples16k: samples16k, deviceUID: deviceUID)
             }
-            threeMicProvider.setWhisperListener { [weak self] samples in
-                Task { @MainActor in await self?.rememberWhisper(samples) }
-            }
+            listenForWhispers()
             tellMicrophonesOfTheVoice()
         }
         // Observers do not run in an initializer; the loaded dictionary still

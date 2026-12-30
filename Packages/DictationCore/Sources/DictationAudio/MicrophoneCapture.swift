@@ -6505,7 +6505,7 @@ public actor MicrophoneCapture: AudioCapturing {
     private func noteWhoWasAimedAt(in recording: CapturedRecording, by take: RecordingDisposition) {
         let signs = recording.aimSigns.map { [$0] } ?? recording.pieceSigns.map { $0.signs }
         guard !signs.isEmpty, let provider = threeMicProvider, provider.isEnabled(),
-              let samples = recording.firstPiece else { return }
+              let samples = recording.firstPiece, let deliver = provider.afterWriting(samples, signs: signs) else { return }
         let before = learning
         learning = Task.detached(priority: .utility) {
             await before?.value
@@ -6514,7 +6514,7 @@ public actor MicrophoneCapture: AudioCapturing {
             while take.isInWork, .now < latest { try? await Task.sleep(for: .milliseconds(200)) }
             // Still not written: Esc can take it back, so it doesn't count.
             guard !take.isInWork, !take.isDeleted else { return }
-            provider.heard(samples, signs: signs)
+            deliver()
         }
     }
 
