@@ -15,9 +15,13 @@ public struct AudioFileReader: Sendable {
         case conversionFailed(String)
     }
 
-    public func samples(from url: URL, maximumDuration: TimeInterval? = nil) throws -> [Float] {
+    /// All channels together, or only `channel`: a recorded call has the person
+    /// on one and the others on the next.
+    public func samples(
+        from url: URL, channel: Int? = nil, maximumDuration: TimeInterval? = nil
+    ) throws -> [Float] {
         try Task.checkCancellation()
-        let cursor = try AudioFileCursor(url: url, maximumDuration: maximumDuration)
+        let cursor = try AudioFileCursor(url: url, channel: channel, maximumDuration: maximumDuration)
         var result: [Float] = []
         while true {
             try Task.checkCancellation()
@@ -58,7 +62,7 @@ public struct AudioFileReader: Sendable {
         private var didReadFrames = false
         private var readError: Error?
 
-        init(url: URL, maximumDuration: TimeInterval? = nil) throws {
+        init(url: URL, channel: Int? = nil, maximumDuration: TimeInterval? = nil) throws {
             do { file = try AVAudioFile(forReading: url) }
             catch { throw Failure.unreadable(error.localizedDescription) }
             guard file.length > 0 else { throw Failure.emptyFile }
@@ -81,9 +85,13 @@ public struct AudioFileReader: Sendable {
                 guard let converter = AVAudioConverter(from: source, to: target) else {
                     throw Failure.conversionFailed("couldn't create an audio converter")
                 }
-                // The default remaps channel zero; it does not mix stereo.
-                // Meeting files can carry the other speaker only on the right.
-                converter.downmix = true
+                if let channel, channel < source.channelCount {
+                    converter.channelMap = [NSNumber(value: channel)]
+                } else {
+                    // The default remaps channel zero; it does not mix stereo.
+                    // Meeting files can carry the other speaker only on the right.
+                    converter.downmix = true
+                }
                 self.converter = converter
             }
         }

@@ -29,9 +29,38 @@ final class SpeakerDiarizationTests: XCTestCase {
         XCTAssertEqual(result.segments[3].speakerID, "Speaker 3")
     }
 
+    /// Two people who talk for long, and what is heard beside them.
+    func testABitOfAVoiceIsNoPersonAndAGuestIsOne() {
+        func voice(like other: Float, of person: Int, own: Int) -> [Float] {
+            var v = [Float](repeating: 0, count: 8)
+            v[person] = other
+            v[own] = (1 - other * other).squareRoot()
+            return v
+        }
+        let turns = [
+            DiarizationTurnInput(start: 0, end: 200, embedding: basis(0)),
+            DiarizationTurnInput(start: 200, end: 260, embedding: basis(1)),
+            // Eight seconds in which the first one laughed, and one that was hardly heard.
+            DiarizationTurnInput(start: 260, end: 268, embedding: voice(like: 0.45, of: 0, own: 2)),
+            DiarizationTurnInput(start: 268, end: 269, embedding: voice(like: 0.1, of: 1, own: 3)),
+            // Somebody looks in and says eight seconds.
+            DiarizationTurnInput(start: 270, end: 278, embedding: voice(like: 0.2, of: 0, own: 4)),
+            // Sounds much like the first one, and talks for a minute.
+            DiarizationTurnInput(start: 280, end: 340, embedding: voice(like: 0.5, of: 0, own: 5)),
+        ]
+        let result = SpeakerClustering.cluster(turns: turns)
+        XCTAssertEqual(
+            result.segments.map(\.speakerID),
+            ["Speaker 1", "Speaker 2", "Speaker 1", "Speaker 2", "Speaker 3", "Speaker 4"]
+        )
+        XCTAssertEqual(result.centroids.count, 4)
+        XCTAssertEqual(result.centroids["Speaker 2"], basis(1), "the bit leaves the voice as it was")
+    }
+
     func testAssignSpeakersKeepsMicrophonePinnedInDualChannelMeeting() {
         let utterances = [
-            MeetingUtterance(channel: .microphone, start: 0, end: 5, text: "Welcome everyone."),
+            // Older versions gave a number to the person, too.
+            MeetingUtterance(channel: .microphone, start: 0, end: 5, text: "Welcome everyone.", speakerID: "Speaker 3"),
             MeetingUtterance(channel: .system, start: 5, end: 10, text: "Thanks for having me."),
             MeetingUtterance(channel: .system, start: 11, end: 16, text: "Great to be here too."),
         ]
@@ -56,6 +85,55 @@ final class SpeakerDiarizationTests: XCTestCase {
         XCTAssertTrue(formatted.contains("You · 00:00:00"))
         XCTAssertTrue(formatted.contains("Anna · 00:00:05"))
         XCTAssertTrue(formatted.contains("Grisha · 00:00:11"))
+    }
+
+    /// Nobody leaves a pause in a conversation, so two people share a paragraph.
+    func testAParagraphIsPartedWhereSomebodyElseTakesOver() {
+        let said = MeetingUtterance(
+            channel: .system, start: 10, end: 20, text: "Is it ready?  Yes, since Monday. Good."
+        )
+        let segments = [
+            DiarizationSegment(start: 9, end: 16, speakerID: "Speaker 1"),
+            // Too short to be believed in the middle of a sentence.
+            DiarizationSegment(start: 11, end: 11.4, speakerID: "Speaker 2"),
+            DiarizationSegment(start: 16, end: 18.9, speakerID: "Speaker 2"),
+            DiarizationSegment(start: 19, end: 21, speakerID: "Speaker 1"),
+        ]
+        // The first question was asked slowly, which the length of its words doesn't tell.
+        let heard = [("is", 0.0, 1.0), ("it", 1.0, 1.4), ("ready", 1.5, 6), ("yes", 6.1, 7), ("since", 7, 8),
+                     ("monday", 8, 8.9), ("good", 9.2, 10)].map { WordTimestamp(text: $0.0, start: $0.1, end: $0.2) }
+
+        XCTAssertEqual(SpeakerClustering.shared([said], segments: segments, channelsToDiarize: [.system]), [said])
+        let parts = SpeakerClustering.assignSpeakers(to: [said], segments: segments, heard: [said.id: heard])
+        XCTAssertEqual(parts.map(\.text), ["Is it ready?", "Yes, since Monday.", "Good."])
+        XCTAssertEqual(parts.map(\.speakerID), ["Speaker 1", "Speaker 2", "Speaker 1"])
+        XCTAssertEqual(parts.map(\.start), [10, 16.1, 19.2])
+        XCTAssertEqual(parts.map(\.end), [16, 18.9, 20])
+        XCTAssertEqual(parts[0].id, said.id)
+        XCTAssertEqual(Set(parts.map(\.id)).count, 3)
+
+        // Parted once, it stays so: the voices can be told apart again.
+        XCTAssertEqual(SpeakerClustering.assignSpeakers(to: parts, segments: segments), parts)
+        // Without the times the words share the paragraph by their length.
+        let unheard = MeetingUtterance(channel: .system, start: 0, end: 8, text: "Who is it? It is me.")
+        XCTAssertEqual(SpeakerClustering.assignSpeakers(to: [unheard], segments: [
+            DiarizationSegment(start: 0, end: 4, speakerID: "Speaker 1"),
+            DiarizationSegment(start: 4, end: 8, speakerID: "Speaker 2"),
+        ]).map(\.text), ["Who is it?", "It is me."])
+    }
+
+    /// A call has the person on one side of the sound and the others on the next.
+    func testOnlyInACallTheOthersHaveASideOfTheirOwn() {
+        func recording(of others: Bool, from file: RecordingImportLanguage? = nil) -> MeetingRecordingMetadata {
+            var recording = MeetingRecordingMetadata(
+                startedAt: Date(), duration: 5, systemAudio: SystemAudioSummary(wasRequested: others)
+            )
+            recording.importLanguage = file
+            return recording
+        }
+        XCTAssertEqual(recording(of: true).channelOfOthers, 1)
+        XCTAssertNil(recording(of: false).channelOfOthers)
+        XCTAssertNil(recording(of: true, from: .automatic).channelOfOthers)
     }
 
     func testVoiceprintMatchingIsOneToOneAndStorePersists() throws {

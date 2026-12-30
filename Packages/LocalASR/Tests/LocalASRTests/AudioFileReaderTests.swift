@@ -150,6 +150,9 @@ final class AudioFileReaderTests: XCTestCase {
         XCTAssertEqual(samples.count, 16_000)
         XCTAssertGreaterThan(samples.map { abs($0) }.max() ?? 0, 0.1,
                              "default AVAudioConverter mapping must not discard the other speaker")
+        // A call: the person on the left, who was silent here, and the others on the right.
+        XCTAssertEqual(try reader.samples(from: url, channel: 0).map { abs($0) }.max(), 0)
+        XCTAssertEqual(try reader.samples(from: url, channel: 1).map { abs($0) }.max() ?? 0, 0.4, accuracy: 0.05)
     }
 
     func testMixesStereoDownToMono() throws {

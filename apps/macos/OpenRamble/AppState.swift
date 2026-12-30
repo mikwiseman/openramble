@@ -9747,9 +9747,10 @@ public final class AppState {
               store.transcript(for: id)?.utterances.isEmpty == false,
               let audioURL = store.audioURL(for: id) else { return }
 
-        let isDualChannelMeeting = metadata.isMeeting && !metadata.isImported && store.rawAudioURL(for: id) != nil
-        let rawWAV = store.rawAudioURL(for: id)
-        let channelLayout = metadata.channelLayout
+        // In a call the microphone is the person, and only the other side is told
+        // apart. The finished file keeps the two sides apart, too.
+        let others = metadata.channelOfOthers
+        let channels: Set<MeetingChannel> = others == nil ? [.microphone, .system] : [.system]
         let diarizer = speakerDiarizer
 
         diarizingRecordingID = id
@@ -9759,26 +9760,12 @@ public final class AppState {
                 Task { await diarizer.releaseRecordingModels() }
             }
             do {
-                let samples: [Float]
-                let channelsToDiarize: Set<MeetingChannel>
-                if isDualChannelMeeting, let rawWAV {
-                    let reader = MeetingPCMWindowReader(url: rawWAV, channelLayout: channelLayout)
-                    let fileBytes = (try? FileManager.default.attributesOfItem(atPath: rawWAV.path)[.size] as? Int) ?? 0
-                    let frameCount = max(0, (fileBytes - MeetingPCMWindowReader.headerBytes) / (channelLayout.count * 2))
-                    if frameCount > 0 {
-                        samples = try reader.read(channel: .system, startFrame: 0, frameCount: frameCount)
-                        channelsToDiarize = [.system]
-                    } else {
-                        samples = try AudioFileReader().samples(from: audioURL)
-                        channelsToDiarize = [.microphone, .system]
-                    }
-                } else {
-                    samples = try AudioFileReader().samples(from: audioURL)
-                    channelsToDiarize = [.microphone, .system]
-                }
-
+                let samples = try await Task.detached {
+                    try AudioFileReader().samples(from: audioURL, channel: others)
+                }.value
                 let result = try await diarizer.diarize(samples: samples, modelDirectory: modelDir)
-                try self?.keepVoices(result, of: id, in: channelsToDiarize)
+                let heard = await self?.wordTimes(in: id, channels, sound: samples, segments: result.segments)
+                try self?.keepVoices(result, of: id, in: channels, heard: heard ?? [:])
             } catch {
                 self?.notify(DictationNotice(
                     kind: .failure,
@@ -9788,23 +9775,71 @@ public final class AppState {
         }
     }
 
+    /// When each word was said, for the paragraphs in which more than one voice
+    /// speaks: these are read once more, and nothing but the times is used. A
+    /// dictation goes first. What can't be read is parted by the length of its
+    /// words.
+    private func wordTimes(
+        in id: UUID, _ channels: Set<MeetingChannel>, sound: [Float], segments: [DiarizationSegment]
+    ) async -> [UUID: [WordTimestamp]] {
+        let shared = SpeakerClustering.shared(
+            meetingStore?.transcript(for: id)?.utterances ?? [], segments: segments, channelsToDiarize: channels
+        )
+        guard !shared.isEmpty, let transcriber else { return [:] }
+        if !isEngineReady { await warmUpEngine() }
+        let arbiter = engineArbiter
+        func words(from start: TimeInterval, to end: TimeInterval) async -> [ASRResult.Word] {
+            let from = min(sound.count, Int(start * 16_000)), to = min(sound.count, Int(end * 16_000))
+            while from < to {
+                await arbiter.awaitDictationEnd()
+                do {
+                    return try await transcriber.transcribeTimed(
+                        samples: Array(sound[from..<to]), speakerConditioning: nil, marks: false,
+                        shouldYield: { arbiter.isDictationActiveNow }
+                    ).words
+                } catch ASREngineError.cancelled {
+                    continue
+                } catch {
+                    break
+                }
+            }
+            return []
+        }
+        var heard: [UUID: [WordTimestamp]] = [:]
+        for said in shared {
+            // Only what the engine takes at once can be stopped for a dictation.
+            for start in stride(from: said.start, to: said.end, by: 30) {
+                heard[said.id, default: []] += await words(from: start, to: min(said.end, start + 30)).map {
+                    WordTimestamp(text: $0.text, start: start - said.start + $0.start, end: start - said.start + $0.end)
+                }
+            }
+        }
+        return heard
+    }
+
     /// Writes into a recording who said what.
     ///
     /// Telling the voices apart takes a while. A word may have been put right
     /// meanwhile, so the transcript is read here, and its words stay as they
     /// are now: each gets the voice that was heard at its time.
-    func keepVoices(_ result: DiarizationResult, of id: UUID, in channels: Set<MeetingChannel>) throws {
+    func keepVoices(
+        _ result: DiarizationResult, of id: UUID, in channels: Set<MeetingChannel>, heard: [UUID: [WordTimestamp]] = [:]
+    ) throws {
         guard let store = meetingStore, var metadata = store.metadata(for: id),
               var transcript = store.transcript(for: id) else { return }
         transcript.utterances = SpeakerClustering.assignSpeakers(
-            to: transcript.utterances, segments: result.segments, channelsToDiarize: channels
+            to: transcript.utterances, segments: result.segments, channelsToDiarize: channels, heard: heard
         )
         try store.write(transcript, for: id)
 
-        let matched = SpeakerClustering.matchVoiceprints(centroids: result.centroids, voiceprints: voiceprints)
-        for (speakerID, name) in matched where metadata.speakerNames[speakerID] == nil {
-            metadata.speakerNames[speakerID] = name
+        // A name belongs to a voice, whose number may be another than last time.
+        let named = metadata.speakerNames.compactMap { speakerID, name in
+            metadata.speakerEmbeddings[speakerID].map { Voiceprint(name: name, embedding: $0) }
         }
+        let known = SpeakerClustering.matchVoiceprints(centroids: result.centroids, voiceprints: voiceprints)
+        metadata.speakerNames = known.merging(
+            SpeakerClustering.matchVoiceprints(centroids: result.centroids, voiceprints: named)
+        ) { _, given in given }
         metadata.speakerEmbeddings = result.centroids
         try store.write(metadata)
 

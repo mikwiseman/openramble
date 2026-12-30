@@ -294,6 +294,11 @@ final class HistoryActionsTests: XCTestCase {
             MeetingUtterance(channel: .microphone, start: 2, end: 4, text: "And what did they say?"),
         ]
         try store.write(MeetingTranscript(utterances: said, decodedFrames: [.microphone: 64_000]), for: id)
+        // Told apart once before, when the voices had other numbers.
+        var before = try XCTUnwrap(store.metadata(for: id))
+        before.speakerNames = ["Speaker 1": "Anna"]
+        before.speakerEmbeddings = ["Speaker 1": [0, 1], "Speaker 2": [1, 0]]
+        try store.write(before)
         let state = harness.makeState()
         state.loadTranscript(id)
         let heard = DiarizationResult(segments: [
@@ -310,6 +315,7 @@ final class HistoryActionsTests: XCTestCase {
         XCTAssertEqual(state.transcript(for: id).map(\.speakerID), ["Speaker 1", "Speaker 2"])
         XCTAssertEqual(store.transcript(for: id)?.utterances, state.transcript(for: id))
         XCTAssertEqual(store.metadata(for: id)?.speakerEmbeddings, heard.centroids)
+        XCTAssertEqual(store.metadata(for: id)?.speakerNames, ["Speaker 2": "Anna"], "a name goes with its voice")
     }
 
     private func recording(in store: MeetingStore, at place: TimeInterval = 0) throws -> UUID {

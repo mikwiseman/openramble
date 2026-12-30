@@ -367,6 +367,12 @@ public struct MeetingRecordingMetadata: Codable, Sendable, Equatable, Identifiab
     /// channel by choice; a meeting recorded with a silent tap has two by
     /// accident, and the two must never look the same.
     public var isMeeting: Bool { systemAudio.wasRequested }
+
+    /// Where the other side of a call stands in the sound. `nil` where everybody
+    /// is on all of it: in a voice note, or in a file that was brought in.
+    public var channelOfOthers: Int? {
+        isMeeting && !isImported ? channelLayout.firstIndex(of: .system) : nil
+    }
 }
 
 /// A stretch of one channel, by position in the file — never a copy of the

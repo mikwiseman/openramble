@@ -51,6 +51,18 @@ public enum SpeakerClustering {
     /// 256-dim WeSpeaker ResNet34-LM embeddings across 10s sliding windows.
     public static let defaultDistanceThreshold: Float = 0.42
 
+    /// From this distance on, a few seconds of speech are somebody else's. On
+    /// open meetings (research/who-said-what-2026-12) nearly every stray bit of
+    /// a voice was nearer to it, and people from another meeting were further
+    /// away. The seconds are those of the turns, whose windows overlap: most
+    /// speech counts twice.
+    static let strangerDistance: Float = 0.65
+    /// Whoever speaks less than this is never counted as a person of their own,
+    /// unless hardly anything is said at all.
+    static let littleSpeech: TimeInterval = 5
+    /// So much speech is a person, however like another's the voice is.
+    static let muchSpeech = (seconds: 30.0, share: 0.05)
+
     /// Default cosine similarity required to recognize a saved local Voiceprint.
     public static let defaultVoiceprintThreshold: Float = 0.62
 
@@ -82,18 +94,18 @@ public enum SpeakerClustering {
         return max(-1, min(1, dot / denom))
     }
 
+    private struct NormalizedTurn {
+        let start: TimeInterval
+        let end: TimeInterval
+        let embedding: [Float]
+    }
+
     /// Clusters raw window-level speaker turns into globally consistent speakers.
     public static func cluster(
         turns: [DiarizationTurnInput],
         distanceThreshold: Float = defaultDistanceThreshold,
         minGapToMerge: TimeInterval = 0.6
     ) -> DiarizationResult {
-        struct NormalizedTurn {
-            let start: TimeInterval
-            let end: TimeInterval
-            let embedding: [Float]
-        }
-
         let valid: [NormalizedTurn] = turns
             .filter { $0.end > $0.start }
             .compactMap { turn in
@@ -144,30 +156,22 @@ public enum SpeakerClustering {
             clusters.remove(at: bestJ)
         }
 
-        // Order clusters deterministically by earliest speech timestamp.
-        clusters.sort { lhs, rhs in
-            let firstL = lhs.map { valid[$0].start }.min() ?? .greatestFiniteMagnitude
-            let firstR = rhs.map { valid[$0].start }.min() ?? .greatestFiniteMagnitude
+        // Order people deterministically by earliest speech timestamp.
+        let people = people(in: clusters, of: valid, distanceThreshold: distanceThreshold).sorted { lhs, rhs in
+            let firstL = lhs.members.map { valid[$0].start }.min() ?? .greatestFiniteMagnitude
+            let firstR = rhs.members.map { valid[$0].start }.min() ?? .greatestFiniteMagnitude
             return firstL < firstR
         }
 
         var rawSegments: [DiarizationSegment] = []
         var centroids: [String: [Float]] = [:]
 
-        for (clusterIdx, memberIndices) in clusters.enumerated() {
-            let speakerID = "Speaker \(clusterIdx + 1)"
-            let dim = valid[memberIndices[0]].embedding.count
-            var sumVec = [Float](repeating: 0, count: dim)
-            for idx in memberIndices {
-                let turn = valid[idx]
-                rawSegments.append(DiarizationSegment(start: turn.start, end: turn.end, speakerID: speakerID))
-                for d in 0..<dim {
-                    sumVec[d] += turn.embedding[d]
-                }
+        for (index, person) in people.enumerated() {
+            let speakerID = "Speaker \(index + 1)"
+            for idx in person.members {
+                rawSegments.append(DiarizationSegment(start: valid[idx].start, end: valid[idx].end, speakerID: speakerID))
             }
-            if let centroid = l2Normalize(sumVec) {
-                centroids[speakerID] = centroid
-            }
+            centroids[speakerID] = person.voice
         }
 
         rawSegments.sort { $0.start < $1.start }
@@ -187,22 +191,47 @@ public enum SpeakerClustering {
         return DiarizationResult(segments: merged, centroids: centroids)
     }
 
-    /// Assigns diarized speaker labels to transcript utterances by maximum
-    /// temporal overlap. Channels outside `channelsToDiarize` keep their
-    /// existing speaker label untouched (e.g. `.microphone` stays "You" in
-    /// dual-channel Mac meetings while `.system` splits into distinct people).
-    public static func assignSpeakers(
-        to utterances: [MeetingUtterance],
-        segments: [DiarizationSegment],
-        channelsToDiarize: Set<MeetingChannel> = [.microphone, .system]
-    ) -> [MeetingUtterance] {
-        guard !segments.isEmpty else { return utterances }
-        return utterances.map { utterance in
-            guard channelsToDiarize.contains(utterance.channel) else { return utterance }
-            var updated = utterance
-            updated.speakerID = speaker(for: utterance.start..<max(utterance.start, utterance.end), in: segments)
-            return updated
+    private static func centroid(of members: [Int], in turns: [NormalizedTurn]) -> [Float]? {
+        guard let first = members.first else { return nil }
+        var sum = [Float](repeating: 0, count: turns[first].embedding.count)
+        for member in members {
+            for d in sum.indices { sum[d] += turns[member].embedding[d] }
         }
+        return l2Normalize(sum)
+    }
+
+    /// Leaves one group for each person.
+    ///
+    /// Where people talk at once or only say "yes", a voice sounds a little
+    /// unlike itself. Such bits form groups of their own, a hundred of them in an
+    /// hour with four people. So the groups are asked in turn, from the one that
+    /// speaks most to the one that speaks least, whether they are somebody new.
+    /// The less was said, the less a difference proves; what is nobody new goes
+    /// to the voice it is nearest to, and leaves the sound of that voice as it was.
+    private static func people(
+        in groups: [[Int]], of turns: [NormalizedTurn], distanceThreshold: Float
+    ) -> [(members: [Int], voice: [Float])] {
+        func seconds(_ members: [Int]) -> TimeInterval { members.reduce(0) { $0 + turns[$1].end - turns[$1].start } }
+        let speech = groups.reduce(0) { $0 + seconds($1) }
+        let much = min(muchSpeech.seconds, speech * muchSpeech.share)
+        var people: [(members: [Int], voice: [Float])] = []
+        for group in groups.map({ (members: $0, seconds: seconds($0)) }).sorted(by: {
+            $0.seconds != $1.seconds ? $0.seconds > $1.seconds : $0.members[0] < $1.members[0]
+        }) {
+            guard let voice = centroid(of: group.members, in: turns) else { continue }
+            let distances = people.map { 1 - cosineSimilarity($0.voice, voice) }
+            let nearest = distances.indices.min { distances[$0] < distances[$1] }
+            let isNew = nearest.map {
+                group.seconds >= much && distances[$0] > distanceThreshold
+                    || group.seconds >= littleSpeech && distances[$0] > strangerDistance
+            }
+            if let nearest, isNew == false {
+                people[nearest].members += group.members
+            } else {
+                people.append((group.members, voice))
+            }
+        }
+        return people
     }
 
     /// Best matching speaker for an arbitrary time span, using total overlap
