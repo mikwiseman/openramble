@@ -5112,7 +5112,7 @@ public final class DictationController {
 
         // A late join must not reopen an aimed refusal or learn a mouth from
         // rejected or incomplete sound. Nor should it ask the lips twice.
-        if heardNobody || (recording.aimSigns != nil && !primaryIntact) || cleaning?.lips != nil || helperRun != nil {
+        if heardNobody || isNobodys || (recording.aimSigns != nil && !primaryIntact) || cleaning?.lips != nil || helperRun != nil {
             endLips(for: session)
         }
         let lips = self.lips(for: session)

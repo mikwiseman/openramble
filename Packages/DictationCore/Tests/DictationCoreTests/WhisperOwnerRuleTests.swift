@@ -2219,6 +2219,43 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    /// Colleagues talk beside a silent person whose voice Ramble was never taught. A face in the picture sets none of
+    /// their words free.
+    func testTheLipsSetNobodysWordsFree() async throws {
+        struct Room: LipAcousticClassifying, LipPieceJoining {
+            func classify(samples: [Float], sampleRate: Int) -> LipReadingPolicy.AcousticCondition { .loudRoom }
+            var isReady: Bool { true }
+            func joinPiece(_: LipPieceJoinRequest) async throws -> LipPieceJoinResult? {
+                LipPieceJoinResult(joinedText: "send the new file", lipsBest: "send the new file")
+            }
+        }
+        for (nobody, typed) in [(true, []), (false, ["Send the new file"])] as [(Bool, [String])] {
+            let out = try await runTake(
+                samples: Self.normalTone, signs: AimSigns(nobody ? [0, 0, 0.001, 0, 0.999, -60] : [0, 0, 1, 0, 0, 0]),
+                transcribeSamples: { _ in
+                    let text = "send the blue file"
+                    let words = text.split(separator: " ").enumerated().map { index, word in
+                        ASRResult.Word(text: String(word), start: Double(index) * 0.3 + 0.1, end: Double(index) * 0.3 + 0.3)
+                    }
+                    return ASRResult(text: text, words: words, audioDuration: 2, processingDuration: 0, engineRun: 1)
+                },
+                configure: { controller in
+                    controller.expectsEnglish = true
+                    controller.knowsVoice = { false }
+                    controller.lipReading = {
+                        LipReadingSource(
+                            config: .init(isSwitchOn: true, developerModelPath: "/fake/lips.gguf",
+                                          isModelFilePresent: true, isPlatformSupported: true, deadline: .seconds(5)),
+                            camera: OneFace(), joiner: Room(), acoustics: Room(), isVoiceLockOn: { false }
+                        )
+                    }
+                }
+            )
+            XCTAssertEqual(out.typed, typed)
+            XCTAssertEqual(out.finished.map(\.holdReason), [nobody ? .unverifiedWhisper : nil])
+        }
+    }
+
     /// A known mouth proposed different words, but the command guard kept
     /// the first sentence. The rejected sentence changed no words.
     func testDoNotCountARejectedLipSentence() async throws {
