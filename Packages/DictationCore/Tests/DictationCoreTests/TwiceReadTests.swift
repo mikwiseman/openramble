@@ -166,6 +166,33 @@ final class TwiceReadTests: XCTestCase {
         )
     }
 
+    /// Every ear hears only the colleague, one dictation after the other. The third one is read off the lips, too.
+    func testUnderAVeryLoudColleagueTheLipsAreBelievedEveryTime() async throws {
+        let mouth = KnownMouth()
+        _ = mouth.mayCount(lips: "see you tomorrow", locked: "see you tomorrow", english: "", likeness: 0.4)
+        mouth.accept(.forAWhile)
+        var source = source(hears: "so many of us had to wait", likeness: 0.05)
+        source.lipListeners = listeners(likeness: 0.05, following: "they all know a man who sold it")
+        func written(_ kept: Double) async throws -> String? {
+            let look = LipLook(mouth: mouth) {
+                LipReading(sentence: "bring the green cup", sureness: -0.1) { texts in
+                    texts.map { text in Array(repeating: text == "bring the green cup" ? -0.1 : -4, count: text.split(separator: " ").count + 1) }
+                }
+            }
+            var signs = whisper
+            signs[5] = kept
+            return try await read("", source, look, signs: signs, isProven: false).words(orFirst: "")
+        }
+        for _ in 0..<5 {
+            let text = try await written(-12)
+            XCTAssertEqual(text, "Bring The Green Cup.")
+        }
+        // Where nobody was louder, somebody else may sit there after the second time.
+        for _ in 0..<2 { _ = try await written(-1) }
+        let text = try await written(-1)
+        XCTAssertNotEqual(text, "Bring The Green Cup.")
+    }
+
     /// A film of 22 seconds, read in as many stretches as there are sentences, 4 seconds each.
     /// - Parameter asked: gets what the lips are asked about in each of them.
     private func longLook(_ sentences: [String], sureness: Double = -0.1, asked: @escaping @Sendable (Int, [String]) -> Void = { _, _ in }) -> LipLook {

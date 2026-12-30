@@ -126,6 +126,16 @@ final class WindowPicturesTests: XCTestCase {
             XCTAssertNotNil(world.state.justDeleted)
             try await see("deleted", on: stage)
             stage.change { $0.putBackDeleted(in: world.state) }
+
+            // The answer to a click, and what went wrong while nobody had the window before them.
+            let failed = DictationNotice(kind: .failure, message: "Something with a longer sentence went wrong here.")
+            world.state.notify(failed, on: stage.model.page)
+            try await see("answer", on: stage)
+            if let answer = world.state.windowNotices.overRecord(on: stage.model.page) { world.state.putAway(answer) }
+            world.state.notify(failed)
+            try await see("home-unread", on: stage) { $0.go(to: .home) }
+            let unread = try XCTUnwrap(world.state.windowNotices.onHome)
+            world.state.putAway(unread)
         }
     }
 
@@ -537,7 +547,7 @@ final class WindowPicturesTests: XCTestCase {
             // Turned up a moment ago. Why nothing was heard is drawn by the test that really
             // dictates: ScreenReaderTests.testATryThatWasNotHeardIsRepairedRightThere.
             try await see("welcome-try-it-louder-\(language.rawValue)", on: stage) { _ in
-                world.state.louderMicrophone = L10n.mac("Your microphone is now at %@. Try again.", "80%")
+                world.state.louderMicrophone = L10n.mac("Microphone at %@. Try again.", "80%")
             }
             world.state.louderMicrophone = nil
             try await see("welcome-try-it-\(language.rawValue)", on: stage) {
@@ -850,34 +860,30 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
-    /// The offers, the words that wait for a click and the other card with a button, whole
-    /// in both languages.
+    /// The words that wait for a click and the messages with a button, whole in both languages.
     func testTheCardsAfterATake() throws {
         for language in [AppLanguage.english, .russian] {
             L10n.shared.language = language
             let said = language == .russian ? "Встретимся у входа в семь." : "Let’s meet at the door at seven."
-            for name in ["voice", "only-me", "whisper", "russian", "lips", "unsure", "loud", "quiet"] {
+            for name in ["not-pasted", "copied", "not-you", "not-checked", "only-lips", "short", "quiet"] {
                 let model = OverlayModel(announcer: FakeAnnouncer())
                 switch name {
-                case "voice": XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .voice)))
-                case "only-me": XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .onlyMe, knowsVoice: true)))
-                case "whisper": XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .whisper)))
-                case "russian": XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .betterRussian, megabytes: 867)))
-                case "lips": model.setWaiting(WaitingWords(words: said, cause: .otherVoice, holdReason: .onlyLips))
-                case "unsure": model.setWaiting(WaitingWords(
-                    words: said, cause: .otherVoice, holdReason: .unverifiedWhisper, teachesWhisper: true
-                ))
+                case "not-pasted": model.setWaiting(WaitingWords(words: said, cause: .notPasted))
+                case "copied": model.setWaiting(WaitingWords(words: said, cause: .noTextField, isCopied: true))
                 case "quiet": model.showNotice(DictationNotice(
-                    kind: .info,
-                    message: L10n.mac(
-                        "Too quiet to hear. Your microphone is at %@. Turn it up and try again.", MicrophoneLevel.share(0.32)
-                    ),
-                    wordsDidNotLand: true, offersLouderMicrophone: true
+                    kind: .info, topic: .tooQuiet, message: L10n.mac("Too quiet to hear.")
                 ))
-                default: model.showNotice(DictationNotice(
-                    kind: .info, message: L10n.tr("Too noisy to be sure what you said. The recording is in Ramble."),
-                    wordsDidNotLand: false, readAgainSession: DictationSessionID()
+                case "not-checked": model.showNotice(DictationNotice(
+                    kind: .warning, topic: .voiceNotChecked,
+                    message: L10n.tr("Ramble can’t tell your voice from others now. Look at “My voice” in Settings.")
                 ))
+                case "only-lips": model.showNotice(DictationNotice(
+                    kind: .info, topic: .nothingRecognized, message: DraftHoldRule.noticeMessage(for: .onlyLips)
+                ))
+                case "short": model.showNotice(DictationNotice(
+                    kind: .info, topic: .tooShort, message: L10n.tr("Too short. Hold the key a little longer.")
+                ))
+                default: model.showNotice(DictationController.notYou())
                 }
                 for isDark in [false, true] {
                     let card = NSHostingView(rootView: OverlayView(model: model).padding(24)
@@ -885,7 +891,7 @@ final class WindowPicturesTests: XCTestCase {
                     card.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
                     card.frame.size = card.fittingSize
                     card.layoutSubtreeIfNeeded()
-                    XCTAssertGreaterThan(card.frame.height, 48 + Bauspiel.Size.capsuleHeight, name)
+                    XCTAssertGreaterThanOrEqual(card.frame.height, 48 + Bauspiel.Size.capsuleHeight, name)
                     XCTAssertLessThan(card.frame.height, 48 + 240, name)
                     guard let folder else { continue }
                     let picture = try XCTUnwrap(card.bitmapImageRepForCachingDisplay(in: card.bounds))
@@ -911,10 +917,10 @@ final class WindowPicturesTests: XCTestCase {
                 let model = OverlayModel(announcer: FakeAnnouncer())
                 switch name {
                 case "said": model.showOutcome(.switched(off[0], hint: nil))
-                case "told": model.showOutcome(.switched(on[0], hint: MainSwitch.onlyMe.howToTurnOff()))
+                case "told": model.showOutcome(.switched(on[1], hint: LipsQuestion.alsoOnlyMe()))
                 case "undo": model.showOutcome(.unsure)
                 case "louder": model.showOutcome(.louderMicrophone(
-                    L10n.mac("Your microphone is now at %@. Try again.", MicrophoneLevel.share(0.8))
+                    L10n.mac("Microphone at %@. Try again.", MicrophoneLevel.share(0.8))
                 ))
                 case "not-you": model.showOutcome(.switched(on[0], hint: MainSwitch.onlyMe.wasThatYou()))
                 case "writing":

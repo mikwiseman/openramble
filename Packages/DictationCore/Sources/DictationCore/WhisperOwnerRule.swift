@@ -168,7 +168,7 @@ public enum WhisperOwnerRule {
         /// and paste without a click. Beats today's "others only" finding.
         case pasteFromClearest
         /// Not the owner's whisper: keep today's text (or the reading of `clearest` if
-        /// today's text is empty) and hold for 1-click review as `.unverifiedWhisper`.
+        /// today's text is empty) and keep it in History as `.unverifiedWhisper`.
         case holdUnverifiedWhisper
     }
 

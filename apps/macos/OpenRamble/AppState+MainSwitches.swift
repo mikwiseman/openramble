@@ -191,18 +191,11 @@ extension AppState {
 
     // MARK: In the menu
 
-    /// The tick is the answer. Only the first time that somebody turns one on there, they hear
-    /// how to turn it off without the menu.
+    /// The tick is the answer. Only a switch that came along needs a word.
     func turnFromTheMenu(_ one: MainSwitch, on: Bool) -> WindowRequest? {
         let wasOnlyMe = isOn(.onlyMe)
         if let first = turnFromAfar(one, on: on) { return first }
-        let key = "toldHowToSay.\(one)"
-        if let also = alsoOnlyMe(one, wasOn: wasOnlyMe) {
-            tell(SwitchMark(one: one, isOn: true), hint: also)
-        } else if isOn(one), !defaults.bool(forKey: key) {
-            defaults.set(true, forKey: key)
-            tell(SwitchMark(one: one, isOn: true), hint: one.howToTurnOff())
-        }
+        if let also = alsoOnlyMe(one, wasOn: wasOnlyMe) { tell(SwitchMark(one: one, isOn: true), hint: also) }
         return nil
     }
 

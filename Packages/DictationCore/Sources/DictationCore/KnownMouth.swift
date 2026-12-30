@@ -26,7 +26,8 @@ import Foundation
 /// Beside loud colleagues the ears are hardly ever that sure. There another sign tells whose lips they are: what a
 /// stranger's say resembles no word that was heard. The person's do that now and then, too, where all ears heard only
 /// the colleague, and there the lips help most. So nothing changes before the second time in a row. After that they
-/// count only where they resemble what an ear heard, until they say the same.
+/// count only where they resemble what an ear heard, until they say the same. Where the aimed microphones say that others
+/// were louder than the whisper, that sign says nothing and isn't counted, and sure lips need no mouth that is known.
 ///
 /// Where Ramble knows which line is being read (`OneReading`), one line that the lips say, too,
 /// shows as much.
@@ -123,14 +124,18 @@ final class KnownMouth: @unchecked Sendable {
     ///   - following: what the English model heard of the person's voice alone.
     ///   - likeness: how much the voice is the person's; see `LipTeam.choose`.
     ///   - sureness: how sure the lips are of what they say; see `LipReading`.
+    ///   - othersWereLouder: whether the aimed microphones say so. Then every ear heard a colleague, and nothing but
+    ///     the lips has the person's words. So lips that are sure count there for any mouth, a new or a doubted one,
+    ///     too, unless they say something like what the colleague says.
     func mayCount(
         lips: String, locked: String, english: String, following: String? = nil, likeness: Double,
-        sureness: Double = -.infinity, now: ContinuousClock.Instant = .now
+        sureness: Double = -.infinity, othersWereLouder: Bool = false, now: ContinuousClock.Instant = .now
     ) -> Bool {
         let isTheirs = saysTheirs(lips, locked: locked, following: following)
         let isLong = LipTeam.letters(lips).count >= Self.fewestLetters
         let isOwner = likeness >= Self.isOwner
-        let saysWhatIsHeard = LipTeam.agreement(lips, english) >= Self.agrees
+        let withWhatIsHeard = LipTeam.agreement(lips, english)
+        let saysWhatIsHeard = withWhatIsHeard >= Self.agrees, resemblesWhatIsHeard = withWhatIsHeard >= Self.resembles
         let bothHear = LipTeam.agreement(locked, english) >= Self.earsAgree
         // Two that listen for the person hear the same, beside a colleague who is louder.
         let bothFollow = LipTeam.agreement(locked, following ?? "") >= Self.earsAgree
@@ -141,7 +146,7 @@ final class KnownMouth: @unchecked Sendable {
         let isTheColleagues = following.map { !isOwner || !LipTeam.letters($0).isEmpty } == true && saysWhatIsHeard
         let isLike = [locked, english, following ?? ""].contains { LipTeam.agreement(lips, $0) >= Self.resembles }
         // Where nobody listening for the person heard a word, there is nothing to resemble.
-        let isMiss = isLong && !isLike && sureness >= SeenSpeaking.leastSureness
+        let isMiss = isLong && !isLike && !othersWereLouder && sureness >= SeenSpeaking.leastSureness
             && !(LipTeam.letters(locked).isEmpty && LipTeam.letters(following ?? "").isEmpty)
         return lock.withLock {
             guard !isForgotten else { return false }
@@ -158,7 +163,10 @@ final class KnownMouth: @unchecked Sendable {
                 if doubts > 1 { know(false) }
                 return false
             }
-            return !isTheColleagues && !isDoubted && (isKnownForGood || isKnown(at: now))
+            guard !isTheColleagues else { return false }
+            // The loud one may be who the camera sees. What their lips say resembles what everybody hears, the person's hardly ever.
+            return othersWereLouder && !resemblesWhatIsHeard && isLong && sureness >= OnlyLips.leastSureness
+                || !isDoubted && (isKnownForGood || isKnown(at: now))
         }
     }
 

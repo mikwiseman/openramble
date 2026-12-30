@@ -42,7 +42,7 @@ extension AppState {
             do {
                 try await inserter.takeBack(from: target, writtenAt: writtenAt)
             } catch {
-                self?.notify(DictationNotice(kind: .info, message: L10n.mac("Click where the words are and press ⌘Z.")))
+                self?.notify(DictationNotice(kind: .info, topic: .undoByHand, message: L10n.mac("Click where the words are and press ⌘Z.")))
             }
         }
     }

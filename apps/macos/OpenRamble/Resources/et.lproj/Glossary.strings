@@ -1,7 +1,6 @@
 /* Words only the Mac app says, read before the shared Localizable table.
    English is the key itself. */
 
-"No microphone" = "Mikrofoni pole";
 "Writing" = "Kirjutan";
 "Ready. Hold %@ and speak." = "Valmis. Hoidke all klahvi %@ ja rääkige.";
 "Listening. Press %@ to finish." = "Kuulan. Lõpetamiseks vajutage klahvi %@.";
@@ -9,7 +8,6 @@
 "only your microphone" = "ainult teie mikrofon";
 "not your microphone" = "teie mikrofoni ei salvestata";
 "no sound coming in" = "heli ei tule";
-"Pasted" = "Kleebitud";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Laadi alla · %@ MB";
@@ -39,9 +37,7 @@
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Teie dikteerimiste fail oli kahjustatud. Ramble taastas, mida sai. Tekstita dikteerimisi saab uuesti tuvastada.";
-"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Teie häält ei olnud kuulda. Salvestis on alles ainult seni, kuni sulgete Ramble'i.";
 "This dictation couldn’t be saved." = "Seda dikteerimist ei õnnestunud salvestada.";
-"These words aren’t saved. Paste or delete them before you quit Ramble." = "Need sõnad pole salvestatud. Kleepige või kustutage need, enne kui Ramble’i sulgete.";
 "Saved in Ramble." = "Salvestatud Ramble'isse.";
 "It is no longer in Ramble." = "Seda ei ole enam Ramble'is.";
 
@@ -65,9 +61,10 @@
 "Ready · Only me · Hold %@" = "Valmis · Ainult mina · Hoidke all klahvi %@";
 
 /* DictationReadiness */
-"Dictation needs Accessibility access. Open Ramble." = "Dikteerimiseks on vaja Accessibility-luba. Avage Ramble.";
-"The speech model isn’t downloaded yet. Open Ramble." = "Kõnemudel pole veel alla laaditud. Avage Ramble.";
-"The speech model needs repair. Open Ramble." = "Kõnemudel vajab parandamist. Avage Ramble.";
+"Dictation needs Accessibility access." = "Dikteerimiseks on vaja Accessibility-luba.";
+"The speech model isn’t downloaded yet." = "Kõnemudel pole veel alla laaditud.";
+"The speech model needs repair." = "Kõnemudel vajab parandamist.";
+"The speech model is still getting ready." = "Kõnemudel alles valmistub.";
 
 /* WaitingWords */
 "Saved in Ramble. %@ pastes it." = "Salvestatud Ramble'isse. %@ kleebib selle.";
@@ -556,9 +553,9 @@
 "Microphone level" = "Mikrofoni tase";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofon on tasemel %@. Keerake juurde või tulge lähemale.";
 "Turn it up" = "Keera juurde";
-"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Liiga vaikne, ei ole kuulda. Mikrofon on tasemel %@. Keerake juurde ja proovige uuesti.";
+"Too quiet to hear." = "Liiga vaikne, ei ole kuulda.";
 "Click where the words are and press ⌘Z." = "Klõpsake seal, kus sõnad on, ja vajutage ⌘Z.";
-"Your microphone is now at %@. Try again." = "Mikrofon on nüüd tasemel %@. Proovige uuesti.";
+"Microphone at %@. Try again." = "Mikrofon tasemel %@. Proovige uuesti.";
 "The camera is on only while you dictate, and no picture is saved." = "Kaamera töötab ainult dikteerimise ajal ja ühtki pilti ei salvestata.";
 "One download, %@." = "Üks allalaadimine, %@.";
 "Do you often whisper in English?" = "Kas sosistate tihti inglise keeles?";
@@ -628,6 +625,10 @@
 "Uses the camera to understand your whisper in English." = "Kasutab kaamerat, et mõista teie ingliskeelset sosinat.";
 "To turn it off, say “%@”." = "Väljalülitamiseks öelge „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble pole kindel, et see olite teie. Klõpsake selle asemel Ramble’is „%@“.";
-"If you paste it, Ramble also learns your whisper." = "Kui selle kleebite, õpib Ramble ka teie sosinat.";
+"What you had copied before is gone." = "Varem kopeeritu on kadunud.";
 "Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble õpib, kuidas teie huuled liiguvad. Alles jäävad ainult arvud ja ainult selles Macis.";
 "May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Kas Ramble tohib õppida, kuidas teie huuled liiguvad? Alles jäävad ainult arvud ja ainult selles Macis.";
+"Recording stopped early. Check the text." = "Salvestamine lõppes liiga vara. Vaadake tekst üle.";
+"Recording stopped because audio couldn’t be saved to disk." = "Salvestamine peatus, sest heli ei õnnestunud kettale salvestada.";
+"The microphone was disconnected." = "Mikrofon ühendati lahti.";
+"No audio is arriving from the microphone." = "Mikrofonist heli ei saabu.";

@@ -7,13 +7,10 @@ import XCTest
 @MainActor
 final class BetterEnglishOfferTests: XCTestCase {
     private var harness: AppHarness!
-    private var overlay: DictationOverlay!
     private var now = Date(timeIntervalSince1970: 1_798_272_000)
 
     override func setUp() async throws {
         harness = try AppHarness()
-        overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(60))
-        harness.overlayOverride = overlay
     }
 
     override func tearDown() async throws {
@@ -24,33 +21,21 @@ final class BetterEnglishOfferTests: XCTestCase {
     func testTheFirstEnglishWhisperOffersTheDownloadAndOneClickFetchesIt() async throws {
         let state = try await makeState()
         try await dictate(state, whispered: false)
-        XCTAssertNil(overlay.shownTake.voiceOffer, "an ordinary voice is asked nothing")
+        XCTAssertNil(state.homeOffer, "an ordinary voice is asked nothing")
 
         try await dictate(state, whispered: true)
-        let offer = try XCTUnwrap(overlay.shownTake.voiceOffer)
+        let offer = try XCTUnwrap(state.homeOffer)
         XCTAssertEqual(offer.kind, .betterEnglish)
         XCTAssertTrue(offer.message.contains("7 MB"), offer.message)
         XCTAssertEqual(state.voicePack.asked, [], "nothing comes by itself")
 
-        overlay.shownTake.triggerVoiceOfferAction()
+        state.openVoiceOffer(offer.kind)
         XCTAssertEqual(state.voicePack.asked, [[.englishHelper]])
-        XCTAssertEqual(overlay.shownTake.outcome, .modelComes)
         XCTAssertNil(state.requestedPlace, "the person stays where they are")
 
         now += 2 * 86_400
         try await dictate(state, whispered: true)
-        XCTAssertNil(overlay.shownTake.voiceOffer, "it is on its way")
-    }
-
-    func testNotNowIsAnAnswer() async throws {
-        let state = try await makeState()
-        try await dictate(state, whispered: true)
-        overlay.shownTake.dismissVoiceOfferAsNotNow()
-        XCTAssertEqual(state.voicePack.asked, [])
-        now += 30 * 86_400
-        try await dictate(state, whispered: true)
-        XCTAssertNil(overlay.shownTake.voiceOffer)
-        XCTAssertEqual(state.voiceOfferState.betterEnglish.shownCount, 1)
+        XCTAssertNil(state.homeOffer, "it is on its way")
     }
 
     /// Home leads to a whisper that is only tried. Another offer on top of it would be too much,
@@ -64,7 +49,7 @@ final class BetterEnglishOfferTests: XCTestCase {
         )
         XCTAssertNil(state.voiceOfferTask)
         try await dictate(state, whispered: true)
-        XCTAssertEqual(overlay.shownTake.voiceOffer?.kind, .betterEnglish)
+        XCTAssertEqual(state.homeOffer?.kind, .betterEnglish)
     }
 
     /// Whoever whispers Russian is asked about the Russian one.
@@ -72,12 +57,11 @@ final class BetterEnglishOfferTests: XCTestCase {
         let state = try await makeState(models: [.englishHelper, .russianHelper])
         harness.transcription.text = Self.russian
         try await dictate(state, whispered: false)
-        XCTAssertNil(overlay.shownTake.voiceOffer)
+        XCTAssertNil(state.homeOffer)
         try await dictate(state, whispered: true)
-        XCTAssertEqual(overlay.shownTake.voiceOffer?.kind, .betterRussian)
-        overlay.shownTake.triggerVoiceOfferAction()
+        XCTAssertEqual(state.homeOffer?.kind, .betterRussian)
+        state.openVoiceOffer(.betterRussian)
         XCTAssertEqual(state.voicePack.asked, [[.russianHelper]])
-        XCTAssertEqual(overlay.shownTake.outcome, .modelComes)
     }
 
     /// Each writes its own language, so it would do nothing for another one.
@@ -85,7 +69,7 @@ final class BetterEnglishOfferTests: XCTestCase {
         let state = try await makeState()
         harness.transcription.text = Self.russian
         try await dictate(state, whispered: true)
-        XCTAssertNil(overlay.shownTake.voiceOffer)
+        XCTAssertNil(state.homeOffer)
     }
 
     // MARK: Helpers
@@ -109,7 +93,6 @@ final class BetterEnglishOfferTests: XCTestCase {
             )) }),
             downloader: harness.downloader, retryDelay: .zero, memory: 16 << 30
         ))
-        state.isOverFullScreenTalk = { false }
         state.voiceOfferClock = { [weak self] in self?.now ?? .distantPast }
         await state.refreshModelState()
         await state.voicePack.refresh()

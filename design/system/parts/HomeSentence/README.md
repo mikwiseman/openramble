@@ -8,6 +8,7 @@ On the Mac it is "Hold right ⌘, talk, let go.", all of it in ink, and only the
 - Under the cards stand the numbers, and before there are any, "Ramble types where your cursor is, in any app."
 - One click brings everything that it needs. What costs something, a camera or a download, is said once before it happens, with **Turn on** and **Not now**.
 - When something is missing, the card says the one thing that helps, with its button.
+- What Ramble noticed in a dictation and could do better, such as a whisper it doesn't know yet, stands as one quiet line with one button under the sentence. There is one at a time, and whoever sees it and dictates on has answered.
 - In a low window the pictures give way, and the switches stay.
 
 On every platform:

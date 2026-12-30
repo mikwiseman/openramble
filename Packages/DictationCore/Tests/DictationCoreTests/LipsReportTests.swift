@@ -13,6 +13,27 @@ final class LipsReportTests: XCTestCase {
             LipsReport(.init(isOpen: true, face: 1, pictures: 15), .noSay).line,
             "lips camera=open face=100% pictures=15/s result=asked-no-say"
         )
+        // Without this nobody can tell a camera that opened late from a face that wasn't there.
+        XCTAssertEqual(
+            LipsReport(.init(isOpen: true, face: 0.99, pictures: 24, opened: 1.74), .noFace).line,
+            "lips camera=open face=99% pictures=24/s opened=1.7s result=no-face"
+        )
+    }
+
+    /// Without this nobody can tell why lips alone wrote nothing: the film is gone with the take.
+    func testTheLineSaysHowSureLipsAloneWere() {
+        func line(_ sentence: String, _ sureness: Double, expectsEnglish: Bool = true) -> String {
+            LipsReport(
+                .init(isOpen: true, face: 0.99, pictures: 30), .notSure,
+                alone: .init(LipReading(sentence: sentence, sureness: sureness) { _ in nil }, expectsEnglish: expectsEnglish)
+            ).line
+        }
+        XCTAssertEqual(line("Go go to the park", -0.834), "lips camera=open face=99% pictures=30/s result=not-sure sure=-0.83 different=4")
+        XCTAssertEqual(
+            line("Go to the park", -0.4, expectsEnglish: false),
+            "lips camera=open face=99% pictures=30/s result=not-sure sure=-0.40 different=4 last=not-english"
+        )
+        XCTAssertFalse(line("Go to the park", -0.4).contains("park"))
     }
 
     func testThePageHearsWhatThePersonCanChange() {

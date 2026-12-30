@@ -18,7 +18,6 @@
 "Accessibility" = "נגישות";
 "Accessibility access" = "הרשאת ״נגישות״";
 "Accessibility access needs repair" = "הרשאת ״נגישות״ דורשת תיקון";
-"Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "האפשרות ״נגישות״ כובתה עבור Ramble, ולכן ההכתבה נעצרה. יש להפעיל אותה ב״הגדרות המערכת״.";
 "Accessibility was turned off for Ramble. Turn it on in System Settings." = "האפשרות ״נגישות״ כובתה עבור Ramble. יש להפעיל אותה ב״הגדרות המערכת״.";
 "Activate, then press the keys you want" = "יש ללחוץ כאן ואז על המקשים הרצויים";
 "Add" = "הוספה";
@@ -48,15 +47,12 @@
 "Couldn't copy the dictation." = "לא ניתן היה להעתיק את ההכתבה.";
 "Couldn't copy the transcript." = "לא ניתן היה להעתיק את התמליל.";
 "Couldn't delete the old version's recovery texts. " = "לא ניתן היה למחוק את טקסטי השחזור של הגרסה הקודמת. ";
-"Couldn't handle the selected microphone's audio format: %@" = "לא ניתן היה לעבד את פורמט השמע של המיקרופון שנבחר: %@";
 "Couldn't move the recording to the Trash." = "לא ניתן היה להעביר את ההקלטה לפח האשפה.";
-"Couldn’t pause the transcription that runs in the Terminal." = "לא ניתן היה להשהות את התמלול שפועל בטרמינל.";
 "Couldn't pause the recording." = "לא ניתן היה להשהות את ההקלטה.";
 "Couldn’t bring back unfinished dictations: %@" = "לא ניתן היה לשחזר הכתבות שלא הושלמו: %@";
 "Couldn’t create the folders Ramble needs: %@" = "לא ניתן היה ליצור את התיקיות ש-Ramble צריך: %@";
 "Couldn't put the files in place: %@" = "לא ניתן היה להעביר את הקבצים למקומם: %@";
 "Couldn't recognize that recording again." = "לא ניתן היה לזהות שוב את ההקלטה.";
-"Couldn't record audio: %@" = "לא ניתן היה להקליט שמע: %@";
 "Couldn't record audio: no free disk space." = "לא ניתן היה להקליט שמע: אין מקום פנוי בדיסק.";
 "Couldn’t record the others in the call: %@." = "לא ניתן היה להקליט את האחרים בשיחה: %@.";
 "Couldn't rename the recording." = "לא ניתן היה לשנות את שם ההקלטה.";
@@ -105,8 +101,6 @@
 "Ramble stopped bringing back unfinished dictations" = "‏Ramble הפסיק לשחזר הכתבות שלא הושלמו";
 "Key %@" = "מקש %@";
 "Last %@" = "%@ האחרונות";
-"Ramble learned %@ words from your correction." = "‏Ramble למד %@ מילים מהתיקון שלך.";
-"Ramble learned one word from your correction." = "‏Ramble למד מילה אחת מהתיקון שלך.";
 "Left Command" = "Command שמאלי";
 "Left Control" = "Control שמאלי";
 "Left Option" = "Option שמאלי";
@@ -120,7 +114,6 @@
 "Microphone" = "מיקרופון";
 "Microphone Settings" = "הגדרות המיקרופון";
 "Microphone access" = "גישה למיקרופון";
-"The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "המיקרופון כובה עבור Ramble, ולכן ההכתבה נעצרה. יש להפעיל אותו ב״הגדרות המערכת״.";
 "The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again." = "המיקרופון כובה עבור Ramble. יש להפעיל אותו ב״הגדרות המערכת״, ואז לפתוח שוב את Ramble.";
 "Microphone and Accessibility access" = "גישה למיקרופון והרשאת ״נגישות״";
 "Move recording to Trash" = "העברת ההקלטה לפח האשפה";
@@ -175,8 +168,8 @@
 "Recording no longer on disk" = "ההקלטה כבר לא נמצאת בדיסק";
 "Recording paused" = "ההקלטה מושהית";
 "Recording screen" = "מקליט את המסך";
-"Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription." = "ההקלטה נעצרה כי לא ניתן היה לשמור את השמע בדיסק. השמע שבזיכרון נשמר לצורך תמלול.";
-"Recording stopped unexpectedly." = "ההקלטה נעצרה באופן לא צפוי.";
+" What you said until then is in Ramble." = " מה שנאמר עד אז נמצא ב-Ramble.";
+"The microphone stopped." = "המיקרופון הפסיק לפעול.";
 "Recording stopped, waiting for the speech model to load" = "ההקלטה נעצרה, ממתין לטעינת מודל הדיבור";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "ההקלטה נעצרה: לא ניתן היה להמשיך לכתוב אותה. כל מה שהוקלט עד אותו רגע נשמר.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "ההקלטה נעצרה: נגמר המקום ב-Mac זה. כל מה שהוקלט עד אותו רגע נשמר.";
@@ -238,7 +231,6 @@
 "Text inserted" = "הטקסט הוכנס";
 "That dictation's audio is gone." = "השמע של ההכתבה הזו כבר לא קיים.";
 "That folder didn't work: %@" = "לא ניתן היה להשתמש בתיקייה: %@";
-"The Mac went to sleep, so recording had to stop." = "ה-Mac עבר למצב שינה, ולכן ההקלטה נעצרה.";
 "Ramble couldn’t check which files are safe to delete, so it deleted nothing." = "‏Ramble לא הצליח לבדוק אילו קבצים בטוח למחוק, ולכן לא מחק כלום.";
 "The app has no bundle identifier." = "ליישום אין מזהה חבילה.";
 "The audio and transcript are still available." = "השמע והתמליל עדיין זמינים.";
@@ -252,10 +244,8 @@
 "The file couldn't be opened." = "לא ניתן היה לפתוח את הקובץ.";
 "The key you hold down while dictating" = "המקש שמחזיקים לחוץ בזמן ההכתבה";
 "The microphone cut out for %@ s. Check the text." = "הקול מהמיקרופון נקטע למשך %@ שנ׳. כדאי לבדוק את הטקסט.";
-"The microphone or audio device was disconnected. Dictation stopped." = "המיקרופון או התקן השמע נותקו. ההכתבה נעצרה.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "לא מתקבל שמע מהמיקרופון. יש לוודא שהאוזניות מחוברות ל-Mac זה.";
 "The microphone stopped (%@)." = "המיקרופון נעצר (%@).";
-"The microphone stopped responding: %@" = "המיקרופון הפסיק להגיב: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "המיקרופון שבחרת לא מחובר. ההכתבה משתמשת בברירת המחדל של המערכת.";
 "The speech model didn’t start. Download it again: %@ MB." = "מודל הדיבור לא הופעל. הורידו אותו שוב: %@ מ״ב.";
 "The model's file list is corrupted: %@" = "רשימת הקבצים של המודל פגומה: %@";
@@ -272,7 +262,6 @@
 "A newer Ramble saved this dictionary (format %@). Update Ramble to change it. Nothing is lost." = "המילון הזה נשמר בגרסה חדשה יותר של Ramble (פורמט %@). כדי לשנות אותו יש לעדכן את Ramble. שום דבר לא אבד.";
 "The rest of this recording is being transcribed. The audio is complete." = "שאר ההקלטה עדיין מתומלל. השמע מלא.";
 "The speech model isn't ready yet." = "מודל הדיבור עדיין לא מוכן.";
-"The text was inserted, but the previous clipboard couldn't be restored." = "הטקסט הוכנס, אבל לא ניתן היה להחזיר את התוכן הקודם של לוח ההעתקה.";
 "The transcript can't be saved. The recording continues." = "לא ניתן לשמור את התמליל. ההקלטה נמשכת.";
 "Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "השמע שלהן שמור, ולכן שום דבר לא אבד. Ramble מוחק אותו אחרי שבעה ימים.";
 "This Mac can't record other apps' audio" = "Mac זה לא יכול להקליט שמע של יישומים אחרים";
@@ -321,24 +310,14 @@
 "the device changed" = "ההתקן השתנה";
 "the emoji panel" = "את חלון האמוג׳י";
 "the files passed verification, but Core ML couldn't load the model: %@" = "הקבצים עברו בדיקה, אבל Core ML לא הצליח לטעון את המודל: %@";
-"Starting the microphone took too long. Dictation was stopped." = "הפעלת המיקרופון נמשכה יותר מדי זמן. ההכתבה נעצרה.";
-" The recording couldn't be kept: %@" = " לא ניתן היה לשמור את ההקלטה: %@";
-" The recording couldn't be kept." = " לא ניתן היה לשמור את ההקלטה.";
-" The recording is kept on this Mac for a few days" = " ההקלטה נשמרת ב-Mac זה לכמה ימים";
 "Too short. Hold the key a little longer." = "קצר מדי. החזיקו את המקש לחוץ עוד קצת.";
-"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "המיקרופון לא הקליט דבר. יש לוודא שנבחר המיקרופון הנכון ושהוא לא מושתק.";
-"The speech model is still getting ready. This dictation was kept." = "מודל הדיבור עדיין מתכונן. ההכתבה הזו נשמרה.";
-"Transcribing took too long and was stopped." = "התמלול נמשך יותר מדי זמן ונעצר.";
-"Nothing was recognized, so nothing was inserted." = "שום דבר לא זוהה, ולכן שום דבר לא הוכנס.";
-"There were no words left to type." = "לא נשארו מילים להקלדה.";
+"The microphone recorded nothing." = "המיקרופון לא הקליט דבר.";
 "There were no words left, so the old text was kept." = "לא נשארו מילים, ולכן הטקסט הישן נשמר.";
 "Nothing new was recognized, so the text was kept." = "לא זוהה שום דבר חדש, ולכן הטקסט נשמר כמו שהוא.";
 "Nothing recognized" = "שום דבר לא זוהה";
-"Heard only silence from %@." = "מ-%@ נשמע רק שקט.";
+"No sound from %@." = "אין קול מ-%@.";
 "Still nothing recognized." = "עדיין שום דבר לא זוהה.";
-"The text was inserted, but pressing Return failed." = "הטקסט הוכנס, אבל הלחיצה על Return נכשלה.";
-"Couldn't record audio." = "לא ניתן היה להקליט שמע.";
-"Couldn't transcribe speech." = "לא ניתן היה לתמלל את הדיבור.";
+"Couldn’t write this down." = "לא ניתן היה לכתוב את זה.";
 "The dictionary file couldn't be read: %@" = "לא ניתן היה לקרוא את קובץ המילון: %@";
 "[couldn't transcribe this part]" = "[לא ניתן היה לתמלל את החלק הזה]";
 "No display found for recording" = "לא נמצא מסך להקלטה";
@@ -358,10 +337,8 @@
 "Unfinished dictations: %@" = "הכתבות שלא הושלמו: %@";
 "Dictation keeps using the current model. Nothing was changed." = "ההכתבה ממשיכה להשתמש במודל הנוכחי. שום דבר לא השתנה.";
 "The paste couldn't be confirmed in time. Your words are waiting and may already be in place." = "לא ניתן היה לאשר את ההדבקה בזמן. המילים שלך מחכות, וייתכן שהן כבר במקומן.";
-"A previous paste is still finishing. Your words are waiting." = "הדבקה קודמת עדיין מסתיימת. המילים שלך מחכות.";
-"The words couldn't be pasted. They are waiting." = "לא ניתן היה להדביק את המילים. הן מחכות.";
-"The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting." = "לא ניתן היה להדביק את המילים, וגם לא להחזיר את התוכן הקודם של לוח ההעתקה. המילים שלך מחכות.";
 "Copied. Press ⌘V to paste." = "הועתק. להדבקה יש ללחוץ על ‎⌘V.";
+"If your words aren’t there, press ⌘V." = "אם המילים לא שם, יש ללחוץ על ‎⌘V.";
 "Typing works again." = "ההקלדה עובדת שוב.";
 "No text field. Click one, then tap %@." = "אין שדה טקסט. יש ללחוץ על שדה ואז על %@.";
 "Not pasted." = "לא הודבק.";
@@ -379,7 +356,6 @@
 "Getting ready" = "מתכונן";
 "Writing it down" = "כותב";
 "Paste" = "הדבקה";
-"The previous clipboard couldn't be restored." = "לא ניתן היה להחזיר את התוכן הקודם של לוח ההעתקה.";
 "%@ pastes it until you quit." = "%@ להדבקה, עד היציאה מהיישום.";
 "You can paste it from the menu, until you quit Ramble." = "אפשר להדביק את זה מהתפריט, עד היציאה מ-Ramble.";
 "Allow Accessibility, so Ramble can type for you." = "יש לאשר ״נגישות״, כדי ש-Ramble יוכל להקליד בשבילך.";
@@ -410,7 +386,6 @@
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "מודל העברית האופציונלי הוא Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, ברישיון CC BY 4.0, ואומן על שמע של ivrit.ai. המרה ל-GGUF: vladkens.";
 "Remove Hebrew?" = "להסיר את העברית?";
 "Dictation in other languages keeps working. To get Hebrew back, you download %@ MB again." = "ההכתבה בשפות אחרות ממשיכה לעבוד. כדי להחזיר את העברית צריך להוריד שוב %@ מ״ב.";
-"macOS blocks typing right now, as in password fields. Your words are waiting." = "כרגע macOS חוסמת הקלדה, כמו בשדות סיסמה. המילים שלך מחכות.";
 "Opens System Settings, where you can add the Hebrew keyboard." = "פותח את ״הגדרות המערכת״, שבהן אפשר להוסיף מקלדת עברית.";
 "Hebrew is downloaded" = "מודל העברית הורד";
 "Imported file" = "קובץ מיובא";
@@ -481,8 +456,6 @@
 "Couldn’t change the settings for AI apps." = "לא ניתן היה לשנות את ההגדרות ליישומי AI.";
 "Reconnect" = "חיבור מחדש";
 "Prompt copied" = "ההנחיה הועתקה";
-"No text field" = "אין שדה טקסט";
-"Typing is blocked" = "ההקלדה חסומה";
 "Copied. No text field here. Press ⌘V to paste." = "הועתק. אין כאן שדה טקסט. להדבקה יש ללחוץ על ‎⌘V.";
 "Copied. macOS blocks typing here. Press ⌘V to paste." = "הועתק. macOS חוסמת כאן הקלדה. להדבקה יש ללחוץ על ‎⌘V.";
 "Dismiss" = "סגירה";
@@ -503,7 +476,6 @@
 "“Bullet point”" = "“Bullet point”";
 "“Send it”" = "“Send it”";
 "More" = "עוד";
-"The speech model is still downloading." = "מודל הדיבור עדיין בהורדה.";
 "Save" = "שמירה";
 "Voice Lock" = "Voice Lock";
 "Start recording" = "התחלת הקלטה";
@@ -514,8 +486,6 @@
 "Copy last dictation" = "העתקת ההכתבה האחרונה";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "מדביק את ההכתבה האחרונה ביישום הפעיל. כדי להעתיק אותה במקום להדביק, מחזיקים את Option.";
 " The recording couldn’t be kept." = " לא ניתן היה לשמור את ההקלטה.";
-" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " ההקלטה שלך נשמרה. בפתיחה הבאה של Ramble היא תופיע בתפריט, תחת ״הקלטות ששוחזרו״.";
-"%@ is blocking paste" = "%@ חוסם הדבקה";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> הוקלט ב-Ramble. התמליל הזה נוצר ב-Mac זה.";
 "After that, Ramble works without the internet." = "לאחר מכן Ramble עובד בלי אינטרנט.";
 "Allow microphone…" = "אישור גישה למיקרופון…";
@@ -607,12 +577,8 @@
 "Stop and insert" = "עצירה והדבקה";
 "Stop and quit" = "עצירה ויציאה";
 "Stopped when Ramble quit." = "נעצרה ביציאה מ-Ramble.";
-"If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings." = "אם אפשר יהיה לשחזר את ההקלטה הזו, היא תופיע בתפריט, תחת ״הקלטות ששוחזרו״.";
 "The dictations and their audio are removed from this Mac." = "ההכתבות והשמע שלהן יוסרו מ-Mac זה.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "בהקלטה האחרונה לא נשמע דבר ממה שמתנגן ב-Mac. יש לאשר את Ramble תחת ״הקלטת המסך ושמע המערכת״ ולהפעיל מחדש את היישום.";
-"The speech model is being deleted." = "מודל הדיבור נמחק כעת.";
-"The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "מודל הדיבור עובר הכנה עבור Mac זה. בדרך כלל זה לוקח 20 עד 40 שניות, וקורה רק פעם אחת.";
-"The speech model is still being checked." = "מודל הדיבור עדיין נבדק.";
 "This copy of Ramble comes without the Terminal command." = "העותק הזה של Ramble לא כולל את הפקודה לטרמינל.";
 "This copy of Ramble comes without the plugin for AI apps." = "העותק הזה של Ramble לא כולל את התוסף ליישומי AI.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "קובץ המילון הזה דורש גרסה חדשה יותר של Ramble (פורמט %@).";
@@ -734,15 +700,11 @@
 "I talk, Ramble types, and the room stays out of it." = "הדיבור שלי, ההקלדה של Ramble, והרעש בחדר נשאר בחוץ.";
 "This is my voice on an ordinary day, at an ordinary pace." = "זה הקול שלי ביום רגיל, בקצב רגיל.";
 "When someone else speaks, leave their words where they are." = "כשמישהו אחר מדבר, השאר את המילים שלו בצד.";
-" (Settings → Advanced → Show support folder)." = " (הגדרות ← מתקדם ← הצגת תיקיית התמיכה).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble לא מצליח כרגע להבחין בין הקול שלך לקולות אחרים. כדאי להציץ ב״הקול שלי״ בהגדרות.";
-"Nothing was recognized. The recording stays only until you quit Ramble." = "שום דבר לא זוהה. ההקלטה נשארת רק עד ליציאה מ-Ramble.";
-"Nothing was recognized. The recording is in Ramble." = "שום דבר לא זוהה. ההקלטה נמצאת ב-Ramble.";
-"Too quiet to hear. The recording is in Ramble." = "שקט מדי, לא שומעים. ההקלטה נמצאת ב-Ramble.";
-"Too quiet to hear. The recording stays only until you quit Ramble." = "שקט מדי, לא שומעים. ההקלטה נשארת רק עד ליציאה מ-Ramble.";
-"Your voice wasn’t heard. The recording is in Ramble." = "הקול שלך לא נשמע. ההקלטה נמצאת ב-Ramble.";
+" The recording stays only until you quit Ramble." = " ההקלטה נשארת רק עד ליציאה מ-Ramble.";
+"Nothing recognized." = "שום דבר לא זוהה.";
+" The recording is in Ramble." = " ההקלטה נמצאת ב-Ramble.";
 "General" = "כללי";
-" The recording is in Ramble, where you can transcribe it again." = " ההקלטה נמצאת ב-Ramble, ושם אפשר לתמלל אותה שוב.";
 " Your recording is saved. You’ll find it in Ramble the next time you open it." = " ההקלטה שלך נשמרה. היא תופיע ב-Ramble בפתיחה הבאה שלו.";
 "If Ramble can bring this recording back, you’ll find it in Ramble." = "אם אפשר יהיה לשחזר את ההקלטה הזו, היא תופיע ב-Ramble.";
 "%@ of 10 s" = "%@ מתוך 10 שנ׳";
@@ -837,7 +799,6 @@
 "Your voice wasn't heard. Not pasted." = "הקול שלך לא נשמע. לא הודבק טקסט.";
 
 /* LoudEmptyTake */
-"Too noisy to be sure what you said. The recording is in Ramble." = "היה רועש מדי כדי לדעת בוודאות מה אמרת. ההקלטה נמצאת ב-Ramble.";
 "Read it again" = "לזהות שוב";
 "Transcribe anyway" = "לתמלל בכל זאת";
 
@@ -846,13 +807,13 @@
 "Now the same, whispered. It takes about 12 seconds." = "עכשיו אותו הדבר, בלחישה. זה לוקח בערך 12 שניות.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "הקול שלך נשמר. אפשר להוסיף אחר כך גם את הלחישה שלך, בהגדרות.";
 "Add your whisper, and Ramble understands it better when others talk." = "כדאי להוסיף את הלחישה שלך, ו-Ramble יבין אותה טוב יותר כשאחרים מדברים.";
-"Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "לא נכתב כלום: Ramble עדיין לא מכיר את הלחישה שלך. ההקלטה נמצאת ב-Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "לוחשים? Ramble טועה פחות אחרי שהוא מכיר את הלחישה שלך.";
 "Whispering in English? A better speech model makes fewer mistakes." = "לוחשים באנגלית? מודל דיבור טוב יותר טועה פחות.";
 "Whispering in Russian? You can try a second speech model." = "לוחשים ברוסית? אפשר לנסות מודל דיבור שני.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble לא בטוח שזה היה הקול שלכם. לא הודבק.";
+"That didn’t sound like you." = "זה לא נשמע כמו הקול שלך.";
 "Someone else was talking. Ramble can leave out most of that." = "מישהו אחר דיבר. ‏Ramble יכול לסנן את רוב מה שהוא אמר.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "מישהו אחר דיבר. כדאי להוסיף את הקול שלך, ואז Ramble יסנן את רוב מה שאחרים אומרים.";
 "Only a guess from your lips. Not pasted." = "רק ניחוש לפי השפתיים שלך. לא הודבק.";

@@ -128,7 +128,8 @@ struct EverythingRow: View {
                 Button(EverythingChoice.deleteAll.title()) { asksToDelete = true }.buttonStyle(.pill)
             }
         }
-        .saysAloud(errorHint)
+        // What was not deleted, the app says itself.
+        .saysAloud(problem)
         .confirmationDialog(
             L10n.tr("Delete all dictations?"), isPresented: $asksToDelete, titleVisibility: .visible
         ) {

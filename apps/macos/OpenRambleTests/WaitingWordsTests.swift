@@ -7,7 +7,7 @@ import XCTest
 /// active. Your text is saved in the menu." It could not be clicked, left
 /// after four seconds, and sent the person to a menu that may not even be on
 /// screen. These tests pin the answer: the words stay where the person works,
-/// with the reason in plain words and one action on the dictation key.
+/// with one action on the dictation key, and Home, the menu and VoiceOver know the reason.
 @MainActor
 final class WaitingWordsTests: XCTestCase {
     private let words = "The deploy passed. Let's ship the menu bar fix on Monday."
@@ -41,7 +41,7 @@ final class WaitingWordsTests: XCTestCase {
     }
 
     /// The first dictations are often tried out in Ramble's own window, where
-    /// no field takes the words. They worked, and the block says how to go on.
+    /// no field takes the words. They worked, Home shows them, and no card says it again.
     func testTheFirstTriesInRambleAreNoFailure() {
         for take in 1...3 {
             XCTAssertEqual(WaitingWords.Cause(.pasteNotRead, inRamble: true, takes: take), .triedInRamble)
@@ -51,15 +51,14 @@ final class WaitingWordsTests: XCTestCase {
         XCTAssertEqual(WaitingWords.Cause(.targetChanged, inRamble: true, takes: 1), .targetChanged)
 
         var tried = WaitingWords(words: words, cause: .triedInRamble)
-        XCTAssertFalse(tried.isLesson, "words that are not copied still need the key")
+        XCTAssertEqual(tried.topic, .notPasted, "words that are not copied still need the key")
         XCTAssertEqual(tried.reason(key: "Right ⌘"), WaitingWords(words: words, cause: .noTextField).reason(key: "Right ⌘"))
         tried.isCopied = true
-        XCTAssertTrue(tried.isLesson)
+        XCTAssertEqual(tried.topic, .triedInRamble)
         XCTAssertEqual(
             tried.reason(key: "Right ⌘"), "That is how it works. Now click into any app and hold right ⌘."
         )
-        XCTAssertNil(tried.copiedDetail)
-        XCTAssertFalse(WaitingWords(words: words, cause: .noTextField, isCopied: true).isLesson)
+        XCTAssertEqual(WaitingWords(words: words, cause: .noTextField, isCopied: true).topic, .copied)
     }
 
     func testAppChangeDoesNotClaimTheCursorMovedOrPasteByItself() {
@@ -70,7 +69,6 @@ final class WaitingWordsTests: XCTestCase {
         XCTAssertEqual(waiting.reason(key: "Right ⌘"), "You switched to another app. Not pasted.")
         waiting.isCopied = true
         XCTAssertFalse(waiting.canKeepForLater)
-        XCTAssertEqual(waiting.copiedDetail, "You switched to another app", "a line under Copied, like its siblings")
         XCTAssertEqual(waiting.reason(key: "Right ⌘"), "You switched to another app. Copied. Press ⌘V to paste.")
     }
 
@@ -87,54 +85,44 @@ final class WaitingWordsTests: XCTestCase {
         XCTAssertEqual(WaitingWords.Cause(nil), .notPasted, "a paste that timed out reports nothing")
     }
 
-    /// Once copied, nothing is left to press: the block names the reason and
-    /// signals ⌘V, with a green clipboard glyph.
+    /// Once copied, nothing is left to press but ⌘V, and why makes no difference on the card.
+    /// Home and VoiceOver still name the reason.
     func testCopiedWordsSayToPressPaste() {
         var protected = WaitingWords(words: words, cause: .typingProtected(by: "Terminal"))
         protected.isCopied = true
-        XCTAssertEqual(protected.copiedDetail, "Terminal is blocking paste")
         XCTAssertEqual(protected.reason(key: "Right ⌘"), "Copied. Terminal is blocking paste. Press ⌘V to paste.")
         XCTAssertEqual(protected.glyph, .copied)
         XCTAssertEqual(protected.glyph.colorRole, .success)
 
         var noField = WaitingWords(words: words, cause: .noTextField, isCopied: true)
-        XCTAssertEqual(noField.copiedDetail, "No text field")
+        XCTAssertEqual(noField.headline, protected.headline)
         XCTAssertEqual(noField.reason(key: "Right ⌘"), "Copied. No text field here. Press ⌘V to paste.")
         XCTAssertEqual(noField.accessibilityLabel(keyName: "Right Command", key: "Right ⌘"), "Copied. No text field here. Press ⌘V to paste.")
         XCTAssertFalse(noField.accessibilityLabel(keyName: "Right Command", key: "Right ⌘").contains("deploy"))
 
         noField.cause = .notPasted
-        XCTAssertNil(noField.copiedDetail)
         XCTAssertEqual(noField.reason(key: "Right ⌘"), "Copied. Press ⌘V to paste.")
     }
 
-    /// Somebody else's words are in History and one click away, but the tap that
-    /// begins the next dictation must not type them.
-    func testWordsOfAnotherVoiceWaitForAClickNotForTheKey() {
-        var waiting = WaitingWords(words: words, cause: .otherVoice)
+    /// The key pastes what waits, and only words that are on the clipboard already leave by themselves.
+    func testWordsThatWaitStayUntilTheyAreTaken() {
+        var waiting = WaitingWords(words: words, cause: .notPasted)
         XCTAssertEqual(waiting.action, .paste)
+        XCTAssertTrue(waiting.keyActs)
+        XCTAssertFalse(waiting.leavesByItself)
+        waiting.isCopied = true
         XCTAssertFalse(waiting.keyActs)
         XCTAssertTrue(waiting.leavesByItself)
-        XCTAssertEqual(waiting.reason(key: "Right ⌘"), "Your voice wasn’t heard. Not pasted.")
-        XCTAssertEqual(
-            waiting.accessibilityLabel(keyName: "Right Command", key: "Right ⌘"), "Your voice wasn’t heard. Not pasted."
-        )
-        waiting.isKeptNowhereElse = true
-        XCTAssertFalse(waiting.leavesByItself, "the only copy stays")
-        XCTAssertTrue(WaitingWords(words: words, cause: .notPasted).keyActs)
-        XCTAssertFalse(WaitingWords(words: words, cause: .notPasted).leavesByItself)
     }
 
-    /// Whether it was them only the words can say, so nobody has to ask for them first.
-    func testWordsThatAskWhoseTheyAreStandOpen() {
-        for reason in DraftHoldReason.allCases {
-            var waiting = WaitingWords(words: words, cause: .otherVoice, holdReason: reason)
-            XCTAssertTrue(waiting.standsOpen, "\(reason)")
-            waiting.isCovered = true
-            XCTAssertFalse(waiting.standsOpen, "the person hides the text of their dictations")
+    /// ⌘V was sent, and nobody said that it arrived. The card must not claim either.
+    func testWordsThatMayBeThereAreNotCalledUnpasted() {
+        for isCopied in [false, true] {
+            let waiting = WaitingWords(words: words, cause: .mayBeThere, isCopied: isCopied)
+            XCTAssertEqual(waiting.topic, .mayBeThere)
+            XCTAssertEqual(waiting.headline, waiting.reason(key: "Right ⌘"))
+            XCTAssertNotEqual(waiting.headline, WaitingWords(words: words, cause: .notPasted, isCopied: isCopied).headline)
         }
-        XCTAssertFalse(WaitingWords(words: words, cause: .notPasted).standsOpen, "they know what they said")
-        XCTAssertFalse(WaitingWords(words: words, cause: .otherVoice, editFailure: "It failed.").standsOpen)
     }
 
     /// The moment typing works again, the key pastes again.
@@ -178,7 +166,6 @@ final class WaitingWordsTests: XCTestCase {
         XCTAssertEqual(blocked.reason(key: "Правый ⌘"), "Не вставилось: Терминал блокирует вставку.")
         XCTAssertEqual(blocked.actionVerb, "Копировать")
         let copiedNoField = WaitingWords(words: words, cause: .noTextField, isCopied: true)
-        XCTAssertEqual(copiedNoField.copiedDetail, "Нет поля ввода")
         XCTAssertEqual(copiedNoField.reason(key: "Правый ⌘"), "Скопировано. Здесь нет поля ввода. Нажмите ⌘V.")
         XCTAssertEqual(DictationHotkey.rightCommand.shortTitle, "Правый ⌘")
         XCTAssertEqual(DictationHotkey.rightCommand.titleInSentence, "правый Command")
@@ -193,18 +180,6 @@ final class WaitingWordsTests: XCTestCase {
     }
 
     // MARK: How it ends
-
-    /// Green is done, and done is kept: the paste and the keep both wear the
-    /// done sign. A take history could not keep is not done: it needs the
-    /// person before they quit. The glass itself is never tinted; the sign is
-    /// the one place a state has a colour.
-    func testDoneIsGreen() {
-        XCTAssertEqual(TakeOutcome.pasted(into: "Notes").glyph, .pasted)
-        XCTAssertEqual(TakeOutcome.pasted(into: "Notes").glyph.colorRole, .success)
-        XCTAssertEqual(TakeOutcome.kept(chord: "⌃⌘V").glyph, .kept)
-        XCTAssertEqual(TakeOutcome.kept(chord: "⌃⌘V").glyph.colorRole, .success)
-        XCTAssertEqual(TakeOutcome.kept(inHistory: false, chord: "⌃⌘V").glyph, .attention)
-    }
 
     func testOutcomesSayWhereTheWordsAre() {
         XCTAssertEqual(TakeOutcome.pasted(into: "Notes").message, "Pasted into Notes.")
@@ -246,6 +221,34 @@ final class WaitingWordsTests: XCTestCase {
         for number in 2...11 {
             XCTAssertEqual(unseen.next(blockIsFree: true)?.waiting.words, String(number))
         }
+        XCTAssertNil(unseen.next(blockIsFree: true))
+    }
+
+    /// What History has is said once, and only where nobody has seen the card: the next dictation
+    /// had begun by then. A card that was seen doesn't come back, and nothing goes before words that
+    /// stand nowhere else.
+    func testSavedWordsAreSaidOnceIfNobodySawTheirCard() {
+        let first = WaitingWords(words: "first", cause: .noTextField, isCopied: true)
+        let second = WaitingWords(words: "second", cause: .noTextField, isCopied: true)
+        let nowhereElse = WaitingWords(words: "third", cause: .noTextField, omittedFromHistory: true)
+        var unseen = UnseenWaitingWords()
+
+        unseen.keep((first, nil, nil), interrupted: true)
+        XCTAssertNil(unseen.next(blockIsFree: true), "it was on the screen")
+
+        unseen.keep((first, nil, nil))
+        unseen.keep((second, nil, nil))
+        XCTAssertEqual(unseen.next(blockIsFree: true)?.waiting, second, "the last one")
+        XCTAssertNil(unseen.next(blockIsFree: true), "once")
+
+        unseen.keep((first, nil, nil))
+        XCTAssertNil(unseen.next(blockIsFree: false), "a newer card is there")
+        XCTAssertNil(unseen.next(blockIsFree: true), "and this one doesn't come after it")
+
+        unseen.keep((first, nil, nil))
+        unseen.keep((nowhereElse, nil, nil))
+        unseen.keep((second, nil, nil))
+        XCTAssertEqual(unseen.next(blockIsFree: true)?.waiting, nowhereElse)
         XCTAssertNil(unseen.next(blockIsFree: true))
     }
 
@@ -294,10 +297,11 @@ final class WaitingWordsTests: XCTestCase {
     /// How it ended is the last word, over everything.
     func testAnOutcomeIsTheLastWord() {
         let waiting = WaitingWords(words: words, cause: .noTextField)
-        let block = content(waiting: waiting, outcome: .pasted(into: "Notes"))
+        let outcome = TakeOutcome.louderMicrophone("80%")
+        let block = content(waiting: waiting, outcome: outcome)
         XCTAssertNil(block.waiting)
-        XCTAssertEqual(block.outcome, .pasted(into: "Notes"))
-        XCTAssertEqual(block.glyph, .pasted)
-        XCTAssertEqual(block.voice, .speech("Pasted into Notes.", urgent: false))
+        XCTAssertEqual(block.outcome, outcome)
+        XCTAssertEqual(block.glyph, .kept)
+        XCTAssertEqual(block.voice, .speech(outcome.message, urgent: false))
     }
 }

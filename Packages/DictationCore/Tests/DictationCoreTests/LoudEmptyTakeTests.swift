@@ -357,18 +357,14 @@ final class LoudEmptyTakeTests: XCTestCase {
         let result = try await runWordlessLockedTake(historyOff: true) { voice }
 
         XCTAssertEqual(result.archived, [""])
-        XCTAssertEqual(
-            result.notices.map(\.message), ["Nothing was recognized. The recording stays only until you quit Ramble."]
-        )
-        XCTAssertNil(result.notices.first?.readAgainSession)
+        XCTAssertEqual(result.notices.map(\.topic), [.nothingRecognized])
     }
 
     func testAccidentalTapNeverShowsLoudEmptyCard() async throws {
         let voice = Self.uniformVoice(short: 0.30, long: 0.35)
         let result = try await runWordlessLockedTake(duration: 0.2) { voice }
 
-        XCTAssertNil(result.notices.first?.readAgainSession)
-        XCTAssertNotEqual(result.notices.first?.message, "Too noisy to be sure what you said. The recording is in Ramble.")
+        XCTAssertNotEqual(result.notices.first?.topic, .notYou)
     }
 
     /// Nothing was written, so he says it again at once. The question whether it was too

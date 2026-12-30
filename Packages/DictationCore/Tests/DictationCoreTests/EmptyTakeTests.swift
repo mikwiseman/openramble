@@ -112,9 +112,6 @@ final class EmptyTakeTests: XCTestCase {
         return names.filter { $0.hasPrefix("memory-recovery-") && $0.hasSuffix(".wav") }
     }
 
-    private static let leftForRecovery = "Nothing was recognized, so nothing was inserted."
-        + " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings."
-
     func testAnEmptyTakeWithSoundIsKeptInHistoryWithoutText() async throws {
         await capture.setBufferedSamples(quiet + [0.1] + quiet)
 
@@ -129,7 +126,7 @@ final class EmptyTakeTests: XCTestCase {
         XCTAssertEqual(archived.map(\.url.lastPathComponent), ["fake-take.wav"])
         XCTAssertEqual(notices.count, 1, "\(notices)")
         XCTAssertEqual(notices.first?.kind, .info)
-        XCTAssertEqual(notices.first?.message, "Nothing was recognized. The recording is in Ramble.", "says where the take went")
+        XCTAssertEqual(notices.first?.topic, .nothingRecognized)
         XCTAssertEqual(notices.first?.wordsDidNotLand, true)
         XCTAssertEqual(plays, 1)
     }
@@ -143,15 +140,13 @@ final class EmptyTakeTests: XCTestCase {
     }
 
     /// The lock can miss its own person, so the sound is never thrown away.
-    /// Nothing is typed: most often it was somebody else. The person is told, and
-    /// "Your voice wasn't heard" only where there was a voice. One click then reads it
+    /// Nothing is typed: most often it was somebody else. The person is told that it
+    /// didn't sound like them only where there was a voice. One click then writes it
     /// without the lock, because now and then it was the person.
     func testATakeTheLockLeftEmptyKeepsItsSoundInHistoryAndSaysWhy() async throws {
         let room = BlankWhisperTests.sound(breath: 0, voice: 0)
-        let takes: [(sound: [Float], refused: Bool, says: String)] = [
-            (quiet + [0.1] + quiet, false, "Nothing was recognized. The recording is in Ramble."),
-            (room, false, "Too quiet to hear. The recording is in Ramble."),
-            (BlankWhisperTests.sound(breath: 0.01, voice: 0.05), true, "Your voice wasn’t heard. The recording is in Ramble."),
+        let takes: [(sound: [Float], refused: Bool)] = [
+            (quiet + [0.1] + quiet, false), (room, false), (BlankWhisperTests.sound(breath: 0.01, voice: 0.05), true),
         ]
         for take in takes {
             await capture.setBufferedSamples(take.sound)
@@ -166,25 +161,24 @@ final class EmptyTakeTests: XCTestCase {
             XCTAssertTrue(inserted.isEmpty)
             XCTAssertEqual(kept.map(\.text), [""], "the sound, without a word")
             XCTAssertEqual(kept.map(\.leftOutByLock), [true])
-            XCTAssertEqual(kept.map(\.voiceWasRefused), [take.refused], take.says)
+            XCTAssertEqual(kept.map(\.voiceWasRefused), [take.refused])
             XCTAssertEqual(notices.count, before + 1)
-            XCTAssertEqual(notices.last?.message, take.says)
+            XCTAssertEqual(notices.last?.topic, take.refused ? .notYou : .nothingRecognized)
             XCTAssertEqual(notices.last?.kind, .info)
             XCTAssertEqual(notices.last?.wordsDidNotLand, !take.refused, "somebody else's voice makes no sound")
-            XCTAssertEqual(notices.last?.readAgainSession != nil, take.refused, take.says)
         }
     }
 
     /// The person is told what was the matter, and a microphone that stands low is that only
-    /// where nothing was loud.
+    /// where nothing was loud. Where Voice Lock turned words down nobody asks for the microphone.
     func testWhyNobodyWasHeard() async throws {
         let talk = BlankWhisperTests.sound(breath: 0.01, voice: 0.05)
         let whisper = BlankWhisperTests.sound(breath: 0.004, voice: 0)
         var clicked = whisper
         clicked.replaceSubrange(8_000 ..< 8_400, with: repeatElement(0.3, count: 400))
-        let takes: [(sound: [Float], isLocked: Bool, why: Unheard)] = [
+        let takes: [(sound: [Float], isLocked: Bool, why: Unheard?)] = [
             (whisper, false, .tooQuiet), (clicked, false, .tooQuiet), (whisper, true, .tooQuiet),
-            (talk, false, .other), (talk, true, .refused),
+            (talk, false, .other), (talk, true, nil),
         ]
         for (index, take) in takes.enumerated() {
             await capture.setBufferedSamples(take.sound)
@@ -197,7 +191,7 @@ final class EmptyTakeTests: XCTestCase {
             let before = await overlay.notices.count
             try await dictate(expectsNotice: false)
             try await waitUntil { [overlay] in await overlay!.notices.count > before }
-            XCTAssertEqual(asked, [take.why], "\(index)")
+            XCTAssertEqual(asked, take.why.map { [$0] } ?? [], "\(index)")
         }
     }
 
@@ -228,7 +222,7 @@ final class EmptyTakeTests: XCTestCase {
             XCTAssertEqual(asked, [take.refused ? .refused : .tooQuiet], "\(index)")
         }
         let notices = await overlay.notices
-        XCTAssertEqual(notices.map(\.message), [])
+        XCTAssertEqual(notices, [])
     }
 
     /// Words were recognized and the lock took them all out, so the take was
@@ -255,10 +249,7 @@ final class EmptyTakeTests: XCTestCase {
             let notices = await overlay.notices
             XCTAssertTrue(inserted.isEmpty)
             XCTAssertEqual(archived.map(\.text), [""], "the sound, without a word")
-            XCTAssertEqual(
-                notices.last?.message, "Your voice wasn’t heard. The recording is in Ramble.", "word filter: \(wordFilter)"
-            )
-            XCTAssertNotNil(notices.last?.readAgainSession, "it may have been the person after all")
+            XCTAssertEqual(notices.last?.topic, .notYou, "word filter: \(wordFilter)")
         }
     }
 
@@ -287,11 +278,7 @@ final class EmptyTakeTests: XCTestCase {
             XCTAssertTrue(inserted.isEmpty)
             XCTAssertEqual(archived.map(\.text), keeps ? [""] : [], "the sound, without a word")
             XCTAssertEqual(notice?.kind, .warning)
-            XCTAssertEqual(
-                notice?.message,
-                "Ramble can’t tell your voice from others now. Look at “My voice” in Settings."
-                    + (keeps ? "" : " Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings.")
-            )
+            XCTAssertEqual(notice?.topic, .voiceNotChecked)
         }
     }
 
@@ -301,7 +288,8 @@ final class EmptyTakeTests: XCTestCase {
         controller.microphoneName = { "Desk microphone" }
         try await dictate()
         let notices = await overlay.notices
-        XCTAssertEqual(notices.map(\.message), ["Heard only silence from Desk microphone."])
+        XCTAssertEqual(notices.map(\.topic), [.noSound])
+        XCTAssertEqual(notices.first?.message.contains("Desk microphone"), true)
         XCTAssertTrue(archived.isEmpty)
     }
 
@@ -311,7 +299,7 @@ final class EmptyTakeTests: XCTestCase {
         controller = lockedController()
         try await dictate()
         let notices = await overlay.notices
-        XCTAssertEqual(notices.map(\.message), [Self.leftForRecovery])
+        XCTAssertEqual(notices.map(\.topic), [.nothingRecognized])
     }
 
     /// Takes under five minutes are recognized from memory, so nothing waits
@@ -339,7 +327,7 @@ final class EmptyTakeTests: XCTestCase {
             "History gets the whole take while it still exists"
         )
         let notices = await overlay.notices
-        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized. The recording is in Ramble."])
+        XCTAssertEqual(notices.map(\.topic), [.nothingRecognized])
         try await waitUntil {
             let names = (try? FileManager.default.contentsOfDirectory(atPath: takes.path)) ?? []
             return !names.contains { $0.hasPrefix("memory-recovery-") }
@@ -416,9 +404,7 @@ final class EmptyTakeTests: XCTestCase {
         XCTAssertEqual(failures.map(\.stage), [.readableFile], "the lost take leaves a trace")
         XCTAssertEqual(failures.map(\.timedOut), [false])
         let notices = await overlay.notices
-        XCTAssertEqual(notices.map(\.message), [
-            "Nothing was recognized, so nothing was inserted. The recording couldn’t be kept."
-        ], "the person hears it too")
+        XCTAssertEqual(notices.map(\.topic), [.nothingRecognized], "the person hears it too")
         XCTAssertNil(notices.first?.recoveryAudio)
         XCTAssertEqual(notices.first?.kind, .info)
     }
@@ -441,7 +427,7 @@ final class EmptyTakeTests: XCTestCase {
         let notices = await overlay.notices
         XCTAssertTrue(archived.isEmpty)
         XCTAssertTrue(FileManager.default.fileExists(atPath: capture.fileURL.path), "the take History refused was deleted")
-        XCTAssertEqual(notices.map(\.message), [Self.leftForRecovery])
+        XCTAssertEqual(notices.map(\.topic), [.nothingRecognized])
         XCTAssertEqual(notices.first?.wordsDidNotLand, true)
     }
 
@@ -488,7 +474,7 @@ final class EmptyTakeTests: XCTestCase {
 
         let notices = await overlay.notices
         XCTAssertEqual(archived.map(\.text), [""])
-        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized. The recording is in Ramble."])
+        XCTAssertEqual(notices.map(\.topic), [.nothingRecognized])
     }
 
     func testAnEmptyTakeOfSilenceNamesTheMicrophoneAndKeepsNothing() async throws {
@@ -502,7 +488,8 @@ final class EmptyTakeTests: XCTestCase {
         let plays = await sounds.attentionPlays
         XCTAssertTrue(archived.isEmpty, "silence is not kept")
         XCTAssertEqual(notices.count, 1, "\(notices)")
-        XCTAssertEqual(notices.first?.message, "Heard only silence from Test Mic.")
+        XCTAssertEqual(notices.first?.topic, .noSound)
+        XCTAssertEqual(notices.first?.message.contains("Test Mic"), true)
         // Orange: a muted, dead or wrong input needs the person to act.
         XCTAssertEqual(notices.first?.kind, .warning)
         XCTAssertEqual(notices.first?.wordsDidNotLand, true)
@@ -512,7 +499,7 @@ final class EmptyTakeTests: XCTestCase {
 
     /// Without a name the words change, never the kind: it is the same
     /// silence, and it is counted the same way.
-    func testSilenceFromAnUnnamedMicrophoneSaysNothingWasRecognized() async throws {
+    func testSilenceFromAnUnnamedMicrophoneIsSaidToo() async throws {
         await capture.setBufferedSamples(quiet)
         controller.microphoneName = { nil }
 
@@ -520,7 +507,7 @@ final class EmptyTakeTests: XCTestCase {
 
         let notices = await overlay.notices
         XCTAssertTrue(archived.isEmpty)
-        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized, so nothing was inserted."])
+        XCTAssertEqual(notices.map(\.topic), [.noSound])
         XCTAssertEqual(notices.first?.kind, .warning)
         XCTAssertEqual(notices.first?.wordsDidNotLand, true)
     }
@@ -538,7 +525,7 @@ final class EmptyTakeTests: XCTestCase {
 
         let notices = await overlay.notices
         XCTAssertTrue(archived.isEmpty, "silence is not kept, however long")
-        XCTAssertEqual(notices.map(\.message), ["Heard only silence from Test Mic."])
+        XCTAssertEqual(notices.map(\.topic), [.noSound])
         XCTAssertEqual(notices.first?.kind, .warning)
     }
 
@@ -552,7 +539,7 @@ final class EmptyTakeTests: XCTestCase {
 
         let notices = await overlay.notices
         XCTAssertEqual(archived.map(\.text), [""])
-        XCTAssertEqual(notices.map(\.message), ["Nothing was recognized. The recording is in Ramble."])
+        XCTAssertEqual(notices.map(\.topic), [.nothingRecognized])
     }
 
     /// Escape while the wordless take is being handed to History is the
