@@ -1,0 +1,337 @@
+#!/usr/bin/env python3
+"""Takes in the files that people send from the recording app, on the Mac.
+
+    voices.py receive [FILE ...]   checks files and sorts them in; without FILE,
+                                   everything of the app that lies in Downloads
+    voices.py list                 numbers, minutes, who took the consent back
+    voices.py forget NUMBER        deletes a person's recordings, after a letter
+    voices.py --whispers ...       the same for the whisper round, in ~/Ramble Whispers
+    voices.py --whispers forget-films   deletes all films of faces, once the comparison is counted
+
+One file for the Python that comes with Apple's developer tools (3.9), nothing
+to install, and it calls nobody. What lies in the folder, ~/Ramble Voices:
+
+    people/017.json            the app's own name for this person's device
+    signed/017.json            name, both documents as they were signed, signature
+    recordings/017/ID.wav      one recording as the microphone gave it
+    recordings/017/ID.json     what was read, language, device, loudness, noise
+    recordings/017/ID.mp4      the lips to it, where a film belongs to a recording
+
+A person is a number, and the name stands only in signed/. A guest, whom nobody
+invited, has no name, and their recordings say "guest". A file is taken in
+as a whole and then removed from where it lay. If something in it is damaged,
+the rest is kept, the file stays, and you are told what to ask for. A note in
+which somebody takes the consent back is a file too, and is carried out here.
+
+The whisper round (web/voices/whisper) has other papers: its recordings compare
+dictation apps and may teach nothing. So neither kind is taken in with the other.
+Its papers promise that the films go as soon as the comparison is counted, and
+within a year in any case: `list` says how old the oldest one is.
+"""
+
+import argparse
+import io
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+import time
+import wave
+import zipfile
+import zlib
+from pathlib import Path
+
+HOME = Path.home() / "Ramble Voices"
+WHISPERS = Path.home() / "Ramble Whispers"
+UUID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+LARGEST_SOUND = 200 << 20
+"""The app cuts a talk after five minutes: 29 MB, and 130 MB with three microphones."""
+LARGEST_FILM = 100 << 20
+LARGEST_LETTER = 32 << 20
+LARGEST_FILE = 1 << 30
+"""The app puts 300 MB into one file. Strangers send files too, and one could unpack without end."""
+
+
+def now():
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+class Unreadable(Exception):
+    """This is no file of the app, or it broke on its way."""
+
+
+class Parcel:
+    """A file of the app: the ZIP, or the folder that a Mac made of it."""
+
+    def __init__(self, path):
+        self.path = path
+        self.zip = None
+        if not path.is_dir():
+            try:
+                self.zip = zipfile.ZipFile(path)
+            except (OSError, zipfile.BadZipFile):
+                raise Unreadable("it did not arrive whole") from None
+        self.files = {}
+        if self.zip:
+            self.files = {one.filename.rsplit("/", 1)[-1]: one for one in self.zip.infolist()}
+            if sum(one.file_size for one in self.files.values()) > LARGEST_FILE:
+                raise Unreadable("it is far larger than the app makes them")
+        else:
+            # Unpacking makes one folder, and some programs put it into another.
+            letter = next(iter([*path.glob("voices.json"), *path.glob("*/voices.json")]), None)
+            self.files = {one.name: one for one in letter.parent.iterdir()} if letter else {}
+        try:
+            self.letter = json.loads(self.read("voices.json", LARGEST_LETTER))
+            if self.letter["version"] != 1 or not UUID.fullmatch(self.letter["person"]):
+                raise Unreadable("it comes from a newer version of the app")
+        except (KeyError, TypeError, ValueError):
+            raise Unreadable("it is not from the recording app") from None
+
+    def read(self, name, most):
+        """What a file inside holds. A name that is not there is a KeyError."""
+        one = self.files[name]
+        size = one.file_size if self.zip else one.stat().st_size
+        if size > most:
+            raise ValueError(name)
+        try:
+            return self.zip.read(one) if self.zip else one.read_bytes()
+        except (OSError, zipfile.BadZipFile, zlib.error, NotImplementedError, RuntimeError):
+            raise ValueError(name) from None
+
+    def whole(self, name, most, about):
+        """What a file inside holds, if it is just what left the device. Else it is a ValueError."""
+        body = self.read(name, most)
+        if len(body) != about["bytes"] or zlib.crc32(body) != about["crc"]:
+            raise ValueError(name)
+        return body
+
+    def film(self, take):
+        """The film of a recording, None if there is none. A damaged one is a KeyError or a ValueError."""
+        return self.whole(f"{take['id']}.mp4", LARGEST_FILM, take["film"]) if take.get("film") else None
+
+    def sound(self, take):
+        """The sound of a recording, or None when it is not what left the device."""
+        try:
+            sound = self.whole(f"{take['id']}.wav", LARGEST_SOUND, take)
+            with wave.open(io.BytesIO(sound)) as made:
+                right = (made.getnchannels(), made.getsampwidth() * 8, made.getframerate()) == (take.get("channels", 1), take.get("bits", 16), take["rate"])
+            return sound if right else None
+        except (KeyError, ValueError, EOFError, wave.Error):
+            return None
+
+    def remove(self):
+        if self.zip:
+            self.zip.close()
+            self.path.unlink()
+        else:
+            shutil.rmtree(self.path)
+
+
+class Shelf:
+    """The folder with everything that arrived."""
+
+    def __init__(self, folder, of=None):
+        """`of` is the round whose files belong here: None, or "whisper"."""
+        self.folder, self.of = Path(folder), of
+        for name in ("people", "signed", "recordings"):
+            (self.folder / name).mkdir(mode=0o700, parents=True, exist_ok=True)
+
+    def put(self, path, body):
+        """Writes a file so that it is there whole or not at all."""
+        if not isinstance(body, bytes):
+            body = json.dumps(body, ensure_ascii=False, indent=1).encode()
+        path.parent.mkdir(mode=0o700, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".", delete=False) as file:
+            file.write(body)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(file.name, path)
+
+    def get(self, kind, number):
+        path = self.folder / kind / f"{number}.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+    def numbers(self):
+        return sorted(one.stem for one in (self.folder / "people").glob("*.json"))
+
+    def number(self, person):
+        return next((one for one in self.numbers() if self.get("people", one)["person"] == person), None)
+
+    def name(self, number):
+        papers = self.get("signed", number)
+        return papers[-1]["signed"].get("name", "a guest") if papers else "?"
+
+    def takes(self, number):
+        return [json.loads(one.read_text(encoding="utf-8")) for one in sorted((self.folder / "recordings" / number).glob("*.json"))]
+
+    def missing(self, number):
+        """How many recordings left the person's device and are not here."""
+        about = self.get("people", number)
+        return 0 if about.get("left") else len(set(about["all"]) - {take["id"] for take in self.takes(number)})
+
+    def receive(self, path, is_try=False):
+        """Takes one file in. Gives what to say about it, and whose it was."""
+        parcel = Parcel(path)
+        letter = parcel.letter
+        if letter.get("round") != self.of:
+            raise Unreadable("it is from the whisper round, which has other papers: use --whispers" if letter.get("round") == "whisper" else "it is not from the whisper round")
+        number = self.number(letter["person"])
+        if letter.get("delete"):
+            said = self.forget(number) if number else "Somebody took the consent back, and nothing of theirs is here."
+            parcel.remove()
+            return said, number
+        if number and self.get("people", number).get("left"):
+            parcel.remove()
+            return f"{number} took the consent back before, so this file was deleted and not taken in.", number
+        if letter.get("try") and not is_try:
+            raise Unreadable("it comes from a try, and its documents have blanks")
+        try:
+            # Who was invited signed two papers with a name. A guest agreed to one page, without a name.
+            is_guest = "agreed" in letter
+            signed, takes, everything = letter["agreed" if is_guest else "signed"], letter["takes"], letter["all"]
+            is_right = signed["text"].strip() and signed["time"] if is_guest else signed["name"].isprintable() and signed["documents"]
+            if not (is_right and all(UUID.fullmatch(one) for one in everything) and all(UUID.fullmatch(take["id"]) and take["seconds"] > 0 for take in takes)):
+                raise ValueError
+        except (AttributeError, KeyError, TypeError, ValueError):
+            raise Unreadable("it is not signed, or its list is broken") from None
+
+        notes = []
+        marks = {**({"guest": True} if is_guest else {}), **({"try": True} if letter.get("try") else {})}
+        if not number:
+            number = f"{int(max(self.numbers(), key=int, default=0)) + 1:03d}"
+            same = next((one for one in self.numbers() if not is_guest and self.name(one).casefold() == signed["name"].casefold()), None)
+            if same:
+                notes.append(f"{same} has the same name. If it is the same person on another device, that is fine.")
+            about = {"person": letter["person"], "since": now(), "all": [], **marks}
+        else:
+            about = self.get("people", number)
+        self.put(self.folder / "people" / f"{number}.json", {**about, "all": sorted({*about["all"], *everything})})
+        papers = self.get("signed", number) or []
+        if signed not in [one["signed"] for one in papers]:
+            self.put(self.folder / "signed" / f"{number}.json", [*papers, {"received": now(), "signed": signed}])
+
+        folder = self.folder / "recordings" / number
+        here = {take["id"] for take in self.takes(number)}
+        fresh, damaged = [], 0
+        for take in takes:
+            if take["id"] in here:
+                continue
+            sound = parcel.sound(take)
+            try:
+                film = parcel.film(take)
+            except (KeyError, TypeError, ValueError):
+                sound = None
+            if sound is None:
+                damaged += 1
+                continue
+            about = {name: value for name, value in take.items() if name not in ("bytes", "crc")}
+            if film is not None:
+                self.put(folder / f"{take['id']}.mp4", film)
+                about["film"] = {name: value for name, value in take["film"].items() if name not in ("bytes", "crc")}
+            self.put(folder / f"{take['id']}.wav", sound)
+            self.put(folder / f"{take['id']}.json", {**about, "person": number, "received": now(), **marks})
+            fresh.append(take)
+
+        minutes = sum(take["seconds"] for take in fresh) / 60
+        name = self.name(number)
+        said = f"{number}, {name}: {len(fresh)} new recordings, {minutes:.1f} minutes." if fresh else f"{number}, {name}: nothing new, all of it was here."
+        if is_guest:
+            notes.append("Please listen before it teaches, and delete the letter that brought it: the page promised that.")
+        if damaged:
+            notes.append(f"{damaged} recordings in it are damaged, so the file stays where it is.")
+        else:
+            parcel.remove()
+        return "\n   ".join([said, *notes]), number
+
+    def forget(self, number):
+        """Deletes every recording of a person. The papers stay, with the day they ended."""
+        name, count = self.name(number), len(self.takes(number))
+        shutil.rmtree(self.folder / "recordings" / number, ignore_errors=True)
+        self.put(self.folder / "people" / f"{number}.json", {**self.get("people", number), "left": now()})
+        papers = self.get("signed", number)
+        if papers:
+            papers[-1]["withdrawn"] = now()
+            self.put(self.folder / "signed" / f"{number}.json", papers)
+        return (f"{number}, {name}, took the consent back: {count} recordings were deleted here."
+                "\n   Please delete them in your chat with them, on your backup disk, and in every copy made for {'the comparison, published ones too' if self.of else 'teaching too'}.")
+
+
+    def films(self):
+        """All films that are still here, with the day each of them came."""
+        return [(self.folder / "recordings" / number / f"{take['id']}.mp4", take["received"]) for number in self.numbers() for take in self.takes(number) if (self.folder / "recordings" / number / f"{take['id']}.mp4").exists()]
+
+    def forget_films(self):
+        """Deletes every film. What a recording says about its film stays: it holds no picture."""
+        films = self.films()
+        for path, _ in films:
+            path.unlink()
+        return f"{len(films)} films were deleted here.\n   Please delete them on your backup disk and in every copy made for the comparison too." if films else "There are no films here."
+
+
+def arrived(downloads, of=None):
+    """What the app made and somebody saved, also when a messenger has a folder of its own there."""
+    name = f"ramble-{of or 'voice'}-*"
+    found = {*downloads.glob(name), *downloads.glob(f"*/{name}")} - {*downloads.glob(f"{name}/*")}
+    # A download that still runs is a file, or in Safari a folder, with a longer ending.
+    return sorted(one for one in found if (one.suffix == "" if one.is_dir() else one.suffix == ".zip"))
+
+
+def main(given=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--folder", type=Path, help="where everything lies (~/Ramble Voices, ~/Ramble Whispers)")
+    parser.add_argument("--whispers", dest="of", action="store_const", const="whisper", help="the files of the whisper round")
+    does = parser.add_subparsers(dest="does", required=True)
+    one = does.add_parser("receive")
+    one.add_argument("file", type=Path, nargs="*")
+    one.add_argument("--downloads", type=Path, default=Path.home() / "Downloads")
+    one.add_argument("--try", dest="is_try", action="store_true", help="take in files of the try as well")
+    does.add_parser("list")
+    does.add_parser("forget-films")
+    one = does.add_parser("forget")
+    one.add_argument("number")
+    given = parser.parse_args(given)
+    os.umask(0o077)
+    shelf = Shelf(given.folder or (WHISPERS if given.of else HOME), given.of)
+
+    if given.does == "receive":
+        files = given.file or arrived(given.downloads, given.of)
+        if not files:
+            print(f"Nothing new in {given.downloads}.")
+        well, whose = True, set()
+        for path in files:
+            try:
+                said, number = shelf.receive(path, given.is_try)
+                whose.add(number)
+                print(said)
+            except Unreadable as error:
+                well = False
+                print(f"{path.name} was not taken in: {error}. It stays where it is.")
+        for number in sorted(whose - {None}):
+            missing = shelf.missing(number)
+            if missing:
+                well = False
+                print(f"{number}, {shelf.name(number)}: {missing} recordings never arrived whole. Please ask them to open the app and press “Send it again”.")
+        return 0 if well else 1
+    if given.does == "forget":
+        if given.number not in shelf.numbers():
+            print(f"There is no {given.number}.")
+            return 1
+        print(shelf.forget(given.number))
+        return 0
+    if given.does == "forget-films":
+        print(shelf.forget_films())
+        return 0
+    for number in shelf.numbers():
+        takes = shelf.takes(number)
+        state = "took the consent back" if shelf.get("people", number).get("left") else f"{len(takes)} recordings, {sum(take['seconds'] for take in takes) / 60:.1f} minutes, {shelf.missing(number)} missing"
+        print(f"{number}  {shelf.name(number)}  {state}")
+    films = shelf.films()
+    if films:
+        print(f"{len(films)} films of faces, the oldest since {min(day for _, day in films)[:10]}. They go with forget-films once the comparison is counted.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

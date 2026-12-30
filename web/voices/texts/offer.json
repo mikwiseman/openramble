@@ -1,0 +1,67 @@
+{
+  "version": "2026-12-24",
+  "ru": {
+    "blank": { "who": "[полное имя и адрес компании]", "name": "[компания]", "contact": "[адрес для писем]", "country": "[в какой стране]" },
+    "title": "Поделиться этой записью?",
+    "lead": "Она остаётся на этом устройстве, пока вы ею не поделитесь. Если поделиться, Ramble научится лучше понимать в шуме и других людей.",
+    "parts": [
+      ["Что вы отправите", "Как вы читаете вслух. Фраз из игры: {count}. С ними идут время, вид устройства и то, какие звуки играли рядом. Имени там нет. То, что вы диктуете, туда никогда не попадает."],
+      ["Зачем", "На записях Ramble учится понимать слова и отличать один голос от другого. Для этого компьютер измеряет, чем голос особенный: это называют отпечатком голоса. По нему не выясняют, кто вы. Ваш голос не копируют, а запись не публикуют и не продают."],
+      ["Где и как долго", "Запись лежит {country}, на компьютере и резервном диске компании {name}, которая делает Ramble. Не дольше трёх лет."],
+      ["Если передумаете", "Нажмите в приложении «Забрать назад» или напишите на {contact}, в любой день и без объяснений. Запись удалят не позднее чем через 30 дней. То, чему Ramble уже научился, останется."]
+    ],
+    "more": "Всё остальное, подробно",
+    "details": [
+      ["Кто отвечает", "{who}. Писать сюда: {contact}."],
+      ["Что вы разрешаете", "Компания {name} может учить, проверять и улучшать на этой записи модели, которые переводят речь в текст и отличают голоса. Они могут быть частью бесплатных и платных программ в любой стране. Ни для чего другого запись не используют. Денег за это не платят. Все права на ваш голос остаются у вас."],
+      ["Кто может слушать", "Люди из {name} и те, кто по поручению компании работает над распознаванием речи. Учить модель могут на арендованном компьютере в Европейском союзе, копию там потом удаляют."],
+      ["Как запись доходит", "Вы сами отправляете её файлом. В письме виден ваш адрес, поэтому письмо удаляют, как только запись оказалась на компьютере. Почта или мессенджер, который вы выберете, обращается с ней по своим правилам."],
+      ["Ваши права", "Вы можете узнать, что хранится, получить копию, исправить или удалить это и пожаловаться в надзорный орган, в своей стране или {country}. Всё держится только на вашем согласии. Если вы откажетесь, в Ramble ничего не изменится."]
+    ],
+    "tick": "Мне уже есть 18 лет, на записи только мой голос, и я не живу в России или в штате Иллинойс (США).",
+    "signs": "Кнопкой «Соглашаюсь и делюсь» вы подписываете эту страницу.",
+    "yes": "Соглашаюсь и делюсь",
+    "no": "Оставить у себя",
+    "save": "Сохранить файл",
+    "broken": "Не получилось. Запись всё ещё здесь, попробуйте ещё раз.",
+    "sharedTitle": "Спасибо! Осталось отправить.",
+    "shared": "Файл {file} идёт на {contact}.",
+    "savedTitle": "Файл готов. Осталось отправить.",
+    "saved": "Приложите {file} к письму на {contact}.",
+    "letter": "Открыть письмо",
+    "subject": "Голос для Ramble",
+    "done": "Готово"
+  },
+  "en": {
+    "blank": { "who": "[full name and address of the company]", "name": "[company]", "contact": "[address for letters]", "country": "[in which country]" },
+    "title": "Share this recording?",
+    "lead": "It stays on this device unless you share it. If you do, Ramble gets better at understanding other people where it's noisy.",
+    "parts": [
+      ["What you send", "You, reading aloud. Sentences from the game: {count}. With them go the time, the kind of device, and which sounds were playing. Your name isn't in it. What you dictate is never part of it."],
+      ["What for", "Ramble learns from it to understand words, and to tell one voice from another. For that a computer measures what is special about a voice, which is called a voiceprint. It isn't used to find out who you are. Your voice isn't copied, and the recording isn't published or sold."],
+      ["Where, and how long", "It is kept {country}, on a computer and a backup disk of {name}, the company that makes Ramble. For three years at most."],
+      ["If you change your mind", "Press “Take it back” in the app, or write to {contact}, on any day and without a reason. The recording is deleted within 30 days. What Ramble has already learned stays."]
+    ],
+    "more": "Everything else, in full",
+    "details": [
+      ["Who is responsible", "{who}. Write to {contact}."],
+      ["What you allow", "{name} may use this recording to teach, test and improve models that turn speech into text and tell voices apart. They may be part of free and paid programs in any country. The recording is used for nothing else. Nobody is paid for it. Every right to your voice stays yours."],
+      ["Who can listen", "The people at {name}, and those who work on the speech recognition for them. A model may be taught on a rented computer in the European Union, and the copy there is deleted afterwards."],
+      ["How it gets there", "You send it yourself, as a file. A letter shows your address, so the letter is deleted as soon as the recording is on the computer. The mail service or messenger that you choose handles it by its own rules."],
+      ["Your rights", "You can ask what is kept, get a copy, have it corrected or deleted, and complain to a data protection authority, in your country or {country}. All of this rests on your consent alone. If you say no, nothing changes in Ramble."]
+    ],
+    "tick": "I'm 18 or older, mine is the only voice in it, and I don't live in Russia or in Illinois (USA).",
+    "signs": "With the button “I agree and share” you sign this page.",
+    "yes": "I agree and share",
+    "no": "Keep it to myself",
+    "save": "Save the file",
+    "broken": "That didn't work. The recording is still here, so please try again.",
+    "sharedTitle": "Thank you! Now send it.",
+    "shared": "The file {file} goes to {contact}.",
+    "savedTitle": "The file is ready. Now send it.",
+    "saved": "Attach {file} to a letter to {contact}.",
+    "letter": "Open a letter",
+    "subject": "A voice for Ramble",
+    "done": "Done"
+  }
+}
