@@ -2305,8 +2305,7 @@ public final class DictationController {
     private func write(
         _ run: TextPipeline.Run, unheardIn recording: CapturedRecording, target: TargetApplication?, session: DictationSessionID
     ) async {
-        if !holdsInsertion(for: session) { await inserter.waitOutAClick() }
-        await handOverToTheNextTake()
+        await handOverToTheNextTake(beforeWritingTo: target, session: session)
         guard canGoOn(session) else {
             await discard(recording.url, session: session)
             await finishWithoutInsertion(session: session)
@@ -2568,8 +2567,8 @@ public final class DictationController {
                 ),
                 target: target, session: session
             ) else { return false }
-            // With Rewrite it is an instruction, and a guess changes no text.
-            if transformBeforeInsert != nil {
+            // Neither a rewrite nor a reply can offer Undo for a guess.
+            if transformBeforeInsert != nil || target?.takesWords != nil {
                 await stayOut(run.output.text, because: .onlyLips, recording: recording, target: target, session: session)
             } else {
                 await write(run, unheardIn: recording, target: target, session: session)
@@ -2618,7 +2617,7 @@ public final class DictationController {
                     ) { return }
                     // The person wants their words, also where Ramble isn't sure of them. One click takes them back.
                     // Where it was compared with their whisper and is unlike it, somebody else whispered.
-                    if transformBeforeInsert == nil, !isDoubted,
+                    if transformBeforeInsert == nil, target?.takesWords == nil, !isDoubted,
                        await isOneWhisper(heard, signs: signs, in: recording),
                        await !Self.isSomebodyElsesWhisper(
                            heard, by: helper?.whisperVoice ?? whisperVoice, in: currentTake ?? TakeScope(), refused: .none
@@ -5786,6 +5785,7 @@ public final class DictationController {
         /// Whether it goes in all the same, with a way back: the lips are sure of it, or it is probably the person's.
         /// Not where something says that it was somebody else. Without "Only me" everybody's words are welcome.
         func goesInUnasked(_ spoken: String, despite reason: DraftHoldReason) async -> Bool {
+            guard insertionTarget?.takesWords == nil else { return false }
             if isSaidByTheLips(spoken) || knowsVoice?() == false { return true }
             guard reason == .unverifiedWhisper, whisperOwnerState?.answer == nil, !isUnlikeThePerson, let aim = recording.aimSigns,
                   let samples = bufferedSamples, !samples.isEmpty else { return false }
@@ -5877,13 +5877,13 @@ public final class DictationController {
             forRamble.whenOver()
             return true
         }
-        if await wasForRamble() { return }
+        // An answer can itself describe a spoken command.
+        if insertionTarget?.takesWords == nil, await wasForRamble() { return }
 
         func insertTheWords() async {
             // While that wait lasts, a press begins the next take as in recognition,
             // and these words then wait for its key to come up.
-            if !holdsInsertion(for: session) { await inserter.waitOutAClick() }
-            await handOverToTheNextTake()
+            await handOverToTheNextTake(beforeWritingTo: insertionTarget, session: session)
             guard shouldContinue(session) else {
                 await discard(recording.url, session: session)
                 await finishWithoutInsertion(session: session)
@@ -7278,8 +7278,11 @@ public final class DictationController {
     /// also while that one is still said. The words are not pasted while its key
     /// is down: a held key would make another shortcut of the paste. They wait
     /// for the release, and then land first.
-    private func handOverToTheNextTake() async {
+    private func handOverToTheNextTake(beforeWritingTo target: TargetApplication?, session: DictationSessionID) async {
+        let pastes = target?.takesWords == nil
+        if pastes, !holdsInsertion(for: session) { await inserter.waitOutAClick() }
         if let next = nextTakes.first { reachRecognizer(next) }
+        guard pastes else { return }
         while let last = nextTakes.last, last.isOpen, !last.isHandsFree, !cancellationRequested {
             await withCheckedContinuation { untilTheKeyIsUp = $0 }
         }

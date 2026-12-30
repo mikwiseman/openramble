@@ -85,6 +85,8 @@ protocol WaitingWordsPresenting: AnyObject {
 /// A question that an AI app asks, and its two buttons. The application owns it.
 @MainActor
 protocol QuestionPresenting: AnyObject {
+    /// The one that they see now and can answer: nothing else stands in its place.
+    var visibleQuestion: SpokenQuestion? { get }
     var onAnswer: (() -> Void)? { get set }
     var onNotNow: (() -> Void)? { get set }
     /// - Parameters:
@@ -541,6 +543,11 @@ extension DictationOverlay: WaitingWordsPresenting {
 }
 
 extension DictationOverlay: QuestionPresenting {
+    var visibleQuestion: SpokenQuestion? {
+        guard let content = model.visibleContent, content.isAsked else { return nil }
+        return content.question
+    }
+
     var onAnswer: (() -> Void)? {
         get { model.onAnswer }
         set { model.onAnswer = newValue }
@@ -1411,7 +1418,7 @@ struct OverlayView: View {
         } else if case let .answered(_, said) = content.outcome {
             VStack(alignment: .leading, spacing: 2) {
                 sentence(words)
-                aside(said).lineLimit(2)
+                if !said.isEmpty { aside(said).lineLimit(2) }
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)

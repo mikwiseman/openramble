@@ -542,7 +542,10 @@ func parseListenCommand(_ arguments: [String]) throws -> ListenCommand {
         case "--question":
             question = args.popFirst() ?? ""
         case "--from":
-            asker = args.popFirst()
+            guard let name = args.popFirst(), !name.hasPrefix("--") else {
+                throw CLIError(code: 64, message: "--from requires an app name.")
+            }
+            asker = name
         case "--timeout":
             guard let raw = args.popFirst(), let parsed = Double(raw), parsed.isFinite, parsed > 0 else {
                 throw CLIError(code: 64, message: "--timeout requires a positive number of seconds")
@@ -554,7 +557,10 @@ func parseListenCommand(_ arguments: [String]) throws -> ListenCommand {
             throw CLIError(code: 64, message: "Unknown option for listen: \(arg)\n\n\(listenUsage)")
         }
     }
-    guard let question else { return .listen(timeoutSeconds: timeoutSeconds, json: json) }
+    guard let question else {
+        guard asker == nil else { throw CLIError(code: 64, message: "--from requires --question.") }
+        return .listen(timeoutSeconds: timeoutSeconds, json: json)
+    }
     guard let asked = SpokenQuestion(question, from: asker, asker: ProcessInfo.processInfo.processIdentifier) else {
         throw CLIError(code: 65, message: "--question needs a question.")
     }
@@ -575,15 +581,17 @@ func askInRamble(_ question: SpokenQuestion, timeoutSeconds: Double, asJSON: Boo
                 Notification.Name(LocalNotice.question), object: question.id.uuidString, userInfo: nil, deliverImmediately: true
             )
         },
-        isWanted: { getppid() == parent && (ramble.isEmpty || ramble.contains(where: ProcessLife.isRunning)) }
+        isWanted: { getppid() == parent && (ramble.isEmpty || ramble.contains(where: ProcessLife.isRunning)) },
+        deliver: { words in
+            if asJSON {
+                try writeJSON(["text": words])
+            } else {
+                try FileHandle.standardOutput.write(contentsOf: Data((words + "\n").utf8))
+            }
+        }
     )
     switch ending {
-    case let .reply(.words(words)):
-        if asJSON {
-            try writeJSON(["text": words])
-        } else {
-            try FileHandle.standardOutput.write(contentsOf: Data((words + "\n").utf8))
-        }
+    case .reply(.words):
         return 0
     case .reply(.notNow):
         throw CLIError(code: 1, message: "The person doesn't want to answer by voice now.")

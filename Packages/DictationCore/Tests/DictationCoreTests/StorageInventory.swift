@@ -393,7 +393,7 @@ public enum StorageInventory {
             ),
             FileEntry(
                 name: "Questions/<id>.(question|reply).json",
-                match: .regex(#"^Questions/[0-9A-F-]{36}\.(?:question|reply)\.json(?:\.taken)?$"#),
+                match: .regex(#"^Questions/[0-9A-F-]{36}\.(?:question|reply)\.json(?:\.taken|\.received)?$"#),
                 what: "A question of an AI app, or the spoken answer to it",
                 deletedBy: [.automatic],
                 mode: 0o600,

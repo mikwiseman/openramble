@@ -55,14 +55,16 @@ final class SpokenQuestionTests: XCTestCase {
         }
     }
 
+    /// An answer that is ready changes nothing where nobody waits for it any more.
     func testWhoeverAsksHearsHowItEnded() async throws {
-        let post = post
+        let post = post, ready = try JSONEncoder().encode(QuestionPost.Reply.words("Blue."))
         func ask(for patience: Duration, pickup: Duration = .seconds(60), isTaken: Bool, isWanted: Bool = true) async throws -> QuestionPost.Ending {
-            let question = try question()
-            return try await post.ask(
-                question, for: patience, pickup: pickup, tell: { if isTaken { _ = post.takeQuestion(question.id) } },
-                isWanted: { isWanted }
-            )
+            let question = try question(), reply = support.appending(path: "Questions/\(question.id.uuidString).reply.json")
+            return try await post.ask(question, for: patience, pickup: pickup, tell: {
+                guard isTaken else { return }
+                XCTAssertEqual(post.takeQuestion(question.id), question)
+                XCTAssertNotNil(try? LocalFile.writeOutOfBackup(ready, to: reply))
+            }, isWanted: { isWanted })
         }
         let notTaken = try await ask(for: .seconds(60), pickup: .zero, isTaken: false)
         XCTAssertEqual(notTaken, .notTaken)
@@ -73,9 +75,59 @@ final class SpokenQuestionTests: XCTestCase {
         XCTAssertEqual(files, [])
     }
 
+    /// The command ended with the answer in hand, or cleared up behind itself. That is no receipt.
+    func testAnAnswerThatOnlyDisappearedHasNotArrived() async throws {
+        for isInHand in [true, false] {
+            let question = try question(), post = post
+            let reply = support.appending(path: "Questions/\(question.id.uuidString).reply.json")
+            let app = Task { try await post.give(.words("Blue."), to: question, within: .seconds(60)) }
+            while !FileManager.default.fileExists(atPath: reply.path) { await Task.yield() }
+            if isInHand {
+                try FileManager.default.moveItem(at: reply, to: reply.appendingPathExtension("taken"))
+            } else {
+                try FileManager.default.removeItem(at: reply)
+            }
+            app.cancel()
+            let given = await app.result
+            XCTAssertThrowsError(try given.get()) { XCTAssertTrue($0 is QuestionPost.NotTaken) }
+            XCTAssertEqual(files, [])
+        }
+    }
+
+    func testAnAnswerThatCouldNotBeHandedOnHasNotArrived() async throws {
+        let question = try question(), post = post
+        var app: Task<Void, any Error>?
+        do {
+            _ = try await post.ask(question, for: .seconds(60), tell: {
+                _ = post.takeQuestion(question.id)
+                app = Task { try await post.give(.words("Blue."), to: question, within: .seconds(60)) }
+            }, deliver: { _ in throw CocoaError(.fileWriteUnknown) })
+            XCTFail("nobody could write it")
+        } catch { XCTAssertEqual((error as? CocoaError)?.code, .fileWriteUnknown) }
+        app?.cancel()
+        let given = await app?.result
+        XCTAssertThrowsError(try given?.get()) { XCTAssertTrue($0 is QuestionPost.NotTaken) }
+        XCTAssertEqual(files, [])
+    }
+
+    /// Ramble was starting and heard nothing yet. What a crash has left goes away then.
+    func testAQuestionFromBeforeTheStartIsHeard() async throws {
+        let question = try question(), post = post
+        try LocalFile.ensurePrivateDirectory(at: support.appending(path: "Questions"))
+        try LocalFile.writeOutOfBackup(Data("Blue.".utf8), to: support.appending(path: "Questions/\(UUID().uuidString).reply.json.taken"))
+        let ending = try await post.ask(question, for: .zero, tell: {
+            XCTAssertEqual(post.takeAll(), [question])
+            XCTAssertEqual(files, [])
+        })
+        XCTAssertEqual(ending, .nobodyAnswered)
+    }
+
     /// Any program can ask, so what it says is cut to what the window has room for, also where the app reads it.
     func testAQuestionIsOneShortLineThatSaysWhatItShows() throws {
-        XCTAssertNil(SpokenQuestion(" \n\u{202E}", from: nil, asker: me))
+        for nothing in [" \n\u{202E}", "\u{200D}", "\u{FE0F}"] {
+            XCTAssertNil(SpokenQuestion(nothing, from: nil, asker: me))
+            XCTAssertNil(try question(from: nothing).from)
+        }
         let turned = try question("Green\n\tor \u{202E}blue\u{0007}?", from: " ")
         XCTAssertEqual(turned.text, "Green or blue ?")
         XCTAssertNil(turned.from)

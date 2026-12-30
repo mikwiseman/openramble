@@ -644,6 +644,7 @@ public final class AppState {
     public private(set) var dictationState: DictationState = .idle {
         didSet {
             guard oldValue != dictationState else { return }
+            if dictationState == .inserting || oldValue == .inserting { showQuestion() }
             if dictationState != .listening {
                 gpuKeepAwakeTask?.cancel()
                 gpuKeepAwakeTask = nil
@@ -2265,7 +2266,7 @@ public final class AppState {
         publishVocabulary()
     }
 
-    private func clearFieldContext() {
+    func clearFieldContext() {
         guard !activeFieldContextTerms.isEmpty else { return }
         activeFieldContextTerms = []
         publishVocabulary()
@@ -3643,7 +3644,8 @@ public final class AppState {
                         sessionID: self?.controller?.currentSessionID?.rawValue ?? UUID()
                     )
                     self?.noteTakeLevel()
-                    self?.captureFieldContextIfEnabled()
+                    // An answer goes into no field.
+                    if self?.controller?.takeTarget?.takesWords == nil { self?.captureFieldContextIfEnabled() }
                     self?.refreshRepoContext(for: self?.controller?.takeTarget)
                     self?.warmEngineUnderVoice()
                 }
@@ -3693,6 +3695,7 @@ public final class AppState {
                         self?.wordsWait(
                             text,
                             failure: notice.insertionFailure,
+                            isAnswer: self?.controller?.takeTarget?.takesWords != nil,
                             mayBeThere: notice.topic == .mayBeThere,
                             keptNowhereElse: notice.reason == .storage,
                             // Words that could not be saved are no lesson.
@@ -5540,6 +5543,7 @@ public final class AppState {
     private func wordsWait(
         _ words: String,
         failure: TextInsertionError?,
+        isAnswer: Bool = false,
         mayBeThere: Bool = false,
         keptNowhereElse: Bool? = nil,
         inRamble: Bool = false
@@ -5566,7 +5570,8 @@ public final class AppState {
         isWaitingHovered = false
         var waiting = WaitingWords(
             words: words,
-            cause: cause,
+            cause: isAnswer ? .notPasted : cause,
+            isAnswer: isAnswer,
             // A paste tried again changes the reason, not where the words are.
             isKeptNowhereElse: keptNowhereElse ?? waitingWords?.isKeptNowhereElse ?? false,
             omittedFromHistory: omitted,
@@ -5575,7 +5580,7 @@ public final class AppState {
         )
         if keptNowhereElse != nil, queueIfNeeded(waiting) { return }
         // A failed retry must not replace the words the person just copied.
-        if failure != .clipboardWriteFailed, !fromDeletedTake,
+        if !isAnswer, failure != .clipboardWriteFailed, !fromDeletedTake,
            waiting.hasHistoryCopy || restoredTake == nil {
             do {
                 try copyText(words)
@@ -5927,7 +5932,6 @@ public final class AppState {
         observe(keyboardNotifications, .said(LocalNotice.dictionaryChanged)) { state in
             state.reloadDictionaryFromStore()
         }
-        beginHearingQuestions()
         let questionToken = keyboardNotifications.addObserver(
             forName: .said(LocalNotice.question), object: nil, queue: nil
         ) { [weak self] notification in
@@ -5935,6 +5939,7 @@ public final class AppState {
             Task { @MainActor in self?.hearQuestion(id) }
         }
         systemObservers.append((keyboardNotifications, questionToken))
+        beginHearingQuestions()
         // Local `openramble listen` starts a hands-free take over Darwin
         // DistributedNotificationCenter (zero sockets).
         let listenToken = keyboardNotifications.addObserver(
@@ -6050,6 +6055,7 @@ public final class AppState {
     }
 
     private func forgetKeyGestures() {
+        leaveQuestionUnderKey()
         endWaitingKeyHold()
         pressDuringRecovery = nil
         firstTapDestination = nil
@@ -6743,7 +6749,11 @@ public final class AppState {
             isModelReady: modelState.isReady,
             destination: destination
         )
-        if !hardware, controller?.lastAdmission != takeBefore { keyTake = controller?.lastAdmission }
+        if controller?.lastAdmission != takeBefore {
+            if !hardware { keyTake = controller?.lastAdmission }
+            // The new recording owns the panel even while its predecessor is still being written.
+            if controller?.isNextTakeOpen == true, answered != nil { answered = nil }
+        }
     }
 
     /// Is it possible to start dictation; if not, say why.

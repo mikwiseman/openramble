@@ -314,6 +314,27 @@ final class NextTakeTests: XCTestCase {
         XCTAssertNil(controller.pendingRecovery)
     }
 
+    /// A reply never needs the front application's modifier keys to be up.
+    func testQuestionReplyDoesNotWaitForAnUnrelatedHold() async throws {
+        let controller = makeController()
+        let reply = ReadyLatch<String>()
+        var asker = TargetApplication(bundleIdentifier: nil, processIdentifier: 7, localizedName: "Question")
+        asker.takesWords = { reply.resolve($0) }
+        controller.begin(handsFree: true, isEnabled: true, isModelReady: true, destination: { asker })
+        try await until("the microphone") { controller.state == .listening }
+        controller.stopHandsFree()
+        try await until("the recognizer") { await recognizer.asked == [1] }
+        press(controller, in: "Chat")
+        try await until("the next microphone") { await capture.opened.count == 2 }
+        await recognizer.letWrite(1)
+        let first = await reply.wait(upTo: .seconds(5))
+        XCTAssertEqual(first, "First.", "the second key is still down")
+        release(controller)
+        await recognizer.letWrite(2)
+        try await until("the second dictation") { controller.state == .idle }
+        XCTAssertEqual(inserter.pasted, ["Second. > Chat"])
+    }
+
     /// "Ramble, only me." and at once the sentence itself.
     func testATakeThatWasForRambleLetsTheNextOneGoOn() async throws {
         let controller = makeController(["Ramble, only me.", "Second."])

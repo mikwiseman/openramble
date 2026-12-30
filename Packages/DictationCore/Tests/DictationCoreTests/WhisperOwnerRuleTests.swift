@@ -2078,6 +2078,29 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual([sent.returnPresses, asked], [1, 0])
     }
 
+    /// There is no Undo in the asking app. The ordinary unverified whisper exception
+    /// should leave these words with the speaker.
+    func testQuestionNeverReceivesAnUnverifiedWhisper() async throws {
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in nil }
+        let reply = ReadyLatch<String>()
+        let inserter = FakeInserter()
+        var asker = TargetApplication(bundleIdentifier: nil, processIdentifier: 7, localizedName: "Question")
+        asker.takesWords = { reply.resolve($0) }
+        inserter.frontmost = asker
+        let out = try await runTake(
+            samples: BlankWhisperTests.sound(breath: 0.01, voice: 0), signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+            transcribeSamples: { _ in
+                ASRResult(text: "Please call me back.", audioDuration: 4, processingDuration: 0, usedSpeakerConditioning: true)
+            },
+            secondEar: ear, draftHold: DraftHoldSource(recordedLikeness: { _ in 0.42 }, spokenLikeness: { _ in 0.42 }),
+            testInserter: inserter, configure: { $0.expectsEnglish = true }
+        )
+        XCTAssertNil(reply.currentValue)
+        XCTAssertEqual(out.finished.map(\.holdReason), [.unverifiedWhisper])
+        XCTAssertEqual(out.leftOut, "Please call me back.")
+    }
+
     /// The same where the ears heard them and only their voice is in doubt.
     func testUnsureWordsBringNoLineIntoATerminal() async throws {
         let alone = BlankWhisperTests.sound(breath: 0.01, voice: 0)

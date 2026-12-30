@@ -44,7 +44,7 @@ public struct SpokenQuestion: Codable, Equatable, Sendable {
             }
         }
         let line = String(String.UnicodeScalarView(seen)).split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        guard !line.isEmpty else { return nil }
+        guard line.unicodeScalars.contains(where: { !$0.properties.isDefaultIgnorableCodePoint && $0 != " " }) else { return nil }
         return line.count > length ? line.prefix(length - 1) + "…" : line
     }
 }
@@ -101,9 +101,10 @@ public struct QuestionPost: Sendable {
     ///   - pickup: how long Ramble may take to pick the question up.
     ///   - tell: tells Ramble that there is one.
     ///   - isWanted: whether both sides are still there.
+    ///   - deliver: hands the words on. Ramble hears that they arrived only once that is done.
     public func ask(
         _ question: SpokenQuestion, for patience: Duration, pickup: Duration = .seconds(3), beat: Duration = .milliseconds(50),
-        tell: () -> Void, isWanted: () -> Bool = { true }
+        tell: () -> Void, isWanted: () -> Bool = { true }, deliver: (String) throws -> Void = { _ in }
     ) async throws -> Ending {
         let asked = self.question(question.id), answered = reply(question.id)
         try put(question, at: asked)
@@ -114,12 +115,19 @@ public struct QuestionPost: Sendable {
         tell()
         let start = ContinuousClock.now
         while true {
-            if let reply = take(Reply.self, at: answered) { return .reply(reply) }
             guard isWanted() else { return .givenUp }
             let waited = start.duration(to: .now)
             if waited >= pickup, FileManager.default.fileExists(atPath: asked.path) { return .notTaken }
             if waited >= patience { return .nobodyAnswered }
-            try await Task.sleep(for: beat)
+            if let reply = take(Reply.self, at: answered) {
+                guard isWanted() else { return .givenUp }
+                guard start.duration(to: .now) < patience else { return .nobodyAnswered }
+                try Task.checkCancellation()
+                if case let .words(words) = reply { try deliver(words) }
+                try LocalFile.writeOutOfBackup(Data(), to: answered.appendingPathExtension("received"))
+                return .reply(reply)
+            }
+            try await Task.sleep(for: min(beat, patience - waited))
         }
     }
 
@@ -130,24 +138,38 @@ public struct QuestionPost: Sendable {
         take(SpokenQuestion.self, at: question(id)).flatMap { $0.id == id ? $0 : nil }
     }
 
-    /// Returns once whoever asked has taken it. Otherwise nothing of it stays, and it throws.
+    /// Returns once whoever asked says that it arrived. Otherwise nothing of it stays, and it throws.
     public func give(_ reply: Reply, to question: SpokenQuestion, within limit: Duration = .seconds(1)) async throws {
         let answered = self.reply(question.id)
-        guard ProcessLife.isRunning(question.asker) else { throw NotTaken() }
+        let receipt = answered.appendingPathExtension("received")
+        guard !Task.isCancelled, ProcessLife.isRunning(question.asker) else { throw NotTaken() }
         try put(reply, at: answered)
+        defer {
+            try? LocalFile.removeFileIfPresent(at: answered)
+            try? LocalFile.removeFileIfPresent(at: answered.appendingPathExtension("taken"))
+            try? LocalFile.removeFileIfPresent(at: receipt)
+        }
         let start = ContinuousClock.now
-        while FileManager.default.fileExists(atPath: answered.path) {
+        // An answer that is gone proves nothing: whoever asked may have ended with it in hand.
+        while !FileManager.default.fileExists(atPath: receipt.path) {
             if start.duration(to: .now) >= limit || Task.isCancelled || !ProcessLife.isRunning(question.asker) {
-                // Taken after all, at the last moment.
-                guard (try? FileManager.default.removeItem(at: answered)) != nil else { return }
-                throw NotTaken()
+                // A command may have written its receipt just before exiting.
+                guard FileManager.default.fileExists(atPath: receipt.path) else { throw NotTaken() }
+                return
             }
             try? await Task.sleep(for: .milliseconds(10))
         }
     }
 
-    /// What a crash left behind.
-    public func clear() { try? LocalFile.removeFileIfPresent(at: folder) }
+    /// What was asked while Ramble was starting. Whatever else lies there, a crash has left.
+    public func takeAll() -> [SpokenQuestion] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        return files.compactMap { file in
+            if file.lastPathComponent.hasSuffix(".question.json") { return take(SpokenQuestion.self, at: file) }
+            try? LocalFile.removeFileIfPresent(at: file)
+            return nil
+        }
+    }
 }
 
 public enum ProcessLife {

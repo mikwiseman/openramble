@@ -65,6 +65,8 @@ struct WaitingWords: Equatable {
     /// The words, as they would have been pasted.
     var words: String
     var cause: Cause
+    /// Nobody asked to put a failed reply in the front window or on the clipboard.
+    var isAnswer = false
     /// The words are on the clipboard and wait for the person's own ⌘V.
     var isCopied = false
     /// An automatic copy can be interrupted before the person sees it.
@@ -97,6 +99,7 @@ struct WaitingWords: Equatable {
     }
 
     var action: Action {
+        if isAnswer { return .copy }
         if editFailure != nil { return .retry }
         if case .typingProtected = cause { return .copy }
         return .paste

@@ -10,6 +10,8 @@ private final class AskingOverlay: OverlayPresenting, WaitingWordsPresenting, Qu
     var onWaitingHoverChange: ((Bool) -> Void)?
     var onAnswer: (() -> Void)?
     var onNotNow: (() -> Void)?
+    var isBehindSomethingElse = false
+    var visibleQuestion: SpokenQuestion? { isBehindSomethingElse ? nil : asked }
     private(set) var asked: SpokenQuestion?
     private(set) var answered: SpokenQuestion?
     private(set) var outcomes: [TakeOutcome] = []
@@ -70,12 +72,13 @@ final class AppStateQuestionTests: XCTestCase {
         }
     }
 
-    private func press(for hold: Duration) async throws {
+    private func press(for hold: Duration, beforeItIsKnown: () -> Void = {}) async throws {
         let now = ContinuousClock.now
         harness.monitor.pressedAt = now
         harness.monitor.onPress?()
         try await until("the microphone") { state.dictationState == .listening }
         harness.monitor.releasedAt = now + hold
+        beforeItIsKnown()
         harness.monitor.onRelease?()
     }
 
@@ -161,11 +164,100 @@ final class AppStateQuestionTests: XCTestCase {
         try await until("the microphone") { state.dictationState == .listening }
         agent.terminate()
         try await until("the news of it") { state.questions.isEmpty }
-        try await endTheTake()
+        XCTAssertNil(block.answered)
+        try await until("the answering microphone closes by itself") { state.dictationState == .idle }
         XCTAssertEqual(state.waitingWords?.words, "Ping test")
+        XCTAssertTrue(harness.copied.isEmpty)
+        XCTAssertEqual(state.waitingWords?.action, .copy)
+        state.performWaitingAction()
+        XCTAssertEqual(harness.copied, ["Ping test"])
         XCTAssertNil(block.asked)
         XCTAssertEqual(block.outcomes, [])
         let texts = await pasted()
         XCTAssertEqual(texts, [])
+    }
+
+    /// They tapped to answer, and the question went away before the tap was known to be one. The words were
+    /// never for the app in front, and never for the next one who asks.
+    func testATapForAQuestionThatJustWentAwayPastesNothing() async throws {
+        let asker = ProcessInfo.processInfo.processIdentifier
+        state.questions = ["Green or blue?", "Ship it?"].compactMap { SpokenQuestion($0, from: "Claude Code", asker: asker) }
+        try await press(for: .milliseconds(90)) { state.questions.removeFirst() }
+        try await until("the end of the take") { state.dictationState == .idle }
+        XCTAssertEqual(state.waitingWords?.words, "Ping test")
+        XCTAssertEqual(state.questions.map(\.text), ["Ship it?"])
+        let texts = await pasted()
+        XCTAssertEqual(texts, [])
+    }
+
+    /// Only what they saw when they pressed can be answered: not behind a message, and not while their last
+    /// words are still being pasted.
+    func testOnlyAQuestionInSightIsAnswered() async throws {
+        block.isBehindSomethingElse = true
+        let asking = try ask("Green or blue?")
+        defer { asking.cancel() }
+        try await until("the question") { block.asked != nil }
+        await harness.capture.setDuration(0.1)
+        try await press(for: .milliseconds(90))
+        XCTAssertNil(block.answered)
+        try await until("the end of a tap") { state.dictationState == .idle }
+        block.isBehindSomethingElse = false
+        await harness.capture.setDuration(1)
+        await harness.inserter.holdInsertions()
+        try await press(for: .seconds(1))
+        try await until("the paste") { state.dictationState == .inserting }
+        XCTAssertNil(block.asked)
+        await harness.inserter.releaseInsertions()
+        try await until("the question again") { state.dictationState == .idle && block.asked != nil }
+    }
+
+    /// The next dictation goes somewhere else, also while the answer is still being written.
+    func testTheNextDictationIsNoLongerTheAnswer() async throws {
+        let asking = try ask("Green or blue?")
+        try await until("the question") { block.asked != nil }
+        block.onAnswer?()
+        try await until("the microphone") { state.dictationState == .listening }
+        XCTAssertNotNil(block.answered)
+        state.controller?.stopHandsFree()
+        harness.monitor.onPress?()
+        XCTAssertEqual(state.controller?.isNextTakeOpen, true)
+        XCTAssertNil(block.answered)
+        harness.monitor.onRelease?()
+        try await until("the end of both") { state.dictationState == .idle }
+        let ending = try await asking.value
+        XCTAssertEqual(ending, .reply(.words("Ping test")))
+    }
+
+    /// What stands in the app in front spells the names of a dictation into it. It is no part of an answer.
+    func testTheFieldInFrontIsNoPartOfAnAnswer() async throws {
+        state.useFieldContext = true
+        harness.focusedField.value = "Try `Qwen` next."
+        let asking = try ask("Green or blue?")
+        try await until("the question") { block.asked != nil }
+        try await press(for: .milliseconds(90)) { XCTAssertFalse(state.activeFieldContextTerms.isEmpty) }
+        XCTAssertNotNil(block.answered)
+        XCTAssertEqual(state.activeFieldContextTerms, [])
+        try await endTheTake()
+        _ = try await asking.value
+
+        let next = try ask("Ship it?")
+        defer { next.cancel() }
+        try await until("the question") { block.asked != nil }
+        block.onAnswer?()
+        try await until("the microphone") { state.dictationState == .listening }
+        XCTAssertEqual(state.activeFieldContextTerms, [])
+        try await endTheTake()
+    }
+
+    /// Who hides the text of their dictations hides it here, too.
+    func testAHiddenAnswerIsNotShown() async throws {
+        state.coverHistoryText = true
+        let asking = try ask("Green or blue?")
+        try await until("the question") { block.asked != nil }
+        block.onAnswer?()
+        try await until("the microphone") { state.dictationState == .listening }
+        try await endTheTake()
+        _ = try await asking.value
+        XCTAssertEqual(block.outcomes, [.answered("Claude Code", words: "")])
     }
 }

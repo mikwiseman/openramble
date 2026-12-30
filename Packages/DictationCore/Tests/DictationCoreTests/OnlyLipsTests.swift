@@ -217,6 +217,7 @@ final class OnlyLipsTests: XCTestCase {
         signs: [Double]? = nil, ofOne: [Double]? = nil, expectsEnglish: Bool = true, matcher: (any LipVoiceMatching)? = nil, clock: any LipDeadlineClock = HandClock(),
         rewrites: Bool = false, knowsMouth: Bool = false, english: [TwoReaders.Word] = [], englishTakes: Duration = .zero,
         lock: VoiceLockWordFilterResult? = nil, unlocked: String? = nil, like: Float? = nil, lost: Duration? = nil,
+        answering: TargetApplication? = nil,
         whileWriting: (@MainActor (DictationController) async throws -> Void)? = nil
     ) async throws -> Take {
         let inserter = FakeInserter(), overlay = FakeOverlay()
@@ -276,7 +277,12 @@ final class OnlyLipsTests: XCTestCase {
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         for _ in 0..<20_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
         let released = ContinuousClock.now
-        controller.stop(releasedAt: released, pressedAt: released - .seconds(seconds))
+        if let answering {
+            XCTAssertTrue(controller.answer(answering))
+            controller.stopHandsFree()
+        } else {
+            controller.stop(releasedAt: released, pressedAt: released - .seconds(seconds))
+        }
         try await whileWriting?(controller)
         for _ in 0..<20_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(3)) }
         XCTAssertEqual(controller.state, .idle)
@@ -445,6 +451,18 @@ final class OnlyLipsTests: XCTestCase {
         let short = await outcome(4)
         XCTAssertNil(short)
         XCTAssertLessThan(coordinator.pace.perSecond ?? 1, 0.2, "and the short one shows how fast it is now")
+    }
+
+    /// A guess made with no voice at all should stay local, as for Rewrite.
+    func testQuestionDoesNotSendALipReadingWithNoSpeech() async throws {
+        let reply = ReadyLatch<String>()
+        var asker = TargetApplication(bundleIdentifier: nil, processIdentifier: 7, localizedName: "Question")
+        asker.takesWords = { reply.resolve($0) }
+        let out = try await dictate(Film(), samples: .init(repeating: 0, count: 64_000), answering: asker)
+        XCTAssertNil(reply.currentValue)
+        XCTAssertEqual(out.typed, [])
+        XCTAssertEqual(out.finished.map(\.holdReason), [.onlyLips])
+        XCTAssertEqual(out.finished.map { $0.text.lowercased() }, [Self.guess])
     }
 
     /// With Rewrite it would be an instruction. That never goes into the text itself.

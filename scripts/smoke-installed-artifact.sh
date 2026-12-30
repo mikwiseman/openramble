@@ -207,6 +207,11 @@ else
 fi
 for architecture in "$HOST_ARCH"; do
   /usr/bin/arch -"$architecture" "$CLI" --help >/dev/null
+  # A malformed question must fail parsing. Even an old binary must find no running app here.
+  status=0
+  OPENRAMBLE_ASSUME_RUNNING=0 OPENRAMBLE_LISTEN_BUNDLE_ID=is.waiwai.no-such-test-app \
+    /usr/bin/arch -"$architecture" "$CLI" listen --from Assistant --json >/dev/null 2>&1 || status=$?
+  [[ "$status" == 64 ]] || { echo "Expected a usage error for --from without --question" >&2; exit 1; }
 done
 MCP_HELPER="$APP/Contents/MacOS/openramble-mcp"
 [[ ! -e "$MCP_HELPER" ]] || { echo "Unexpected MCP helper: $MCP_HELPER" >&2; exit 1; }

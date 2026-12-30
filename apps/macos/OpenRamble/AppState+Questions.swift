@@ -7,20 +7,23 @@ import Foundation
 extension AppState {
     /// The question that can be answered now.
     private var askedNow: SpokenQuestion? {
-        dictationState == .idle && !isRecoveryOperationActive && waitingWords == nil ? questions.first : nil
+        guard dictationState == .idle, !isRecoveryOperationActive else { return nil }
+        return (overlay as? any QuestionPresenting)?.visibleQuestion
     }
 
     private var questionPost: QuestionPost? { (try? paths.support()).map(QuestionPost.init(support:)) }
 
     func beginHearingQuestions() {
-        // What a crash left there: nobody waits for it any more.
-        questionPost?.clear()
         (overlay as? any QuestionPresenting)?.onAnswer = { [weak self] in self?.answerByHand() }
         (overlay as? any QuestionPresenting)?.onNotNow = { [weak self] in self?.putQuestionOff() }
+        questionPost?.takeAll().forEach(hear)
     }
 
     func hearQuestion(_ id: String?) {
-        guard let id = id.flatMap(UUID.init(uuidString:)), let question = questionPost?.takeQuestion(id) else { return }
+        if let id = id.flatMap(UUID.init(uuidString:)), let question = questionPost?.takeQuestion(id) { hear(question) }
+    }
+
+    private func hear(_ question: SpokenQuestion) {
         let asker = DispatchSource.makeProcessSource(identifier: question.asker, eventMask: .exit, queue: .main)
         asker.setEventHandler { [weak self] in
             MainActor.assumeIsolated { self?.withdraw(question) }
@@ -35,6 +38,12 @@ extension AppState {
     private func withdraw(_ question: SpokenQuestion) {
         askers.removeValue(forKey: question.id)?.cancel()
         questions.removeAll { $0.id == question.id }
+        guard let answered, answered.question.id == question.id else { return }
+        self.answered = nil
+        // Nobody hears them any more. What they said so far waits in the small window.
+        if let controller, controller.takeBeingSaid == answered.session, !controller.isNextTakeOpen {
+            controller.stopHandsFree()
+        }
     }
 
     private func putQuestionOff() {
@@ -46,12 +55,13 @@ extension AppState {
     // MARK: The answer
 
     /// Whoever asked, in the place of a window. Where they are gone the words wait as after a paste that failed.
-    private func asker(of question: SpokenQuestion) -> TargetApplication? {
-        guard let post = questionPost else { return nil }
+    private func asker(of question: SpokenQuestion, withdrawn: Bool = false) -> TargetApplication {
+        let post = withdrawn ? nil : questionPost
         var asker = TargetApplication(
             bundleIdentifier: nil, processIdentifier: question.asker, localizedName: question.name
         )
         asker.takesWords = { [weak self] words in
+            guard let post else { throw QuestionPost.NotTaken() }
             try await post.give(.words(words), to: question)
             await self?.wasAnswered(question, with: words)
         }
@@ -60,11 +70,12 @@ extension AppState {
 
     private func wasAnswered(_ question: SpokenQuestion, with words: String) {
         withdraw(question)
-        waitingPresenter?.showOutcome(.answered(question.name, words: words))
+        waitingPresenter?.showOutcome(.answered(question.name, words: coverHistoryText ? "" : words))
     }
 
     private func answerByHand() {
-        guard sessionIsAvailable, let question = askedNow, let asker = asker(of: question) else { return }
+        guard sessionIsAvailable, let question = askedNow else { return }
+        let asker = asker(of: question)
         beginKeyTake(handsFree: true, hardware: true) { asker }
         if controller?.takeTarget == asker { noteAnswer(to: question) }
     }
@@ -80,7 +91,8 @@ extension AppState {
 
     func showQuestion() {
         (overlay as? any QuestionPresenting)?.setQuestion(
-            waitingWords == nil ? questions.first : nil, answered: answered?.question
+            waitingWords == nil && dictationState != .inserting ? questions.first : nil,
+            answered: answered?.question
         )
     }
 
@@ -111,11 +123,16 @@ extension AppState {
 
     /// Whether the key was only tapped over a question. Then this take is the answer.
     func keyCameUpOverAQuestion() -> Bool {
-        guard let question = leaveQuestionUnderKey(), questions.contains(question),
+        guard let question = leaveQuestionUnderKey(),
               let down = hotkeyMonitor.pressedAt, let up = hotkeyMonitor.releasedAt,
-              down.duration(to: up) < .seconds(DictationDurationPolicy.minimum),
-              let asker = asker(of: question), controller?.answer(asker) == true else { return false }
-        noteAnswer(to: question)
+              down.duration(to: up) < .seconds(DictationDurationPolicy.minimum) else { return false }
+        // They tapped to answer it. Where it went away in this moment, no word goes into the app in front.
+        let withdrawn = !questions.contains(question)
+        guard controller?.answer(asker(of: question, withdrawn: withdrawn)) == true else { return false }
+        // The names in that app are none of the answer's.
+        clearFieldContext()
+        clearRepoContext()
+        if withdrawn { controller?.stopHandsFree() } else { noteAnswer(to: question) }
         return true
     }
 }
