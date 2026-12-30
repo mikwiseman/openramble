@@ -38,7 +38,7 @@ final class TakeEndingNoticeTests: XCTestCase {
 
     private static func adding(_ sentence: String, to notice: DictationNotice) -> DictationNotice {
         DictationNotice(
-            kind: notice.kind,
+            kind: notice.kind, topic: notice.topic,
             message: notice.message + " " + sentence,
             recoverableText: notice.recoverableText,
             wordsDidNotLand: notice.wordsDidNotLand
@@ -64,13 +64,34 @@ final class TakeEndingNoticeTests: XCTestCase {
             controller.onNotice = { reported.append($0) }
         }
 
-        let said = "The words couldn't be pasted. They are waiting. Not kept."
-        let shown = await overlay.notices.map(\.message)
-        XCTAssertEqual(shown, [said], "one notice per take")
-        XCTAssertEqual(reported.map(\.message), [said])
+        let shown = await overlay.notices
+        XCTAssertEqual(shown, reported, "one notice per take")
+        XCTAssertEqual(reported.map(\.topic), [.notPasted])
+        XCTAssertEqual(reported.first?.message.hasSuffix("Not kept."), true)
         XCTAssertEqual(reported.first?.recoverableText, "Ship it Friday.")
         XCTAssertEqual(events, ["kept", "amended"], "the owner keeps the take before it is told what it says")
         XCTAssertEqual(controller.pendingRecovery?.text, "Ship it Friday.")
         XCTAssertEqual(controller.state, .idle)
+    }
+
+    func testATakenBackTakeSaysNothing() async {
+        let inserter = FakeInserter()
+        let overlay = FakeOverlay()
+        var events: [String] = []
+
+        _ = await dictate("Ship it Friday. Scratch that.", inserter: inserter, overlay: overlay) { controller in
+            controller.onTakeFinished = { _, _, _, _, _ in
+                events.append("kept")
+                return true
+            }
+            controller.amendTakeNotice = { notice in
+                events.append("amended")
+                return notice.map { Self.adding("Not kept.", to: $0) }
+            }
+        }
+
+        let shown = await overlay.notices
+        XCTAssertEqual(shown, [], "nothing was left to type, and nobody has to do anything")
+        XCTAssertEqual(events, ["kept", "amended"])
     }
 }

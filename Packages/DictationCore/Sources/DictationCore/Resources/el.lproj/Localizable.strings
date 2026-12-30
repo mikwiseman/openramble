@@ -18,7 +18,6 @@
 "Accessibility" = "Προσβασιμότητα";
 "Accessibility access" = "στις λειτουργίες Προσβασιμότητας";
 "Accessibility access needs repair" = "Η άδεια Προσβασιμότητας χρειάζεται επιδιόρθωση";
-"Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Η Προσβασιμότητα απενεργοποιήθηκε για το Ramble, γι’ αυτό σταμάτησε η υπαγόρευση. Ενεργοποιήστε την στις Ρυθμίσεις συστήματος.";
 "Accessibility was turned off for Ramble. Turn it on in System Settings." = "Η Προσβασιμότητα απενεργοποιήθηκε για το Ramble. Ενεργοποιήστε την στις Ρυθμίσεις συστήματος.";
 "Activate, then press the keys you want" = "Ενεργοποιήστε το πεδίο και πατήστε τα πλήκτρα που θέλετε";
 "Add" = "Προσθήκη";
@@ -48,15 +47,12 @@
 "Couldn't copy the dictation." = "Δεν ήταν δυνατή η αντιγραφή της υπαγόρευσης.";
 "Couldn't copy the transcript." = "Δεν ήταν δυνατή η αντιγραφή της απομαγνητοφώνησης.";
 "Couldn't delete the old version's recovery texts. " = "Δεν ήταν δυνατή η διαγραφή των κειμένων ανάκτησης της παλιάς έκδοσης. ";
-"Couldn't handle the selected microphone's audio format: %@" = "Δεν ήταν δυνατή η επεξεργασία της μορφής ήχου του επιλεγμένου μικροφώνου: %@";
 "Couldn't move the recording to the Trash." = "Δεν ήταν δυνατή η μετακίνηση της εγγραφής στον Κάδο.";
-"Couldn’t pause the transcription that runs in the Terminal." = "Δεν ήταν δυνατή η παύση της απομαγνητοφώνησης που εκτελείται στο Τερματικό.";
 "Couldn't pause the recording." = "Δεν ήταν δυνατή η παύση της εγγραφής.";
 "Couldn’t bring back unfinished dictations: %@" = "Δεν ήταν δυνατή η ανάκτηση των ημιτελών υπαγορεύσεων: %@";
 "Couldn’t create the folders Ramble needs: %@" = "Δεν ήταν δυνατή η δημιουργία των φακέλων που χρειάζεται το Ramble: %@";
 "Couldn't put the files in place: %@" = "Δεν ήταν δυνατή η τοποθέτηση των αρχείων: %@";
 "Couldn't recognize that recording again." = "Δεν ήταν δυνατή η νέα απομαγνητοφώνηση αυτής της εγγραφής.";
-"Couldn't record audio: %@" = "Δεν ήταν δυνατή η εγγραφή ήχου: %@";
 "Couldn't record audio: no free disk space." = "Δεν ήταν δυνατή η εγγραφή ήχου: δεν υπάρχει ελεύθερος χώρος στον δίσκο.";
 "Couldn’t record the others in the call: %@." = "Δεν ήταν δυνατή η καταγραφή των άλλων στην κλήση: %@.";
 "Couldn't rename the recording." = "Δεν ήταν δυνατή η μετονομασία της εγγραφής.";
@@ -105,8 +101,6 @@
 "Ramble stopped bringing back unfinished dictations" = "Το Ramble σταμάτησε να ανακτά ημιτελείς υπαγορεύσεις";
 "Key %@" = "Πλήκτρο %@";
 "Last %@" = "Τελευταίες %@";
-"Ramble learned %@ words from your correction." = "Το Ramble έμαθε %@ λέξεις από τη διόρθωσή σας.";
-"Ramble learned one word from your correction." = "Το Ramble έμαθε μία λέξη από τη διόρθωσή σας.";
 "Left Command" = "Αριστερό Command";
 "Left Control" = "Αριστερό Control";
 "Left Option" = "Αριστερό Option";
@@ -120,7 +114,6 @@
 "Microphone" = "Μικρόφωνο";
 "Microphone Settings" = "Ρυθμίσεις μικροφώνου";
 "Microphone access" = "στο μικρόφωνο";
-"The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Το μικρόφωνο απενεργοποιήθηκε για το Ramble, γι’ αυτό σταμάτησε η υπαγόρευση. Ενεργοποιήστε το στις Ρυθμίσεις συστήματος.";
 "The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again." = "Το μικρόφωνο απενεργοποιήθηκε για το Ramble. Ενεργοποιήστε το στις Ρυθμίσεις συστήματος και ανοίξτε ξανά το Ramble.";
 "Microphone and Accessibility access" = "στο μικρόφωνο και στις λειτουργίες Προσβασιμότητας";
 "Move recording to Trash" = "Μετακίνηση εγγραφής στον Κάδο";
@@ -175,8 +168,8 @@
 "Recording no longer on disk" = "Η εγγραφή δεν υπάρχει πλέον στον δίσκο";
 "Recording paused" = "Η εγγραφή είναι σε παύση";
 "Recording screen" = "Εγγραφή οθόνης";
-"Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription." = "Η εγγραφή σταμάτησε επειδή ο ήχος δεν μπόρεσε να αποθηκευτεί στον δίσκο. Ο ήχος που ήταν στη μνήμη διατηρήθηκε για απομαγνητοφώνηση.";
-"Recording stopped unexpectedly." = "Η εγγραφή σταμάτησε απροσδόκητα.";
+" What you said until then is in Ramble." = " Όσα είπατε μέχρι τότε βρίσκονται στο Ramble.";
+"The microphone stopped." = "Το μικρόφωνο σταμάτησε.";
 "Recording stopped, waiting for the speech model to load" = "Η εγγραφή σταμάτησε, αναμονή για φόρτωση του μοντέλου ομιλίας";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "Η εγγραφή σταμάτησε: δεν ήταν πλέον δυνατή η αποθήκευσή της. Ό,τι καταγράφηκε ως εκείνη τη στιγμή διατηρήθηκε.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "Η εγγραφή σταμάτησε: ο χώρος σε αυτό το Mac εξαντλήθηκε. Ό,τι καταγράφηκε ως εκείνη τη στιγμή διατηρήθηκε.";
@@ -238,7 +231,6 @@
 "Text inserted" = "Το κείμενο εισήχθη";
 "That dictation's audio is gone." = "Ο ήχος αυτής της υπαγόρευσης δεν υπάρχει πια.";
 "That folder didn't work: %@" = "Αυτός ο φάκελος δεν λειτούργησε: %@";
-"The Mac went to sleep, so recording had to stop." = "Το Mac μπήκε σε κατάσταση ύπνου, οπότε η εγγραφή έπρεπε να σταματήσει.";
 "Ramble couldn’t check which files are safe to delete, so it deleted nothing." = "Το Ramble δεν μπόρεσε να ελέγξει ποια αρχεία διαγράφονται με ασφάλεια, γι’ αυτό δεν διέγραψε τίποτα.";
 "The app has no bundle identifier." = "Η εφαρμογή δεν έχει αναγνωριστικό πακέτου.";
 "The audio and transcript are still available." = "Ο ήχος και η απομαγνητοφώνηση εξακολουθούν να είναι διαθέσιμα.";
@@ -252,10 +244,8 @@
 "The file couldn't be opened." = "Δεν ήταν δυνατό το άνοιγμα του αρχείου.";
 "The key you hold down while dictating" = "Το πλήκτρο που κρατάτε πατημένο κατά την υπαγόρευση";
 "The microphone cut out for %@ s. Check the text." = "Ο ήχος του μικροφώνου κόπηκε για %@ δευτ. Ελέγξτε το κείμενο.";
-"The microphone or audio device was disconnected. Dictation stopped." = "Το μικρόφωνο ή η συσκευή ήχου αποσυνδέθηκε. Η υπαγόρευση σταμάτησε.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Δεν φτάνει ήχος από το μικρόφωνο. Βεβαιωθείτε ότι τα ακουστικά σας είναι συνδεδεμένα σε αυτό το Mac.";
 "The microphone stopped (%@)." = "Το μικρόφωνο σταμάτησε (%@).";
-"The microphone stopped responding: %@" = "Το μικρόφωνο σταμάτησε να αποκρίνεται: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Το μικρόφωνο που επιλέξατε δεν είναι συνδεδεμένο. Η υπαγόρευση χρησιμοποιεί την προεπιλογή συστήματος.";
 "The speech model didn’t start. Download it again: %@ MB." = "Το μοντέλο ομιλίας δεν ξεκίνησε. Κάντε ξανά λήψη του: %@ MB.";
 "The model's file list is corrupted: %@" = "Η λίστα αρχείων του μοντέλου είναι κατεστραμμένη: %@";
@@ -272,7 +262,6 @@
 "A newer Ramble saved this dictionary (format %@). Update Ramble to change it. Nothing is lost." = "Αυτό το λεξικό αποθηκεύτηκε από νεότερο Ramble (μορφή %@). Για να το αλλάξετε, ενημερώστε το Ramble. Δεν χάθηκε τίποτα.";
 "The rest of this recording is being transcribed. The audio is complete." = "Το υπόλοιπο της εγγραφής απομαγνητοφωνείται ακόμη. Ο ήχος είναι πλήρης.";
 "The speech model isn't ready yet." = "Το μοντέλο ομιλίας δεν είναι ακόμη έτοιμο.";
-"The text was inserted, but the previous clipboard couldn't be restored." = "Το κείμενο εισήχθη, αλλά δεν ήταν δυνατή η επαναφορά του προηγούμενου περιεχομένου του προχείρου.";
 "The transcript can't be saved. The recording continues." = "Δεν είναι δυνατή η αποθήκευση της απομαγνητοφώνησης. Η εγγραφή συνεχίζεται.";
 "Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Ο ήχος τους έχει αποθηκευτεί, οπότε δεν χάθηκε τίποτα. Το Ramble τον διαγράφει μετά από επτά ημέρες.";
 "This Mac can't record other apps' audio" = "Αυτό το Mac δεν μπορεί να καταγράψει τον ήχο άλλων εφαρμογών";
@@ -321,24 +310,14 @@
 "the device changed" = "η συσκευή άλλαξε";
 "the emoji panel" = "το πλαίσιο emoji";
 "the files passed verification, but Core ML couldn't load the model: %@" = "τα αρχεία επαληθεύτηκαν, αλλά το Core ML δεν μπόρεσε να φορτώσει το μοντέλο: %@";
-"Starting the microphone took too long. Dictation was stopped." = "Η ενεργοποίηση του μικροφώνου άργησε πολύ. Η υπαγόρευση σταμάτησε.";
-" The recording couldn't be kept: %@" = " Δεν ήταν δυνατή η διατήρηση της εγγραφής: %@";
-" The recording couldn't be kept." = " Δεν ήταν δυνατή η διατήρηση της εγγραφής.";
-" The recording is kept on this Mac for a few days" = " Η εγγραφή διατηρείται σε αυτό το Mac για λίγες ημέρες";
 "Too short. Hold the key a little longer." = "Πολύ σύντομο. Κρατήστε το πλήκτρο πατημένο λίγο ακόμα.";
-"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Το μικρόφωνο δεν κατέγραψε τίποτα. Βεβαιωθείτε ότι έχει επιλεγεί το σωστό μικρόφωνο και ότι δεν είναι σε σίγαση.";
-"The speech model is still getting ready. This dictation was kept." = "Το μοντέλο ομιλίας προετοιμάζεται ακόμη. Αυτή η υπαγόρευση κρατήθηκε.";
-"Transcribing took too long and was stopped." = "Η απομαγνητοφώνηση άργησε πολύ και σταμάτησε.";
-"Nothing was recognized, so nothing was inserted." = "Δεν αναγνωρίστηκε τίποτα, οπότε δεν εισήχθη τίποτα.";
-"There were no words left to type." = "Δεν έμεινε καμία λέξη για να γραφτεί.";
+"The microphone recorded nothing." = "Το μικρόφωνο δεν κατέγραψε τίποτα.";
 "There were no words left, so the old text was kept." = "Δεν έμεινε καμία λέξη, οπότε κρατήθηκε το παλιό κείμενο.";
 "Nothing new was recognized, so the text was kept." = "Δεν αναγνωρίστηκε κάτι νέο, οπότε το κείμενο διατηρήθηκε.";
 "Nothing recognized" = "Δεν αναγνωρίστηκε τίποτα";
-"Heard only silence from %@." = "Από τη συσκευή «%@» ακούστηκε μόνο σιωπή.";
+"No sound from %@." = "Κανένας ήχος από τη συσκευή «%@».";
 "Still nothing recognized." = "Ακόμη δεν αναγνωρίστηκε τίποτα.";
-"The text was inserted, but pressing Return failed." = "Το κείμενο εισήχθη, αλλά το πάτημα του Return απέτυχε.";
-"Couldn't record audio." = "Δεν ήταν δυνατή η εγγραφή ήχου.";
-"Couldn't transcribe speech." = "Δεν ήταν δυνατή η απομαγνητοφώνηση της ομιλίας.";
+"Couldn’t write this down." = "Αυτό δεν μπόρεσε να γραφτεί.";
 "The dictionary file couldn't be read: %@" = "Δεν ήταν δυνατή η ανάγνωση του αρχείου λεξικού: %@";
 "[couldn't transcribe this part]" = "[δεν ήταν δυνατή η απομαγνητοφώνηση αυτού του τμήματος]";
 "No display found for recording" = "Δεν βρέθηκε οθόνη για εγγραφή";
@@ -358,10 +337,8 @@
 "Unfinished dictations: %@" = "Ημιτελείς υπαγορεύσεις: %@";
 "Dictation keeps using the current model. Nothing was changed." = "Η υπαγόρευση συνεχίζει με το τρέχον μοντέλο. Δεν άλλαξε τίποτα.";
 "The paste couldn't be confirmed in time. Your words are waiting and may already be in place." = "Η επικόλληση δεν επιβεβαιώθηκε εγκαίρως. Οι λέξεις σας περιμένουν και ίσως έχουν ήδη μπει στη θέση τους.";
-"A previous paste is still finishing. Your words are waiting." = "Μια προηγούμενη επικόλληση ολοκληρώνεται ακόμη. Οι λέξεις σας περιμένουν.";
-"The words couldn't be pasted. They are waiting." = "Δεν ήταν δυνατή η επικόλληση των λέξεων. Περιμένουν.";
-"The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting." = "Δεν ήταν δυνατή η επικόλληση των λέξεων ούτε η επαναφορά του προηγούμενου προχείρου. Οι λέξεις σας περιμένουν.";
 "Copied. Press ⌘V to paste." = "Αντιγράφηκε. Πατήστε ⌘V για επικόλληση.";
+"If your words aren’t there, press ⌘V." = "Αν τα λόγια σας δεν είναι εκεί, πατήστε ⌘V.";
 "Typing works again." = "Η πληκτρολόγηση λειτουργεί ξανά.";
 "No text field. Click one, then tap %@." = "Δεν υπάρχει πεδίο κειμένου. Κάντε κλικ σε ένα και πατήστε %@.";
 "Not pasted." = "Δεν επικολλήθηκε.";
@@ -379,7 +356,6 @@
 "Getting ready" = "Ετοιμάζομαι";
 "Writing it down" = "Γράφω";
 "Paste" = "Επικόλληση";
-"The previous clipboard couldn't be restored." = "Δεν ήταν δυνατή η επαναφορά του προηγούμενου προχείρου.";
 "%@ pastes it until you quit." = "Επικόλληση με %@ μέχρι την έξοδο από την εφαρμογή.";
 "You can paste it from the menu, until you quit Ramble." = "Μπορείτε να το επικολλήσετε από το μενού, μέχρι την έξοδο από το Ramble.";
 "Allow Accessibility, so Ramble can type for you." = "Επιτρέψτε την Προσβασιμότητα, για να μπορεί το Ramble να γράφει για εσάς.";
@@ -410,7 +386,6 @@
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Το προαιρετικό μοντέλο εβραϊκών είναι το Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, με άδεια CC BY 4.0, εκπαιδευμένο σε ήχο του ivrit.ai. Μετατροπή σε GGUF: vladkens.";
 "Remove Hebrew?" = "Αφαίρεση εβραϊκών;";
 "Dictation in other languages keeps working. To get Hebrew back, you download %@ MB again." = "Η υπαγόρευση σε άλλες γλώσσες συνεχίζει να λειτουργεί. Για να έχετε ξανά τα εβραϊκά, θα κατεβάσετε πάλι %@ MB.";
-"macOS blocks typing right now, as in password fields. Your words are waiting." = "Το macOS δεν επιτρέπει τώρα πληκτρολόγηση, όπως στα πεδία κωδικών. Οι λέξεις σας περιμένουν.";
 "Opens System Settings, where you can add the Hebrew keyboard." = "Ανοίγει τις Ρυθμίσεις συστήματος για προσθήκη εβραϊκού πληκτρολογίου.";
 "Hebrew is downloaded" = "Έγινε λήψη των εβραϊκών";
 "Imported file" = "Εισαγόμενο αρχείο";
@@ -481,8 +456,6 @@
 "Couldn’t change the settings for AI apps." = "Δεν ήταν δυνατή η αλλαγή των ρυθμίσεων για εφαρμογές ΤΝ.";
 "Reconnect" = "Επανασύνδεση";
 "Prompt copied" = "Η οδηγία αντιγράφηκε";
-"No text field" = "Δεν υπάρχει πεδίο κειμένου";
-"Typing is blocked" = "Δεν επιτρέπεται πληκτρολόγηση";
 "Copied. No text field here. Press ⌘V to paste." = "Αντιγράφηκε. Δεν υπάρχει πεδίο κειμένου εδώ. Πατήστε ⌘V για επικόλληση.";
 "Copied. macOS blocks typing here. Press ⌘V to paste." = "Αντιγράφηκε. Το macOS δεν επιτρέπει πληκτρολόγηση εδώ. Πατήστε ⌘V για επικόλληση.";
 "Dismiss" = "Κλείσιμο";
@@ -503,7 +476,6 @@
 "“Bullet point”" = "«Bullet point»";
 "“Send it”" = "«Send it»";
 "More" = "Περισσότερα";
-"The speech model is still downloading." = "Γίνεται ακόμη λήψη του μοντέλου ομιλίας.";
 "Save" = "Αποθήκευση";
 "Voice Lock" = "Voice Lock";
 "Start recording" = "Έναρξη εγγραφής";
@@ -514,8 +486,6 @@
 "Copy last dictation" = "Αντιγραφή τελευταίας υπαγόρευσης";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Επικολλά την τελευταία υπαγόρευση στην ενεργή εφαρμογή. Κρατήστε πατημένο το Option για αντιγραφή.";
 " The recording couldn’t be kept." = " Δεν ήταν δυνατή η διατήρηση της εγγραφής.";
-" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Η εγγραφή σας αποθηκεύτηκε. Την επόμενη φορά που θα ανοίξετε το Ramble, θα τη βρείτε στο μενού, στις «Ανακτημένες εγγραφές».";
-"%@ is blocking paste" = "Το %@ αποκλείει την επικόλληση";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Εγγραφή με το Ramble. Αυτή η απομαγνητοφώνηση δημιουργήθηκε σε αυτό το Mac.";
 "After that, Ramble works without the internet." = "Μετά, το Ramble λειτουργεί χωρίς διαδίκτυο.";
 "Allow microphone…" = "Να επιτραπεί το μικρόφωνο…";
@@ -607,12 +577,8 @@
 "Stop and insert" = "Διακοπή και εισαγωγή";
 "Stop and quit" = "Διακοπή και έξοδος";
 "Stopped when Ramble quit." = "Σταμάτησε κατά την έξοδο από το Ramble.";
-"If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings." = "Αν αυτή η εγγραφή μπορεί να ανακτηθεί, θα τη βρείτε στο μενού, στις «Ανακτημένες εγγραφές».";
 "The dictations and their audio are removed from this Mac." = "Οι υπαγορεύσεις και ο ήχος τους διαγράφονται από αυτό το Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Η τελευταία εγγραφή δεν έλαβε ήχο από όσα παίζει αυτό το Mac. Επιτρέψτε το Ramble στην «Εγγραφή οθόνης και ήχου συστήματος» και επανεκκινήστε την εφαρμογή.";
-"The speech model is being deleted." = "Το μοντέλο ομιλίας διαγράφεται.";
-"The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Το μοντέλο ομιλίας προετοιμάζεται για αυτό το Mac. Συνήθως διαρκεί 20–40 δευτερόλεπτα και γίνεται μόνο μία φορά.";
-"The speech model is still being checked." = "Το μοντέλο ομιλίας επαληθεύεται ακόμη.";
 "This copy of Ramble comes without the Terminal command." = "Αυτό το αντίγραφο του Ramble δεν έχει την εντολή Τερματικού.";
 "This copy of Ramble comes without the plugin for AI apps." = "Αυτό το αντίγραφο του Ramble δεν έχει το πρόσθετο για εφαρμογές ΤΝ.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Αυτό το αρχείο λεξικού απαιτεί νεότερη έκδοση του Ramble (μορφή %@).";
@@ -734,15 +700,11 @@
 "I talk, Ramble types, and the room stays out of it." = "Εγώ μιλάω, το Ramble γράφει και ο θόρυβος μένει απ’ έξω.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Αυτή είναι η φωνή μου σε μια συνηθισμένη μέρα, σε κανονικό ρυθμό.";
 "When someone else speaks, leave their words where they are." = "Όταν μιλάει κάποιος άλλος, άφησε τα λόγια του εκεί που είναι.";
-" (Settings → Advanced → Show support folder)." = " (Ρυθμίσεις → Για προχωρημένους → Εμφάνιση φακέλου υποστήριξης).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Το Ramble δεν μπορεί τώρα να ξεχωρίσει τη φωνή σας από άλλες. Δείτε το «Η φωνή μου» στις Ρυθμίσεις.";
-"Nothing was recognized. The recording stays only until you quit Ramble." = "Δεν αναγνωρίστηκε τίποτα. Η εγγραφή μένει μόνο μέχρι να κλείσετε το Ramble.";
-"Nothing was recognized. The recording is in Ramble." = "Δεν αναγνωρίστηκε τίποτα. Η εγγραφή βρίσκεται στο Ramble.";
-"Too quiet to hear. The recording is in Ramble." = "Πολύ σιγά, δεν ακούγεται. Η εγγραφή βρίσκεται στο Ramble.";
-"Too quiet to hear. The recording stays only until you quit Ramble." = "Πολύ σιγά, δεν ακούγεται. Η εγγραφή μένει μόνο μέχρι να κλείσετε το Ramble.";
-"Your voice wasn’t heard. The recording is in Ramble." = "Η φωνή σας δεν ακούστηκε. Η εγγραφή βρίσκεται στο Ramble.";
+" The recording stays only until you quit Ramble." = " Η εγγραφή μένει μόνο μέχρι να κλείσετε το Ramble.";
+"Nothing recognized." = "Δεν αναγνωρίστηκε τίποτα.";
+" The recording is in Ramble." = " Η εγγραφή βρίσκεται στο Ramble.";
 "General" = "Γενικά";
-" The recording is in Ramble, where you can transcribe it again." = " Η εγγραφή είναι στο Ramble, όπου μπορείτε να την απομαγνητοφωνήσετε ξανά.";
 " Your recording is saved. You’ll find it in Ramble the next time you open it." = " Η εγγραφή σας αποθηκεύτηκε. Θα τη βρείτε στο Ramble την επόμενη φορά που θα το ανοίξετε.";
 "If Ramble can bring this recording back, you’ll find it in Ramble." = "Αν αυτή η εγγραφή μπορεί να ανακτηθεί, θα τη βρείτε στο Ramble.";
 "%@ of 10 s" = "%@ από 10 δ.";
@@ -837,7 +799,6 @@
 "Your voice wasn't heard. Not pasted." = "Η φωνή σας δεν ακούστηκε. Δεν επικολλήθηκε.";
 
 /* LoudEmptyTake */
-"Too noisy to be sure what you said. The recording is in Ramble." = "Είχε πολύ θόρυβο και δεν είναι σίγουρο τι είπατε. Η εγγραφή είναι στο Ramble.";
 "Read it again" = "Αναγνώριση ξανά";
 "Transcribe anyway" = "Απομαγνητοφώνηση ούτως ή άλλως";
 
@@ -846,13 +807,13 @@
 "Now the same, whispered. It takes about 12 seconds." = "Τώρα το ίδιο, ψιθυριστά. Θα πάρει περίπου 12 δευτερόλεπτα.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Η φωνή σας αποθηκεύτηκε. Μπορείτε να προσθέσετε και τον ψίθυρό σας αργότερα, στις Ρυθμίσεις.";
 "Add your whisper, and Ramble understands it better when others talk." = "Προσθέστε τον ψίθυρό σας και το Ramble θα τον καταλαβαίνει καλύτερα όταν μιλούν άλλοι.";
-"Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Δεν γράφτηκε τίποτα: το Ramble δεν ξέρει ακόμη τον ψίθυρό σας. Η εγγραφή είναι στο Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Ψιθυρίζετε; Το Ramble κάνει λιγότερα λάθη μόλις γνωρίσει τον ψίθυρό σας.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Ψιθυρίζετε στα αγγλικά; Ένα καλύτερο μοντέλο ομιλίας κάνει λιγότερα λάθη.";
 "Whispering in Russian? You can try a second speech model." = "Ψιθυρίζετε στα ρωσικά; Μπορείτε να δοκιμάσετε ένα δεύτερο μοντέλο ομιλίας.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Το Ramble δεν είναι σίγουρο ότι ήσασταν εσείς. Δεν επικολλήθηκε.";
+"That didn’t sound like you." = "Δεν ακούστηκε σαν τη δική σας φωνή.";
 "Someone else was talking. Ramble can leave out most of that." = "Μιλούσε κάποιος άλλος. Το Ramble μπορεί να αφήσει έξω τα περισσότερα από όσα είπε.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Μιλούσε κάποιος άλλος. Προσθέστε τη φωνή σας και το Ramble θα αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι.";
 "Only a guess from your lips. Not pasted." = "Μόνο μια εικασία από τα χείλη σας. Δεν επικολλήθηκε.";

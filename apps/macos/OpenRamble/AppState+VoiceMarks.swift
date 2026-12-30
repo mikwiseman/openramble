@@ -52,7 +52,7 @@ extension AppState {
     /// discards the partial reading and leaves existing marks untouched.
     public func startVoiceLockExtraMarkTeaching(_ mode: VoiceLockExtraMark) {
         cancelVoiceOfferCheck()
-        voiceOfferPresenter?.dismissVoiceOffer()
+        homeOffer = nil
         gameRunner?.say(.halt)
         stopVoiceLockTeaching()
         isVoiceFromDictations = false
@@ -257,8 +257,6 @@ extension AppState {
         }
         voiceLockProfiles[key] = profile
         voiceLockProfile = profile
-        // A whisper is taught now, or taken away with all that was heard of it.
-        shortWhispers = nil
         return true
     }
 }

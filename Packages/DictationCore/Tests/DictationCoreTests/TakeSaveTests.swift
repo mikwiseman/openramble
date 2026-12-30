@@ -52,18 +52,18 @@ final class TakeSaveTests: XCTestCase {
         XCTAssertTrue(done())
     }
 
-    private func checkPending() {
+    /// One take, one message: nothing is said before it is known where the sound is.
+    private func checkPending() { XCTAssertEqual(notices, []) }
+
+    private func untilItIsSaid(_ controller: DictationController) async throws -> DictationNotice {
+        try await until { !controller.hasUnfinishedTakes && !self.notices.isEmpty }
         XCTAssertEqual(notices.count, 1)
-        XCTAssertNil(notices.first?.recoveryAudio)
-        XCTAssertTrue(notices.first?.message.contains("Saving recording") == true)
-        XCTAssertFalse(notices.contains { $0.message.contains("is saved") || $0.message.contains("was kept") })
+        return try XCTUnwrap(notices.first)
     }
 
     func testWordlessWriteAndRebuildFailImmediately() async throws {
         _ = try await run(wordless: true)
-        XCTAssertEqual(notices.count, 1)
-        XCTAssertTrue(notices.first?.message.contains("The recording couldn’t be kept.") == true)
-        XCTAssertFalse(notices.contains { $0.message.contains("is saved") })
+        XCTAssertEqual(notices.map(\.topic), [.nothingRecognized])
     }
 
     func testRecognitionFailureThenDiskFull() async throws {
@@ -71,9 +71,9 @@ final class TakeSaveTests: XCTestCase {
         let controller = try await run(gate: gate)
         checkPending()
         await gate.open()
-        try await until { !controller.hasUnfinishedTakes && self.notices.count == 2 }
-        XCTAssertTrue(notices.last?.message.contains("The recording couldn’t be kept.") == true)
-        XCTAssertNil(notices.last?.recoveryAudio)
+        let notice = try await untilItIsSaid(controller)
+        XCTAssertEqual(notice.topic, .speechIsLost)
+        XCTAssertNil(notice.recoveryAudio)
     }
 
     func testRecognitionFailureOnlyOffersCommittedFile() async throws {
@@ -81,10 +81,9 @@ final class TakeSaveTests: XCTestCase {
         let controller = try await run(gate: gate, writes: true)
         checkPending()
         await gate.open()
-        try await until { !controller.hasUnfinishedTakes && self.notices.count == 2 }
-        let url = try XCTUnwrap(notices.last?.recoveryAudio)
+        let notice = try await untilItIsSaid(controller), url = try XCTUnwrap(notice.recoveryAudio)
         XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
-        XCTAssertTrue(notices.last?.message.contains("in Ramble") == true)
+        XCTAssertEqual(notice.topic, .notWrittenDown)
     }
 
     func testWordlessFailureAfterGraceIsReported() async throws {
@@ -92,17 +91,8 @@ final class TakeSaveTests: XCTestCase {
         let controller = try await run(wordless: true, gate: gate)
         checkPending()
         await gate.open()
-        try await until { !controller.hasUnfinishedTakes && self.notices.count == 2 }
-        XCTAssertTrue(notices.last?.message.contains("The recording couldn’t be kept.") == true)
-    }
-
-    func testWordlessSuccessAfterGraceIsReported() async throws {
-        let gate = Gate()
-        let controller = try await run(wordless: true, gate: gate, writes: true)
-        checkPending()
-        await gate.open()
-        try await until { !controller.hasUnfinishedTakes && self.notices.count == 2 }
-        XCTAssertTrue(notices.last?.message.contains("in Ramble") == true)
+        let said = try await untilItIsSaid(controller)
+        XCTAssertEqual(said.topic, .nothingRecognized)
     }
 
     func testLateResultDoesNotInterruptAnotherTake() async throws {
@@ -115,7 +105,8 @@ final class TakeSaveTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(100))
         controller.cancel()
         try await until { !controller.hasUnfinishedTakes }
-        XCTAssertEqual(notices.count, 1)
+        // Its words exist nowhere now, so it is still said once, after that one.
+        XCTAssertEqual(notices.map(\.topic), [.speechIsLost])
     }
 
     func testFreezeTimeoutDoesNotPromiseAFile() async throws {
@@ -123,7 +114,7 @@ final class TakeSaveTests: XCTestCase {
         _ = try await run(freeze: gate)
         await gate.open()
         XCTAssertEqual(notices.first?.reason, .stopTimedOut)
-        XCTAssertFalse(notices.contains { $0.message.contains("is saved") })
+        XCTAssertEqual(notices.map(\.topic), [.microphoneStopped])
     }
 
     /// The disk is so slow that the take's own file comes only after "Delete all".
@@ -139,7 +130,7 @@ final class TakeSaveTests: XCTestCase {
         await move.open()
         try await until { !controller.hasUnfinishedTakes }
         try await until { self.wavs().isEmpty }
-        XCTAssertEqual(notices.count, 1)
+        XCTAssertEqual(notices, [], "whoever deletes all needs no word about it")
     }
 
     func testRecoveryMoveCommitsAfterItsDeadline() async throws {
@@ -147,8 +138,8 @@ final class TakeSaveTests: XCTestCase {
         let controller = try await run(writes: true, move: move)
         checkPending()
         await move.open()
-        try await until { !controller.hasUnfinishedTakes && self.notices.count == 2 }
-        XCTAssertEqual(notices.last?.recoveryAudio, folder.appending(path: "take.wav"))
+        let notice = try await untilItIsSaid(controller)
+        XCTAssertEqual(notice.recoveryAudio, folder.appending(path: "take.wav"))
     }
 
     func testDeleteAllDuringPendingMovePreventsLateNotice() async throws {
@@ -159,7 +150,7 @@ final class TakeSaveTests: XCTestCase {
         await move.open()
         let path = folder.appending(path: "take.wav").path
         try await until { !controller.hasUnfinishedTakes && !FileManager.default.fileExists(atPath: path) }
-        XCTAssertEqual(notices.count, 1)
+        XCTAssertEqual(notices, [])
     }
 
     /// The disk stood still until nobody waited any more. Then the take's own file is written

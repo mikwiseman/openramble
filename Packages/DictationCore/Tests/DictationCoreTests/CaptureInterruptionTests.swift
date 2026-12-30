@@ -45,7 +45,7 @@ final class CaptureInterruptionTests: XCTestCase {
         XCTAssertEqual(controller.state, .idle, "\u{0414}\u{0438}\u{043A}\u{0442}\u{043E}\u{0432}\u{043A}\u{0430} \u{043E}\u{0431}\u{044F}\u{0437}\u{0430}\u{043D}\u{0430} \u{043E}\u{0441}\u{0442}\u{0430}\u{043D}\u{043E}\u{0432}\u{0438}\u{0442}\u{044C}\u{0441}\u{044F} \u{043D}\u{0435}\u{043C}\u{0435}\u{0434}\u{043B}\u{0435}\u{043D}\u{043D}\u{043E}")
         XCTAssertEqual(notices.count, 1)
         XCTAssertEqual(notices.first?.kind, .failure)
-        XCTAssertEqual(notices.first?.message, "\u{041A}\u{043E}\u{043D}\u{0447}\u{0438}\u{043B}\u{043E}\u{0441}\u{044C} \u{043C}\u{0435}\u{0441}\u{0442}\u{043E} \u{043D}\u{0430} \u{0434}\u{0438}\u{0441}\u{043A}\u{0435}.")
+        XCTAssertEqual(notices.first?.message.hasPrefix("\u{041A}\u{043E}\u{043D}\u{0447}\u{0438}\u{043B}\u{043E}\u{0441}\u{044C} \u{043C}\u{0435}\u{0441}\u{0442}\u{043E} \u{043D}\u{0430} \u{0434}\u{0438}\u{0441}\u{043A}\u{0435}."), true)
     }
 
     func testInterruptionContainsRecordingWithoutTreatingItAsUserCancellation() async throws {

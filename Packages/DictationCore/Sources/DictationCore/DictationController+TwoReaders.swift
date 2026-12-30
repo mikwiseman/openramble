@@ -51,7 +51,7 @@ extension DictationController {
     }
 
     /// Whether a take of somebody whose voice Ramble doesn't know holds only others. The words
-    /// then wait for a click: without the voice nobody but the small network says so.
+    /// then stay out: without the voice nobody but the small network says so.
     nonisolated static func isSurelyNobodys(_ recording: CapturedRecording) -> Bool {
         if let signs = recording.aimSigns { return signs.isSurelyNobody }
         return recording.samples.map { AimSigns.isSurelyNobody(recording.pieceSigns, of: $0.count) } ?? false
@@ -253,7 +253,8 @@ extension DictationController {
                 await listeners.sentence(
                     first: recognized.text, second: second.map(\.text).joined(separator: " "),
                     times: [TwoReaders.words(of: recognized), second],
-                    isAlone: isAlone, isProven: isProven, isLost: mayBeLost, look: seen, in: samples
+                    isAlone: isAlone, isProven: isProven, isLost: mayBeLost,
+                    othersWereLouder: signs.othersWereLouder && !signs.isOfOneMicrophone, look: seen, in: samples
                 )
             }
             // Where nobody would have waited, they weren't too late.

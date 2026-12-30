@@ -152,26 +152,20 @@ final class UntaughtWhisperTests: XCTestCase {
         }
     }
 
-    /// Colleagues talk and the person says nothing. In whatever language that is, and with or
-    /// without a second model, their words don't go in by themselves.
-    func testWordsThatNobodySaidToThisMacWaitForAClick() async throws {
+    /// Colleagues talk and the person says nothing. Without "Only me" everybody's words are welcome, in whatever
+    /// language, with or without a second model. They go in, and one click takes them back.
+    func testWithoutOnlyMeWhatOthersSayGoesInAsWell() async throws {
         let nobody = [0.0, 0, 0.001, 0, 0.999, -60]
         for (first, second) in [("Did you see the game last night?", "Did you see it?"), ("Das war gestern nicht so.", "That was."), ("We ship on Monday.", nil)] {
             let take = try await dictate(nobody, first: first, second: second)
-            XCTAssertEqual(take.typed, [], first)
-            XCTAssertEqual(take.finished.map(\.text), [first])
-            XCTAssertEqual(take.finished.map(\.holdReason), [.unverifiedWhisper])
-            XCTAssertEqual(take.finished.map(\.isOtherVoice), [true], "nothing learns from it")
-            XCTAssertEqual(take.notices.first?.recoverableText, first)
+            XCTAssertEqual(take.typed, [first])
+            XCTAssertEqual(take.finished.map(\.holdReason), [nil])
+            XCTAssertTrue(take.notices.isEmpty)
         }
         // Aimed piece by piece, a take over 30 seconds.
-        func pieces(_ last: [Double]) throws -> [(range: Range<Int>, signs: AimSigns)] {
-            try [(range: 0..<32_000, signs: XCTUnwrap(AimSigns(nobody))), (range: 32_000..<64_000, signs: XCTUnwrap(AimSigns(last)))]
-        }
-        let long = try await dictate(nil, first: "We ship on Monday.", second: nil, pieces: pieces(nobody))
-        XCTAssertEqual(long.typed, [])
-        let spoken = try await dictate(nil, first: "We ship on Monday.", second: nil, pieces: pieces([0, 0, 1, 0, 0, 0]))
-        XCTAssertEqual(spoken.typed, ["We ship on Monday."])
+        let signs = try XCTUnwrap(AimSigns(nobody)), pieces = [(range: 0..<32_000, signs: signs), (range: 32_000..<64_000, signs: signs)]
+        let long = try await dictate(nil, first: "We ship on Monday.", second: nil, pieces: pieces)
+        XCTAssertEqual(long.typed, ["We ship on Monday."])
     }
 
     /// In a very quiet room the network takes an ordinary voice for nobody now and then, never as

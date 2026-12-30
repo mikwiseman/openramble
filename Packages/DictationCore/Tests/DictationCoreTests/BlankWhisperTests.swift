@@ -135,26 +135,24 @@ final class BlankWhisperTests: XCTestCase {
     }
 
     @MainActor
-    func testItsWordsWaitForOneClick() async throws {
+    func testWhereRambleDoubtsItsWordsStayInHistory() async throws {
         let whisper = Self.sound(breath: 0.01, voice: 0)
         let take = try await take(whisper) {
             $0.isUntaughtWhisper = { _, _, _ in true }
-            $0.offerWhisperLesson = { _ in
-                XCTFail("the words come first, the lesson after the click")
-                return true
-            }
+            $0.offerWhisperLesson = { _ in XCTFail("the words are there") }
         }
         XCTAssertEqual(take.pasted, [], "never by itself")
         XCTAssertEqual(take.notices.count, 1)
         let notice = try XCTUnwrap(take.notices.first)
-        XCTAssertEqual(notice.recoverableText?.lowercased().hasPrefix("meet me at"), true)
+        XCTAssertEqual(notice.topic, .notYou)
+        XCTAssertNil(notice.recoverableText, "nothing waits, and nobody is asked")
         XCTAssertEqual(notice.holdReason, .unverifiedWhisper)
         XCTAssertTrue(notice.isOtherVoice)
+        XCTAssertNil(take.controller.pendingRecovery)
         let kept = try XCTUnwrap(take.finished.first)
         XCTAssertEqual(take.finished.count, 1)
-        XCTAssertEqual(kept.text, notice.recoverableText)
+        XCTAssertTrue(kept.text.lowercased().hasPrefix("meet me at"), kept.text)
         XCTAssertEqual(kept.holdReason, .unverifiedWhisper)
-        XCTAssertEqual(kept.heldWhisper, whisper, "Ramble can learn it after the click")
     }
 
     /// The small network heard the whisper, and nobody talks beside it. So it goes in like every other dictation,
@@ -169,7 +167,6 @@ final class BlankWhisperTests: XCTestCase {
         XCTAssertTrue(written.notices.isEmpty)
         XCTAssertEqual(written.finished.map(\.holdReason), [nil])
         XCTAssertEqual(written.finished.map(\.isOtherVoice), [false])
-        XCTAssertEqual(written.finished.map(\.heldWhisper), [nil])
         XCTAssertEqual(written.finished.map(\.text), written.pasted)
         // A colleague who talks softly has little pitch, too, but the network hears no whisper.
         let soft = try await take(whisper, aim: AimSigns([0.09, 0, 0.9, 0, 0, 0]))
@@ -178,7 +175,8 @@ final class BlankWhisperTests: XCTestCase {
         // With Rewrite a guess changes no text.
         let rewrite = try await take(whisper, aim: sign) { $0.transformBeforeInsert = { _, _ in "Blue." } }
         XCTAssertEqual(rewrite.pasted, [])
-        XCTAssertNotNil(rewrite.controller.pendingEditInstruction)
+        XCTAssertNil(rewrite.controller.pendingEditInstruction)
+        XCTAssertEqual(rewrite.finished.map(\.holdReason), [.unverifiedWhisper])
     }
 
     /// In a terminal a line break can run what stands before it. Words that Ramble isn't sure of bring none there, and
@@ -310,6 +308,32 @@ final class BlankWhisperTests: XCTestCase {
         }
     }
 
+    /// Three microphones and "Only me": nobody is asked whose words these are. A whisper, also beside people who talk,
+    /// goes in where the voice is a little like the person's, and so does a soft one in a noisy room that the network
+    /// took for nobody. A colleague's stays in History.
+    @MainActor
+    func testTheVoiceDecidesWhereTheLockIsBlank() async throws {
+        let whisper = Self.sound(breath: 0.01, voice: 0), beside = Self.sound(breath: 0.01, voice: 0.05)
+        let noisy = [0, 0, 0.1, 0, 0.9, -12], sign = [0.8, 0, 0.1, 0, 0.1, -3]
+        for (sound, signs, likeness, isWritten) in [
+            (beside, sign, 0.15, true), (beside, sign, 0.14, false), (whisper, noisy, 0.15, true), (whisper, noisy, 0.14, false),
+            (whisper, [0, 0, 0, 0, 1, -40], 0.5, false),
+        ] as [([Float], [Double], Float, Bool)] {
+            var unsure = 0
+            let take = try await take(sound, aim: AimSigns(signs)) {
+                $0.onUnsureWordsWritten = { _, _ in unsure += 1 }
+                $0.voiceMarksForLostWords = { _ in LeadingEarSource.Voice(mark: [1], lock: [], spokenWholeSimilarity: likeness) }
+            }
+            XCTAssertEqual(take.pasted.count, isWritten ? 1 : 0, "\(signs) \(likeness)")
+            XCTAssertEqual(unsure, isWritten ? 1 : 0, "one click takes it back")
+            XCTAssertEqual(take.finished.map(\.holdReason), [isWritten ? nil : .unverifiedWhisper], "\(signs) \(likeness)")
+        }
+        // Somebody who talks aloud, and whom the network took for no whisper, isn't let in by a likeness.
+        let voice = BlankWhisper.signs(of: beside), aloud = try XCTUnwrap(AimSigns([0, 0, 0.3, 0, 0.7, -1]))
+        let alike = LeadingEarSource.Voice(mark: [1], lock: [], spokenWholeSimilarity: 0.5)
+        XCTAssertFalse(BlankWhisper.isProbablyThePerson(voice, aim: aloud, voice: alike))
+    }
+
     /// A line that is read from the screen brings its sound (`OneReading`), and Voice Lock doesn't
     /// make anybody click for it: it is there to teach the Lock.
     @MainActor
@@ -330,7 +354,7 @@ final class BlankWhisperTests: XCTestCase {
         XCTAssertEqual(other.finished.map(\.isOtherVoice), [true])
     }
 
-    /// With Rewrite it is an instruction, and one click must not paste it over the selection.
+    /// With Rewrite it is an instruction. A guess changes no text, and it is never pasted over the selection.
     @MainActor
     func testAWhisperedInstructionIsNoTextToPaste() async throws {
         let rewritten = MeasurementBox<String>()
@@ -342,7 +366,8 @@ final class BlankWhisperTests: XCTestCase {
         }
         XCTAssertNil(rewritten.get())
         XCTAssertEqual(take.pasted, [])
-        XCTAssertEqual(take.controller.pendingEditInstruction?.lowercased().hasPrefix("meet me at"), true)
+        XCTAssertNil(take.controller.pendingEditInstruction)
+        XCTAssertEqual(take.finished.first?.text.lowercased().hasPrefix("meet me at"), true, "it is in History")
         XCTAssertNil(take.controller.pendingRecovery)
         XCTAssertEqual(take.notices.map(\.holdReason), [.unverifiedWhisper])
         XCTAssertEqual(take.notices.map(\.recoverableText), [nil])
@@ -356,7 +381,6 @@ final class BlankWhisperTests: XCTestCase {
         let whisper = try await take(beside, aim: AimSigns([0.8, 0, 0.1, 0, 0.1, -3]))
         XCTAssertEqual(whisper.pasted, [], "never by itself")
         XCTAssertEqual(whisper.notices.first?.holdReason, .unverifiedWhisper)
-        XCTAssertEqual(whisper.finished.first?.heldWhisper, beside)
         XCTAssertEqual(whisper.asked, 1)
         let nobody = try await take(beside, aim: AimSigns([0.1, 0, 0.1, 0, 0.8, -40]))
         XCTAssertEqual(nobody.asked, 0)
@@ -369,15 +393,12 @@ final class BlankWhisperTests: XCTestCase {
             var offered = 0
             let take = try await take(Self.sound(breath: 0.01, voice: 0), words: words) {
                 $0.isUntaughtWhisper = { _, _, _ in true }
-                $0.offerWhisperLesson = { _ in
-                    offered += 1
-                    return true
-                }
+                $0.offerWhisperLesson = { _ in offered += 1 }
             }
             XCTAssertEqual(take.asked, 1)
             XCTAssertEqual(take.finished.map(\.text), [""], "the recording stays in History")
             XCTAssertEqual(offered, 1)
-            XCTAssertTrue(take.notices.isEmpty)
+            XCTAssertEqual(take.notices.map(\.topic), [.notYou])
         }
     }
 }

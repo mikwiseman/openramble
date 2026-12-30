@@ -295,8 +295,7 @@ final class RefusedSoundTests: XCTestCase {
             XCTAssertTrue(pasted.isEmpty, "refused words leaked into paste for '\(phrase)': \(pasted)")
             XCTAssertEqual(archived, [""], "empty refused take must stay empty in History")
             XCTAssertEqual(notices.count, 1)
-            XCTAssertEqual(notices.first?.message, "Too noisy to be sure what you said. The recording is in Ramble.")
-            XCTAssertNotNil(notices.first?.readAgainSession)
+            XCTAssertEqual(notices.first?.topic, .notYou)
             XCTAssertNil(notices.first?.recoverableText)
         }
     }
@@ -352,14 +351,12 @@ final class RefusedSoundTests: XCTestCase {
 
         try await dictate(controller)
         let pasted = await paste.insertedTexts
-        XCTAssertTrue(pasted.isEmpty, "OtherVoice holds the take behind a card")
+        XCTAssertTrue(pasted.isEmpty, "OtherVoice leaves the take out")
         XCTAssertNil(helperCalled.get(), "refused stretch must block untimed English writer and reader")
         XCTAssertEqual(archived.count, 1)
         XCTAssertTrue(archived[0].lowercased().contains("violet envelope"), archived[0])
         XCTAssertFalse(archived[0].lowercased().contains("cancel"), archived[0])
-        let cardText = try XCTUnwrap(notices.first?.recoverableText)
-        XCTAssertTrue(cardText.lowercased().contains("violet envelope"), cardText)
-        XCTAssertFalse(cardText.lowercased().contains("cancel"), cardText)
+        XCTAssertNil(notices.first?.recoverableText)
 
         // Russian writing while speaking (leadParts, timed): keeps allowed words, drops refused words.
         let longSamples = [Float](repeating: 0.2, count: 35 * 16_000)
@@ -703,8 +700,7 @@ final class RefusedSoundTests: XCTestCase {
         XCTAssertTrue(pasted.isEmpty)
         XCTAssertEqual(archived, [""])
         XCTAssertEqual(notices.count, 1)
-        XCTAssertEqual(notices.first?.message, "Too noisy to be sure what you said. The recording is in Ramble.")
-        XCTAssertNotNil(notices.first?.readAgainSession)
+        XCTAssertEqual(notices.first?.topic, .notYou)
 
         // LoudEmptyTake.readWithHelpers asks RefusedSound before invoking any untimed helper.
         let helperCalled = MeasurementBox<Bool>()

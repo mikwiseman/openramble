@@ -41,8 +41,7 @@ final class LabelCaseTests: XCTestCase {
     /// The Mac's own words: read from the app's glossary first, then from the
     /// shared table, so a new Mac word is translated without touching the core.
     func testTheMacGlossaryIsTranslated() {
-        XCTAssertEqual(L10n.mac("No microphone", language: .english), "No microphone")
-        XCTAssertEqual(L10n.mac("No microphone", language: .russian), "Нет микрофона")
+        XCTAssertEqual(L10n.mac("Only me", language: .english), "Only me")
         XCTAssertEqual(L10n.mac("History", language: .russian), "История")
         XCTAssertEqual(L10n.mac("Only me", language: .russian), "Только я")
         XCTAssertEqual(L10n.mac("%@ ago", "5 min", language: .english), "5 min ago")

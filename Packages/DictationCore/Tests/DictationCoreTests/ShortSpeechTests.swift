@@ -85,23 +85,22 @@ final class ShortSpeechTests: XCTestCase {
     }
 
     func testAShortTakeWithSoundAsksForALongerHold() async throws {
-        let hint = DictationNotice(kind: .info, message: "Too short. Hold the key a little longer.")
         for length in [250, 300, 349] {
             for peak: Float in [0.0008, 0.015, 0.3] {
                 try await take(Self.sound(length, peak: peak), milliseconds: length, held: .milliseconds(length))
                 XCTAssertEqual(archived, 0)
-                XCTAssertEqual(notices, [hint], "\(length) \(peak)")
+                XCTAssertEqual(notices.map(\.topic), [.tooShort], "\(length) \(peak)")
             }
         }
         try await take(Self.sound(300), milliseconds: 300, held: .milliseconds(1_499))
-        XCTAssertEqual(notices, [hint])
+        XCTAssertEqual(notices.map(\.topic), [.tooShort])
         try await take(nil, milliseconds: 300, file: Self.sound(300))
-        XCTAssertEqual(notices, [hint])
+        XCTAssertEqual(notices.map(\.topic), [.tooShort])
         try await take(nil, milliseconds: 300)
         XCTAssertTrue(notices.isEmpty)
         try await take(Self.sound(350, peak: 0.3), milliseconds: 350)
         XCTAssertEqual(archived, 1)
-        XCTAssertFalse(notices.contains(hint))
+        XCTAssertFalse(notices.map(\.topic).contains(.tooShort))
     }
 
     func testStoppingHandsFreeNeverAsksForALongerHold() async throws {

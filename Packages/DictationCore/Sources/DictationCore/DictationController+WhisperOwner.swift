@@ -9,7 +9,7 @@ struct WhisperOwnerTakeState {
     var clearUsedSpeakerConditioning = false
     var skippedSilenceRecoveryForClearest = false
     /// The small network that aimed the take heard nobody speak to this Mac. Against
-    /// that the judge's word alone types nothing: the words wait for a click.
+    /// that the judge's word alone types nothing: the words stay in History.
     var heardNobody = false
     /// Today's text before `clearest` replaced it, kept so today's text stands
     /// if `clearest` comes out empty after cleanup.

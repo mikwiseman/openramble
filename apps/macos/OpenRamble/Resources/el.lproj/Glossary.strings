@@ -1,7 +1,6 @@
 /* Words only the Mac app says, read before the shared Localizable table.
    English is the key itself. */
 
-"No microphone" = "Χωρίς μικρόφωνο";
 "Writing" = "Γράφω";
 "Ready. Hold %@ and speak." = "Έτοιμο. Κρατήστε πατημένο το %@ και μιλήστε.";
 "Listening. Press %@ to finish." = "Ακούω. Πατήστε το %@ για ολοκλήρωση.";
@@ -9,7 +8,6 @@
 "only your microphone" = "μόνο το μικρόφωνό σας";
 "not your microphone" = "χωρίς το μικρόφωνό σας";
 "no sound coming in" = "δεν έρχεται ήχος";
-"Pasted" = "Επικολλήθηκε";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Λήψη · %@ MB";
@@ -39,9 +37,7 @@
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Το αρχείο με τις υπαγορεύσεις σας ήταν κατεστραμμένο. Το Ramble επανέφερε ό,τι μπορούσε. Οι υπαγορεύσεις χωρίς κείμενο μπορούν να αναγνωριστούν ξανά.";
-"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Η φωνή σας δεν ακούστηκε. Η εγγραφή μένει μόνο μέχρι να κλείσετε το Ramble.";
 "This dictation couldn’t be saved." = "Δεν ήταν δυνατή η αποθήκευση αυτής της υπαγόρευσης.";
-"These words aren’t saved. Paste or delete them before you quit Ramble." = "Αυτές οι λέξεις δεν έχουν αποθηκευτεί. Επικολλήστε τις ή διαγράψτε τις πριν από την έξοδο από το Ramble.";
 "Saved in Ramble." = "Αποθηκεύτηκε στο Ramble.";
 "It is no longer in Ramble." = "Δεν υπάρχει πια στο Ramble.";
 
@@ -65,9 +61,10 @@
 "Ready · Only me · Hold %@" = "Έτοιμο · Μόνο εγώ · Κρατήστε πατημένο το %@";
 
 /* DictationReadiness */
-"Dictation needs Accessibility access. Open Ramble." = "Η υπαγόρευση χρειάζεται την άδεια Προσβασιμότητας. Ανοίξτε το Ramble.";
-"The speech model isn’t downloaded yet. Open Ramble." = "Το μοντέλο ομιλίας δεν έχει κατέβει ακόμη. Ανοίξτε το Ramble.";
-"The speech model needs repair. Open Ramble." = "Το μοντέλο ομιλίας χρειάζεται επιδιόρθωση. Ανοίξτε το Ramble.";
+"Dictation needs Accessibility access." = "Η υπαγόρευση χρειάζεται την άδεια Προσβασιμότητας.";
+"The speech model isn’t downloaded yet." = "Το μοντέλο ομιλίας δεν έχει κατέβει ακόμη.";
+"The speech model needs repair." = "Το μοντέλο ομιλίας χρειάζεται επιδιόρθωση.";
+"The speech model is still getting ready." = "Το μοντέλο ομιλίας προετοιμάζεται ακόμη.";
 
 /* WaitingWords */
 "Saved in Ramble. %@ pastes it." = "Αποθηκεύτηκε στο Ramble. Επικόλληση με %@.";
@@ -556,9 +553,9 @@
 "Microphone level" = "Στάθμη μικροφώνου";
 "Your microphone is at %@. Turn it up, or come closer." = "Το μικρόφωνο είναι στο %@. Ανεβάστε το ή ελάτε πιο κοντά.";
 "Turn it up" = "Ανέβασμα";
-"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Πολύ σιγά, δεν ακούγεται. Το μικρόφωνο είναι στο %@. Ανεβάστε το και δοκιμάστε ξανά.";
+"Too quiet to hear." = "Πολύ σιγά, δεν ακούγεται.";
 "Click where the words are and press ⌘Z." = "Κάντε κλικ εκεί που είναι οι λέξεις και πατήστε ⌘Z.";
-"Your microphone is now at %@. Try again." = "Το μικρόφωνο είναι τώρα στο %@. Δοκιμάστε ξανά.";
+"Microphone at %@. Try again." = "Μικρόφωνο στο %@. Δοκιμάστε ξανά.";
 "The camera is on only while you dictate, and no picture is saved." = "Η κάμερα είναι ανοιχτή μόνο όσο υπαγορεύετε και καμία εικόνα δεν αποθηκεύεται.";
 "One download, %@." = "Μία λήψη, %@.";
 "Do you often whisper in English?" = "Ψιθυρίζετε συχνά στα αγγλικά;";
@@ -628,6 +625,10 @@
 "Uses the camera to understand your whisper in English." = "Χρησιμοποιεί την κάμερα για να καταλαβαίνει τον ψίθυρό σας στα αγγλικά.";
 "To turn it off, say “%@”." = "Για απενεργοποίηση πείτε «%@».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Το Ramble δεν είναι σίγουρο ότι ήσασταν εσείς. Κάντε κλικ στο «%@» στο Ramble.";
-"If you paste it, Ramble also learns your whisper." = "Αν το επικολλήσετε, το Ramble μαθαίνει και τον ψίθυρό σας.";
+"What you had copied before is gone." = "Ό,τι είχατε αντιγράψει πριν χάθηκε.";
 "Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Το Ramble μαθαίνει πώς κινούνται τα χείλη σας. Κρατά μόνο αριθμούς, μόνο σε αυτό το Mac.";
 "May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Μπορεί το Ramble να μάθει πώς κινούνται τα χείλη σας; Κρατά μόνο αριθμούς, μόνο σε αυτό το Mac.";
+"Recording stopped early. Check the text." = "Η εγγραφή σταμάτησε νωρίτερα. Ελέγξτε το κείμενο.";
+"Recording stopped because audio couldn’t be saved to disk." = "Η εγγραφή σταμάτησε επειδή ο ήχος δεν μπόρεσε να αποθηκευτεί στον δίσκο.";
+"The microphone was disconnected." = "Το μικρόφωνο αποσυνδέθηκε.";
+"No audio is arriving from the microphone." = "Δεν φτάνει ήχος από το μικρόφωνο.";

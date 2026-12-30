@@ -412,8 +412,8 @@ final class HomeFacesTests: XCTestCase {
         state.openVoiceOffer(.betterEnglish)
         XCTAssertEqual(state.whisperGetsBetter?.isOnItsWay, true)
         XCTAssertEqual(state.whisperGetsBetter?.total, 4)
-        try await waitUntil { state.voicePack.readyFiles[.englishHelper] != nil }
-        XCTAssertNil(state.whisperGetsBetter, "it is here")
+        // The store tells of the last bytes a moment after the file is there.
+        try await waitUntil { state.voicePack.readyFiles[.englishHelper] != nil && state.whisperGetsBetter == nil }
     }
 
     func testTheCardOfTheLipsShowsThatDownloadAlone() async throws {
@@ -513,7 +513,7 @@ final class HomeFacesTests: XCTestCase {
     func testTheFirstStepsOfferTheBetterEnglishUntilItIsHereOrSomebodySaysNo() async throws {
         let state = try await makeState(downloader: OneFile(folder: harness.root))
         XCTAssertTrue(state.aroundFacts.canGetEnglish)
-        state.dismissVoiceOfferAsNotNow(.betterEnglish)
+        state.noteEnglishWasDeclined()
         XCTAssertFalse(state.aroundFacts.canGetEnglish, "“Not now” is an answer")
 
         let other = try await makeState(downloader: OneFile(folder: harness.root))

@@ -1,7 +1,6 @@
 /* Words only the Mac app says, read before the shared Localizable table.
    English is the key itself. */
 
-"No microphone" = "אין מיקרופון";
 "Writing" = "כותב";
 "Ready. Hold %@ and speak." = "מוכן. מחזיקים את %@ ומדברים.";
 "Listening. Press %@ to finish." = "מקשיב. לסיום לוחצים על %@.";
@@ -9,7 +8,6 @@
 "only your microphone" = "רק המיקרופון שלך";
 "not your microphone" = "המיקרופון שלך לא מוקלט";
 "no sound coming in" = "לא מגיע שמע";
-"Pasted" = "הודבק";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "הורדה · %@ מ״ב";
@@ -39,9 +37,7 @@
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "הקובץ עם ההכתבות שלך נפגם. Ramble שחזר את מה שאפשר. הכתבות בלי טקסט ניתן לזהות שוב.";
-"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "הקול שלך לא נשמע. ההקלטה נשארת רק עד ליציאה מ-Ramble.";
 "This dictation couldn’t be saved." = "לא ניתן היה לשמור את ההכתבה הזו.";
-"These words aren’t saved. Paste or delete them before you quit Ramble." = "המילים האלה לא נשמרו. יש להדביק או למחוק אותן לפני היציאה מ-Ramble.";
 "Saved in Ramble." = "נשמר ב-Ramble.";
 "It is no longer in Ramble." = "זה כבר לא נמצא ב-Ramble.";
 
@@ -65,9 +61,10 @@
 "Ready · Only me · Hold %@" = "מוכן · רק אני · מחזיקים את %@";
 
 /* DictationReadiness */
-"Dictation needs Accessibility access. Open Ramble." = "להכתבה נדרשת הרשאת ״נגישות״. יש לפתוח את Ramble.";
-"The speech model isn’t downloaded yet. Open Ramble." = "מודל הדיבור עוד לא הורד. יש לפתוח את Ramble.";
-"The speech model needs repair. Open Ramble." = "מודל הדיבור דורש תיקון. יש לפתוח את Ramble.";
+"Dictation needs Accessibility access." = "להכתבה נדרשת הרשאת ״נגישות״.";
+"The speech model isn’t downloaded yet." = "מודל הדיבור עוד לא הורד.";
+"The speech model needs repair." = "מודל הדיבור דורש תיקון.";
+"The speech model is still getting ready." = "מודל הדיבור עדיין מתכונן.";
 
 /* WaitingWords */
 "Saved in Ramble. %@ pastes it." = "נשמר ב-Ramble. %@ מדביק אותו.";
@@ -556,9 +553,9 @@
 "Microphone level" = "עוצמת המיקרופון";
 "Your microphone is at %@. Turn it up, or come closer." = "המיקרופון שלכם על %@. הגבירו אותו או התקרבו.";
 "Turn it up" = "להגביר";
-"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "שקט מדי, לא שומעים. המיקרופון שלכם על %@. הגבירו אותו ונסו שוב.";
+"Too quiet to hear." = "שקט מדי, לא שומעים.";
 "Click where the words are and press ⌘Z." = "לחצו במקום שבו נמצאות המילים והקישו ⌘Z.";
-"Your microphone is now at %@. Try again." = "המיקרופון שלכם עכשיו על %@. נסו שוב.";
+"Microphone at %@. Try again." = "המיקרופון על %@. נסו שוב.";
 "The camera is on only while you dictate, and no picture is saved." = "המצלמה פועלת רק בזמן הכתבה, ושום תמונה לא נשמרת.";
 "One download, %@." = "הורדה אחת, %@.";
 "Do you often whisper in English?" = "לוחשים הרבה באנגלית?";
@@ -628,6 +625,10 @@
 "Uses the camera to understand your whisper in English." = "נעזר במצלמה כדי להבין את הלחישה שלך באנגלית.";
 "To turn it off, say “%@”." = "לכיבוי אומרים ״%@״.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble לא בטוח שזה היה הקול שלכם. אפשר ללחוץ על ״%@״ ב־Ramble.";
-"If you paste it, Ramble also learns your whisper." = "אם תדביקו את זה, Ramble ילמד גם את הלחישה שלכם.";
+"What you had copied before is gone." = "מה שהעתקת קודם כבר לא שם.";
 "Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "‏Ramble לומד איך השפתיים שלך זזות. הוא שומר רק מספרים, ורק ב-Mac הזה.";
 "May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "האם Ramble יכול ללמוד איך השפתיים שלך זזות? הוא שומר רק מספרים, ורק ב-Mac הזה.";
+"Recording stopped early. Check the text." = "ההקלטה נעצרה מוקדם מדי. כדאי לבדוק את הטקסט.";
+"Recording stopped because audio couldn’t be saved to disk." = "ההקלטה נעצרה כי לא ניתן היה לשמור את השמע בדיסק.";
+"The microphone was disconnected." = "המיקרופון נותק.";
+"No audio is arriving from the microphone." = "לא מתקבל שמע מהמיקרופון.";

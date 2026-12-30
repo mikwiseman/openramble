@@ -62,10 +62,10 @@ for the check.
    under Right Command it reaches the app as ⌘↓, which an empty document has
    nowhere to act on, and in any other field a late chord (⌘A, ⌘↓) acts
    before the paste lands.
-   Set the input volume to zero and hold the key for 2 s: the orange panel
-   names the microphone and the list in the window gains nothing. Restore the
-   volume, hold the key and tap the desk once without speaking: the panel says
-   the recording is in Ramble, and its page says "Nothing recognized", plays,
+   Set the input volume to zero and hold the key for 2 s: the panel says "No
+   sound from" and names the microphone, and the list in the window gains nothing.
+   Restore the volume, hold the key and tap the desk once without speaking: the panel
+   says "Nothing recognized. The recording is in Ramble.", once, and its page plays,
    offers "Transcribe again" and Delete, and no Copy.
 8. Switch focus during transcription and verify insertion returns to the field
    where dictation began, and that the window you went to is in front again.
@@ -79,15 +79,18 @@ for the check.
    terminal behind it. With the Dvorak and Turkish F layouts selected, confirm
    a dictation pastes rather than typing ⌘K or copying.
    Dictate with no text field focused (Finder's desktop) and confirm the
-   words appear on the panel within three seconds, in full, with "Copied. No
-   text field here. Press ⌘V to paste.", and that ⌘V pastes them into the next
-   field you click. The panel leaves by itself, and stays while the pointer
-   rests on it. Repeat, and hold the key while the panel shows: a new take
-   starts and the earlier words are in the list.
+   panel says "Copied. Press ⌘V to paste." within three seconds, shows the
+   words behind the eye, and that ⌘V pastes them into the next
+   field you click. Home says why. The panel leaves by itself, and stays while the pointer
+   rests on it. Repeat, and hold the key while the panel shows: the panel goes at once and
+   does not come back, a new take starts and the earlier words are in the list.
+   With **Only me** on, let somebody else say a sentence: "That didn’t sound like you." stands
+   there for four seconds, with nothing to press. Nothing is pasted, and ⌃⌘V still pastes your
+   own last dictation.
    With Terminal's Secure Keyboard Entry on, dictate into Terminal and into
    another app: the words paste as usual, and ⌃⌘V pastes the last take. Still
-   protected, dictate with no text field focused: the words are copied, the
-   panel names Terminal, your own ⌘V pastes, and the panel does not appear in
+   protected, dictate with no text field focused: the words are copied, Home
+   names Terminal, your own ⌘V pastes, and the panel does not appear in
    a screenshot while it shows the words.
 9. Confirm clipboard text, rich content, files, and multiple items are restored
    after insertion and do not appear on another device through Universal

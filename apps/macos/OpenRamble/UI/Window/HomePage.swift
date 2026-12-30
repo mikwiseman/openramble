@@ -88,7 +88,7 @@ struct HomePage: View {
                     .transition(.opacity)
             }
             HomeSentence(state: state)
-            UnderSentence(state: state, microphones: microphones, isTaking: isTaking)
+            UnderSentence(state: state, microphones: microphones, isTaking: isTaking, mayOffer: need == nil)
                 .onGeometryChange(for: CGFloat?.self) { isTaking ? nil : $0.size.height } action: { new in
                     if let new { said = new }
                 }
@@ -153,11 +153,14 @@ private struct WhereItTypes: View {
 // MARK: - Under the sentence
 
 /// Only what has to be said: how a dictation ends, and a microphone that is missing or
-/// silent. While the person speaks the words themselves come.
+/// silent. While the person speaks the words themselves come. Where all is well, one quiet
+/// line may say what would make Ramble better for them.
 private struct UnderSentence: View {
     var state: AppState
     let microphones: Microphones
     let isTaking: Bool
+    /// Nothing over the sentence asks for something already.
+    let mayOffer: Bool
     /// A dictation heard nothing, and why that may be.
     @State private var silence: String?
     /// The microphone stood low, and a click helps.
@@ -174,6 +177,10 @@ private struct UnderSentence: View {
                     UnderLine(words: told, sign: .done)
                 } else if let line = whileTaking {
                     UnderLine(words: line)
+                } else if !isTaking, let unread = state.windowNotices.onHome {
+                    UnreadLine(state: state, unread: unread).id(unread.id)
+                } else if mayOffer, !isTaking, state.whisperGetsBetter == nil, let offer = state.shownHomeOffer {
+                    OfferLine(state: state, offer: offer).id(offer.kind)
                 }
                 if isTooQuiet {
                     Button(MicrophoneLevel.turnUpTitle) { microphones.turnUp() }.buttonStyle(.pill)
@@ -186,8 +193,8 @@ private struct UnderSentence: View {
             }
         }
         .onChange(of: state.lastNotice) { _, notice in
-            isTooQuiet = notice?.offersLouderMicrophone == true
-            silence = isTooQuiet || notice?.reason == .silentInput ? notice?.message : nil
+            isTooQuiet = notice?.topic == .tooQuiet
+            silence = isTooQuiet || notice?.topic == .noSound ? notice?.message : nil
         }
         // Turned up, here or in the Mac's settings: there is nothing to say any more.
         .onChange(of: microphones.level?.hasRoom) { _, hasRoom in if hasRoom == false, isTooQuiet { forget() } }
@@ -231,6 +238,61 @@ private struct UnderLine: View {
         .frame(maxWidth: .infinity)
         .padding(.top, 20)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// One sentence that nobody has to read now, and one button.
+private struct QuietLine: View {
+    let words: String
+    var sign: Sign?
+    let verb: String
+    let act: () -> Void
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if let sign {
+                    SignView(sign: sign, size: 16).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                }
+                Text(words)
+                    .written(WindowType.text, Bauspiel.Palette.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            Button(verb, action: act).buttonStyle(.pill)
+        }
+        .frame(maxWidth: HomeFaces.widest)
+        .padding(.top, 20)
+    }
+}
+
+/// What the start of the app found, or what went wrong while the window was closed or behind another
+/// app. It stays until somebody has read it.
+private struct UnreadLine: View {
+    var state: AppState
+    let unread: WindowNotices.Item
+
+    var body: some View {
+        QuietLine(
+            words: unread.notice.message, sign: unread.notice.kind == .info ? nil : .need, verb: L10n.tr("Done")
+        ) { state.putAway(unread) }
+    }
+}
+
+/// What would make Ramble better for this person, with the one button for it. The window of the
+/// dictation never says it. It goes with the next dictation.
+private struct OfferLine: View {
+    var state: AppState
+    let offer: VoiceOffer
+
+    var body: some View {
+        QuietLine(words: offer.message, verb: offer.actionTitle) { state.openVoiceOffer(offer.kind) }
+            // Home can stand behind the app that somebody dictates into, and there nobody has read it.
+            .onAppear { if NSApp.isActive { state.homeOfferWasSeen() } }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                state.homeOfferWasSeen()
+            }
     }
 }
 

@@ -3,7 +3,7 @@ import DictationCore
 import LocalASR
 import XCTest
 
-/// Loud wordless-take card, cleaned-mix voice lookup, and unlocked helper
+/// "That didn't sound like you" in the small window, cleaned-mix voice lookup, and unlocked helper
 /// fallback on "Transcribe anyway" (`AppState.retranscribeHistoryEntry`).
 @MainActor
 final class AppStateLoudEmptyTakeTests: XCTestCase {
@@ -35,60 +35,40 @@ final class AppStateLoudEmptyTakeTests: XCTestCase {
 
     // MARK: - Overlay card behavior
 
-    func testLoudEmptyCardContentAndAutoHideAndAction() async throws {
-        let session = DictationSessionID()
-        let notice = DictationNotice(
-            kind: .info,
-            message: L10n.tr("Too noisy to be sure what you said. The recording is in Ramble."),
-            wordsDidNotLand: false,
-            readAgainSession: session
-        )
+    /// Nobody is asked. It says so in one line, and leaves.
+    func testNotYouIsOneLineThatLeavesByItself() async throws {
+        let notice = DictationController.notYou()
         let content = OverlayContent.make(state: .idle, notice: notice, elapsed: 0)
-        XCTAssertEqual(content.title, "Too noisy to be sure what you said. The recording is in Ramble.")
-        XCTAssertEqual(content.noticeActionTitle, "Transcribe again")
+        XCTAssertEqual(content.title, notice.message)
+        XCTAssertNil(content.noticeActionTitle)
+        XCTAssertFalse(content.hasButtons)
         XCTAssertEqual(content.tone, .info)
         XCTAssertNil(content.glyph)
-        XCTAssertEqual(content.panelWidth, 320)
-        XCTAssertTrue(content.usesPanel)
-        XCTAssertEqual(
-            content.voice,
-            .speech("Too noisy to be sure what you said. The recording is in Ramble.", urgent: false)
-        )
+        XCTAssertEqual(content.voice, .speech(notice.message, urgent: false))
 
-        // Clicking "Read it again" fires the action once and closes the card.
-        let model = OverlayModel(announcer: FakeAnnouncer(), noticeDuration: .seconds(5))
-        var clicked: [DictationSessionID] = []
-        model.onNoticeAction = { clicked.append($0) }
+        let model = OverlayModel(announcer: FakeAnnouncer(), noticeDuration: .milliseconds(80))
+        var clicked = 0
+        model.onNoticeAction = { _ in clicked += 1 }
         model.showNotice(notice)
         XCTAssertTrue(model.isVisible)
         model.triggerNoticeAction()
-        XCTAssertEqual(clicked, [session])
+        XCTAssertEqual(clicked, 0)
+        XCTAssertEqual(model.notice, notice)
+        try await waitUntil { !model.isVisible }
         XCTAssertNil(model.notice)
-        XCTAssertFalse(model.isVisible)
-
-        // Unclicked, it disappears after the same duration other cards take.
-        let timed = OverlayModel(announcer: FakeAnnouncer(), noticeDuration: .milliseconds(80))
-        timed.showNotice(notice)
-        XCTAssertTrue(timed.isVisible)
-        try await waitUntil { !timed.isVisible }
-        XCTAssertNil(timed.notice)
     }
 
-    func testLoudEmptyCardPanelTakesNoFocusAndAcceptsClicksOnlyWhileShown() async throws {
+    /// Only a message with a button takes clicks, and never the focus.
+    func testThePanelAcceptsClicksOnlyWhileThereIsAButton() async throws {
         let overlay = DictationOverlay(announcer: FakeAnnouncer(), noticeDuration: .milliseconds(120))
-        let notice = DictationNotice(
-            kind: .info,
-            message: L10n.tr("Too noisy to be sure what you said. The recording is in Ramble."),
-            wordsDidNotLand: false,
-            readAgainSession: DictationSessionID()
-        )
-        await overlay.presentNotice(notice)
-
+        await overlay.presentNotice(DictationController.notYou())
         let panel = try XCTUnwrap(overlay.activePanel)
         XCTAssertTrue(panel.styleMask.contains(.nonactivatingPanel), "must not take keyboard focus")
-        XCTAssertFalse(panel.ignoresMouseEvents, "Read it again button must accept clicks")
-        XCTAssertEqual(panel.sharingType, .readOnly, "card shows no dictated words")
+        XCTAssertTrue(panel.ignoresMouseEvents, "there is nothing to press")
+        XCTAssertEqual(panel.sharingType, .readOnly, "it shows no dictated words")
 
+        await overlay.presentNotice(DictationNotice(kind: .warning, topic: .voiceNotChecked, message: "Look at “My voice”."))
+        XCTAssertFalse(panel.ignoresMouseEvents, "its button must accept clicks")
         try await waitUntil { panel.ignoresMouseEvents }
     }
 
@@ -649,33 +629,6 @@ final class AppStateLoudEmptyTakeTests: XCTestCase {
         try await waitUntil { !state.isRetranscribing && state.history.first?.text.isEmpty == false }
         XCTAssertEqual(state.history.first?.text, "New blue crate")
         XCTAssertNil(state.history.first?.voiceLockDeviceKey)
-    }
-
-    func testNoticeCardStaysOpenWhenRetryCannotBeginYet() {
-        let session = DictationSessionID()
-        let notice = DictationNotice(
-            kind: .info,
-            message: L10n.tr("Too noisy to be sure what you said. The recording is in Ramble."),
-            wordsDidNotLand: false,
-            readAgainSession: session
-        )
-        var allowed = false
-        var clicked: [DictationSessionID] = []
-        let model = OverlayModel(announcer: FakeAnnouncer(), noticeDuration: .seconds(5))
-        model.canTriggerNoticeAction = { _ in allowed }
-        model.onNoticeAction = { clicked.append($0) }
-        model.showNotice(notice)
-
-        model.triggerNoticeAction()
-        XCTAssertTrue(model.isVisible, "card must stay open when the retry cannot begin")
-        XCTAssertNotNil(model.notice)
-        XCTAssertTrue(clicked.isEmpty)
-
-        allowed = true
-        model.triggerNoticeAction()
-        XCTAssertEqual(clicked, [session])
-        XCTAssertNil(model.notice)
-        XCTAssertFalse(model.isVisible)
     }
 
     func testDeleteAllCancelsActiveRetryFreesBusyFlagAndSkipsNextHelper() async throws {

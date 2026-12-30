@@ -661,6 +661,7 @@ public enum StorageInventory {
             DefaultsEntry(name: "systemAudioIntroShown", match: .exact("systemAudioIntroShown"), what: "System audio intro shown flag", deletedBy: [.preferences]),
             DefaultsEntry(name: "systemAudioLastResult", match: .exact("systemAudioLastResult"), what: "System audio last permission check result", deletedBy: [.preferences]),
             DefaultsEntry(name: "onboardingCompleted", match: .exact("onboardingCompleted"), what: "Onboarding completed flag", deletedBy: [.preferences]),
+            DefaultsEntry(name: "historyWasDamaged", match: .exact("historyWasDamaged"), what: "Whether the list of dictations was found damaged and nobody has read that yet, yes or no", deletedBy: [.deleteAll]),
             DefaultsEntry(name: "onboardingSavedStep", match: .exact("onboardingSavedStep"), what: "In-progress onboarding step", deletedBy: [.preferences]),
             DefaultsEntry(name: "lastSeenReleaseMilestone", match: .exact("lastSeenReleaseMilestone"), what: "Last release milestone shown in What's New", deletedBy: [.preferences]),
             DefaultsEntry(name: "hardwareTriggerBindings", match: .exact("hardwareTriggerBindings"), what: "External trigger device bindings", deletedBy: [.preferences]),

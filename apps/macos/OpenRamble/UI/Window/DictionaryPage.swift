@@ -186,7 +186,6 @@ struct DictionaryPage: View {
         guard state.putBack(taken) else {
             // The way back stays until it has worked.
             news = state.lastNotice?.message
-            if let news { AccessibilityNotification.Announcement(news).post() }
             return
         }
         news = nil
@@ -232,7 +231,6 @@ struct DictionaryPage: View {
     private func tell(_ words: String?) {
         news = words
         removal = nil
-        if let words { AccessibilityNotification.Announcement(words).post() }
     }
 }
 
@@ -337,7 +335,6 @@ private struct DictionaryForm: View {
         }
         if let failure = save(draft) {
             problem = failure
-            announce(failure)
             return
         }
         // Ready for the next one.

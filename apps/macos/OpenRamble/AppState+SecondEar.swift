@@ -176,7 +176,7 @@ extension AppState {
     func beginWithTheLastLanguage(_ controller: DictationController) {
         let start = LastLanguage.atTheStart(
             kept: defaults.string(forKey: Self.lastLanguageKey),
-            // Words that wait for a click may be somebody else's.
+            // Words that stayed out may be somebody else's.
             newest: history.first { !$0.text.isEmpty && !$0.isHeldForReview && $0.language != nil }?.language,
             ramble: L10n.shared.language.rawValue
         )

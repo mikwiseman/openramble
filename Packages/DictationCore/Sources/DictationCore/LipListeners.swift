@@ -161,7 +161,7 @@ public struct LipListeners: Sendable {
     ///     Nil then, unless they have the last word.
     func sentence(
         first: String, second: String, times: [[TwoReaders.Word]] = [[], []], isAlone: Bool, isProven: Bool, isLost: Bool = false,
-        look: LipLook, in samples: [Float]
+        othersWereLouder: Bool = false, look: LipLook, in samples: [Float]
     ) async -> Said? {
         let ears = LipTeam.words(first)
         let earsAgree = !isLost && !ears.isEmpty && ears == LipTeam.words(second)
@@ -186,7 +186,8 @@ public struct LipListeners: Sendable {
         if let withoutLips { look.hasHeard(withoutLips) }
         guard let near = await likeness(samples).flatMap(Self.middle), let seen = await look.read() else { return withoutLips }
         let mayCount = look.mouth.mayCount(
-            lips: seen.sentence, locked: first, english: second, following: own, likeness: near, sureness: seen.sureness
+            lips: seen.sentence, locked: first, english: second, following: own, likeness: near, sureness: seen.sureness,
+            othersWereLouder: othersWereLouder
         )
         // Asked again, because the person may have had the mouth forgotten meanwhile.
         let vouches = {
@@ -205,7 +206,9 @@ public struct LipListeners: Sendable {
         // Over so many stretches a hand or a turned head makes the reader guess, and guesses win against ears that
         // hardly know themselves. A long whisper is left to the ears unless the lips are sure.
         guard seen.parts.isEmpty || seen.sureness >= SeenSpeaking.leastSureness else { return unchanged }
-        let written = await sentence(of: seen, besides: second, own, took: took, left: look.left(), in: samples)
+        // For a mouth that counts only because others were louder it was never tried.
+        let isKnown = isThePersons || look.mouth.saysTheirs(seen.sentence, locked: first, following: own)
+        let written = isKnown ? await sentence(of: seen, besides: second, own, took: took, left: look.left(), in: samples) : nil
         let asked: String? = if let written { written } else if seen.parts.isEmpty {
             await choose(first, second, own, seen, near, in: samples)
         } else {

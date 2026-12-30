@@ -134,18 +134,7 @@ final class AroundPageTests: XCTestCase {
     func testWhatWentWrongIsSaidWithoutTheRecording() {
         let plain = DictationNotice(kind: .info, message: "Nothing. It is in Ramble.", wordsDidNotLand: true)
         XCTAssertEqual(WelcomeTrialRules.missed(plain), WelcomeTrialRules.noWords)
-        for told in [
-            L10n.tr("Too quiet to hear. The recording is in Ramble."),
-            L10n.tr("Too quiet to hear. The recording stays only until you quit Ramble."),
-        ] {
-            XCTAssertEqual(
-                WelcomeTrialRules.missed(DictationNotice(kind: .info, message: told, wordsDidNotLand: true)),
-                L10n.mac("That was too quiet. Try again, closer to the Mac.")
-            )
-        }
-        let quiet = DictationNotice(
-            kind: .info, message: "At 25%.", wordsDidNotLand: true, offersLouderMicrophone: true
-        )
+        let quiet = DictationNotice(kind: .info, topic: .tooQuiet, message: "At 25%.", wordsDidNotLand: true)
         XCTAssertEqual(WelcomeTrialRules.missed(quiet), "At 25%.")
         let broken = DictationNotice(kind: .failure, message: "The microphone recorded nothing.")
         XCTAssertEqual(WelcomeTrialRules.missed(broken), "The microphone recorded nothing.")
@@ -241,7 +230,7 @@ final class AroundPageTests: XCTestCase {
         XCTAssertEqual(why(.lips, .tooQuiet, .unclear), ReadsMyLipsCopy.clearer())
 
         // What can be pressed or repaired comes before all of it.
-        let quiet = DictationNotice(kind: .info, message: "At 25%.", wordsDidNotLand: true, offersLouderMicrophone: true)
+        let quiet = DictationNotice(kind: .info, topic: .tooQuiet, message: "At 25%.", wordsDidNotLand: true)
         XCTAssertEqual(why(.lips, .refused, .noSound, notice: quiet), "At 25%.")
         let lock = DictationNotice(kind: .warning, message: "Look at My voice.", wordsDidNotLand: true)
         XCTAssertEqual(why(.lips, .nothing, .noSound, notice: lock), "Look at My voice.")
@@ -272,7 +261,8 @@ final class AroundPageTests: XCTestCase {
         XCTAssertEqual(state.emptyTake?.why, .tooQuiet)
         XCTAssertTrue(finish(take(wasRefused: true, wasTooQuiet: true)))
         XCTAssertEqual(state.emptyTake?.why, .refused)
-        XCTAssertFalse(state.offerWhisperLesson(for: session), "the offer speaks of a recording, too")
+        state.offerWhisperLesson(for: session)
+        XCTAssertNil(state.homeOffer, "the offer speaks of a recording, too")
         XCTAssertTrue(state.history.isEmpty)
     }
 

@@ -904,7 +904,6 @@ final class AppHarness {
         // screen and Core Audio work; a test records what would be shown.
         state.stillRecordingPresenter = { [weak self] prompt in self?.stillRecordingPrompts.append(prompt) }
         state.otherMicrophoneProbe = { false }
-        state.isOverFullScreenTalk = { false }
         // Everybody on a MacBook is offered the lip reader now. Whether the suite runs on one
         // must not matter, so a test that is about a MacBook says so.
         state.voicePack.isMacBook = false

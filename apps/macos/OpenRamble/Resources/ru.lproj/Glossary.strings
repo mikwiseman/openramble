@@ -1,7 +1,6 @@
 /* Words only the Mac app says, read before the shared Localizable table.
    English is the key itself. */
 
-"No microphone" = "Нет микрофона";
 "Writing" = "Пишу";
 "Ready. Hold %@ and speak." = "Готово. Удерживайте %@ и говорите.";
 "Listening. Press %@ to finish." = "Слушаю. Нажмите %@, чтобы закончить.";
@@ -9,7 +8,6 @@
 "only your microphone" = "только ваш микрофон";
 "not your microphone" = "микрофон не записывается";
 "no sound coming in" = "звука нет";
-"Pasted" = "Вставлено";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Загрузить · %@ МБ";
@@ -39,9 +37,7 @@
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Файл с вашими диктовками был повреждён. Ramble вернул всё, что смог. Диктовки без слов можно распознать ещё раз.";
-"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Вашего голоса не было слышно. Запись хранится, только пока открыт Ramble.";
 "This dictation couldn’t be saved." = "Эту диктовку не удалось сохранить.";
-"These words aren’t saved. Paste or delete them before you quit Ramble." = "Эти слова не сохранены. Вставьте или удалите их, прежде чем закрыть Ramble.";
 "Saved in Ramble." = "Сохранено в Ramble.";
 "It is no longer in Ramble." = "Этого больше нет в Ramble.";
 
@@ -65,9 +61,10 @@
 "Ready · Only me · Hold %@" = "Готово · Только я · Удерживайте %@";
 
 /* DictationReadiness */
-"Dictation needs Accessibility access. Open Ramble." = "Для диктовки нужен Универсальный доступ. Откройте Ramble.";
-"The speech model isn’t downloaded yet. Open Ramble." = "Речевая модель ещё не загружена. Откройте Ramble.";
-"The speech model needs repair. Open Ramble." = "Речевую модель нужно исправить. Откройте Ramble.";
+"Dictation needs Accessibility access." = "Для диктовки нужен Универсальный доступ.";
+"The speech model isn’t downloaded yet." = "Речевая модель ещё не загружена.";
+"The speech model needs repair." = "Речевую модель нужно исправить.";
+"The speech model is still getting ready." = "Речевая модель ещё готовится.";
 
 /* WaitingWords */
 "Saved in Ramble. %@ pastes it." = "Сохранено в Ramble. Вставить: %@.";
@@ -556,9 +553,9 @@
 "Microphone level" = "Уровень микрофона";
 "Your microphone is at %@. Turn it up, or come closer." = "Микрофон стоит на %@. Прибавьте или говорите ближе.";
 "Turn it up" = "Прибавить";
-"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Слишком тихо, не слышно. Микрофон стоит на %@. Прибавьте и попробуйте ещё раз.";
+"Too quiet to hear." = "Слишком тихо, не слышно.";
 "Click where the words are and press ⌘Z." = "Щёлкните там, где стоят слова, и нажмите ⌘Z.";
-"Your microphone is now at %@. Try again." = "Теперь микрофон стоит на %@. Попробуйте ещё раз.";
+"Microphone at %@. Try again." = "Микрофон на %@. Попробуйте ещё раз.";
 "The camera is on only while you dictate, and no picture is saved." = "Камера включена, только пока вы диктуете, и ни один кадр не сохраняется.";
 "One download, %@." = "Одна загрузка, %@.";
 "Do you often whisper in English?" = "Часто шепчете по-английски?";
@@ -628,6 +625,10 @@
 "Uses the camera to understand your whisper in English." = "Использует камеру, чтобы понимать ваш шёпот на английском.";
 "To turn it off, say “%@”." = "Чтобы выключить, скажите «%@».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble не уверен, что это были вы. Нажмите «%@» в Ramble.";
-"If you paste it, Ramble also learns your whisper." = "Если вставить, Ramble запомнит и ваш шёпот.";
+"What you had copied before is gone." = "То, что вы скопировали раньше, пропало.";
 "Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble учится понимать, как двигаются ваши губы. Он хранит только числа и только на этом Mac.";
 "May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Можно Ramble учиться понимать, как двигаются ваши губы? Он хранит только числа и только на этом Mac.";
+"Recording stopped early. Check the text." = "Запись остановилась раньше времени. Проверьте текст.";
+"Recording stopped because audio couldn’t be saved to disk." = "Запись остановлена: не удалось сохранить звук на диск.";
+"The microphone was disconnected." = "Микрофон отключился.";
+"No audio is arriving from the microphone." = "С микрофона не поступает звук.";

@@ -4,7 +4,7 @@ import LocalASR
 import XCTest
 
 /// History keeps the text when audio really cannot be saved, reports the audio
-/// failure separately from saving text, and tells the person once, quietly.
+/// failure separately from saving text, and only the journal hears of it.
 @MainActor
 final class HistoryAudioSafetyMacTests: XCTestCase {
     private var directory: URL!
@@ -73,7 +73,7 @@ final class HistoryAudioSafetyMacTests: XCTestCase {
         XCTAssertTrue(shown.isEmpty)
     }
 
-    func testAppStateKeepsTextAndNotifiesOnceQuietlyWhenAudioCannotBeSaved() async throws {
+    func testAppStateKeepsTextAndSaysNothingWhenAudioCannotBeSaved() async throws {
         let harness = try AppHarness()
         defer { harness.tearDown() }
         let state = try await makeReadyState(harness: harness, samplesText: "Ping test", capture: UnwritableMacCapture(
@@ -81,19 +81,17 @@ final class HistoryAudioSafetyMacTests: XCTestCase {
             samples: [Float](repeating: 0.1, count: 32_000)
         ))
 
-        try await dictate(harness: harness, state: state, expectsNotice: true)
+        try await dictate(harness: harness, state: state, expectsNotice: false)
 
         XCTAssertEqual(state.history.map(\.text), ["Ping test"], "text must still be kept in History")
         XCTAssertNil(state.history.first?.audioFileName, "unavailable audio must not leave a broken audio reference")
-        let notice = try XCTUnwrap(state.lastNotice)
-        XCTAssertEqual(notice.kind, .warning)
-        XCTAssertEqual(notice.message, "Couldn't save the audio.")
-        XCTAssertFalse(notice.wordsDidNotLand)
-        let shown = await harness.overlay.notices.map(\.message)
-        XCTAssertEqual(shown, ["Couldn't save the audio."], "tell the person once")
+        XCTAssertNil(state.lastNotice, "the words are there")
+        let shown = await harness.overlay.notices
+        XCTAssertTrue(shown.isEmpty)
+        XCTAssertTrue(String(decoding: state.diagnostics.snapshot().data, as: UTF8.self).contains("storage"))
     }
 
-    func testAppStateMergesAudioSaveFailureWithFailedPasteAndKeepsWaitingWordsMarkedSaved() async throws {
+    func testAppStateSaysOnlyThatThePasteFailedWhenTheAudioIsMissingToo() async throws {
         let harness = try AppHarness()
         defer { harness.tearDown() }
         await harness.inserter.setError(.accessibilityPermissionDenied)
@@ -104,12 +102,11 @@ final class HistoryAudioSafetyMacTests: XCTestCase {
 
         try await dictate(harness: harness, state: state, expectsNotice: true)
 
-        let expected = "The words couldn't be pasted. They are waiting. Couldn't save the audio."
         XCTAssertEqual(state.history.map(\.text), ["Ping test"])
-        XCTAssertEqual(state.lastNotice?.message, expected)
+        XCTAssertEqual(state.lastNotice?.topic, .notPasted)
         XCTAssertEqual(state.waitingWords?.isKeptNowhereElse, false, "text is kept in History")
-        let shown = await harness.overlay.notices.map(\.message)
-        XCTAssertEqual(shown, [expected], "one notice per take")
+        let shown = await harness.overlay.notices.map(\.topic)
+        XCTAssertEqual(shown, [.notPasted], "one notice per take")
     }
 
     /// Half of the take's own file is on the disk and the whole copy from memory comes too late. Whether the
@@ -123,7 +120,7 @@ final class HistoryAudioSafetyMacTests: XCTestCase {
             let capture = LateCopyMacCapture(directory: takes, samples: [Float](repeating: 0.1, count: 32_000))
             let state = try await makeReadyState(harness: harness, samplesText: "Ping test", capture: capture)
 
-            try await dictate(harness: harness, state: state, expectsNotice: true)
+            try await dictate(harness: harness, state: state, expectsNotice: !pastes)
             XCTAssertEqual(state.history.map(\.text), ["Ping test"])
             await capture.letTheCopyThrough()
             try await Task.sleep(for: .milliseconds(200))

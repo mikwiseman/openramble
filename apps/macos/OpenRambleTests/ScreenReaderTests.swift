@@ -686,14 +686,14 @@ final class ScreenReaderTests: XCTestCase {
 
         try await attempt()
         try await wait("why, and what helps") {
-            self.axStrings().contains("Too quiet to hear. Your microphone is at 32%. Turn it up and try again.")
+            self.axStrings().contains(L10n.mac("Too quiet to hear."))
         }
         XCTAssertTrue(has(turnUp))
         XCTAssertFalse(has(turnOff))
         XCTAssertEqual(microphone.moves, [], "it belongs to the whole Mac")
         try keepPicture("try-too-quiet", of: host)
         try await click(turnUp, in: host)
-        try await wait("what the click did") { self.axStrings().contains("Your microphone is now at 80%. Try again.") }
+        try await wait("what the click did") { self.axStrings().contains(L10n.mac("Microphone at %@. Try again.", "80%")) }
         XCTAssertEqual(microphone.moves, [0.8])
         try await wait("no button any more") { !has(turnUp) }
         try keepPicture("try-turned-up", of: host)
@@ -718,7 +718,9 @@ final class ScreenReaderTests: XCTestCase {
             isLate: false
         )))
         try await wait("the true reason") {
-            self.axStrings().contains("“Only me” didn’t recognize your voice. Come closer, or turn it off.")
+            self.axStrings().contains(
+                L10n.mac("“%@” didn’t recognize your voice. Come closer, or turn it off.", HearsChoice.onlyMe.title())
+            )
         }
         XCTAssertFalse(has(turnUp))
         try keepPicture("try-only-me", of: host)
@@ -749,33 +751,24 @@ final class ScreenReaderTests: XCTestCase {
         }
     }
 
-    /// "Was that you?" is answered by the words, so these stand open with one button less.
-    /// Whoever hides the text of their dictations opens them, each time anew.
-    func testWordsThatWaitStandOpenUnlessTheTextIsHidden() async throws {
+    /// Words that wait are covered until somebody asks for them, each time anew.
+    func testWordsThatWaitAreCoveredUntilAskedFor() async throws {
         let model = OverlayModel(announcer: FakeAnnouncer())
-        func waits(_ words: String, _ reason: DraftHoldReason, isCovered: Bool = false) {
-            model.setWaiting(WaitingWords(words: words, cause: .otherVoice, holdReason: reason, isCovered: isCovered))
-        }
         func press(_ name: String) throws {
             let button = try XCTUnwrap(found().last { $0.role == kAXButtonRole && $0.name == name }, name)
             XCTAssertEqual(AXUIElementPerformAction(button.element, kAXPressAction as CFString), .success, name)
         }
-        waits("I left it by the door.", .unverifiedWhisper)
+        model.setWaiting(WaitingWords(words: "Meet me at seven.", cause: .notPasted))
         show(OverlayView(model: model))
-        try await wait("the words") { self.axStrings().contains("I left it by the door.") }
-        XCTAssertFalse(found().contains { [L10n.tr("Show"), L10n.tr("Hide")].contains($0.name) })
-        XCTAssertTrue(found().contains { $0.name == L10n.tr("Paste") })
-
-        model.setWaiting(nil)
-        waits("Meet me at seven.", .unverifiedWhisper, isCovered: true)
         try await wait("the button that shows them") { self.found().contains { $0.name == L10n.tr("Show") } }
+        XCTAssertTrue(found().contains { $0.name == L10n.tr("Paste") })
         XCTAssertFalse(axStrings().contains("Meet me at seven."))
         try press(L10n.tr("Show"))
         try await wait("the words") { self.axStrings().contains("Meet me at seven.") }
 
         model.setWaiting(nil)
         try await wait("the block is gone") { !self.found().contains { $0.name == L10n.tr("Hide") } }
-        waits("The key is under the mat.", .onlyLips, isCovered: true)
+        model.setWaiting(WaitingWords(words: "The key is under the mat.", cause: .notPasted))
         try await wait("the next words wait") { self.found().contains { $0.name == L10n.tr("Show") } }
         XCTAssertFalse(axStrings().contains("The key is under the mat."), "nobody asked to see these")
     }
