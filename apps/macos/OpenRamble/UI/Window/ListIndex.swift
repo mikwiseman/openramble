@@ -193,9 +193,11 @@ enum ListIndex {
 
     /// The page for what was chosen in the list, or `nil` to stay. A list lets
     /// go of its choice when another page opens or a search leaves the row out,
-    /// and neither is a wish to leave.
-    static func page(choosing ids: Set<UUID>, from page: WindowPage) -> WindowPage? {
-        ids.isEmpty || ids == page.chosen ? nil : .said(ids)
+    /// and neither is a wish to leave. Nor is the part of the choice that a
+    /// table reports which has not made all its rows yet.
+    static func page(choosing ids: Set<UUID>, from page: WindowPage, isFilling: Bool = false) -> WindowPage? {
+        if isFilling, ids.isStrictSubset(of: page.chosen) { return nil }
+        return ids.isEmpty || ids == page.chosen ? nil : .said(ids)
     }
 
     /// What a plain click on a row asks for beside opening it. The list says
