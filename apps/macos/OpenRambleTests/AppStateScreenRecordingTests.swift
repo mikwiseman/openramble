@@ -1,5 +1,6 @@
 import AVFoundation
 import AppKit
+import CoreVideo
 import DictationCore
 import XCTest
 
@@ -136,6 +137,27 @@ final class AppStateScreenRecordingTests: XCTestCase {
         XCTAssertEqual(state.meetingState, .idle)
         XCTAssertEqual(state.screenSetupIssue, .cameraPermission)
         XCTAssertEqual(harness.screenCapture.startCount, 0)
+    }
+
+    func testAFrameReceivedDuringPauseCannotReappearInTheMovie() throws {
+        var image: CVPixelBuffer?
+        XCTAssertEqual(CVPixelBufferCreate(nil, 8, 8, kCVPixelFormatType_32BGRA, nil, &image), kCVReturnSuccess)
+        let frame = try XCTUnwrap(image)
+        let media = ScreenMediaState()
+        media.setCameraEnabled(true)
+        media.setAccepting(true)
+        media.setCameraBuffer(frame)
+        XCTAssertTrue(media.hasCameraFrame)
+        media.setAccepting(false)
+        XCTAssertFalse(media.hasCameraFrame)
+        media.setCameraBuffer(frame)
+        media.setAccepting(true)
+        XCTAssertFalse(media.hasCameraFrame, "a screen frame can arrive before the next camera picture")
+        media.setCameraBuffer(frame)
+        XCTAssertTrue(media.hasCameraFrame)
+        media.setCameraEnabled(false)
+        media.setCameraBuffer(frame)
+        XCTAssertFalse(media.hasCameraFrame)
     }
 
     func testScreenRecordingPauseResumeAndStopKeepsVideoAlongsideAudio() async throws {

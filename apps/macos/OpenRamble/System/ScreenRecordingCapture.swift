@@ -144,15 +144,19 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     public func resume() async throws {
         guard !recording, let stream else { throw ScreenRecordingError.notRecording }
         media.setAccepting(true)
-        try await stream.startCapture()
-        if options.cameraEnabled, overlay == nil {
-            try showOverlay()
+        do {
+            try await stream.startCapture()
+            if options.cameraEnabled, overlay == nil { try showOverlay() }
+            recording = true
+        } catch {
+            media.setAccepting(false)
+            throw error
         }
-        recording = true
     }
 
     public func endCamera() {
         ended.withLock { $0 = true }
+        media.setCameraEnabled(false)
         hideOverlay()
         stopCamera()
     }
@@ -377,7 +381,7 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     }
 }
 
-private final class ScreenMediaState: @unchecked Sendable {
+final class ScreenMediaState: @unchecked Sendable {
     let queue = DispatchQueue(label: "is.waiwai.openramble.screen-media", qos: .userInitiated)
     private var writer: ScreenMovieWriter?
     private var compositor: ScreenFrameCompositor?
@@ -437,8 +441,21 @@ private final class ScreenMediaState: @unchecked Sendable {
         }
     }
 
-    func setAccepting(_ value: Bool) { queue.async { self.accepting = value } }
-    func setCameraEnabled(_ value: Bool) { queue.async { self.cameraEnabled = value } }
+    var hasCameraFrame: Bool { queue.sync { cameraBuffer != nil } }
+
+    func setAccepting(_ value: Bool) {
+        queue.async {
+            self.accepting = value
+            if !value { self.cameraBuffer = nil }
+        }
+    }
+
+    func setCameraEnabled(_ value: Bool) {
+        queue.async {
+            self.cameraEnabled = value
+            if !value { self.cameraBuffer = nil }
+        }
+    }
     func setBubble(scale: Double, position: NormalizedPoint) {
         queue.async {
             self.scale = ScreenBubbleGeometry.clampedScale(scale)
@@ -447,7 +464,11 @@ private final class ScreenMediaState: @unchecked Sendable {
     }
     func setCameraBuffer(_ buffer: CVPixelBuffer?) {
         let box = SendablePixelBuffer(buffer)
-        queue.async { self.cameraBuffer = box.value }
+        // The separate preview can stay live during a pause. Its pictures
+        // must never supply the first movie frame after Resume.
+        queue.async {
+            self.cameraBuffer = self.accepting && self.cameraEnabled ? box.value : nil
+        }
     }
 
     func appendVideo(_ sampleBuffer: CMSampleBuffer) {
