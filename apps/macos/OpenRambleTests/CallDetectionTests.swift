@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 final class CallDetectionTests: XCTestCase {
@@ -127,5 +128,26 @@ final class CallDetectionTests: XCTestCase {
         detector.stop()
         detector.wake()
         XCTAssertFalse(detector.isRunning)
+    }
+
+    /// Round the glass the window goes on, for its shadow. A click there went nowhere.
+    @MainActor
+    func testAClickBesideTheOfferIsForTheAppBelow() {
+        let offer = CallDetectionBanner(), question = StillRecordingBanner()
+        offer.show(appName: nil, onRecord: {}, onDismiss: {})
+        question.show(.question(callEnded: false, onKeepGoing: {}, onStop: {}))
+        defer {
+            offer.close()
+            question.close()
+        }
+        let panels = NSApplication.shared.windows.compactMap { $0 as? ButtonsPanel }.filter(\.isVisible)
+        XCTAssertEqual(panels.count, 2)
+        for panel in panels {
+            let glass = panel.frame.insetBy(dx: FloatingPanel.margin, dy: FloatingPanel.margin)
+            panel.pointerMoved(to: CGPoint(x: glass.midX, y: glass.midY))
+            XCTAssertFalse(panel.ignoresMouseEvents)
+            panel.pointerMoved(to: CGPoint(x: glass.midX, y: glass.minY - 4))
+            XCTAssertTrue(panel.ignoresMouseEvents)
+        }
     }
 }
