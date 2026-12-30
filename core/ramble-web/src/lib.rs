@@ -16,9 +16,10 @@ use std::{cell::RefCell, ops::Range};
 /// The longest sound the engine is given at once, as on every platform.
 const LONGEST_SECONDS: usize = 30;
 
-/// The small model, the iPhone's: a tab has as little room as a phone.
-const MANIFEST: &str =
-    include_str!("../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest-ios.json");
+/// The small model: a tab has as little room as a phone. It has a manifest of
+/// its own, because a tab keeps one file and would have to download a newer one
+/// before it could write again, where a phone goes on with the file it has.
+const MANIFEST: &str = include_str!("../../../web/ramble/model-manifest.json");
 
 #[derive(Default)]
 struct Desk {
@@ -240,7 +241,7 @@ mod tests {
     }
 
     #[test]
-    fn the_model_is_the_iphones_and_its_sum_can_be_checked_in_parts() {
+    fn the_model_is_the_small_one_and_its_sum_can_be_checked_in_parts() {
         let mut desk = Desk::default();
         let length = desk.model();
         let said = answer(&desk, length).to_owned();

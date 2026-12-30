@@ -13,8 +13,8 @@ class ModelManifestTest {
     @Test
     fun parsesShippingManifestAndPrefersHuggingFace() {
         val manifest = ModelManifest.parse(shippingJson)
-        assertEquals("openramble-voice-v5-gguf", manifest.modelID)
-        assertEquals("v5", manifest.version)
+        assertEquals("openramble-voice-v5-1-gguf", manifest.modelID)
+        assertEquals("v5.1", manifest.version)
         assertEquals(489487844L, manifest.totalBytes)
 
         val urls = manifest.urlsFor(manifest.primaryFile)
@@ -28,7 +28,7 @@ class ModelManifestTest {
         assertFalse(ModelManifest.isSafeRelativePath("../secret.gguf"))
         assertFalse(ModelManifest.isSafeRelativePath("/etc/passwd"))
         assertFalse(ModelManifest.isSafeRelativePath("a\\b.gguf"))
-        assertTrue(ModelManifest.isSafeRelativePath("openramble-voice-v5-Q4_plus_heads.gguf"))
+        assertTrue(ModelManifest.isSafeRelativePath("openramble-voice-v5-Q4_careful.gguf"))
     }
 
     @Test(expected = IllegalArgumentException::class)
@@ -42,7 +42,7 @@ class ModelManifestTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun refusesEscapingPath() {
-        val broken = shippingJson.replace("openramble-voice-v5-Q4_plus_heads.gguf", "../../evil.gguf")
+        val broken = shippingJson.replace("openramble-voice-v5-Q4_careful.gguf", "../../evil.gguf")
         ModelManifest.parse(broken)
     }
 

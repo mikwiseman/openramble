@@ -208,7 +208,8 @@ Every app uses OpenRamble Voice 5.1. The files are in [`mikwiseman/openramble-vo
 | File | Size | Used by |
 |---|---:|---|
 | `openramble-voice-v5-Q8_0.gguf` | 894 MB | Mac, Windows, Linux |
-| `openramble-voice-v5-Q4_plus_heads.gguf` | 489 MB | iPhone, Android, browser |
+| `openramble-voice-v5-Q4_careful.gguf` | 489 MB | iPhone, Android |
+| `openramble-voice-v5-Q4_plus_heads.gguf` | 489 MB | browser |
 
 Voice 5.2 is there too. It makes fewer errors when two people talk at once and writes down more of the crowd when you pause: 28 words a minute instead of 3 in English when Ramble knows your voice. So 5.1 is the one the apps use. [The comparison](../research/crowded-rooms-2026-12/results/voice-v5.2.md) If a Windows or Linux computer still has 5.2, which came with 0.58.0, choose **Download update** under **Speech model** in Settings.
 
