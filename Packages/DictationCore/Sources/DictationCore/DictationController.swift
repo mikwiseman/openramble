@@ -7112,9 +7112,10 @@ public final class DictationController {
         // no microphone opens for it. Otherwise the words are in place.
         Task { [weak self] in
             try? await Task.sleep(for: Self.endOfAReadWait)
-            guard let self, self.nextTakes.contains(where: { $0.session == take.session }) else { return }
+            guard let self, let queued = self.nextTakes.first(where: { $0.session == take.session }) else { return }
             self.openNextMicrophone()
-            self.tellPanel(.preparing, elapsed: 0, session: take.session)
+            // Release may have shown writing while the paste was still finishing.
+            if queued.isOpen { self.tellPanel(.preparing, elapsed: 0, session: take.session) }
         }
     }
 

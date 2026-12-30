@@ -574,6 +574,27 @@ final class NextTakeTests: XCTestCase {
         XCTAssertEqual(notices, [])
     }
 
+    func testAQuickReleaseDuringPasteDoesNotShowPreparingAgain() async throws {
+        let controller = makeController()
+        try await sayTheFirst(controller)
+        inserter.holdOn(true)
+        defer { inserter.holdOn(false) }
+        await recognizer.letWrite(1)
+        try await until("first paste") { !inserter.pasted.isEmpty }
+        try await until("progress hidden") { await overlay.presentedStates.last == .inserting }
+        let count = await overlay.presentedStates.count
+        await capture.setLength(0.08, ofTake: 2)
+        press(controller)
+        release(controller)
+        try await until("delayed microphone check") { await capture.closed.count == 2 }
+        inserter.holdOn(false)
+        try await until("both endings") { controller.state == .idle }
+        try await until("the window closing") { await overlay.dismissCount > 0 }
+        let shown = await overlay.presentedStates.dropFirst(count)
+        XCTAssertFalse(shown.contains(.preparing))
+        XCTAssertEqual(inserter.pasted, ["First. > Letter"])
+    }
+
     /// A press at the end of a paste is promoted before the check for an unread paste runs.
     func testTheNextMicrophoneStillShowsItsStartWhenThePasteEndsAtOnce() async throws {
         let controller = makeController()
