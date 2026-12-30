@@ -959,7 +959,67 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertEqual(found().first { $0.role == kAXCheckBoxRole }?.name, "Find my words, Only on this Mac")
     }
 
+    /// Three keys work without a button that is seen. One that is only made clear was still read out.
+    func testAKeyWithoutAButtonIsNotReadOut() async throws {
+        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
+        let state = harness.makeState(), model = WindowModel()
+        func buttons(_ name: String) -> Int {
+            found().filter { $0.role == kAXButtonRole && $0.name == name && !isOfTheFrame($0) }.count
+        }
+        model.openSettings(.recordings)
+        let window = show(state, model)
+        let doors = SettingsGroup.opened.map(\.pageTitle)
+        try await wait("the opened page") { self.axStrings().contains { $0.contains(Setting.callOffer.title) } }
+        XCTAssertEqual(buttons(""), 0, "the key of the search")
+        XCTAssertEqual(buttons(L10n.mac("Back")), 0)
+        try press("[", 33, .command, in: window)
+        try await wait("Command [ leads back") { doors.allSatisfy { buttons($0) == 1 } }
+
+        let calls = model.searchCalls
+        try press("k", 40, .command, in: window)
+        try await wait("Command K searches") { model.searchCalls == calls + 1 }
+
+        state.startOnboardingReplay()
+        model.go(to: .welcome)
+        try await wait("the walk") { model.welcomeStage == .around }
+        model.welcomeStage = .setup
+        try await wait("the list of what it needs") { buttons(L10n.tr("Done")) == 1 }
+        XCTAssertEqual(buttons(""), 0, "the key of the way out")
+        try press("\u{1b}", 53, [], in: window)
+        try await wait("Escape leaves") { model.page != .welcome }
+    }
+
+    /// The two arrows beside the word were a second menu of the same name.
+    func testAMenuIsReadOutOnce() async throws {
+        func menus(_ name: String) -> Int { found().filter { $0.role == kAXMenuButtonRole && $0.name == name }.count }
+        let model = WindowModel()
+        model.go(to: .welcome)
+        model.welcomeStage = .setup
+        _ = show(harness.makeState(), model)
+        try await wait("the language") { menus(L10n.tr("Interface language")) > 0 }
+        XCTAssertEqual(menus(L10n.tr("Interface language")), 1)
+        model.openNumbers(.word)
+        try await wait("the open question") { menus(L10n.tr("More")) > 0 }
+        XCTAssertEqual(menus(L10n.tr("More")), 1)
+    }
+
     // MARK: What a person would do
+
+    private func press(_ key: String, _ code: UInt16, _ held: NSEvent.ModifierFlags, in window: NSWindow) throws {
+        let press = try XCTUnwrap(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: held, timestamp: 0, windowNumber: window.windowNumber,
+            context: nil, characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: code
+        ))
+        XCTAssertTrue(window.performKeyEquivalent(with: press), "nothing answers \(key)")
+    }
+
+    /// Close, minimize and zoom have no name of their own.
+    private func isOfTheFrame(_ one: Found) -> Bool {
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(one.element, kAXSubroleAttribute as CFString, &value) == .success
+            && [kAXCloseButtonSubrole, kAXMinimizeButtonSubrole, kAXZoomButtonSubrole, kAXFullScreenButtonSubrole]
+            .contains(value as? String ?? "")
+    }
 
     private func dictate(_ text: String) throws -> UUID {
         let directory = try AppPaths(root: harness.root).support().appending(path: "History", directoryHint: .isDirectory)

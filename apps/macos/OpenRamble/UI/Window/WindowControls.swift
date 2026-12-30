@@ -305,6 +305,8 @@ struct MenuWord: View {
             Text(value).written(WindowType.button).lineLimit(1)
             ToolIcon(symbol: "chevron.up.chevron.down", size: 14).foregroundStyle(Bauspiel.Palette.secondary)
         }
+        // Inside a menu's label even a hidden icon becomes a menu of its own.
+        .accessibilityElement(children: .combine)
         .padding(.leading, 12)
         .padding(.trailing, 8)
         .frame(height: Self.height)

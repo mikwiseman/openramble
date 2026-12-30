@@ -71,8 +71,7 @@ struct WelcomePage: View {
             if isAgain {
                 Button("", action: leave)
                     .keyboardShortcut(.cancelAction)
-                    .opacity(0)
-                    .accessibilityHidden(true)
+                    .hidden()
             }
         }
     }
