@@ -197,6 +197,7 @@ struct WelcomeTryItView: View {
     /// A try is over, and by now its words would be here.
     @State private var hasTried = false
     @State private var isTakenBack = false
+    @State private var microphones = Microphones()
     /// On the walk only this sentence is uncovered, and History stays covered.
     @State private var revealedSentence: String?
     @Environment(\.colorSchemeContrast) private var contrast
@@ -260,7 +261,7 @@ struct WelcomeTryItView: View {
     @ViewBuilder
     private func sayAndSee(compact: Bool) -> some View {
         leadLine
-        otherMicrophone
+        help
         sentenceToSay(compact: compact)
         scratchpad
     }
@@ -288,6 +289,11 @@ struct WelcomeTryItView: View {
 
     var body: some View {
         page
+        .watches(microphones, of: state)
+        // Turned up, here or in the Mac's settings: there is nothing to say any more.
+        .onChange(of: microphones.level?.hasRoom) { _, hasRoom in
+            if hasRoom == false, missed?.offersLouderMicrophone == true { forgetTheTry() }
+        }
         .onAppear {
             if dare == .lips { state.isPadAsking = true }
             if dare?.line != nil { state.readingPad = focusAnchor }
@@ -344,8 +350,8 @@ struct WelcomeTryItView: View {
         }
         .onChange(of: isListening) { _, listening in
             guard listening else { return }
-            missed = nil
-            hasTried = false
+            forgetTheTry()
+            state.louderMicrophone = nil
             // A second try stands there alone.
             if dare != nil { window.welcomeTrialText = "" }
         }
@@ -386,12 +392,45 @@ struct WelcomeTryItView: View {
         HoldAndSpeak(state: state, role: compact ? WindowType.sentenceNarrow : WindowType.sentence)
     }
 
+    /// One reason, and the one thing to press for it.
     @ViewBuilder
-    private var otherMicrophone: some View {
+    private var help: some View {
         let isWrongForTheLips = hasSentence && dare == .lips && signs?.lips == .without(.notAimed)
-        if !isBusy, isWrongForTheLips || !hasSentence && (isDeaf || localTrial.miss == .deaf) {
+        if isBusy || told != nil {
+            EmptyView()
+        } else if isWrongForTheLips || !hasSentence && (isDeaf || localTrial.miss == .deaf) {
             ListeningMicrophone(state: state)
+        } else if hasSentence {
+            EmptyView()
+        } else if missed?.offersLouderMicrophone == true {
+            Button(MicrophoneLevel.turnUpTitle) { microphones.turnUp() }.buttonStyle(.pill(.ink))
+        } else if isOnlyMeInTheWay {
+            Button(WelcomeTrialRules.turnOffOnlyMe) {
+                _ = state.writeOnlyMe(false)
+                forgetTheTry()
+            }
+            .buttonStyle(.pill(.ink))
+        } else if dare?.isForAWhisper == true || localTrial.miss == .silent {
+            // Before anybody whispers for nothing.
+            LowMicrophone(state: state, microphones: microphones)
         }
+    }
+
+    /// "Only me" left the last try out. The lips read only for whom it knows, so there it stays.
+    private var isOnlyMeInTheWay: Bool {
+        hasTried && dare?.line == nil && dare != .lips && whyEmpty == .refused && state.isOn(.onlyMe)
+    }
+
+    /// What a press on one of these buttons did, until the next try.
+    private var told: String? { hasSentence || isBusy ? nil : state.louderMicrophone }
+
+    private func forgetTheTry() {
+        missed = nil
+        hasTried = false
+    }
+
+    private var whyEmpty: AppState.EmptyTake.Why? {
+        state.emptyTake.flatMap { $0.session == trialTake.session ? $0.why : nil }
     }
 
     /// The microphone brought no sound, so another one may help.
@@ -401,12 +440,11 @@ struct WelcomeTryItView: View {
     private var whyNothingCame: String? {
         guard !isBusy, !hasSentence else { return nil }
         // Whether a line was heard is told by the lesson, and here only what has to be repaired.
-        if dare?.line != nil { return missed.flatMap { $0.kind == .info ? nil : WelcomeTrialRules.missed($0) } }
-        let empty = state.emptyTake
+        if dare?.line != nil {
+            return missed.flatMap { $0.kind == .info && !$0.offersLouderMicrophone ? nil : WelcomeTrialRules.missed($0) }
+        }
         return WelcomeTrialRules.whyNothingCame(
-            dare, notice: missed, hasTried: hasTried,
-            why: empty.flatMap { $0.session == trialTake.session ? $0.why : nil }, obstacle: state.lipsObstacle,
-            isSoundless: state.isTrying(.onlyLips)
+            dare, notice: missed, hasTried: hasTried, why: whyEmpty, obstacle: state.lipsObstacle
         ) ?? localTrial.miss?.text
     }
 
@@ -418,7 +456,6 @@ struct WelcomeTryItView: View {
                 mode: mode,
                 hasSentence: hasSentence,
                 lips: signs?.lips,
-                isSoundless: state.isTrying(.onlyLips),
                 missed: whyNothingCame,
                 dictationState: dictationState,
                 isHandsFree: state.isHandsFreeActive,
@@ -438,6 +475,8 @@ struct WelcomeTryItView: View {
         }
         let isDone = hasSentence && !isBusy
             && WelcomeTrialRules.isDone(dare, lips: signs?.lips)
+        // Said in ink with a sign, because the next try fails too if nobody reads it.
+        let told = told, isProblem = told == nil && !hasSentence && !isBusy && whyNothingCame != nil
         // Who can't see the line under the words of the lips hears them here.
         let underlined = dare == .lips && hasSentence && signs?.lips == .brought ? signs?.line?.arrivals : nil
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -445,16 +484,20 @@ struct WelcomeTryItView: View {
                 ToolIcon(symbol: "checkmark", size: 16)
                     .foregroundStyle(Bauspiel.Palette.ink)
                     .accessibilityHidden(true)
+            } else if told != nil || isProblem {
+                SignView(sign: isProblem ? .need : .done, size: 16)
+                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                    .accessibilityHidden(true)
             }
-            Text(text)
-                .written(WindowType.lead, hasSentence && !isBusy ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
+            Text(told ?? text)
+                .written(WindowType.lead, isProblem || told != nil || hasSentence && !isBusy ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: [text, underlined].compactMap(\.self).joined(separator: " ")))
+        .accessibilityLabel(Text(verbatim: [told ?? text, underlined].compactMap(\.self).joined(separator: " ")))
         // Of a first sentence that isn't only a try, the message tells the same.
-        .saysAloud(isAgain ? whyNothingCame : nil)
+        .saysAloud(told ?? (isAgain ? whyNothingCame : nil))
     }
 
     /// The largest words of the page, because they are what the person does.
@@ -640,6 +683,10 @@ struct WelcomeTryItView: View {
         // Whoever only wants to be shown around finds History as it was.
         if isAgain || dare?.line != nil, let session = state.currentDictationSession {
             state.practise(session, isForThePad: updated.session == session)
+        }
+        if let session = state.currentDictationSession {
+            let isAsked = updated.session == session && WelcomeTrialRules.isInEnglish(dare)
+            if isAsked { state.askedForEnglish = session } else if state.askedForEnglish == session { state.askedForEnglish = nil }
         }
         return updated.isActive(
             dictationState: state.dictationState,

@@ -185,8 +185,9 @@ public enum LipTeam {
     }
 
     /// How many of its pairs of words a sentence has said before, from 0 to 1.
-    private static func repetition(_ sentence: Sentence) -> Double {
-        let words = words(sentence.text)
+    private static func repetition(_ sentence: Sentence) -> Double { repetition(words(sentence.text)) }
+
+    static func repetition(_ words: [String]) -> Double {
         guard words.count > 1 else { return 0 }
         return 1 - Double(Set(zip(words, words.dropFirst()).map { [$0, $1] }).count) / Double(words.count - 1)
     }

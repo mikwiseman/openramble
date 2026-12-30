@@ -30,13 +30,13 @@ struct Experiment: Identifiable, Sendable {
 
     /// The small network aims the MacBook's three microphones at the person
     /// (`OreKeeper`), and an English whisper is read twice (`TwoReaders`). macOS gives the three
-    /// when a take is over, for a minute, so the first take after a pause has the ordinary
+    /// when a take is over, for five minutes, so the first take after a pause has the ordinary
     /// microphone (`MicrophoneOwner`). Everybody can have it, but it waits for them until real
     /// takes on a MacBook show no hole and no lost first word.
     static let aimAtMe = Experiment(
         id: "aimAtMe",
         title: { L10n.mac("Aim the microphones at me", language: $0) },
-        sentence: { L10n.mac("When you dictate again within a minute, your MacBook hears more of you and less of the room", language: $0) },
+        sentence: { L10n.mac("When you dictate again within five minutes, your MacBook hears more of you and less of the room", language: $0) },
         startsOn: false,
         isForEverybody: true,
         needsMacBook: true
@@ -75,23 +75,6 @@ struct Experiment: Identifiable, Sendable {
         startsOn: true
     )
 
-    /// Where nobody was heard the lips are asked alone, and their guess waits for a click
-    /// (`OnlyLips`). Such a take had no words at all, so it can lose none. But it works only
-    /// sometimes, so it waits until somebody wants it.
-    static let onlyLips = Experiment(
-        id: "onlyLips",
-        title: { L10n.mac("Dictate without a sound", language: $0) },
-        sentence: {
-            L10n.mac(
-                "Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”",
-                language: $0
-            )
-        },
-        startsOn: false,
-        asksThePerson: true,
-        needsMacBook: true
-    )
-
     /// What this version leaves at rest: nothing. Nobody has what stands here and no page shows it,
     /// and what somebody chose before stays on the disk, so it is back by itself with the version
     /// that takes it out. Without the three microphones the lips are never asked, so "Read my lips"
@@ -103,7 +86,6 @@ struct Experiment: Identifiable, Sendable {
     static let all: [Experiment] = (OreKeeper.bundledModelURL() == nil ? [] : [aimAtMe])
         + (OreWhisperOwner.bundledModelURL() == nil ? [] : [whisperOwner])
         + [otherWhispers]
-        + (VoicePackManifests.published.contains(.lipReader) ? [onlyLips] : [])
         + (SecondEarModel.readsTheWhisper && VoicePackManifests.published.contains(.otherRussianHelper) ? [otherRussian] : [])
 }
 

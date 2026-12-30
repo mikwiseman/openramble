@@ -264,22 +264,34 @@ public struct WhenToLook: Sendable, LipAcousticClassifying {
     }
 
     public static func measure(
-        samples x: [Double],
+        samples: [Double],
         sampleRate: Int = 16_000
     ) -> (voiceOverRoomDB: Double, voicing: Double, hasSignal: Bool) {
+        let all = measureAll(samples: samples, sampleRate: sampleRate, besidesRoom: false)
+        return (all.voiceOverRoomDB, all.voicing, all.hasSignal)
+    }
+
+    /// The same, and with `besidesRoom` how much more of a pitch the loudest quarter has than the
+    /// quietest one. A fan or the mains has a pitch, too. Whoever talks has more of it than the
+    /// room behind them, and a whisper has less.
+    static func measureAll(
+        samples x: [Double],
+        sampleRate: Int = 16_000,
+        besidesRoom: Bool
+    ) -> (voiceOverRoomDB: Double, voicing: Double, hasSignal: Bool, voicingOverRoom: Double?) {
         // Never trap on unexpected sample rates; treat as unknown/no-signal.
         guard sampleRate >= 8000 else {
-            return (0.0, 0.0, false)
+            return (0.0, 0.0, false, nil)
         }
         let n = x.count
         let minSamples = max(32, pyRound(minDurationSec * Double(sampleRate)))
         if n < minSamples {
-            return (0.0, 0.0, false)
+            return (0.0, 0.0, false, nil)
         }
 
         var sumX = 0.0
         for v in x {
-            guard v.isFinite else { return (0.0, 0.0, false) }
+            guard v.isFinite else { return (0.0, 0.0, false, nil) }
             sumX += v
         }
         let clipMean = sumX / Double(n)
@@ -292,7 +304,7 @@ public struct WhenToLook: Sendable, LipAcousticClassifying {
             if av > peak { peak = av }
         }
         if !peak.isFinite || peak < minPeak {
-            return (0.0, 0.0, false)
+            return (0.0, 0.0, false, nil)
         }
 
         let invPeak = 1.0 / peak
@@ -303,7 +315,7 @@ public struct WhenToLook: Sendable, LipAcousticClassifying {
         let frameLen = max(16, pyRound(frameMS * Double(sampleRate)))
         let nRaw = n / hop
         if nRaw < 5 {
-            return (0.0, 0.0, false)
+            return (0.0, 0.0, false, nil)
         }
 
         var rawPow = [Double](repeating: 0.0, count: nRaw)
@@ -315,7 +327,7 @@ public struct WhenToLook: Sendable, LipAcousticClassifying {
             if p > rawMax { rawMax = p }
         }
         if rawMax <= 0.0 {
-            return (0.0, 0.0, false)
+            return (0.0, 0.0, false, nil)
         }
 
         let deadThr = rawMax * deadFramePowerRatio
@@ -324,14 +336,14 @@ public struct WhenToLook: Sendable, LipAcousticClassifying {
         var lastNZ = nRaw - 1
         while lastNZ >= firstNZ && rawPow[lastNZ] < deadThr { lastNZ -= 1 }
         if lastNZ < firstNZ {
-            return (0.0, 0.0, false)
+            return (0.0, 0.0, false, nil)
         }
 
         let sStart = firstNZ * hop
         let sEnd = min(n, (lastNZ + 1) * hop)
         let xTrim = Array(xn[sStart..<sEnd])
         if xTrim.count < frameLen {
-            return (0.0, 0.0, false)
+            return (0.0, 0.0, false, nil)
         }
 
         // Measure 1: voice_over_room_db in speech band (200-5000 Hz)
@@ -342,7 +354,7 @@ public struct WhenToLook: Sendable, LipAcousticClassifying {
 
         let nFrames = 1 + (xb.count - frameLen) / hop
         if nFrames < 3 {
-            return (0.0, 0.0, false)
+            return (0.0, 0.0, false, nil)
         }
 
         let invFlen = 1.0 / Double(frameLen)
@@ -354,7 +366,7 @@ public struct WhenToLook: Sendable, LipAcousticClassifying {
             if val > smMax { smMax = val }
         }
         if smMax <= 1e-18 {
-            return (0.0, 0.0, false)
+            return (0.0, 0.0, false, nil)
         }
 
         let winFrames = min(nFrames, max(5, pyRound(localWindowSec / hopMS)))
@@ -462,11 +474,27 @@ public struct WhenToLook: Sendable, LipAcousticClassifying {
         // Trimmed active audio shorter than one 50 ms voicing window cannot
         // distinguish voiced speech from a whisper; treat it as too short.
         if voicingScores.isEmpty {
-            return (0.0, 0.0, false)
+            return (0.0, 0.0, false, nil)
         }
 
         let voicing = percentile(voicingScores, q: voicingPercentile)
-        return (voiceOverRoomDB, voicing, true)
+        var voicingOverRoom: Double?
+        if besidesRoom {
+            let order = (0..<nFrames).sorted { (sm[$0], $0) < (sm[$1], $1) }, quarter = nFrames / 4
+            func pitch(of frames: ArraySlice<Int>) -> Double? {
+                let every = max(1, frames.count / (maxVoicingFrames / 2)), last = xp.count - segLen
+                let scores = Swift.stride(from: frames.startIndex, to: frames.endIndex, by: every).compactMap { at -> Double? in
+                    let start = (frames[at] * hop) / decim
+                    guard start <= last else { return nil }
+                    return nacfTwoPeriod(xp, start: start, segLen: segLen, lagMin: lagMin, lagMax: lagMax, extMax: extMax)
+                }
+                return scores.isEmpty ? nil : percentile(scores, q: voicingPercentile)
+            }
+            if let loud = pitch(of: order.suffix(quarter)), let quiet = pitch(of: order.prefix(quarter)) {
+                voicingOverRoom = loud - quiet
+            }
+        }
+        return (voiceOverRoomDB, voicing, true, voicingOverRoom)
     }
 
     public static func decide(

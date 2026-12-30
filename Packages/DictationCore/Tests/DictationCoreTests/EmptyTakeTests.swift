@@ -173,6 +173,32 @@ final class EmptyTakeTests: XCTestCase {
         }
     }
 
+    /// The person is told what was the matter, and a microphone that stands low is that only
+    /// where nothing was loud.
+    func testWhyNobodyWasHeard() async throws {
+        let talk = BlankWhisperTests.sound(breath: 0.01, voice: 0.05)
+        let whisper = BlankWhisperTests.sound(breath: 0.004, voice: 0)
+        var clicked = whisper
+        clicked.replaceSubrange(8_000 ..< 8_400, with: repeatElement(0.3, count: 400))
+        let takes: [(sound: [Float], isLocked: Bool, why: Unheard)] = [
+            (whisper, false, .tooQuiet), (clicked, false, .tooQuiet), (whisper, true, .tooQuiet),
+            (talk, false, .other), (talk, true, .refused),
+        ]
+        for (index, take) in takes.enumerated() {
+            await capture.setBufferedSamples(take.sound)
+            controller = take.isLocked ? lockedController() : makeController(capture: capture)
+            var asked: [Unheard] = []
+            controller.explainSilence = { _, unheard in
+                asked.append(unheard)
+                return nil
+            }
+            let before = await overlay.notices.count
+            try await dictate(expectsNotice: false)
+            try await waitUntil { [overlay] in await overlay!.notices.count > before }
+            XCTAssertEqual(asked, [take.why], "\(index)")
+        }
+    }
+
     /// Said into a page of the app that keeps nothing: it says by itself how it went, and a
     /// message would send the person to a recording that isn't there.
     func testATakeThatIsOnlyTriedOutSaysNothingOfARecording() async throws {
@@ -184,19 +210,20 @@ final class EmptyTakeTests: XCTestCase {
         for (index, take) in takes.enumerated() {
             await capture.setBufferedSamples(take.sound)
             controller = take.isLocked ? lockedController() : makeController(capture: capture)
-            var ended: [FinishedTake] = [], asked = 0
+            var ended: [FinishedTake] = [], asked: [Unheard] = []
             controller.isOnlyTried = { _ in true }
             controller.onFinishedTake = { ended.append($0); return true }
-            controller.explainSilence = { usual, _ in
+            controller.explainSilence = { usual, unheard in
                 XCTAssertNil(usual, "nothing is said about it")
-                asked += 1
+                asked.append(unheard)
                 return nil
             }
             try await dictate(expectsNotice: false)
             try await waitUntil { [controller] in controller!.state == .idle && !ended.isEmpty }
             XCTAssertEqual(ended.map(\.voiceWasRefused), [take.refused], "\(index)")
             XCTAssertEqual(ended.map(\.wasTooQuiet), [take.quiet], "\(index)")
-            XCTAssertEqual(asked, 1, "a microphone that is turned down is still named")
+            // One loud moment is a key that clicks, and the microphone may still stand too low.
+            XCTAssertEqual(asked, [take.refused ? .refused : .tooQuiet], "\(index)")
         }
         let notices = await overlay.notices
         XCTAssertEqual(notices.map(\.message), [])

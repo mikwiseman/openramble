@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Ποιος υπαγορεύει";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "Το «%@» αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι. Οι φωνές τους μπορεί να ακούγονται στον αποθηκευμένο ήχο.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "Το «%@» αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι, αλλά ο ψίθυρος κάποιου άλλου μπορεί να μπει στο κείμενο. Οι φωνές τους μπορεί να ακούγονται στον αποθηκευμένο ήχο.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Μόλις διαβάσετε τις γραμμές, ενεργοποιείται το «%@». Στις Ρυθμίσεις μπορείτε να επιλέξετε «%@» ή να διαγράψετε τη φωνή σας. Η φωνή σας μένει σε αυτό το Mac.";
 "My voice" = "Η φωνή μου";
 "Where the dictation window appears" = "Πού εμφανίζεται το παράθυρο υπαγόρευσης";
@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "Τα «Πιο ακριβή ρωσικά» χρησιμοποιούν τότε άλλο μοντέλο ομιλίας, το TheWhisper";
 "Whisper in other languages" = "Ψίθυρος σε άλλες γλώσσες";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "Τα «Πιο ακριβή αγγλικά» καταλαβαίνουν τότε και ψιθύρους στα ιταλικά, γερμανικά, γαλλικά και ισπανικά. Προσθέστε πρώτα τον ψίθυρό σας";
-"Dictate without a sound" = "Υπαγόρευση χωρίς ήχο";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Κουνήστε τα χείλη σας στα αγγλικά, χωρίς ήχο. Το Ramble μαντεύει τις λέξεις και εσείς κάνετε κλικ αν είναι σωστές. Χρειάζεται το «Ανάγνωση από τα χείλη μου»";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Το άλλο προαιρετικό ρωσικό μοντέλο είναι το TheWhisper large-v3-turbo © TheStage AI, με άδεια CC BY 4.0, βασισμένο στο Whisper © OpenAI (MIT). Το κάναμε μικρότερο.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Το προαιρετικό μοντέλο ανάγνωσης χειλιών είναι το FLARE © Jing-Xuan Zhang και άλλοι, με άδεια MIT. Το κάναμε μικρότερο.";
 "Leave out other people’s whispers" = "Χωρίς τους ψιθύρους άλλων";
@@ -545,7 +543,9 @@
 "Microphone level" = "Στάθμη μικροφώνου";
 "Your microphone is at %@. Turn it up, or come closer." = "Το μικρόφωνο είναι στο %@. Ανεβάστε το ή ελάτε πιο κοντά.";
 "Turn it up" = "Ανέβασμα";
-"Too quiet to hear. Your microphone is at %@." = "Πολύ σιγά, δεν ακούγεται. Το μικρόφωνο είναι στο %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Πολύ σιγά, δεν ακούγεται. Το μικρόφωνο είναι στο %@. Ανεβάστε το και δοκιμάστε ξανά.";
+"Click where the words are and press ⌘Z." = "Κάντε κλικ εκεί που είναι οι λέξεις και πατήστε ⌘Z.";
+"Your microphone is now at %@. Try again." = "Το μικρόφωνο είναι τώρα στο %@. Δοκιμάστε ξανά.";
 "Hold %@ and speak, or whisper." = "Κρατήστε το %@ και μιλήστε ή ψιθυρίστε.";
 "The camera is on only while you dictate, and no picture is saved." = "Η κάμερα είναι ανοιχτή μόνο όσο υπαγορεύετε και καμία εικόνα δεν αποθηκεύεται.";
 "One download, %@." = "Μία λήψη, %@.";
@@ -563,13 +563,14 @@
 "That was too long for lip reading. Try a shorter sentence." = "Ήταν πολύ μεγάλο για ανάγνωση χειλιών. Δοκιμάστε μια πιο σύντομη πρόταση.";
 "Lip reading works only in English. Try again in English." = "Η ανάγνωση χειλιών λειτουργεί μόνο στα αγγλικά. Δοκιμάστε ξανά στα αγγλικά.";
 "That was too quiet. Try again, closer to the Mac." = "Ήταν πολύ σιγά. Δοκιμάστε ξανά, πιο κοντά στο Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Δεν ακούστηκε σαν εσάς. Δοκιμάστε ξανά, λίγο πιο δυνατά.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "Το «%@» δεν αναγνώρισε τη φωνή σας. Ελάτε πιο κοντά ή απενεργοποιήστε το.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "Το «%@» δεν αναγνώρισε τη φωνή σας. Ελάτε πιο κοντά και δοκιμάστε ξανά.";
+"Turn off “%@”" = "Απενεργοποίηση του «%@»";
 "Whisper softly in English and look at the camera." = "Ψιθυρίστε σιγά στα αγγλικά και κοιτάξτε την κάμερα.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Το Ramble κοιτάζει και τα χείλη σας, για να καταλαβαίνει καλύτερα τον ψίθυρό σας όταν μιλούν άλλοι.";
 "An experiment." = "Ένα πείραμα.";
 "Whisper this" = "Ψιθυρίστε αυτό";
 "Whisper this in English" = "Ψιθυρίστε αυτό στα αγγλικά";
-"Lips alone aren’t enough yet. Whisper a little louder." = "Τα χείλη μόνα τους δεν αρκούν ακόμη. Ψιθυρίστε λίγο πιο δυνατά.";
 "Let Ramble learn my lips" = "Εκμάθηση των χειλιών μου";
 "Hold %@ and read aloud." = "Κρατήστε το %@ και διαβάστε δυνατά.";
 "Read this aloud" = "Διαβάστε αυτό δυνατά";
@@ -594,11 +595,12 @@
 "You can whisper now." = "Τώρα μπορείτε να ψιθυρίζετε.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Τίποτα δεν άλλαξε. Δοκιμάστε ξανά πιο κοντά στο Mac, σε πιο ήσυχο μέρος.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Το Ramble δεν μπόρεσε να το διαβάσει από τα χείλη σας. Δοκιμάστε ξανά, λίγο πιο καθαρά.";
+"The camera saw too little. Try again with more light." = "Η κάμερα είδε πολύ λίγα. Δοκιμάστε ξανά με περισσότερο φως.";
 "Nothing to write yet. Hold the key while you speak." = "Δεν υπάρχει τίποτα να γραφτεί ακόμη. Κρατήστε το πλήκτρο όσο μιλάτε.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Το Ramble δεν έπιασε καμία λέξη. Δοκιμάστε ξανά, λίγο πιο δυνατά.";
 "English whispers come out best with “%@”." = "Οι ψίθυροι στα αγγλικά βγαίνουν καλύτερα με το «%@».";
 "Aim the microphones at me" = "Στρέψε τα μικρόφωνα σε μένα";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Όταν υπαγορεύετε ξανά μέσα σε ένα λεπτό, το MacBook ακούει περισσότερο εσάς και λιγότερο τον χώρο";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Όταν υπαγορεύετε ξανά μέσα σε πέντε λεπτά, το MacBook ακούει περισσότερο εσάς και λιγότερο τον χώρο";
 "Without a sound it works only sometimes." = "Χωρίς ήχο λειτουργεί μόνο μερικές φορές.";
 "“%@” is on." = "Το «%@» είναι ενεργό.";
 "“%@” is off." = "Το «%@» είναι ανενεργό.";

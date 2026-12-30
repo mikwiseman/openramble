@@ -208,6 +208,14 @@ enum WelcomeDare: Equatable, Sendable {
 
     /// What stands in the pad to be read.
     var line: String? { if case let .line(line, _, _) = self { line } else { nil } }
+    /// A microphone that stands low loses it.
+    var isForAWhisper: Bool {
+        switch self {
+        case .speak: false
+        case .whisper, .lips: true
+        case let .line(_, _, isWhispered): isWhispered
+        }
+    }
 }
 
 /// Why a try brought no words where Ramble may not type yet.
@@ -300,7 +308,6 @@ enum WelcomeTrialRules {
         mode: Mode,
         hasSentence: Bool,
         lips: LipsTold? = nil,
-        isSoundless: Bool = false,
         missed: String? = nil,
         dictationState: DictationState,
         isHandsFree: Bool,
@@ -323,7 +330,7 @@ enum WelcomeTrialRules {
             case .tookAway: return L10n.mac("Lip reading took out words that someone else said.")
             case .nothing: return L10n.mac("Lip reading changed nothing this time.")
             case let .without(obstacle): return withoutLips(obstacle)
-            case nil: return ReadsMyLipsCopy.howToTry(isSoundless: isSoundless)
+            case nil: return ReadsMyLipsCopy.howToTry()
             }
         case let .line(_, lead, _): return lead
         case .speak:
@@ -342,8 +349,8 @@ enum WelcomeTrialRules {
         switch obstacle {
         case nil: L10n.mac("This was written without lip reading. Try again.")
         case .aloud: L10n.mac("That was your normal voice, not a whisper. Try again, softer.")
-        case .noSound: ReadsMyLipsCopy.louder()
-        case .unclear: ReadsMyLipsCopy.louder(isSoundless: true)
+        case .noSound, .unclear: ReadsMyLipsCopy.clearer()
+        case .tooFewPictures: ReadsMyLipsCopy.tooFewPictures()
         case .noCamera: L10n.mac("The camera wasn’t ready. Try again.")
         case .noFace: L10n.mac("Ramble couldn’t see your face. Look at the camera and try again.")
         case .severalFaces: L10n.mac("Someone else is just as close to the camera. Move closer and try again.")
@@ -371,7 +378,7 @@ enum WelcomeTrialRules {
     /// long as nothing was tried. `why` is nil where the key was hardly held.
     static func whyNothingCame(
         _ dare: WelcomeDare?, notice: DictationNotice? = nil, hasTried: Bool, why: AppState.EmptyTake.Why? = nil,
-        obstacle: LipsReport.Obstacle? = nil, isSoundless: Bool = false
+        obstacle: LipsReport.Obstacle? = nil
     ) -> String? {
         // Something to press or to repair comes first: without it nothing else helps.
         if let notice, notice.kind != .info || notice.offersLouderMicrophone || notice.isOtherVoice {
@@ -381,16 +388,28 @@ enum WelcomeTrialRules {
         if notice == nil, why == nil { return L10n.mac("Nothing to write yet. Hold the key while you speak.") }
         if dare == .lips {
             switch obstacle {
-            case nil, .noSound, .aloud, .notEnglish: return ReadsMyLipsCopy.louder(isSoundless: isSoundless)
+            case nil, .noSound, .aloud, .notEnglish:
+                return why == .refused ? onlyMeLeftItOut(dare) : ReadsMyLipsCopy.clearer()
             default: return withoutLips(obstacle)
             }
         }
         switch why {
-        case .refused: return L10n.mac("That didn’t sound like you. Try again, a little louder.")
         case .tooQuiet: return tooQuiet
+        case .refused: return onlyMeLeftItOut(dare)
         case .nothing, nil: return notice.map(missed) ?? noWords
         }
     }
+
+    /// Somebody was heard, and it wasn't the voice that Ramble knows. The lips read only for that
+    /// one, so there coming closer is all that helps.
+    private static func onlyMeLeftItOut(_ dare: WelcomeDare?) -> String {
+        let onlyMe = HearsChoice.onlyMe.title()
+        return dare == .lips
+            ? L10n.mac("“%@” didn’t recognize your voice. Come closer and try again.", onlyMe)
+            : L10n.mac("“%@” didn’t recognize your voice. Come closer, or turn it off.", onlyMe)
+    }
+
+    static var turnOffOnlyMe: String { L10n.mac("Turn off “%@”", HearsChoice.onlyMe.title()) }
 
     static var noWords: String { L10n.mac("Ramble didn’t catch any words. Try again, a little louder.") }
     private static var tooQuiet: String { L10n.mac("That was too quiet. Try again, closer to the Mac.") }
@@ -416,6 +435,16 @@ enum WelcomeTrialRules {
 
     /// Lips are read in English alone, so that one is English in every language.
     static let sampleForTheLips = "“Meet me by the river after seven.”"
+
+    /// Whether the sentence over the pad is an English one. Then a whisper is read as English,
+    /// also after a dictation in another language.
+    static func isInEnglish(_ dare: WelcomeDare?, language: AppLanguage = L10n.shared.language) -> Bool {
+        switch dare {
+        case .lips: true
+        case .whisper: language == .english
+        case .speak, .line, nil: false
+        }
+    }
 
     static func samplePrompt(for dare: WelcomeDare, language: AppLanguage = L10n.shared.language) -> String {
         switch dare {

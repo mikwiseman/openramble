@@ -171,15 +171,20 @@ final class KnownMouth: @unchecked Sendable {
     /// Whether the mouth has shown that `sentence` is the person's, so that nobody has to ask
     /// whose it is: it said this one, and that is no chance.
     ///
-    /// Only a mouth that `isThePersons` is asked. And it can be somebody else who sits there
-    /// today: where the lips say what anybody hears in the room, the voice in the room is
-    /// theirs, and it has to be the person's.
+    /// Only a mouth that `isThePersons` is asked.
     func vouches(
         for sentence: String, lips: String, locked: String, english: String, following: String?, likeness: Double
     ) -> Bool {
-        LipTeam.letters(lips).count >= Self.fewestLetters && LipTeam.agreement(lips, sentence) >= Self.agrees
+        Self.says(sentence, lips: lips, english: english, likeness: likeness)
             && saysTheirs(lips, locked: locked, following: following)
-            && (likeness >= Self.isOwner || LipTeam.agreement(lips, english) < Self.agrees)
+    }
+
+    /// Whether the lips say `sentence`, and that is no chance. It can be somebody else who sits there today:
+    /// where the lips say what anybody hears in the room, the voice in the room is theirs, and it has to be
+    /// the person's.
+    static func says(_ sentence: String, lips: String, english: String, likeness: Double) -> Bool {
+        LipTeam.letters(lips).count >= fewestLetters && LipTeam.agreement(lips, sentence) >= agrees
+            && (likeness >= isOwner || LipTeam.agreement(lips, english) < agrees)
     }
 
     /// The same as `mayCount` for words spoken aloud, where only one text was heard. Without Voice Lock

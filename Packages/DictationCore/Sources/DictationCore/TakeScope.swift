@@ -6,7 +6,8 @@ import Foundation
 public final class TakeScope: @unchecked Sendable {
     public let id: DictationSessionID
     /// The previous take may finish while this one waits for the microphone.
-    let expectsEnglish: Bool
+    var expectsEnglish: Bool { lock.withLock { _expectsEnglish } }
+    private var _expectsEnglish: Bool
     /// What time it is for everything that ends with `end`.
     let clock: any LipDeadlineClock
     @MainActor var microphone: String?
@@ -40,10 +41,13 @@ public final class TakeScope: @unchecked Sendable {
         clock: any LipDeadlineClock
     ) {
         self.id = id
-        self.expectsEnglish = expectsEnglish
+        _expectsEnglish = expectsEnglish
         self.clock = clock
         optionalEnd = end
     }
+
+    /// The person was asked for an English sentence, whatever they dictated last.
+    func expectEnglish() { lock.withLock { _expectsEnglish = true } }
 
     /// True while this take has not been cancelled and the current task is alive.
     public var isAlive: Bool {

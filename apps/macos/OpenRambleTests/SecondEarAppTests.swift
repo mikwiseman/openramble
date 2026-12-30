@@ -34,6 +34,65 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual(inserted, "Мы идём в магозин утром")
     }
 
+    /// Every update starts Ramble anew, and the first whisper after it counts like the next one.
+    func testAStartKnowsWhichLanguageWasDictatedLast() async throws {
+        let ramble = L10n.shared.language
+        var used: [AppHarness] = []
+        defer {
+            L10n.shared.language = ramble
+            used.forEach { $0.tearDown() }
+        }
+        func start(_ kept: String?, newest: [(text: String, language: String?, isHeld: Bool)]) throws -> AppState {
+            let harness = try AppHarness()
+            used.append(harness)
+            harness.defaults.set(kept, forKey: AppState.lastLanguageKey)
+            let folder = try AppPaths(root: harness.root).support().appending(path: "History", directoryHint: .isDirectory)
+            let store = DictationHistoryStore(directory: folder)
+            for (index, take) in newest.reversed().enumerated() {
+                _ = try store.record(
+                    text: take.text, audio: nil, limit: 10, date: Date().addingTimeInterval(Double(index) - 60),
+                    language: take.language, holdReason: take.isHeld ? .unverifiedWhisper : nil
+                )
+            }
+            return harness.makeState()
+        }
+        let english = (text: "Call the printer tomorrow.", language: "en", isHeld: false)
+        let russian = (text: "Позвони завтра в типографию.", language: "ru", isHeld: false)
+        L10n.shared.language = .russian
+        // The first start of a version that notes the language: only History knows.
+        // Words that wait may be anybody's.
+        for newest in [[english], [english, russian], [(russian.text, russian.language, true), english]] {
+            let state = try start(nil, newest: newest)
+            XCTAssertEqual(state.controller?.expectsEnglish, true)
+            XCTAssertEqual(state.controller?.previousTakeLanguage, .english)
+            XCTAssertEqual(state.secondEars.last, .english)
+        }
+        // With History off the note alone says it.
+        XCTAssertEqual(try start("en", newest: []).controller?.expectsEnglish, true)
+        // Nobody has dictated yet.
+        XCTAssertEqual(try start(nil, newest: []).controller?.expectsEnglish, false)
+        L10n.shared.language = .english
+        let first = try start(nil, newest: [])
+        XCTAssertEqual(first.controller?.expectsEnglish, true)
+        XCTAssertNil(first.controller?.previousTakeLanguage)
+        for (kept, newest) in [(String?.none, [russian, english]), ("ru", [english]), ("ru", [])] {
+            let state = try start(kept, newest: newest)
+            XCTAssertEqual(state.controller?.expectsEnglish, false)
+            XCTAssertEqual(state.controller?.previousTakeLanguage, .russian)
+            XCTAssertEqual(state.secondEars.last, .russian)
+        }
+    }
+
+    /// What a dictation confirms is there at the next start, until "Delete all".
+    func testTheLastLanguageIsKept() async throws {
+        let state = try await started()
+        state.controller?.onLastLanguage?(.russian)
+        XCTAssertEqual(harness.defaults.string(forKey: AppState.lastLanguageKey), "ru")
+        XCTAssertEqual(harness.makeState().controller?.expectsEnglish, false)
+        state.clearHistory()
+        XCTAssertNil(harness.defaults.string(forKey: AppState.lastLanguageKey))
+    }
+
     func testAFileOfAnotherSizeIsNoFile() async throws {
         try putFile(shorterBy: 1)
         let state = try await started()
@@ -719,6 +778,29 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertEqual(SecondEars.language(of: "Ci vediamo domani mattina alla stazione."), "it")
         XCTAssertEqual(SecondEars.language(of: "Merci beaucoup.", among: ["en", "fr"]), "fr")
         XCTAssertNil(SecondEars.language(of: "123"))
+    }
+
+    /// A whisper at a third of the microphone's level comes louder to the English one. An
+    /// ordinary voice stays as it was, and an empty room is no speech for being turned up.
+    func testTheEnglishOneHearsAQuietTakeTurnedUp() {
+        var random = SystemRandomNumberGenerator()
+        func noise(_ level: Float, _ seconds: Double) -> [Float] {
+            (0 ..< Int(seconds * 16_000)).map { _ in Float.random(in: -1 ... 1, using: &random) * level * Float(3).squareRoot() }
+        }
+        func loudness(_ samples: ArraySlice<Float>) -> Float {
+            10 * log10(samples.reduce(0) { $0 + $1 * $1 } / Float(samples.count))
+        }
+        func take(room: Float, speech: Float) -> [Float] {
+            noise(pow(10, room / 20), 1) + noise(pow(10, speech / 20), 2) + noise(pow(10, room / 20), 1)
+        }
+        let whisper = take(room: -70, speech: -52), heard = SecondEars.turnedUp(whisper)
+        XCTAssertEqual(heard.count, whisper.count)
+        XCTAssertGreaterThan(loudness(heard[16_000 ..< 48_000]), -36)
+        XCTAssertLessThan(loudness(heard[0 ..< 16_000]), -41)
+        let voice = take(room: -60, speech: -24)
+        XCTAssertEqual(SecondEars.turnedUp(voice), voice)
+        XCTAssertLessThan(loudness(SecondEars.turnedUp(noise(0.0005, 4))[...]), -41)
+        XCTAssertEqual(SecondEars.turnedUp([]), [])
     }
 
     // MARK: Helpers

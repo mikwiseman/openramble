@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "מי מכתיב";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "״%@״ מסנן את רוב מה שאחרים אומרים. עדיין ייתכן שהקולות שלהם יישמעו בהקלטה שנשמרה.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "״%@״ מסנן את רוב מה שאחרים אומרים, אבל לחישה של מישהו אחר עלולה להיכנס לטקסט. עדיין ייתכן שהקולות שלהם יישמעו בהקלטה שנשמרה.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "אחרי שקוראים את השורות, ״%@״ מופעל. בהגדרות אפשר לעבור ל״%@״ או למחוק את הקול שלך. הקול שלך נשאר ב-Mac הזה.";
 "My voice" = "הקול שלי";
 "Where the dictation window appears" = "איפה מופיע חלון ההכתבה";
@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "״רוסית מדויקת יותר״ משתמשת אז במודל דיבור אחר, TheWhisper";
 "Whisper in other languages" = "ללחוש בשפות אחרות";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "״אנגלית מדויקת יותר״ מבינה אז גם לחישות באיטלקית, בגרמנית, בצרפתית ובספרדית. קודם יש להוסיף את הלחישה שלך";
-"Dictate without a sound" = "הכתבה בלי קול";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "מזיזים את השפתיים באנגלית, בלי קול. Ramble מנחש את המילים, ולוחצים אם הן נכונות. צריך את ״קריאת שפתיים״";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "מודל הרוסית האופציונלי האחר הוא TheWhisper large-v3-turbo © TheStage AI, ברישיון CC BY 4.0, שנוצר מתוך Whisper © OpenAI (MIT). הקטנו אותו.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "מודל קריאת השפתיים האופציונלי הוא FLARE © Jing-Xuan Zhang ואחרים, ברישיון MIT. הקטנו אותו.";
 "Leave out other people’s whispers" = "סינון לחישות של אחרים";
@@ -545,7 +543,9 @@
 "Microphone level" = "עוצמת המיקרופון";
 "Your microphone is at %@. Turn it up, or come closer." = "המיקרופון שלכם על %@. הגבירו אותו או התקרבו.";
 "Turn it up" = "להגביר";
-"Too quiet to hear. Your microphone is at %@." = "שקט מדי, לא שומעים. המיקרופון שלכם על %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "שקט מדי, לא שומעים. המיקרופון שלכם על %@. הגבירו אותו ונסו שוב.";
+"Click where the words are and press ⌘Z." = "לחצו במקום שבו נמצאות המילים והקישו ⌘Z.";
+"Your microphone is now at %@. Try again." = "המיקרופון שלכם עכשיו על %@. נסו שוב.";
 "Hold %@ and speak, or whisper." = "מחזיקים את %@ ומדברים, או לוחשים.";
 "The camera is on only while you dictate, and no picture is saved." = "המצלמה פועלת רק בזמן הכתבה, ושום תמונה לא נשמרת.";
 "One download, %@." = "הורדה אחת, %@.";
@@ -563,13 +563,14 @@
 "That was too long for lip reading. Try a shorter sentence." = "זה היה ארוך מדי לקריאת שפתיים. כדאי לנסות משפט קצר יותר.";
 "Lip reading works only in English. Try again in English." = "קריאת שפתיים עובדת רק באנגלית. כדאי לנסות שוב באנגלית.";
 "That was too quiet. Try again, closer to the Mac." = "זה היה שקט מדי. כדאי לנסות שוב, קרוב יותר ל-Mac.";
-"That didn’t sound like you. Try again, a little louder." = "זה לא נשמע כמוך. כדאי לנסות שוב, קצת יותר חזק.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "״%@״ לא זיהה את הקול שלכם. התקרבו, או כבו אותו.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "״%@״ לא זיהה את הקול שלכם. התקרבו ונסו שוב.";
+"Turn off “%@”" = "לכבות את ״%@״";
 "Whisper softly in English and look at the camera." = "לחשו בשקט באנגלית והסתכלו למצלמה.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "‏Ramble מסתכל גם על השפתיים שלך, כדי להבין טוב יותר את הלחישה שלך כשאחרים מדברים.";
 "An experiment." = "ניסוי.";
 "Whisper this" = "לחשו את זה";
 "Whisper this in English" = "לחשו את זה באנגלית";
-"Lips alone aren’t enough yet. Whisper a little louder." = "שפתיים לבד עדיין לא מספיקות. לחשו קצת יותר חזק.";
 "Let Ramble learn my lips" = "ללמד את Ramble את השפתיים שלי";
 "Hold %@ and read aloud." = "מחזיקים את %@ וקוראים בקול.";
 "Read this aloud" = "קראו את זה בקול";
@@ -594,11 +595,12 @@
 "You can whisper now." = "עכשיו אפשר ללחוש.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "שום דבר לא השתנה. נסו שוב קרוב יותר ל-Mac, במקום שקט יותר.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "‏Ramble לא הצליח לקרוא את זה מהשפתיים שלך. כדאי לנסות שוב, קצת יותר ברור.";
+"The camera saw too little. Try again with more light." = "המצלמה ראתה מעט מדי. נסו שוב עם יותר אור.";
 "Nothing to write yet. Hold the key while you speak." = "עדיין אין מה לכתוב. החזיקו את המקש כל עוד אתם מדברים.";
 "Ramble didn’t catch any words. Try again, a little louder." = "‏Ramble לא קלט אף מילה. כדאי לנסות שוב, קצת יותר חזק.";
 "English whispers come out best with “%@”." = "לחישות באנגלית נכתבות הכי טוב עם ״%@״.";
 "Aim the microphones at me" = "לכוון את המיקרופונים אליי";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "כשאתם מכתיבים שוב בתוך דקה, ה-MacBook שומע יותר אתכם ופחות את החדר";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "כשאתם מכתיבים שוב בתוך חמש דקות, ה-MacBook שומע יותר אתכם ופחות את החדר";
 "Without a sound it works only sometimes." = "בלי קול זה מצליח רק לפעמים.";
 "“%@” is on." = "האפשרות ״%@״ פועלת.";
 "“%@” is off." = "האפשרות ״%@״ כבויה.";

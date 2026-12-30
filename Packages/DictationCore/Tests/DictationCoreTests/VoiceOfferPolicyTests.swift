@@ -955,6 +955,9 @@ final class VoiceOfferPolicyTests: XCTestCase {
         for _ in 0..<1000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
         for _ in 0..<1000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        // Both come a moment after the take has ended.
+        for _ in 0..<1000 where delivered.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<1000 where await overlay.notices.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
 
         let said = L10n.tr("Your voice wasn’t heard. The recording is in Ramble.")
         let notices = await overlay.notices

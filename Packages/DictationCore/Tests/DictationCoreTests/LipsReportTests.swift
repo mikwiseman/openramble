@@ -43,7 +43,7 @@ final class LipsReportTests: XCTestCase {
         XCTAssertEqual(obstacle(.severalFaces), .severalFaces)
         XCTAssertEqual(obstacle(.faceJumped), .moved)
         XCTAssertEqual(obstacle(.tooLong), .tooLong)
-        let told = Set(LipsReport.Outcome.allCases.compactMap { obstacle($0) } + [.noReader])
+        let told = Set(LipsReport.Outcome.allCases.compactMap { obstacle($0) } + [.noReader, .tooFewPictures])
         XCTAssertEqual(told, Set(LipsReport.Obstacle.allCases), "each of them can come")
     }
 
@@ -58,6 +58,20 @@ final class LipsReportTests: XCTestCase {
             XCTAssertNotEqual(obstacle(outcome, face: 0, camera: false), .noFace, "\(outcome)")
         }
         XCTAssertNil(obstacle(.hadASay, face: 0))
+    }
+
+    func testTooFewPicturesAreTheReasonOnlyWhereTheFaceWasThere() {
+        func obstacle(_ outcome: LipsReport.Outcome, _ pictures: Int?, face: Double = 0.9) -> LipsReport.Obstacle? {
+            LipsReport(isCameraOpen: true, face: face, pictures: pictures, outcome: outcome).obstacle
+        }
+        for outcome in [LipsReport.Outcome.notSure, .noFace, .noAnswer] {
+            XCTAssertEqual(obstacle(outcome, 14), .tooFewPictures, "\(outcome)")
+            XCTAssertNotEqual(obstacle(outcome, 15), .tooFewPictures, "a dark room, \(outcome)")
+            XCTAssertNotEqual(obstacle(outcome, nil), .tooFewPictures, "\(outcome)")
+            XCTAssertNotEqual(obstacle(outcome, 14, face: 0.4), .tooFewPictures, "\(outcome)")
+        }
+        XCTAssertNil(obstacle(.hadASay, 9))
+        XCTAssertEqual(obstacle(.spokenAloud, 9), .aloud)
     }
 
     func testWhoCannotBeAskedIsKnownWhenTheKeyIsUp() throws {

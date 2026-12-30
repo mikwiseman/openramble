@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kdo se sliši";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "»%@« izpusti večino tega, kar govorijo drugi. V shranjenem posnetku so njihovi glasovi lahko še vedno slišni.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "»%@« izpusti večino tega, kar govorijo drugi, vendar lahko tuj šepet zaide v besedilo. V shranjenem posnetku so njihovi glasovi lahko še vedno slišni.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Ko preberete vrstice, se vklopi »%@«. V Nastavitvah lahko preklopite na »%@« ali izbrišete svoj glas. Ta ostane v tem Macu.";
 "My voice" = "Moj glas";
 "Where the dictation window appears" = "Kje se prikaže okno za narekovanje";
@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "»Natančnejša ruščina« potem uporablja drug govorni model, TheWhisper";
 "Whisper in other languages" = "Šepetanje v drugih jezikih";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "»Natančnejša angleščina« potem razume tudi šepet v italijanščini, nemščini, francoščini in španščini. Najprej dodajte svoj šepet";
-"Dictate without a sound" = "Narekovanje brez zvoka";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Premikajte ustnice v angleščini, brez zvoka. Ramble ugiba besede, vi pa kliknete, če so prave. Vklopljeno mora biti »Beri z ustnic«";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Drugi neobvezni ruski model je TheWhisper large-v3-turbo © TheStage AI, z licenco CC BY 4.0, narejen iz modela Whisper © OpenAI (MIT). Pomanjšali smo ga.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Neobvezni model za branje z ustnic je FLARE © Jing-Xuan Zhang in drugi, z licenco MIT. Pomanjšali smo ga.";
 "Leave out other people’s whispers" = "Izpusti tuj šepet";
@@ -545,7 +543,9 @@
 "Microphone level" = "Raven mikrofona";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofon je na %@. Povečajte raven ali pridite bližje.";
 "Turn it up" = "Povečaj raven";
-"Too quiet to hear. Your microphone is at %@." = "Pretiho, ni slišati. Mikrofon je na %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Pretiho, ni slišati. Mikrofon je na %@. Povečajte raven in poskusite znova.";
+"Click where the words are and press ⌘Z." = "Kliknite tja, kjer so besede, in pritisnite ⌘Z.";
+"Your microphone is now at %@. Try again." = "Mikrofon je zdaj na %@. Poskusite znova.";
 "Hold %@ and speak, or whisper." = "Držite %@ in govorite ali šepetajte.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera je vklopljena le, dokler narekujete, in nobena slika se ne shrani.";
 "One download, %@." = "En prenos, %@.";
@@ -563,13 +563,14 @@
 "That was too long for lip reading. Try a shorter sentence." = "To je bilo predolgo za branje z ustnic. Poskusite s krajšim stavkom.";
 "Lip reading works only in English. Try again in English." = "Branje z ustnic deluje samo v angleščini. Poskusite znova v angleščini.";
 "That was too quiet. Try again, closer to the Mac." = "To je bilo pretiho. Poskusite znova, bližje Macu.";
-"That didn’t sound like you. Try again, a little louder." = "To ni zvenelo kot vi. Poskusite znova, malo glasneje.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "»%@« ni prepoznalo vašega glasu. Pridite bližje ali izklopite.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "»%@« ni prepoznalo vašega glasu. Pridite bližje in poskusite znova.";
+"Turn off “%@”" = "Izklopi »%@«";
 "Whisper softly in English and look at the camera." = "Tiho šepetajte v angleščini in glejte v kamero.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble gleda tudi vaše ustnice, da bolje razume vaš šepet, ko govorijo drugi.";
 "An experiment." = "Poskus.";
 "Whisper this" = "Zašepetajte to";
 "Whisper this in English" = "Zašepetajte to v angleščini";
-"Lips alone aren’t enough yet. Whisper a little louder." = "Samo ustnice še niso dovolj. Šepetajte malo glasneje.";
 "Let Ramble learn my lips" = "Nauči Ramble mojih ustnic";
 "Hold %@ and read aloud." = "Držite %@ in berite na glas.";
 "Read this aloud" = "Preberite to na glas";
@@ -594,11 +595,12 @@
 "You can whisper now." = "Zdaj lahko šepetate.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Nič se ni spremenilo. Poskusite znova bližje Macu, na tišjem mestu.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble tega ni mogel prebrati z vaših ustnic. Poskusite znova, malo razločneje.";
+"The camera saw too little. Try again with more light." = "Kamera je videla premalo. Poskusite znova pri boljši svetlobi.";
 "Nothing to write yet. Hold the key while you speak." = "Še ni kaj zapisati. Držite tipko, medtem ko govorite.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ni slišal nobene besede. Poskusite znova, malo glasneje.";
 "English whispers come out best with “%@”." = "Angleški šepet najbolje uspe z možnostjo »%@«.";
 "Aim the microphones at me" = "Usmeri mikrofone vame";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Ko v eni minuti znova narekujete, MacBook bolj sliši vas in manj prostor";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Ko v petih minutah znova narekujete, MacBook bolj sliši vas in manj prostor";
 "Without a sound it works only sometimes." = "Brez zvoka uspe le včasih.";
 "“%@” is on." = "»%@« je vklopljeno.";
 "“%@” is off." = "»%@« je izklopljeno.";

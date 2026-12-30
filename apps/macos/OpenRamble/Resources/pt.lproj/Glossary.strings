@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Quem o Ramble escuta";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "“%@” deixa de fora a maior parte do que os outros dizem. No áudio salvo, as vozes deles ainda podem ser ouvidas.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "“%@” deixa de fora a maior parte do que os outros dizem, mas o sussurro de outra pessoa pode entrar no texto. No áudio salvo, as vozes deles ainda podem ser ouvidas.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Quando você terminar de ler as frases, “%@” será ativado. Nos Ajustes, você pode mudar para “%@” ou apagar sua voz. Ela fica neste Mac.";
 "My voice" = "Minha voz";
 "Where the dictation window appears" = "Posição da janela de ditado";
@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "“Russo mais preciso” passa a usar outro modelo de fala, o TheWhisper";
 "Whisper in other languages" = "Sussurrar noutras línguas";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "“Inglês mais preciso” passa a entender também sussurros em italiano, alemão, francês e espanhol. Primeiro, adicione seu sussurro";
-"Dictate without a sound" = "Ditar sem som";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Mova os lábios em inglês, sem som. O Ramble adivinha as palavras, e você clica se estiverem certas. Precisa de “Ler meus lábios”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "O outro modelo opcional de russo é o TheWhisper large-v3-turbo © TheStage AI, licenciado sob CC BY 4.0, feito a partir do Whisper © OpenAI (MIT). Nós o deixamos menor.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "O modelo opcional de leitura labial é o FLARE © Jing-Xuan Zhang e outros, licenciado sob MIT. Nós o deixamos menor.";
 "Leave out other people’s whispers" = "Deixar de fora os sussurros dos outros";
@@ -545,7 +543,9 @@
 "Microphone level" = "Nível do microfone";
 "Your microphone is at %@. Turn it up, or come closer." = "Seu microfone está em %@. Aumente ou chegue mais perto.";
 "Turn it up" = "Aumentar";
-"Too quiet to hear. Your microphone is at %@." = "Baixo demais para ouvir. Seu microfone está em %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Baixo demais para ouvir. Seu microfone está em %@. Aumente e tente de novo.";
+"Click where the words are and press ⌘Z." = "Clique onde estão as palavras e pressione ⌘Z.";
+"Your microphone is now at %@. Try again." = "Seu microfone agora está em %@. Tente de novo.";
 "Hold %@ and speak, or whisper." = "Segure %@ e fale, ou sussurre.";
 "The camera is on only while you dictate, and no picture is saved." = "A câmera só fica ligada enquanto você dita, e nenhuma imagem é guardada.";
 "One download, %@." = "Um download, %@.";
@@ -563,13 +563,14 @@
 "That was too long for lip reading. Try a shorter sentence." = "Foi longo demais para a leitura labial. Tente uma frase mais curta.";
 "Lip reading works only in English. Try again in English." = "A leitura labial só funciona em inglês. Tente de novo em inglês.";
 "That was too quiet. Try again, closer to the Mac." = "Foi baixo demais. Tente de novo, mais perto do Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Isso não soou como a sua voz. Tente de novo, um pouco mais alto.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "“%@” não reconheceu a sua voz. Chegue mais perto ou desative.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "“%@” não reconheceu a sua voz. Chegue mais perto e tente de novo.";
+"Turn off “%@”" = "Desativar “%@”";
 "Whisper softly in English and look at the camera." = "Sussurre baixinho em inglês e olhe para a câmera.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "O Ramble também olha para os seus lábios, para entender melhor seu sussurro quando outros falam.";
 "An experiment." = "Uma experiência.";
 "Whisper this" = "Sussurre isto";
 "Whisper this in English" = "Sussurre isto em inglês";
-"Lips alone aren’t enough yet. Whisper a little louder." = "Só os lábios ainda não bastam. Sussurre um pouco mais alto.";
 "Let Ramble learn my lips" = "Ensinar meus lábios";
 "Hold %@ and read aloud." = "Segure %@ e leia em voz alta.";
 "Read this aloud" = "Leia isto em voz alta";
@@ -594,11 +595,12 @@
 "You can whisper now." = "Agora você pode sussurrar.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Nada mudou. Tente de novo mais perto do Mac, em um lugar mais calmo.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "O Ramble não conseguiu ler isso nos seus lábios. Tente de novo, articulando um pouco mais.";
+"The camera saw too little. Try again with more light." = "A câmera viu muito pouco. Tente de novo com mais luz.";
 "Nothing to write yet. Hold the key while you speak." = "Ainda não há nada para escrever. Segure a tecla enquanto fala.";
 "Ramble didn’t catch any words. Try again, a little louder." = "O Ramble não entendeu nenhuma palavra. Tente de novo, um pouco mais alto.";
 "English whispers come out best with “%@”." = "Sussurros em inglês saem melhor com «%@».";
 "Aim the microphones at me" = "Apontar os microfones para mim";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Quando você dita de novo dentro de um minuto, o MacBook ouve mais você e menos a sala";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Quando você dita de novo dentro de cinco minutos, o MacBook ouve mais você e menos a sala";
 "Without a sound it works only sometimes." = "Sem som, só funciona às vezes.";
 "“%@” is on." = "“%@” está ativado.";
 "“%@” is off." = "“%@” está desativado.";

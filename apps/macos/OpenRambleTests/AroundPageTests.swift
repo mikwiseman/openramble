@@ -104,7 +104,9 @@ final class AroundPageTests: XCTestCase {
         XCTAssertTrue(lead(.whisper, false).contains("the same key as always"))
         let why = [LipsTold.without(nil)] + LipsReport.Obstacle.allCases.map { .without($0) }
         let told: [LipsTold?] = [nil, .brought, .tookAway, .nothing] + why
-        XCTAssertEqual(Set(told.map { lead(.lips, true, $0) }).count, told.count)
+        // Without a sound or too unclear: the same helps, so these two say the same.
+        XCTAssertEqual(lead(.lips, true, .without(.noSound)), lead(.lips, true, .without(.unclear)))
+        XCTAssertEqual(Set(told.map { lead(.lips, true, $0) }).count, told.count - 1)
         XCTAssertEqual(lead(.lips, false), ReadsMyLipsCopy.howToTry())
         XCTAssertEqual(lead(.lips, false, .brought), lead(.lips, false), "the next try begins")
 
@@ -189,6 +191,25 @@ final class AroundPageTests: XCTestCase {
         XCTAssertNil(state.padSigns)
     }
 
+    /// "Whisper this in English" was read as a guess at English after a Russian dictation.
+    func testAPadWithAnEnglishSentenceExpectsEnglish() throws {
+        for language in AppLanguage.allCases {
+            XCTAssertTrue(WelcomeTrialRules.isInEnglish(.lips, language: language), "that sentence is English everywhere")
+            XCTAssertEqual(WelcomeTrialRules.isInEnglish(.whisper, language: language), language == .english)
+            for dare in [WelcomeDare.speak, .line("Read this.", lead: ""), nil] {
+                XCTAssertFalse(WelcomeTrialRules.isInEnglish(dare, language: language))
+            }
+        }
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        let state = harness.makeState(), session = DictationSessionID()
+        let isAsked = try XCTUnwrap(state.controller?.isAskedForEnglish)
+        XCTAssertFalse(isAsked(session))
+        state.askedForEnglish = session
+        XCTAssertTrue(isAsked(session))
+        XCTAssertFalse(isAsked(DictationSessionID()), "a dictation into another app isn't asked for")
+    }
+
     /// A try without words never leaves the page as if nobody had done anything, and it
     /// says what to do another way.
     func testATryWithoutWordsAlwaysSaysWhatToDo() {
@@ -205,20 +226,19 @@ final class AroundPageTests: XCTestCase {
         for dare in [WelcomeDare.speak, .whisper, nil] {
             XCTAssertEqual(why(dare, .nothing, .noSound), WelcomeTrialRules.noWords)
             XCTAssertEqual(why(dare, .tooQuiet), "That was too quiet. Try again, closer to the Mac.")
-            XCTAssertEqual(why(dare, .refused), "That didn’t sound like you. Try again, a little louder.")
+            XCTAssertEqual(why(dare, .refused), "“Only me” didn’t recognize your voice. Come closer, or turn it off.")
         }
-        // Only the lips moved, and the two who talk out of the Mac were heard instead.
         for obstacle in [nil, LipsReport.Obstacle.noSound, .aloud, .notEnglish] {
-            for reason in [AppState.EmptyTake.Why.nothing, .tooQuiet, .refused] {
-                XCTAssertEqual(why(.lips, reason, obstacle), "Lips alone aren’t enough yet. Whisper a little louder.")
+            for reason in [AppState.EmptyTake.Why.nothing, .tooQuiet] {
+                XCTAssertEqual(why(.lips, reason, obstacle), "Ramble couldn’t read that from your lips. Try again, a bit more clearly.")
             }
+            // Without "Only me" the lips rest, so nobody is told to turn it off here.
+            XCTAssertEqual(
+                why(.lips, .refused, obstacle), "“Only me” didn’t recognize your voice. Come closer and try again."
+            )
         }
         XCTAssertEqual(why(.lips, .refused, .noFace), WelcomeTrialRules.withoutLips(.noFace))
-        XCTAssertEqual(why(.lips, .tooQuiet, .unclear), ReadsMyLipsCopy.louder(isSoundless: true))
-        XCTAssertEqual(
-            WelcomeTrialRules.whyNothingCame(.lips, hasTried: true, why: .tooQuiet, isSoundless: true),
-            ReadsMyLipsCopy.louder(isSoundless: true)
-        )
+        XCTAssertEqual(why(.lips, .tooQuiet, .unclear), ReadsMyLipsCopy.clearer())
 
         // What can be pressed or repaired comes before all of it.
         let quiet = DictationNotice(kind: .info, message: "At 25%.", wordsDidNotLand: true, offersLouderMicrophone: true)
@@ -226,7 +246,7 @@ final class AroundPageTests: XCTestCase {
         let lock = DictationNotice(kind: .warning, message: "Look at My voice.", wordsDidNotLand: true)
         XCTAssertEqual(why(.lips, .nothing, .noSound, notice: lock), "Look at My voice.")
         let plain = DictationNotice(kind: .info, message: "It is in Ramble.", wordsDidNotLand: true)
-        XCTAssertEqual(why(.lips, .nothing, .noSound, notice: plain), ReadsMyLipsCopy.louder())
+        XCTAssertEqual(why(.lips, .nothing, .noSound, notice: plain), ReadsMyLipsCopy.clearer())
         XCTAssertEqual(why(.speak, .nothing, notice: plain), WelcomeTrialRules.noWords)
     }
 

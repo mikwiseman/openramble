@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Min jiddetta";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "“%@” iħalli barra l-biċċa l-kbira ta’ dak li jgħidu l-oħrajn. Fil-ħoss issejvjat xorta jistgħu jinstemgħu l-ilħna tagħhom.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "“%@” iħalli barra l-biċċa l-kbira ta’ dak li jgħidu l-oħrajn, imma t-tpespis ta’ ħaddieħor jista’ jidħol fit-test. Fil-ħoss issejvjat xorta jistgħu jinstemgħu l-ilħna tagħhom.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Meta tkun qrajt il-linji, jinxtegħel “%@”. Fl-Issettjar tista’ taqleb għal “%@” jew tħassar leħnek. Leħnek jibqa’ fuq dan il-Mac.";
 "My voice" = "Leħni";
 "Where the dictation window appears" = "Fejn tidher it-tieqa tad-dettatura";
@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "“Russu aktar preċiż” imbagħad juża mudell tad-diskors ieħor, TheWhisper";
 "Whisper in other languages" = "Għid bil-baxx b’lingwi oħra";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "“Ingliż aktar preċiż” imbagħad jifhem ukoll it-tpespis bit-Taljan, bil-Ġermaniż, bil-Franċiż u bl-Ispanjol. L-ewwel żid it-tpespis tiegħek";
-"Dictate without a sound" = "Iddetta mingħajr ħoss";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Ċaqlaq xufftejk bl-Ingliż, mingħajr ħoss. Ramble jipprova jaqta’ x’għidt, u inti tikklikkja jekk ikun tajjeb. Jeħtieġ “Aqra xufftejja”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Il-mudell Russu l-ieħor mhux obbligatorju huwa TheWhisper large-v3-turbo © TheStage AI, liċenzjat taħt CC BY 4.0, magħmul minn Whisper © OpenAI (MIT). Għamilnieh iżgħar.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Il-mudell mhux obbligatorju għall-qari tax-xufftejn huwa FLARE © Jing-Xuan Zhang u oħrajn, liċenzjat taħt MIT. Għamilnieh iżgħar.";
 "Leave out other people’s whispers" = "Ħalli barra t-tpespis ta’ ħaddieħor";
@@ -545,7 +543,9 @@
 "Microphone level" = "Livell tal-mikrofonu";
 "Your microphone is at %@. Turn it up, or come closer." = "Il-mikrofonu tiegħek qiegħed fuq %@. Għollih, jew ersaq eqreb.";
 "Turn it up" = "Għollih";
-"Too quiet to hear. Your microphone is at %@." = "Baxx wisq biex jinstema’. Il-mikrofonu tiegħek qiegħed fuq %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Baxx wisq biex jinstema’. Il-mikrofonu tiegħek qiegħed fuq %@. Għollih u erġa’ pprova.";
+"Click where the words are and press ⌘Z." = "Ikklikkja fejn hemm il-kliem u agħfas ⌘Z.";
+"Your microphone is now at %@. Try again." = "Il-mikrofonu tiegħek issa qiegħed fuq %@. Erġa’ pprova.";
 "Hold %@ and speak, or whisper." = "Żomm %@ u tkellem, jew pespes.";
 "The camera is on only while you dictate, and no picture is saved." = "Il-kamera tkun mixgħula biss waqt li tiddetta, u l-ebda stampa ma tiġi ssejvjata.";
 "One download, %@." = "Tniżżila waħda, %@.";
@@ -563,13 +563,14 @@
 "That was too long for lip reading. Try a shorter sentence." = "Dak kien twil wisq għall-qari tax-xufftejn. Ipprova sentenza iqsar.";
 "Lip reading works only in English. Try again in English." = "Il-qari tax-xufftejn jaħdem bl-Ingliż biss. Erġa’ pprova bl-Ingliż.";
 "That was too quiet. Try again, closer to the Mac." = "Dak kien baxx wisq. Erġa’ pprova, eqreb lejn il-Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Dak ma nstemax bħalek. Erġa’ pprova, ftit ogħla.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "“%@” ma għarafx leħnek. Ersaq eqreb, jew itfih.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "“%@” ma għarafx leħnek. Ersaq eqreb u erġa’ pprova.";
+"Turn off “%@”" = "Itfi “%@”";
 "Whisper softly in English and look at the camera." = "Fesfes bil-mod bl-Ingliż u ħares lejn il-kamera.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble iħares ukoll lejn xufftejk, biex jifhem aħjar it-tpespis tiegħek meta jitkellmu l-oħrajn.";
 "An experiment." = "Esperiment.";
 "Whisper this" = "Fesfes dan";
 "Whisper this in English" = "Fesfes dan bl-Ingliż";
-"Lips alone aren’t enough yet. Whisper a little louder." = "Ix-xufftejn waħidhom għadhom mhumiex biżżejjed. Fesfes ftit ogħla.";
 "Let Ramble learn my lips" = "Għallem lil Ramble xufftejja";
 "Hold %@ and read aloud." = "Żomm %@ u aqra b’leħen għoli.";
 "Read this aloud" = "Aqra dan b’leħen għoli";
@@ -594,11 +595,12 @@
 "You can whisper now." = "Issa tista’ tfesfes.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Xejn ma nbidel. Erġa’ pprova eqreb tal-Mac, f’post aktar kwiet.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble ma setax jaqra dan minn xufftejk. Erġa’ pprova, ftit iktar ċar.";
+"The camera saw too little. Try again with more light." = "Il-kamera rat ftit wisq. Erġa’ pprova b’aktar dawl.";
 "Nothing to write yet. Hold the key while you speak." = "Għad m’hemm xejn x’jinkiteb. Żomm it-tasto waqt li titkellem.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ma qabad l-ebda kelma. Erġa’ pprova, ftit ogħla.";
 "English whispers come out best with “%@”." = "It-tfesfis bl-Ingliż joħroġ l-aħjar b’“%@”.";
 "Aim the microphones at me" = "Immira l-mikrofoni lejja";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Meta terġa’ tiddetta fi żmien minuta, il-MacBook jisma’ aktar lilek u inqas lill-kamra";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Meta terġa’ tiddetta fi żmien ħames minuti, il-MacBook jisma’ aktar lilek u inqas lill-kamra";
 "Without a sound it works only sometimes." = "Mingħajr ħoss jaħdem biss xi drabi.";
 "“%@” is on." = "“%@” huwa mixgħul.";
 "“%@” is off." = "“%@” huwa mitfi.";

@@ -91,7 +91,7 @@ Spoken addresses are written as addresses: "john dot smith at example dot com" b
 
 ## Only me
 
-Turn on **Only me** when others talk around you: Ramble then leaves out most of what they say. Choose **Everyone** when their words belong in the text, too. On a Mac you find it on Home, in the menu bar, and under the small window when you point at it while you speak. You can also hold the key and say "Ramble, only me" or "Ramble, everyone". The same places have **Read my lips**, and there you say "Ramble, read my lips" or "Ramble, lips off". **Only me** isn’t perfect. It can miss some of your words or let in someone else’s, especially while you pause. The saved sound can still have other voices in it.
+Turn on **Only me** when others talk around you: Ramble then leaves out most of what they say. Choose **Everyone** when their words belong in the text, too. On a Mac you find it on Home, in the menu bar, and under the small window when you point at it while you speak. You can also hold the key and say "Ramble, only me" or "Ramble, everyone". The same places have **Read my lips**, and there you say "Ramble, read my lips" or "Ramble, lips off". **Only me** isn’t perfect. It can miss some of your words or let in someone else’s, especially while you pause. Someone else's whisper is the hardest to tell apart. Where Ramble isn't sure of a whisper, it asks before it pastes the words. With **Aim the microphones at me** or **Read my lips** on, it pastes them at once and shows **Undo** for a few seconds. In a terminal there's no **Undo**. This works from your second dictation on, for five minutes after each one, and with the MacBook's own microphones. It still asks if others talk beside you and it can't tell whose words it heard, or if it doesn't sound like the whisper you taught it. The saved sound can still have other voices in it.
 
 Until December 2026 this was called Voice Lock.
 
@@ -99,7 +99,7 @@ Until December 2026 this was called Voice Lock.
 
 1. In **Settings → Dictation**, find **Who Ramble listens to** and choose **Only me**. If Ramble asks for a small download, say yes.
 2. Choose **Start** and read the lines in your usual voice, in a quiet place, until Ramble says that it knows your voice. You can repeat a line. After that **Only me** is on.
-3. Your whisper is optional. Choose **Add my whisper**, then choose **Start** and whisper close to the microphone until Ramble stops listening. Choose **Done** (or **Later**) to skip it and come back to **My voice** in Settings later. If a whisper of yours has to wait for a click, that click adds it, too, once Ramble has heard five seconds of them, and the next ones hardly wait any more. **Remove whisper** takes it back.
+3. Your whisper is optional. Choose **Add my whisper**, then choose **Start** and whisper close to the microphone until Ramble stops listening. Choose **Done** (or **Later**) to skip it and come back to **My voice** in Settings later. If Ramble asks about a whisper and you click **Paste**, that adds it, too, once Ramble has heard five seconds of them, and it asks less often after that. **Remove whisper** takes it back.
 
 What Ramble learns about your voice stays on this Mac. Opening **My voice** takes nothing from your earlier dictations. To delete your voice, open **Ramble knows it** under **My voice** in Settings and choose **Delete my voice…**.
 

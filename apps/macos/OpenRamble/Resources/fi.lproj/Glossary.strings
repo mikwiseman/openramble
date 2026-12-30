@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kuka puhuu Ramblelle";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "”%@” jättää pois suurimman osan muiden puheesta. Heidän äänensä voivat silti kuulua tallenteessa.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "”%@” jättää pois suurimman osan muiden puheesta, mutta jonkun toisen kuiskaus voi päätyä tekstiin. Heidän äänensä voivat silti kuulua tallenteessa.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Kun olet lukenut rivit, ”%@” menee päälle. Asetuksissa voit valita ”%@” tai poistaa äänesi. Äänesi pysyy tällä Macilla.";
 "My voice" = "Oma ääni";
 "Where the dictation window appears" = "Missä saneluikkuna näkyy";
@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "”Tarkempi venäjä” käyttää silloin toista puhemallia, jonka nimi on TheWhisper";
 "Whisper in other languages" = "Kuiskaa muilla kielillä";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "”Tarkempi englanti” ymmärtää silloin myös italian-, saksan-, ranskan- ja espanjankieliset kuiskaukset. Lisää ensin kuiskauksesi";
-"Dictate without a sound" = "Sanele ilman ääntä";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Liikuta huuliasi englanniksi ilman ääntä. Ramble arvaa sanat, ja sinä klikkaat, jos ne ovat oikein. Vaatii valinnan ”Lue huuliltani”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Toinen valinnainen venäjän malli on TheWhisper large-v3-turbo © TheStage AI, lisenssi CC BY 4.0, tehty mallista Whisper © OpenAI (MIT). Pienensimme sitä.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Valinnainen huuliltalukija on FLARE © Jing-Xuan Zhang ja muut, lisenssi MIT. Pienensimme sitä.";
 "Leave out other people’s whispers" = "Jätä muiden kuiskaukset pois";
@@ -545,7 +543,9 @@
 "Microphone level" = "Mikrofonin taso";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofonisi on tasolla %@. Nosta tasoa tai tule lähemmäs.";
 "Turn it up" = "Nosta tasoa";
-"Too quiet to hear. Your microphone is at %@." = "Liian hiljaista kuulla. Mikrofonisi on tasolla %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Liian hiljaista kuulla. Mikrofonisi on tasolla %@. Nosta tasoa ja yritä uudelleen.";
+"Click where the words are and press ⌘Z." = "Napsauta kohtaa, jossa sanat ovat, ja paina ⌘Z.";
+"Your microphone is now at %@. Try again." = "Mikrofonisi on nyt tasolla %@. Yritä uudelleen.";
 "Hold %@ and speak, or whisper." = "Pidä %@ painettuna ja puhu tai kuiskaa.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera on päällä vain, kun sanelet, eikä yhtään kuvaa tallenneta.";
 "One download, %@." = "Yksi lataus, %@.";
@@ -563,13 +563,14 @@
 "That was too long for lip reading. Try a shorter sentence." = "Se oli liian pitkä huuliltalukuun. Kokeile lyhyempää lausetta.";
 "Lip reading works only in English. Try again in English." = "Huuliltaluku toimii vain englanniksi. Yritä uudelleen englanniksi.";
 "That was too quiet. Try again, closer to the Mac." = "Se oli liian hiljaista. Yritä uudelleen, lähempänä Macia.";
-"That didn’t sound like you. Try again, a little louder." = "Se ei kuulostanut sinulta. Yritä uudelleen, hieman kovempaa.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "”%@” ei tunnistanut ääntäsi. Tule lähemmäs tai laita se pois päältä.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "”%@” ei tunnistanut ääntäsi. Tule lähemmäs ja yritä uudelleen.";
+"Turn off “%@”" = "Laita ”%@” pois päältä";
 "Whisper softly in English and look at the camera." = "Kuiskaa hiljaa englanniksi ja katso kameraan.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble katsoo myös huuliasi, jotta se ymmärtää kuiskauksesi paremmin, kun muut puhuvat.";
 "An experiment." = "Kokeilu.";
 "Whisper this" = "Kuiskaa tämä";
 "Whisper this in English" = "Kuiskaa tämä englanniksi";
-"Lips alone aren’t enough yet. Whisper a little louder." = "Pelkät huulet eivät vielä riitä. Kuiskaa hieman kovempaa.";
 "Let Ramble learn my lips" = "Opeta Ramblelle huuleni";
 "Hold %@ and read aloud." = "Pidä %@ painettuna ja lue ääneen.";
 "Read this aloud" = "Lue tämä ääneen";
@@ -594,11 +595,12 @@
 "You can whisper now." = "Nyt voit kuiskata.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Mikään ei muuttunut. Yritä uudelleen lähempänä Macia, hiljaisemmassa paikassa.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble ei saanut siitä selvää huuliltasi. Yritä uudelleen, hieman selvemmin.";
+"The camera saw too little. Try again with more light." = "Kamera näki liian vähän. Yritä uudelleen paremmassa valossa.";
 "Nothing to write yet. Hold the key while you speak." = "Ei vielä mitään kirjoitettavaa. Pidä näppäintä painettuna, kun puhut.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ei saanut sanoista selvää. Yritä uudelleen, hieman kovempaa.";
 "English whispers come out best with “%@”." = "Englanninkielinen kuiskaus onnistuu parhaiten valinnalla ”%@”.";
 "Aim the microphones at me" = "Suuntaa mikrofonit minuun";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Kun sanelet uudelleen minuutin sisällä, MacBook kuulee sinua enemmän ja huonetta vähemmän";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Kun sanelet uudelleen viiden minuutin sisällä, MacBook kuulee sinua enemmän ja huonetta vähemmän";
 "Without a sound it works only sometimes." = "Ilman ääntä se onnistuu vain joskus.";
 "“%@” is on." = "”%@” on päällä.";
 "“%@” is off." = "”%@” on pois päältä.";

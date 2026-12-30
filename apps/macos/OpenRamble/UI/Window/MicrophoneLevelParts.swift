@@ -30,12 +30,26 @@ struct MicrophoneLevelSlider: View {
     }
 }
 
-/// Only where it stands low: how low, and one click that turns it up.
+/// Only where it stands low: how low, and one click that turns it up. Then what that did.
 struct LowMicrophone: View {
+    var state: AppState
     let microphones: Microphones
-    let level: MicrophoneLevel
 
     var body: some View {
+        if let told = state.louderMicrophone {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                SignView(sign: .done, size: 16).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                Text(told).written(WindowType.small).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(minHeight: WindowSize.pill)
+            .accessibilityElement(children: .combine)
+            .onAppear { AccessibilityNotification.Announcement(told).post() }
+        } else if microphones.isLow, let level = microphones.level {
+            offer(level)
+        }
+    }
+
+    private func offer(_ level: MicrophoneLevel) -> some View {
         FlowRow(spacing: 14, lineSpacing: 8) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 SignView(sign: .need, size: 16).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
