@@ -36,7 +36,7 @@ make song-2 "$ARCHIVE/josh-woodward-sandcastles/JoshWoodward-LittleMissLovelyEye
 make cafe https://cdn.freesound.org/previews/422/422097_1661766-hq.mp3 60 200 200 96 "" &
 make talk-ru "$ARCHIVE/predlozhenie_1404_librivox/predlozhenie_01_chekhov.mp3" 60 200 280 80 "$BRISK" &
 make talk-en "$ARCHIVE/importanceofbeingearnest_1311_librivox/importanceofbeingearnest_01_wilde_64kb.mp3" 90 200 280 80 "$BRISK" &
-# The two who talk from the phone in the whisper round. The round takes eight minutes.
+# The two who talk from the phone in the second half of the whisper round, for about five minutes.
 make colleagues "$ARCHIVE/importanceofbeingearnest_1311_librivox/importanceofbeingearnest_01_wilde_64kb.mp3" 380 720 1000 64 "$BRISK" &
 make band "$ARCHIVE/TheGladiator/TheGladiator.mp3" 6 150 150 80 "" &
 # Geese honk now and then, and insects sing all the time. Only the honks stay, one close

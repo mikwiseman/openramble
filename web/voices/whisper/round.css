@@ -8,7 +8,8 @@ body.speaks main { align-content: start; justify-items: center; gap: 14px; paddi
 body.speaks .mirror { margin-bottom: 10px; }
 .count { font: var(--w-sentence); font-size: clamp(3rem, 14vw, 5rem); line-height: 1; font-variant-numeric: tabular-nums; }
 
-/* Right is the light part in the middle. */
-.track { position: relative; width: min(100%, 480px); height: 28px; margin-block: 12px 4px; border-radius: 14px; background: linear-gradient(90deg, var(--well) 33.3%, var(--well-hi) 33.3% 66.7%, var(--well) 66.7%); }
-.track i { position: absolute; top: 4px; left: calc(var(--dot, 0) * (100% - 20px)); width: 20px; height: 20px; border-radius: 50%; background: var(--secondary); transition: left .25s linear, background .2s; }
+/* Right is the dark part in the middle. Whoever turns the phone reads this from two steps away. */
+.track { position: relative; width: min(100%, 600px); height: 52px; margin-block: 16px 8px; border-radius: 26px; background: linear-gradient(90deg, var(--well) 33.3%, var(--divider) 33.3% 66.7%, var(--well) 66.7%); }
+.track i { position: absolute; top: 6px; left: calc(6px + var(--dot, 0) * (100% - 52px)); width: 40px; height: 40px; border-radius: 50%; background: var(--secondary); transition: left .25s linear, background .2s; }
 .track.is-right i { background: var(--ink); }
+.track + .hint { font: var(--w-sentence); font-size: 2.375rem; line-height: 1.24; }

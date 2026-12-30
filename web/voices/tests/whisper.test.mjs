@@ -208,9 +208,9 @@ describe("the page", () => {
         const text = await page.locator(".words").textContent();
         Object.assign(mine, { whisper: how === "whisper" ? 0.05 : 0, voice: how === "voice" ? 0.3 : 0 });
         await waits(seconds ?? text.length / 20);
+        Object.assign(mine, { whisper: 0, voice: 0 });
         await page.keyboard.press("Space");
         await page.waitForFunction(() => !document.querySelector(".mirror.is-recorded"));
-        Object.assign(mine, { whisper: 0, voice: 0 });
         return text;
       },
       kept: () => page.evaluate(async () => (await (await import("../keep.js")).takes()).sort((one, two) => one.at - two.at)),
@@ -240,7 +240,7 @@ describe("the page", () => {
     await whispers(4);
 
     await anna.sees("Now two voices talk beside you.");
-    assert.match(await anna.gives("Send to my phone"), /colleagues\.mp3$/);
+    assert.match(await anna.gives("Send to my phone"), /two-voices\.mp3$/);
     await anna.press("They are talking");
     await anna.sees("Make them softer than your whisper.");
     await anna.sees("A little louder.");
@@ -251,13 +251,27 @@ describe("the page", () => {
     anna.mac.phone = 0.015;
     await anna.sees("That’s right.");
     await on.click();
-    await whispers(3);
+    await whispers(1);
+    // The phone locks while she whispers. She plays the two again, and whispers the same sentence.
+    await anna.sees("8 of 13");
+    anna.mac.phone = 0;
+    const alone = await anna.says("whisper");
+    await anna.sees("I can’t hear the two any more.");
+    assert.equal((await anna.kept()).length, 7);
+    anna.mac.phone = 0.015;
+    await anna.sees("That’s right.");
+    await on.click();
+    await whispers(2);
+    assert.equal(read[5], alone);
     await anna.sees("And now as loud as your whisper.");
     await anna.sees("A little louder.");
     anna.mac.phone = 0.038;
     await anna.sees("That’s right.");
     await on.click();
-    await whispers(3);
+    await whispers(1);
+    await anna.sees("11 of 13");
+    anna.mac.phone = 0.03;
+    await whispers(2);
     await anna.sees("Now say nothing at all.");
     assert.equal(await anna.page.locator("footer button").count(), 0);
     await anna.sees("That was it.");
@@ -272,17 +286,20 @@ describe("the page", () => {
     assert.ok(takes[12].seconds >= 30 && takes[12].seconds < 34, `${takes[12].seconds} s without a word`);
     for (const { film, seconds, channels, bits, lift } of takes) {
       assert.deepEqual([channels, bits, lift, film.width, film.faces], [3, 24, 28, 640, 1]);
-      // The film begins a moment before the sound, and ends after it.
-      assert.ok(film.began <= 0.01 && film.began > -1.5 && film.began + film.seconds >= seconds - 0.05, `${film.began} ${film.seconds} ${seconds}`);
+      // The film begins with the sound, within a tenth of a second of the clock, and ends after it.
+      assert.ok(film.began <= 0.1 * HASTE && film.began > -1.5 && film.began + film.seconds >= seconds - 0.05, `${film.began} ${film.seconds} ${seconds}`);
     }
     assert.deepEqual(takes.map(({ noise }) => noise.kind), [...Array(6).fill("none"), ...Array(7).fill("talkers")]);
     assert.ok(takes.slice(6, 9).every(({ noise }) => noise.room === "softer" && noise.under >= 4 && noise.under <= 12), JSON.stringify(takes[6].noise));
     assert.ok(takes.slice(9).every(({ noise }) => noise.room === "even" && Math.abs(noise.under) <= 4), JSON.stringify(takes[9].noise));
+    // Somebody turned the phone down a little after the first of the three: each sentence knows how loud the two really were.
+    const quieter = takes[11].noise.under - takes[9].noise.under;
+    assert.ok(quieter > 1.2 && quieter < 3, `${quieter} dB`);
 
     const path = await anna.gives("Send");
     assert.match(path, /ramble-whisper-[0-9a-f]{4}-1\.zip$/);
     await anna.sees("Thank you.");
-    assert.deepEqual(anna.mac.shared.map((name) => name.replace(/-[0-9a-f]{4}-/, "-")), ["colleagues.mp3", "ramble-whisper-1.zip"]);
+    assert.deepEqual(anna.mac.shared.map((name) => name.replace(/-[0-9a-f]{4}-/, "-")), ["two-voices.mp3", "ramble-whisper-1.zip"]);
     // Its papers allow no teaching, so the shelf of the voices refuses it.
     assert.match(tool("receive", path).stdout, /other papers/);
     assert.match(tool("--whispers", "receive", path).stdout, /001, Anna Example: 13 new recordings/);
@@ -294,9 +311,13 @@ describe("the page", () => {
     assert.equal(await readFile(join(work, `box/recordings/001/${takes[1].id}.mp4`), "utf8"), "film 3");
     assert.equal((await readdir(join(work, "box/recordings/001"))).length, 39);
 
-    // Opened again it still knows, and everything can go.
+    // Opened again it still knows, makes the file once more, and everything can go.
     await anna.page.reload();
     await anna.sees("Thank you.");
+    await anna.press("Make the file again");
+    anna.mac.how = "save";
+    assert.match(await anna.gives("Send"), /-2\.zip$/);
+    await anna.sees("One thing is left.");
     await anna.press("Delete my recordings");
     await anna.press("Delete");
     await anna.sees("Deleted here.");

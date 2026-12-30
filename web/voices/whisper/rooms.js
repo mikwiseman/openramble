@@ -23,6 +23,8 @@ export function stepsOf(words, language, set, turn) {
 
 /** So many dB the talkers stand under the whisper, at least and at most. */
 export const UNDER = { softer: [4, 12], even: [-4, 4] };
+/** So many dB softer than at the beginning, and the two have stopped: by themselves they never vary that much. */
+export const GONE = 6;
 /** The whole track of the page is so many dB long. */
 const TRACK = 24;
 
