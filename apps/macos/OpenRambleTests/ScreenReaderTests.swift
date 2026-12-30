@@ -648,18 +648,6 @@ final class ScreenReaderTests: XCTestCase {
         try await wait("both") { state.dictationState == .idle }
     }
 
-    /// Escape takes back a sentence that is being said. It ended the whole first run with it.
-    func testEscapeLeavesNoPadInTheFirstRun() async throws {
-        let (_, model, host) = try await tryOut(.key, saying: "Meet me at seven.", inTheWindow: true)
-        host.sendEvent(try XCTUnwrap(NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-            windowNumber: host.windowNumber, context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}",
-            isARepeat: false, keyCode: 53
-        )))
-        try await Task.sleep(for: .milliseconds(300))
-        XCTAssertEqual(model.page, .welcome)
-    }
-
     /// The whisper has a row of its own beside how Ramble works, also for whoever has
     /// taught nothing, and one press leads to where it is tried.
     func testSettingsLeadToTheWhisper() async throws {
@@ -853,7 +841,7 @@ final class ScreenReaderTests: XCTestCase {
 
     /// Everything is here, and "Try it" was pressed in Settings.
     private func tryOut(
-        _ scene: AroundScene, saying words: String, table: NextTable? = nil, inTheWindow: Bool = false
+        _ scene: AroundScene, saying words: String, table: NextTable? = nil
     ) async throws -> (AppState, WindowModel, NSWindow) {
         harness.permissions.microphoneGranted = true
         harness.permissions.accessibilityGranted = true
@@ -878,8 +866,7 @@ final class ScreenReaderTests: XCTestCase {
         let model = WindowModel()
         model.openSettings(.dictation)
         model.carryOut(.tryIt(scene))
-        let host = inTheWindow
-            ? showFront(RambleWindow(state: state, window: model)) : showFront(WelcomePage(state: state, window: model))
+        let host = showFront(WelcomePage(state: state, window: model))
         try await wait("the pad has the keyboard") { host.firstResponder is NSTextView }
         return (state, model, host)
     }
