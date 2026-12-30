@@ -158,6 +158,19 @@ static void test_dsp_whisper_lift(void) {
     CHECK(g_stateless > 3.0f && calc_peak(x, N) < 1.0f,
           "whisper: stateless lift failed (gain=%.2f, peak=%.4f)", g_stateless, calc_peak(x, N));
 
+    // 5. A single NaN/Inf sample must not permanently poison env_rms and disable future gain lift.
+    ore_dsp_whisper_init(&st, sr);
+    float bad_blk[160] = { 0 };
+    bad_blk[5] = NAN;
+    bad_blk[6] = INFINITY;
+    const float g_bad = ore_dsp_whisper_lift(&st, bad_blk, 160);
+    CHECK(isfinite(g_bad) && isfinite(bad_blk[5]) && isfinite(bad_blk[6]), "whisper: non-finite leaked");
+    for (int i = 0; i < N; ++i) {
+        x[i] = 0.011f * sinf(2.0f * 3.14159265f * 320.0f * (float) i / (float) sr);
+    }
+    const float g_after = ore_dsp_whisper_lift(&st, x, N);
+    CHECK(isfinite(g_after) && g_after > 3.0f, "whisper: NaN permanently disabled future gain lift (got %.2f)", g_after);
+
     free(x);
 }
 
@@ -209,6 +222,24 @@ static void test_dsp_clean_frame(void) {
     CHECK(click1_pk < 0.25f && click2_pk < 0.25f,
           "cleaner: click peaks not sufficiently suppressed (%.3f, %.3f)", click1_pk, click2_pk);
     CHECK(bg_rms > 0.018f, "cleaner: background speech damaged (rms=%.4f)", bg_rms);
+
+    // 4. Extreme sample rate must not overflow int32, and a NaN sample must not poison future clean audio.
+    ore_dsp_cleaner_init(&st, 2147483647, 80.0f);
+    float hi_sr[64] = { 0 };
+    ore_dsp_clean_frame(&st, hi_sr, 64);
+
+    ore_dsp_cleaner_init(&st, sr, 80.0f);
+    float nan_blk[256] = { 0 };
+    nan_blk[0] = NAN;
+    ore_dsp_clean_frame(&st, nan_blk, 256);
+    float clean_blk[256];
+    for (int i = 0; i < 256; ++i) clean_blk[i] = 0.25f * sinf(2.0f * 3.14159265f * 500.0f * (float) i / (float) sr);
+    ore_dsp_clean_frame(&st, clean_blk, 256);
+    int cleaner_finite = 1;
+    for (int i = 0; i < 256; ++i) {
+        if (!isfinite(nan_blk[i]) || !isfinite(clean_blk[i])) cleaner_finite = 0;
+    }
+    CHECK(cleaner_finite, "cleaner: NaN permanently poisoned subsequent clean audio");
 
     free(x);
 }
@@ -265,6 +296,32 @@ static void test_dsp_aec(void) {
     }
     const float snr_db = 10.0f * log10f((float) (sig2 / (err2 + 1e-12)));
     CHECK(snr_db > 15.0f, "aec: near-end speech fidelity under double-talk too low (SNR=%.2f dB)", snr_db);
+
+    // NaN step_size and non-finite mic/ref samples must not poison future clean audio.
+    {
+        ore_dsp_aec_state * aec_nan = ore_dsp_aec_open(64, NAN);
+        CHECK(aec_nan != NULL, "aec: open with NaN step_size failed");
+        float a_mic[256], a_ref[256], a_out[256];
+        for (int i = 0; i < 256; ++i) {
+            a_mic[i] = 0.1f * sinf((float) i * 0.2f);
+            a_ref[i] = 0.1f * cosf((float) i * 0.2f);
+        }
+        CHECK(ore_dsp_aec(aec_nan, a_mic, a_ref, a_out, 256) == ORE_OK, "aec: NaN step_size run failed");
+        int nan_step_ok = 1;
+        for (int i = 0; i < 256; ++i) if (!isfinite(a_out[i])) nan_step_ok = 0;
+        CHECK(nan_step_ok, "aec: NaN step_size produced non-finite output");
+        // Now inject one NaN sample, then run a clean block.
+        a_mic[0] = NAN;
+        a_ref[1] = INFINITY;
+        CHECK(ore_dsp_aec(aec_nan, a_mic, a_ref, a_out, 256) == ORE_OK, "aec: NaN sample run failed");
+        a_mic[0] = 0.1f;
+        a_ref[1] = 0.1f;
+        CHECK(ore_dsp_aec(aec_nan, a_mic, a_ref, a_out, 256) == ORE_OK, "aec: clean block after NaN failed");
+        int post_nan_ok = 1;
+        for (int i = 0; i < 256; ++i) if (!isfinite(a_out[i])) post_nan_ok = 0;
+        CHECK(post_nan_ok, "aec: single NaN permanently poisoned future clean audio");
+        ore_dsp_aec_close(aec_nan);
+    }
 
     ore_dsp_aec_close(aec);
     free(ref);
