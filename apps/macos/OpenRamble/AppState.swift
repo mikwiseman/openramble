@@ -5114,6 +5114,7 @@ public final class AppState {
             || threeMicDirectionStore?.hasStoredPrior == true
             || whisperOwnerPlaceStore?.hasStoredPlace == true
             || defaults.object(forKey: GameRunner.nextStoryPreferenceKey) != nil
+            || defaults.object(forKey: Self.lastLanguageKey) != nil
     }
 
     public func clearHistory() {
@@ -5178,6 +5179,7 @@ public final class AppState {
         }
         lessons?.wereDeleted(Set(gone))
         history = remaining
+        if let controller { beginWithTheLastLanguage(controller) }
         if historyRemovalFailed {
             notify(DictationNotice(
                 kind: .failure, topic: .setting, message: L10n.tr("Couldn’t delete your dictations."), reason: .storage
