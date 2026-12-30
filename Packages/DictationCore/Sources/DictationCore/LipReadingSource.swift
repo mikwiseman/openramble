@@ -464,6 +464,7 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
         let seconds = (times.max() ?? 0) - (times.min() ?? 0)
         lock.withLock {
             seen.face = Double(faces) / Double(max(1, snapshot.cuts.count))
+            seen.opened = times.min().map { $0 - snapshot.audioStartTimestamp }
             seen.pictures = seconds > 0 ? Int((Double(times.count - 1) / seconds).rounded()) : nil
             if phase == .finishing { phase = .finished }
         }
@@ -692,14 +693,15 @@ public enum LipReadingCoordinator {
     }
 
     /// Whether the mouth is seen for that part of the sound.
-    static func isSeen(in pictures: LipCutTakeSnapshot, lasting seconds: Double, for share: Double) -> Bool {
+    static func isSeen(in pictures: LipCutTakeSnapshot, lasting seconds: Double, for share: Double, fromOpening: Bool = false) -> Bool {
         let film = LipFilm(pictures), start = startOfSound(in: film.snapshot, lasting: seconds)
-        guard case .success = film.crops(ofSoundFrom: start, lasting: seconds, enough: share) else { return false }
+        guard case .success = film.crops(ofSoundFrom: start, lasting: seconds, enough: share, fromOpening: fromOpening) else { return false }
         return true
     }
 
     /// - Parameters:
     ///   - seen: how much of the take the mouth has to be seen for.
+    ///   - fromOpening: whether that is asked only from the camera's first picture on (`LipFilm.crops`).
     ///   - cuts: where a film that is too long to be read at once is cut. Without them it isn't read.
     ///   - fits: whether that mouth made the sound, where there is one.
     ///   - coordinator: knows how fast this Mac reads. A long film that can't be in time isn't begun.
@@ -707,6 +709,7 @@ public enum LipReadingCoordinator {
         at pictures: @Sendable () async -> LipCutTakeSnapshot,
         lasting seconds: Double,
         seen: Double,
+        fromOpening: Bool = false,
         source: LipReadingSource,
         sessionID: DictationSessionID,
         until end: ContinuousClock.Instant,
@@ -720,7 +723,7 @@ public enum LipReadingCoordinator {
         let film = LipFilm(await pictures())
         let start = startOfSound(in: film.snapshot, lasting: seconds)
         let crops: LipCropSequence
-        switch film.crops(ofSoundFrom: start, lasting: seconds, enough: seen) {
+        switch film.crops(ofSoundFrom: start, lasting: seconds, enough: seen, fromOpening: fromOpening) {
         case let .success(found): crops = found
         case let .failure(why): return .failure(why)
         }

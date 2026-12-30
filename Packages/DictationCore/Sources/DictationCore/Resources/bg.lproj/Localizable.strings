@@ -18,7 +18,6 @@
 "Accessibility" = "Accessibility";
 "Accessibility access" = "достъп до Accessibility";
 "Accessibility access needs repair" = "Достъпът до Accessibility трябва да се поправи";
-"Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Accessibility е изключено за Ramble, затова диктовката спря. Включете го в System Settings.";
 "Accessibility was turned off for Ramble. Turn it on in System Settings." = "Accessibility е изключено за Ramble. Включете го в System Settings.";
 "Activate, then press the keys you want" = "Активирайте полето и натиснете желаните клавиши";
 "Add" = "Добави";
@@ -48,15 +47,12 @@
 "Couldn't copy the dictation." = "Диктовката не можа да се копира.";
 "Couldn't copy the transcript." = "Транскрипцията не можа да се копира.";
 "Couldn't delete the old version's recovery texts. " = "Текстовете за възстановяване от старата версия не можаха да се изтрият. ";
-"Couldn't handle the selected microphone's audio format: %@" = "Аудиоформатът на избрания микрофон не може да се обработи: %@";
 "Couldn't move the recording to the Trash." = "Записът не можа да се премести в кошчето.";
-"Couldn’t pause the transcription that runs in the Terminal." = "Транскрибирането, което работи в Terminal, не можа да се постави на пауза.";
 "Couldn't pause the recording." = "Записът не можа да се постави на пауза.";
 "Couldn’t bring back unfinished dictations: %@" = "Незавършените диктовки не можаха да се възстановят: %@";
 "Couldn’t create the folders Ramble needs: %@" = "Папките, които са нужни на Ramble, не можаха да се създадат: %@";
 "Couldn't put the files in place: %@" = "Файловете не можаха да се сложат на мястото си: %@";
 "Couldn't recognize that recording again." = "Записът не можа да се разпознае отново.";
-"Couldn't record audio: %@" = "Звукът не можа да се запише: %@";
 "Couldn't record audio: no free disk space." = "Звукът не можа да се запише: няма свободно място на диска.";
 "Couldn’t record the others in the call: %@." = "Събеседниците не можаха да се запишат: %@.";
 "Couldn't rename the recording." = "Записът не можа да се преименува.";
@@ -105,8 +101,6 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble спря да връща незавършени диктовки";
 "Key %@" = "Клавиш %@";
 "Last %@" = "Последните %@";
-"Ramble learned %@ words from your correction." = "Ramble научи %@ думи от вашата корекция.";
-"Ramble learned one word from your correction." = "Ramble научи една дума от вашата корекция.";
 "Left Command" = "Ляв Command";
 "Left Control" = "Ляв Control";
 "Left Option" = "Ляв Option";
@@ -120,7 +114,6 @@
 "Microphone" = "Микрофон";
 "Microphone Settings" = "Настройки на микрофона";
 "Microphone access" = "достъп до микрофона";
-"The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Микрофонът е изключен за Ramble, затова диктовката спря. Включете го в System Settings.";
 "The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again." = "Микрофонът е изключен за Ramble. Включете го в System Settings и после отворете Ramble отново.";
 "Microphone and Accessibility access" = "достъп до микрофона и Accessibility";
 "Move recording to Trash" = "Премести записа в кошчето";
@@ -175,8 +168,8 @@
 "Recording no longer on disk" = "Записът вече не е на диска";
 "Recording paused" = "Записът е на пауза";
 "Recording screen" = "Записва се екранът";
-"Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription." = "Записът спря, защото звукът не можа да се запише на диска. Звукът от паметта е запазен за транскрибиране.";
-"Recording stopped unexpectedly." = "Записът спря неочаквано.";
+" What you said until then is in Ramble." = " Казаното дотогава е в Ramble.";
+"The microphone stopped." = "Микрофонът спря.";
 "Recording stopped, waiting for the speech model to load" = "Записът спря, изчаква се зареждането на модела за реч";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "Записът спря: файлът вече не може да се записва. Всичко до този момент е запазено.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "Записът спря: на този Mac свърши мястото. Всичко до този момент е запазено.";
@@ -238,7 +231,6 @@
 "Text inserted" = "Текстът е поставен";
 "That dictation's audio is gone." = "Звукът на тази диктовка вече го няма.";
 "That folder didn't work: %@" = "Тази папка не може да се използва: %@";
-"The Mac went to sleep, so recording had to stop." = "Mac заспа, затова записът трябваше да спре.";
 "Ramble couldn’t check which files are safe to delete, so it deleted nothing." = "Ramble не можа да провери кои файлове е безопасно да се изтрият, затова не изтри нищо.";
 "The app has no bundle identifier." = "Приложението няма идентификатор на пакета.";
 "The audio and transcript are still available." = "Звукът и транскрипцията са все още налични.";
@@ -252,10 +244,8 @@
 "The file couldn't be opened." = "Файлът не можа да се отвори.";
 "The key you hold down while dictating" = "Клавишът, който задържате, докато диктувате";
 "The microphone cut out for %@ s. Check the text." = "Микрофонът прекъсна за %@ сек. Проверете текста.";
-"The microphone or audio device was disconnected. Dictation stopped." = "Връзката с микрофона или аудиоустройството прекъсна. Диктовката спря.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "От микрофона не пристига звук. Проверете дали слушалките са свързани с този Mac.";
 "The microphone stopped (%@)." = "Микрофонът спря (%@).";
-"The microphone stopped responding: %@" = "Микрофонът спря да отговаря: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Избраният микрофон не е свързан. Диктовката използва микрофона по подразбиране.";
 "The speech model didn’t start. Download it again: %@ MB." = "Езиковият модел не стартира. Изтеглете го отново: %@ МБ.";
 "The model's file list is corrupted: %@" = "Списъкът с файлове на модела е повреден: %@";
@@ -272,7 +262,6 @@
 "A newer Ramble saved this dictionary (format %@). Update Ramble to change it. Nothing is lost." = "Този речник е запазен от по-нова версия на Ramble (формат %@). Обновете Ramble, за да го променяте. Нищо не е изгубено.";
 "The rest of this recording is being transcribed. The audio is complete." = "Останалата част от записа се транскрибира. Звукът е пълен.";
 "The speech model isn't ready yet." = "Моделът за реч още не е готов.";
-"The text was inserted, but the previous clipboard couldn't be restored." = "Текстът е поставен, но предишното съдържание на клипборда не можа да се възстанови.";
 "The transcript can't be saved. The recording continues." = "Транскрипцията не може да се запази. Записът продължава.";
 "Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Звукът им е запазен, така че нищо не е изгубено. Ramble го изтрива след седем дни.";
 "This Mac can't record other apps' audio" = "Този Mac не може да записва звука на други приложения";
@@ -321,24 +310,14 @@
 "the device changed" = "устройството се смени";
 "the emoji panel" = "панела с емоджи";
 "the files passed verification, but Core ML couldn't load the model: %@" = "файловете минаха проверката, но Core ML не можа да зареди модела: %@";
-"Starting the microphone took too long. Dictation was stopped." = "Включването на микрофона отне твърде дълго. Диктовката спря.";
-" The recording couldn't be kept: %@" = " Записът не можа да се запази: %@";
-" The recording couldn't be kept." = " Записът не можа да се запази.";
-" The recording is kept on this Mac for a few days" = " Записът се пази на този Mac няколко дни";
 "Too short. Hold the key a little longer." = "Твърде кратко. Задръжте клавиша още малко.";
-"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Микрофонът не записа нищо. Проверете дали е избран правилният микрофон и дали не е заглушен.";
-"The speech model is still getting ready. This dictation was kept." = "Моделът за реч още се подготвя. Тази диктовка е запазена.";
-"Transcribing took too long and was stopped." = "Транскрибирането отне твърде дълго и беше спряно.";
-"Nothing was recognized, so nothing was inserted." = "Нищо не беше разпознато, затова нищо не е поставено.";
-"There were no words left to type." = "Не останаха думи за писане.";
+"The microphone recorded nothing." = "Микрофонът не записа нищо.";
 "There were no words left, so the old text was kept." = "Не останаха думи, затова старият текст е запазен.";
 "Nothing new was recognized, so the text was kept." = "Не беше разпознато нищо ново, затова текстът е запазен.";
 "Nothing recognized" = "Нищо не е разпознато";
-"Heard only silence from %@." = "От %@ се чу само тишина.";
+"No sound from %@." = "Няма звук от %@.";
 "Still nothing recognized." = "Пак нищо не е разпознато.";
-"The text was inserted, but pressing Return failed." = "Текстът е поставен, но натискането на Return не успя.";
-"Couldn't record audio." = "Звукът не можа да се запише.";
-"Couldn't transcribe speech." = "Речта не можа да се разпознае.";
+"Couldn’t write this down." = "Това не можа да се разпознае.";
 "The dictionary file couldn't be read: %@" = "Файлът с речника не можа да се прочете: %@";
 "[couldn't transcribe this part]" = "[тази част не можа да се транскрибира]";
 "No display found for recording" = "Не е намерен екран за запис";
@@ -358,10 +337,8 @@
 "Unfinished dictations: %@" = "Незавършени диктовки: %@";
 "Dictation keeps using the current model. Nothing was changed." = "Диктовката продължава с текущия модел. Нищо не е променено.";
 "The paste couldn't be confirmed in time. Your words are waiting and may already be in place." = "Поставянето не можа да се потвърди навреме. Думите ви чакат и може вече да са на мястото си.";
-"A previous paste is still finishing. Your words are waiting." = "Предишното поставяне още приключва. Думите ви чакат.";
-"The words couldn't be pasted. They are waiting." = "Думите не можаха да се поставят. Те чакат.";
-"The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting." = "Думите не можаха да се поставят, а предишното съдържание на клипборда не можа да се възстанови. Думите ви чакат.";
 "Copied. Press ⌘V to paste." = "Копирано. Натиснете ⌘V, за да поставите.";
+"If your words aren’t there, press ⌘V." = "Ако думите ви не са там, натиснете ⌘V.";
 "Typing works again." = "Въвеждането отново работи.";
 "No text field. Click one, then tap %@." = "Няма текстово поле. Щракнете в поле и натиснете %@.";
 "Not pasted." = "Не е поставено.";
@@ -379,7 +356,6 @@
 "Getting ready" = "Подготвям се";
 "Writing it down" = "Пиша";
 "Paste" = "Постави";
-"The previous clipboard couldn't be restored." = "Предишното съдържание на клипборда не можа да се възстанови.";
 "%@ pastes it until you quit." = "%@ поставя текста, докато не затворите приложението.";
 "You can paste it from the menu, until you quit Ramble." = "Можете да поставите текста от менюто, докато не излезете от Ramble.";
 "Allow Accessibility, so Ramble can type for you." = "Разрешете Accessibility, за да може Ramble да пише вместо вас.";
@@ -410,7 +386,6 @@
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Допълнителният модел за иврит е Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, лиценз CC BY 4.0, обучен върху аудио от ivrit.ai. Преобразуване в GGUF: vladkens.";
 "Remove Hebrew?" = "Да се премахне ли ивритът?";
 "Dictation in other languages keeps working. To get Hebrew back, you download %@ MB again." = "Диктовката на други езици продължава да работи. За да върнете иврита, трябва да изтеглите отново %@ МБ.";
-"macOS blocks typing right now, as in password fields. Your words are waiting." = "В момента macOS блокира писането, както в полетата за парола. Думите ви чакат.";
 "Opens System Settings, where you can add the Hebrew keyboard." = "Отваря System Settings, където можете да добавите клавиатура за иврит.";
 "Hebrew is downloaded" = "Ивритът е изтеглен";
 "Imported file" = "Импортиран файл";
@@ -481,8 +456,6 @@
 "Couldn’t change the settings for AI apps." = "Настройките за ИИ приложения не можаха да се променят.";
 "Reconnect" = "Свържи отново";
 "Prompt copied" = "Подканата е копирана";
-"No text field" = "Няма текстово поле";
-"Typing is blocked" = "Писането е блокирано";
 "Copied. No text field here. Press ⌘V to paste." = "Копирано. Тук няма текстово поле. Натиснете ⌘V, за да поставите.";
 "Copied. macOS blocks typing here. Press ⌘V to paste." = "Копирано. Тук macOS блокира писането. Натиснете ⌘V, за да поставите.";
 "Dismiss" = "Затвори";
@@ -503,7 +476,6 @@
 "“Bullet point”" = "„Bullet point“";
 "“Send it”" = "„Send it“";
 "More" = "Още";
-"The speech model is still downloading." = "Моделът за реч още се изтегля.";
 "Save" = "Запази";
 "Voice Lock" = "Voice Lock";
 "Start recording" = "Започни запис";
@@ -514,8 +486,6 @@
 "Copy last dictation" = "Копирай последната диктовка";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Поставя последната диктовка в активното приложение. Задръжте Option, за да я копирате.";
 " The recording couldn’t be kept." = " Записът не можа да се запази.";
-" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Записът ви е запазен. Когато отворите Ramble следващия път, ще го намерите в менюто, във „Възстановени записи“.";
-"%@ is blocking paste" = "%@ блокира поставянето";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Записано с Ramble. Тази транскрипция е създадена на този Mac.";
 "After that, Ramble works without the internet." = "След това Ramble работи без интернет.";
 "Allow microphone…" = "Разреши микрофона…";
@@ -607,12 +577,8 @@
 "Stop and insert" = "Спри и постави";
 "Stop and quit" = "Спри и излез";
 "Stopped when Ramble quit." = "Записът спря при затварянето на Ramble.";
-"If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings." = "Ако Ramble успее да върне този запис, ще го намерите в менюто, във „Възстановени записи“.";
 "The dictations and their audio are removed from this Mac." = "Диктовките и звукът им се премахват от този Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Последният запис не улови нищо от звука на този Mac. Разрешете Ramble в „Screen & System Audio Recording“ и рестартирайте приложението.";
-"The speech model is being deleted." = "Моделът за реч се изтрива.";
-"The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Моделът се подготвя за този Mac. Обикновено това отнема 20–40 секунди и става само веднъж.";
-"The speech model is still being checked." = "Изтегленият модел още се проверява.";
 "This copy of Ramble comes without the Terminal command." = "Това копие на Ramble е без командата за Terminal.";
 "This copy of Ramble comes without the plugin for AI apps." = "Това копие на Ramble е без плъгина за ИИ приложения.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "За този файл с речник е нужна по-нова версия на Ramble (формат %@).";
@@ -734,15 +700,11 @@
 "I talk, Ramble types, and the room stays out of it." = "Аз говоря, Ramble пише, а шумът в стаята остава навън.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Това е гласът ми в обикновен ден, с обикновено темпо.";
 "When someone else speaks, leave their words where they are." = "Когато говори някой друг, остави думите му настрана.";
-" (Settings → Advanced → Show support folder)." = " (Настройки → Разширени → Покажи папката за поддръжка).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Сега Ramble не може да различи гласа ви от другите. Вижте „Моят глас“ в Настройки.";
-"Nothing was recognized. The recording stays only until you quit Ramble." = "Нищо не беше разпознато. Записът ще изчезне, когато излезете от Ramble.";
-"Nothing was recognized. The recording is in Ramble." = "Нищо не беше разпознато. Записът е в Ramble.";
-"Too quiet to hear. The recording is in Ramble." = "Твърде тихо, не се чува. Записът е в Ramble.";
-"Too quiet to hear. The recording stays only until you quit Ramble." = "Твърде тихо, не се чува. Записът ще изчезне, когато излезете от Ramble.";
-"Your voice wasn’t heard. The recording is in Ramble." = "Гласът ви не беше чут. Записът е в Ramble.";
+" The recording stays only until you quit Ramble." = " Записът ще изчезне, когато излезете от Ramble.";
+"Nothing recognized." = "Нищо не беше разпознато.";
+" The recording is in Ramble." = " Записът е в Ramble.";
 "General" = "Общи";
-" The recording is in Ramble, where you can transcribe it again." = " Записът е в Ramble и там можете да го разпознаете отново.";
 " Your recording is saved. You’ll find it in Ramble the next time you open it." = " Записът ви е запазен. Ще го намерите в Ramble, когато го отворите следващия път.";
 "If Ramble can bring this recording back, you’ll find it in Ramble." = "Ако Ramble успее да върне този запис, ще го намерите в Ramble.";
 "%@ of 10 s" = "%@ от 10 сек";
@@ -837,7 +799,6 @@
 "Your voice wasn't heard. Not pasted." = "Гласът ви не беше чут. Не е поставен текст.";
 
 /* LoudEmptyTake */
-"Too noisy to be sure what you said. The recording is in Ramble." = "Твърде шумно е, за да е сигурно какво казахте. Записът е в Ramble.";
 "Read it again" = "Разпознай отново";
 "Transcribe anyway" = "Все пак разпознай";
 
@@ -846,13 +807,13 @@
 "Now the same, whispered. It takes about 12 seconds." = "Сега същото, но шепнешком. Отнема около 12 секунди.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Гласът ви е запазен. Можете да добавите и шепота си по-късно в Настройки.";
 "Add your whisper, and Ramble understands it better when others talk." = "Добавете шепота си и Ramble ще го разбира по-добре, когато други говорят.";
-"Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Нищо не е написано: Ramble още не познава шепота ви. Записът е в Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Шепнете? Ramble греши по-малко, след като опознае шепота ви.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Шепнете на английски? По-добър модел за реч прави по-малко грешки.";
 "Whispering in Russian? You can try a second speech model." = "Шепнете на руски? Можете да опитате втори модел за реч.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble не е сигурен, че бяхте вие. Не е поставено.";
+"That didn’t sound like you." = "Не прозвуча като вашия глас.";
 "Someone else was talking. Ramble can leave out most of that." = "Говореше и някой друг. Ramble може да пропусне повечето от думите му.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Говореше и някой друг. Добавете гласа си и Ramble ще пропуска повечето от това, което казват другите.";
 "Only a guess from your lips. Not pasted." = "Само предположение по устните ви. Не е поставено.";

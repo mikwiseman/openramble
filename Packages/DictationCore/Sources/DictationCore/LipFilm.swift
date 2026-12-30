@@ -67,7 +67,11 @@ struct LipFilm: Sendable {
     ///   - start: where the sound starts, on the clock of the pictures.
     ///   - seconds: how long it lasts.
     ///   - enough: how much of that the mouth has to be seen for.
-    func crops(ofSoundFrom start: Double, lasting seconds: Double, enough: Double = isEnough) -> Result<LipCropSequence, LipsReport.Outcome> {
+    ///   - fromOpening: whether that is asked only from the camera's first picture on. It can take two seconds to open,
+    ///     and nobody looked away then.
+    func crops(
+        ofSoundFrom start: Double, lasting seconds: Double, enough: Double = isEnough, fromOpening: Bool = false
+    ) -> Result<LipCropSequence, LipsReport.Outcome> {
         if let problem { return .failure(problem) }
         let first = snapshot.cuts.lazy.filter { $0.faceSeen && $0.hasReaderCrops }.map(\.timestampSeconds).min()
         guard let first, let crops = LipCropAligner.align(
@@ -75,8 +79,15 @@ struct LipFilm: Sendable {
         ) else { return .failure(.noFace) }
         let before = Int(((start - crops.firstFrameTimestamp) * LipCropSequence.targetFPS).rounded())
         let seen = crops.faceSeen.dropFirst(max(0, before)).count { $0 }
-        return Double(seen) >= enough * seconds * LipCropSequence.targetFPS ? .success(crops) : .failure(.noFace)
+        let opened = snapshot.cuts.lazy.map(\.timestampSeconds).min() ?? first
+        let counted = fromOpening ? max(enough * (seconds - max(0, opened - start)), Self.least(of: seconds)) : enough * seconds
+        return Double(seen) >= counted * LipCropSequence.targetFPS ? .success(crops) : .failure(.noFace)
     }
+
+    /// So much of a take has to be seen however late the camera opened, in seconds. What the lips say to a late film is as
+    /// right as ever, only the beginning is missing. But from less than a second they hardly ever read a sentence, and
+    /// less than a third of a long one isn't what the person said.
+    static func least(of seconds: Double) -> Double { max(min(1, seconds / 2), seconds / 3) }
 
     /// The longest time of that sound without the mouth: before the camera was awake, or while the person looked away.
     static func gap(in crops: LipCropSequence, from start: Double, lasting seconds: Double) -> Double {

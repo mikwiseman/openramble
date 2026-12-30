@@ -1,3 +1,5 @@
+import Foundation
+
 /// What became of the camera and the lips in one take, for the Mac's own journal. It holds no
 /// word and no picture: without it nobody can tell why the lips had no say.
 public struct LipsReport: Sendable, Equatable {
@@ -41,14 +43,32 @@ public struct LipsReport: Sendable, Equatable {
         var isOpen = false
         var face: Double?
         var pictures: Int?
+        /// How long after the key the first picture came, in seconds.
+        var opened: Double?
         /// Why the reader had nothing to say.
         var problem: Outcome?
+    }
+
+    /// What decided about lips that were asked alone (`OnlyLips`), in numbers. It is only in `line`: the pictures are
+    /// gone with the take, so nobody could look it up later.
+    struct Alone: Sendable, Equatable {
+        let sureness: Double
+        /// How many different words they said.
+        let words: Int
+        let expectsEnglish: Bool
+
+        init(_ said: LipReading, expectsEnglish: Bool) {
+            (sureness, words, self.expectsEnglish) = (said.sureness, Set(OnlyLips.words(said.sentence)).count, expectsEnglish)
+        }
     }
 
     public let isCameraOpen: Bool
     public let face: Double?
     public let pictures: Int?
     public let outcome: Outcome
+    private(set) var alone: Alone?
+    /// See `Sight`. Only in `line`: a camera that opens late is a reason why the lips said little.
+    private(set) var opened: Double?
 
     public init(isCameraOpen: Bool, face: Double?, pictures: Int? = nil, outcome: Outcome) {
         (self.isCameraOpen, self.face, self.pictures, self.outcome) = (isCameraOpen, face, pictures, outcome)
@@ -56,12 +76,13 @@ public struct LipsReport: Sendable, Equatable {
 
     /// Lips that were asked and had nothing to say have a reason of their own, which nobody
     /// knew who asked them.
-    init(_ sight: Sight, _ outcome: Outcome) {
+    init(_ sight: Sight, _ outcome: Outcome, alone: Alone? = nil) {
         let wereAsked = outcome == .noSay || outcome == .tooLate && sight.problem != .noAnswer
         self.init(
             isCameraOpen: sight.isOpen, face: sight.face, pictures: sight.pictures,
             outcome: wereAsked ? sight.problem ?? outcome : outcome
         )
+        (self.alone, opened) = (alone, sight.opened)
     }
 
     /// Nil without a camera, too.
@@ -70,7 +91,11 @@ public struct LipsReport: Sendable, Equatable {
     public var line: String {
         let face = facePercent.map { "\($0)%" } ?? "unknown"
         let pictures = pictures.map { " pictures=\($0)/s" } ?? ""
-        return "lips camera=\(isCameraOpen ? "open" : "no") face=\(isCameraOpen ? face : "no")\(pictures) result=\(outcome.rawValue)"
+        let opened = isCameraOpen ? opened.map { " opened=\(String(format: "%.1f", $0))s" } ?? "" : ""
+        let alone = alone.map {
+            " sure=\(String(format: "%.2f", $0.sureness)) different=\($0.words)\($0.expectsEnglish ? "" : " last=not-english")"
+        } ?? ""
+        return "lips camera=\(isCameraOpen ? "open" : "no") face=\(isCameraOpen ? face : "no")\(pictures)\(opened) result=\(outcome.rawValue)\(alone)"
     }
 
     /// What the person can change, so that the lips have a say the next time.

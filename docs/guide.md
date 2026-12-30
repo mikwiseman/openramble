@@ -91,7 +91,7 @@ Spoken addresses are written as addresses: "john dot smith at example dot com" b
 
 ## Only me
 
-Turn on **Only me** when others talk around you: Ramble then leaves out most of what they say. Choose **Everyone** when their words belong in the text, too. On a Mac you find it on Home, in the menu bar, and under the small window when you point at it while you speak. You can also hold the key and say "Ramble, only me" or "Ramble, everyone". The same places have **Read my lips**, and there you say "Ramble, read my lips" or "Ramble, lips off". **Only me** isn’t perfect. It can miss some of your words or let in someone else’s, especially while you pause. Someone else's whisper is the hardest to tell apart. Where Ramble isn't sure of a whisper, it mostly pastes the words all the same and shows **Undo** for a few seconds. In a terminal there's no **Undo**. It still asks if others talk beside you and it can't tell whose words it heard, or if it doesn't recognize your voice. The saved sound can still have other voices in it.
+Turn on **Only me** when others talk around you: Ramble then leaves out most of what they say. Choose **Everyone** when their words belong in the text, too. On a Mac you find it on Home, in the menu bar, and under the small window when you point at it while you speak. You can also hold the key and say "Ramble, only me" or "Ramble, everyone". The same places have **Read my lips**, and there you say "Ramble, read my lips" or "Ramble, lips off". **Only me** isn’t perfect. It can miss some of your words or let in someone else’s, especially while you pause. Someone else's whisper is the hardest to tell apart. Where Ramble isn't sure of a whisper, it asks nothing and decides by itself. If it was probably you, it pastes the words and shows **Undo** for a few seconds. In a terminal there's no **Undo**. If it was probably somebody else, it pastes nothing, and you find the words in the list of your dictations. The saved sound can still have other voices in it.
 
 Until December 2026 this was called Voice Lock.
 
@@ -99,7 +99,7 @@ Until December 2026 this was called Voice Lock.
 
 1. Open **Settings** and turn on **Only me**. If Ramble asks for a small download, say yes.
 2. Choose **Start** and read the lines in your usual voice, in a quiet place, until Ramble says that it knows your voice. You can repeat a line. After that **Only me** is on.
-3. Your whisper is optional. Choose **Add my whisper**, then choose **Start** and whisper close to the microphone until Ramble stops listening. Choose **Done** (or **Later**) to skip it and come back to **My voice** in Settings later. If Ramble asks about a whisper and you click **Paste**, that adds it, too, once Ramble has heard five seconds of them, and it asks less often after that. **Remove whisper** takes it back.
+3. Your whisper is optional. Choose **Add my whisper**, then choose **Start** and whisper close to the microphone until Ramble stops listening. Choose **Done** (or **Later**) to skip it and come back to **My voice** in Settings later. With it, Ramble leaves out your own whispers less often. **Remove whisper** takes it back.
 
 What Ramble learns about your voice stays on this Mac. Opening **My voice** takes nothing from your earlier dictations. To delete your voice, open the three dots beside **My voice** in Settings and choose **Delete my voice…**.
 
@@ -193,7 +193,7 @@ Ramble also runs inside a browser tab, at [ramble.is/talk](https://ramble.is/tal
 
 ## Languages
 
-Ramble hears 25 European languages and tells them apart by itself: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish and Ukrainian. Speak one language per dictation.
+Ramble hears 25 European languages and tells them apart by itself: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian, Italian, Latvian, Lithuanian, Maltese, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish and Ukrainian. You can change between English and Spanish, French, German or Russian in one dictation ([our tests](benchmarks.md#you-switch-between-two-languages)). With other languages, speak one per dictation.
 
 A word or two say little about their language, so the app also looks at which languages your computer or phone is in, and on the Mac and the iPhone at which keyboards you have. With an English and a Russian keyboard, "девять" is written in Russian letters and not as "Devite". Ramble reads only the names of the languages, never what you type.
 
@@ -208,7 +208,8 @@ Every app uses OpenRamble Voice 5.1. The files are in [`mikwiseman/openramble-vo
 | File | Size | Used by |
 |---|---:|---|
 | `openramble-voice-v5-Q8_0.gguf` | 894 MB | Mac, Windows, Linux |
-| `openramble-voice-v5-Q4_plus_heads.gguf` | 489 MB | iPhone, Android, browser |
+| `openramble-voice-v5-Q4_careful.gguf` | 489 MB | iPhone, Android |
+| `openramble-voice-v5-Q4_plus_heads.gguf` | 489 MB | browser |
 
 Voice 5.2 is there too. It makes fewer errors when two people talk at once and writes down more of the crowd when you pause: 28 words a minute instead of 3 in English when Ramble knows your voice. So 5.1 is the one the apps use. [The comparison](../research/crowded-rooms-2026-12/results/voice-v5.2.md) If a Windows or Linux computer still has 5.2, which came with 0.58.0, choose **Download update** under **Speech model** in Settings.
 

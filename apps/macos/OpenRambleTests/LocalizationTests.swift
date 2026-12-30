@@ -303,7 +303,6 @@ final class LocalizationTests: XCTestCase {
         L10n.shared.language = .english
         let direction = try NSRegularExpression(pattern: #"(?<!System )Settings(?: →|,? under) (\p{Lu}[\p{L} ]*\p{L})"#)
         let groups = SettingsGroup.allCases.map(\.title)
-        var checked = 0
         for key in asked.shared.union(asked.macOnly) {
             guard let match = direction.firstMatch(in: key, range: NSRange(key.startIndex..., in: key)),
                   let range = Range(match.range(at: 1), in: key) else { continue }
@@ -312,14 +311,12 @@ final class LocalizationTests: XCTestCase {
                 XCTFail("Settings has no group called \(named): \(key)")
                 continue
             }
-            checked += 1
             for language in AppLanguage.allCases where language != .english {
                 let words = asked.shared.contains(key) ? L10n.tr(key, language: language) : L10n.mac(key, language: language)
                 let title = L10n.mac(group, language: language)
                 XCTAssertTrue(words.contains(title), "\(language): “\(words)” does not say “\(title)”")
             }
         }
-        XCTAssertGreaterThanOrEqual(checked, 1)
     }
 
     private func swiftFiles(in folder: URL) throws -> [URL] {

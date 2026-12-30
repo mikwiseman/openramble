@@ -56,17 +56,16 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     /// the middle of it, or could not finish it. Its sound is all there is.
     public let isUnfinished: Bool?
 
-    /// Set when `otherVoiceWaits` / `DraftHoldRule` held this take behind a click
-    /// instead of pasting it. Stays in History for explicit retrieval, never
+    /// Set when `otherVoiceWaits` / `DraftHoldRule` kept this take from being pasted, because
+    /// it was probably somebody else's. Stays in History for explicit retrieval, never
     /// published to live `listen`.
     public let isOtherVoice: Bool?
 
-    /// Specific reason why `DraftHoldRule` held this draft for 1-click review,
+    /// Specific reason why `DraftHoldRule` kept this draft from being pasted,
     /// when known. Decoded optionally so older histories load untouched.
     public let holdReason: DraftHoldReason?
 
-    /// True when this dictation was held as a reviewable local draft instead of
-    /// being auto-pasted.
+    /// True when this dictation was left out of the text on purpose.
     public var isHeldForReview: Bool {
         isOtherVoice == true || holdReason != nil
     }

@@ -18,7 +18,6 @@
 "Accessibility" = "Accesibilitate";
 "Accessibility access" = "accesul la Accesibilitate";
 "Accessibility access needs repair" = "Accesul la Accesibilitate trebuie reparat";
-"Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Accesul la Accesibilitate a fost dezactivat pentru Ramble, așa că dictarea s-a oprit. Activați-l în Configurări sistem.";
 "Accessibility was turned off for Ramble. Turn it on in System Settings." = "Accesul la Accesibilitate a fost dezactivat pentru Ramble. Activați-l în Configurări sistem.";
 "Activate, then press the keys you want" = "Activați, apoi apăsați tastele dorite";
 "Add" = "Adăugați";
@@ -48,15 +47,12 @@
 "Couldn't copy the dictation." = "Dictarea nu a putut fi copiată.";
 "Couldn't copy the transcript." = "Transcrierea nu a putut fi copiată.";
 "Couldn't delete the old version's recovery texts. " = "Nu s-au putut șterge textele de recuperare ale versiunii vechi. ";
-"Couldn't handle the selected microphone's audio format: %@" = "Nu s-a putut procesa formatul audio al microfonului selectat: %@";
 "Couldn't move the recording to the Trash." = "Înregistrarea nu a putut fi mutată în Coș.";
-"Couldn’t pause the transcription that runs in the Terminal." = "Transcrierea care rulează în Terminal nu a putut fi pusă pe pauză.";
 "Couldn't pause the recording." = "Înregistrarea nu a putut fi pusă pe pauză.";
 "Couldn’t bring back unfinished dictations: %@" = "Dictările neterminate nu au putut fi recuperate: %@";
 "Couldn’t create the folders Ramble needs: %@" = "Dosarele de care are nevoie Ramble nu au putut fi create: %@";
 "Couldn't put the files in place: %@" = "Nu s-au putut pune fișierele la locul lor: %@";
 "Couldn't recognize that recording again." = "Înregistrarea nu a putut fi recunoscută din nou.";
-"Couldn't record audio: %@" = "Nu s-a putut înregistra sunetul: %@";
 "Couldn't record audio: no free disk space." = "Nu s-a putut înregistra sunetul: nu mai este spațiu liber pe disc.";
 "Couldn’t record the others in the call: %@." = "Ceilalți din apel nu au putut fi înregistrați: %@.";
 "Couldn't rename the recording." = "Înregistrarea nu a putut fi redenumită.";
@@ -105,8 +101,6 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble nu mai recuperează dictările neterminate";
 "Key %@" = "Tasta %@";
 "Last %@" = "Ultimele %@";
-"Ramble learned %@ words from your correction." = "Cuvinte pe care Ramble le-a învățat din corectura dvs.: %@.";
-"Ramble learned one word from your correction." = "Ramble a învățat un cuvânt din corectura dvs.";
 "Left Command" = "Command din stânga";
 "Left Control" = "Control din stânga";
 "Left Option" = "Option din stânga";
@@ -120,7 +114,6 @@
 "Microphone" = "Microfon";
 "Microphone Settings" = "Configurări microfon";
 "Microphone access" = "accesul la microfon";
-"The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Microfonul a fost dezactivat pentru Ramble, așa că dictarea s-a oprit. Activați-l în Configurări sistem.";
 "The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again." = "Microfonul a fost dezactivat pentru Ramble. Activați-l în Configurări sistem, apoi deschideți din nou Ramble.";
 "Microphone and Accessibility access" = "accesul la microfon și la Accesibilitate";
 "Move recording to Trash" = "Mutați înregistrarea în Coș";
@@ -175,8 +168,8 @@
 "Recording no longer on disk" = "Înregistrarea nu mai este pe disc";
 "Recording paused" = "Înregistrare în pauză";
 "Recording screen" = "Se înregistrează ecranul";
-"Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription." = "Înregistrarea s-a oprit deoarece sunetul nu a putut fi salvat pe disc. Sunetul din memorie a fost păstrat pentru transcriere.";
-"Recording stopped unexpectedly." = "Înregistrarea s-a oprit neașteptat.";
+" What you said until then is in Ramble." = " Ce ați spus până atunci este în Ramble.";
+"The microphone stopped." = "Microfonul s-a oprit.";
 "Recording stopped, waiting for the speech model to load" = "Înregistrare oprită, se așteaptă încărcarea modelului de vorbire";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "Înregistrarea s-a oprit: nu mai putea fi scrisă. Tot ce s-a înregistrat până atunci a fost păstrat.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "Înregistrarea s-a oprit: acest Mac a rămas fără spațiu. Tot ce s-a înregistrat până atunci a fost păstrat.";
@@ -238,7 +231,6 @@
 "Text inserted" = "Text inserat";
 "That dictation's audio is gone." = "Sunetul acelei dictări nu mai există.";
 "That folder didn't work: %@" = "Dosarul nu a putut fi folosit: %@";
-"The Mac went to sleep, so recording had to stop." = "Mac-ul a intrat în repaus, așa că înregistrarea a trebuit oprită.";
 "Ramble couldn’t check which files are safe to delete, so it deleted nothing." = "Ramble nu a putut verifica ce fișiere se pot șterge în siguranță, așa că nu a șters nimic.";
 "The app has no bundle identifier." = "Aplicația nu are un identificator de pachet.";
 "The audio and transcript are still available." = "Sunetul și transcrierea sunt încă disponibile.";
@@ -252,10 +244,8 @@
 "The file couldn't be opened." = "Fișierul nu a putut fi deschis.";
 "The key you hold down while dictating" = "Tasta pe care o țineți apăsată în timp ce dictați";
 "The microphone cut out for %@ s. Check the text." = "Microfonul nu a funcționat timp de %@ s. Verificați textul.";
-"The microphone or audio device was disconnected. Dictation stopped." = "Microfonul sau dispozitivul audio a fost deconectat. Dictarea s-a oprit.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Nu sosește niciun sunet de la microfon. Verificați dacă căștile sunt conectate la acest Mac.";
 "The microphone stopped (%@)." = "Microfonul s-a oprit (%@).";
-"The microphone stopped responding: %@" = "Microfonul nu mai răspunde: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Microfonul ales nu este conectat. Dictarea folosește microfonul implicit al sistemului.";
 "The speech model didn’t start. Download it again: %@ MB." = "Modelul vocal nu a pornit. Descărcați-l din nou: %@ MB.";
 "The model's file list is corrupted: %@" = "Lista de fișiere a modelului este coruptă: %@";
@@ -272,7 +262,6 @@
 "A newer Ramble saved this dictionary (format %@). Update Ramble to change it. Nothing is lost." = "Acest dicționar a fost salvat de o versiune Ramble mai nouă (format %@). Actualizați Ramble ca să îl puteți modifica. Nu s-a pierdut nimic.";
 "The rest of this recording is being transcribed. The audio is complete." = "Restul acestei înregistrări se transcrie acum. Sunetul este complet.";
 "The speech model isn't ready yet." = "Modelul de vorbire nu este încă gata.";
-"The text was inserted, but the previous clipboard couldn't be restored." = "Textul a fost inserat, dar conținutul anterior al clipboardului nu a putut fi restaurat.";
 "The transcript can't be saved. The recording continues." = "Transcrierea nu poate fi salvată. Înregistrarea continuă.";
 "Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Sunetul lor este salvat, deci nu s-a pierdut nimic. Ramble îl șterge după șapte zile.";
 "This Mac can't record other apps' audio" = "Acest Mac nu poate înregistra sunetul altor aplicații";
@@ -321,24 +310,14 @@
 "the device changed" = "dispozitivul s-a schimbat";
 "the emoji panel" = "panoul de emoji";
 "the files passed verification, but Core ML couldn't load the model: %@" = "fișierele au trecut verificarea, dar Core ML nu a putut încărca modelul: %@";
-"Starting the microphone took too long. Dictation was stopped." = "Pornirea microfonului a durat prea mult. Dictarea a fost oprită.";
-" The recording couldn't be kept: %@" = " Înregistrarea nu a putut fi păstrată: %@";
-" The recording couldn't be kept." = " Înregistrarea nu a putut fi păstrată.";
-" The recording is kept on this Mac for a few days" = " Înregistrarea este păstrată pe acest Mac câteva zile";
 "Too short. Hold the key a little longer." = "Prea scurt. Ține tasta apăsată puțin mai mult.";
-"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Microfonul nu a înregistrat nimic. Verificați dacă ați ales microfonul potrivit și dacă nu e oprit.";
-"The speech model is still getting ready. This dictation was kept." = "Modelul de vorbire încă se pregătește. Această dictare a fost păstrată.";
-"Transcribing took too long and was stopped." = "Transcrierea a durat prea mult și a fost oprită.";
-"Nothing was recognized, so nothing was inserted." = "Nu s-a recunoscut nimic, deci nu s-a inserat nimic.";
-"There were no words left to type." = "Nu a mai rămas niciun cuvânt de scris.";
+"The microphone recorded nothing." = "Microfonul nu a înregistrat nimic.";
 "There were no words left, so the old text was kept." = "Nu a mai rămas niciun cuvânt, așa că textul vechi a fost păstrat.";
 "Nothing new was recognized, so the text was kept." = "Nu s-a recunoscut nimic nou, așa că textul a fost păstrat.";
 "Nothing recognized" = "Nimic recunoscut";
-"Heard only silence from %@." = "De la %@ s-a auzit doar liniște.";
+"No sound from %@." = "Niciun sunet de la %@.";
 "Still nothing recognized." = "Tot nu s-a recunoscut nimic.";
-"The text was inserted, but pressing Return failed." = "Textul a fost inserat, dar apăsarea tastei Retur a eșuat.";
-"Couldn't record audio." = "Nu s-a putut înregistra sunetul.";
-"Couldn't transcribe speech." = "Vorbirea nu a putut fi transcrisă.";
+"Couldn’t write this down." = "Nu s-a putut scrie ce ați spus.";
 "The dictionary file couldn't be read: %@" = "Fișierul de dicționar nu a putut fi citit: %@";
 "[couldn't transcribe this part]" = "[această parte nu a putut fi transcrisă]";
 "No display found for recording" = "Nu s-a găsit niciun ecran pentru înregistrare";
@@ -358,10 +337,8 @@
 "Unfinished dictations: %@" = "Dictări neterminate: %@";
 "Dictation keeps using the current model. Nothing was changed." = "Dictarea folosește în continuare modelul curent. Nu s-a schimbat nimic.";
 "The paste couldn't be confirmed in time. Your words are waiting and may already be in place." = "Lipirea nu a putut fi confirmată la timp. Cuvintele dvs. așteaptă și poate sunt deja la locul lor.";
-"A previous paste is still finishing. Your words are waiting." = "O lipire anterioară încă se încheie. Cuvintele dvs. așteaptă.";
-"The words couldn't be pasted. They are waiting." = "Cuvintele nu au putut fi lipite. Vă așteaptă.";
-"The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting." = "Cuvintele nu au putut fi lipite, iar conținutul anterior al clipboardului nu a putut fi restaurat. Cuvintele dvs. așteaptă.";
 "Copied. Press ⌘V to paste." = "Copiat. Apăsați ⌘V pentru a lipi.";
+"If your words aren’t there, press ⌘V." = "Dacă nu vedeți cuvintele acolo, apăsați ⌘V.";
 "Typing works again." = "Tastarea funcționează din nou.";
 "No text field. Click one, then tap %@." = "Niciun câmp de text. Faceți clic într-unul, apoi apăsați %@.";
 "Not pasted." = "Nu s-a lipit.";
@@ -379,7 +356,6 @@
 "Getting ready" = "Mă pregătesc";
 "Writing it down" = "Scriu";
 "Paste" = "Lipiți";
-"The previous clipboard couldn't be restored." = "Conținutul anterior al clipboardului nu a putut fi restaurat.";
 "%@ pastes it until you quit." = "%@ îl lipește până ieșiți din aplicație.";
 "You can paste it from the menu, until you quit Ramble." = "Îl puteți lipi din meniu până când ieșiți din Ramble.";
 "Allow Accessibility, so Ramble can type for you." = "Permiteți accesul la Accesibilitate, ca Ramble să poată scrie în locul dvs.";
@@ -410,7 +386,6 @@
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Modelul opțional pentru ebraică este Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, sub licența CC BY 4.0, antrenat pe înregistrări de la ivrit.ai. Conversie GGUF de vladkens.";
 "Remove Hebrew?" = "Eliminați ebraica?";
 "Dictation in other languages keeps working. To get Hebrew back, you download %@ MB again." = "Dictarea în alte limbi funcționează în continuare. Ca să aveți din nou ebraica, descărcați iar %@ MB.";
-"macOS blocks typing right now, as in password fields. Your words are waiting." = "Acum macOS blochează tastarea, ca în câmpurile de parolă. Cuvintele dvs. așteaptă.";
 "Opens System Settings, where you can add the Hebrew keyboard." = "Deschide Configurări sistem, unde puteți adăuga tastatura ebraică.";
 "Hebrew is downloaded" = "Ebraica este descărcată";
 "Imported file" = "Fișier importat";
@@ -481,8 +456,6 @@
 "Couldn’t change the settings for AI apps." = "Configurările pentru aplicațiile IA nu au putut fi schimbate.";
 "Reconnect" = "Reconectați";
 "Prompt copied" = "Prompt copiat";
-"No text field" = "Niciun câmp de text";
-"Typing is blocked" = "Tastarea este blocată";
 "Copied. No text field here. Press ⌘V to paste." = "Copiat. Aici nu există câmp de text. Apăsați ⌘V pentru a lipi.";
 "Copied. macOS blocks typing here. Press ⌘V to paste." = "Copiat. macOS blochează tastarea aici. Apăsați ⌘V pentru a lipi.";
 "Dismiss" = "Închideți";
@@ -503,7 +476,6 @@
 "“Bullet point”" = "„Bullet point”";
 "“Send it”" = "„Send it”";
 "More" = "Mai multe";
-"The speech model is still downloading." = "Modelul de vorbire încă se descarcă.";
 "Save" = "Salvați";
 "Voice Lock" = "Voice Lock";
 "Start recording" = "Începeți înregistrarea";
@@ -514,8 +486,6 @@
 "Copy last dictation" = "Copiați ultima dictare";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Lipește ultima dictare în aplicația activă. Țineți apăsat Option pentru a o copia în schimb.";
 " The recording couldn’t be kept." = " Înregistrarea nu a putut fi păstrată.";
-" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Înregistrarea dvs. este salvată. Data viitoare când deschideți Ramble, o găsiți în meniu, la „Înregistrări recuperate”.";
-"%@ is blocking paste" = "%@ blochează lipirea";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Înregistrat cu Ramble. Această transcriere a fost creată pe acest Mac.";
 "After that, Ramble works without the internet." = "După aceea, Ramble funcționează fără internet.";
 "Allow microphone…" = "Permiteți microfonul…";
@@ -607,12 +577,8 @@
 "Stop and insert" = "Opriți și inserați";
 "Stop and quit" = "Opriți și ieșiți";
 "Stopped when Ramble quit." = "Oprită la ieșirea din Ramble.";
-"If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings." = "Dacă Ramble poate recupera această înregistrare, o veți găsi în meniu, la „Înregistrări recuperate”.";
 "The dictations and their audio are removed from this Mac." = "Dictările și sunetul lor vor fi șterse de pe acest Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Ultima înregistrare nu a captat nimic din ce redă acest Mac. Permiteți Ramble în „Înregistrare ecran și audio sistem”, apoi reporniți aplicația.";
-"The speech model is being deleted." = "Modelul de vorbire se șterge.";
-"The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Modelul de vorbire se pregătește pentru acest Mac. De obicei durează 20–40 de secunde și se întâmplă o singură dată.";
-"The speech model is still being checked." = "Modelul de vorbire este încă în curs de verificare.";
 "This copy of Ramble comes without the Terminal command." = "Această copie a Ramble nu are comanda pentru Terminal.";
 "This copy of Ramble comes without the plugin for AI apps." = "Această copie a Ramble nu are pluginul pentru aplicații IA.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Acest fișier de dicționar necesită o versiune mai nouă a Ramble (format %@).";
@@ -734,15 +700,11 @@
 "I talk, Ramble types, and the room stays out of it." = "Eu vorbesc, Ramble scrie, iar zgomotul din cameră rămâne afară.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Aceasta este vocea mea într-o zi obișnuită, într-un ritm obișnuit.";
 "When someone else speaks, leave their words where they are." = "Când vorbește altcineva, lasă cuvintele lui acolo unde sunt.";
-" (Settings → Advanced → Show support folder)." = " (Configurări → Avansat → Afișați dosarul de suport).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Acum Ramble nu vă poate deosebi vocea de celelalte. Vedeți „Vocea mea” în Configurări.";
-"Nothing was recognized. The recording stays only until you quit Ramble." = "Nu s-a recunoscut nimic. Înregistrarea rămâne doar până ieșiți din Ramble.";
-"Nothing was recognized. The recording is in Ramble." = "Nu s-a recunoscut nimic. Înregistrarea este în Ramble.";
-"Too quiet to hear. The recording is in Ramble." = "Prea încet, nu se aude. Înregistrarea este în Ramble.";
-"Too quiet to hear. The recording stays only until you quit Ramble." = "Prea încet, nu se aude. Înregistrarea rămâne doar până ieșiți din Ramble.";
-"Your voice wasn’t heard. The recording is in Ramble." = "Vocea dvs. nu s-a auzit. Înregistrarea este în Ramble.";
+" The recording stays only until you quit Ramble." = " Înregistrarea rămâne doar până ieșiți din Ramble.";
+"Nothing recognized." = "Nu s-a recunoscut nimic.";
+" The recording is in Ramble." = " Înregistrarea este în Ramble.";
 "General" = "General";
-" The recording is in Ramble, where you can transcribe it again." = " Înregistrarea este în Ramble, unde o puteți transcrie din nou.";
 " Your recording is saved. You’ll find it in Ramble the next time you open it." = " Înregistrarea dvs. este salvată. O găsiți în Ramble data viitoare când îl deschideți.";
 "If Ramble can bring this recording back, you’ll find it in Ramble." = "Dacă Ramble poate recupera această înregistrare, o veți găsi în Ramble.";
 "%@ of 10 s" = "%@ din 10 s";
@@ -837,7 +799,6 @@
 "Your voice wasn't heard. Not pasted." = "Vocea dvs. nu s-a auzit. Nu s-a lipit nimic.";
 
 /* LoudEmptyTake */
-"Too noisy to be sure what you said. The recording is in Ramble." = "E prea mult zgomot ca să fie sigur ce ați spus. Înregistrarea este în Ramble.";
 "Read it again" = "Recunoașteți din nou";
 "Transcribe anyway" = "Transcrieți oricum";
 
@@ -846,13 +807,13 @@
 "Now the same, whispered. It takes about 12 seconds." = "Acum la fel, în șoaptă. Durează cam 12 secunde.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Vocea dvs. este salvată. Și șoapta o puteți adăuga mai târziu, din Configurări.";
 "Add your whisper, and Ramble understands it better when others talk." = "Adăugați șoapta dvs., iar Ramble o va înțelege mai bine când vorbesc alții.";
-"Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Nu s-a scris nimic: Ramble nu vă cunoaște încă șoapta. Înregistrarea este în Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Șoptiți? Ramble greșește mai rar după ce vă cunoaște șoapta.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Șoptiți în engleză? Un model de vorbire mai bun greșește mai rar.";
 "Whispering in Russian? You can try a second speech model." = "Șoptiți în rusă? Puteți încerca un al doilea model de vorbire.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble nu este sigur că ați fost dvs. Nu s-a lipit.";
+"That didn’t sound like you." = "Nu a sunat ca vocea dvs.";
 "Someone else was talking. Ramble can leave out most of that." = "Vorbea și altcineva. Ramble poate omite cea mai mare parte din ce a spus.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Vorbea și altcineva. Adăugați-vă vocea, iar Ramble va omite cea mai mare parte din ce spun alții.";
 "Only a guess from your lips. Not pasted." = "Doar o presupunere după buzele dvs. Nu s-a lipit.";

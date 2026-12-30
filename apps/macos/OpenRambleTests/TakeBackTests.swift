@@ -105,10 +105,11 @@ final class TakeBackTests: XCTestCase {
         try await wait { model.outcome == nil }
 
         // Whatever else is said stays as long as it did, and has no button.
-        model.showOutcome(.knowsWhisper)
+        let other = TakeOutcome.louderMicrophone("80%")
+        model.showOutcome(other)
         model.triggerTakeBack()
         model.endTakeBack()
-        XCTAssertEqual(model.outcome, .knowsWhisper)
+        XCTAssertEqual(model.outcome, other)
     }
 
     private func wait(

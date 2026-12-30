@@ -245,7 +245,6 @@ struct VoiceRow: View {
                     .help(verb == .whisperFirst ? L10n.tr("Add your whisper, and Ramble understands it better when others talk.") : "")
             }
         }
-        .saysAloud(state.problem(of: .forgetMyVoice))
         .confirmationDialog(
             L10n.tr("Delete your voice from Ramble?"), isPresented: $asksToForget, titleVisibility: .visible
         ) {
@@ -374,9 +373,8 @@ struct VoiceRow: View {
             if state.cleanerNeedsLesson {
                 return L10n.mac("To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds.")
             }
-            return state.hasWhisperedVoiceMark
-                ? L10n.mac("Ramble knows your voice and your whisper.")
-                : L10n.mac("Ramble knows your voice.")
+            if state.hasWhisperedVoiceMark { return L10n.mac("Ramble knows your voice and your whisper.") }
+            return L10n.mac("Ramble knows your voice.")
         case .nothing:
             return L10n.mac("First read a few lines aloud, so that Ramble knows you.")
         case let .part(learned, needed):
@@ -444,7 +442,6 @@ struct ReadsMyLipsRow: View {
     @State private var asksToForget = false
 
     var body: some View {
-        let problem = state.problem(of: .forgetLips)
         let forgetsSums = state.canForgetLips
         let help = state.lipsHelp
         SettingRow(title: Setting.readsMyLips.title, hint: hint) {
@@ -473,7 +470,6 @@ struct ReadsMyLipsRow: View {
                 .labelsHidden()
                 .help(ReadsMyLipsCopy.how())
         }
-        .saysAloud(problem)
         .confirmationDialog(
             L10n.mac("Delete what Ramble learned about your lips?"),
             isPresented: $asksToForget,

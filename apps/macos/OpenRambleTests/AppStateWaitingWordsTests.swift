@@ -8,7 +8,6 @@ import XCTest
 final class RecordingWaitingOverlay: OverlayPresenting, WaitingWordsPresenting {
     var onWaitingAction: (() -> Void)?
     var onWaitingLater: (() -> Void)?
-    var onWaitingDelete: ((WaitingWords) -> Void)?
     var onWaitingHoverChange: ((Bool) -> Void)?
     private(set) var shown: [WaitingWords?] = []
     private(set) var outcomes: [TakeOutcome] = []
@@ -179,10 +178,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         XCTAssertEqual(try recordings(in: paths.audioRecovery()), [])
         XCTAssertNil(state.waitingWords)
         for _ in 0..<12_000 where state.lastNotice == nil { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertEqual(
-            state.lastNotice?.message,
-            "Your voice wasn’t heard. The recording stays only until you quit Ramble."
-        )
+        XCTAssertEqual(state.lastNotice?.topic, .notYou)
         let held = try XCTUnwrap(state.history.first)
         XCTAssertEqual(state.history.map(\.text), [""])
         XCTAssertNotNil(held.voiceLockDeviceKey, "recognized again, it still belongs to the same voice")
@@ -198,7 +194,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
     func testATakeWithoutAVoiceOnlySaysThatNothingWasRecognized() async throws {
         let state = try await takeOfAnotherVoice(sound: [Float](repeating: 0.1, count: 32_000))
         for _ in 0..<12_000 where state.lastNotice == nil { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertEqual(state.lastNotice?.message, "Nothing was recognized. The recording is in Ramble.")
+        XCTAssertEqual(state.lastNotice?.topic, .nothingRecognized)
         let entry = try XCTUnwrap(state.history.first)
         XCTAssertNil(entry.isVoiceRefused)
         XCTAssertEqual(entry.wordlessTitle, "Nothing recognized")
@@ -235,7 +231,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         XCTAssertNotNil(entry.voiceLockDeviceKey)
         XCTAssertEqual(entry.wordlessTitle, "Your voice wasn’t heard")
         for _ in 0..<12_000 where state.lastNotice == nil { try await Task.sleep(for: .milliseconds(5)) }
-        XCTAssertEqual(state.lastNotice?.message, "Your voice wasn’t heard. The recording is in Ramble.")
+        XCTAssertEqual(state.lastNotice?.topic, .notYou)
         XCTAssertNotNil(state.historyAudioURL(for: entry))
 
         for app in [state, harness.makeState()] {
@@ -271,7 +267,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
     }
 
     /// The key tried out in Ramble's own window. The words are kept and copied
-    /// as ever; only what is said about them is different.
+    /// as ever; only Home, where the person is, says something about them.
     func testAFirstTryInRambleSaysHowToGoOn() async throws {
         let state = try await takeThatCannotLand(.pasteNotRead, inRamble: true)
 

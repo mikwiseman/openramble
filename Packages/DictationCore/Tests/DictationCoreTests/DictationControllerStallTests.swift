@@ -154,7 +154,7 @@ final class DictationControllerStallTests: XCTestCase {
         let notice = try XCTUnwrap(notices.last)
         XCTAssertEqual(notice.kind, .failure)
         XCTAssertEqual(notice.reason, .transcriptionStalled)
-        XCTAssertTrue(notice.message.contains("took too long"), notice.message)
+        XCTAssertEqual(notice.topic, .notWrittenDown)
         XCTAssertNotNil(notice.recoveryAudio, "the words must survive the stall")
         let kept = try FileManager.default.contentsOfDirectory(atPath: recovered.path)
             .filter { $0.hasSuffix(".wav") }
@@ -190,7 +190,7 @@ final class DictationControllerStallTests: XCTestCase {
         XCTAssertEqual(recovered.text, "Text that must survive")
         let notice = try XCTUnwrap(notices.last)
         XCTAssertEqual(notice.recoverableText, recovered.text)
-        XCTAssertTrue(notice.message.contains("couldn't be confirmed"), notice.message)
+        XCTAssertEqual(notice.topic, .mayBeThere, "pasting again may write it twice")
     }
 
     func testATextThatIsTypedGetsTheTimeItAsksFor() async throws {
@@ -283,7 +283,7 @@ final class DictationControllerStallTests: XCTestCase {
         let insertedTexts = await inserter.insertedTexts
         XCTAssertEqual(insertedTexts, ["Message."])
         XCTAssertNil(controller.pendingRecovery, "the text itself already landed")
-        XCTAssertTrue(notices.contains { $0.message.contains("pressing Return failed") })
+        XCTAssertEqual(notices.map(\.topic), [.returnNotPressed])
     }
 
     /// A reload that outlives the foreground budget is not mistaken for a
@@ -322,7 +322,7 @@ final class DictationControllerStallTests: XCTestCase {
         XCTAssertEqual(stalls, 0)
         let notice = try XCTUnwrap(notices.last)
         XCTAssertEqual(notice.kind, .failure)
-        XCTAssertTrue(notice.message.contains("still getting ready"))
+        XCTAssertEqual(notice.topic, .notWrittenDown)
         XCTAssertNotNil(notice.recoveryAudio, "the words survive a wedged reload too")
     }
 
@@ -526,7 +526,7 @@ final class DictationControllerStallTests: XCTestCase {
         XCTAssertEqual(controller.state, .idle)
         XCTAssertEqual(stalls, 1, "the wedge is still contained after the reload wait")
         let notice = try XCTUnwrap(notices.last)
-        XCTAssertTrue(notice.message.contains("took too long"))
+        XCTAssertEqual(notice.topic, .notWrittenDown)
         XCTAssertNotNil(notice.recoveryAudio, "the words survive the contained wedge")
     }
 

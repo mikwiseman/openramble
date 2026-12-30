@@ -163,7 +163,7 @@ the public privacy description in `README.md` if this boundary ever changes.
   bundler. `engine/` compiled by Emscripten recognizes, `core/ramble-web` cuts
   the sound and cleans the text, both in `worker.js`, off the thread that
   draws. The look, the reeds and most words are the desktop app's own files,
-  which `lay.mjs` puts beside the page's. The model is the iPhone's, kept in
+  which `lay.mjs` puts beside the page's. The model is the small one, kept in
   the browser's private storage. `./scripts/build-web.sh` builds
   `web/ramble/dist`, and `web/ramble/tests/page.test.mjs` walks through it in
   Chromium with the real model; `tests/any-browser.html` does it in whatever

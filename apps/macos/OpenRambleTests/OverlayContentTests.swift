@@ -165,7 +165,7 @@ final class OverlayContentTests: XCTestCase {
         }
         assertSame(notice: DictationNotice(kind: .failure, message: "The microphone was disconnected."))
         assertSame(waiting: WaitingWords(words: "Tuesday at ten.", cause: .targetChanged))
-        assertSame(outcome: .pasted(into: "Notes"))
+        assertSame(outcome: .unsure)
     }
 
     /// Red says that the microphone is open, and in a sample nobody listens.
@@ -368,17 +368,17 @@ final class OverlayContentTests: XCTestCase {
         XCTAssertEqual(content.voice, .speech(notice.message, urgent: true))
     }
 
-    /// Needs you: the yellow sign and two words. The fix lives in the menu bar.
-    func testNoMicrophoneIsTwoWords() {
-        let notice = DictationNotice(kind: .failure, message: "No microphone")
+    /// A few words without a full stop need no panel.
+    func testAFewWordsStandInACapsule() {
+        let notice = DictationNotice(kind: .failure, message: "Another voice")
         let content = content(.idle, notice: notice)
 
-        XCTAssertEqual(content.title, "No microphone")
+        XCTAssertEqual(content.title, "Another voice")
         XCTAssertTrue(content.titleIsLabel)
         XCTAssertNil(content.panelWidth)
         XCTAssertFalse(content.usesPanel)
         XCTAssertEqual(content.glyph, .attention)
-        XCTAssertEqual(content.accessibilityLabel, "No microphone")
+        XCTAssertEqual(content.accessibilityLabel, "Another voice")
     }
 
     func testScenario011() {
@@ -429,15 +429,15 @@ final class OverlayContentTests: XCTestCase {
         XCTAssertNil(notice(.info).glyph)
     }
 
-    /// Kept, said once, as a label beside the green sign. The way back is in
-    /// what VoiceOver hears.
-    func testAKeptTakeSaysKept() {
-        let kept = OverlayContent.make(state: .idle, notice: nil, elapsed: 0, outcome: .kept(chord: "⌃⌘V"))
-        XCTAssertEqual(kept.title, "Saved")
-        XCTAssertTrue(kept.titleIsLabel)
-        XCTAssertEqual(kept.glyph, .kept)
-        XCTAssertNil(kept.panelWidth)
-        XCTAssertEqual(kept.accessibilityLabel, "Saved in Ramble. ⌃⌘V pastes it.")
+    /// The words are where they belong already, so only the way back is drawn. Who can't see that
+    /// hears both.
+    func testAGuessIsOnlyItsUndo() {
+        let guess = OverlayContent.make(state: .idle, notice: nil, elapsed: 0, outcome: .unsure)
+        XCTAssertNil(guess.title)
+        XCTAssertNil(guess.glyph)
+        XCTAssertNil(guess.panelWidth)
+        XCTAssertTrue(guess.hasButtons)
+        XCTAssertFalse(guess.accessibilityLabel.isEmpty)
     }
 
     // MARK: - Long-take elapsed timer

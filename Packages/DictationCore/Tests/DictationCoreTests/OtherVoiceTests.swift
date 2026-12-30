@@ -183,6 +183,68 @@ final class OtherVoiceTests: XCTestCase {
         XCTAssertNil(controller.pendingRecoveryFile)
     }
 
+    func testACommandOfAnotherVoicePressesNoReturn() async throws {
+        let held = try await take(
+            "Violet lanterns arrive at Copper Harbor. Send it.",
+            allowPressReturn: true
+        ) { 0.10 }
+        XCTAssertEqual(held.typed, [])
+        XCTAssertEqual(held.returnPresses, 0)
+        XCTAssertEqual(held.kept, ["Violet lanterns arrive at Copper Harbor."])
+        XCTAssertNil(held.waiting)
+        XCTAssertEqual(held.notices.count, 1)
+        XCTAssertEqual(held.notices.first?.isOtherVoice, true)
+        XCTAssertNil(held.notices.first?.recoverableText)
+
+        // The owner's own command still inserts and presses Return.
+        let own = try await take(
+            "Violet lanterns arrive at Copper Harbor. Send it.",
+            allowPressReturn: true
+        ) { 0.60 }
+        XCTAssertEqual(own.typed, ["Violet lanterns arrive at Copper Harbor."])
+        XCTAssertEqual(own.returnPresses, 1)
+        XCTAssertTrue(own.notices.isEmpty)
+
+        // With the switch off, the command still inserts and presses Return untouched.
+        let off = try await take(
+            "Violet lanterns arrive at Copper Harbor. Send it.",
+            isOn: false,
+            allowPressReturn: true
+        ) { 0.10 }
+        XCTAssertFalse(off.asked)
+        XCTAssertEqual(off.typed, ["Violet lanterns arrive at Copper Harbor."])
+        XCTAssertEqual(off.returnPresses, 1)
+        XCTAssertTrue(off.notices.isEmpty)
+    }
+
+    func testASnippetOfAnotherVoiceStaysOutExpanded() async throws {
+        let snippet = VoiceSnippet(trigger: "Please add my violet address", expansion: "violet@example.invalid")
+        let held = try await take(
+            "Please add my violet address",
+            readers: nil,
+            provideIsEnglish: true,
+            snippets: [snippet]
+        ) { 0.10 }
+        XCTAssertEqual(held.typed, [])
+        XCTAssertEqual(held.kept, ["violet@example.invalid"])
+        XCTAssertNil(held.waiting)
+        XCTAssertEqual(held.notices.count, 1)
+        XCTAssertEqual(held.notices.first?.isOtherVoice, true)
+        XCTAssertNil(held.notices.first?.recoverableText)
+
+        // With the switch off, the snippet still expands and inserts untouched.
+        let off = try await take(
+            "Please add my violet address",
+            isOn: false,
+            readers: nil,
+            provideIsEnglish: true,
+            snippets: [snippet]
+        ) { 0.10 }
+        XCTAssertFalse(off.asked)
+        XCTAssertEqual(off.typed, ["violet@example.invalid"])
+        XCTAssertTrue(off.notices.isEmpty)
+    }
+
     func testCameraFallbackToAudioStillHoldsOtherVoice() async throws {
         enum RevokeWhen { case never, onInserting, onConfirmedLanguage }
 
@@ -271,7 +333,7 @@ final class OtherVoiceTests: XCTestCase {
         let noHintedReading = try await runCameraTake(cleanedText: nil, revoke: .never)
         XCTAssertEqual(noHintedReading.typed, [])
         XCTAssertEqual(noHintedReading.kept, ["We should meet near the apricot tree."])
-        XCTAssertEqual(noHintedReading.waiting, "We should meet near the apricot tree.")
+        XCTAssertNil(noHintedReading.waiting)
         XCTAssertEqual(noHintedReading.notices.first?.isOtherVoice, true)
 
         // 2. Hinted reading succeeds, then camera turns off on entry to insertion -> audio fallback must wait.
@@ -280,7 +342,7 @@ final class OtherVoiceTests: XCTestCase {
         )
         XCTAssertEqual(revokedOnInsert.typed, [])
         XCTAssertEqual(revokedOnInsert.kept, ["We should meet near the apricot tree."])
-        XCTAssertEqual(revokedOnInsert.waiting, "We should meet near the apricot tree.")
+        XCTAssertNil(revokedOnInsert.waiting)
         XCTAssertEqual(revokedOnInsert.notices.first?.isOtherVoice, true)
 
         // 3. Hinted reading succeeds, then camera turns off in onConfirmedLanguage -> audio fallback must wait.
@@ -289,7 +351,7 @@ final class OtherVoiceTests: XCTestCase {
         )
         XCTAssertEqual(revokedOnLanguage.typed, [])
         XCTAssertEqual(revokedOnLanguage.kept, ["We should meet near the apricot tree."])
-        XCTAssertEqual(revokedOnLanguage.waiting, "We should meet near the apricot tree.")
+        XCTAssertNil(revokedOnLanguage.waiting)
         XCTAssertEqual(revokedOnLanguage.notices.first?.isOtherVoice, true)
 
         // 4. Control: accepted camera reading stays authorized -> inserts camera words directly.
@@ -383,7 +445,7 @@ final class OtherVoiceTests: XCTestCase {
         func abortRecording() async {}
     }
 
-    func testSavingOnlyTextStillShowsHoldCardAndAudioWarning() async throws {
+    func testSavingOnlyTextLeavesTheWordsInHistory() async throws {
         func run(isOn: Bool) async throws -> (
             typed: [String], kept: [FinishedTake], notices: [DictationNotice], waiting: String?, asked: Bool
         ) {
@@ -422,19 +484,17 @@ final class OtherVoiceTests: XCTestCase {
         XCTAssertEqual(held.kept.count, 1)
         XCTAssertEqual(held.kept.first?.hasWholeAudio, false)
         XCTAssertEqual(held.kept.first?.isOtherVoice, true)
-        XCTAssertEqual(held.waiting, "Violet lanterns arrive at Copper Harbor")
+        XCTAssertNil(held.waiting)
         XCTAssertEqual(held.notices.count, 1)
         XCTAssertEqual(held.notices.first?.isOtherVoice, true)
-        XCTAssertEqual(held.notices.first?.kind, .warning)
-        XCTAssertEqual(held.notices.first?.recoverableText, "Violet lanterns arrive at Copper Harbor")
-        XCTAssertEqual(held.notices.first?.wordsDidNotLand, true)
-        XCTAssertTrue(held.notices.first?.message.contains("save the audio") == true)
+        XCTAssertEqual(held.notices.first?.topic, .notYou)
+        XCTAssertNil(held.notices.first?.recoverableText)
+        XCTAssertEqual(held.notices.first?.wordsDidNotLand, false)
+        XCTAssertEqual(held.notices.first?.reason, .storage, "for the journal: the words are in History, the sound isn't")
 
         let off = try await run(isOn: false)
         XCTAssertFalse(off.asked)
         XCTAssertEqual(off.typed, ["Violet lanterns arrive at Copper Harbor"])
-        XCTAssertEqual(off.notices.count, 1)
-        XCTAssertEqual(off.notices.first?.isOtherVoice, false)
-        XCTAssertTrue(off.notices.first?.message.contains("save the audio") == true)
+        XCTAssertEqual(off.notices, [])
     }
 }

@@ -18,7 +18,6 @@
 "Accessibility" = "Toegankelijkheid";
 "Accessibility access" = "toegang tot Toegankelijkheid";
 "Accessibility access needs repair" = "Toegang tot Toegankelijkheid moet worden hersteld";
-"Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Toegankelijkheid is uitgezet voor Ramble, dus het dicteren is gestopt. Zet het aan in Systeeminstellingen.";
 "Accessibility was turned off for Ramble. Turn it on in System Settings." = "Toegankelijkheid is uitgezet voor Ramble. Zet het aan in Systeeminstellingen.";
 "Activate, then press the keys you want" = "Activeer en druk dan op de gewenste toetsen";
 "Add" = "Voeg toe";
@@ -48,15 +47,12 @@
 "Couldn't copy the dictation." = "Kan het dictaat niet kopiëren.";
 "Couldn't copy the transcript." = "Kan de transcriptie niet kopiëren.";
 "Couldn't delete the old version's recovery texts. " = "Kan de herstelteksten van de oude versie niet verwijderen. ";
-"Couldn't handle the selected microphone's audio format: %@" = "Kan het audioformaat van de gekozen microfoon niet verwerken: %@";
 "Couldn't move the recording to the Trash." = "Kan de opname niet naar de prullenmand verplaatsen.";
-"Couldn’t pause the transcription that runs in the Terminal." = "Kan de transcriptie die in Terminal loopt niet pauzeren.";
 "Couldn't pause the recording." = "Kan de opname niet pauzeren.";
 "Couldn’t bring back unfinished dictations: %@" = "Kon onvoltooide dictaten niet herstellen: %@";
 "Couldn’t create the folders Ramble needs: %@" = "Kan de mappen die Ramble nodig heeft niet aanmaken: %@";
 "Couldn't put the files in place: %@" = "Kan de bestanden niet op hun plek zetten: %@";
 "Couldn't recognize that recording again." = "Kan die opname niet opnieuw transcriberen.";
-"Couldn't record audio: %@" = "Kan geen audio opnemen: %@";
 "Couldn't record audio: no free disk space." = "Kan geen audio opnemen: de schijf is vol.";
 "Couldn’t record the others in the call: %@." = "Kan de anderen in het gesprek niet opnemen: %@.";
 "Couldn't rename the recording." = "Kan de naam van de opname niet wijzigen.";
@@ -105,8 +101,6 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble herstelt onvoltooide dictaten niet meer";
 "Key %@" = "Toets %@";
 "Last %@" = "Laatste %@";
-"Ramble learned %@ words from your correction." = "Ramble heeft %@ woorden geleerd van je correctie.";
-"Ramble learned one word from your correction." = "Ramble heeft één woord geleerd van je correctie.";
 "Left Command" = "Linker Command";
 "Left Control" = "Linker Control";
 "Left Option" = "Linker Option";
@@ -120,7 +114,6 @@
 "Microphone" = "Microfoon";
 "Microphone Settings" = "Microfooninstellingen";
 "Microphone access" = "toegang tot de microfoon";
-"The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "De microfoon is uitgezet voor Ramble, dus het dicteren is gestopt. Zet hem aan in Systeeminstellingen.";
 "The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again." = "De microfoon is uitgezet voor Ramble. Zet hem aan in Systeeminstellingen en open Ramble dan opnieuw.";
 "Microphone and Accessibility access" = "toegang tot de microfoon en Toegankelijkheid";
 "Move recording to Trash" = "Verplaats opname naar prullenmand";
@@ -175,8 +168,8 @@
 "Recording no longer on disk" = "Opname staat niet meer op de schijf";
 "Recording paused" = "Opname gepauzeerd";
 "Recording screen" = "Scherm wordt opgenomen";
-"Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription." = "Opname gestopt omdat audio niet op schijf kon worden bewaard. De audio in het geheugen is bewaard voor transcriptie.";
-"Recording stopped unexpectedly." = "Opname onverwacht gestopt.";
+" What you said until then is in Ramble." = " Wat je tot dan toe zei, staat in Ramble.";
+"The microphone stopped." = "De microfoon is gestopt.";
 "Recording stopped, waiting for the speech model to load" = "Opname gestopt, wachten tot het spraakmodel is geladen";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "Opname gestopt: er kon niet meer naar worden geschreven. Alles tot dat moment is bewaard.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "Opname gestopt: deze Mac heeft geen ruimte meer. Alles tot dat moment is bewaard.";
@@ -238,7 +231,6 @@
 "Text inserted" = "Tekst ingevoegd";
 "That dictation's audio is gone." = "De audio van dat dictaat is weg.";
 "That folder didn't work: %@" = "Die map werkt niet: %@";
-"The Mac went to sleep, so recording had to stop." = "De Mac ging in de sluimerstand, dus de opname moest stoppen.";
 "Ramble couldn’t check which files are safe to delete, so it deleted nothing." = "Ramble kon niet controleren welke bestanden veilig weg kunnen, dus het heeft niets verwijderd.";
 "The app has no bundle identifier." = "De app heeft geen bundel-ID.";
 "The audio and transcript are still available." = "De audio en transcriptie zijn nog beschikbaar.";
@@ -252,10 +244,8 @@
 "The file couldn't be opened." = "Kan het bestand niet openen.";
 "The key you hold down while dictating" = "De toets die je ingedrukt houdt tijdens het dicteren";
 "The microphone cut out for %@ s. Check the text." = "De microfoon viel %@ s uit. Controleer de tekst.";
-"The microphone or audio device was disconnected. Dictation stopped." = "De microfoon of het audioapparaat is losgekoppeld. Dicteren is gestopt.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Er komt geen audio van de microfoon. Controleer of je headset met deze Mac is verbonden.";
 "The microphone stopped (%@)." = "De microfoon is gestopt (%@).";
-"The microphone stopped responding: %@" = "De microfoon reageert niet meer: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "De gekozen microfoon is niet aangesloten. Dicteren gebruikt de systeemstandaard.";
 "The speech model didn’t start. Download it again: %@ MB." = "Het spraakmodel is niet gestart. Download het opnieuw: %@ MB.";
 "The model's file list is corrupted: %@" = "De bestandslijst van het model is beschadigd: %@";
@@ -272,7 +262,6 @@
 "A newer Ramble saved this dictionary (format %@). Update Ramble to change it. Nothing is lost." = "Een nieuwere Ramble heeft dit woordenboek bewaard (formaat %@). Werk Ramble bij om het te wijzigen. Er is niets verloren.";
 "The rest of this recording is being transcribed. The audio is complete." = "De rest van deze opname wordt getranscribeerd. De audio is compleet.";
 "The speech model isn't ready yet." = "Het spraakmodel is nog niet klaar.";
-"The text was inserted, but the previous clipboard couldn't be restored." = "De tekst is ingevoegd, maar de vorige inhoud van het klembord kan niet worden teruggezet.";
 "The transcript can't be saved. The recording continues." = "Kan de transcriptie niet bewaren. De opname gaat door.";
 "Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Het geluid is bewaard, dus er is niets verloren. Ramble verwijdert het na zeven dagen.";
 "This Mac can't record other apps' audio" = "Deze Mac kan geen audio van andere apps opnemen";
@@ -321,24 +310,14 @@
 "the device changed" = "het apparaat is gewijzigd";
 "the emoji panel" = "het emojipaneel";
 "the files passed verification, but Core ML couldn't load the model: %@" = "de bestanden zijn in orde, maar Core ML kan het model niet laden: %@";
-"Starting the microphone took too long. Dictation was stopped." = "Het starten van de microfoon duurde te lang. Dicteren is gestopt.";
-" The recording couldn't be kept: %@" = " Kan de opname niet bewaren: %@";
-" The recording couldn't be kept." = " Kan de opname niet bewaren.";
-" The recording is kept on this Mac for a few days" = " De opname blijft een paar dagen op deze Mac bewaard";
 "Too short. Hold the key a little longer." = "Te kort. Houd de toets iets langer ingedrukt.";
-"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "De microfoon heeft niets opgenomen. Controleer of de juiste microfoon is gekozen en niet is gedempt.";
-"The speech model is still getting ready. This dictation was kept." = "Het spraakmodel wordt nog klaargemaakt. Dit dictaat is bewaard.";
-"Transcribing took too long and was stopped." = "Transcriberen duurde te lang en is gestopt.";
-"Nothing was recognized, so nothing was inserted." = "Er is niets herkend, dus er is niets ingevoegd.";
-"There were no words left to type." = "Er bleven geen woorden over om te typen.";
+"The microphone recorded nothing." = "De microfoon heeft niets opgenomen.";
 "There were no words left, so the old text was kept." = "Er bleven geen woorden over, dus de oude tekst is gebleven.";
 "Nothing new was recognized, so the text was kept." = "Er is niets nieuws herkend, dus de tekst is behouden.";
 "Nothing recognized" = "Niets herkend";
-"Heard only silence from %@." = "Alleen stilte gehoord van %@.";
+"No sound from %@." = "Geen geluid van %@.";
 "Still nothing recognized." = "Nog steeds niets herkend.";
-"The text was inserted, but pressing Return failed." = "De tekst is ingevoegd, maar op Return drukken is mislukt.";
-"Couldn't record audio." = "Kan geen audio opnemen.";
-"Couldn't transcribe speech." = "Kan spraak niet transcriberen.";
+"Couldn’t write this down." = "Dit kon niet worden opgeschreven.";
 "The dictionary file couldn't be read: %@" = "Kan het woordenboekbestand niet lezen: %@";
 "[couldn't transcribe this part]" = "[kan dit deel niet transcriberen]";
 "No display found for recording" = "Geen scherm gevonden om op te nemen";
@@ -358,10 +337,8 @@
 "Unfinished dictations: %@" = "Onvoltooide dictaten: %@";
 "Dictation keeps using the current model. Nothing was changed." = "Dicteren blijft het huidige model gebruiken. Er is niets gewijzigd.";
 "The paste couldn't be confirmed in time. Your words are waiting and may already be in place." = "Het plakken kon niet op tijd worden bevestigd. Je woorden wachten en staan misschien al op hun plek.";
-"A previous paste is still finishing. Your words are waiting." = "Een vorige plakactie is nog bezig. Je woorden wachten.";
-"The words couldn't be pasted. They are waiting." = "Kan de woorden niet plakken. Ze wachten.";
-"The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting." = "Kan de woorden niet plakken en de vorige inhoud van het klembord niet terugzetten. Je woorden wachten.";
 "Copied. Press ⌘V to paste." = "Gekopieerd. Druk op ⌘V om te plakken.";
+"If your words aren’t there, press ⌘V." = "Staan je woorden er niet? Druk op ⌘V.";
 "Typing works again." = "Typen werkt weer.";
 "No text field. Click one, then tap %@." = "Geen tekstveld. Klik in een veld en druk dan op %@.";
 "Not pasted." = "Niet geplakt.";
@@ -379,7 +356,6 @@
 "Getting ready" = "Voorbereiden";
 "Writing it down" = "Schrijft het op";
 "Paste" = "Plak";
-"The previous clipboard couldn't be restored." = "Kan de vorige inhoud van het klembord niet terugzetten.";
 "%@ pastes it until you quit." = "%@ plakt het zolang Ramble open is.";
 "You can paste it from the menu, until you quit Ramble." = "Je kunt de tekst plakken via het menu, tot je Ramble afsluit.";
 "Allow Accessibility, so Ramble can type for you." = "Sta Toegankelijkheid toe, zodat Ramble voor je kan typen.";
@@ -410,7 +386,6 @@
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Het optionele Hebreeuwse model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, gelicentieerd onder CC BY 4.0, getraind op audio van ivrit.ai. GGUF-conversie door vladkens.";
 "Remove Hebrew?" = "Hebreeuws verwijderen?";
 "Dictation in other languages keeps working. To get Hebrew back, you download %@ MB again." = "Dicteren in andere talen blijft werken. Om Hebreeuws terug te krijgen, download je opnieuw %@ MB.";
-"macOS blocks typing right now, as in password fields. Your words are waiting." = "macOS blokkeert nu het typen, zoals bij wachtwoordvelden. Je woorden wachten.";
 "Opens System Settings, where you can add the Hebrew keyboard." = "Opent Systeeminstellingen, waar je het Hebreeuwse toetsenbord kunt toevoegen.";
 "Hebrew is downloaded" = "Hebreeuws is gedownload";
 "Imported file" = "Geïmporteerd bestand";
@@ -481,8 +456,6 @@
 "Couldn’t change the settings for AI apps." = "Kan de instellingen voor AI-apps niet wijzigen.";
 "Reconnect" = "Koppel opnieuw";
 "Prompt copied" = "Prompt gekopieerd";
-"No text field" = "Geen tekstveld";
-"Typing is blocked" = "Typen is geblokkeerd";
 "Copied. No text field here. Press ⌘V to paste." = "Gekopieerd. Hier is geen tekstveld. Druk op ⌘V om te plakken.";
 "Copied. macOS blocks typing here. Press ⌘V to paste." = "Gekopieerd. macOS blokkeert hier het typen. Druk op ⌘V om te plakken.";
 "Dismiss" = "Sluit";
@@ -503,7 +476,6 @@
 "“Bullet point”" = "“Bullet point”";
 "“Send it”" = "“Send it”";
 "More" = "Meer";
-"The speech model is still downloading." = "Het spraakmodel wordt nog gedownload.";
 "Save" = "Bewaar";
 "Voice Lock" = "Voice Lock";
 "Start recording" = "Start opname";
@@ -514,8 +486,6 @@
 "Copy last dictation" = "Kopieer laatste dictaat";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Plakt het laatste dictaat in de actieve app. Houd Option ingedrukt om te kopiëren.";
 " The recording couldn’t be kept." = " Kan de opname niet bewaren.";
-" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Je opname is bewaard. Als je Ramble weer opent, vind je die in het menu onder “Herstelde opnamen”.";
-"%@ is blocking paste" = "%@ blokkeert plakken";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Opgenomen met Ramble. Deze transcriptie is op deze Mac gemaakt.";
 "After that, Ramble works without the internet." = "Daarna werkt Ramble zonder internet.";
 "Allow microphone…" = "Sta microfoon toe…";
@@ -607,12 +577,8 @@
 "Stop and insert" = "Stop en voeg in";
 "Stop and quit" = "Stop en sluit af";
 "Stopped when Ramble quit." = "Gestopt toen Ramble werd afgesloten.";
-"If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings." = "Als Ramble deze opname kan herstellen, vind je die in het menu onder “Herstelde opnamen”.";
 "The dictations and their audio are removed from this Mac." = "De dictaten en hun audio worden van deze Mac verwijderd.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "In de vorige opname was niets te horen van wat deze Mac afspeelt. Sta Ramble toe bij “Scherm- en systeemaudio-opname” en start de app opnieuw.";
-"The speech model is being deleted." = "Het spraakmodel wordt verwijderd.";
-"The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Het spraakmodel wordt klaargemaakt voor deze Mac. Dat duurt meestal 20–40 seconden en gebeurt maar één keer.";
-"The speech model is still being checked." = "Het spraakmodel wordt nog gecontroleerd.";
 "This copy of Ramble comes without the Terminal command." = "In deze kopie van Ramble zit de Terminal-opdracht niet.";
 "This copy of Ramble comes without the plugin for AI apps." = "In deze kopie van Ramble zit de plug-in voor AI-apps niet.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Dit woordenboekbestand vereist een nieuwere versie van Ramble (formaat %@).";
@@ -734,15 +700,11 @@
 "I talk, Ramble types, and the room stays out of it." = "Ik praat, Ramble typt en de kamer blijft erbuiten.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Dit is mijn stem op een gewone dag, in een gewoon tempo.";
 "When someone else speaks, leave their words where they are." = "Als iemand anders praat, laat die woorden dan liggen.";
-" (Settings → Advanced → Show support folder)." = " (Instellingen → Geavanceerd → Toon ondersteuningsmap).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble kan jouw stem nu niet van andere stemmen onderscheiden. Kijk in Instellingen bij “Mijn stem”.";
-"Nothing was recognized. The recording stays only until you quit Ramble." = "Er is niets herkend. De opname wordt alleen bewaard tot je Ramble afsluit.";
-"Nothing was recognized. The recording is in Ramble." = "Er is niets herkend. De opname staat in Ramble.";
-"Too quiet to hear. The recording is in Ramble." = "Te zacht om te horen. De opname staat in Ramble.";
-"Too quiet to hear. The recording stays only until you quit Ramble." = "Te zacht om te horen. De opname wordt alleen bewaard tot je Ramble afsluit.";
-"Your voice wasn’t heard. The recording is in Ramble." = "Je stem was niet te horen. De opname staat in Ramble.";
+" The recording stays only until you quit Ramble." = " De opname wordt alleen bewaard tot je Ramble afsluit.";
+"Nothing recognized." = "Er is niets herkend.";
+" The recording is in Ramble." = " De opname staat in Ramble.";
 "General" = "Algemeen";
-" The recording is in Ramble, where you can transcribe it again." = " De opname staat in Ramble. Daar kun je die opnieuw transcriberen.";
 " Your recording is saved. You’ll find it in Ramble the next time you open it." = " Je opname is bewaard. Je vindt die in Ramble als je het weer opent.";
 "If Ramble can bring this recording back, you’ll find it in Ramble." = "Als Ramble deze opname kan herstellen, vind je die in Ramble.";
 "%@ of 10 s" = "%@ van 10 s";
@@ -837,7 +799,6 @@
 "Your voice wasn't heard. Not pasted." = "Je stem was niet te horen. Niets geplakt.";
 
 /* LoudEmptyTake */
-"Too noisy to be sure what you said. The recording is in Ramble." = "Er was te veel lawaai om je goed te verstaan. De opname staat in Ramble.";
 "Read it again" = "Opnieuw herkennen";
 "Transcribe anyway" = "Toch transcriberen";
 
@@ -846,13 +807,13 @@
 "Now the same, whispered. It takes about 12 seconds." = "Nu hetzelfde, gefluisterd. Het duurt zo’n 12 seconden.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Je stem is bewaard. Je kunt je gefluister ook later toevoegen in Instellingen.";
 "Add your whisper, and Ramble understands it better when others talk." = "Voeg je gefluister toe en Ramble verstaat het beter als anderen praten.";
-"Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Er is niets geschreven: Ramble kent je gefluister nog niet. De opname staat in Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Fluister je? Ramble maakt minder fouten zodra het je fluisterstem kent.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Fluister je in het Engels? Een beter spraakmodel maakt minder fouten.";
 "Whispering in Russian? You can try a second speech model." = "Fluister je in het Russisch? Je kunt een tweede spraakmodel proberen.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble weet niet zeker of jij het was. Niet geplakt.";
+"That didn’t sound like you." = "Dat klonk niet als jij.";
 "Someone else was talking. Ramble can leave out most of that." = "Er praatte iemand anders. Ramble kan het meeste daarvan weglaten.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Er praatte iemand anders. Voeg je stem toe, dan laat Ramble het meeste weg van wat anderen zeggen.";
 "Only a guess from your lips. Not pasted." = "Alleen geraden van je lippen. Niet geplakt.";

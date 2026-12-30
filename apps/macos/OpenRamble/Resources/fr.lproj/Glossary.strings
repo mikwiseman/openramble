@@ -1,7 +1,6 @@
 /* Words only the Mac app says, read before the shared Localizable table.
    English is the key itself. */
 
-"No microphone" = "Pas de micro";
 "Writing" = "Transcription";
 "Ready. Hold %@ and speak." = "Prêt. Maintenez %@ et parlez.";
 "Listening. Press %@ to finish." = "À l’écoute. Appuyez sur %@ pour terminer.";
@@ -9,7 +8,6 @@
 "only your microphone" = "votre micro uniquement";
 "not your microphone" = "sans votre micro";
 "no sound coming in" = "aucun son reçu";
-"Pasted" = "Collé";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Télécharger · %@ Mo";
@@ -39,9 +37,7 @@
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Le fichier de vos dictées était endommagé. Ramble a récupéré ce qu’il a pu. Les dictées sans texte peuvent être retranscrites.";
-"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Votre voix n’a pas été entendue. L’enregistrement disparaîtra quand vous quitterez Ramble.";
 "This dictation couldn’t be saved." = "Impossible d’enregistrer cette dictée.";
-"These words aren’t saved. Paste or delete them before you quit Ramble." = "Ces mots ne sont pas sauvegardés. Collez-les ou supprimez-les avant de quitter Ramble.";
 "Saved in Ramble." = "Enregistré dans Ramble.";
 "It is no longer in Ramble." = "Ce n’est plus dans Ramble.";
 
@@ -65,9 +61,10 @@
 "Ready · Only me · Hold %@" = "Prêt · Moi seulement · Maintenez %@";
 
 /* DictationReadiness */
-"Dictation needs Accessibility access. Open Ramble." = "La dictée a besoin de l’accès Accessibilité. Ouvrez Ramble.";
-"The speech model isn’t downloaded yet. Open Ramble." = "Le modèle vocal n’est pas encore téléchargé. Ouvrez Ramble.";
-"The speech model needs repair. Open Ramble." = "Le modèle vocal doit être réparé. Ouvrez Ramble.";
+"Dictation needs Accessibility access." = "La dictée a besoin de l’accès Accessibilité.";
+"The speech model isn’t downloaded yet." = "Le modèle vocal n’est pas encore téléchargé.";
+"The speech model needs repair." = "Le modèle vocal doit être réparé.";
+"The speech model is still getting ready." = "Le modèle vocal est encore en préparation.";
 
 /* WaitingWords */
 "Saved in Ramble. %@ pastes it." = "Enregistré dans Ramble. %@ le colle.";
@@ -556,9 +553,9 @@
 "Microphone level" = "Niveau du micro";
 "Your microphone is at %@. Turn it up, or come closer." = "Votre micro est à %@. Montez-le ou rapprochez-vous.";
 "Turn it up" = "Monter";
-"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Trop bas pour vous entendre. Votre micro est à %@. Montez-le et réessayez.";
+"Too quiet to hear." = "Trop bas pour vous entendre.";
 "Click where the words are and press ⌘Z." = "Cliquez là où se trouvent les mots et appuyez sur ⌘Z.";
-"Your microphone is now at %@. Try again." = "Votre micro est maintenant à %@. Réessayez.";
+"Microphone at %@. Try again." = "Micro à %@. Réessayez.";
 "The camera is on only while you dictate, and no picture is saved." = "La caméra n’est active que pendant que vous dictez, et aucune image n’est enregistrée.";
 "One download, %@." = "Un seul téléchargement, %@.";
 "Do you often whisper in English?" = "Vous chuchotez souvent en anglais ?";
@@ -628,6 +625,10 @@
 "Uses the camera to understand your whisper in English." = "Utilise la caméra pour vous comprendre quand vous chuchotez en anglais.";
 "To turn it off, say “%@”." = "Pour désactiver, dites « %@ ».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble n’est pas sûr que c’était vous. Cliquez plutôt sur « %@ » dans Ramble.";
-"If you paste it, Ramble also learns your whisper." = "Si vous le collez, Ramble apprend aussi votre chuchotement.";
+"What you had copied before is gone." = "Ce que vous aviez copié avant est perdu.";
 "Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble apprend comment bougent vos lèvres. Il ne garde que des nombres, et seulement sur ce Mac.";
 "May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Ramble peut-il apprendre comment bougent vos lèvres ? Il ne garde que des nombres, et seulement sur ce Mac.";
+"Recording stopped early. Check the text." = "L’enregistrement s’est arrêté trop tôt. Vérifiez le texte.";
+"Recording stopped because audio couldn’t be saved to disk." = "L’enregistrement s’est arrêté, car l’audio n’a pas pu être écrit sur le disque.";
+"The microphone was disconnected." = "Le micro a été déconnecté.";
+"No audio is arriving from the microphone." = "Aucun son n’arrive du micro.";

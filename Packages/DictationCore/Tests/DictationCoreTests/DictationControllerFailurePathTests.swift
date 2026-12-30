@@ -213,7 +213,7 @@ final class DictationControllerFailurePathTests: XCTestCase {
         XCTAssertEqual(controller.state, .idle, "a failed start must free the session")
         let notice = await overlay.notices.last
         XCTAssertEqual(notice?.kind, .failure)
-        XCTAssertEqual(notice?.message, "Couldn't record audio.")
+        XCTAssertEqual(notice?.topic, .speechIsLost)
 
         await capture.setStartError(nil)
         await runFullDictation(controller)
@@ -274,11 +274,7 @@ final class DictationControllerFailurePathTests: XCTestCase {
         let notices = await overlay.notices
 
         XCTAssertEqual(inserted, ["\u{0413}\u{043E}\u{0442}\u{043E}\u{0432}\u{043E}."], "\u{0422}\u{0435}\u{043A}\u{0441}\u{0442} \u{043E}\u{0431}\u{044F}\u{0437}\u{0430}\u{043D} \u{043E}\u{0441}\u{0442}\u{0430}\u{0442}\u{044C}\u{0441}\u{044F} \u{0432}\u{0441}\u{0442}\u{0430}\u{0432}\u{043B}\u{0435}\u{043D}\u{043D}\u{044B}\u{043C}")
-        XCTAssertEqual(notices.first?.kind, .warning)
-        XCTAssertTrue(
-            notices.contains { $0.message.contains("Return") },
-            "\u{0421}\u{043E}\u{043E}\u{0431}\u{0449}\u{0435}\u{043D}\u{0438}\u{0435} \u{0434}\u{043E}\u{043B}\u{0436}\u{043D}\u{043E} \u{043E}\u{0431}\u{044A}\u{044F}\u{0441}\u{043D}\u{044F}\u{0442}\u{044C}, \u{0447}\u{0442}\u{043E} \u{043D}\u{0435} \u{043F}\u{043E}\u{043B}\u{0443}\u{0447}\u{0438}\u{043B}\u{043E}\u{0441}\u{044C} \u{0438}\u{043C}\u{0435}\u{043D}\u{043D}\u{043E} \u{043D}\u{0430}\u{0436}\u{0430}\u{0442}\u{0438}\u{0435}: \(notices)"
-        )
+        XCTAssertEqual(notices.map(\.topic), [.returnNotPressed])
         XCTAssertNil(controller.pendingRecovery, "\u{0421}\u{043F}\u{0430}\u{0441}\u{0430}\u{0442}\u{044C} \u{043D}\u{0435}\u{0447}\u{0435}\u{0433}\u{043E} — \u{0442}\u{0435}\u{043A}\u{0441}\u{0442} \u{043D}\u{0430} \u{043C}\u{0435}\u{0441}\u{0442}\u{0435}")
         XCTAssertEqual(controller.state, .idle)
     }
@@ -463,8 +459,6 @@ final class DictationControllerFailurePathTests: XCTestCase {
 
     // MARK: - A microphone that is slow to start
 
-    private static let slowStartMessage = "Starting the microphone took too long. Dictation was stopped."
-
     private func makeSlowStartController(
         microphone: SlowOpeningMicrophone,
         sounds: FakeSounds,
@@ -519,7 +513,7 @@ final class DictationControllerFailurePathTests: XCTestCase {
         XCTAssertEqual(controller.state, .idle)
         XCTAssertGreaterThanOrEqual(ended, .milliseconds(50), "not before the deadline")
         XCTAssertLessThan(ended, .seconds(1), "while the key is still held, not at its release")
-        XCTAssertEqual(notices.map(\.message), [Self.slowStartMessage])
+        XCTAssertEqual(notices.map(\.reason), [.microphoneStartTimedOut])
         XCTAssertEqual(notices.first?.kind, .failure)
         XCTAssertEqual(notices.first?.wordsDidNotLand, true)
         let attention = await sounds.attentionPlays
@@ -613,7 +607,7 @@ final class DictationControllerFailurePathTests: XCTestCase {
         await waitUntilIdle(controller)
         await settle()
 
-        XCTAssertEqual(notices.map(\.message), [Self.slowStartMessage])
+        XCTAssertEqual(notices.map(\.reason), [.microphoneStartTimedOut])
         let attention = await sounds.attentionPlays
         XCTAssertEqual(attention, 1)
         let inserted = await inserter.insertedTexts
@@ -674,7 +668,7 @@ final class DictationControllerFailurePathTests: XCTestCase {
 
         XCTAssertEqual(controller.state, .idle, "the short bound after release still holds")
         XCTAssertGreaterThanOrEqual(released.duration(to: .now), .milliseconds(60))
-        XCTAssertEqual(notices.map(\.message), [Self.slowStartMessage])
+        XCTAssertEqual(notices.map(\.reason), [.microphoneStartTimedOut])
         await gate.open()
         await settle()
     }
@@ -708,7 +702,7 @@ final class DictationControllerFailurePathTests: XCTestCase {
         await settle()
         await controller.reaches(.idle)
         XCTAssertEqual(controller.state, .idle)
-        XCTAssertEqual(notices.map(\.message), [Self.slowStartMessage])
+        XCTAssertEqual(notices.map(\.reason), [.microphoneStartTimedOut])
         let attention = await sounds.attentionPlays
         XCTAssertEqual(attention, 1)
         await gate.open()

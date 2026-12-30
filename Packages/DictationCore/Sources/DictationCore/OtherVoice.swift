@@ -1,7 +1,7 @@
-/// Whether the words of a take wait for a click instead of being typed, because
+/// Whether the words of a take stay in History instead of being typed, because
 /// the take as a whole doesn't sound like the person.
 ///
-/// The words wait in History or in memory. One click types them.
+/// Nobody is asked. With History off only their sound stays, until Ramble quits.
 /// On 44 people nobody had measured before, 2 of 554 of their own takes would
 /// have waited, and two thirds of the words of a stranger alone. English only: in
 /// Russian it hasn't been counted yet.

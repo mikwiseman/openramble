@@ -1,7 +1,6 @@
 /* Words only the Mac app says, read before the shared Localizable table.
    English is the key itself. */
 
-"No microphone" = "Niciun microfon";
 "Writing" = "Scriu";
 "Ready. Hold %@ and speak." = "Gata. Țineți apăsat %@ și vorbiți.";
 "Listening. Press %@ to finish." = "Ascult. Apăsați %@ pentru a încheia.";
@@ -9,7 +8,6 @@
 "only your microphone" = "doar microfonul dvs.";
 "not your microphone" = "fără microfonul dvs.";
 "no sound coming in" = "nu vine sunet";
-"Pasted" = "Lipit";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Descărcați · %@ MB";
@@ -39,9 +37,7 @@
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Fișierul cu dictările dvs. era deteriorat. Ramble a recuperat ce a putut. Dictările fără text pot fi recunoscute din nou.";
-"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Vocea dvs. nu s-a auzit. Înregistrarea rămâne doar până ieșiți din Ramble.";
 "This dictation couldn’t be saved." = "Această dictare nu a putut fi salvată.";
-"These words aren’t saved. Paste or delete them before you quit Ramble." = "Aceste cuvinte nu sunt salvate. Lipiți-le sau ștergeți-le înainte să ieșiți din Ramble.";
 "Saved in Ramble." = "Salvat în Ramble.";
 "It is no longer in Ramble." = "Nu mai este în Ramble.";
 
@@ -65,9 +61,10 @@
 "Ready · Only me · Hold %@" = "Gata · Doar eu · Țineți apăsat %@";
 
 /* DictationReadiness */
-"Dictation needs Accessibility access. Open Ramble." = "Dictarea are nevoie de acces la Accesibilitate. Deschideți Ramble.";
-"The speech model isn’t downloaded yet. Open Ramble." = "Modelul de vorbire nu este încă descărcat. Deschideți Ramble.";
-"The speech model needs repair. Open Ramble." = "Modelul de vorbire trebuie reparat. Deschideți Ramble.";
+"Dictation needs Accessibility access." = "Dictarea are nevoie de acces la Accesibilitate.";
+"The speech model isn’t downloaded yet." = "Modelul de vorbire nu este încă descărcat.";
+"The speech model needs repair." = "Modelul de vorbire trebuie reparat.";
+"The speech model is still getting ready." = "Modelul de vorbire încă se pregătește.";
 
 /* WaitingWords */
 "Saved in Ramble. %@ pastes it." = "Salvat în Ramble. %@ îl lipește.";
@@ -556,9 +553,9 @@
 "Microphone level" = "Nivelul microfonului";
 "Your microphone is at %@. Turn it up, or come closer." = "Microfonul este la %@. Măriți nivelul sau veniți mai aproape.";
 "Turn it up" = "Mărește nivelul";
-"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Prea încet, nu se aude. Microfonul este la %@. Măriți nivelul și încercați din nou.";
+"Too quiet to hear." = "Prea încet, nu se aude.";
 "Click where the words are and press ⌘Z." = "Dați clic acolo unde sunt cuvintele și apăsați ⌘Z.";
-"Your microphone is now at %@. Try again." = "Microfonul este acum la %@. Încercați din nou.";
+"Microphone at %@. Try again." = "Microfon la %@. Încercați din nou.";
 "The camera is on only while you dictate, and no picture is saved." = "Camera este pornită doar cât dictați și nicio imagine nu este salvată.";
 "One download, %@." = "O singură descărcare, %@.";
 "Do you often whisper in English?" = "Șoptiți des în engleză?";
@@ -628,6 +625,10 @@
 "Uses the camera to understand your whisper in English." = "Folosește camera ca să vă înțeleagă când șoptiți în engleză.";
 "To turn it off, say “%@”." = "Pentru dezactivare, spuneți „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nu este sigur că ați fost dvs. Faceți clic pe „%@” în Ramble.";
-"If you paste it, Ramble also learns your whisper." = "Dacă o lipiți, Ramble vă învață și șoapta.";
+"What you had copied before is gone." = "Ce ați copiat înainte s-a pierdut.";
 "Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble învață cum se mișcă buzele dvs. Păstrează doar numere și doar pe acest Mac.";
 "May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Poate Ramble să învețe cum se mișcă buzele dvs.? Păstrează doar numere și doar pe acest Mac.";
+"Recording stopped early. Check the text." = "Înregistrarea s-a oprit prea devreme. Verificați textul.";
+"Recording stopped because audio couldn’t be saved to disk." = "Înregistrarea s-a oprit deoarece sunetul nu a putut fi salvat pe disc.";
+"The microphone was disconnected." = "Microfonul a fost deconectat.";
+"No audio is arriving from the microphone." = "Nu sosește niciun sunet de la microfon.";

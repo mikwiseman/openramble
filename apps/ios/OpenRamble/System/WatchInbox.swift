@@ -29,7 +29,7 @@ final class WatchInbox: NSObject {
         self.dictation = dictation
         dictation.onWatchWords = { [weak self] take in
             self?.say(take.hasWords ? .words(take.id, take.shapedText ?? take.text)
-                : take.leftOutByLock ? .notYourVoice(take.id) : .noWords(take.id))
+                : take.leftOutByLock && take.isVoiceRefused != false ? .notYourVoice(take.id) : .noWords(take.id))
         }
     }
 

@@ -91,7 +91,7 @@ final class PrivacyStoresAndDeletionTests: XCTestCase {
         let shownAt = Date(timeIntervalSince1970: 1_750_100_000)
         var legacy = VoiceOfferState()
         legacy.recordShown(.voice, at: shownAt)
-        legacy.recordNotNow(.voice)
+        legacy.voice.notNowCount += 1
         defaults.set(try JSONEncoder().encode(legacy), forKey: VoiceOfferStateStore.olderKey)
 
         let url = root.appending(path: VoiceOfferStateStore.fileName, directoryHint: .notDirectory)
@@ -127,7 +127,7 @@ final class PrivacyStoresAndDeletionTests: XCTestCase {
 
         try FileManager.default.removeItem(at: url)
         var newer = older
-        newer.recordNotNow(.voice)
+        newer.voice.notNowCount += 1
         try store.save(newer)
         XCTAssertNil(defaults.object(forKey: VoiceOfferStateStore.olderKey))
         XCTAssertEqual(store.load(), newer)

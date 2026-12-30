@@ -63,6 +63,11 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
     /// turn a protected recording into an unfiltered one.
     var voiceLockDeviceKey: String?
 
+    /// Somebody talked here and Voice Lock refused them. A whisper, a breath and an empty room
+    /// leave no words either, and "Your voice wasn't heard" would be a guess about them.
+    /// Takes of before 1.15 don't know it, and keep the sentence they had.
+    var isVoiceRefused: Bool?
+
     /// History can include another speaker. Never send that text to the
     /// keyboard or clipboard automatically, even after a retry or relaunch.
     /// Older takes have no recorded decision.
@@ -133,6 +138,13 @@ struct Take: Codable, Identifiable, Equatable, Sendable {
     /// Voice Lock was on and heard nothing of its person here.
     var leftOutByLock: Bool {
         state == .silent && voiceLockDeviceKey != nil
+    }
+
+    /// What stands where the words would be when it has none.
+    var wordlessTitle: String {
+        guard leftOutByLock else { return String(localized: "No speech detected") }
+        return isVoiceRefused != false
+            ? String(localized: "Your voice wasn’t heard") : String(localized: "No words were heard in this recording.")
     }
 
     /// True when at least one Moment Flag is attached to this take.

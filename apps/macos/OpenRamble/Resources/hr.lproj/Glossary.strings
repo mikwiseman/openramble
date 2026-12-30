@@ -1,7 +1,6 @@
 /* Words only the Mac app says, read before the shared Localizable table.
    English is the key itself. */
 
-"No microphone" = "Nema mikrofona";
 "Writing" = "Zapisujem";
 "Ready. Hold %@ and speak." = "Spremno. Držite %@ i govorite.";
 "Listening. Press %@ to finish." = "Slušam. Pritisnite %@ za kraj.";
@@ -9,7 +8,6 @@
 "only your microphone" = "samo vaš mikrofon";
 "not your microphone" = "bez vašeg mikrofona";
 "no sound coming in" = "nema zvuka";
-"Pasted" = "Zalijepljeno";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Preuzmi · %@ MB";
@@ -39,9 +37,7 @@
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Datoteka s vašim diktatima bila je oštećena. Ramble je vratio što je mogao. Diktati bez teksta mogu se ponovno prepoznati.";
-"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Vaš se glas nije čuo. Snimka će nestati kad zatvorite Ramble.";
 "This dictation couldn’t be saved." = "Ovaj diktat nije moguće spremiti.";
-"These words aren’t saved. Paste or delete them before you quit Ramble." = "Ove riječi nisu spremljene. Zalijepite ih ili obrišite prije nego što zatvorite Ramble.";
 "Saved in Ramble." = "Spremljeno u Ramble.";
 "It is no longer in Ramble." = "Toga više nema u Rambleu.";
 
@@ -65,9 +61,10 @@
 "Ready · Only me · Hold %@" = "Spremno · Samo ja · Držite %@";
 
 /* DictationReadiness */
-"Dictation needs Accessibility access. Open Ramble." = "Diktat treba dozvolu za Pristupačnost. Otvorite Ramble.";
-"The speech model isn’t downloaded yet. Open Ramble." = "Govorni model još nije preuzet. Otvorite Ramble.";
-"The speech model needs repair. Open Ramble." = "Govorni model treba popraviti. Otvorite Ramble.";
+"Dictation needs Accessibility access." = "Diktat treba dozvolu za Pristupačnost.";
+"The speech model isn’t downloaded yet." = "Govorni model još nije preuzet.";
+"The speech model needs repair." = "Govorni model treba popraviti.";
+"The speech model is still getting ready." = "Govorni model još se priprema.";
 
 /* WaitingWords */
 "Saved in Ramble. %@ pastes it." = "Spremljeno u Ramble. %@ ga lijepi.";
@@ -556,9 +553,9 @@
 "Microphone level" = "Razina mikrofona";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofon je na %@. Pojačajte ga ili priđite bliže.";
 "Turn it up" = "Pojačaj";
-"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Pretiho, ne čuje se. Mikrofon je na %@. Pojačajte ga i pokušajte ponovno.";
+"Too quiet to hear." = "Pretiho, ne čuje se.";
 "Click where the words are and press ⌘Z." = "Kliknite ondje gdje su riječi i pritisnite ⌘Z.";
-"Your microphone is now at %@. Try again." = "Mikrofon je sada na %@. Pokušajte ponovno.";
+"Microphone at %@. Try again." = "Mikrofon je na %@. Pokušajte ponovno.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera je uključena samo dok diktirate i nijedna se slika ne sprema.";
 "One download, %@." = "Jedno preuzimanje, %@.";
 "Do you often whisper in English?" = "Šapćete li često na engleskom?";
@@ -628,6 +625,10 @@
 "Uses the camera to understand your whisper in English." = "Koristi kameru kako bi razumio vaš šapat na engleskom.";
 "To turn it off, say “%@”." = "Za isključivanje recite „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nije siguran da ste to bili vi. Umjesto toga kliknite „%@” u Rambleu.";
-"If you paste it, Ramble also learns your whisper." = "Ako to zalijepite, Ramble će naučiti i vaš šapat.";
+"What you had copied before is gone." = "Ono što ste prije kopirali više ne postoji.";
 "Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble uči kako se miču vaše usne. Čuva samo brojeve i samo na ovom Macu.";
 "May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Smije li Ramble učiti kako se miču vaše usne? Čuva samo brojeve i samo na ovom Macu.";
+"Recording stopped early. Check the text." = "Snimanje je završilo prerano. Provjerite tekst.";
+"Recording stopped because audio couldn’t be saved to disk." = "Snimanje je zaustavljeno jer se zvuk nije mogao spremiti na disk.";
+"The microphone was disconnected." = "Mikrofon je odspojen.";
+"No audio is arriving from the microphone." = "S mikrofona ne stiže zvuk.";

@@ -1,0 +1,28 @@
+c-over en net safe   13.26 -> 4.28 gap -8.97 [-12.34,-6.16] fewer 68% [53,82] better/worse 42/2 of 80, 40 people, 1471 words
+c-over en net strict 13.26 -> 6.53 gap -6.73 [-8.71,-4.78] fewer 51% [36,66] better/worse 39/2 of 80, 40 people, 1471 words
+c-over en net        13.26 -> 4.28 gap -8.97 [-12.34,-6.16] fewer 68% [53,82] better/worse 42/2 of 80, 40 people, 1471 words
+c-over ru net safe   27.81 -> 16.97 gap -10.84 [-16.26,-6.06] fewer 39% [25,51] better/worse 31/8 of 80, 58 people, 766 words
+c-over ru net strict 27.81 -> 22.58 gap -5.22 [-7.97,-1.36] fewer 19% [5,29] better/worse 24/8 of 80, 58 people, 766 words
+c-over ru net        27.81 -> 17.49 gap -10.31 [-15.91,-4.88] fewer 37% [19,50] better/worse 33/10 of 80, 58 people, 766 words
+c-pause en net safe   7.61 -> 6.20 gap -1.41 [-3.00,+0.25] fewer 19% [-3,39] better/worse 11/4 of 40, 32 people, 1420 words
+c-pause en net strict 7.61 -> 6.20 gap -1.41 [-3.00,+0.25] fewer 19% [-3,39] better/worse 11/4 of 40, 32 people, 1420 words
+c-pause en net        7.61 -> 8.03 gap +0.42 [-2.52,+4.63] fewer -6% [-53,35] better/worse 11/8 of 40, 32 people, 1420 words
+c-pause ru net safe   13.59 -> 14.31 gap +0.72 [-1.93,+4.17] fewer -5% [-32,14] better/worse 11/7 of 40, 40 people, 699 words
+c-pause ru net strict 13.59 -> 14.31 gap +0.72 [-1.93,+4.17] fewer -5% [-32,14] better/worse 11/7 of 40, 40 people, 699 words
+c-pause ru net        13.59 -> 16.02 gap +2.43 [-1.48,+7.54] fewer -18% [-62,10] better/worse 12/9 of 40, 40 people, 699 words
+c-other en mac        124 words in 7.2 min, 17.3 a minute; takes with any text 10 of 80
+c-other en net safe   185 words in 7.2 min, 25.8 a minute; takes with any text 15 of 80
+c-other en net strict 110 words in 7.2 min, 15.4 a minute; takes with any text 10 of 80
+c-other en net        191 words in 7.2 min, 26.7 a minute; takes with any text 15 of 80
+c-other ru mac        97 words in 7.5 min, 12.9 a minute; takes with any text 9 of 80
+c-other ru net safe   102 words in 7.5 min, 13.6 a minute; takes with any text 11 of 80
+c-other ru net strict 97 words in 7.5 min, 12.9 a minute; takes with any text 9 of 80
+c-other ru net        90 words in 7.5 min, 12.0 a minute; takes with any text 11 of 80
+c-crowd en mac        40 words in 8.1 min, 4.9 a minute; takes with any text 1 of 50
+c-crowd en net safe   69 words in 8.1 min, 8.5 a minute; takes with any text 2 of 50
+c-crowd en net strict 40 words in 8.1 min, 4.9 a minute; takes with any text 1 of 50
+c-crowd en net        29 words in 8.1 min, 3.6 a minute; takes with any text 1 of 50
+c-crowd ru mac        5 words in 8.2 min, 0.6 a minute; takes with any text 2 of 50
+c-crowd ru net safe   13 words in 8.2 min, 1.6 a minute; takes with any text 3 of 50
+c-crowd ru net strict 5 words in 8.2 min, 0.6 a minute; takes with any text 2 of 50
+c-crowd ru net        8 words in 8.2 min, 1.0 a minute; takes with any text 1 of 50

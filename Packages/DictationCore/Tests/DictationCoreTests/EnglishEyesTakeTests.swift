@@ -172,7 +172,7 @@ final class EnglishEyesTakeTests: XCTestCase {
         let words: [String]
         /// Who read what: "eyes", "his" or "all", with the loudness of the sound.
         let readings: [String]
-        var held: String? = nil
+        var isLeftOut = false
     }
 
     private nonisolated static func heard(_ text: String, steps: Int) -> ASRResult {
@@ -193,7 +193,7 @@ final class EnglishEyesTakeTests: XCTestCase {
             notes.set((notes.get() ?? []) + ["\(who) \(sound.first ?? 0)"])
         }
         var history: [String] = []
-        var held: String?
+        var isLeftOut = false
         let controller = DictationController(
             capture: capture, transcribe: { _ in throw ASREngineError.modelsNotLoaded },
             transcribeSamples: { _ in
@@ -364,7 +364,7 @@ final class EnglishEyesTakeTests: XCTestCase {
             controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
         }
         controller.onTakeSigns = onSigns
-        controller.onNotice = { if $0.isOtherVoice { held = $0.recoverableText } }
+        controller.onNotice = { if $0.isOtherVoice { isLeftOut = true } }
         controller.onTakeFinished = { [weak controller] text, _, _, _, _ in
             // AppState discards this callback for an already deleted take.
             if controller?.isRunningTakeDeleted == true {
@@ -389,7 +389,21 @@ final class EnglishEyesTakeTests: XCTestCase {
         for _ in 0..<30_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertEqual(controller.state, .idle)
         return await Written(inserted: inserter.insertedTexts, history: history,
-                             words: controller.lastTakeWords.map(\.text), readings: notes.get() ?? [], held: held)
+                             words: controller.lastTakeWords.map(\.text), readings: notes.get() ?? [], isLeftOut: isLeftOut)
+    }
+
+    func testExplicitCameraSilenceKeepsADisputedSentenceOut() async throws {
+        let words = "We will meet you down at the busy station tomorrow."
+        var take = Take(first: words, eyes: "", his: words, everybody: words, lips: words, reviewsSpeaker: true)
+        let ordinary = try await dictate(take)
+        XCTAssertEqual(ordinary.inserted, [words])
+        XCTAssertFalse(ordinary.isLeftOut)
+        take.reviewsSilence = true
+        let uncertain = try await dictate(take)
+        XCTAssertEqual(uncertain.inserted, [])
+        XCTAssertTrue(uncertain.isLeftOut)
+        XCTAssertEqual(uncertain.history, [words])
+        XCTAssertEqual(uncertain.readings.filter { $0 == "all 0.5" }.count, 1)
     }
 
     private static let recoveredAudio = "Please read the blue note."
@@ -902,24 +916,24 @@ extension EnglishEyesTakeTests {
         var take = Take(first: words, eyes: "", his: "", everybody: nil, lips: words,
                         reviewsSpeaker: true, reviewsSilence: true)
         let noVoice = try await dictate(take)
-        XCTAssertEqual(noVoice.held, words)
+        XCTAssertTrue(noVoice.isLeftOut)
         XCTAssertFalse(noVoice.readings.contains("all 0.5"))
         for his in [nil, Optional("..."), Optional(" "), Optional("Yes we can.")] {
             take.his = his
             let missing = try await dictate(take)
-            XCTAssertNil(missing.held)
+            XCTAssertFalse(missing.isLeftOut)
             XCTAssertFalse(missing.readings.contains("all 0.5"))
         }
         take.his = words
         for free in [nil, Optional(""), Optional("We will meet you up by the busy station tonight.")] {
             take.everybody = free
             let answer = try await dictate(take)
-            XCTAssertNil(answer.held)
+            XCTAssertFalse(answer.isLeftOut)
             XCTAssertEqual(answer.inserted, [words])
         }
         take.everybody = "We will meet you down at the bus station tomorrow."
         let close = try await dictate(take)
-        XCTAssertEqual(close.held, words)
+        XCTAssertTrue(close.isLeftOut)
         XCTAssertEqual(close.readings.filter { $0 == "his 0.25" }.count, 1)
     }
 
@@ -944,7 +958,7 @@ extension EnglishEyesTakeTests {
         cases[11].lips = cases[11].first
         for (i, example) in cases.enumerated() {
             let result = try await dictate(example)
-            XCTAssertNil(result.held, "case \(i)")
+            XCTAssertFalse(result.isLeftOut, "case \(i)")
             XCTAssertFalse(result.readings.contains("all 0.5"), "case \(i)")
         }
     }
@@ -961,7 +975,7 @@ extension EnglishEyesTakeTests {
         cases[3].cameraStopped = ReadyLatch<Bool>()
         for (i, example) in cases.enumerated() {
             let result = try await dictate(example)
-            XCTAssertNil(result.held, "case \(i)")
+            XCTAssertFalse(result.isLeftOut, "case \(i)")
             XCTAssertEqual(result.inserted, [words], "case \(i)")
         }
     }

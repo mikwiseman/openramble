@@ -207,7 +207,7 @@ struct AroundPage: View {
     }
 
     private func close() {
-        if scene == .better { state.dismissVoiceOfferAsNotNow(.betterEnglish) }
+        if scene == .better { state.noteEnglishWasDeclined() }
         leave()
     }
 
@@ -615,7 +615,7 @@ private struct AroundButtons: View {
         case .key, .whisper: keyOthers
         case .better:
             quiet(L10n.tr("Not now")) {
-                state.dismissVoiceOfferAsNotNow(.betterEnglish)
+                state.noteEnglishWasDeclined()
                 goOn()
             }
             .keyboardShortcut(.cancelAction)
@@ -853,6 +853,10 @@ extension AppState {
     /// Offered in the first steps counts like offered after a dictation.
     func noteEnglishWasOffered() {
         voiceOfferState.recordShown(.betterEnglish, at: voiceOfferClock())
+    }
+
+    func noteEnglishWasDeclined() {
+        voiceOfferState.betterEnglish.notNowCount += 1
     }
 }
 

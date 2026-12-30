@@ -10,7 +10,9 @@ While the key is held a small capsule floats over the other app: the reeds, red 
 - Only a dictation that goes well is made smaller. A notice, words that wait and how they ended look the same in every size: the window grows for them. A screen reader hears the same in every size.
 - While it writes there are three plain dots, and in a pause two bars. In the two smaller sizes no word stands beside them, so they have a contrast of at least 3 to 1.
 - Who chooses a size in Settings sees the capsule itself for two seconds, where it will stand. Its reeds are in ink then, because red says that the microphone is open.
-- A new feature does not write into the capsule. What it has to say waits on Home.
+- On the Mac it speaks only while it listens and writes, when words did not arrive, when a guess can be taken back, and when the person has to do something. One dictation has one message at most, and the next one takes it away. `NoticeTopic` is the whole list: what shows, with which button, and for how long.
+- After words that Ramble wasn't sure of, it is one button for eight seconds: **Undo**.
+- A new feature does not write into the capsule. What it has to say waits on Home. What Ramble's own window answers stands in that window.
 
 ## In code
 
@@ -19,4 +21,5 @@ While the key is held a small capsule floats over the other app: the reeds, red 
 | Windows, Linux | `drawTake`, `drawSample`, `drawEnding`, `drawWaiting` | `apps/desktop/ui/take.html` |
 | Mac | `OverlayView` | `apps/macos/OpenRamble/UI/DictationOverlay.swift` |
 | Mac, the sizes | `DictationOverlaySize` | `apps/macos/OpenRamble/UI/OverlaySize.swift` |
+| Mac, what it says | `NoticeTopic` | `Packages/DictationCore/Sources/DictationCore/NoticeTopic.swift` |
 | Android, over other apps | `NoticeCapsule` | `apps/android/app/src/main/java/com/waiwai/openramble/ui/components/Signs.kt` |

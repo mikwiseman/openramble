@@ -1,7 +1,6 @@
 /* Words only the Mac app says, read before the shared Localizable table.
    English is the key itself. */
 
-"No microphone" = "Nav mikrofona";
 "Writing" = "Pierakstu";
 "Ready. Hold %@ and speak." = "Var diktēt. Turiet taustiņu %@ un runājiet.";
 "Listening. Press %@ to finish." = "Klausos. Lai pabeigtu, nospiediet taustiņu %@.";
@@ -9,7 +8,6 @@
 "only your microphone" = "tikai jūsu mikrofons";
 "not your microphone" = "bez jūsu mikrofona";
 "no sound coming in" = "nav skaņas";
-"Pasted" = "Ielīmēts";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Lejupielādēt · %@ MB";
@@ -39,9 +37,7 @@
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Fails ar jūsu diktātiem bija bojāts. Ramble atguva, ko varēja. Diktātus bez teksta var atpazīt vēlreiz.";
-"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Jūsu balss netika sadzirdēta. Ieraksts paliks tikai līdz brīdim, kad iziesiet no Ramble.";
 "This dictation couldn’t be saved." = "Šo diktātu neizdevās saglabāt.";
-"These words aren’t saved. Paste or delete them before you quit Ramble." = "Šie vārdi nav saglabāti. Ielīmējiet vai izdzēsiet tos, pirms aizverat Ramble.";
 "Saved in Ramble." = "Saglabāts lietotnē Ramble.";
 "It is no longer in Ramble." = "Lietotnē Ramble tā vairs nav.";
 
@@ -65,9 +61,10 @@
 "Ready · Only me · Hold %@" = "Var diktēt · Tikai es · Turiet taustiņu %@";
 
 /* DictationReadiness */
-"Dictation needs Accessibility access. Open Ramble." = "Diktēšanai vajadzīga „Accessibility” atļauja. Atveriet Ramble.";
-"The speech model isn’t downloaded yet. Open Ramble." = "Runas modelis vēl nav lejupielādēts. Atveriet Ramble.";
-"The speech model needs repair. Open Ramble." = "Runas modelis ir jālabo. Atveriet Ramble.";
+"Dictation needs Accessibility access." = "Diktēšanai vajadzīga „Accessibility” atļauja.";
+"The speech model isn’t downloaded yet." = "Runas modelis vēl nav lejupielādēts.";
+"The speech model needs repair." = "Runas modelis ir jālabo.";
+"The speech model is still getting ready." = "Runas modelis vēl gatavojas.";
 
 /* WaitingWords */
 "Saved in Ramble. %@ pastes it." = "Saglabāts lietotnē Ramble. %@ to ielīmē.";
@@ -556,9 +553,9 @@
 "Microphone level" = "Mikrofona līmenis";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofona līmenis ir %@. Palieliniet to vai pienāciet tuvāk.";
 "Turn it up" = "Palielināt";
-"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Pārāk klusu, nevar dzirdēt. Mikrofona līmenis ir %@. Palieliniet to un mēģiniet vēlreiz.";
+"Too quiet to hear." = "Pārāk klusu, nevar dzirdēt.";
 "Click where the words are and press ⌘Z." = "Noklikšķiniet tur, kur ir vārdi, un nospiediet ⌘Z.";
-"Your microphone is now at %@. Try again." = "Mikrofona līmenis tagad ir %@. Mēģiniet vēlreiz.";
+"Microphone at %@. Try again." = "Mikrofona līmenis: %@. Mēģiniet vēlreiz.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera ir ieslēgta tikai, kamēr diktējat, un neviens attēls netiek saglabāts.";
 "One download, %@." = "Viena lejupielāde, %@.";
 "Do you often whisper in English?" = "Vai bieži čukstat angliski?";
@@ -628,6 +625,10 @@
 "Uses the camera to understand your whisper in English." = "Izmanto kameru, lai saprastu jūsu čukstus angliski.";
 "To turn it off, say “%@”." = "Lai izslēgtu, sakiet „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nav drošs, ka tas bijāt jūs. Noklikšķiniet uz „%@” programmā Ramble.";
-"If you paste it, Ramble also learns your whisper." = "Ja to ielīmēsiet, Ramble iemācīsies arī jūsu čukstus.";
+"What you had copied before is gone." = "Iepriekš nokopētā vairs nav.";
 "Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble mācās, kā kustas jūsu lūpas. Tas glabā tikai skaitļus un tikai šajā Mac.";
 "May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Vai Ramble drīkst mācīties, kā kustas jūsu lūpas? Tas glabā tikai skaitļus un tikai šajā Mac.";
+"Recording stopped early. Check the text." = "Ierakstīšana beidzās par agru. Pārbaudiet tekstu.";
+"Recording stopped because audio couldn’t be saved to disk." = "Ierakstīšana apturēta, jo audio neizdevās saglabāt diskā.";
+"The microphone was disconnected." = "Mikrofons ir atvienots.";
+"No audio is arriving from the microphone." = "No mikrofona nepienāk skaņa.";

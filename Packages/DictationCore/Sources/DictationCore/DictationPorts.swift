@@ -1029,8 +1029,11 @@ public struct DictationNotice: Sendable, Equatable {
         case failure
     }
 
-    public let kind: Kind
-    public let message: String
+    public var kind: Kind
+    /// What it is about. It decides whether and how the small window shows it.
+    public var topic: NoticeTopic
+    /// Empty where nobody reads it.
+    public var message: String
     /// Recognized text that could not be inserted. Process memory only.
     public let recoverableText: String?
     /// Local WAV saved after a technical failure.
@@ -1044,37 +1047,35 @@ public struct DictationNotice: Sendable, Equatable {
     public let wordsDidNotLand: Bool
     /// Why a failure happened, for the local journal. The message is for the
     /// person and never reaches the journal; this case name is all it keeps.
-    public let reason: DictationFailureReason?
+    public var reason: DictationFailureReason?
     /// Why a paste did not land, when that is known. The interface reads it to
     /// offer the action that works now: copy while typing is protected, paste
     /// once focus is in a field. `nil` for every other notice.
     public let insertionFailure: TextInsertionError?
-    /// `recoverableText` wasn't typed on purpose: `OtherVoice` / `DraftHoldRule`.
+    /// The words weren't typed on purpose: `OtherVoice` / `DraftHoldRule`. They are in History.
     public let isOtherVoice: Bool
-    /// Specific reason why `DraftHoldRule` held this draft for 1-click review,
-    /// when known.
+    /// Why they were left out, when known.
     public let holdReason: DraftHoldReason?
-    /// Non-nil when the card offers a "Read it again" button for this wordless
-    /// take kept in History (`LoudEmptyTake`).
-    public let readAgainSession: DictationSessionID?
-    /// The microphone stood so low that nobody could be heard, so the card offers a
-    /// button that turns it up.
-    public let offersLouderMicrophone: Bool
+    /// A later take was being said already when this one ended.
+    public var isOfEarlierTake = false
+
+    /// The microphone stood so low that nobody could be heard.
+    public var offersLouderMicrophone: Bool { topic == .tooQuiet }
 
     public init(
         kind: Kind,
-        message: String,
+        topic: NoticeTopic = .other,
+        message: String = "",
         recoverableText: String? = nil,
         recoveryAudio: URL? = nil,
         wordsDidNotLand: Bool? = nil,
         reason: DictationFailureReason? = nil,
         insertionFailure: TextInsertionError? = nil,
         isOtherVoice: Bool = false,
-        holdReason: DraftHoldReason? = nil,
-        readAgainSession: DictationSessionID? = nil,
-        offersLouderMicrophone: Bool = false
+        holdReason: DraftHoldReason? = nil
     ) {
         self.kind = kind
+        self.topic = topic
         self.message = message
         self.recoverableText = recoverableText
         self.recoveryAudio = recoveryAudio
@@ -1085,8 +1086,6 @@ public struct DictationNotice: Sendable, Equatable {
         self.insertionFailure = insertionFailure
         self.isOtherVoice = isOtherVoice || holdReason != nil
         self.holdReason = holdReason
-        self.readAgainSession = readAgainSession
-        self.offersLouderMicrophone = offersLouderMicrophone
     }
 
     static func microphoneGap(_ lostAudio: Duration?) -> DictationNotice? {
@@ -1095,6 +1094,7 @@ public struct DictationNotice: Sendable, Equatable {
         guard seconds > 0 else { return nil }
         return DictationNotice(
             kind: .info,
+            topic: .cutOut,
             message: L10n.tr("The microphone cut out for %@ s. Check the text.", String(seconds)),
             wordsDidNotLand: false
         )
@@ -1136,16 +1136,6 @@ extension TextInsertionError {
         case .modifiersStillHeld: .pasteModifiersHeld
         case .accessibilityPermissionDenied: .pasteWithoutAccessibility
         case .clipboardWriteFailed, .clipboardRestoreFailed: .pasteClipboardFailed
-        }
-    }
-}
-
-extension DictationError {
-    /// The journal's name for this failure.
-    var failureReason: DictationFailureReason {
-        switch self {
-        case .capture: .captureFailed
-        case .recognition: .recognitionFailed
         }
     }
 }

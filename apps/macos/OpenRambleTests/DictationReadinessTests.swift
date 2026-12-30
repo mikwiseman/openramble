@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 import LocalASR
 import XCTest
@@ -12,13 +13,15 @@ final class DictationReadinessTests: XCTestCase {
         microphone: Bool = true,
         model: ModelState = .ready(directory: URL(fileURLWithPath: "/tmp/engine")),
         engineReady: Bool = true
-    ) -> String? {
-        DictationReadiness.reason(
+    ) -> NoticeTopic? {
+        let reason = DictationReadiness.reason(
             accessibilityGranted: accessibility,
             microphoneGranted: microphone,
             modelState: model,
             isEngineReady: engineReady
         )
+        XCTAssertNotEqual(reason?.message, "")
+        return reason?.topic
     }
 
     func testScenario001() {
@@ -28,54 +31,27 @@ final class DictationReadinessTests: XCTestCase {
     /// The warm-up window is the very place where there was deaf silence before: everything
     /// installed, everything is issued, but the key does not work for tens of seconds.
     func testScenario002() {
-        let message = reason(engineReady: false)
-
-        XCTAssertNotNil(message)
-        XCTAssertTrue(message?.contains("20–40 seconds") == true, "without a deadline it is not clear whether to wait or restart")
+        XCTAssertEqual(reason(engineReady: false), .modelIsLoading, "not “the model is not installed”")
+        XCTAssertEqual(reason(model: .downloading(receivedBytes: 10, totalBytes: 100)), .modelIsLoading)
     }
 
-    /// Every "go and fix it" points at the pane that holds what is missing.
-    /// The microphone is said in two words, as the capsule says it: its fix
-    /// lives in the menu bar.
+    /// What only the person can put right has a button that leads there. Where waiting is all
+    /// there is to do, there is none.
     func testScenario003() {
-        XCTAssertEqual(reason(microphone: false), "No microphone")
-        XCTAssertTrue(reason(accessibility: false)?.hasSuffix("Open Ramble.") == true)
-        XCTAssertTrue(reason(model: .notInstalled)?.hasSuffix("Open Ramble.") == true)
-    }
-
-    func testScenario004() {
-        XCTAssertTrue(reason(accessibility: false)?.contains("Accessibility") == true)
-    }
-
-    func testScenario005() {
-        XCTAssertTrue(reason(model: .notInstalled)?.contains("model isn’t downloaded") == true)
-    }
-
-    func testScenario006() {
-        XCTAssertEqual(
-            reason(model: .downloading(receivedBytes: 10, totalBytes: 100)),
-            "The speech model is still downloading."
-        )
-    }
-
-    func testScenario007() {
-        XCTAssertTrue(reason(model: .repairRequired("checksum"))?.contains("needs repair") == true)
-        XCTAssertTrue(reason(model: .failed(.cancelled))?.contains("needs repair") == true)
+        XCTAssertEqual(reason(accessibility: false), .typingIsOff)
+        XCTAssertEqual(reason(microphone: false), .microphoneIsOff)
+        XCTAssertEqual(reason(model: .notInstalled), .modelIsMissing)
+        XCTAssertEqual(reason(model: .repairRequired("checksum")), .modelIsBroken)
+        XCTAssertEqual(reason(model: .failed(.cancelled)), .modelIsBroken)
+        for topic in [NoticeTopic.typingIsOff, .microphoneIsOff, .modelIsMissing, .modelIsBroken] {
+            XCTAssertEqual(topic.button, .openRamble, "\(topic)")
+        }
+        XCTAssertNil(NoticeTopic.modelIsLoading.button)
     }
 
     /// Permissions are more important than the model: without them, no model will help, and call
     /// downloading a person half a gigabyte before he gave out the microphone is a lie.
     func testScenario008() {
-        let message = reason(microphone: false, model: .notInstalled)
-
-        XCTAssertTrue(message?.contains("microphone") == true)
-        XCTAssertFalse(message?.contains("model") == true)
-    }
-
-    /// A finished model without a warmed-up engine is not “the model is not installed.”
-    func testScenario009() {
-        let message = reason(model: .ready(directory: URL(fileURLWithPath: "/tmp/engine")), engineReady: false)
-
-        XCTAssertFalse(message?.contains("isn't downloaded") == true)
+        XCTAssertEqual(reason(microphone: false, model: .notInstalled), .microphoneIsOff)
     }
 }

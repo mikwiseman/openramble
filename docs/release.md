@@ -68,6 +68,17 @@ This validates or restores:
 No login-keychain password or interactive prompt is required after the release
 machine has been prepared.
 
+### A new certificate every year
+
+A Developer ID certificate lasts one year. The next one is made while the old one still
+works, and only the Account Holder can do it. Apple asks for an intermediary: choose
+**G2 Sub-CA**, because [any other may give a certificate that ends in 2027](https://developer.apple.com/help/account/certificates/replace-developer-id-certificates).
+
+The new one has the same name as the old one, and both may lie in the keychain. The scripts
+sign with the valid one that ends last, by its fingerprint, and say which it is.
+`./scripts/early.py --try` proves it and publishes nothing. Never revoke the old one: Apple
+then no longer lets the versions open that it signed.
+
 ## Preflight
 
 The release script requires:

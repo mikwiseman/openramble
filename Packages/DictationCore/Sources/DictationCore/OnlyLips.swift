@@ -16,7 +16,7 @@ enum OnlyLips {
     static let leastSureness = -0.32
     /// One or two words are found in any mouth that moves.
     static let fewestWords = 3
-    /// No ear fills a gap here, so the face has to be there nearly all the time.
+    /// No ear fills a gap here, so the face has to be there nearly all the time from the camera's first picture on.
     static let mostlySeen = 0.8
     /// Nothing else is waited for. The next dictation ends it.
     static let patience: Duration = .seconds(6)
@@ -45,6 +45,8 @@ enum OnlyLips {
         var isEnglish = true
         /// Somebody whispered in a room where nobody talks, so what an ear made of it is the person's, too.
         var heardOneWhisper = false
+        /// The person's own soft voice, as far as anybody can tell (`BlankWhisper.mayBeASoftVoice`).
+        var isTheirSoftVoice = false
         /// Voice Lock refused a voice in it, and it was no whisper: somebody else spoke aloud.
         var refusedAVoice = false
         /// Somebody spoke aloud in it, whoever whispered there. Without Voice Lock the louder of the two is heard.
@@ -83,7 +85,7 @@ enum OnlyLips {
         let isDoubted = !ear.expectsEnglish && !TwoReaders.isSureOfEnglish(ear.words)
         let guesses = isDoubted ? [ear.text ?? ""] : heard
         if isComparable(said), let near = guesses.first(where: { LipTeam.agreement(said.sentence, $0) >= alike }) { return near }
-        if ear.heardOneWhisper, let guess = guesses.first(where: isAGuess) { return guess }
+        if ear.heardOneWhisper || ear.isTheirSoftVoice, let guess = guesses.first(where: isAGuess) { return guess }
         return ear.expectsEnglish ? said.sentence : nil
     }
 
@@ -92,8 +94,12 @@ enum OnlyLips {
 
     /// Words that may be a sentence. For a room without a voice ears write one word, or the same few over and over.
     static func isAGuess(_ sentence: String) -> Bool {
-        let words = sentence.lowercased().split { !$0.isLetter && !$0.isNumber && $0 != "'" && $0 != "’" }.map(String.init)
+        let words = Self.words(sentence)
         return Set(words).count >= fewestWords && LipTeam.repetition(words) < 1.0 / 3
+    }
+
+    static func words(_ sentence: String) -> [String] {
+        sentence.lowercased().split { !$0.isLetter && !$0.isNumber && $0 != "'" && $0 != "’" }.map(String.init)
     }
 
     /// Whether the mouth may have said `words`: their letters are a little alike, which hardly happens with

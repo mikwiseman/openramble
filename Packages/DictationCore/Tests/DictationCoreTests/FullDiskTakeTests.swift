@@ -29,8 +29,8 @@ final class FullDiskTakeTests: XCTestCase {
 
         let givenUp = await given.all()
         XCTAssertEqual(givenUp, [], "the only recording was deleted while the words reached nobody")
-        let said = await overlay.notices.map(\.message)
-        XCTAssertEqual(said, ["The words couldn't be pasted. They are waiting."])
+        let said = await overlay.notices.map(\.topic)
+        XCTAssertEqual(said, [.notPasted])
     }
 
     /// The same full disk cut the take's own file short. The whole take is
@@ -183,8 +183,8 @@ final class FullDiskTakeTests: XCTestCase {
 
         let givenUp = await given.all()
         XCTAssertEqual(givenUp, [], "the only recording was deleted while the words reached nobody")
-        let said = await overlay.notices.map(\.message)
-        XCTAssertEqual(said, ["There were no words left to type."])
+        let said = await overlay.notices
+        XCTAssertEqual(said, [])
     }
 
     func testSoundGoesWhenCleanupLeftNothingAndHistoryKeptWhatWasHeard() async throws {

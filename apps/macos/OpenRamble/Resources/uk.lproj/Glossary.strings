@@ -1,7 +1,6 @@
 /* Words only the Mac app says, read before the shared Localizable table.
    English is the key itself. */
 
-"No microphone" = "Немає мікрофона";
 "Writing" = "Пишу";
 "Ready. Hold %@ and speak." = "Готово. Утримуйте %@ і говоріть.";
 "Listening. Press %@ to finish." = "Слухаю. Натисніть %@, щоб завершити.";
@@ -9,7 +8,6 @@
 "only your microphone" = "лише ваш мікрофон";
 "not your microphone" = "ваш мікрофон не записується";
 "no sound coming in" = "звуку немає";
-"Pasted" = "Вставлено";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Викачати · %@ МБ";
@@ -39,9 +37,7 @@
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Файл із вашими диктуваннями було пошкоджено. Ramble повернув усе, що вдалося. Диктування без тексту можна розпізнати ще раз.";
-"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Ваш голос не почуто. Запис зникне, коли ви вийдете з Ramble.";
 "This dictation couldn’t be saved." = "Не вдалося зберегти це диктування.";
-"These words aren’t saved. Paste or delete them before you quit Ramble." = "Ці слова не збережено. Вставте або видаліть їх, перш ніж вийти з Ramble.";
 "Saved in Ramble." = "Збережено в Ramble.";
 "It is no longer in Ramble." = "Цього вже немає в Ramble.";
 
@@ -65,9 +61,10 @@
 "Ready · Only me · Hold %@" = "Готово · Тільки я · Утримуйте %@";
 
 /* DictationReadiness */
-"Dictation needs Accessibility access. Open Ramble." = "Для диктування потрібен дозвіл «Доступність». Відкрийте Ramble.";
-"The speech model isn’t downloaded yet. Open Ramble." = "Модель мовлення ще не викачано. Відкрийте Ramble.";
-"The speech model needs repair. Open Ramble." = "Модель мовлення потребує відновлення. Відкрийте Ramble.";
+"Dictation needs Accessibility access." = "Для диктування потрібен дозвіл «Доступність».";
+"The speech model isn’t downloaded yet." = "Модель мовлення ще не викачано.";
+"The speech model needs repair." = "Модель мовлення потребує відновлення.";
+"The speech model is still getting ready." = "Модель мовлення ще готується.";
 
 /* WaitingWords */
 "Saved in Ramble. %@ pastes it." = "Збережено в Ramble. %@ вставить.";
@@ -556,9 +553,9 @@
 "Microphone level" = "Рівень мікрофона";
 "Your microphone is at %@. Turn it up, or come closer." = "Мікрофон стоїть на %@. Додайте або говоріть ближче.";
 "Turn it up" = "Додати";
-"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Надто тихо, не чути. Мікрофон стоїть на %@. Додайте і спробуйте ще раз.";
+"Too quiet to hear." = "Надто тихо, не чути.";
 "Click where the words are and press ⌘Z." = "Клацніть там, де стоять слова, і натисніть ⌘Z.";
-"Your microphone is now at %@. Try again." = "Тепер мікрофон стоїть на %@. Спробуйте ще раз.";
+"Microphone at %@. Try again." = "Мікрофон на %@. Спробуйте ще раз.";
 "The camera is on only while you dictate, and no picture is saved." = "Камера увімкнена, лише поки ви диктуєте, і жоден кадр не зберігається.";
 "One download, %@." = "Одне завантаження, %@.";
 "Do you often whisper in English?" = "Часто шепочете англійською?";
@@ -628,6 +625,10 @@
 "Uses the camera to understand your whisper in English." = "Використовує камеру, щоб розуміти ваш шепіт англійською.";
 "To turn it off, say “%@”." = "Щоб вимкнути, скажіть «%@».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble не впевнений, що це були ви. Натисніть «%@» у Ramble.";
-"If you paste it, Ramble also learns your whisper." = "Якщо вставити, Ramble запам’ятає і ваш шепіт.";
+"What you had copied before is gone." = "Те, що ви скопіювали раніше, зникло.";
 "Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble вчиться розуміти, як рухаються ваші губи. Він зберігає лише числа й лише на цьому Mac.";
 "May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Чи можна Ramble вчитися розуміти, як рухаються ваші губи? Він зберігає лише числа й лише на цьому Mac.";
+"Recording stopped early. Check the text." = "Запис зупинився завчасно. Перевірте текст.";
+"Recording stopped because audio couldn’t be saved to disk." = "Запис зупинено: звук не вдалося зберегти на диск.";
+"The microphone was disconnected." = "Мікрофон від’єднано.";
+"No audio is arriving from the microphone." = "Звук із мікрофона не надходить.";

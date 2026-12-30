@@ -423,8 +423,8 @@ struct SettingsView: View {
         return String(localized: "Learning your voice: \(learned) of 12 seconds.")
     }
 
-    private static func modelVersion(from name: String) -> String {
-        if let range = name.range(of: #"v\d+"#, options: .regularExpression) {
+    static func modelVersion(from name: String) -> String {
+        if let range = name.range(of: #"v\d+(\.\d+)?"#, options: .regularExpression) {
             return String(name[range])
         }
         return "v4"

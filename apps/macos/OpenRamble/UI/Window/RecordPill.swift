@@ -21,10 +21,14 @@ struct RecordPill: View {
     /// Glass answers the pointer by itself, and paper is told to.
     private var isLit: Bool { isHovered && isButton && (isOnGlass || !Floating.answersPointer) }
 
+    /// What Ramble says to the last click.
+    private var answer: WindowNotices.Item? { state.windowNotices.overRecord(on: window.page) }
+
     var body: some View {
         FloatingGroup(spacing: DockSize.gap) { pill }
             // What is said over it flows out of it and back.
             .animation(still ? nil : Bauspiel.Motion.move, value: state.justDeleted?.entries.count)
+            .animation(still ? nil : Bauspiel.Motion.move, value: answer?.id)
             .popover(isPresented: Binding(
                 get: { state.isSystemAudioIntroPresented },
                 set: { if !$0, state.isSystemAudioIntroPresented { state.dismissSystemAudioIntro() } }
@@ -62,6 +66,11 @@ struct RecordPill: View {
         .onHover { isHovered = $0 }
         .overlay(alignment: spot == .besideDock ? .topTrailing : .top) {
             VStack(spacing: DockSize.gap) {
+                if let answer {
+                    AnswerNote(state: state, answer: answer, isOnGlass: isOnGlass, group: glass)
+                        .id(answer.id)
+                        .transition(.opacity)
+                }
                 DeletedNote(state: state, window: window, isOnGlass: isOnGlass, group: glass)
                 SoundNote(state: state, window: window, isOnGlass: isOnGlass, group: glass)
             }
@@ -497,6 +506,52 @@ private final class UpwardMenu {
 
 // MARK: - Over the pill
 
+/// What stands over Record in whole sentences.
+private struct NoteShape: ViewModifier {
+    let name: String
+    /// The list lies under it.
+    let isOnGlass: Bool
+    /// The glass of Record, out of which it comes.
+    let group: Namespace.ID
+
+    func body(content: Content) -> some View {
+        content
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .floats(in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous), isOnGlass: isOnGlass)
+            .piece(name, of: group)
+    }
+}
+
+/// The answer to a click that the page has no place for, and what went wrong meanwhile. It goes by
+/// itself, but not from under the pointer, and what went wrong not behind another app either.
+private struct AnswerNote: View {
+    var state: AppState
+    let answer: WindowNotices.Item
+    let isOnGlass: Bool
+    let group: Namespace.ID
+    @State private var isHovered = false
+    @Environment(\.controlActiveState) private var activeState
+
+    var body: some View {
+        let isProblem = answer.notice.kind != .info
+        let waits = isHovered || isProblem && activeState == .inactive
+        HStack(alignment: .top, spacing: 8) {
+            if isProblem { SignView(sign: .need, size: 16).padding(.top, 1) }
+            Text(answer.notice.message).written(WindowType.small)
+        }
+        .modifier(NoteShape(name: "Answer", isOnGlass: isOnGlass, group: group))
+        .accessibilityElement(children: .combine)
+        .onHover { isHovered = $0 }
+        .task(id: waits) {
+            guard !waits else { return }
+            try? await Task.sleep(for: WindowNotices.lasts)
+            if !Task.isCancelled { state.putAway(answer) }
+        }
+    }
+}
+
 /// A sound does not arrive while something else is open. The page of the
 /// recording says it at length; here it is one sentence and what helps.
 private struct SoundNote: View {
@@ -532,11 +587,7 @@ private struct SoundNote: View {
                     .written(WindowType.tiny, Bauspiel.Palette.secondary)
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .floats(in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous), isOnGlass: isOnGlass)
-        .piece("Sound", of: group)
+        .modifier(NoteShape(name: "Sound", isOnGlass: isOnGlass, group: group))
         .accessibilityElement(children: .contain)
     }
 }

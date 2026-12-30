@@ -32,8 +32,8 @@ public enum DraftHoldReason: String, Codable, Sendable, Equatable, CaseIterable 
 /// Core 3-state disposition for every recognized take under Voice Lock:
 /// - `.paste`: confirmed owner speech — paste directly.
 /// - `.holdForReview(reason)`: uncertain, borderline, whispered-unverified,
-///   changed-mic, very-quiet-ambiguous, or bystander-suspect — keep visible
-///   locally for 1-click review/paste, NEVER auto-paste and NEVER erase.
+///   changed-mic, very-quiet-ambiguous, or bystander-suspect — keep in
+///   History, NEVER auto-paste, NEVER ask and NEVER erase.
 /// - `.silent`: empty transcript or confirmed silence.
 ///
 /// Mirrors `ramble_core::draft_hold::DraftHoldDecision`.
@@ -61,7 +61,7 @@ public enum DraftHoldDecision: Sendable, Equatable {
     }
 
     /// True whenever recognized words are preserved locally (either pasted
-    /// directly or held for 1-click review).
+    /// directly or kept in History).
     public var preservesDraft: Bool {
         shouldPaste || shouldHoldForReview
     }
@@ -410,8 +410,7 @@ public enum DraftHoldRule {
         return .paste
     }
 
-    /// Plain-language message shown on the review card and History banner when
-    /// a draft is held for 1-click review.
+    /// Plain-language message that History shows over a draft that wasn't pasted.
     public static func noticeMessage(for reason: DraftHoldReason) -> String {
         switch reason {
         case .bystanderSuspect:

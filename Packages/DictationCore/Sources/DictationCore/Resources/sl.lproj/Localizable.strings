@@ -18,7 +18,6 @@
 "Accessibility" = "Dostopnost";
 "Accessibility access" = "dovoljenje za Dostopnost";
 "Accessibility access needs repair" = "Dovoljenje za Dostopnost je treba popraviti";
-"Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Dostopnost je za Ramble izklopljena, zato se je narekovanje ustavilo. Vklopite jo v Nastavitvah sistema.";
 "Accessibility was turned off for Ramble. Turn it on in System Settings." = "Dostopnost je za Ramble izklopljena. Vklopite jo v Nastavitvah sistema.";
 "Activate, then press the keys you want" = "Aktivirajte polje in pritisnite želene tipke";
 "Add" = "Dodaj";
@@ -48,15 +47,12 @@
 "Couldn't copy the dictation." = "Nareka ni bilo mogoče kopirati.";
 "Couldn't copy the transcript." = "Prepisa ni bilo mogoče kopirati.";
 "Couldn't delete the old version's recovery texts. " = "Besedil za obnovitev iz stare različice ni bilo mogoče izbrisati. ";
-"Couldn't handle the selected microphone's audio format: %@" = "Zvočnega formata izbranega mikrofona ni bilo mogoče obdelati: %@";
 "Couldn't move the recording to the Trash." = "Posnetka ni bilo mogoče premakniti v Koš.";
-"Couldn’t pause the transcription that runs in the Terminal." = "Prepisovanja, ki teče v Terminalu, ni bilo mogoče začasno ustaviti.";
 "Couldn't pause the recording." = "Snemanja ni bilo mogoče začasno ustaviti.";
 "Couldn’t bring back unfinished dictations: %@" = "Nedokončanih narekov ni bilo mogoče vrniti: %@";
 "Couldn’t create the folders Ramble needs: %@" = "Map, ki jih Ramble potrebuje, ni bilo mogoče ustvariti: %@";
 "Couldn't put the files in place: %@" = "Datotek ni bilo mogoče postaviti na mesto: %@";
 "Couldn't recognize that recording again." = "Tega posnetka ni bilo mogoče znova prepoznati.";
-"Couldn't record audio: %@" = "Zvoka ni bilo mogoče posneti: %@";
 "Couldn't record audio: no free disk space." = "Zvoka ni bilo mogoče posneti: na disku ni prostora.";
 "Couldn’t record the others in the call: %@." = "Sogovornikov ni bilo mogoče posneti: %@.";
 "Couldn't rename the recording." = "Posnetka ni bilo mogoče preimenovati.";
@@ -105,8 +101,6 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble ne vrača več nedokončanih narekov";
 "Key %@" = "Tipka %@";
 "Last %@" = "Zadnjih %@";
-"Ramble learned %@ words from your correction." = "Število besed, ki se jih je Ramble naučil iz vašega popravka: %@.";
-"Ramble learned one word from your correction." = "Ramble se je iz vašega popravka naučil eno besedo.";
 "Left Command" = "Levi Command";
 "Left Control" = "Levi Control";
 "Left Option" = "Levi Option";
@@ -120,7 +114,6 @@
 "Microphone" = "Mikrofon";
 "Microphone Settings" = "Nastavitve mikrofona";
 "Microphone access" = "dostop do mikrofona";
-"The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Mikrofon je za Ramble izklopljen, zato se je narekovanje ustavilo. Vklopite ga v Nastavitvah sistema.";
 "The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again." = "Mikrofon je za Ramble izklopljen. Vklopite ga v Nastavitvah sistema in nato znova odprite Ramble.";
 "Microphone and Accessibility access" = "dostop do mikrofona in dovoljenje za Dostopnost";
 "Move recording to Trash" = "Premakni posnetek v Koš";
@@ -175,8 +168,8 @@
 "Recording no longer on disk" = "Posnetka ni več na disku";
 "Recording paused" = "Snemanje je začasno ustavljeno";
 "Recording screen" = "Snemanje zaslona";
-"Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription." = "Snemanje se je ustavilo, ker zvoka ni bilo mogoče shraniti na disk. Zvok iz pomnilnika je ohranjen za prepis.";
-"Recording stopped unexpectedly." = "Snemanje se je nepričakovano ustavilo.";
+" What you said until then is in Ramble." = " Kar ste povedali do takrat, je v Ramblu.";
+"The microphone stopped." = "Mikrofon se je ustavil.";
 "Recording stopped, waiting for the speech model to load" = "Snemanje ustavljeno, čakanje na nalaganje govornega modela";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "Snemanje se je ustavilo: zapisovanje ni bilo več mogoče. Vse do takrat je ohranjeno.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "Snemanje se je ustavilo: v tem Macu je zmanjkalo prostora. Vse do takrat je ohranjeno.";
@@ -238,7 +231,6 @@
 "Text inserted" = "Besedilo vstavljeno";
 "That dictation's audio is gone." = "Zvoka tega nareka ni več.";
 "That folder didn't work: %@" = "Te mape ni bilo mogoče uporabiti: %@";
-"The Mac went to sleep, so recording had to stop." = "Mac je zaspal, zato se je snemanje moralo ustaviti.";
 "Ramble couldn’t check which files are safe to delete, so it deleted nothing." = "Ramble ni mogel preveriti, katere datoteke je varno izbrisati, zato ni izbrisal ničesar.";
 "The app has no bundle identifier." = "Aplikacija nima identifikatorja paketa.";
 "The audio and transcript are still available." = "Zvok in prepis sta še vedno na voljo.";
@@ -252,10 +244,8 @@
 "The file couldn't be opened." = "Datoteke ni bilo mogoče odpreti.";
 "The key you hold down while dictating" = "Tipka, ki jo držite med narekovanjem";
 "The microphone cut out for %@ s. Check the text." = "Mikrofon %@ s ni deloval. Preverite besedilo.";
-"The microphone or audio device was disconnected. Dictation stopped." = "Mikrofon ali zvočna naprava ni več priključena. Narekovanje se je ustavilo.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Iz mikrofona ne prihaja zvok. Preverite, ali so slušalke priključene na ta Mac.";
 "The microphone stopped (%@)." = "Mikrofon se je ustavil (%@).";
-"The microphone stopped responding: %@" = "Mikrofon se ne odziva več: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Izbrani mikrofon ni priključen. Narekovanje uporablja privzeti mikrofon sistema.";
 "The speech model didn’t start. Download it again: %@ MB." = "Govorni model se ni zagnal. Znova ga prenesite: %@ MB.";
 "The model's file list is corrupted: %@" = "Seznam datotek modela je poškodovan: %@";
@@ -272,7 +262,6 @@
 "A newer Ramble saved this dictionary (format %@). Update Ramble to change it. Nothing is lost." = "Ta slovar je shranila novejša različica Rambla (oblika %@). Če ga želite spreminjati, posodobite Ramble. Nič ni izgubljeno.";
 "The rest of this recording is being transcribed. The audio is complete." = "Preostanek posnetka se še prepisuje. Zvok je popoln.";
 "The speech model isn't ready yet." = "Govorni model še ni pripravljen.";
-"The text was inserted, but the previous clipboard couldn't be restored." = "Besedilo je vstavljeno, prejšnje vsebine odložišča pa ni bilo mogoče obnoviti.";
 "The transcript can't be saved. The recording continues." = "Prepisa ni mogoče shraniti. Snemanje se nadaljuje.";
 "Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Njihov zvok je shranjen, zato ni nič izgubljeno. Ramble ga izbriše po sedmih dneh.";
 "This Mac can't record other apps' audio" = "Ta Mac ne more snemati zvoka drugih aplikacij";
@@ -321,24 +310,14 @@
 "the device changed" = "naprava se je spremenila";
 "the emoji panel" = "ploščo z emodžiji";
 "the files passed verification, but Core ML couldn't load the model: %@" = "datoteke so prestale preverjanje, a Core ML modela ni mogel naložiti: %@";
-"Starting the microphone took too long. Dictation was stopped." = "Zagon mikrofona je trajal predolgo. Narekovanje je bilo ustavljeno.";
-" The recording couldn't be kept: %@" = " Posnetka ni bilo mogoče ohraniti: %@";
-" The recording couldn't be kept." = " Posnetka ni bilo mogoče ohraniti.";
-" The recording is kept on this Mac for a few days" = " Posnetek se nekaj dni hrani v tem Macu";
 "Too short. Hold the key a little longer." = "Prekratko. Tipko držite še malo dlje.";
-"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Mikrofon ni posnel ničesar. Preverite, ali je izbran pravi mikrofon in ali ni utišan.";
-"The speech model is still getting ready. This dictation was kept." = "Govorni model se še pripravlja. Ta narek je shranjen.";
-"Transcribing took too long and was stopped." = "Prepisovanje je trajalo predolgo in je bilo ustavljeno.";
-"Nothing was recognized, so nothing was inserted." = "Nič ni bilo prepoznano, zato ni bilo nič vstavljeno.";
-"There were no words left to type." = "Ni ostala nobena beseda za vnos.";
+"The microphone recorded nothing." = "Mikrofon ni posnel ničesar.";
 "There were no words left, so the old text was kept." = "Ni ostala nobena beseda, zato je staro besedilo ohranjeno.";
 "Nothing new was recognized, so the text was kept." = "Nič novega ni bilo prepoznano, zato je bilo besedilo ohranjeno.";
 "Nothing recognized" = "Nič ni prepoznano";
-"Heard only silence from %@." = "Iz naprave »%@« je prihajala samo tišina.";
+"No sound from %@." = "Iz naprave »%@« ni zvoka.";
 "Still nothing recognized." = "Še vedno ni nič prepoznano.";
-"The text was inserted, but pressing Return failed." = "Besedilo je vstavljeno, pritisk tipke Return pa ni uspel.";
-"Couldn't record audio." = "Zvoka ni bilo mogoče posneti.";
-"Couldn't transcribe speech." = "Govora ni bilo mogoče prepisati.";
+"Couldn’t write this down." = "Tega ni bilo mogoče zapisati.";
 "The dictionary file couldn't be read: %@" = "Datoteke slovarja ni bilo mogoče prebrati: %@";
 "[couldn't transcribe this part]" = "[tega dela ni bilo mogoče prepisati]";
 "No display found for recording" = "Za snemanje ni bil najden noben zaslon";
@@ -358,10 +337,8 @@
 "Unfinished dictations: %@" = "Nedokončani nareki: %@";
 "Dictation keeps using the current model. Nothing was changed." = "Narekovanje še naprej uporablja trenutni model. Nič ni bilo spremenjeno.";
 "The paste couldn't be confirmed in time. Your words are waiting and may already be in place." = "Lepljenja ni bilo mogoče pravočasno potrditi. Vaše besede čakajo in so morda že na mestu.";
-"A previous paste is still finishing. Your words are waiting." = "Prejšnje lepljenje se še zaključuje. Vaše besede čakajo.";
-"The words couldn't be pasted. They are waiting." = "Besed ni bilo mogoče prilepiti. Čakajo.";
-"The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting." = "Besed ni bilo mogoče prilepiti, prejšnje vsebine odložišča pa ni bilo mogoče obnoviti. Vaše besede čakajo.";
 "Copied. Press ⌘V to paste." = "Kopirano. Za lepljenje pritisnite ⌘V.";
+"If your words aren’t there, press ⌘V." = "Če vaših besed ni tam, pritisnite ⌘V.";
 "Typing works again." = "Tipkanje spet deluje.";
 "No text field. Click one, then tap %@." = "Ni besedilnega polja. Kliknite v polje in pritisnite %@.";
 "Not pasted." = "Ni prilepljeno.";
@@ -379,7 +356,6 @@
 "Getting ready" = "Pripravljam se";
 "Writing it down" = "Zapisujem";
 "Paste" = "Prilepi";
-"The previous clipboard couldn't be restored." = "Prejšnje vsebine odložišča ni bilo mogoče obnoviti.";
 "%@ pastes it until you quit." = "%@ ga prilepi, dokler ne končate aplikacije.";
 "You can paste it from the menu, until you quit Ramble." = "Prilepite ga lahko iz menija, dokler ne zaprete Rambla.";
 "Allow Accessibility, so Ramble can type for you." = "Dovolite Dostopnost, da bo Ramble lahko tipkal namesto vas.";
@@ -410,7 +386,6 @@
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Neobvezni model za hebrejščino je Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani z licenco CC BY 4.0, naučen na posnetkih ivrit.ai. Pretvorba v GGUF: vladkens.";
 "Remove Hebrew?" = "Želite odstraniti hebrejščino?";
 "Dictation in other languages keeps working. To get Hebrew back, you download %@ MB again." = "Narekovanje v drugih jezikih deluje naprej. Za vrnitev hebrejščine bo treba znova prenesti %@ MB.";
-"macOS blocks typing right now, as in password fields. Your words are waiting." = "macOS zdaj blokira tipkanje, kot v poljih za geslo. Vaše besede čakajo.";
 "Opens System Settings, where you can add the Hebrew keyboard." = "Odpre Nastavitve sistema, kjer lahko dodate hebrejsko tipkovnico.";
 "Hebrew is downloaded" = "Hebrejščina je prenesena";
 "Imported file" = "Uvožena datoteka";
@@ -481,8 +456,6 @@
 "Couldn’t change the settings for AI apps." = "Nastavitev za aplikacije UI ni bilo mogoče spremeniti.";
 "Reconnect" = "Znova poveži";
 "Prompt copied" = "Poziv kopiran";
-"No text field" = "Ni besedilnega polja";
-"Typing is blocked" = "Tipkanje je blokirano";
 "Copied. No text field here. Press ⌘V to paste." = "Kopirano. Tukaj ni besedilnega polja. Za lepljenje pritisnite ⌘V.";
 "Copied. macOS blocks typing here. Press ⌘V to paste." = "Kopirano. macOS tukaj blokira tipkanje. Za lepljenje pritisnite ⌘V.";
 "Dismiss" = "Opusti";
@@ -503,7 +476,6 @@
 "“Bullet point”" = "»Bullet point«";
 "“Send it”" = "»Send it«";
 "More" = "Več";
-"The speech model is still downloading." = "Govorni model se še prenaša.";
 "Save" = "Shrani";
 "Voice Lock" = "Voice Lock";
 "Start recording" = "Začni snemanje";
@@ -514,8 +486,6 @@
 "Copy last dictation" = "Kopiraj zadnji narek";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Prilepi zadnji narek v aktivno aplikacijo. Če ga želite kopirati, pridržite Option.";
 " The recording couldn’t be kept." = " Posnetka ni bilo mogoče ohraniti.";
-" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Vaš posnetek je shranjen. Ko naslednjič odprete Ramble, ga boste našli v meniju pod »Obnovljeni posnetki«.";
-"%@ is blocking paste" = "%@ blokira lepljenje";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Posneto z aplikacijo Ramble. Ta prepis je nastal v tem Macu.";
 "After that, Ramble works without the internet." = "Nato Ramble deluje brez interneta.";
 "Allow microphone…" = "Dovoli mikrofon …";
@@ -607,12 +577,8 @@
 "Stop and insert" = "Ustavi in vstavi";
 "Stop and quit" = "Ustavi in končaj";
 "Stopped when Ramble quit." = "Ustavljeno ob zaprtju aplikacije Ramble.";
-"If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings." = "Če Ramblu uspe obnoviti ta posnetek, ga boste našli v meniju pod »Obnovljeni posnetki«.";
 "The dictations and their audio are removed from this Mac." = "Nareki in njihov zvok bodo odstranjeni iz tega Maca.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Zadnji posnetek ni zajel ničesar od zvoka, ki ga predvaja ta Mac. V razdelku »Snemanje zaslona in sistemskega zvoka« dovolite Ramble, nato znova zaženite aplikacijo.";
-"The speech model is being deleted." = "Govorni model se briše.";
-"The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Govorni model se pripravlja za ta Mac. To običajno traja 20–40 sekund in se zgodi le enkrat.";
-"The speech model is still being checked." = "Govorni model se še preverja.";
 "This copy of Ramble comes without the Terminal command." = "Ta kopija Rambla nima ukaza za Terminal.";
 "This copy of Ramble comes without the plugin for AI apps." = "Ta kopija Rambla nima vtičnika za aplikacije UI.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Za to datoteko slovarja je potrebna novejša različica aplikacije Ramble (oblika %@).";
@@ -734,15 +700,11 @@
 "I talk, Ramble types, and the room stays out of it." = "Jaz govorim, Ramble piše, hrup prostora pa ostane zunaj.";
 "This is my voice on an ordinary day, at an ordinary pace." = "To je moj glas na običajen dan, v običajnem tempu.";
 "When someone else speaks, leave their words where they are." = "Ko govori nekdo drug, pusti njegove besede pri miru.";
-" (Settings → Advanced → Show support folder)." = " (Nastavitve → Napredno → Prikaži podporno mapo).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble zdaj ne more ločiti vašega glasu od drugih. Poglejte »Moj glas« v Nastavitvah.";
-"Nothing was recognized. The recording stays only until you quit Ramble." = "Nič ni bilo prepoznano. Posnetek bo izginil, ko zaprete Ramble.";
-"Nothing was recognized. The recording is in Ramble." = "Nič ni bilo prepoznano. Posnetek je v Ramblu.";
-"Too quiet to hear. The recording is in Ramble." = "Pretiho, ni slišati. Posnetek je v Ramblu.";
-"Too quiet to hear. The recording stays only until you quit Ramble." = "Pretiho, ni slišati. Posnetek bo izginil, ko zaprete Ramble.";
-"Your voice wasn’t heard. The recording is in Ramble." = "Vašega glasu ni bilo slišati. Posnetek je v Ramblu.";
+" The recording stays only until you quit Ramble." = " Posnetek bo izginil, ko zaprete Ramble.";
+"Nothing recognized." = "Nič ni bilo prepoznano.";
+" The recording is in Ramble." = " Posnetek je v Ramblu.";
 "General" = "Splošno";
-" The recording is in Ramble, where you can transcribe it again." = " Posnetek je v Ramblu, kjer ga lahko znova prepišete.";
 " Your recording is saved. You’ll find it in Ramble the next time you open it." = " Vaš posnetek je shranjen. Našli ga boste v Ramblu, ko ga naslednjič odprete.";
 "If Ramble can bring this recording back, you’ll find it in Ramble." = "Če Ramblu uspe obnoviti ta posnetek, ga boste našli v Ramblu.";
 "%@ of 10 s" = "%@ od 10 s";
@@ -837,7 +799,6 @@
 "Your voice wasn't heard. Not pasted." = "Vašega glasu ni bilo slišati. Ni prilepljeno.";
 
 /* LoudEmptyTake */
-"Too noisy to be sure what you said. The recording is in Ramble." = "Bilo je preveč hrupa, da bi Ramble zanesljivo slišal, kaj ste rekli. Posnetek je v Ramblu.";
 "Read it again" = "Znova prepoznaj";
 "Transcribe anyway" = "Vseeno prepiši";
 
@@ -846,13 +807,13 @@
 "Now the same, whispered. It takes about 12 seconds." = "Zdaj enako, šepetaje. Traja približno 12 sekund.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Vaš glas je shranjen. Tudi šepet lahko dodate pozneje, v Nastavitvah.";
 "Add your whisper, and Ramble understands it better when others talk." = "Dodajte svoj šepet in Ramble ga bo bolje razumel, ko govorijo drugi.";
-"Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Nič ni zapisano: Ramble še ne pozna vašega šepeta. Posnetek je v Ramblu.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šepetate? Ramble dela manj napak, ko pozna vaš šepet.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Šepetate v angleščini? Boljši govorni model dela manj napak.";
 "Whispering in Russian? You can try a second speech model." = "Šepetate v ruščini? Preizkusite lahko drugi govorni model.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble ni prepričan, da ste bili to vi. Ni prilepljeno.";
+"That didn’t sound like you." = "To ni zvenelo kot vaš glas.";
 "Someone else was talking. Ramble can leave out most of that." = "Govoril je nekdo drug. Ramble lahko večino tega izpusti.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Govoril je nekdo drug. Dodajte svoj glas in Ramble bo izpustil večino tega, kar govorijo drugi.";
 "Only a guess from your lips. Not pasted." = "Samo ugibanje po vaših ustnicah. Ni prilepljeno.";

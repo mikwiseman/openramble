@@ -1,0 +1,350 @@
+{
+ "setup": 63.0,
+ "block": 115.0,
+ "mark": 1.0,
+ "sample": 4.0,
+ "sampleMost": 15.0,
+ "noiseOn": 22.0,
+ "firstSlot": 27.0,
+ "slot": 10.0,
+ "slots": 8,
+ "speech": 2.0,
+ "blocks": [
+  {
+   "who": "en-3729",
+   "language": "en",
+   "noise": 2,
+   "sample": 14.475,
+   "sentences": [
+    {
+     "id": "01a",
+     "text": "All these honest persons are waiting their turn to get their snuff boxes filled",
+     "seconds": 5.26
+    },
+    {
+     "id": "01b",
+     "text": "She introduced me to all her guests and gave me some particulars respecting every one of them",
+     "seconds": 5.89
+    },
+    {
+     "id": "01c",
+     "text": "I see a crowd in one corner of the garden everybody standing still and looking up",
+     "seconds": 5.51
+    },
+    {
+     "id": "01d",
+     "text": "Here go and get me change for a louis i have it sir",
+     "seconds": 5.71
+    }
+   ]
+  },
+  {
+   "who": "ru-4471",
+   "language": "ru",
+   "noise": -2,
+   "sample": 14.5,
+   "sentences": [
+    {
+     "id": "02a",
+     "text": "В реке бежит гремучий вал В горах безмолвие ночное",
+     "seconds": 5.5
+    },
+    {
+     "id": "02b",
+     "text": "Как, в разноцветных рассеваясь Там брызгах, тонкий дождь горит",
+     "seconds": 4.55
+    },
+    {
+     "id": "02c",
+     "text": "Решусь: влюбленный говорун, Касаюсь вновь ленивых струн",
+     "seconds": 5.96
+    },
+    {
+     "id": "02d",
+     "text": "Меня покинул тайный гений И вымыслов, и сладких дум",
+     "seconds": 5.62
+    }
+   ]
+  },
+  {
+   "who": "en-1995",
+   "language": "en",
+   "noise": 5,
+   "sample": 14.1800625,
+   "sentences": [
+    {
+     "id": "03a",
+     "text": "On she hurried until sweeping down to the lagoon and the island lo the cotton lay before her",
+     "seconds": 6.71
+    },
+    {
+     "id": "03b",
+     "text": "Mary taylor however related the tale of zora to missus grey's private ear later",
+     "seconds": 5.3
+    },
+    {
+     "id": "03c",
+     "text": "I believe in the training of people to their highest capacity the englishman here heartily seconded him",
+     "seconds": 6.99
+    },
+    {
+     "id": "03d",
+     "text": "He darted through the trees and paused a tall man strongly but slimly made",
+     "seconds": 5.58
+    }
+   ]
+  },
+  {
+   "who": "ru-4091",
+   "language": "ru",
+   "noise": 1,
+   "sample": 14.34,
+   "sentences": [
+    {
+     "id": "04a",
+     "text": "Уж было поздно и темно; Сердито бился дождь в окно, И ветер дул, печально воя.",
+     "seconds": 6.94
+    },
+    {
+     "id": "04b",
+     "text": "Были здесь вороты - Снесло их, видно. Где же дом?",
+     "seconds": 5.84
+    },
+    {
+     "id": "04c",
+     "text": "Природой здесь нам суждено В Европу прорубить окно,   Ногою твердой стать при море.",
+     "seconds": 6.56
+    },
+    {
+     "id": "04d",
+     "text": "Но ныне светом и молвой Оно забыто. Наш герой Живет в Коломне",
+     "seconds": 6.28
+    }
+   ]
+  },
+  {
+   "who": "en-5142",
+   "language": "en",
+   "noise": -1,
+   "sample": 13.25,
+   "sentences": [
+    {
+     "id": "05a",
+     "text": "I am stiff with long sitting he said i itch for a fight i turned to the farmer",
+     "seconds": 4.86
+    },
+    {
+     "id": "05b",
+     "text": "At the prow i carved the head with open mouth and forked tongue thrust out",
+     "seconds": 4.97
+    },
+    {
+     "id": "05c",
+     "text": "Then i will get me a farm and will winter in that land now who will follow me",
+     "seconds": 4.59
+    },
+    {
+     "id": "05d",
+     "text": "I stood with my back to the wall for i wanted no sword reaching out of the dark for me",
+     "seconds": 5.34
+    }
+   ]
+  },
+  {
+   "who": "ru-4372",
+   "language": "ru",
+   "noise": -5,
+   "sample": 14.87,
+   "sentences": [
+    {
+     "id": "06a",
+     "text": "Когда б ты знала, Когда бы ты воображала Неволю душных городов!",
+     "seconds": 5.44
+    },
+    {
+     "id": "06b",
+     "text": "Цыганы те, свои шатры Разбив близ наших у горы, Две ночи вместе ночевали.",
+     "seconds": 6.32
+    },
+    {
+     "id": "06c",
+     "text": "Но заронилась песня эта Глубоко в памяти моей. Все тихо; ночь.",
+     "seconds": 5.92
+    },
+    {
+     "id": "06d",
+     "text": "и долго ею, Как солнцем, любовался я, И наконец назвал моею.",
+     "seconds": 5.34
+    }
+   ]
+  },
+  {
+   "who": "en-7021",
+   "language": "en",
+   "noise": 2,
+   "sample": 13.83,
+   "sentences": [
+    {
+     "id": "07a",
+     "text": "He darted like an arrow through all the halls down all the stairs and across the yard",
+     "seconds": 6.45
+    },
+    {
+     "id": "07b",
+     "text": "To give an idea of these conversations i will report one of them in full",
+     "seconds": 4.99
+    },
+    {
+     "id": "07c",
+     "text": "You have come andella andella was the name of jane's doll to make rosalie a visit",
+     "seconds": 6.46
+    },
+    {
+     "id": "07d",
+     "text": "Seeing that i am so fine i may as well go and visit the king",
+     "seconds": 5.01
+    }
+   ]
+  },
+  {
+   "who": "ru-3056",
+   "language": "ru",
+   "noise": -2,
+   "sample": 13.34,
+   "sentences": [
+    {
+     "id": "08a",
+     "text": "Лети хоть до ночной звезды, А быть тебе без бороды!\" Боязнь объемлет Черномора",
+     "seconds": 7.04
+    },
+    {
+     "id": "08b",
+     "text": "Всю ночь бесчувственный Руслан Лежал во мраке под горою. Часы летели.",
+     "seconds": 6.98
+    },
+    {
+     "id": "08c",
+     "text": "Накинув тихо покрывало На деву спящую, Руслан Идет и на коня садится",
+     "seconds": 6.2
+    },
+    {
+     "id": "08d",
+     "text": "И видит он среди гостей В бою сраженного Рогдая: Убитый как живой сидит",
+     "seconds": 6.84
+    }
+   ]
+  },
+  {
+   "who": "en-8230",
+   "language": "en",
+   "noise": 5,
+   "sample": 13.315,
+   "sentences": [
+    {
+     "id": "09a",
+     "text": "This knowledge is memory in one sense though in another it is not",
+     "seconds": 4.59
+    },
+    {
+     "id": "09b",
+     "text": "The first of our vague but indubitable data is that there is knowledge of the past",
+     "seconds": 6.34
+    },
+    {
+     "id": "09c",
+     "text": "Remembering has to be a present occurrence in some way resembling or related to what is remembered",
+     "seconds": 6.56
+    },
+    {
+     "id": "09d",
+     "text": "In this case as in most others what may be taken as certain in advance is rather vague",
+     "seconds": 6.26
+    }
+   ]
+  },
+  {
+   "who": "ru-5548",
+   "language": "ru",
+   "noise": 1,
+   "sample": 14.92,
+   "sentences": [
+    {
+     "id": "10a",
+     "text": "В тени хранительной темницы Утаены их красоты: Так аравийские цветы Живут за стеклами теплицы.",
+     "seconds": 6.42
+    },
+    {
+     "id": "10b",
+     "text": "Чубук в руках его потух; Недвижим, и дохнуть не смея, У двери знака ждет эвнух .",
+     "seconds": 5.38
+    },
+    {
+     "id": "10c",
+     "text": "Езерский сам же твердо ведал, Что дед его, великий муж, Имел пятнадцать тысяч душ.",
+     "seconds": 5.08
+    },
+    {
+     "id": "10d",
+     "text": "Могучих предков правнук бедный, Люблю встречать их имена В двух-трех строках Карамзина.",
+     "seconds": 5.22
+    }
+   ]
+  },
+  {
+   "who": "en-8455",
+   "language": "en",
+   "noise": -1,
+   "sample": 12.825,
+   "sentences": [
+    {
+     "id": "11a",
+     "text": "You will allow me to suggest said he that that is a matter of opinion",
+     "seconds": 4.94
+    },
+    {
+     "id": "11b",
+     "text": "This she said was true hospitality and i am not sure that i did not agree with her",
+     "seconds": 5.92
+    },
+    {
+     "id": "11c",
+     "text": "On arriving at home at my own residence i found that our salon was filled with a brilliant company",
+     "seconds": 6.24
+    },
+    {
+     "id": "11d",
+     "text": "You have come to us threatening us with absolute destruction",
+     "seconds": 4.74
+    }
+   ]
+  },
+  {
+   "who": "ru-2826",
+   "language": "ru",
+   "noise": -5,
+   "sample": 13.16,
+   "sentences": [
+    {
+     "id": "12a",
+     "text": "Ничто его не тяготит, Ничто не брякнет пеший, конный - Все тот же он",
+     "seconds": 5.73
+    },
+    {
+     "id": "12b",
+     "text": "И жизни дух проснулся в нем, Невнятный стон в устах раздался",
+     "seconds": 4.68
+    },
+    {
+     "id": "12c",
+     "text": "Нет, я не знал любви взаимной, Любил один, страдал один",
+     "seconds": 5.28
+    },
+    {
+     "id": "12d",
+     "text": "в домах зажглись огни, И постепенно шум нестройный Умолкнул",
+     "seconds": 5.12
+    }
+   ]
+  }
+ ]
+}

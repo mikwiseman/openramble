@@ -4,7 +4,7 @@ import Foundation
 /// the local journal. Numbers and a few fixed names, never a word and never a sound.
 public struct WhisperNumbers: Codable, Sendable, Equatable {
     public enum Outcome: String, Codable, Sendable {
-        /// Voice Lock left a take blank: its words were shown for a click, or there were none.
+        /// Voice Lock left a take blank: there were words that didn't go in at once, or there were none.
         case offered, blank
         /// The lesson took a piece, or this is why it didn't.
         case counted, tooShort, tooQuiet, tooNoisy, anotherVoice, notAWhisper
