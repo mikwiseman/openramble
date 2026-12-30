@@ -658,7 +658,11 @@ extension DictationController {
                 let sound = Array(samples[range]), known = stretch.known.map(\.text).joined(separator: " ")
                 guard let raw = await inTime(end, { await english(sound, known) }),
                       let text = door.admit(untimed: raw, heard: range) else { continue }
-                read[index] = MixedEar.timed(text, like: stretch.first, in: stretch.time)
+                let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty,
+                      !EnglishEyesRule.runaway(trimmed, seconds: Double(sound.count) / 16_000),
+                      !EnglishEyesRule.loops(trimmed) else { continue }
+                read[index] = MixedEar.timed(trimmed, like: stretch.first, in: stretch.time)
             }
         }
         guard !Task.isCancelled else { return nil }
