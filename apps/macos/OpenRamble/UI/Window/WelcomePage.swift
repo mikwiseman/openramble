@@ -494,8 +494,9 @@ struct WelcomeTryItView: View {
         .frame(maxWidth: .infinity, minHeight: WindowType.lead.lineHeight)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: [told ?? text, underlined].compactMap(\.self).joined(separator: " ")))
-        // Of a first sentence that isn't only a try, the message tells the same.
-        .saysAloud(told ?? (isAgain ? whyNothingCame : nil))
+        // Of a first sentence that isn't only a try, the message tells the same,
+        // except in voice-note mode where DictationOverlay does not run.
+        .saysAloud(told ?? (mode.announcesFailure(isAgain: isAgain) ? whyNothingCame : nil))
     }
 
     /// The largest words of the page, because they are what the person does.
@@ -875,7 +876,10 @@ final class WelcomeLocalTrial {
         mic.onFirstSound = { [weak self, weak mic] in
             Task { @MainActor in
                 guard let self, let mic, self.capture === mic, self.phase == .listening else { return }
-                self.hears = true
+                if !self.hears {
+                    self.hears = true
+                    SystemAccessibilityAnnouncer().playCue()
+                }
             }
         }
         task = Task { @MainActor [weak self, weak state] in
