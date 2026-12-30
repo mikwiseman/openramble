@@ -771,7 +771,8 @@ struct HoldAndSpeak: View {
                 role: role,
                 spoken: hold.spoken([state.hotkey.title]),
                 ink: Bauspiel.Palette.ink,
-                isCentred: true
+                isCentred: true,
+                besideControl: KeyFace.air(role.size)
             ) { _ in
                 KeyWord(state: state, name: key, role: role)
             }

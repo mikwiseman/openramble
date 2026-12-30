@@ -154,6 +154,37 @@ struct ContrastEdge<Outline: InsettableShape>: ViewModifier {
     }
 }
 
+/// Light paper for a few words where the desk shines through the page, which it still does a
+/// little here. It is no glass: these are words, and their buttons lie flat on it.
+struct Pane: ViewModifier {
+    /// Grey words on it keep 4.5:1 wherever they keep it on the page itself.
+    private static let paper = 0.6
+
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: WindowSize.paneRadius, style: .continuous)
+        content
+            .background {
+                shape.fill(Bauspiel.Palette.raised.opacity(Self.paper))
+                    // Dark paper is no lighter than the page. Some light on it, and an edge as fine as
+                    // that of glass, tell them apart.
+                    .overlay { if scheme == .dark { shape.fill(Bauspiel.Palette.wellHi) } }
+            }
+            .overlay {
+                if scheme == .dark || contrast == .increased {
+                    shape.strokeBorder(
+                        contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.hairline,
+                        lineWidth: Bauspiel.Line.contrastEdge
+                    )
+                    .allowsHitTesting(false)
+                }
+            }
+            .environment(\.pillsLieFlat, true)
+    }
+}
+
 /// What stands in an empty field, as pale as it is meant.
 ///
 /// macOS 26 writes it nearly black in the light and nearly white in the dark, whatever colour
@@ -610,5 +641,56 @@ struct PageTitle: View {
             .written(WindowType.title)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The title of a page that was opened from another one, and the way back to that: its name stands
+/// where it stood as a title, now on a quiet pill, and the name of this page follows it.
+struct OpenedTitle: View {
+    private static let pillInset: CGFloat = 12
+
+    let title: String
+    let from: String
+    /// For a page that has no other view for its keys.
+    let shortcut: KeyboardShortcut?
+    let back: () -> Void
+    @State private var isHovered = false
+    @FocusState private var isFocused: Bool
+
+    init(_ title: String, from: String, shortcut: KeyboardShortcut? = nil, back: @escaping () -> Void) {
+        self.title = title
+        self.from = from
+        self.shortcut = shortcut
+        self.back = back
+    }
+
+    var body: some View {
+        let outline = Capsule(style: .circular)
+        HStack(spacing: 8) {
+            Button(action: back) {
+                Text(from)
+                    .written(WindowType.title, isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
+                    .fixedSize()
+                    .padding(.horizontal, Self.pillInset)
+                    .frame(minHeight: WindowSize.pill)
+                    .background(isHovered ? Bauspiel.Palette.wellHi : Bauspiel.Palette.well, in: outline)
+                    .modifier(ContrastEdge(shape: outline))
+                    .contentShape(outline)
+            }
+            .buttonStyle(.plain)
+            .keyboardShortcut(shortcut)
+            .focused($isFocused)
+            .modifier(FocusRing(shape: outline, isShown: isFocused))
+            .onHover { isHovered = $0 }
+            .animation(Bauspiel.Motion.quick, value: isHovered)
+            .help(L10n.mac("Back"))
+            .accessibilityHint(L10n.mac("Back"))
+            // The pill hangs into the margin, so that the word stays where it stood.
+            .padding(.leading, -Self.pillInset)
+            ToolIcon(symbol: "chevron.right", size: 18)
+                .foregroundStyle(Bauspiel.Palette.secondary)
+            PageTitle(title)
+        }
+        .frame(minHeight: WindowSize.pill)
     }
 }

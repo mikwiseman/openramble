@@ -118,14 +118,8 @@ struct NumbersPage: View {
     }
 
     private var name: some View {
-        HStack(spacing: 12) {
-            Button(action: window.leave) { ToolIcon(symbol: "chevron.left", size: 18) }
-                .buttonStyle(.pill(.soft, round: true))
-                .keyboardShortcut(window.key(.cancelAction))
-                .help(L10n.mac("Back"))
-                .accessibilityLabel(L10n.mac("Back"))
-            PageTitle(L10n.mac("Numbers"))
-        }
+        // Only Home opens this page.
+        OpenedTitle(L10n.mac("Numbers"), from: L10n.mac("Home"), shortcut: window.key(.cancelAction), back: window.leave)
     }
 
     private func questions(_ views: [NumbersView], chosen: NumbersView) -> some View {

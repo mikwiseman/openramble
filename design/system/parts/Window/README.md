@@ -1,6 +1,6 @@
 One window: everything that was said on the left, one page beside it, and Record at the foot of the list.
 
-- **On the Mac** the list stands on glass that shows what lies behind the window. The page is `sheet`, solid, and goes from edge to edge. A hairline parts them.
+- **On the Mac** the list stands on glass that shows what lies behind the window. The page is `sheet`, solid, and goes from edge to edge. Only Home shows the desk too. A hairline parts them.
 - **The dock** is one bar of glass at the foot of a page, 52 high and 520 wide: the sound, the main button, the three dots. The words go away as they come near to it. Everything that can be done with a page is in it and nowhere else, and a button has the same place on every page.
 - **One middle.** The words of every page stand in the middle of it, no wider than 748 and aligned at their start. Where the list is away, Record lies at the end of the dock, and both together are as wide as the words. The dock, Record and the bar of a recording that runs have the same middle, and all of them stand on one line, 12 over the edge of the window, as Record stands 12 from its side.
 - **Elsewhere** the window is `ground` with one `sheet` on it, 8 from the edge, with corners of 20, until each platform is next worked on. There is one sheet and never a second one on it.
@@ -8,7 +8,8 @@ One window: everything that was said on the left, one page beside it, and Record
 - On a page the words are above and the voice is below. What is read comes first.
 - A page has a title or a sentence, not both. It is read no wider than 860.
 - Under 860 the list lies over the page. Under it nothing else changes its place. On the Mac it is a pane of dense glass then, with corners of 20.
-- **The first run** has no list and stands on the Mac's own material for a window (`StageGround`), not on glass.
+- **The first run** has no list. It and Home stand on the Mac's own material for a window (`StageGround`), not on glass. No strip of paper lies there: words end under the window's own buttons and over Record.
+- **A page that was opened from another one** has the name of that before its own, on a quiet pill that leads back: "Settings › Privacy", "Home › Numbers".
 - On the Mac ⌃⌘S hides the list and brings it back, as the button at the top does.
 - The strip at the top belongs to the window's own buttons. Nothing to press stands there.
 - Nothing opens a second window. What needs a moment alone (teaching a voice, the year, the guide) is a page with a way back.
@@ -21,7 +22,7 @@ One window: everything that was said on the left, one page beside it, and Record
 | Windows, Linux, where it is | `go`, `leave`, `shape` | `apps/desktop/ui/window/place.mjs` |
 | Mac | `RambleWindow` | `apps/macos/OpenRamble/UI/Window/RambleWindow.swift` |
 | Mac, where it is | `WindowPage` | `apps/macos/OpenRamble/UI/Window/WindowPage.swift` |
-| Mac, a page | `PageScroll`, `PageWithFoot`, `PageTitle` | `apps/macos/OpenRamble/UI/Window/WindowControls.swift` |
+| Mac, a page | `PageScroll`, `PageWithFoot`, `PageTitle`, `OpenedTitle` | `apps/macos/OpenRamble/UI/Window/WindowControls.swift` |
 | Mac, what floats, and the grounds | `floats`, `Dock`, `FloatingGroup`, `SidebarGround`, `StageGround` | `apps/macos/OpenRamble/UI/Floating.swift` |
 | Mac, one thing at a time | `CalmStage`, `StageFoot`, `StageButton` | `apps/macos/OpenRamble/UI/Window/CalmStage.swift` |
 | iPhone | `RootView` | `apps/ios/OpenRamble/UI/RootView.swift` |

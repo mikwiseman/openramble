@@ -36,49 +36,18 @@ struct SettingsPage: View {
     }
 }
 
-/// The title of the first page, and on an opened page the way to it: "Settings" stands where it
-/// stood, now on a pill that leads back, and the name of the page follows it.
+/// The title of the first page, and on an opened page the way to it: "Settings" stays where it stood.
 private struct SettingsTitle: View {
     let group: SettingsGroup
     let window: WindowModel
-    @State private var isHovered = false
-    @FocusState private var isFocused: Bool
-
-    private static let pillInset: CGFloat = 12
 
     var body: some View {
-        HStack(spacing: 8) {
-            if group == .dictation {
-                PageTitle(group.pageTitle)
-            } else {
-                Button(action: window.leaveSettingsGroup) {
-                    Text(SettingsGroup.dictation.pageTitle)
-                        .written(WindowType.title, isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
-                        .fixedSize()
-                        .padding(.horizontal, Self.pillInset)
-                        .frame(minHeight: WindowSize.pill)
-                        .background(isHovered ? Bauspiel.Palette.wellHi : Bauspiel.Palette.well, in: outline)
-                        .modifier(ContrastEdge(shape: outline))
-                        .contentShape(outline)
-                }
-                .buttonStyle(.plain)
-                .focused($isFocused)
-                .modifier(FocusRing(shape: outline, isShown: isFocused))
-                .onHover { isHovered = $0 }
-                .animation(Bauspiel.Motion.quick, value: isHovered)
-                .help(L10n.mac("Back"))
-                .accessibilityHint(L10n.mac("Back"))
-                // The pill hangs into the margin, so that the word stays where it stood.
-                .padding(.leading, -Self.pillInset)
-                ToolIcon(symbol: "chevron.right", size: 18)
-                    .foregroundStyle(Bauspiel.Palette.secondary)
-                PageTitle(group.pageTitle)
-            }
+        if group == .dictation {
+            PageTitle(group.pageTitle).frame(minHeight: WindowSize.pill)
+        } else {
+            OpenedTitle(group.pageTitle, from: SettingsGroup.dictation.pageTitle, back: window.leaveSettingsGroup)
         }
-        .frame(minHeight: WindowSize.pill)
     }
-
-    private var outline: Capsule { Capsule(style: .circular) }
 }
 
 /// One page: its title, its rows in blocks, and on the first one the doors to the others.

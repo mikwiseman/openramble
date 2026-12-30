@@ -31,10 +31,9 @@ struct WhatsNewCard: View {
             .help(L10n.tr("Dismiss"))
         }
         .padding(EdgeInsets(top: 14, leading: 20, bottom: 14, trailing: 14))
-        .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
+        .modifier(Pane())
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L10n.mac("What’s New in Ramble"))
-        .environment(\.pillsLieFlat, true)
     }
 }
 

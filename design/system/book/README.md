@@ -23,12 +23,12 @@ The reeds, or the grass, are the one picture that moves. They show how loud the 
 
 **What is read lies on paper. What is pressed floats over it.** This says of every part where it stands and what it is made of.
 
-- **Paper.** A page is `sheet`: solid, still, and from edge to edge. Nothing shows through it.
+- **Paper.** A page is `sheet`: solid, still, and from edge to edge. Nothing shows through it. Only Home and the first run, where there is little to read, let the desk through, and what is read there lies on a pane of light paper.
 - **Glass.** What floats is the system's own Liquid Glass. Ramble draws none of its own. Only the one main button has a colour, and that is `ink`. Glass is never tinted to make words readable: in the dark a tint turns light over a white page. A sheet of paper on the glass does it.
 - **One dock for each page.** What can be done with a page stands in one bar at its foot: its sound first, then the main button, then the rest behind three dots. The words scroll away under it. A page on which there is nothing to do has no dock. Words fade only where something floats over them, and once.
 - **Never glass on glass.** What stands inside something that floats lies flat: the buttons in a dock, the tabs in a sheet. What floats over the list is paper with a fine edge, because the list is glass: Record, what is said over it, and the button that hides the list. Over a page the same things are glass.
 - **Glass is for what is pressed and stands free.** A button in a row, in a card, in a form or in a line of words lies flat. What only says something, such as the sign of an open microphone, is never glass.
-- **A window is no control.** The first run has the whole window, and its ground is the Mac's own material for that (`StageGround`): the desk shines softly through it, and its buttons can be glass.
+- **A window is no control.** The first run and Home stand on the Mac's own material for a window (`StageGround`) and not on glass: the desk shines softly through it, and the buttons on it can be glass. Every word on it is `ink` or `secondary`, never `caption`. From there to a page of paper the ground fades with the page.
 - **Glass that comes, comes out of glass.** What is said over Record flows out of it and back, and the dots of Numbers widen into the question that was chosen (`FloatingGroup`). With Reduce Motion it is only there.
 - **No page of words stands on glass.** The list does, because there is little to read there, and about two thirds of its ground is paper. The dictation window lies over other people's words, so enough paper lies on its glass (`PaperOnGlass`) that nobody can read what is behind it and everybody can read what is on it.
 - **A sheet and a popover have no ground of their own.** The system gives them one.

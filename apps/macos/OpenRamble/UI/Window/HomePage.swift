@@ -33,6 +33,7 @@ struct HomePage: View {
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
+            .clipShape(HomeGlimpse(shape))
             .animation(still ? nil : Bauspiel.Motion.move, value: fit)
             .animation(still ? nil : Bauspiel.Motion.move, value: said)
         }
@@ -54,9 +55,15 @@ struct HomePage: View {
                 HomeFacesView(state: state, window: window, picture: fit.picture, heights: $cards)
                     .transition(.opacity)
                 if fit.showsNumbers, let numbers = days?.numbers {
-                    HomeNumbers(numbers: numbers) { window.openNumbers(.days) }
-                        .padding(.top, HomeLayout.overNumbers)
-                        .transition(.opacity)
+                    Group {
+                        if numbers.words > 0 {
+                            HomeNumbers(numbers: numbers) { window.openNumbers(.days) }
+                        } else {
+                            WhereItTypes()
+                        }
+                    }
+                    .padding(.top, HomeLayout.overNumbers)
+                    .transition(.opacity)
                 }
             }
         }
@@ -103,7 +110,7 @@ struct HomePage: View {
             room: HomeLayout.room(in: page, top: shape.top, lift: shape.lift),
             above: above,
             cards: cards.whole(of: MainSwitch.allCases.filter { state.has($0) }, asks: window.asksAboutLips, isNarrow: shape.isNarrow),
-            hasNumbers: (days?.numbers.words ?? 0) > 0
+            hasNumbers: days != nil
         )
     }
 
@@ -112,6 +119,34 @@ struct HomePage: View {
         var how = Transaction()
         how.disablesAnimations = isFirst
         withTransaction(how, change)
+    }
+}
+
+/// Where Home is seen. Under the window's own buttons and under Record there are no words. On paper
+/// they grow pale there, and here there is no paper, so they end. It is a plain rectangle and no
+/// mask: glass sees nothing behind it from inside a mask.
+private struct HomeGlimpse: Shape {
+    let top: CGFloat
+    let foot: CGFloat
+
+    init(_ shape: WindowShape) {
+        top = shape.isListBeside ? 0 : WindowSize.bar
+        foot = shape.lift > 0 ? DockSize.foot + DockSize.height : 0
+    }
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX, y: rect.minY + top, width: rect.width, height: max(0, rect.height - top - foot)))
+    }
+}
+
+/// Stands where the numbers will be for whoever has none yet.
+private struct WhereItTypes: View {
+    var body: some View {
+        Text(L10n.mac("Ramble types where your cursor is, in any app."))
+            .written(WindowType.text, Bauspiel.Palette.secondary)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(minHeight: WindowSize.pill)
     }
 }
 
@@ -237,7 +272,7 @@ private struct WordsAsTheyCome: View {
     }
 
     private var words: Text {
-        let quiet: Text = Text(verbatim: tail.quiet).foregroundStyle(Bauspiel.Palette.caption)
+        let quiet: Text = Text(verbatim: tail.quiet).foregroundStyle(Bauspiel.Palette.secondary)
         let fresh: Text = Text(verbatim: tail.fresh).foregroundStyle(Bauspiel.Palette.ink)
         return quiet + fresh
     }
