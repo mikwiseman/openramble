@@ -141,9 +141,11 @@ enum MenuBarStatus {
             return L10n.tr("Ramble: recording, but not the others in the call")
         }
         switch state {
-        // Only the dictation rests. "Paused" would say that of the recording, too.
-        case .listening where isPaused && isRecordingMeeting: return L10n.tr("Ramble: recording")
-        case .listening: return isPaused ? L10n.tr("Ramble: paused") : L10n.tr("Ramble: listening")
+        // Also before the microphone hears. Where a recording goes on, only the dictation rests, and
+        // "paused" would say that of both.
+        case .preparing where isPaused, .listening where isPaused:
+            return isRecordingMeeting ? L10n.tr("Ramble: recording") : L10n.tr("Ramble: paused")
+        case .listening: return L10n.tr("Ramble: listening")
         case .transcribing: return L10n.tr("Ramble: writing")
         case .inserting: return L10n.tr("Ramble: inserting text")
         case .preparing: return L10n.tr("Ramble: turning on the microphone")
