@@ -252,6 +252,15 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     }
 }
 
+/// The clipboard of a test. Empty unless the test copies something.
+final class FakeCopiedText: CopiedTextReading, @unchecked Sendable {
+    private let lock = NSLock()
+    private var copied: String?
+
+    func copy(_ text: String?) { lock.withLock { copied = text } }
+    func text() -> String? { lock.withLock { copied } }
+}
+
 final class FakePasteboard: DictationPasteboard, @unchecked Sendable {
     /// When the target reads the dictation.
     enum ReadMode {
@@ -702,6 +711,7 @@ final class AppHarness {
     let suiteName: String
     let defaults: UserDefaults
     let focusedField = FakeFocusedField()
+    let copiedText = FakeCopiedText()
     let clipboardRestoreReporter = ClipboardRestoreReporter()
     let permissions = FakePermissions()
     let microphonePermissionFlow = FakeMicrophonePermissionFlow()
@@ -990,6 +1000,7 @@ final class AppHarness {
                 localTranscriber: recognizer ?? warmUpEngine.map { LocalTranscriber(engine: $0) },
                 importRecognizer: importEngine,
                 focusedFieldReader: focusedField,
+                copiedText: copiedText,
                 clipboardRestoreReporter: clipboardRestoreReporter,
                 cleanupLegacyAgentStaging: cleanupLegacyAgentStaging,
                 makeMeetingCapture: { [meetingCapture, nextMeetingCapture] directory, _, includeSystemAudio, onLevels, onSegment, _ in

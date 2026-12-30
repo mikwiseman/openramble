@@ -253,12 +253,13 @@ extension AppState {
     // MARK: - #6 Zero-Config Git Repo Context (`@file` + Spoken Shell Idioms)
 
     /// Ordered vocabulary merged via `DynamicVocabularyPriority`:
-    /// personal dictionary → active repo context → focused field context.
+    /// personal dictionary → what was copied → active repo context → focused field context.
     public var effectiveRecognitionVocabulary: [String] {
         let userTerms = Self.vocabularyTerms(from: replacements)
         let repoTerms = activeRepoContext?.allBoostTerms ?? []
         return DynamicVocabularyPriority.merge(
             userDictionary: userTerms,
+            copied: NamesInText.vocabulary(for: copiedNames.map(\.written)),
             repoContext: repoTerms,
             fieldContext: activeFieldContextTerms
         )

@@ -3,7 +3,8 @@ import Foundation
 /// A Bloom filter over the lower case words of SCOWL up to size 50. It can
 /// call a rare name ordinary (about one in a hundred), which leaves the name as
 /// it was heard; it never calls an ordinary word a name. Built by
-/// `scripts/build_en_words.py` in the form of `ru-words.bloom`.
+/// `scripts/build_en_words.py` in the form of `ru-words.bloom`, as are the first
+/// names that `OrdinaryWords` reads with it.
 struct EnglishWords: Sendable {
     private let bits: [UInt8]
     private let size: UInt64
@@ -23,8 +24,8 @@ struct EnglishWords: Sendable {
     /// Without the list every word is ordinary, so no word becomes a name.
     private init() { bits = [0xFF]; size = 8; probes = 1 }
 
-    static func load() -> EnglishWords {
-        guard let url = Bundle.module.url(forResource: "en-words", withExtension: "bloom"),
+    static func load(_ list: String = "en-words") -> EnglishWords {
+        guard let url = Bundle.module.url(forResource: list, withExtension: "bloom"),
               let data = try? LocalFile.read(url), let words = EnglishWords(data) else { return EnglishWords() }
         return words
     }

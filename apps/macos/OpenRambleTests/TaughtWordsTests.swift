@@ -86,6 +86,30 @@ final class TaughtWordsTests: XCTestCase {
         }
     }
 
+    /// Copy a message, answer by voice: its names count as taught for that one dictation, and files hear nothing of them.
+    func testTheNamesOfACopiedMessageHelpTheAnswerAndAreForgotten() async throws {
+        try harness.installModelMarker()
+        let recognizer = ScriptedImportRecognizer()
+        harness.recognizer = recognizer
+        let state = harness.makeState()
+        state.addReplacement(spoken: "open ramble", written: "OpenRamble")
+        await state.refreshModelState()
+        harness.copiedText.copy("Could you ask Xiomara Quintero to look at it?")
+        harness.transcription.text = "I asked quintero this morning"
+
+        harness.monitor.onPress?()
+        try await wait("the name") { await recognizer.vocabularies.last == ["OpenRamble", "Quintero"] }
+        harness.copiedText.copy(nil)
+        harness.monitor.onRelease?()
+        try await wait("the text") { await !self.harness.inserter.insertedTexts.isEmpty && state.dictationState == .idle }
+
+        let inserted = await harness.inserter.insertedTexts.last
+        XCTAssertTrue(inserted?.contains("I asked Quintero this morning") == true)
+        try await wait("the name gone") { await recognizer.vocabularies.last == ["OpenRamble"] }
+        let forFiles = await harness.importEngine.vocabularies
+        XCTAssertFalse(forFiles.contains { $0.contains("Quintero") })
+    }
+
     /// Nobody is asked for their languages: the keyboards say them, and a
     /// keyboard added later says one more. A file can hold anybody's voice, so
     /// the recognizer for files hears nothing about them.

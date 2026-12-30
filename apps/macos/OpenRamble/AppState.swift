@@ -155,6 +155,8 @@ public struct AppEnvironment {
     /// at other people’s windows, so there is a seam: “turned off means we can’t read” otherwise
     /// there is nothing to prove, but you will have to prove it in the README.
     public var focusedFieldReader: any FocusedFieldReading
+    /// The clipboard, whose names an answer by voice spells right.
+    public var copiedText: any CopiedTextReading
     /// Where the inserter reports a clipboard it could not put back.
     public var clipboardRestoreReporter: ClipboardRestoreReporter
     /// One-release upgrade cleanup for voice files staged by the retired MCP
@@ -332,6 +334,7 @@ public struct AppEnvironment {
         localTranscriber: (any DictationRecognizing)? = nil,
         importRecognizer: (any DictationRecognizing)? = nil,
         focusedFieldReader: any FocusedFieldReading = SystemFocusedFieldReader(),
+        copiedText: any CopiedTextReading = SystemCopiedText(),
         clipboardRestoreReporter: ClipboardRestoreReporter,
         cleanupLegacyAgentStaging: @escaping @Sendable () throws -> Void = {},
         makeMeetingCapture: @escaping MeetingCaptureFactory = { directory, device, includeSystemAudio, onLevels, onSegment, onFailure in
@@ -436,6 +439,7 @@ public struct AppEnvironment {
         self.localTranscriber = localTranscriber
         self.importRecognizer = importRecognizer
         self.focusedFieldReader = focusedFieldReader
+        self.copiedText = copiedText
         self.clipboardRestoreReporter = clipboardRestoreReporter
         self.cleanupLegacyAgentStaging = cleanupLegacyAgentStaging
         self.makeMeetingCapture = makeMeetingCapture
@@ -2226,7 +2230,7 @@ public final class AppState {
     func publishVocabulary() {
         let base = Self.vocabularyTerms(from: replacements)
         let dictationTerms = effectiveRecognitionVocabulary
-        let forms = TaughtForm.forms(for: replacements, snippets: snippets, ownNames: ownNames)
+        let forms = TaughtForm.forms(for: replacements + copiedNames, snippets: snippets, ownNames: ownNames)
         // Only personal dictionary entries are names for the Russian reader.
         secondEars.setRussianVocabulary(base)
         Task { [transcriber, importRecognizer] in
@@ -2555,6 +2559,32 @@ public final class AppState {
     /// on every page that asked for it.
     var louderMicrophone: String?
     @ObservationIgnored var openSoundInputSettings: @MainActor () -> Void = Permissions.openSoundInputSettings
+    /// Whoever copies a message and answers by voice says its names. They count as taught words until the take ends;
+    /// nothing of the clipboard is kept or logged.
+    ///
+    /// Read beside the take, never in front of it: the application that the text was copied in may be slow to hand it over.
+    private func readCopiedNames() {
+        let own = [lastDictation?.insertedText].compactMap { $0 } + history.prefix(100).map(\.text)
+        let taught = Set(replacements.flatMap { [$0.spoken.lowercased(), $0.written.lowercased()] })
+        copiedNamesReading?.cancel()
+        copiedNamesReading = Task { [weak self, copiedText] in
+            let names = await Task.detached(priority: .userInitiated) {
+                copiedText.text().map { NamesInText.extract(from: $0, writtenByRamble: own) } ?? []
+            }.value.filter { !taught.contains($0.lowercased()) }
+            guard let self, !Task.isCancelled, names != self.copiedNames.map(\.written) else { return }
+            copiedNames = names.map { DictionaryReplacement(spoken: $0, written: $0) }
+            publishVocabulary()
+        }
+    }
+
+    private func forgetCopiedNames() {
+        copiedNamesReading?.cancel()
+        copiedNamesReading = nil
+        guard !copiedNames.isEmpty else { return }
+        copiedNames = []
+        publishVocabulary()
+    }
+
     /// History could not keep the take (or its recording) now ending. Said
     /// inside the take's one notice, by `takeEndingNotice`.
     @ObservationIgnored private var takeSaveNotice: TakeSaveNotice?
@@ -2572,6 +2602,10 @@ public final class AppState {
     let editWatcher: EditLearningWatcher
     private let focusedFieldReader: any FocusedFieldReading
     @ObservationIgnored var activeFieldContextTerms: [String] = []
+    private let copiedText: any CopiedTextReading
+    /// The names in what the person copied, for this take only.
+    @ObservationIgnored private(set) var copiedNames: [DictionaryReplacement] = []
+    @ObservationIgnored private var copiedNamesReading: Task<Void, Never>?
 
     /// Whether to learn from edits of inserted text. Only the field is read
     /// where the application itself inserted it, and only in the first half a minute.
@@ -2735,6 +2769,7 @@ public final class AppState {
                 ?? SettingsDefaults.detailedLogging
         )
         focusedFieldReader = environment.focusedFieldReader
+        copiedText = environment.copiedText
         editWatcher = EditLearningWatcher(reader: environment.focusedFieldReader)
         // No key = disabled: `bool(forKey:)` returns false. This
         // reads someone else's window and therefore requires an explicit opt-in.
@@ -3597,6 +3632,7 @@ public final class AppState {
                         self.reloadPendingRecoveryDrafts()
                     }
                     self?.clearFieldContext()
+                    self?.forgetCopiedNames()
                     self?.clearRepoContext()
                     self?.mediaPlaybackController.handleDictationEnded()
                     self?.continuingHistoryEntryID = nil
@@ -3633,6 +3669,7 @@ public final class AppState {
                     )
                     self?.noteTakeLevel()
                     self?.captureFieldContextIfEnabled()
+                    self?.readCopiedNames()
                     self?.refreshRepoContext(for: self?.controller?.takeTarget)
                     self?.warmEngineUnderVoice()
                 }
@@ -11521,9 +11558,12 @@ public final class AppState {
         // remains the specification the conformance fixtures record, and
         // `SharedCorePipelineTests` compares the two on every case in that
         // corpus.
+        // A meeting and a file have no target, and the clipboard has nothing to do with them.
+        let copied = target == nil ? [] : copiedNames
+        let taught = replacements + copied
         let corePipeline = TrailingSpacePipeline(
             wrapped: SharedCorePipeline(
-                replacements: StarterDictionary.missing(from: replacements) + replacements,
+                replacements: StarterDictionary.missing(from: taught) + taught,
                 snippets: snippets,
                 // The core checks the spoken ending before replacements and cleanup.
                 // Rechecking the finished text can revive a withdrawn “Send it.”
@@ -11533,7 +11573,7 @@ public final class AppState {
                 spokenCorrections: spokenCorrections,
                 mode: mode ?? category.defaultMode,
                 context: DictationContext(
-                    fieldTerms: activeFieldContextTerms,
+                    fieldTerms: activeFieldContextTerms + copied.map(\.written),
                     appCategory: resolvedContextCategory,
                     useBuiltInPack: true,
                     leavesYoOut: writingHabits.leavesYoOut,
