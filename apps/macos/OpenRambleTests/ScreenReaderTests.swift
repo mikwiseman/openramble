@@ -904,8 +904,57 @@ final class ScreenReaderTests: XCTestCase {
         try await wait("Record") { isAButton(L10n.tr("Record")) }
         state.startNewRecording()
         try await wait("Stop") { isAButton(L10n.tr("Stop recording")) }
-        try await wait("the time") { self.found().contains { $0.name.contains(L10n.tr("Recording")) } }
-        XCTAssertFalse(isAButton(L10n.tr("Recording")))
+        // Of plain words the interface hands on what stands in them, and drops a value beside them.
+        let times = (0...30).map { L10n.tr("Recording") + ", " + RecordingTime.spoken(TimeInterval($0)) }
+        try await wait("the time") { self.axStrings().contains(where: times.contains) }
+        XCTAssertFalse(found().contains { $0.role == kAXButtonRole && times.contains($0.name) })
+    }
+
+    /// In a narrow window Record floats over the page. A key or a screen reader scrolls no further
+    /// than it must, and a click on the row would then meet Record.
+    func testARowThatIsScrolledToStopsOverRecord() async throws {
+        let model = WindowModel()
+        model.go(to: .settings)
+        let window = show(harness.makeState(), model)
+        window.setContentSize(NSSize(width: 620, height: 612))
+        func button(_ name: String) -> Found? { found().last { $0.role == kAXButtonRole && $0.name == name } }
+        let doors = SettingsGroup.opened.map(\.pageTitle), name = L10n.tr("Record")
+        try await wait("the page and Record") { button(name) != nil && doors.allSatisfy { button($0) != nil } }
+        try await Task.sleep(for: .milliseconds(400))
+        let record = try place(of: XCTUnwrap(button(name)), in: window)
+        let last = try XCTUnwrap(doors.last)
+        let before = try place(of: XCTUnwrap(button(last)), in: window)
+        XCTAssertLessThan(before.minY, record.maxY, "the page has to scroll for this")
+
+        // They stand under one another at the foot of the page, so each is just out of sight.
+        for door in doors {
+            let row = try XCTUnwrap(button(door), door)
+            XCTAssertEqual(AXUIElementPerformAction(row.element, "AXScrollToVisible" as CFString), .success, door)
+            var stop = try place(of: row, in: window)
+            for _ in 0..<20 {
+                try await Task.sleep(for: .milliseconds(50))
+                let now = try place(of: XCTUnwrap(button(door)), in: window)
+                if now == stop { break }
+                stop = now
+            }
+            XCTAssertGreaterThanOrEqual(stop.minY, record.maxY, "\(door) lies behind Record")
+        }
+    }
+
+    /// The list and its shade lie over all of a narrow page, and no hand reaches what is under them.
+    func testWhatTheOpenListCoversIsNotThere() async throws {
+        let model = WindowModel()
+        model.go(to: .settings)
+        show(harness.makeState(), model).setContentSize(NSSize(width: 760, height: 700))
+        func isThere(_ name: String) -> Bool { found().contains { $0.role == kAXButtonRole && $0.name == name } }
+        let doors = SettingsGroup.opened.map(\.pageTitle)
+        try await wait("the page") { doors.allSatisfy(isThere) }
+
+        model.isListHidden = false
+        try await wait("only the list") { !doors.contains(where: isThere) }
+        XCTAssertTrue(isThere(L10n.tr("Record")), "it lies on the list")
+        model.isListHidden = nil
+        try await wait("the page again") { doors.allSatisfy(isThere) }
     }
 
     func testARowWithASwitchSaysItsNameOnce() async throws {

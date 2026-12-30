@@ -581,7 +581,7 @@ struct PageScroll<Content: View>: View {
     @State private var goesOn = false
 
     var body: some View {
-        let foot = 32 + shape.lift
+        let foot: CGFloat = 32
         ScrollView {
             VStack(alignment: .leading, spacing: spacing, content: content)
                 .frame(maxWidth: width - shape.side * 2, alignment: .leading)
@@ -595,6 +595,9 @@ struct PageScroll<Content: View>: View {
                     return page.frame(in: .scrollView).maxY - seen > foot
                 } action: { goesOn = $0 }
         }
+        // Not a part of the page, so that a row that is scrolled to by a key or a screen reader
+        // stops over Record and not behind it.
+        .contentMargins(.bottom, shape.lift, for: .scrollContent)
         .scrollIndicators(.automatic)
         .overlay(alignment: .bottom) {
             // Without the list Record floats there, and the window lays the fade that it needs.

@@ -174,8 +174,8 @@ private struct RecordPress: View {
                 Button(name(of: phase), action: tap)
                     .accessibilityHint(phase == .idle ? Self.purpose : "")
             } else {
-                Text(name(of: phase))
-                    .accessibilityValue(phase == .recording || isPaused ? RecordingTime.spoken(state.liveDuration) : "")
+                // Of plain words a screen reader reads the label and never the value.
+                Text(phase == .stopping ? name(of: phase) : name(of: phase) + ", " + RecordingTime.spoken(state.liveDuration))
             }
         }
     }
