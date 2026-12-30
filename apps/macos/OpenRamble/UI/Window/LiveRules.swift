@@ -50,6 +50,18 @@ struct RunningWords: Equatable {
         let fresh: String
         /// The sound is safe and its words are missing.
         let isFailed: Bool
+
+        /// How many letters it has now.
+        var length: Int { quiet.count + fresh.count }
+
+        /// Its letters with the ones after the first `seen` apart, which are only just coming.
+        func parted(after seen: Int) -> [(text: Substring, isFresh: Bool, isComing: Bool)] {
+            let ofFresh = max(0, seen - quiet.count)
+            return [
+                (quiet.prefix(seen), false, false), (quiet.dropFirst(seen), false, true),
+                (fresh.prefix(ofFresh), true, false), (fresh.dropFirst(ofFresh), true, true),
+            ].filter { !$0.0.isEmpty }
+        }
     }
 
     /// As many words as an eye takes in at once.

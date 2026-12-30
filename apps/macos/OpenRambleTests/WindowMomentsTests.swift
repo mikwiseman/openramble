@@ -28,6 +28,13 @@ final class WindowMomentsTests: XCTestCase {
         let words = RunningWords([said("one two three four five six seven eight nine ten eleven", at: 0)])
         XCTAssertEqual(words.parts.map(\.quiet), ["one two "])
         XCTAssertEqual(words.parts.map(\.fresh), ["three four five six seven eight nine ten eleven"])
+
+        // What has only just come is told apart, in both, and no letter is lost.
+        for seen in [0, 5, 8, 20, 99] {
+            let pieces = words.parts[0].parted(after: seen)
+            XCTAssertEqual(pieces.map { String($0.text) }.joined(), words.parts[0].quiet + words.parts[0].fresh)
+            XCTAssertEqual(pieces.filter { !$0.isComing }.map(\.text.count).reduce(0, +), min(seen, words.parts[0].length))
+        }
     }
 
     func testTheNewestWordsReachBackOverTheLastStretch() {

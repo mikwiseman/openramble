@@ -1,5 +1,6 @@
 Record is always in the same place, at the foot of the list, and it is the only red dot in a calm window.
 
+- It isn't the way to dictate, and doesn't call for a click: on the Mac its dot is 11 across at rest and 16 while it records, in the same place, and its hint says "Voice note or meeting".
 - A click starts and stops a recording. Holding it records for as long as it is held.
 - While it runs, the same button is the clock, with a flag for this moment, pause and Stop. Try it: the clock runs here too.
 - On the Mac a soft red round the dot grows with every voice that is recorded, from 14 to 32 across, and in silence it is gone. With Reduce Motion it doesn't grow and only gets clearer. No bars and no grass: the red already says that the microphone is open.

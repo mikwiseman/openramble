@@ -190,6 +190,7 @@ private struct HasDock<Bar: View>: ViewModifier {
     @ViewBuilder let bar: () -> Bar
     @Environment(\.windowShape) private var shape
     @Environment(\.dockRoom) private var room
+    @Environment(\.accessibilityReduceMotion) private var still
 
     func body(content: Content) -> some View {
         content
@@ -202,6 +203,8 @@ private struct HasDock<Bar: View>: ViewModifier {
                     .padding(.top, DockSize.head + room.over)
                     .padding(.bottom, DockSize.foot)
                     .background(alignment: .bottom) { DockFade(over: room.over) }
+                    // A recording that ends elsewhere gives Record its place back: both move as one.
+                    .animation(still ? nil : Bauspiel.Motion.move, value: room)
             }
             .preference(key: PageHasDock.self, value: true)
     }
