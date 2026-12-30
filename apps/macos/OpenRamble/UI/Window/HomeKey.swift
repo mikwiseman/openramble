@@ -87,8 +87,8 @@ struct KeyFace: View {
     /// The letters stand on the line of the sentence and are a little smaller, so in the middle of
     /// their key they would pull it down. By this much it stands higher round them.
     private static let lift: CGFloat = 0.03
-    /// Between the key and the comma that follows it.
-    static func air(_ size: CGFloat) -> CGFloat { size * 0.07 }
+    /// Between the key and the comma that follows it, which brings some air of its own.
+    static func air(_ size: CGFloat) -> CGFloat { size * 0.02 }
     static func radius(_ size: CGFloat) -> CGFloat { letters(size) * 0.3 }
 
     var body: some View {
