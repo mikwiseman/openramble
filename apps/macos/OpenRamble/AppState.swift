@@ -11731,6 +11731,10 @@ public final class AppState {
     }
 
     private func applyDictionaryBundle(_ bundle: DictionaryTransfer.BundleContent) {
+        if !bundle.snippets.isEmpty, let problem = snippetsProblem {
+            notify(DictationNotice(kind: .warning, topic: .dictionary, message: problem.message))
+            return
+        }
         let mergedWords = DictionaryTransfer.merge(existing: replacements, imported: bundle.replacements)
         let mergedSnippets = DictionaryTransfer.mergeSnippets(existing: snippets, imported: bundle.snippets)
         let totalAdded = mergedWords.added + mergedSnippets.added
@@ -11749,8 +11753,9 @@ public final class AppState {
             updateReplacements(mergedWords.replacements)
             guard replacements == mergedWords.replacements else { return }
         }
-        if (mergedSnippets.added > 0 || mergedSnippets.updated > 0), snippetsProblem == nil {
+        if mergedSnippets.added > 0 || mergedSnippets.updated > 0 {
             updateSnippets(mergedSnippets.snippets)
+            guard snippets == mergedSnippets.snippets else { return }
         }
         notify(
             DictationNotice(
