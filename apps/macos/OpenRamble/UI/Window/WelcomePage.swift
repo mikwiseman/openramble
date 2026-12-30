@@ -193,18 +193,12 @@ struct WelcomeTryItView: View {
     private var isTrialDictating: Bool {
         trialTake.isActive(dictationState: state.dictationState, currentSession: state.currentDictationSession)
     }
-    private var isListening: Bool {
-        (isTrialDictating && (state.dictationState == .preparing || state.dictationState == .listening))
-            || localTrial.phase == .listening
-    }
+    /// Where the dictation into this pad is. The next one can listen while the one before is written.
+    private var trial: DictationState { isTrialDictating ? state.menuBarState : .idle }
+    private var isListening: Bool { trial == .preparing || trial == .listening || localTrial.phase == .listening }
     /// The red dot asks the person to speak, so it waits for the microphone, as the panel does.
-    private var saysListening: Bool {
-        isListening && (state.microphoneHears && !state.isRamblePaused || localTrial.phase == .listening)
-    }
-    private var isWriting: Bool {
-        (isTrialDictating && (state.dictationState == .transcribing || state.dictationState == .inserting))
-            || localTrial.phase == .transcribing
-    }
+    private var saysListening: Bool { trial == .listening && !state.isRamblePaused || localTrial.hears }
+    private var isWriting: Bool { trial == .transcribing || trial == .inserting || localTrial.phase == .transcribing }
     private var isBusy: Bool { isListening || isWriting }
     /// A line that is read for a lesson isn't answered with what was heard.
     private var hasSentence: Bool {
@@ -641,7 +635,7 @@ struct WelcomeTryItView: View {
     /// Where the words will stand, before they are there.
     @ViewBuilder
     private var whatHappens: some View {
-        if localTrial.phase == .listening {
+        if localTrial.hears {
             // No other window says it: without the permission to type there is none.
             ListeningSign(isHearing: true) { [state, localTrial] in localTrial.wind(orOf: state) }
         } else if saysListening {
@@ -849,7 +843,9 @@ final class WelcomeLocalTrial {
         case idle, listening, transcribing
     }
 
-    private(set) var phase = Phase.idle
+    private(set) var phase = Phase.idle { didSet { hears = false } }
+    /// The microphone is open. Who speaks before that loses the first word.
+    private(set) var hears = false
     /// Why nothing came of the last try.
     private(set) var miss: WelcomeMiss?
     /// What stands on the button that starts one.
@@ -874,6 +870,12 @@ final class WelcomeLocalTrial {
         let isGiven = given != nil
         capture = mic
         phase = .listening
+        mic.onFirstSound = { [weak self, weak mic] in
+            Task { @MainActor in
+                guard let self, let mic, self.capture === mic, self.phase == .listening else { return }
+                self.hears = true
+            }
+        }
         task = Task { @MainActor [weak self, weak state] in
             let samples = await mic.listen { isGiven || Permissions.microphoneCaptureState.isGranted }
             guard let self, let state, !Task.isCancelled else { return }

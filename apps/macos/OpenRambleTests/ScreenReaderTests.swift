@@ -595,13 +595,17 @@ final class ScreenReaderTests: XCTestCase {
         func speak(_ samples: [Float], by button: String) async throws {
             mic.samples = samples
             try await click(button, in: window)
-            try await wait("it listens") { mic.isOpen }
+            try await wait("it listens") { mic.isOpen && self.axStrings().contains(L10n.tr("Listening")) }
             try await click(L10n.tr("Stop"), in: window)
         }
         func isSaid(_ miss: WelcomeMiss) -> Bool { axStrings().contains(miss.text) }
         let hello = (0..<8_000).map { 0.3 * sin(Float($0) * 2 * .pi * 200 / 16_000) }
 
-        try await speak([], by: L10n.mac("Speak a test sentence"))
+        // Nobody is asked to speak before the microphone hears.
+        try await click(L10n.mac("Speak a test sentence"), in: window)
+        try await wait("it is opened") { mic.isOpen && self.axStrings().contains(L10n.tr("Turning on the microphone")) }
+        XCTAssertFalse(axStrings().contains(L10n.tr("Listening")))
+        try await click(L10n.tr("Stop"), in: window)
         try await wait("no sound") { isSaid(.deaf) }
 
         try await speak(hello, by: L10n.tr("Try again"))
@@ -616,6 +620,24 @@ final class ScreenReaderTests: XCTestCase {
         try await speak(hello, by: L10n.tr("Try again"))
         try await wait("the words") { model.welcomeTrialText == "Hello Ramble." }
         XCTAssertFalse(isSaid(.broken))
+    }
+
+    /// Who presses the key again while the first sentence is written is heard already.
+    func testTheNextTryListensWhileTheFirstIsWritten() async throws {
+        let (state, _, _) = try await tryOut(.key, saying: "Meet me at seven.")
+        await harness.inserter.holdInsertions()
+        harness.monitor.onPress?()
+        try await wait("the first") { state.microphoneHears }
+        harness.monitor.onRelease?()
+        try await wait("it is written") { state.dictationState == .inserting && self.axStrings().contains(L10n.mac("Writing")) }
+        harness.monitor.onPress?()
+        try await wait("the second") { state.microphoneHears }
+        XCTAssertEqual(state.dictationState, .inserting)
+        try await wait("it says so") { self.axStrings().contains(L10n.tr("Listening")) }
+        XCTAssertFalse(axStrings().contains(L10n.mac("Writing")))
+        harness.monitor.onRelease?()
+        await harness.inserter.releaseInsertions()
+        try await wait("both") { state.dictationState == .idle }
     }
 
     /// The whisper has a row of its own beside how Ramble works, also for whoever has

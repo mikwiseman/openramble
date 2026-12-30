@@ -269,6 +269,8 @@ final class LocalDemoAudioCapture: @unchecked Sendable {
     private var room = ReedWind()
     private var currentWind: Double = 0
     private var closed = false
+    /// The microphone is open once its first sound is here. Set before it listens.
+    var onFirstSound: (@Sendable () -> Void)?
     private let result = AsyncStream<[Float]>.makeStream(bufferingPolicy: .bufferingOldest(1))
 
     init(source: any MeetingAudioSource, maxSeconds: Int = 8) {
@@ -307,10 +309,10 @@ final class LocalDemoAudioCapture: @unchecked Sendable {
     }
 
     private func add(_ block: [Float]) {
-        let full: Bool = lock.withLock {
-            guard !closed else { return false }
+        let (isFirst, full): (Bool, Bool) = lock.withLock {
+            guard !closed else { return (false, false) }
             let limit = maxSeconds * 16_000
-            let added = block.prefix(max(0, limit - samples.count))
+            let added = block.prefix(max(0, limit - samples.count)), isFirst = samples.isEmpty && !added.isEmpty
             samples.append(contentsOf: added)
             if !added.isEmpty {
                 let sumSq = added.reduce(Float.zero) { $0 + $1 * $1 }
@@ -319,8 +321,9 @@ final class LocalDemoAudioCapture: @unchecked Sendable {
                 currentLoudness = ReedField.loudness(decibels: db)
                 currentWind = room.blow(decibels: db, for: Double(added.count) / 16_000)
             }
-            return samples.count >= limit
+            return (isFirst, samples.count >= limit)
         }
+        if isFirst { onFirstSound?() }
         if full { finish() }
     }
 
