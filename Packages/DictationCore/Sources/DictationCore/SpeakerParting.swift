@@ -21,7 +21,7 @@ extension SpeakerClustering {
         segments: [DiarizationSegment],
         channelsToDiarize: Set<MeetingChannel>,
         sound: [Float],
-        read: ([Float]) async -> [WordTimestamp]
+        read: @Sendable ([Float]) async -> [WordTimestamp]
     ) async -> [UUID: [WordTimestamp]] {
         var heard: [UUID: [WordTimestamp]] = [:]
         for said in utterances where channelsToDiarize.contains(said.channel) && voices(in: said, segments).count > 1 {

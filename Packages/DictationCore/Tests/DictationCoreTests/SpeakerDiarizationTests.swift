@@ -154,15 +154,13 @@ final class SpeakerDiarizationTests: XCTestCase {
         ]
         var sound = [Float](repeating: 0.1, count: 44 * 16_000)
         for frame in 21 * 16_000..<23 * 16_000 { sound[frame] = 0 }
-        var lengths: [Int] = []
         let heard = await SpeakerClustering.wordTimes(in: said, segments: [
             DiarizationSegment(start: 0, end: 20, speakerID: "Speaker 1"),
             DiarizationSegment(start: 20, end: 45, speakerID: "Speaker 2"),
         ], channelsToDiarize: [.system], sound: sound) { samples in
-            lengths.append(samples.count / 16_000)
-            return [WordTimestamp(text: "word", start: 1, end: 2)]
+            [WordTimestamp(text: "\(samples.count / 16_000)", start: 1, end: 2)]
         }
-        XCTAssertEqual(lengths, [11, 20, 2], "in the pause, after 20 s at the latest, and no more than there is")
+        XCTAssertEqual(heard[said[1].id]?.map(\.text), ["11", "20", "2"], "in the pause, after 20 s at the latest, and no more than there is")
         XCTAssertEqual(heard[said[1].id]?.map { Int($0.start) }, [1, 13, 33])
         XCTAssertEqual(heard.count, 1)
     }
