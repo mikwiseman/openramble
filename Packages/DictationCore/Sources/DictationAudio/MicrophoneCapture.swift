@@ -4413,8 +4413,8 @@ public actor MicrophoneCapture: AudioCapturing {
     /// path. The only production call site reduces these samples to a waveform
     /// peak; recognition uses `CapturedRecording.samples` instead.
     private let sampleObserver: CoalescingSampleObserver
-    /// 0.4 s of silence where a pause begins, then nothing until it ends.
-    private let pauseGate = CapturePauseGate(seamSamples: 6_400)
+    /// Only the controls follow the newest take. Callbacks and recovery keep their own gate.
+    private let currentPauseGate = OSAllocatedUnfairLock<CapturePauseGate?>(initialState: nil)
     /// Where finished pieces of a running take go, when anybody wants them.
     ///
     /// Absent by default, and absent is the old behaviour exactly: nothing is
@@ -4612,17 +4612,17 @@ public actor MicrophoneCapture: AudioCapturing {
     }
 
     public nonisolated func setPaused(_ paused: Bool) -> Bool {
-        pauseGate.setPaused(paused)
+        guard let gate = currentPauseGate.withLock({ $0 }) else { return false }
+        gate.setPaused(paused)
         return true
     }
 
     public nonisolated var recordedSampleCount: Int {
-        pauseGate.committedSampleCount
+        currentPauseGate.withLock { $0 }?.committedSampleCount ?? 0
     }
 
-    public nonisolated var pauseSeamSamples: Int {
-        pauseGate.seamSamples
-    }
+    /// 0.4 s of silence where a pause begins, then nothing until it ends.
+    public nonisolated var pauseSeamSamples: Int { 6_400 }
 
     /// Ask for finished segments as the recording runs.
     ///
@@ -4823,8 +4823,8 @@ public actor MicrophoneCapture: AudioCapturing {
         let isThreeMicEnabled = activeThreeMicProvider != nil
         let sampleObserver = sampleObserver
         sampleObserver.reset()
-        let pauseGate = pauseGate
-        pauseGate.reset()
+        let pauseGate = CapturePauseGate(seamSamples: pauseSeamSamples)
+        currentPauseGate.withLock { $0 = pauseGate }
         let commitConverted: @Sendable (
             _ heard: [Float],
             _ frame: RecordingPCMFrame,
@@ -5891,7 +5891,7 @@ public actor MicrophoneCapture: AudioCapturing {
         let makeHandler = context.makeHandler
         let onLost = context.onLost
         let sampleObserver = sampleObserver
-        let pauseGate = pauseGate
+        let pauseGate = context.pauseGate
 
         let formatChangedOnce = OnceFlag()
         let onNextFormatChanged: @Sendable () -> Void = { [weak self] in
@@ -6116,7 +6116,7 @@ public actor MicrophoneCapture: AudioCapturing {
         let targetFormat = context.targetFormat
         let makeHandler = context.makeHandler
         let onLost = context.onLost
-        let pauseGate = pauseGate
+        let pauseGate = context.pauseGate
 
         let formatChangedOnce = OnceFlag()
         let onNextFormatChanged: @Sendable () -> Void = { [weak self] in
