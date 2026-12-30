@@ -10447,7 +10447,9 @@ public final class AppState {
                 self.voiceLockTeachingState = .completed
                 return
             }
-            let deviceUID = self.activeInputDeviceUID(self.preferredInputDeviceID)
+            let source = LessonMicrophone(preferredInputDeviceID: self.preferredInputDeviceID)
+            let input = source.inputDeviceID
+            let deviceUID = self.activeInputDeviceUID(input)
             // A kept voice that cannot be read stays until the new one is whole.
             let fresh = fresh || self.voiceLockStore?.isUnreadable == true
             var taught = fresh ? nil : self.voiceLockProfiles[VoiceLockProfileStore.deviceKey(for: deviceUID)]
@@ -10458,11 +10460,9 @@ public final class AppState {
             var feedback: VoiceLockTeachingFeedback?
 
             let ring = VoiceLockTeachingRing()
-            let input = self.preferredInputDeviceID
             let inputLevel = await Self.inputLevel(of: input)
             // Stopped meanwhile: the microphone must not open any more.
             guard !Task.isCancelled else { return }
-            let source = LessonMicrophone(preferredInputDeviceID: input)
             self.voiceLockTeachingSource = source
             defer {
                 source.stop()
