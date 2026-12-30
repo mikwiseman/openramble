@@ -261,9 +261,16 @@ extension AppState {
             return stride(from: 0, to: rows.count, by: 4).map { rows[$0] }
         }
         // No version fetches this file yet. Somebody who tries it has laid it there.
-        if follow != nil, let layers = paths.installedModel(at: Self.seeingLayersFile) {
-            listeners.seeing = secondEars.englishSeeing(with: URL(fileURLWithPath: layers)) { [weak self] samples in
-                await self?.voice(in: samples).flatMap { SpeakerConditioning($0) }
+        if follow != nil, let layers = paths.installedModel(at: Self.seeingLayersFile),
+           let ask = secondEars.englishSeeing(with: URL(fileURLWithPath: layers), { [weak self] samples in
+               await self?.voice(in: samples).flatMap { SpeakerConditioning($0) }
+           }) {
+            listeners.seeing = { english, sight, samples in
+                let began = ContinuousClock.now
+                let said = await ask(english, sight, samples)
+                let took = Int(began.duration(to: .now) / .milliseconds(1))
+                engineLog.notice("lips seen-while-hearing ms=\(took) result=\(said?.isEmpty == false ? "a-sentence" : "nothing", privacy: .public)")
+                return said
             }
         }
         return listeners
