@@ -308,7 +308,7 @@ public protocol HotkeyEventSource: AnyObject {
 /// text. A separate “Input Monitoring” is not requested.
 ///
 /// The monitor sees clicks, but does not remember anything and does not transmit: event
-/// is compared with the selected key, Escape and the space bar, everything else is discarded.
+/// is compared with the selected key and Escape, everything else is discarded.
 @MainActor
 public final class SystemHotkeyEventSource: HotkeyEventSource {
     /// Global monitors do not receive events while this app is active. The
@@ -449,8 +449,6 @@ public final class GlobalHotkeyMonitor: HotkeyMonitoring {
     public var onSingleTapWhileHandsFree: (() -> Void)?
     public var onAbortShortcut: (() -> Void)?
     public var onEscape: (() -> Void)?
-    /// A key that is not Ramble's own, and only whether it was the space bar.
-    public var onKey: ((_ isASpace: Bool) -> Void)?
 
     public var isHandsFreeActive: Bool {
         get { machine.isHandsFreeActive }
@@ -553,8 +551,6 @@ public final class GlobalHotkeyMonitor: HotkeyMonitoring {
     }
 
     private func handleKeyDown(_ event: HotkeyEvent) {
-        let modifiers = NSEvent.ModifierFlags(rawValue: event.rawFlags).intersection([.command, .control, .option])
-        onKey?(event.keyCode == UInt16(kVK_Space) && modifiers.isEmpty)
         // Escape cancels dictation. `AppState` solves this: there is no dictation yet,
         // Escape is a regular key and cannot be touched.
         if event.keyCode == UInt16(kVK_Escape) {

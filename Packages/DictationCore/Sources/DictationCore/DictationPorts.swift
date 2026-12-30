@@ -834,13 +834,6 @@ public protocol TextInserting: Sendable {
         into target: TargetApplication?
     ) async throws -> InsertionMarks
 
-    /// The same for a dictation that may begin with the words before the cursor. If the one before it put them there
-    /// and nothing was typed or clicked since, they stay, and only what is new goes in (`BegunAgain`).
-    func insertGoingOn(_ text: String, into target: TargetApplication?) async throws -> InsertionMarks
-
-    /// Everything was deleted: what is known about the words before the cursor goes, too.
-    func forgetTheWordsBefore()
-
     /// The person pressed the dictation key while the insertion waits for the
     /// target to read the paste. Nothing has appeared, so they are trying
     /// again: stop waiting as soon as a real application would have read. A
@@ -876,12 +869,6 @@ extension TextInserting {
 
     /// Inserters that do not wait for a read have nothing to end.
     public func endTheReadWait() {}
-
-    public func insertGoingOn(_ text: String, into target: TargetApplication?) async throws -> InsertionMarks {
-        try await insertReportingMarks(text, into: target)
-    }
-
-    public func forgetTheWordsBefore() {}
 
     /// The default is a normal insert without marks. False inserters in
     /// tests do not measure anything and should not pretend to measure anything.

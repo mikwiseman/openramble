@@ -204,8 +204,6 @@ public struct InsertionMarks: Sendable, Equatable {
     public let firstReadAt: ContinuousClock.Instant?
     /// The place the person was looking at, if the text went to another one.
     public var lookedAt: TargetApplication?
-    /// What went in, where that is not the whole dictation (`BegunAgain`).
-    public var rest: String?
 
     public init(
         pasteDispatchedAt: ContinuousClock.Instant? = nil,

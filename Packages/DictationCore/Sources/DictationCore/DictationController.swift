@@ -6526,16 +6526,12 @@ public final class DictationController {
             return .abandoned
         }
 
-        // Whoever wants every word as it was said gets a repeat, too. An edit says nothing again.
-        let mayGoOn = transformBeforeInsert == nil && !pipeline(target).isWordForWord
         let marks: InsertionMarks
         do {
             let inserter = inserter
             let deadline = insertionDeadline + inserter.extraTime(for: output.text, into: target)
             marks = try await withInsertionDeadline(deadline, for: session) {
-                mayGoOn
-                    ? try await inserter.insertGoingOn(output.text, into: target)
-                    : try await inserter.insertReportingMarks(output.text, into: target)
+                try await inserter.insertReportingMarks(output.text, into: target)
             }
         } catch is TranscriptionTimeout {
             guard shouldContinue(session) else { return .abandoned }
@@ -6549,7 +6545,7 @@ public final class DictationController {
         // session must not mutate callbacks, history, UI, or the next session.
         guard shouldContinue(session) else { return .abandoned }
         lastWordsWentInAt = marks.pasteDispatchedAt ?? .now
-        onTextInserted?(marks.rest ?? output.text)
+        onTextInserted?(output.text)
         // Origin - only after a successful insertion: unsuccessful insertion does not
         // “what the person saw” and “copy verbatim” she has nothing to give.
         onDictationCompleted?(provenance)

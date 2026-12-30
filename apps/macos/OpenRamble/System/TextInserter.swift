@@ -568,9 +568,6 @@ public struct TypedKey: Sendable, Equatable {
         public let shift: Bool
     }
 
-    /// Takes away the character before the cursor.
-    static let erase = TypedKey(keyCode: CGKeyCode(kVK_Delete), shift: false, text: nil)
-
     /// One key for each Unicode scalar. A scalar the layout does not have still
     /// goes out as itself, on the first key. A line break is ⇧Return: Return
     /// alone sends the message in most chats.
@@ -820,60 +817,6 @@ public final class WritingVisit: @unchecked Sendable {
     func forget() { lock.withLock { stay = nil } }
 }
 
-/// The words right before the cursor, as long as nothing but Ramble has written there.
-///
-/// Known only because Ramble put them there: no field is read for it. Any key but the space bar, a click or
-/// another field ends it, and then the words are forgotten. They are never kept anywhere but in memory.
-public final class WordsBefore: @unchecked Sendable {
-    private struct Written {
-        var text: String
-        let target: TargetApplication
-        let pastedAt: ContinuousClock.Instant
-        /// The last key that is known: Ramble's own, or a space of the person.
-        var lastKeyAt: ContinuousClock.Instant
-    }
-
-    /// macOS counts our own ⌘V as a key, a moment after it was pressed.
-    private static let ownKeyIsCounted = Duration.milliseconds(100)
-    /// More than anybody says again.
-    private static let most = 2_000
-
-    private let lock = NSLock()
-    private var written: Written?
-
-    public init() {}
-
-    /// What stands there, or nil when somebody may have changed it or moved the cursor.
-    func text(in target: TargetApplication, _ system: any InputSystem) async -> String? {
-        guard let written = lock.withLock({ written }) else { return nil }
-        guard target.isSameApplication(as: written.target),
-              system.secondsSinceAKey() >= written.lastKeyAt.duration(to: .now) / .seconds(1),
-              system.secondsSinceAClick() >= written.pastedAt.duration(to: .now) / .seconds(1),
-              await written.target.hasOriginalFocus?() ?? true else { return nil }
-        return written.text
-    }
-
-    func note(_ text: String, in target: TargetApplication, at pastedAt: ContinuousClock.Instant) {
-        lock.withLock {
-            written = Written(
-                text: String(text.suffix(Self.most)), target: target, pastedAt: pastedAt,
-                lastKeyAt: pastedAt + Self.ownKeyIsCounted
-            )
-        }
-    }
-
-    /// The person pressed a key. Where dictations don't end with a space, many people type one before the next.
-    public func hear(aSpace: Bool) {
-        guard aSpace else { return forget() }
-        lock.withLock {
-            written?.text += " "
-            written?.lastKeyAt = .now
-        }
-    }
-
-    func forget() { lock.withLock { written = nil } }
-}
-
 extension TargetApplication {
     /// A process identifier can be reused after the original app exits.
     func isSameApplication(as other: TargetApplication) -> Bool {
@@ -952,23 +895,20 @@ public struct TextInserter: TextInserting {
     private let restoreReporter: ClipboardRestoreReporter?
     private let operationLane: TextInsertionLane
     private let visit: WritingVisit
-    private let before: WordsBefore
     var currentSendItPolicy: (@Sendable () -> SendItTargetPolicy)?
 
     public init(
         system: any InputSystem = SystemInput(),
         pasteboard: any DictationPasteboard = HostOnlyPasteboard(),
         restoreReporter: ClipboardRestoreReporter? = nil,
-        visit: WritingVisit = WritingVisit(),
-        before: WordsBefore = WordsBefore()
+        visit: WritingVisit = WritingVisit()
     ) {
         self.init(
             system: system,
             pasteboard: pasteboard,
             restoreReporter: restoreReporter,
             operationLane: .shared,
-            visit: visit,
-            before: before
+            visit: visit
         )
     }
 
@@ -980,8 +920,7 @@ public struct TextInserter: TextInserting {
         readLimit: Duration = Self.readLimit,
         restoreReporter: ClipboardRestoreReporter? = nil,
         operationLane: TextInsertionLane,
-        visit: WritingVisit = WritingVisit(),
-        before: WordsBefore = WordsBefore()
+        visit: WritingVisit = WritingVisit()
     ) {
         self.system = system
         self.pasteboard = pasteboard
@@ -991,7 +930,6 @@ public struct TextInserter: TextInserting {
         self.restoreReporter = restoreReporter
         self.operationLane = operationLane
         self.visit = visit
-        self.before = before
     }
 
     public func frontmostApplication() -> TargetApplication? {
@@ -1010,18 +948,6 @@ public struct TextInserter: TextInserting {
     public func insertReportingMarks(
         _ text: String,
         into target: TargetApplication?
-    ) async throws -> InsertionMarks {
-        try await insert(text, into: target, mayGoOn: false)
-    }
-
-    public func insertGoingOn(_ text: String, into target: TargetApplication?) async throws -> InsertionMarks {
-        try await insert(text, into: target, mayGoOn: true)
-    }
-
-    public func forgetTheWordsBefore() { before.forget() }
-
-    private func insert(
-        _ text: String, into target: TargetApplication?, mayGoOn: Bool
     ) async throws -> InsertionMarks {
         try Task.checkCancellation()
         guard !text.isEmpty else { return InsertionMarks() }
@@ -1052,17 +978,7 @@ public struct TextInserter: TextInserting {
         var lookedAt: TargetApplication?
         do {
             try await bringForward(target, leaving: &lookedAt)
-            // What a remote desktop shows is another computer's, and nobody knows what stands there.
-            let isRemote = RemoteDesktop.isShown(by: target)
-            let there = isRemote ? nil : await before.text(in: target, system)
-            let again = mayGoOn ? there.flatMap { BegunAgain(text, after: $0) } : nil
-            before.forget()
-            var marks = try await write(again?.rest ?? text, into: target, erasing: again?.erasing ?? 0)
-            if !isRemote {
-                let kept = String((there ?? "").dropLast(again?.erasing ?? 0))
-                before.note(kept + (again?.rest ?? text), in: target, at: marks.pasteDispatchedAt ?? .now)
-            }
-            marks.rest = again?.rest
+            var marks = try await write(text, into: target)
             marks.lookedAt = lookedAt
             return marks
         } catch {
@@ -1072,10 +988,7 @@ public struct TextInserter: TextInserting {
     }
 
     /// Paste, or type, into a target that is in front.
-    /// - Parameter erasing: How many characters before the cursor go first. Ramble put them there.
-    private func write(
-        _ text: String, into target: TargetApplication, erasing: Int = 0
-    ) async throws -> InsertionMarks {
+    private func write(_ text: String, into target: TargetApplication) async throws -> InsertionMarks {
         try Task.checkCancellation()
         try validateAccessibility()
         if RemoteDesktop.isShown(by: target) { return try await type(text, into: target) }
@@ -1112,7 +1025,6 @@ public struct TextInserter: TextInserting {
                 try validateAccessibility()
                 try Task.checkCancellation()
             } while system.secondsSinceAClick() < Self.clickIsReported || !pasteboard.stillHolds(transaction)
-            for _ in 0..<erasing { try await system.type(.erase) }
             try system.post(keyCode: pasteKey, flags: .maskCommand)
             // Header: from now on, the text is in someone else's window.
             // Everything further is buffer protection, and it is not speed.
@@ -1221,7 +1133,6 @@ public struct TextInserter: TextInserting {
         // cancels only submission. Never repeat a paste or invent a new Return.
         if let currentSendItPolicy, !currentSendItPolicy().isEnabled(for: target) { return }
         try Task.checkCancellation()
-        before.forget()
         try system.post(keyCode: CGKeyCode(kVK_Return), flags: [])
     }
 
@@ -1241,7 +1152,6 @@ public struct TextInserter: TextInserting {
         try await waitForModifiersRelease()
         try await validateTarget(target)
         guard !hasTyped(since: writtenAt) else { throw TextInsertionError.targetChanged }
-        before.forget()
         try system.post(keyCode: undoKey, flags: .maskCommand)
     }
 

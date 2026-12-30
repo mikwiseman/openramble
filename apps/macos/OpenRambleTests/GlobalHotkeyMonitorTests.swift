@@ -39,19 +39,6 @@ final class GlobalHotkeyMonitorTests: XCTestCase {
 
     // MARK: - Launch
 
-    /// `WordsBefore` counts on it: a key it isn't told of would leave words there that somebody has changed.
-    func testEveryKeyIsHeardAndOnlyAPlainSpaceAsOne() {
-        var heard: [Bool] = []
-        monitor.onKey = { heard.append($0) }
-        monitor.start()
-        for (key, flags) in [
-            (kVK_Space, []), (kVK_ANSI_A, []), (kVK_Escape, []), (kVK_Space, .command), (kVK_Space, .option),
-        ] as [(Int, NSEvent.ModifierFlags)] {
-            source.sendKeyDown(HotkeyEvent(keyCode: UInt16(key), rawFlags: flags.rawValue, at: Date()))
-        }
-        XCTAssertEqual(heard, [true, false, false, false, false])
-    }
-
     /// Ctrl+C over the selected modifier: keyDown must reach the machine
     /// and cut off the gesture - otherwise each shortcut turns into a phantom
     /// dictation, and two in a row enable recording without holding it in the background.

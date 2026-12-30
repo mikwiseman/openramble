@@ -287,28 +287,6 @@ private final class LandedPasteInserter: TextInserting, @unchecked Sendable {
     func frontmostApplication() -> TargetApplication? { nil }
 }
 
-/// Finds the beginning of every dictation at the cursor already.
-private final class GoingOnInserter: TextInserting, @unchecked Sendable {
-    private let lock = NSLock()
-    private let rest: String
-    private var asked: [Bool] = []
-    var goingOn: [Bool] { lock.withLock { asked } }
-
-    init(rest: String) { self.rest = rest }
-
-    func insert(_ text: String, into target: TargetApplication?) async throws { lock.withLock { asked.append(false) } }
-
-    func insertGoingOn(_ text: String, into target: TargetApplication?) async throws -> InsertionMarks {
-        lock.withLock { asked.append(true) }
-        var marks = InsertionMarks()
-        marks.rest = rest
-        return marks
-    }
-
-    func pressReturn() async throws {}
-    func frontmostApplication() -> TargetApplication? { nil }
-}
-
 actor FakeOverlay: OverlayPresenting {
     private(set) var presentedStates: [DictationState] = []
     private(set) var lastElapsed: TimeInterval?
@@ -463,32 +441,6 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertEqual(sampleCalls, 1)
         XCTAssertEqual(delivered, expected)
         XCTAssertEqual(inserted, ["Buffer"])
-    }
-
-    /// What is there already is left out of the field and of nothing else: History keeps every word. Whoever wants
-    /// the words as they were said gets them all.
-    func testASentenceBegunAgainIsWholeInHistory() async throws {
-        for wordForWord in [false, true] {
-            let inserter = GoingOnInserter(rest: " by Friday")
-            let controller = DictationController(
-                capture: capture,
-                transcribe: { _ in ASRResult(text: "send me the report by Friday", audioDuration: 2, processingDuration: 0.1) },
-                inserter: inserter, overlay: overlay, sounds: sounds,
-                pipeline: { _ in TextPipeline(toneProfile: wordForWord ? .literal : nil) },
-                recoveryForegroundGrace: .seconds(20)
-            )
-            var watched: [String] = [], kept: [String] = []
-            controller.onTextInserted = { watched.append($0) }
-            controller.onDictationCompleted = { kept.append($0.finalText) }
-            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            try await until("the microphone") { controller.state == .listening }
-            controller.stop()
-            try await until("the end") { controller.state == .idle }
-            let whole = kept.first ?? ""
-            XCTAssertTrue(whole.hasSuffix("the report by Friday"), whole)
-            XCTAssertEqual(watched, [wordForWord ? whole : " by Friday"])
-            XCTAssertEqual(inserter.goingOn, [!wordForWord])
-        }
     }
 
     func testPCMRecognitionAndInsertionDoNotWaitForReadableOrDurableWAV() async throws {
