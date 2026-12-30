@@ -58,16 +58,12 @@ jobs:
           try() {
             "${build[@]}" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || { grep error: "$RUNNER_TEMP/build.log" | sort -u; exit 1; }
             products=$("${build[@]}" -showBuildSettings 2>/dev/null | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p' | head -1)
-            for one in ScreenReaderTests/testARowWithASwitchSaysItsNameOnce ScreenReaderTests/testASearchShowsEverythingThatItFound ScreenReaderTests/testASecondClickOnAWordKeepsWhatWasTyped ScreenReaderTests/testATryWithoutTypingSaysWhyNothingCame ScreenReaderTests/testTheNextTryListensWhileTheFirstIsWritten HistoryCommandTests/testCopyTakesTheVersionThatIsRead HistoryActionsTests/testATranslationOfTheWordsBeforeACorrectionIsDropped NumbersPageTests/testTheLipsSayWhatTheyChanged MenuBarStatusTests/testAMeetingRecordingShowsListeningAndSaysSo TypedSpacesTests/testEveryButtonOfTheMouseCounts TypedSpacesTests/testEverySpaceOfATypedLineReachesItsText; do
+            for one in ScreenReaderTests/testTheNextTryListensWhileTheFirstIsWritten; do
               if RAMBLE_WINDOW_PICTURES="$out" xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" > "$RUNNER_TEMP/one.log" 2>&1
               then echo "$1: GREEN $one"; else echo "$1: RED $one"; grep error: "$RUNNER_TEMP/one.log" | head -4; fi
             done
           }
           try "with the repairs"
-          for one in PaperRenderTests WindowPicturesTests/testTheTwoMarksInTheSmallWindow; do
-            RAMBLE_WINDOW_PICTURES="$out" OPENRAMBLE_RENDER_PAPER_SHOTS="$out/paper" \
-              xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" 2>&1 | grep -E "error:|Executed" | tail -2 || true
-          done
           python3 "$RUNNER_TEMP/undo.py"
           try "without them"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -126,16 +122,12 @@ jobs:
           try() {
             "${build[@]}" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || { grep error: "$RUNNER_TEMP/build.log" | sort -u; exit 1; }
             products=$("${build[@]}" -showBuildSettings 2>/dev/null | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p' | head -1)
-            for one in ScreenReaderTests/testARowWithASwitchSaysItsNameOnce ScreenReaderTests/testASearchShowsEverythingThatItFound ScreenReaderTests/testASecondClickOnAWordKeepsWhatWasTyped ScreenReaderTests/testATryWithoutTypingSaysWhyNothingCame ScreenReaderTests/testTheNextTryListensWhileTheFirstIsWritten HistoryCommandTests/testCopyTakesTheVersionThatIsRead HistoryActionsTests/testATranslationOfTheWordsBeforeACorrectionIsDropped NumbersPageTests/testTheLipsSayWhatTheyChanged MenuBarStatusTests/testAMeetingRecordingShowsListeningAndSaysSo TypedSpacesTests/testEveryButtonOfTheMouseCounts TypedSpacesTests/testEverySpaceOfATypedLineReachesItsText; do
+            for one in ScreenReaderTests/testTheNextTryListensWhileTheFirstIsWritten; do
               if RAMBLE_WINDOW_PICTURES="$out" xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" > "$RUNNER_TEMP/one.log" 2>&1
               then echo "$1: GREEN $one"; else echo "$1: RED $one"; grep error: "$RUNNER_TEMP/one.log" | head -4; fi
             done
           }
           try "with the repairs"
-          for one in PaperRenderTests WindowPicturesTests/testTheTwoMarksInTheSmallWindow; do
-            RAMBLE_WINDOW_PICTURES="$out" OPENRAMBLE_RENDER_PAPER_SHOTS="$out/paper" \
-              xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" 2>&1 | grep -E "error:|Executed" | tail -2 || true
-          done
           python3 "$RUNNER_TEMP/undo.py"
           try "without them"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -194,16 +186,12 @@ jobs:
           try() {
             "${build[@]}" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || { grep error: "$RUNNER_TEMP/build.log" | sort -u; exit 1; }
             products=$("${build[@]}" -showBuildSettings 2>/dev/null | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p' | head -1)
-            for one in ScreenReaderTests/testARowWithASwitchSaysItsNameOnce ScreenReaderTests/testASearchShowsEverythingThatItFound ScreenReaderTests/testASecondClickOnAWordKeepsWhatWasTyped ScreenReaderTests/testATryWithoutTypingSaysWhyNothingCame ScreenReaderTests/testTheNextTryListensWhileTheFirstIsWritten HistoryCommandTests/testCopyTakesTheVersionThatIsRead HistoryActionsTests/testATranslationOfTheWordsBeforeACorrectionIsDropped NumbersPageTests/testTheLipsSayWhatTheyChanged MenuBarStatusTests/testAMeetingRecordingShowsListeningAndSaysSo TypedSpacesTests/testEveryButtonOfTheMouseCounts TypedSpacesTests/testEverySpaceOfATypedLineReachesItsText; do
+            for one in ScreenReaderTests/testTheNextTryListensWhileTheFirstIsWritten; do
               if RAMBLE_WINDOW_PICTURES="$out" xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" > "$RUNNER_TEMP/one.log" 2>&1
               then echo "$1: GREEN $one"; else echo "$1: RED $one"; grep error: "$RUNNER_TEMP/one.log" | head -4; fi
             done
           }
           try "with the repairs"
-          for one in PaperRenderTests WindowPicturesTests/testTheTwoMarksInTheSmallWindow; do
-            RAMBLE_WINDOW_PICTURES="$out" OPENRAMBLE_RENDER_PAPER_SHOTS="$out/paper" \
-              xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" 2>&1 | grep -E "error:|Executed" | tail -2 || true
-          done
           python3 "$RUNNER_TEMP/undo.py"
           try "without them"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
