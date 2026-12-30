@@ -22,9 +22,13 @@ You can choose another key in Settings. On the Mac, Escape cancels the dictation
 
 Ramble measures microphone volume. After a loud enough sound, it counts seconds of quiet. A whisper can count as quiet, and background noise can restart the timer. Choose **Off** to finish by hand. The timer never runs while you hold the key to dictate.
 
-While you talk, a small window shows moving lines, red as long as Ramble listens. On the Mac, point at it to see how long you have talked, which key finishes, and the switches for **Only me** and **Read my lips**. When you talk without holding the key, the Mac shows once which key finishes, and once more if you choose another key.
+While you talk, a small window shows moving lines, red while Ramble listens. To change its size, open **Size of the dictation window** in Settings. On the Mac it’s under **Advanced**.
 
-You can change how large it is: **Size of the dictation window** in Settings, on the Mac under Advanced. On the Mac, **Small** is what you start with, **Tiny** is hardly larger than a word, and **With details** always shows the time and the key. On Windows and Linux you start with **Normal**, which has the word and the time, **Small** shows which key to press when you talk without holding it, and **Tiny** is the lines alone. In every size it gets bigger when you need to do something, such as when a microphone was unplugged.
+On the Mac, **Small** is the default. **Tiny** is hardly larger than a word. Both show the moving lines. The first time you talk hands-free, you also see which key finishes. You see that hint again if you use a different key. Changing size alone doesn’t bring it back.
+
+Choose **With details** or rest the pointer on the window to see more. While you hold the key, you see **Listening**. After ten seconds the time takes its place. Hands-free, you see the finishing key each time and the time appears beside it after ten seconds. Pointing also shows the switches for **Only me** and **Read my lips** when they’re ready to use.
+
+On Windows and Linux you start with **Normal**. While you hold the key, the time replaces the word at ten seconds. **Small** shows which key to press when you talk without holding it. **Tiny** is the lines alone. On all three platforms even a tiny window grows for a message that needs your attention.
 
 **No right Ctrl on your keyboard?** On Windows or Linux, click **right Ctrl** in the sentence on Home. Choose **left Ctrl**, **right Shift** or **right Alt**. Home shows the new key.
 
@@ -93,7 +97,7 @@ Spoken addresses are written as addresses: "john dot smith at example dot com" b
 
 ## Only me
 
-Turn on **Only me** when others talk around you: Ramble then leaves out most of what they say. On the Mac, turn off **Only me** to include other speakers. On a Mac you find it on Home, in the menu bar, and under the small window when you point at it while you speak. You can also hold the key and say "Ramble, only me" or "Ramble, everyone". The same places have **Read my lips**, and there you say "Ramble, read my lips" or "Ramble, lips off". **Only me** isn’t perfect. It can miss some of your words or let in someone else’s, especially while you pause. Someone else's whisper is the hardest to tell apart. Where Ramble isn't sure of a whisper, it asks nothing and decides by itself. If it was probably you, it pastes the words and shows **Undo** for a few seconds. In a terminal there's no **Undo**. If it was probably somebody else, it pastes nothing, and you find the words in the list of your dictations. The saved sound can still have other voices in it.
+Turn on **Only me** when others talk around you: Ramble then leaves out most of what they say. On the Mac, turn off **Only me** to include other speakers. You’ll find the switch on Home and in the menu bar. Once it’s ready to use, it also appears when you point at the small window while you speak. You can also hold the key and say "Ramble, only me" or "Ramble, everyone". The same places have **Read my lips**, and there you say "Ramble, read my lips" or "Ramble, lips off". **Only me** isn’t perfect. It can miss some of your words or let in someone else’s, especially while you pause. Someone else's whisper is the hardest to tell apart. Where Ramble isn't sure of a whisper, it asks nothing and decides by itself. If it was probably you, it pastes the words and shows **Undo** for a few seconds. In a terminal there's no **Undo**. If it was probably somebody else, it pastes nothing, and you find the words in the list of your dictations. The saved sound can still have other voices in it.
 
 Until December 2026 this was called Voice Lock.
 

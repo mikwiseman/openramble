@@ -51,16 +51,22 @@ for the check.
    both texts stand in order once the key is up. Do it again with another app
    brought to the front in between: each text lands in its own app. Do it a
    third time and press Escape during the second: only the first text lands.
-7. Double-press the hotkey to start hands-free recording, then press once to
-   stop. The first time, the panel shows the cap of the key that ends the take
-   beside the moving lines. The second time it shows the lines alone. Put the
-   pointer on it: it grows and shows the time, that key and the switches you
-   have, a click beside a switch still reaches the app below, and it shrinks when
-   the pointer leaves. Do the same in Tiny, and at the bottom of the screen. It
-   shows no words unless "Show words while I talk" is on. Set the dictation key
-   to Right Option or Fn: its cap is shown once more, and no panel names Right
-   Command anywhere. Confirm Escape and a conflicting
-   shortcut cancel without inserting text.
+7. Choose Small in Settings → Advanced → Size of the dictation window. Turn
+   off "Show words while I talk" and "Finish when I stop talking". Use a key
+   different from the last hands-free key, for example Right Option. Keep the
+   pointer away. Double-press to start hands-free, speak, then press once to
+   stop. The first time the key appears beside the moving lines. Start again
+   with the same key and check for the lines alone.
+   Rest the pointer on the panel. It grows and shows the finishing key and any
+   switches ready to use. Keep talking past ten seconds and check for the clock
+   beside the key. A click beside a switch reaches the app below. Move away
+   and check that the panel shrinks. Repeat in Tiny at the bottom of the
+   screen. The size change alone must not repeat the key hint. Switch to a
+   different key and check that the new hint appears once.
+   Choose With details. Check for the key on two hands-free takes. Then hold
+   the key and check that Listening gives way to the clock after ten seconds,
+   with no finishing key. Restore Small and Right Command.
+   Confirm Escape and a conflicting shortcut cancel without inserting text.
    Hold the hotkey and press C right away (a shortcut such as ⌘C): nothing is
    inserted. In an empty TextEdit document, hold it, speak for a second or
    two, press Down Arrow, keep talking and release: the whole take is
