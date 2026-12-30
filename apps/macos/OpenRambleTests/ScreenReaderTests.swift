@@ -637,8 +637,8 @@ final class ScreenReaderTests: XCTestCase {
         try await wait("it is written") { state.dictationState == .inserting && self.axStrings().contains(L10n.mac("Writing")) }
         harness.monitor.onPress?()
         try await wait("the second") { state.microphoneHears }
-        XCTAssertEqual(state.dictationState, .inserting)
-        try await wait("it says so") { self.axStrings().contains(L10n.tr("Listening")) }
+        // The first one gives up after some seconds, and then the page would say it in any case.
+        try await wait("it says so") { self.axStrings().contains(L10n.tr("Listening")) && state.dictationState == .inserting }
         XCTAssertFalse(axStrings().contains(L10n.mac("Writing")))
         harness.monitor.onRelease?()
         await harness.inserter.releaseInsertions()
