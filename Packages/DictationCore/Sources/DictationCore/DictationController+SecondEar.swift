@@ -1255,12 +1255,14 @@ extension DictationController {
                 ASRResult.Word(text: source.prepared($0.text), start: $0.start, end: $0.end, confidence: $0.confidence)
             }, heard: heard)
             let joined = prepared.map(\.text).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !EnglishEyesRule.loops(joined) else { return nil }
             return joined.isEmpty && words.contains(where: { !$0.isEmpty }) ? nil : joined
         case .russianEar:
             guard door.allowsAll(of: heard), let read = source.aloneInRussian,
                   let answer = await scope.inTime(upTo: left, { await read(samples, firstText) }),
                   let admitted = door.admit(untimed: source.prepared(answer), heard: heard) else { return nil }
             let prepared = admitted.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !EnglishEyesRule.loops(prepared) else { return nil }
             return prepared.isEmpty && !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : prepared
         case .englishScribe:
             guard door.allowsAll(of: heard) else { return nil }

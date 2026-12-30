@@ -394,6 +394,25 @@ final class WhisperedTakeTests: XCTestCase {
         XCTAssertNil(replacement)
     }
 
+    func testRussianWhisperInCirclesDoesNotReplaceTheFirstReading() async {
+        let circles = String(repeating: "надо вернуться домой сегодня ", count: 6)
+        var helper = source(russian: circles, english: nil)
+        for taught in [false, true] {
+            if taught {
+                let voice = wellMatchedWhisper()
+                helper.leading = LeadingEarSource(voice: { _ in voice }, read: { _, pieces, _ in
+                    pieces.map { _ in circles.split(separator: " ").enumerated().map { index, word in
+                        ASRResult.Word(text: String(word), start: Double(index) * 0.4, end: Double(index) * 0.4 + 0.3)
+                    } }
+                })
+            }
+            let replacement = await written(helper, seconds: 12, text: "оставьте эти слова на месте")
+            XCTAssertNil(replacement)
+            let recovery = await heard(helper, seconds: 12)
+            XCTAssertNil(recovery)
+        }
+    }
+
     /// Few enough words for the time, and the same ones to the end.
     func testAWhisperLeaderThatGoesInCirclesReplacesNothing() async {
         let circles = String(repeating: "please close the door ", count: 6)
