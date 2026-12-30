@@ -4693,7 +4693,174 @@ static void test_speaker_parity_and_longform_fixes(const char * scratch) {
                 CHECK(strcmp(ore_text(s), "hello world again") == 0 && ore_word_count(s) == 3,
                       "part2_bug11b: overlap stitching mismatch: got '%s' (%d words)", ore_text(s), ore_word_count(s));
             }
+            // Damaged segmenter bounds (seg_max=1.0, seg_min=-5.0) must never yield a negative cut.
+            {
+                const double saved_max = m.seg_max, saved_min = m.seg_min;
+                m.seg_max = 1.0;
+                m.seg_min = -5.0;
+                const int64_t short_len = 3 * 16000;
+                float *       tone      = (float *) calloc((size_t) short_len, sizeof(float));
+                for (int64_t i = 0; i < short_len; ++i) tone[i] = 0.2f * sinf(0.1f * (float) i);
+                ore_segment * segs = NULL;
+                int           nsegs = 0;
+                CHECK(ore_segments(s, tone, short_len, &segs, &nsegs) == 1 && nsegs >= 1,
+                      "vad_bounds: negative seg_min must not loop or underflow");
+                free(segs);
+                free(tone);
+                m.seg_max = saved_max;
+                m.seg_min = saved_min;
+            }
             ore_session_close(s);
+        }
+
+        // Damaged GGUF files with non-finite or out-of-range VAD segmenter metadata must be refused on open.
+        {
+            const float cases[6][3] = {
+                { 30.0f, 2.0f, 60.0f },  // valid baseline
+                { NAN,   2.0f, 60.0f },
+                { 30.0f, 2.0f, INFINITY },
+                { 30.0f, 2.0f, 1e30f },
+                { 1.0f, -5.0f, 60.0f },
+                { 30.0f, 0.0f, 60.0f },
+            };
+            for (int bc = 0; bc < 6; ++bc) {
+                enum { B_D = 16, B_DFF = 16, B_NH = 2, B_KK = 3, B_SC = 4, B_NMEL = 16, B_PH = 8, B_JH = 8, B_PV = 3, B_ND = 2, B_VH = 4, B_VK = 3 };
+                ts_gguf_tensor ts[64];
+                int            nt = 0;
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.0.weight", 0, 4, 3, 3, 1, B_SC, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.0.bias", 0, 1, B_SC, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.2.weight", 0, 4, 3, 3, 1, B_SC, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.2.bias", 0, 1, B_SC, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.3.weight", 0, 4, 1, 1, B_SC, B_SC, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.3.bias", 0, 1, B_SC, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.5.weight", 0, 4, 3, 3, 1, B_SC, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.5.bias", 0, 1, B_SC, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.6.weight", 0, 4, 1, 1, B_SC, B_SC, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.6.bias", 0, 1, B_SC, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.out.weight", 0, 2, (uint64_t) B_SC * (B_NMEL / 8), B_D, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.out.bias", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_ff1.weight", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_ff1.bias", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.ff1.linear1.weight", 0, 2, B_D, B_DFF, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.ff1.linear2.weight", 0, 2, B_DFF, B_D, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_attn.weight", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_attn.bias", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.attn.linear_q.weight", 0, 2, B_D, B_D, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.attn.linear_k.weight", 0, 2, B_D, B_D, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.attn.linear_v.weight", 0, 2, B_D, B_D, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.attn.linear_out.weight", 0, 2, B_D, B_D, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.attn.linear_pos.weight", 0, 2, B_D, B_D, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.attn.pos_bias_u", 0, 2, B_D / B_NH, B_NH, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.attn.pos_bias_v", 0, 2, B_D / B_NH, B_NH, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_conv.weight", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_conv.bias", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.conv.pointwise1.weight", 0, 3, 1, B_D, 2 * B_D, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.conv.depthwise.weight", 0, 3, B_KK, 1, B_D, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.conv.bn.weight", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.conv.bn.bias", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.conv.bn.running_mean", 0, 1, B_D, 0, 0, 0, NULL);
+                float ones[B_D]; for (int i = 0; i < B_D; ++i) ones[i] = 1.0f;
+                ts_add_tensor(ts, &nt, "enc.blocks.0.conv.bn.running_var", 0, 1, B_D, 0, 0, 0, ones);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.conv.pointwise2.weight", 0, 3, 1, B_D, B_D, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_ff2.weight", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_ff2.bias", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.ff2.linear1.weight", 0, 2, B_D, B_DFF, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.ff2.linear2.weight", 0, 2, B_DFF, B_D, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_out.weight", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_out.bias", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "pred.embed.weight", 0, 2, B_PH, B_PV, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "pred.lstm.0.Wx", 0, 2, B_PH, 4 * B_PH, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "pred.lstm.0.Wh", 0, 2, B_PH, 4 * B_PH, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "pred.lstm.0.bias", 0, 1, 4 * B_PH, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "joint.enc.weight", 0, 2, B_D, B_JH, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "joint.enc.bias", 0, 1, B_JH, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "joint.pred.weight", 0, 2, B_PH, B_JH, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "joint.pred.bias", 0, 1, B_JH, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "joint.out.weight", 0, 2, B_JH, B_PV + B_ND, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "joint.out.bias", 0, 1, B_PV + B_ND, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "vad.proj.weight", 0, 3, 1, B_D, B_VH, 0, NULL);
+                ts_add_tensor(ts, &nt, "vad.proj.bias", 0, 1, B_VH, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "vad.ctx.weight", 0, 3, B_VK, B_VH, B_VH, 0, NULL);
+                ts_add_tensor(ts, &nt, "vad.ctx.bias", 0, 1, B_VH, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "vad.out.weight", 0, 1, B_VH, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "vad.out.bias", 0, 1, 1, 0, 0, 0, NULL);
+
+                ts_bytebuf kv = { 0 };
+                uint64_t   nk = 0;
+                bb_kv_str(&kv, "general.architecture", "parakeet"); ++nk;
+                bb_kv_str(&kv, "stt.parakeet.head_kind", "tdt"); ++nk;
+                bb_kv_str(&kv, "stt.parakeet.encoder.att_context_style", "regular"); ++nk;
+                bb_kv_str(&kv, "stt.parakeet.encoder.conv_norm_type", "batch_norm"); ++nk;
+                bb_kv_str(&kv, "stt.parakeet.joint.activation", "relu"); ++nk;
+                bb_kv_str(&kv, "stt.frontend.type", "mel"); ++nk;
+                bb_kv_str(&kv, "stt.frontend.window", "hann"); ++nk;
+                bb_kv_str(&kv, "stt.frontend.normalize", "per_feature"); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.encoder.n_layers", 1); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.encoder.d_model", B_D); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.encoder.n_heads", B_NH); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.encoder.d_ff", B_DFF); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.encoder.conv_kernel", B_KK); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.encoder.subsampling_factor", 8); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.encoder.subsampling_channels", B_SC); ++nk;
+                bb_kv_bool(&kv, "stt.parakeet.encoder.xscaling", 0); ++nk;
+                bb_kv_i32(&kv, "stt.parakeet.encoder.att_context_left", -1); ++nk;
+                bb_kv_i32(&kv, "stt.parakeet.encoder.att_context_right", -1); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.predictor.hidden", B_PH); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.predictor.n_layers", 1); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.predictor.vocab", B_PV); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.joint.hidden", B_JH); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.joint.num_extra_outputs", B_ND); ++nk;
+                bb_kv_u32(&kv, "tokenizer.ggml.blank_token_id", B_PV - 1); ++nk;
+                bb_kv_u32(&kv, "stt.frontend.num_mels", B_NMEL); ++nk;
+                bb_kv_u32(&kv, "stt.frontend.sample_rate", 16000); ++nk;
+                bb_kv_u32(&kv, "stt.frontend.n_fft", 512); ++nk;
+                bb_kv_u32(&kv, "stt.frontend.win_length", 400); ++nk;
+                bb_kv_u32(&kv, "stt.frontend.hop_length", 160); ++nk;
+                bb_kv_f32(&kv, "stt.frontend.f_min", 0.0f); ++nk;
+                bb_kv_f32(&kv, "stt.frontend.f_max", 8000.0f); ++nk;
+                bb_kv_f32(&kv, "stt.frontend.pre_emphasis", 0.97f); ++nk;
+                bb_kv_f32(&kv, "stt.frontend.dither", 0.0f); ++nk;
+                bb_str(&kv, "stt.parakeet.tdt.durations");
+                bb_u32(&kv, 9); bb_u32(&kv, 4); bb_u64(&kv, B_ND); bb_u32(&kv, 0); bb_u32(&kv, 1); ++nk;
+                bb_str(&kv, "tokenizer.ggml.tokens");
+                bb_u32(&kv, 9); bb_u32(&kv, 8); bb_u64(&kv, B_PV); bb_str(&kv, "a"); bb_str(&kv, "b"); bb_str(&kv, "<blk>"); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.vad.hidden", B_VH); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.vad.context_kernel", B_VK); ++nk;
+                bb_kv_str(&kv, "stt.parakeet.vad.activation", "silu"); ++nk;
+                bb_kv_f32(&kv, "stt.parakeet.vad.speech_threshold", 0.5f); ++nk;
+                bb_kv_f32(&kv, "stt.parakeet.vad.min_speech_seconds", 0.1f); ++nk;
+                bb_kv_f32(&kv, "stt.parakeet.vad.min_gap_seconds", 0.1f); ++nk;
+                bb_kv_f32(&kv, "stt.parakeet.segmenter.max_segment_seconds", cases[bc][0]); ++nk;
+                bb_kv_f32(&kv, "stt.parakeet.segmenter.min_segment_seconds", cases[bc][1]); ++nk;
+                bb_kv_f32(&kv, "stt.parakeet.segmenter.min_pause_seconds", 0.2f); ++nk;
+                bb_kv_f32(&kv, "stt.parakeet.segmenter.scan_block_seconds", cases[bc][2]); ++nk;
+
+                ts_bytebuf gbuf = { 0 };
+                bb_push(&gbuf, "GGUF", 4); bb_u32(&gbuf, 3); bb_u64(&gbuf, (uint64_t) nt); bb_u64(&gbuf, nk);
+                bb_push(&gbuf, kv.data, kv.len); free(kv.data);
+                uint64_t off = 0;
+                for (int i = 0; i < nt; ++i) {
+                    bb_str(&gbuf, ts[i].name); bb_u32(&gbuf, ts[i].n_dims);
+                    for (uint32_t d = 0; d < ts[i].n_dims; ++d) bb_u64(&gbuf, ts[i].dims[d]);
+                    bb_u32(&gbuf, ts[i].type); bb_u64(&gbuf, off);
+                    off = (off + ts[i].bytes + 31u) & ~(uint64_t) 31u;
+                }
+                while (gbuf.len & 31u) bb_u8(&gbuf, 0);
+                for (int i = 0; i < nt; ++i) {
+                    bb_push(&gbuf, ts[i].data, ts[i].bytes);
+                    while (gbuf.len & 31u) bb_u8(&gbuf, 0);
+                    free(ts[i].data);
+                }
+                const char * oerr = NULL;
+                ore_model *  bm   = ore_model_open_memory(gbuf.data, gbuf.len, &oerr);
+                if (bc == 0) {
+                    CHECK(bm != NULL, "vad_bounds: valid baseline VAD GGUF must open (err=%s)", oerr ? oerr : "none");
+                } else {
+                    CHECK(bm == NULL, "vad_bounds: case %d with invalid segmenter metadata must not open", bc);
+                }
+                if (bm) ore_model_close(bm);
+                free(gbuf.data);
+            }
         }
 
         ore_mel_free(&m.mel);

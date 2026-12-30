@@ -136,8 +136,9 @@ static double valley_cut(struct ore_session * s, const float * pcm, int64_t cons
     double                   lo_s = 18.0;
     double                   hi_s = 28.0;
     if (hi_s > m->seg_max - 2.0) hi_s = m->seg_max - 2.0;
-    if (hi_s < m->seg_min) hi_s = m->seg_max;
+    if (hi_s < m->seg_min || hi_s <= 0.0) hi_s = m->seg_max;
     if (lo_s < m->seg_min) lo_s = m->seg_min;
+    if (lo_s <= 0.0) lo_s = hi_s;
     if (lo_s > hi_s) lo_s = hi_s;
 
     const int64_t scan_len = avail < samples_for(hi_s + 1.0, sr) ? avail : samples_for(hi_s + 1.0, sr);
@@ -281,7 +282,9 @@ int ore_segments(struct ore_session * s, const float * pcm, int64_t n_samples, o
             if (this_forced) {
                 cut = valley_cut(s, pcm, consumed, n_samples - consumed);
             }
-            const int64_t index   = round_half_even(cut * rate);
+            int64_t       index   = round_half_even(cut * rate);
+            if (index <= 0) index = cap_samples > 0 ? cap_samples : 1;
+            if (index > carry_len) index = carry_len;
             const double  seconds = (double) index / rate;
             int           keep    = has_speech(&carried, seconds);
             if (!keep) {

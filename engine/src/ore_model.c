@@ -714,7 +714,12 @@ struct ore_model * ore_model_open_internal(const char * path, const void * bytes
             ore_gguf_f32(g, "stt.parakeet.segmenter.min_pause_seconds", &spause) &&
             ore_gguf_f32(g, "stt.parakeet.segmenter.scan_block_seconds", &sblock)) {
             e = "the speech-detection head has an unexpected shape";
-            if (vh < 1 || vh > 4096 || vk < 1 || vk > 63 || !(vk & 1) || smax < 1.0f || sblock < smax) goto fail;
+            if (vh < 1 || vh > 4096 || vk < 1 || vk > 63 || !(vk & 1) ||
+                !isfinite(thr) || !isfinite(ms) || !isfinite(mg) ||
+                !isfinite(smax) || !isfinite(smin) || !isfinite(spause) || !isfinite(sblock) ||
+                ms < 0.0f || mg < 0.0f || spause < 0.0f ||
+                smax < 1.0f || smax > 3600.0f || smin <= 0.0f || smin > smax ||
+                sblock < smax || sblock > 3600.0f) goto fail;
             bind_f32(g, "vad.proj.weight", &pw, 1, ud, (uint64_t) vh, &bad);
             bind_f32(g, "vad.proj.bias", &pb, (uint64_t) vh, 0, 0, &bad);
             bind_f32(g, "vad.ctx.weight", &cw, (uint64_t) vk, (uint64_t) vh, (uint64_t) vh, &bad);
