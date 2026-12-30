@@ -56,7 +56,12 @@ enum EnglishEyesRule {
         for (word, places) in Dictionary(grouping: words.indices, by: { words[$0] }) where places.count * 5 > words.count * 2 {
             // "No eggs, no milk, no sugar": in a list something new comes after it each time.
             let after = places.filter { $0 + 1 < words.count }.map { words[$0 + 1] }
-            if Set(after).subtracting([word]).count * 2 <= after.count { return true }
+            let different = Set(after).subtracting([word])
+            guard different.count * 2 <= after.count else { continue }
+            // In "zero zero one, zero zero two..." each pair still leads to a new item.
+            let paired = places.count == 2 * different.count && places.last != words.count - 1
+                && after.enumerated().allSatisfy { ($0.element == word) == $0.offset.isMultiple(of: 2) }
+            if !paired { return true }
         }
         if goesInCircles(words) { return true }
         guard words.count >= 24 else { return false }

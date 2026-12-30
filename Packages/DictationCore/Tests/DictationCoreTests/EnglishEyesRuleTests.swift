@@ -47,7 +47,10 @@ final class EnglishEyesRuleTests: XCTestCase {
         for list in ["no eggs, no milk, no sugar, no flour, no butter, no salt", "без яиц, без молока, без сахара, без муки, без масла, без соли"] {
             XCTAssertFalse(Rule.loops(list), list)
         }
+        XCTAssertFalse(Rule.loops("Run, run north. Run, run south. Run, run east. Run, run west."))
         for stuck in [
+            "zero zero one, zero zero two, zero zero one, zero zero two",
+            "zero zero zero zero zero zero zero zero one two three four",
             "no no no no no no no no no no no no", "you know you know you know you know you know you know",
             "we meet at six the the the the the the the the", "no eggs no milk no eggs no milk no eggs no milk no eggs",
         ] { XCTAssertTrue(Rule.loops(stuck), stuck) }

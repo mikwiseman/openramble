@@ -167,6 +167,16 @@ final class BlankWhisperTests: XCTestCase {
         XCTAssertEqual(written.notices.count, 1)
     }
 
+    @MainActor
+    func testAListWithRepeatedDigitsSurvivesABlankFirstReading() async throws {
+        let whisper = Self.sound(breath: 0.01, voice: 0), sign = AimSigns([0.1, 0, 0, 0, 0.9, 0])?.ofOneMicrophone
+        let list = "zero zero one, zero zero two, zero zero three, zero zero four"
+        let written = try await take(whisper, words: list, aim: sign)
+        XCTAssertEqual(written.asked, 1)
+        XCTAssertEqual(written.pasted, [TextPipeline().run(list).output.text])
+        XCTAssertEqual(written.finished.map(\.text), written.pasted)
+    }
+
     /// The small network heard the whisper, and nobody talks beside it. So it goes in like every other dictation,
     /// and one click takes it back. Nobody has said that it is the person's, so nothing learns from it.
     @MainActor
