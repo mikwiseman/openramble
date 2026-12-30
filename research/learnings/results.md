@@ -81,6 +81,10 @@ We stopped on that first false admission, before trying any target speech. This 
 
 **Ask many sentences of one person before trusting a whisper check.** A whisper at a desk stands so little over the hiss of the microphone that the app's 11 dB over the room miss most of them. A softer sign (hardly any pitch, 5 dB over the room, twice within an hour) took nobody of 40 ordinary readers beside a computed loud fan for a whisperer while each read four sentences. With up to 60 sentences each, 20 an hour, it took 10 of 18. Letting a sentence with a clear pitch in between take the first sign back left 5, and 2 of those pass for a clear whisper by the older rule too. So this sign may offer the whisper lesson, once, and never touch a text. Counted on 1,038 sentences of LibriSpeech dev-clean, one made-up fan for each reader, 3 to 12 dB under the voice. No real fan was recorded.
 
+## Who said what in a meeting
+
+**One voice is many voices to a computer, and a paragraph is not one person.** 31 December, [test and tools](../who-said-what-2026-12/README.md). On eight recorded English meetings of four people about 30 of 100 words stood under the wrong name in 0.79.1. Four people had become 96 to 239 voices, and a paragraph with two people in it got one name. Joining stray bits of a voice to their person and parting a paragraph where somebody else takes over leaves 5.1 of 100 on the four meetings that were read only once, after the rules were chosen. The times of the words matter: parting by the length of the words alone leaves 13.1. Repeat with Russian meetings and with real calls, which were not measured.
+
 ## When two recognizers disagree
 
 On 80 English turns with 1,964 reference words and the intended speaker present, a vote across two recognizers and up to three audio inputs fixed one word and broke another. The original and the vote each made 475 errors. A Qwen3 0.6B check kept only the bad change (476 errors). Qwen3 4B Base rejected both (475). Keep the first draft. To earn a switch, a helper needs to reduce errors on previously unheard speech without adding bystander words. Count every changed word, including damage to correct text.
