@@ -124,10 +124,10 @@ final class InterruptedReturnTests: XCTestCase {
             }
         }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<400 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(controller.state, .listening, line: line)
         controller.stop()
-        for _ in 0..<400 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(controller.state, .idle, line: line)
         let text = await inserter.insertedTexts, sent = await inserter.returnPresses
         let expected = TextPipeline(allowPressReturnCommand: false).process(draft).text

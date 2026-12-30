@@ -441,6 +441,21 @@ final class SecondEars {
         }
     }
 
+    /// The same while it sees their lips, too (`LipListeners.seeing`). The `layers` taught it to.
+    func englishSeeing(
+        with layers: URL, _ person: @escaping @Sendable (_ samples: [Float]) async -> SpeakerConditioning?
+    ) -> (@Sendable (_ english: String, _ sight: LipSight, _ samples: [Float]) async -> String?)? {
+        guard sureEnglish != nil, hearsVoicesInEnglish else { return nil }
+        return { [weak self, turn] english, sight, samples in
+            guard let whom = await person(samples) else { return nil }
+            return await self?.askSure(turn: turn) {
+                await $0.readSeeing(
+                    Self.turnedUp(samples), knowing: english, speakerConditioning: whom, sight: sight, layers: layers
+                )
+            }
+        }
+    }
+
     /// Whisper-only readers that keep non-whisper add-ons (such as the English
     /// café `.orlora` sidecar) off on whispered takes.
     var whisperReaders: [SecondEar.Language: SecondEarSource.Reader] {

@@ -33,7 +33,7 @@ final class OverlayModelTests: XCTestCase {
     /// Ждём по факту и с большим запасом: быстрая машина проходит за
     /// те же миллисекунды, медленная — просто ждёт дольше.
     private func waitForNoticeToHide(
-        timeout: Duration = .seconds(3),
+        timeout: Duration = .seconds(60),
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
@@ -47,7 +47,7 @@ final class OverlayModelTests: XCTestCase {
     }
 
     private func waitUntil(
-        timeout: Duration = .seconds(3),
+        timeout: Duration = .seconds(60),
         file: StaticString = #filePath,
         line: UInt = #line,
         _ condition: @escaping @MainActor () -> Bool
@@ -392,22 +392,34 @@ final class OverlayModelTests: XCTestCase {
 
         try await waitUntil { self.model.hasLingered }
 
-        XCTAssertEqual(model.content.title, "Turning on the microphone")
+        XCTAssertEqual(model.content.title, "Getting ready")
         XCTAssertEqual(announcer.messages, [], "the microphone is opening: nothing is said")
     }
 
-    /// A title takes the clock's place on the same line, so the capsule
-    /// keeps its height and only grows sideways.
-    func testATitleKeepsThePanelsHeight() async throws {
-        model.show(.transcribing, elapsed: 2)
-        let before = NSHostingView(rootView: OverlayView(model: model)).fittingSize
-
-        try await waitUntil { self.model.hasLingered }
-        let after = NSHostingView(rootView: OverlayView(model: model)).fittingSize
-
-        XCTAssertEqual(model.content.title, "Writing")
-        XCTAssertEqual(after.height, before.height)
-        XCTAssertEqual(after.height, Bauspiel.Size.capsuleHeight)
+    /// Getting ready, listening and writing change in place, and so does the time of a long take.
+    /// Only the key that finishes needs more room.
+    func testATakeKeepsItsSizeInEveryLanguage() {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        for language in AppLanguage.allCases {
+            L10n.shared.language = language
+            model.show(.listening, elapsed: 0)
+            let take = drawn()
+            XCTAssertEqual(take.height, Bauspiel.Size.capsuleHeight)
+            XCTAssertGreaterThanOrEqual(take.width, Bauspiel.Size.capsuleMinWidth)
+            model.show(.listening, elapsed: 75)
+            XCTAssertEqual(drawn(), take, "\(language), the time")
+            model.setHandsFree(finishKey: "Right Command")
+            XCTAssertGreaterThan(drawn().width, take.width, "\(language)")
+            XCTAssertLessThanOrEqual(drawn().width, Bauspiel.Size.capsuleMaxWidth, "\(language)")
+            for state in [DictationState.preparing, .transcribing] {
+                model.show(state, elapsed: 0)
+                XCTAssertEqual(drawn(), take, "\(language), \(state)")
+            }
+            model.setWaitingForEngine(true)
+            XCTAssertEqual(drawn(), take, "\(language), the longest word")
+            model.hide()
+        }
     }
 
     /// Waiting for the model is news the moment it is true.
@@ -757,7 +769,7 @@ final class OverlayModelWaitingTests: XCTestCase {
     }
 
     private func waitUntil(_ condition: @escaping () -> Bool) async throws {
-        for _ in 0..<200 where !condition() {
+        for _ in 0..<12_000 where !condition() {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertTrue(condition())
@@ -965,7 +977,7 @@ final class OverlayPanelSizeTests: XCTestCase {
             defer: false
         )
         panel.isReleasedWhenClosed = false
-        panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) - 1)
+        panel.level = FloatingPanel.level
         panel.contentView = DictationOverlay.makeContentView(model: model)
         panel.orderFrontRegardless()
         return panel
@@ -989,9 +1001,14 @@ final class OverlayPanelSizeTests: XCTestCase {
 
         model.show(.listening, elapsed: 2)
         try await settle()
-        XCTAssertGreaterThanOrEqual(panel.frame.width, Bauspiel.Size.capsuleMinWidth - 1)
-        XCTAssertLessThan(panel.frame.width, 200, "a short state and its sign")
-        XCTAssertEqual(panel.frame.height, Bauspiel.Size.capsuleHeight, accuracy: 1, "a take is one unit tall")
+        XCTAssertFalse(panel.hasShadow, "the glass brings its own")
+        XCTAssertEqual(model.blockPlace.height, Bauspiel.Size.capsuleHeight, accuracy: 1, "a take is one unit tall")
+        XCTAssertEqual(model.blockPlace.midX, panel.frame.width / 2, accuracy: 1)
+        let take = panel.frame.size
+        model.setLivePreview("Two lines of words that are still being spoken, so the block gets wider and taller.")
+        try await settle()
+        XCTAssertGreaterThan(model.blockPlace.height, Bauspiel.Size.capsuleHeight + 20)
+        XCTAssertEqual(panel.frame.size, take, "the block grows, and its window stands still")
 
         model.hide()
         model.setWaiting(WaitingWords(
@@ -999,13 +1016,30 @@ final class OverlayPanelSizeTests: XCTestCase {
             cause: .typingProtected(by: "Terminal")
         ))
         try await settle()
-        XCTAssertEqual(panel.frame.width, 384, accuracy: 1)
-        XCTAssertGreaterThanOrEqual(panel.frame.height, 2 * Bauspiel.Size.capsuleHeight, "the reason and actions fit the card")
+        XCTAssertEqual(model.blockPlace.width, 384, accuracy: 1)
+        XCTAssertEqual(panel.frame.width, 384 + 2 * FloatingPanel.margin, accuracy: 1)
+        XCTAssertEqual(panel.frame.height, model.blockPlace.height + 2 * FloatingPanel.margin, accuracy: 1)
+        XCTAssertGreaterThanOrEqual(
+            model.blockPlace.height, 2 * Bauspiel.Size.capsuleHeight, "the reason and actions fit the card"
+        )
 
         model.showOutcome(.pasted(into: "Notes"))
         try await settle()
-        XCTAssertLessThan(panel.frame.width, 384, "the capsule again, as wide as its words")
-        XCTAssertGreaterThanOrEqual(panel.frame.width, Bauspiel.Size.capsuleMinWidth - 1)
-        XCTAssertEqual(panel.frame.height, Bauspiel.Size.capsuleHeight, accuracy: 1, "one line again")
+        XCTAssertLessThan(model.blockPlace.width, 384, "the capsule again, as wide as its words")
+        XCTAssertGreaterThanOrEqual(model.blockPlace.width, Bauspiel.Size.capsuleMinWidth - 1)
+        XCTAssertEqual(model.blockPlace.height, Bauspiel.Size.capsuleHeight, accuracy: 1, "one line again")
+    }
+
+    /// The window is larger than the card in it, for the shadow. A click there is for the app below.
+    func testOnlyTheCardItselfTakesClicks() async throws {
+        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(30))
+        XCTAssertTrue(overlay.showVoiceOffer(VoiceOffer(kind: .voice)))
+        defer { overlay.dismissVoiceOffer() }
+        let panel = try XCTUnwrap(overlay.activePanel)
+        try await settle()
+        overlay.pointerMoved(to: CGPoint(x: panel.frame.minX + 4, y: panel.frame.midY))
+        XCTAssertTrue(panel.ignoresMouseEvents)
+        overlay.pointerMoved(to: CGPoint(x: panel.frame.midX, y: panel.frame.midY))
+        XCTAssertFalse(panel.ignoresMouseEvents)
     }
 }

@@ -6,7 +6,7 @@ import SwiftUI
 /// three voices, of which only one stays, and a mouth that says something.
 enum ReedPicture: Equatable {
     case voices
-    /// With the words under it.
+    /// With its words under it while it speaks.
     case mouth
     case mouthAlone
 
@@ -33,7 +33,7 @@ enum ReedPicture: Equatable {
 
     static let width: CGFloat = 3
     /// Lip reading writes English, whatever language the window speaks.
-    static let words = ["Running", "ten", "minutes", "late"]
+    static let words = ["“Running", "ten", "minutes", "late”"]
     /// Nobody speaks in them, so they rest in a good moment: everybody is talking, and
     /// the mouth is half open.
     private static let rest = (voices: 38.9, mouth: 1.7)
@@ -82,8 +82,8 @@ enum ReedPicture: Equatable {
         let round = mix(0.2, mix(still.round, moving.round, moment.life), moment.on)
         let half = min(size.width * 0.27, size.height * 0.62)
         let wide = half * CGFloat(mix(1, 0.8, round))
-        // It makes room for its words.
-        let gives = hasWords ? moment.on : 0
+        // It makes room for its words, which are there only while it speaks.
+        let gives = hasWords ? moment.on * moment.life : 0
         let tall = half * CGFloat(mix(1, 0.84, gives))
         let middle = size.height * CGFloat(mix(0.5, 0.355, gives))
         let count = Int((wide * 2 / 7).rounded())
@@ -130,11 +130,12 @@ enum ReedPicture: Equatable {
         )
     }
 
-    /// The words come one after the other and stay for a moment.
+    /// The words come one after the other and stay for a moment. They are gone before the mouth is
+    /// back in its place: under one that rests they would read as something that Ramble has to say.
     static func ink(ofWord index: Int, _ moment: Moment) -> Double {
-        let turn = (moment.time * 1.8).truncatingRemainder(dividingBy: 6.4)
+        let turn = (moment.time * 2.2).truncatingRemainder(dividingBy: 6.4)
         let comes = min(1, max(0, (turn - Double(index) * 0.9 - 0.4) * 4)), goes = min(1, max(0, (6.3 - turn) * 3))
-        return moment.on * mix(1, comes * goes, moment.life)
+        return moment.on * comes * goes * max(0, 2 * moment.life - 1)
     }
 
     private static func mix(_ from: Double, _ to: Double, _ share: Double) -> Double { from + (to - from) * share }
@@ -210,13 +211,13 @@ struct ReedPictureDrawing: ReedDrawing {
             context.setStrokeColor(paint.ink.faded(to: row.ink))
             context.strokePath()
         }
-        if picture == .mouth, moment.on > 0 { write(in: context, paint: paint) }
+        if picture == .mouth, moment.on > 0, moment.life > 0 { write(in: context, paint: paint) }
     }
 
     private func write(in context: CGContext, paint: ReedField.Paint) {
         let font = LipWordsType.shared.font, gap: CGFloat = 5
         let words = ReedPicture.words.enumerated().map { index, word in
-            let ink = paint.ink.faded(to: ReedPicture.ink(ofWord: index, moment))
+            let ink = paint.ink.faded(to: LipWordsType.ink * ReedPicture.ink(ofWord: index, moment))
             let line = CTLineCreateWithAttributedString(NSAttributedString(string: word, attributes: [
                 NSAttributedString.Key(kCTFontAttributeName as String): font,
                 NSAttributedString.Key(kCTForegroundColorAttributeName as String): ink,
@@ -244,7 +245,9 @@ private final class LipWordsType: @unchecked Sendable {
     static let shared = LipWordsType()
     /// From the foot of the picture to their line.
     static let rise: CGFloat = 5
-    let font = OnestCascade.ctFont(Bauspiel.Typography.labelFace, size: WindowType.textStrong.size)
+    /// So much of the picture's ink is `secondary`: they belong to the mouth and not to the page.
+    static let ink = 0.7
+    let font = OnestCascade.ctFont(Bauspiel.Typography.textFace, size: WindowType.small.size)
 }
 
 extension CGColor {

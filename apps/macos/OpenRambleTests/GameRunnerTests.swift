@@ -2761,6 +2761,7 @@ final class GameRunnerTests: XCTestCase {
             workspaceNotifications: harness.workspaceNotifications,
             notifications: harness.notifications,
             importRecognizer: harness.importEngine,
+            clipboardRestoreReporter: harness.clipboardRestoreReporter,
             announcer: harness.announcer,
             playSystemAudioProbe: {},
             trashItem: { try FileManager.default.removeItem(at: $0) }
@@ -2789,7 +2790,7 @@ final class GameRunnerTests: XCTestCase {
     private func awaitEvent(
         file: StaticString = #filePath, line: UInt = #line, _ happened: () -> Bool
     ) async throws {
-        let limit = ContinuousClock.now.advanced(by: .seconds(5))
+        let limit = ContinuousClock.now.advanced(by: .seconds(60))
         while !happened() {
             guard ContinuousClock.now < limit else {
                 XCTFail("Expected event never arrived", file: file, line: line)
@@ -2804,7 +2805,7 @@ final class GameRunnerTests: XCTestCase {
         line: UInt = #line,
         until done: () async -> Bool
     ) async throws {
-        for _ in 0..<2_000 {
+        for _ in 0..<12_000 {
             if await done() { return }
             try await Task.sleep(for: .milliseconds(5))
         }

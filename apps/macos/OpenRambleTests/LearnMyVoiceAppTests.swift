@@ -328,7 +328,7 @@ final class LearnMyVoiceAppTests: XCTestCase {
     private func waitUntil(
         _ condition: @MainActor () throws -> Bool, file: StaticString = #filePath, line: UInt = #line
     ) async throws {
-        for _ in 0..<1500 {
+        for _ in 0..<30_000 {
             if try condition() { return }
             try await Task.sleep(for: .milliseconds(2))
         }

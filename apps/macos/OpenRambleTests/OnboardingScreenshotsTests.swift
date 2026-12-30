@@ -83,6 +83,8 @@ final class OnboardingScreenshotsTests: XCTestCase {
                     state: returningWorld.state,
                     window: sheetModel
                 )
+                // Over a window the system gives a sheet its ground.
+                .background(Bauspiel.Palette.sheet)
                 .environment(\.colorScheme, isDark ? .dark : .light)
                 .transaction { $0.animation = nil; $0.disablesAnimations = true }
 
@@ -97,6 +99,7 @@ final class OnboardingScreenshotsTests: XCTestCase {
                     initialExpandedDemo: .voiceNoteVsMeeting,
                     initialDryRunMode: .voiceNote
                 )
+                .background(Bauspiel.Palette.sheet)
                 .environment(\.colorScheme, isDark ? .dark : .light)
                 .transaction { $0.animation = nil; $0.disablesAnimations = true }
 
@@ -130,7 +133,7 @@ final class OnboardingScreenshotsTests: XCTestCase {
         size: NSSize,
         isDark: Bool
     ) async throws -> NSBitmapImageRep {
-        let host = NSHostingView(rootView: content)
+        let host = NSHostingView(rootView: content.environment(\._accessibilityReduceTransparency, true))
         let window = NeverVisibleWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: .borderless,
@@ -158,7 +161,7 @@ final class OnboardingScreenshotsTests: XCTestCase {
         isDark: Bool,
         maxHeight: CGFloat = 680
     ) async throws -> NSBitmapImageRep {
-        let host = NSHostingView(rootView: content)
+        let host = NSHostingView(rootView: content.environment(\._accessibilityReduceTransparency, true))
         let window = NeverVisibleWindow(
             contentRect: NSRect(origin: .zero, size: NSSize(width: width, height: maxHeight)),
             styleMask: .borderless,

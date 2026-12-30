@@ -395,9 +395,9 @@ final class LoudEmptyTakeTests: XCTestCase {
         controller.onNotice = { outcome.notices.append($0) }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<1000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
-        for _ in 0..<1000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(controller.state, .idle)
         // Let overlay / sound dispatchers drain.
         try await Task.sleep(for: .milliseconds(30))
@@ -510,15 +510,15 @@ final class LoudEmptyTakeTests: XCTestCase {
         var kept = 0
         controller.onTakeFinished = { _, _, _, _, _ in kept += 1; return true }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<1000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
-        for _ in 0..<1000 where asked.get() != true { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where asked.get() != true { try await Task.sleep(for: .milliseconds(2)) }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<1000 where !controller.isNextTakeOpen { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where !controller.isNextTakeOpen { try await Task.sleep(for: .milliseconds(2)) }
         try await Task.sleep(for: .milliseconds(400))
         XCTAssertEqual(kept, 0, "the question is still open")
         controller.stop()
-        for _ in 0..<1000 where kept == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where kept == 0 { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(kept, 1, "the next take ends it at once")
         // Nobody waits behind the second one, so its question may take its time.
         for _ in 0..<1000 where controller.state != .idle {

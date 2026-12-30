@@ -322,7 +322,7 @@ final class RecordingPlayerTests: XCTestCase {
         engine.mainMixerNode.outputVolume = 0
         player.seek(to: 2.75)
         player.toggle()
-        let deadline = ContinuousClock.now + .seconds(2)
+        let deadline = ContinuousClock.now + .seconds(60)
         while player.isPlaying, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(10))
         }

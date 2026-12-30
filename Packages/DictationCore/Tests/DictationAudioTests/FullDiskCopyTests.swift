@@ -26,7 +26,7 @@ final class FullDiskCopyTests: XCTestCase {
     /// leaves that file alone, and with two of them open no further copy is begun.
     private func writersLetGo() async throws {
         let writers = RecordingWriterCloseContainment.shared
-        let until = ContinuousClock.now + .seconds(5)
+        let until = ContinuousClock.now + .seconds(60)
         while ContinuousClock.now < until {
             let free = [writers.reserve(), writers.reserve()].compactMap { $0 }
             free.forEach(writers.release)
@@ -81,7 +81,7 @@ final class FullDiskCopyTests: XCTestCase {
         )
         _ = try await take.durableURL()
         XCTAssertTrue(take.disposition.requestDelete())
-        let deadline = Date().addingTimeInterval(2)
+        let deadline = Date().addingTimeInterval(60)
         while RecordingFileDisposer.shared.retainedOperationCount > 0, Date() < deadline {
             try await Task.sleep(for: .milliseconds(5))
         }

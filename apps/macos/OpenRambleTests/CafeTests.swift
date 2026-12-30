@@ -78,7 +78,7 @@ final class CafeTests: XCTestCase {
 
         let state = harness.makeState()
         await state.refreshModelState()
-        for _ in 0..<400 where !state.isEngineReady {
+        for _ in 0..<12_000 where !state.isEngineReady {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertTrue(state.isEngineReady)

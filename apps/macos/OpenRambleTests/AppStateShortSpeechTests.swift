@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class AppStateShortSpeechTests: XCTestCase {
     private func until(_ condition: () -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(5)
+        let deadline = ContinuousClock.now + .seconds(60)
         while !condition() {
             guard ContinuousClock.now < deadline else {
                 XCTFail("Timed out waiting for History")

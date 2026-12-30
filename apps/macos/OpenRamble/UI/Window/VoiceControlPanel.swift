@@ -13,13 +13,15 @@ struct VoiceControlPanel: View {
     private var ru: Bool { language == .russian }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 18) {
             HStack(spacing: 8) {
-                Circle()
-                    .fill(phase == .listening ? Bauspiel.Palette.live : Bauspiel.Palette.ink)
-                    .frame(width: 8, height: 8)
-                    .accessibilityHidden(true)
                 Text(ru ? "Голосовое управление" : "Voice controls").bauspiel(WindowType.smallStrong)
+                if phase == .listening {
+                    Circle()
+                        .fill(Bauspiel.Palette.live)
+                        .frame(width: 8, height: 8)
+                        .accessibilityHidden(true)
+                }
                 Spacer()
                 Text("⇧⌘K").bauspiel(WindowType.small).foregroundStyle(Bauspiel.Palette.secondary)
             }
@@ -38,19 +40,20 @@ struct VoiceControlPanel: View {
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 110, alignment: .leading)
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
                 Button(ru ? "Закрыть" : "Close") { respond(.close) }
                     .keyboardShortcut(.cancelAction)
-                    .buttonStyle(.pill(.quiet))
-                Spacer()
+                    .buttonStyle(.pill(isCloseAlone ? .soft : .quiet))
                 if access == .ready { actions }
             }
         }
         .foregroundStyle(Bauspiel.Palette.ink)
-        .padding(28)
-        .frame(width: 496)
-        .background(Bauspiel.Palette.sheet)
+        .calmSheet(width: 496)
     }
+
+    /// There is nothing else to press.
+    private var isCloseAlone: Bool { access != .ready || phase == .recognizing }
 
     @ViewBuilder private var contents: some View {
         switch phase {
@@ -75,9 +78,12 @@ struct VoiceControlPanel: View {
             } else {
                 Text(ru ? "Что открыть в Ramble?" : "What should Ramble open?")
                     .bauspiel(WindowType.title)
-                ForEach(commands.indices, id: \.self) { index in
-                    let command = commands[index]
-                    route(name(command), to: .choose(command))
+                VStack(spacing: 0) {
+                    ForEach(commands.indices, id: \.self) { index in
+                        let command = commands[index]
+                        if index > 0 { Hairline() }
+                        route(name(command), to: .choose(command))
+                    }
                 }
             }
         case .changed(let choice):
@@ -98,7 +104,7 @@ struct VoiceControlPanel: View {
         case .changed:
             Button(L10n.mac("Undo", language: language)) { respond(.undo) }.buttonStyle(.pill(.ink))
         case .choices(let choices, _):
-            Button(L10n.tr("Try again", language: language)) { respond(.listen) }.buttonStyle(.pill)
+            Button(L10n.tr("Try again", language: language)) { respond(.listen) }.buttonStyle(.pill(.quiet))
             if case .hear(let choice) = choices.first {
                 // No default action here. A second Return must not confirm a change.
                 Button(choice.title(language: language)) { respond(.choose(.hear(choice))) }
@@ -147,9 +153,12 @@ struct VoiceControlPanel: View {
             HStack {
                 Text(title).bauspiel(WindowType.textStrong).multilineTextAlignment(.leading)
                 Spacer()
-                Image(systemName: "chevron.right").accessibilityHidden(true)
+                Image(systemName: "chevron.forward")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Bauspiel.Palette.caption)
+                    .accessibilityHidden(true)
             }
-            .padding(.vertical, 9)
+            .padding(.vertical, 11)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

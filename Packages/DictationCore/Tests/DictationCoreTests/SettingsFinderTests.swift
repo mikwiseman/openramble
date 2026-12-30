@@ -347,7 +347,7 @@ final class SettingsFinderTests: XCTestCase {
         case .editKeys: mac("Edit selected text by voice")
         case .clicker: mac("Dictate with the mouse or a remote")
         case .keep: mac("Keep my dictations")
-        case .cover: mac("Hide the text in this window")
+        case .cover: mac("Hide the text")
         case .spotlight: mac("Find my words in Spotlight")
         case .everything: mac("My dictations on this Mac")
         case .permissions: mac("Permissions")
@@ -451,20 +451,21 @@ final class SettingsFinderTests: XCTestCase {
         switch key {
         case .readsMyLips: [mac("Camera pictures stay in memory on this Mac and are never saved.")]
         case .learnMyLips: [mac("Saves measurements of how your lips move, only on this Mac.")]
-        case .windowSize: [mac("It gets bigger when you need to do something")]
+        case .windowSize: [mac("It gets bigger when you need to do something.")]
         case .handsFreeEnd: [mac("Only when you don’t hold the key")]
         case .quieterSound: [mac("Only on the Mac’s own speakers, and not during calls")]
-        case .pauseMusic: [mac("Music in a browser keeps playing")]
-        case .callOffer: [mac("Nothing is recorded until you press Record")]
-        case .knownVoices: [mac("Name a person in a recording, and Ramble can remember their voice"), mac("Kept only on this Mac")]
+        case .pauseMusic: [mac("Music in a browser keeps playing.")]
+        case .callOffer: [mac("Nothing is recorded until you press Record.")]
+        case .knownVoices: [mac("Name a person in a recording, and Ramble can remember their voice."), mac("Kept only on this Mac")]
+        case .cover: [mac("For when others can see your screen")]
         case .spotlight: [mac("Only on this Mac")]
-        case .devices: [mac("Share your dictionary and word count between your devices, without the internet")]
+        case .devices: [mac("Share your dictionary and word count between your devices, without the internet.")]
         case .aiApps: ["Claude, Codex, Antigravity"]
         case .speechModel: [mac("25 languages")]
-        case .updates: [mac("You choose when to install")]
-        case .tryEarly: [mac("You get new features first. Some may not work well yet")]
+        case .updates: [mac("You choose when to install.")]
+        case .tryEarly: [mac("You get new features first. Some may not work well yet.")]
         case .problemLog: [mac("Only on this Mac, and never your words")]
-        case .report: [mac("The report has none of your words. Nobody gets it until you send it")]
+        case .report: [mac("The report has none of your words. Nobody gets it until you send it.")]
         default: []
         }
     }

@@ -14,9 +14,12 @@ struct YearSheet: View {
     @Environment(\.self) private var environment
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 28) {
+        VStack(alignment: .leading, spacing: 20) {
             RowLayout {
-                PageTitle(L10n.tr("Your year as a picture"))
+                Text(L10n.tr("Your year as a picture"))
+                    .written(WindowType.wordsLong)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
                 Button(isSaved ? L10n.tr("Saved") : L10n.tr("Save picture"), action: save)
                     .buttonStyle(.pill(.ink))
             }
@@ -24,7 +27,7 @@ struct YearSheet: View {
             picture(of: year)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .padding(.bottom, 28 + shape.lift)
+        .padding(.bottom, HomeLayout.under(lift: shape.lift))
         .task(id: saves) {
             guard isSaved else { return }
             try? await Task.sleep(for: .seconds(Bauspiel.Motion.Seconds.copiedHold))
@@ -63,35 +66,6 @@ struct YearSheet: View {
                 problem = L10n.tr("Couldn’t save the file") + " " + error.localizedDescription
             }
         }
-    }
-}
-
-/// The same picture, small, beside the numbers it is made of.
-struct YearThumbnail: View {
-    let year: SpokenYear
-    let open: () -> Void
-    @State private var isHovered = false
-    @FocusState private var isFocused: Bool
-    @Environment(\.accessibilityReduceMotion) private var still
-
-    var body: some View {
-        let label = L10n.tr("Your year as a picture")
-        Button(action: open) {
-            YearPicture(days: year.days, words: "")
-                .asPaper(radius: 6)
-                .frame(width: 64, height: 80)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .focused($isFocused)
-        .modifier(FocusRing(shape: .rect(cornerRadius: 6), isShown: isFocused))
-        // It comes a little closer under the pointer, as a card in a hand does.
-        .scaleEffect(isHovered && !still ? 1.06 : 1, anchor: .bottom)
-        .rotationEffect(.degrees(isHovered && !still ? -2 : 0), anchor: .bottom)
-        .animation(Bauspiel.Motion.quick, value: isHovered)
-        .onHover { isHovered = $0 }
-        .help(label)
-        .accessibilityLabel(label)
     }
 }
 

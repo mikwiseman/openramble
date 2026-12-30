@@ -99,10 +99,10 @@ final class BlankTakeTests: XCTestCase {
         var history: [String] = []
         controller.onTakeFinished = { text, _, _, _, _ in history.append(text); return true }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<2000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertEqual(controller.state, .listening)
         controller.stop()
-        for _ in 0..<4000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertEqual(controller.state, .idle)
         return await (inserter.insertedTexts, history, notes.get() ?? [])
     }

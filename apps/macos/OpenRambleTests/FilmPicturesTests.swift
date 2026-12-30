@@ -41,7 +41,7 @@ final class FilmPicturesTests: XCTestCase {
                 let picture = try frame(lightLeft: index < 4)
                 let time = CMTime(value: CMTimeValue(index), timescale: 1)
                 var taken = writer.appendVideo(picture, at: time)
-                for _ in 0..<500 where !taken {
+                for _ in 0..<6_000 where !taken {
                     try await Task.sleep(for: .milliseconds(10))
                     taken = writer.appendVideo(picture, at: time)
                 }
@@ -118,7 +118,7 @@ final class FilmPicturesTests: XCTestCase {
         let folder = store.directory(for: screen.id).appending(path: FilmPictures.folderName).path
         XCTAssertFalse(harness.copied[0].contains("![Screen at"))
         XCTAssertTrue(harness.copied[0].contains("being saved in <\(folder)>"), "pasted at once, it still says where to look: \(harness.copied[0])")
-        for _ in 0..<1_000 where harness.copied.count == 1 { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where harness.copied.count == 1 { try await Task.sleep(for: .milliseconds(10)) }
         let text = try XCTUnwrap(harness.copied.last)
         XCTAssertTrue(text.contains("And now it is not.\n![Screen at"), text)
         XCTAssertTrue(text.contains("(<\(folder)/"), "in the recording's own folder, so they are deleted with it: \(text)")

@@ -82,10 +82,10 @@ final class Review141LockedTailTests: XCTestCase {
             }
         }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<400 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(controller.state, .listening)
         controller.stop()
-        for _ in 0..<400 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(controller.state, .idle)
         let texts = await inserter.insertedTexts
         return (texts, await inserter.returnPresses)

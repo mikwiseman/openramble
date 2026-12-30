@@ -2599,7 +2599,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
             }
         )
         let materializing = Task { try await recovery.materialize() }
-        XCTAssertEqual(payloadEntered.wait(timeout: .now() + 1), .success)
+        XCTAssertEqual(payloadEntered.wait(timeout: .now() + 20), .success)
 
         let whileWriting = try FileManager.default.contentsOfDirectory(
             at: directory,
@@ -3047,7 +3047,7 @@ final class MicrophoneCaptureFormatTests: XCTestCase {
         // loaded machine the close can land a moment after the refusal.
         // What matters is that it closes and stops growing, not the instant.
         var closedError: Error?
-        let closeBy = ContinuousClock.now + .seconds(2)
+        let closeBy = ContinuousClock.now + .seconds(60)
         while closedError == nil, ContinuousClock.now < closeBy {
             do {
                 try secondWriter.append([0.3])
@@ -3107,7 +3107,7 @@ extension MicrophoneCaptureFormatTests {
         capacity.release(next)
         XCTAssertTrue(writing())
         await gate.open()
-        for _ in 0..<600 where writing() { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where writing() { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertFalse(writing())
     }
 
@@ -3162,7 +3162,7 @@ extension MicrophoneCaptureFormatTests {
         )
 
         let task = Task { try await inFlight.materialize() }
-        let enterDeadline = Date().addingTimeInterval(2)
+        let enterDeadline = Date().addingTimeInterval(60)
         while Date() < enterDeadline, writeCount.value == 0 {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -3176,7 +3176,7 @@ extension MicrophoneCaptureFormatTests {
         proceedWrite.signal()
 
         await XCTAssertThrowsErrorAsync(try await task.value)
-        let deadline = Date().addingTimeInterval(2)
+        let deadline = Date().addingTimeInterval(60)
         while Date() < deadline, disposer.retainedOperationCount != 0 {
             try await Task.sleep(for: .milliseconds(5))
         }

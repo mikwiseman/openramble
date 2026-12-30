@@ -544,7 +544,8 @@ final class EncoderHintsControllerTests: XCTestCase {
                 recorder.record(samples: samples)
                 return Self.heard(scene.plain, seconds: scene.seconds, isLocked: scene.isLocked, engineRun: 1)
             },
-            inserter: inserter, overlay: SilentOverlay(), sounds: SilentSounds()
+            inserter: inserter, overlay: SilentOverlay(), sounds: SilentSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         let cleaner = CleanedTake(scene)
         self.cleaner = cleaner
@@ -908,7 +909,8 @@ final class EncoderHintsControllerTests: XCTestCase {
             transcribeSamples: { _ in ASRResult(text: "x", audioDuration: 1, processingDuration: 0.01) },
             inserter: RecordingInserter(),
             overlay: SilentOverlay(),
-            sounds: SilentSounds()
+            sounds: SilentSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.encoderHints = {
             EyesTakeSource(
@@ -947,7 +949,8 @@ final class EncoderHintsControllerTests: XCTestCase {
             transcribeSamples: { _ in ASRResult(text: "ok", audioDuration: 1, processingDuration: 0.01) },
             inserter: RecordingInserter(),
             overlay: SilentOverlay(),
-            sounds: SilentSounds()
+            sounds: SilentSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.encoderHints = {
             EyesTakeSource(
@@ -1237,7 +1240,7 @@ final class EncoderHintsControllerTests: XCTestCase {
             ))
             if i % 1_500 == 1_499 {
                 let target = i - 1
-                let deadline = ContinuousClock.now.advanced(by: .seconds(5))
+                let deadline = ContinuousClock.now.advanced(by: .seconds(60))
                 while liveEngine.approxUniqueFed < target && ContinuousClock.now < deadline {
                     try? await Task.sleep(for: .milliseconds(5))
                 }
@@ -1251,7 +1254,7 @@ final class EncoderHintsControllerTests: XCTestCase {
                 faceSeen: true
             ))
         }
-        let endDeadline = ContinuousClock.now.advanced(by: .seconds(5))
+        let endDeadline = ContinuousClock.now.advanced(by: .seconds(60))
         while liveEngine.approxUniqueFed < 29_998 && ContinuousClock.now < endDeadline {
             try? await Task.sleep(for: .milliseconds(5))
         }
@@ -1285,7 +1288,8 @@ final class EncoderHintsControllerTests: XCTestCase {
             capture: ScriptedCapture(samples: voicedSamples(seconds: 2)),
             transcribe: { _ in throw AudioCaptureError.notRecording },
             transcribeSamples: { _ in Self.heard("a quiet take", seconds: 2, engineRun: 42) },
-            inserter: inserter, overlay: SilentOverlay(), sounds: SilentSounds()
+            inserter: inserter, overlay: SilentOverlay(), sounds: SilentSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.encoderHints = {
             EyesTakeSource(
@@ -1348,7 +1352,8 @@ final class EncoderHintsControllerTests: XCTestCase {
             },
             inserter: inserter,
             overlay: SilentOverlay(),
-            sounds: SilentSounds()
+            sounds: SilentSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.encoderHints = {
             EyesTakeSource(
@@ -1390,7 +1395,8 @@ final class EncoderHintsControllerTests: XCTestCase {
                 capture: ScriptedCapture(samples: voicedSamples(seconds: 2)),
                 transcribe: { _ in throw AudioCaptureError.notRecording },
                 transcribeSamples: { _ in Self.heard(text, seconds: 2, engineRun: 42) },
-                inserter: inserter, overlay: SilentOverlay(), sounds: SilentSounds()
+                inserter: inserter, overlay: SilentOverlay(), sounds: SilentSounds(),
+                recoveryForegroundGrace: .seconds(20)
             )
             controller.encoderHints = {
                 EyesTakeSource(
@@ -1494,7 +1500,8 @@ final class EncoderHintsControllerTests: XCTestCase {
                 capture: capture,
                 transcribe: { _ in throw AudioCaptureError.notRecording },
                 transcribeSamples: { _ in Self.heard(plainText, seconds: 2.0, isLocked: true, engineRun: 1) },
-                inserter: inserter, overlay: SilentOverlay(), sounds: SilentSounds()
+                inserter: inserter, overlay: SilentOverlay(), sounds: SilentSounds(),
+                recoveryForegroundGrace: .seconds(20)
             )
             controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
             controller.encoderHints = {
@@ -1543,7 +1550,8 @@ final class EncoderHintsControllerTests: XCTestCase {
                 capture: capture,
                 transcribe: { _ in throw AudioCaptureError.notRecording },
                 transcribeSamples: { _ in Self.heard(plainText, seconds: 2.0, isLocked: true, engineRun: 1) },
-                inserter: inserter, overlay: SilentOverlay(), sounds: SilentSounds()
+                inserter: inserter, overlay: SilentOverlay(), sounds: SilentSounds(),
+                recoveryForegroundGrace: .seconds(20)
             )
             controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
             controller.encoderHints = {
@@ -1579,7 +1587,8 @@ final class EncoderHintsControllerTests: XCTestCase {
                 capture: capture,
                 transcribe: { _ in throw AudioCaptureError.notRecording },
                 transcribeSamples: { _ in Self.heard("hello world", seconds: 2.0, isLocked: true, engineRun: 1) },
-                inserter: inserter, overlay: SilentOverlay(), sounds: SilentSounds()
+                inserter: inserter, overlay: SilentOverlay(), sounds: SilentSounds(),
+                recoveryForegroundGrace: .seconds(20)
             )
             controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
             await waitUntil { controller.state == .listening }
@@ -1600,7 +1609,8 @@ final class EncoderHintsControllerTests: XCTestCase {
                 capture: capture,
                 transcribe: { _ in throw AudioCaptureError.notRecording },
                 transcribeSamples: { _ in Self.heard("short", seconds: 0.4, isLocked: true, engineRun: 1) },
-                inserter: inserter, overlay: SilentOverlay(), sounds: SilentSounds()
+                inserter: inserter, overlay: SilentOverlay(), sounds: SilentSounds(),
+                recoveryForegroundGrace: .seconds(20)
             )
             controller.encoderHints = {
                 EyesTakeSource(

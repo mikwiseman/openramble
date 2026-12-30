@@ -130,9 +130,7 @@ struct AIAppsRow: View {
                 .accessibilityLabel(L10n.mac("Turn off publishing after every recording"))
         }
         if snapshot.isConnected {
-            ChangeWord(
-                value: isPromptCopied ? L10n.tr("Prompt copied") : AIAppsChoice.connected.title(), name: Setting.aiApps.title
-            ) {
+            MoreMenu(kind: .quiet, name: Setting.aiApps.title) {
                 Button(AIAppsChoice.copyPrompt.title(), action: copyPrompt)
                 Button(AIAppsChoice.reconnect.title()) { run { try AIWorkflowBridge.connectAll(homeDirectory: $0) } }
             }
@@ -146,10 +144,9 @@ struct AIAppsRow: View {
             // Three names, the same in every language.
             return "Claude, Codex, Antigravity"
         }
-        let names = snapshot.connectedApps.map(\.displayName).joined(separator: ", ")
-        guard snapshot.autoPublishEnabled else { return names }
-        let publishes = L10n.mac("Every finished recording is published by itself")
-        return names.isEmpty ? publishes : "\(names)\n\(publishes)"
+        if isPromptCopied { return L10n.tr("Prompt copied") }
+        guard !snapshot.autoPublishEnabled else { return L10n.mac("Every finished recording is published by itself.") }
+        return "\(AIAppsChoice.connected.title()): \(snapshot.connectedApps.map(\.displayName).joined(separator: ", "))"
     }
 
     private func copyPrompt() {
@@ -211,11 +208,13 @@ struct CommandLineRow: View {
     @State private var asksToRemove = false
 
     var body: some View {
-        SettingRow(title: Setting.commandLine.title, hint: problem) {
+        SettingRow(title: Setting.commandLine.title, hint: problem ?? (link == nil
+            ? L10n.mac("Search your dictations, and turn sound files into text.")
+            : CommandLineChoice.installed.title())) {
             if link == nil {
                 Button(CommandLineChoice.install.title(), action: install).buttonStyle(.pill)
             } else {
-                ChangeWord(value: CommandLineChoice.installed.title(), name: Setting.commandLine.title) {
+                MoreMenu(kind: .quiet, name: Setting.commandLine.title) {
                     Button(CommandLineChoice.howToUse.title()) { showsHowTo = true }
                     Button(CommandLineChoice.reinstall.title(), action: install)
                     Divider()
@@ -328,7 +327,7 @@ struct SpeechModelRow: View {
             } else if let detail = state.problem(of: .deletePersonalModel) ?? PersonalModelRow.detail(for: state.personalModel) {
                 let title = L10n.mac("Use what Ramble learned")
                 SettingRow(title: title, hint: detail) {
-                    MoreMenu(kind: .quiet) {
+                    MoreMenu(kind: .quiet, name: title) {
                         Button(L10n.mac("Delete what it learned…"), role: .destructive) { asksToDeletePersonal = true }
                     }
                     // A damaged or outdated version can still be deleted.
@@ -390,22 +389,14 @@ private struct VoicePackRow: View {
             if let progress = plan.progress {
                 RowProgress(name: plan.title, fraction: progress, label: plan.progressLabel)
             }
+            if plan.canRemove {
+                MoreMenu(kind: .quiet, name: plan.title) {
+                    Button(L10n.mac("Remove…"), role: .destructive) { asksToRemove = true }
+                }
+            }
             if let action = plan.action {
                 Button(action.title) { controller.perform(action) }
                     .buttonStyle(.pill)
-            }
-            if plan.isReady && plan.progress == nil && plan.action == nil {
-                if plan.canRemove {
-                    ChangeWord(value: L10n.mac("Ready"), name: plan.title) {
-                        Button(L10n.mac("Remove…"), role: .destructive) { asksToRemove = true }
-                    }
-                } else {
-                    RowFact(L10n.mac("Ready"))
-                }
-            } else if plan.canRemove {
-                MoreMenu(kind: .quiet) {
-                    Button(L10n.mac("Remove…"), role: .destructive) { asksToRemove = true }
-                }
             }
         }
         .saysAloud(plan.isFailure ? plan.hint : nil)
@@ -439,13 +430,13 @@ struct LearnMyVoiceRow: View {
             if let progress = plan.progress {
                 RowProgress(name: title, fraction: progress, label: nil)
             }
-            if let press = plan.press {
-                Button(press.title) { act(press) }.buttonStyle(.pill)
-            }
             if lessons.bytes > 0 || state.personalModel != .none || state.problem(of: .deletePersonalModel) != nil {
-                MoreMenu(kind: .quiet) {
+                MoreMenu(kind: .quiet, name: title) {
                     Button(L10n.mac("Delete what it learned…"), role: .destructive) { asksToDelete = true }
                 }
+            }
+            if let press = plan.press {
+                Button(press.title) { act(press) }.buttonStyle(.pill)
             }
             Toggle(title, isOn: Binding(get: { state.learnsVoice }, set: { state.learnVoice($0) }))
                 .toggleStyle(BlockSwitchStyle())
@@ -506,7 +497,7 @@ struct HebrewRow: View {
                 ))
             }
         } else {
-            SettingRow(title: Setting.hebrew.title) { RowFact(L10n.tr("Unavailable on this Mac")) }
+            SettingRow(title: Setting.hebrew.title, hint: L10n.tr("Unavailable on this Mac")) { EmptyView() }
         }
     }
 
@@ -537,40 +528,27 @@ private struct ModelRow: View {
             if let progress = plan.progress {
                 RowProgress(name: status.title, fraction: progress, label: plan.progressLabel)
             }
+            if plan.canDelete {
+                MoreMenu(kind: .quiet, name: title) {
+                    if plan.isReady {
+                        // Which model it is.
+                        Text(status.title)
+                        Divider()
+                    }
+                    Button(deleteTitle, role: .destructive, action: delete)
+                }
+            }
             ForEach(plan.pills, id: \.self) { action in
                 Button(status.title(for: action)) { act(action) }
                     .buttonStyle(.pill)
                     .help(status.hint(for: action))
                     .accessibilityHint(status.hint(for: action))
             }
-            if plan.showsReady {
-                ready(plan)
-            } else if plan.canDelete {
-                MoreMenu(kind: .quiet) { deleteButton }
-            }
         }
         // Said when it changes, not each time Settings opens.
         .onChange(of: status.announcement) { _, words in
             SystemAccessibilityAnnouncer().announce(words, urgent: status.tone == .failure)
         }
-    }
-
-    @ViewBuilder
-    private func ready(_ plan: ModelRowPlan) -> some View {
-        if plan.canDelete {
-            ChangeWord(value: L10n.mac("Ready"), name: title) {
-                // Which model it is.
-                Text(status.title)
-                Divider()
-                deleteButton
-            }
-        } else {
-            RowFact(L10n.mac("Ready"))
-        }
-    }
-
-    private var deleteButton: some View {
-        Button(deleteTitle, role: .destructive, action: delete)
     }
 
     private func act(_ action: ModelStatus.Action) {
@@ -596,7 +574,7 @@ struct UpdatesRow: View {
 
     private var hint: String {
         if let failure = updater.startupFailure { return L10n.tr("Updates are not working. %@", failure) }
-        return L10n.mac("You choose when to install")
+        return L10n.mac("You choose when to install.")
     }
 }
 
@@ -623,7 +601,7 @@ struct EarlyRow: View {
                 if state.early.isOn {
                     SettingRow(
                         title: L10n.mac("Tell us what works and what doesn’t"),
-                        hint: L10n.mac("You write it and send it yourself. Ramble sends nothing")
+                        hint: L10n.mac("You write it and send it yourself. Ramble sends nothing.")
                     ) {
                         // A name, the same in every language.
                         Button(action: openForm) { Text(verbatim: "GitHub") }.buttonStyle(.pill)
@@ -633,7 +611,7 @@ struct EarlyRow: View {
             }
             .onAppear { opened = state.early.rows(of: experiments) }
         } else {
-            SettingRow(title: title) { RowFact(L10n.tr("Unavailable on this Mac")) }
+            SettingRow(title: title, hint: L10n.tr("Unavailable on this Mac")) { EmptyView() }
         }
     }
 
@@ -657,20 +635,12 @@ struct EarlyRow: View {
 struct VersionRow: View {
     @ObservedObject var updater: SparkleUpdater
     @State private var isCopied = false
-    @State private var isHovered = false
 
     var body: some View {
-        SettingRow(title: Setting.version.title) {
-            Button(action: copy) {
-                Text(isCopied ? L10n.tr("Version copied") : Self.number)
-                    .written(WindowType.text, isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
-                    .contentShape(.rect)
+        SettingRow(title: Setting.version.title, hint: isCopied ? L10n.tr("Version copied") : Self.number) {
+            MoreMenu(kind: .quiet, name: Setting.version.title) {
+                Button(L10n.tr("Copy version"), action: copy)
             }
-            .buttonStyle(.plain)
-            .onHover { isHovered = $0 }
-            .help(L10n.tr("Copy version"))
-            .accessibilityLabel(sentence)
-            .accessibilityHint(L10n.tr("Copy version"))
             Button(L10n.tr("Check now"), action: updater.checkForUpdates)
                 .buttonStyle(.pill)
                 .disabled(!updater.canCheckForUpdates)
@@ -707,15 +677,15 @@ struct ReportRow: View {
     var body: some View {
         SettingRow(
             title: Setting.report.title,
-            hint: problem ?? L10n.mac("The report has none of your words. Nobody gets it until you send it")
+            hint: problem ?? (isSaved
+                ? L10n.tr("Saved") : L10n.mac("The report has none of your words. Nobody gets it until you send it."))
         ) {
-            if isSaved { RowFact(L10n.tr("Saved")) }
+            MoreMenu(kind: .quiet, name: Setting.report.title) {
+                Button(L10n.tr("Show support folder"), action: state.revealSupportFolder)
+            }
             Button(isSaving ? L10n.tr("Saving report") : L10n.mac("Save a report"), action: save)
                 .buttonStyle(.pill)
                 .disabled(isSaving)
-            MoreMenu(kind: .quiet) {
-                Button(L10n.tr("Show support folder"), action: state.revealSupportFolder)
-            }
         }
         .saysAloud(problem)
     }
@@ -752,26 +722,28 @@ struct ReportRow: View {
 
 struct HowItWorksRow: View {
     var state: AppState
+    let window: WindowModel
 
     var body: some View {
-        SettingRow(title: Setting.howItWorks.title) {
-            Button(L10n.mac("Show me around")) { state.startOnboardingReplay() }.buttonStyle(.pill)
+        VStack(alignment: .leading, spacing: 0) {
+            SettingRow(title: Setting.howItWorks.title) {
+                Button(L10n.mac("Show me around")) { state.startOnboardingReplay() }.buttonStyle(.pill)
+            }
+            WhisperRow(state: state, window: window)
         }
     }
 }
 
 // MARK: - Made with
 
-/// Items in the "Made with" menu, shared with Settings search.
+/// What "Made with" opens, shared with Settings search.
 enum CreditsChoice: CaseIterable, Sendable {
-    case credits
     case modelsAndLibraries
     case allLicenses
     case sourceOnGitHub
 
     func title(language: AppLanguage? = nil) -> String {
         switch self {
-        case .credits: L10n.mac("Credits", language: language)
         case .modelsAndLibraries: L10n.mac("Models and libraries…", language: language)
         case .allLicenses: L10n.mac("All licenses…", language: language)
         case .sourceOnGitHub: L10n.mac("Source code on GitHub", language: language)
@@ -790,12 +762,11 @@ struct CreditsRow: View {
 
     var body: some View {
         SettingRow(title: Setting.credits.title) {
-            ChangeWord(value: CreditsChoice.credits.title(), name: Setting.credits.title) {
-                Button(CreditsChoice.modelsAndLibraries.title()) { sheet = .credits }
+            MoreMenu(kind: .quiet, name: Setting.credits.title) {
                 Button(CreditsChoice.allLicenses.title()) { sheet = .licences }
-                Divider()
                 Button(CreditsChoice.sourceOnGitHub.title()) { NSWorkspace.shared.open(RambleLinks.source) }
             }
+            Button(CreditsChoice.modelsAndLibraries.title()) { sheet = .credits }.buttonStyle(.pill)
         }
         .sheet(item: $sheet) { sheet in
             switch sheet {

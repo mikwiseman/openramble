@@ -70,8 +70,8 @@ struct KeyWord: View {
     }
 }
 
-/// How the key looks: a little smaller than the words round it, with a rim that
-/// is how far it goes down.
+/// How the key looks: a little smaller than the words round it, flat, with one fine edge. It sinks
+/// a little while the real key is down.
 struct KeyFace: View {
     let name: String
     /// Of the sentence it stands in.
@@ -79,11 +79,16 @@ struct KeyFace: View {
     let isDown: Bool
     let isHovered: Bool
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.colorSchemeContrast) private var contrast
 
-    private static let rim: CGFloat = 2.5
     /// A key of its letters: high enough for the tail of a g.
-    private static let height: CGFloat = 1.36
-    private static func letters(_ size: CGFloat) -> CGFloat { size * 0.86 }
+    private static let height: CGFloat = 1.32
+    private static func letters(_ size: CGFloat) -> CGFloat { size * 0.92 }
+    /// The letters stand on the line of the sentence and are a little smaller, so in the middle of
+    /// their key they would pull it down. By this much it stands higher round them.
+    private static let lift: CGFloat = 0.03
+    /// Between the key and the comma that follows it, which brings some air of its own.
+    static func air(_ size: CGFloat) -> CGFloat { size * 0.02 }
     static func radius(_ size: CGFloat) -> CGFloat { letters(size) * 0.3 }
 
     var body: some View {
@@ -92,21 +97,20 @@ struct KeyFace: View {
         let travels = isDown && !still
         // A key that may not move changes its colour instead.
         let swaps = isDown && still
-        let face: Color = swaps ? Bauspiel.Palette.keyEdge : isHovered ? Bauspiel.Palette.well : Bauspiel.Palette.keyFace
         let role = WindowType.Role(face: .text, size: letters, lineHeight: letters * 1.24, tracking: -0.02, tabular: false)
 
         Text(verbatim: name)
             .written(role, swaps ? Bauspiel.Palette.onKeyEdge : Bauspiel.Palette.ink)
             .lineLimit(1)
             .fixedSize()
-            .padding(.horizontal, letters * 0.42)
+            .padding(.horizontal, letters * 0.4)
+            .padding(.top, letters * Self.lift * 2)
             .frame(minWidth: letters * Self.height)
-            .frame(height: letters * Self.height - Self.rim)
-            .background(face, in: shape)
-            .overlay { shape.strokeBorder(Bauspiel.Palette.edge, lineWidth: 1.5) }
-            .background { shape.fill(Bauspiel.Palette.edge).offset(y: travels ? 0 : Self.rim) }
-            .offset(y: travels ? Self.rim : 0)
-            .padding(.bottom, Self.rim)
+            .frame(height: letters * Self.height)
+            .background(isHovered && !swaps ? Bauspiel.Palette.well : .clear, in: shape)
+            .background(swaps ? Bauspiel.Palette.keyEdge : Bauspiel.Palette.keyFace, in: shape)
+            .overlay { shape.strokeBorder(KeyCap.edge(contrast), lineWidth: 1) }
+            .offset(y: travels ? Bauspiel.Motion.flatTravel : 0)
             .animation(isDown ? Bauspiel.Motion.press : Bauspiel.Motion.release, value: isDown)
             .animation(Bauspiel.Motion.quick, value: isHovered)
     }

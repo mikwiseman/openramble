@@ -89,6 +89,9 @@ final class WindowPicturesTests: XCTestCase {
             for (index, group) in SettingsGroup.allCases.enumerated() {
                 try await see("settings-\(index + 1)", on: stage) { $0.openSettings(group) }
             }
+            for setting in [Setting.windowSize, .aiApps, .credits] {
+                try await see("settings-at-\(setting.rawValue)", on: stage) { $0.open(.setting(setting)) }
+            }
             try await see("screen", on: stage) { $0.go(to: .recordScreen) }
             try await see("voice", on: stage) { $0.go(to: .teachVoice) }
             stage.change { $0.leave() }
@@ -104,11 +107,25 @@ final class WindowPicturesTests: XCTestCase {
                 $0.open(WindowWorld.Said.calm.id)
                 $0.isListHidden = hidden
             }
+            try await see(look.isNarrow ? "recording-list" : "recording-folded", on: stage) {
+                $0.open(WindowWorld.Said.shop.id)
+                $0.isListHidden = hidden
+            }
             stage.change { $0.isListHidden = nil }
 
             world.state.coverHistoryText = true
             try await see("covered", on: stage) { $0.open(WindowWorld.Said.calm.id) }
             world.state.coverHistoryText = false
+
+            let calm = try XCTUnwrap(world.state.history.first { $0.id == WindowWorld.Said.calm.id })
+            world.state.shapedRambles[calm.id] = ShapedRamble(original: calm.text, shaped: WindowWorld.letter, recipe: .email)
+            try await see("dictation-email", on: stage)
+            world.state.shapedRambles[calm.id] = nil
+
+            world.state.deleteHistoryEntries([WindowWorld.Said.dinner.id])
+            XCTAssertNotNil(world.state.justDeleted)
+            try await see("deleted", on: stage)
+            stage.change { $0.putBackDeleted(in: world.state) }
         }
     }
 
@@ -218,26 +235,21 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
-    /// The search on the Settings page: the empty field, a setting that is found
-    /// by its choice, and nothing at all. Emptied, the whole page is there again.
-    func testTheSearchInSettings() async throws {
+    /// The one search leads from the first page of Settings to a row on another one, which lights
+    /// up there.
+    func testASettingIsFoundFromSettings() async throws {
         let world = try await makeWorld(.ordinary)
-        for (language, onlyMe) in [(AppLanguage.english, "only me"), (.russian, "только я")] {
+        for (language, words) in [(AppLanguage.english, "send it"), (.russian, "return")] {
             L10n.shared.language = language
-            let suffix = language == .english ? "" : "-\(language.rawValue)"
             for look in looks {
                 let stage = try await show(world, look)
-                try await see("settings-search-empty\(suffix)", on: stage) { $0.openSettings(.dictation) }
-                let whole = try stage.picture()
+                stage.change { $0.openSettings(.dictation) }
                 stage.change { $0.openSearch() }
-                try await wait("the caret in the search of Settings") { stage.isWriting }
-                for (name, words) in [("only-me", onlyMe), ("nothing", "zeppelin")] {
-                    stage.write(words)
-                    try await see("settings-search-\(name)\(suffix)", on: stage)
-                    XCTAssertFalse(try stage.picture().isSame(as: whole, in: stage.page), "\(name): the page stayed as it was")
-                }
+                try await wait("the caret in the search") { stage.isWriting }
+                stage.write(words)
+                try await see("settings-search-\(language.rawValue)", on: stage)
                 stage.write("")
-                try await see("settings-search-emptied\(suffix)", on: stage)
+                try await see("settings-found-\(language.rawValue)", on: stage) { $0.open(.setting(.sendIt)) }
             }
         }
     }
@@ -283,6 +295,14 @@ final class WindowPicturesTests: XCTestCase {
             XCTAssertFalse(state.knowsVoice)
             XCTAssertFalse(state.voiceLockEnabled)
             XCTAssertEqual(state.voiceLockTeachingState, .idle)
+
+            state.voiceLockTeachingState = .listening(
+                enrolledSeconds: 5, requiredSeconds: 12, level: 0.25, promptIndex: 1, feedback: nil
+            )
+            try await see("voice-listens", on: stage)
+            state.voiceLockTeachingState = .microphoneDenied
+            try await see("voice-may-not-listen", on: stage)
+            state.resetVoiceLockTeachingUI()
         }
     }
 
@@ -345,18 +365,13 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
-    /// Before anything was said, and with old dictations that nobody asked for a
-    /// whisper or for lips.
+    /// Before anything was said.
     func testTheNumbersOnTheirFirstDay() async throws {
-        for (name, kind) in [("nothing", WindowWorld.Kind.firstDay), ("no-lips", .ordinary)] {
-            let world = try await makeWorld(kind)
-            // The question is there only where Ramble can read lips.
-            world.harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
-            for look in looks {
-                let stage = try await show(world, look)
-                for view in [NumbersView.hours, .word, .whispers, .lips] {
-                    try await see("numbers-\(name)-\(view.rawValue)", on: stage) { $0.openNumbers(view) }
-                }
+        let world = try await makeWorld(.firstDay)
+        for look in looks {
+            let stage = try await show(world, look)
+            for view in [NumbersView.days, .hours, .word] {
+                try await see("numbers-nothing-\(view.rawValue)", on: stage) { $0.openNumbers(view) }
             }
         }
     }
@@ -404,17 +419,14 @@ final class WindowPicturesTests: XCTestCase {
         let stage = try await show(known, looks[0])
         try await see("welcome-again", on: stage) { $0.go(to: .welcome) }
 
-        // Everything is ready, and each language offers its own model.
-        let speaks = try await makeWorld(.firstDay)
-        speaks.state.secondEars.memory = 32 << 30
-        speaks.state.secondEars.person = { ([], ["en", "ru"]) }
-        await speaks.state.refreshModelState()
-        XCTAssertEqual(speaks.state.secondEars.shown.count, 2)
-        for language in [AppLanguage.english, .russian] {
+        // Everything is ready. What a language could get beside that isn't asked in the first minute.
+        let ready = try await makeWorld(.firstDay)
+        for language in [AppLanguage.english, .russian, .hebrew] {
             L10n.shared.language = language
-            for size in [Look.wide, NSSize(width: 1_180, height: 760), Look.narrow] {
-                let stage = try await show(speaks, Look(size: size, isDark: false))
-                try await see("welcome-two-languages-\(language.rawValue)", on: stage) { $0.go(to: .welcome) }
+            // The second is the window as it first opens.
+            for size in [Look.wide, NSSize(width: 1_180, height: 760), Look.narrow, Look.smallest] {
+                let stage = try await show(ready, Look(size: size, isDark: language == .hebrew))
+                try await see("welcome-ready-\(language.rawValue)", on: stage) { $0.go(to: .welcome) }
             }
         }
     }
@@ -424,7 +436,10 @@ final class WindowPicturesTests: XCTestCase {
     /// The walk around Ramble, scene by scene. For these pictures alone:
     /// `scripts/window-pictures.sh <folder> testAround`.
     func testAround() async throws {
-        let known = try await makeWorld(.ordinary), new = try await makeWorld(.firstRun)
+        // With a reader, because only then does somebody tell what the lips brought.
+        let known = try await WindowWorld(.ordinary, recognizer: ReadinessControlledRecognizer())
+        worlds.append(known)
+        let new = try await makeWorld(.firstRun)
         known.state.makeGameOutput = { NextTable() }
         let mic = TalkingMicrophone()
         known.state.makeGameMicrophone = { _ in mic }
@@ -515,9 +530,17 @@ final class WindowPicturesTests: XCTestCase {
         for language in [AppLanguage.english, .russian, .hebrew] {
             L10n.shared.language = language
             let stage = try await show(world, Look(size: Look.narrow, isDark: language == .hebrew))
-            try await see("welcome-try-it-\(language.rawValue)", on: stage) {
+            try await see("welcome-try-it-waits-\(language.rawValue)", on: stage) {
                 $0.go(to: .welcome)
                 $0.welcomeStage = .tryIt
+            }
+            // Turned up a moment ago. Why nothing was heard is drawn by the test that really
+            // dictates: ScreenReaderTests.testATryThatWasNotHeardIsRepairedRightThere.
+            try await see("welcome-try-it-louder-\(language.rawValue)", on: stage) { _ in
+                world.state.louderMicrophone = L10n.mac("Your microphone is now at %@. Try again.", "80%")
+            }
+            world.state.louderMicrophone = nil
+            try await see("welcome-try-it-\(language.rawValue)", on: stage) {
                 $0.welcomeTrialText = WelcomeTrialRules.samplePrompt
             }
             stage.model.go(to: .home)
@@ -540,6 +563,10 @@ final class WindowPicturesTests: XCTestCase {
             try await see("live", on: stage)
             stage.isSpoken = false
         }
+        // On another page Record goes on at its place, and says over itself that a sound is lost.
+        world.harness.meetingCapture.microphoneHealth = .init(everDeliveredBuffers: false, everDeliveredAudio: false)
+        try await wait("a microphone that says nothing", seconds: 8) { world.state.liveMicrophoneHealth.title != nil }
+        for look in looks { try await see("live-elsewhere", on: show(world, look)) { $0.open(WindowWorld.Said.calm.id) } }
         world.state.pauseRecording()
         try await wait("a pause") { world.state.meetingState == .paused }
         try await see("live-paused", on: show(world, looks[0]))
@@ -553,7 +580,7 @@ final class WindowPicturesTests: XCTestCase {
             let name = "send-it-\(language.rawValue)"
             world.state.sendItPolicy = SendItTargetPolicy()
             let stage = try await show(world, Look(size: Look.narrow, isDark: language == .german || language == .hebrew))
-            stage.change { $0.openSettings(.dictation, at: .sendIt) }
+            stage.change { $0.openSettings(.ramble, at: .sendIt) }
             try await stage.settle(for: false)
             // Exclude the 1.2 s location highlight from before/after comparisons.
             try await Task.sleep(for: .milliseconds(1_250))
@@ -586,7 +613,7 @@ final class WindowPicturesTests: XCTestCase {
                 world.state.hotkey = .rightOption
             }
             world.state.handsFreeEnd = .thirty
-            try await see("\(name)-pause", on: stage) { $0.openSettings(.dictation, at: .handsFreeEnd) }
+            try await see("\(name)-pause", on: stage) { $0.openSettings(.ramble, at: .handsFreeEnd) }
         }
     }
 
@@ -740,6 +767,7 @@ final class WindowPicturesTests: XCTestCase {
                 world.state.pendingVoiceLockExtraMark = .whispered
                 $0.go(to: .teachVoice)
             }
+            try await see("\(name)-whisper", on: stage) { $0.walk(to: .whisper) }
             stage.change { $0.go(to: .home) }
             try await stage.settle(for: false)
             world.state.takeLevel = level
@@ -764,7 +792,7 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
-    /// Unified voice -> whisper continuation screen and Settings → "My voice"
+    /// Unified voice -> whisper continuation screen and Settings → "Only me"
     /// missing-whisper line in English and Russian, light and dark, 760 and 1280 wide.
     func testWhisperFlowAndMissingWhisperSettingsPictures() async throws {
         let world = try await makeWorld(.ordinary)
@@ -778,7 +806,7 @@ final class WindowPicturesTests: XCTestCase {
             for look in allLooks {
                 let stage = try await show(world, look)
 
-                // Settings → Dictation → "My voice" with only spoken voice taught.
+                // Settings → "Only me" with only spoken voice taught.
                 try await see("settings-voice-missing-whisper\(suffix)", on: stage) {
                     $0.openSettings(.dictation)
                 }
@@ -1007,6 +1035,11 @@ final class WindowPicturesTests: XCTestCase {
                 for (index, group) in SettingsGroup.allCases.enumerated() where index == 0 || look.isNarrow {
                     try await see("settings-\(index + 1)" + mark, on: stage) { $0.openSettings(group) }
                 }
+                guard look.isNarrow else { continue }
+                for setting in [Setting.appearance, .aiApps, .credits] {
+                    try await see("settings-at-\(setting.rawValue)" + mark, on: stage) { $0.open(.setting(setting)) }
+                }
+                try await see("dictionary" + mark, on: stage) { $0.go(to: .dictionary) }
             }
         }
     }
@@ -1133,6 +1166,7 @@ final class WindowPicturesTests: XCTestCase {
         let all = CGRect(origin: .zero, size: stage.size)
         XCTAssertGreaterThan(picture.ink(in: all), 0.002, "\(name): the window is one flat colour", file: file, line: line)
         XCTAssertGreaterThan(picture.ink(in: stage.page), NSBitmapImageRep.emptyInk, "\(name): the page is empty", file: file, line: line)
+        XCTAssertLessThan(picture.black(in: stage.page), 0.3, "\(name): the page is black", file: file, line: line)
         if let list = stage.list {
             XCTAssertGreaterThan(picture.ink(in: list), NSBitmapImageRep.emptyInk, "\(name): the list is empty", file: file, line: line)
         }
@@ -1224,6 +1258,9 @@ private final class WindowStage {
         window.toolbarStyle = .unified
         let page = RambleWindow(state: world.state, window: model)
             .environment(\.colorScheme, look.isDark ? .dark : .light)
+            // Glass is put together by the screen. A window that draws itself leaves a page black
+            // that scrolls and has glass in it, so here everything is paper.
+            .environment(\._accessibilityReduceTransparency, true)
             // Not the AI apps and the tools of whoever runs this.
             .environment(\.homeFolder, world.harness.root)
             // Nothing is caught halfway to its place.
@@ -1469,6 +1506,22 @@ private extension NSBitmapImageRep {
             }
         }
         return total == 0 ? 0 : 1 - Double(counts.max() ?? 0) / Double(total)
+    }
+
+    /// The share of a part that is black or not there at all. No page of ours has such a ground, not
+    /// even in the dark.
+    func black(in part: CGRect) -> Double {
+        guard let bitmapData, samplesPerPixel == 4, bitsPerSample == 8 else { return 1 }
+        let pixels = pixels(of: part)
+        var black = 0, total = 0
+        for y in stride(from: pixels.top, to: pixels.bottom, by: 4) {
+            for x in stride(from: pixels.left, to: pixels.right, by: 4) {
+                let pixel = bitmapData + y * bytesPerRow + x * 4
+                if pixel[0] < 4, pixel[1] < 4, pixel[2] < 4 { black += 1 }
+                total += 1
+            }
+        }
+        return total == 0 ? 0 : Double(black) / Double(total)
     }
 
     /// Whether a part is the same in another picture of the same size.

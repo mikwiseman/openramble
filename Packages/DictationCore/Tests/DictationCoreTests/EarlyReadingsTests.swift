@@ -33,7 +33,7 @@ final class EarlyReadingsTests: XCTestCase {
     private func sound(_ count: Int) -> [Float] { [Float](repeating: 0.5, count: count) }
 
     private func until(_ condition: () -> Bool) async {
-        for _ in 0..<1000 {
+        for _ in 0..<30_000 {
             if condition() { return }
             try? await Task.sleep(for: .milliseconds(2))
         }

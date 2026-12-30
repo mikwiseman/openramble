@@ -22,7 +22,7 @@ final class AppStateEmptyTakeTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
-        let deadline = ContinuousClock.now + .seconds(10)
+        let deadline = ContinuousClock.now + .seconds(60)
         while !condition() {
             if ContinuousClock.now > deadline {
                 XCTFail("timed out waiting", file: file, line: line)

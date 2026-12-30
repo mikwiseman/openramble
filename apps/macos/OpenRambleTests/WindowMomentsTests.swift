@@ -28,6 +28,13 @@ final class WindowMomentsTests: XCTestCase {
         let words = RunningWords([said("one two three four five six seven eight nine ten eleven", at: 0)])
         XCTAssertEqual(words.parts.map(\.quiet), ["one two "])
         XCTAssertEqual(words.parts.map(\.fresh), ["three four five six seven eight nine ten eleven"])
+
+        // What has only just come is told apart, in both, and no letter is lost.
+        for seen in [0, 5, 8, 20, 99] {
+            let pieces = words.parts[0].parted(after: seen)
+            XCTAssertEqual(pieces.map { String($0.text) }.joined(), words.parts[0].quiet + words.parts[0].fresh)
+            XCTAssertEqual(pieces.filter { !$0.isComing }.map(\.text.count).reduce(0, +), min(seen, words.parts[0].length))
+        }
     }
 
     func testTheNewestWordsReachBackOverTheLastStretch() {
@@ -114,28 +121,16 @@ final class WindowMomentsTests: XCTestCase {
 
     // MARK: - Where the words stand
 
-    /// The three lines of a low window all fit, and no window shows a part of a
+    /// No window shows a part of a
     /// line below the fade.
     func testTheWordsWhileRecordingAreWholeLines() {
-        XCTAssertLessThan(LiveField.rest(under: 164), 1, "three lines in the lowest window")
+        XCTAssertLessThan(LiveField.rest(under: 164), 1, "three lines, and nothing left over")
         for height in stride(from: CGFloat(80), through: 900, by: 7) {
             let lines = (height - LiveField.rest(under: height) - LiveField.start - LiveField.end) / LiveField.line
             XCTAssertEqual(lines, lines.rounded(), accuracy: 0.001, "\(height)")
             XCTAssertGreaterThanOrEqual(lines, 1)
         }
         XCTAssertEqual(LiveField.rest(under: 40), 0, "no room for a line: nothing is taken from it")
-    }
-
-    func testAFilmWithoutAMicrophoneDoesNotSayThatItListens() {
-        func film(_ options: ScreenRecordingOptions?) -> MeetingRecordingMetadata {
-            MeetingRecordingMetadata(
-                startedAt: Date(timeIntervalSince1970: 0), systemAudio: SystemAudioSummary(wasRequested: true),
-                transcriptionState: .live, captureKind: .screen, screenOptions: options
-            )
-        }
-        XCTAssertFalse(LiveField.hasMicrophone(film(ScreenRecordingOptions(microphoneEnabled: false))))
-        XCTAssertTrue(LiveField.hasMicrophone(film(ScreenRecordingOptions(microphoneEnabled: true))))
-        XCTAssertTrue(LiveField.hasMicrophone(nil))
     }
 
     // MARK: - Teaching a voice
@@ -161,20 +156,6 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertNotEqual(retry.lead, VoiceStage(listening(.tooQuiet), isModelReady: true).lead)
         XCTAssertNotEqual(retry.lead, VoiceStage(listening(.anotherVoice), isModelReady: true).lead)
         XCTAssertNil(VoiceStage(listening(), isModelReady: true).advice)
-    }
-
-    /// A microphone that is turned down has rows of its own, and the small print under them
-    /// was cut in half by the reeds.
-    func testTheReedsGiveWayToALowMicrophone() {
-        for sheet in stride(from: CGFloat(596), through: 1_400, by: 4) {
-            let usual = VoiceStage.field(in: sheet, showsLowMicrophone: false, showsLevel: false)
-            let low = VoiceStage.field(in: sheet, showsLowMicrophone: true, showsLevel: true)
-            XCTAssertEqual(usual, min(380, max(140, sheet - 364)))
-            XCTAssertLessThanOrEqual(low, usual)
-            XCTAssertGreaterThanOrEqual(low, 100)
-            // The words, the two rows, two lines of small print and the space under them.
-            XCTAssertGreaterThanOrEqual(sheet - low, 448)
-        }
     }
 
     func testTheMicrophoneIsOpenOnlyWhileItListens() {
@@ -431,6 +412,11 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertEqual(acts(.repairing), [])
         XCTAssertEqual(acts(.granted), [])
         XCTAssertTrue(WelcomeStep.typing(.granted, returnedWithoutGrant: false, modelState: loading).isDone)
+        func shows(_ state: AccessibilityPermissionState) -> Bool {
+            WelcomeStep.typing(state, returnedWithoutGrant: false, modelState: loading).showsTheSwitch
+        }
+        XCTAssertTrue(shows(.denied) && shows(.waitingForSettings), "the switch to look for in System Settings")
+        XCTAssertFalse(shows(.granted) || shows(.failed("no")) || shows(.repairing))
     }
 
     private func model(_ state: ModelState, isEngineReady: Bool = true, isPreparing: Bool = false) -> WelcomeModel {
@@ -439,16 +425,15 @@ final class WindowMomentsTests: XCTestCase {
             status: ModelStatus.make(
                 state: state, place: .onboarding, downloadMegabytes: 586, isEngineReady: isEngineReady,
                 isPreparingEngine: isPreparing
-            ),
-            locale: Locale(identifier: "en")
+            )
         )
     }
 
     func testTheSpeechModelInEveryState() {
         XCTAssertEqual(model(.notInstalled).acts, [.install])
         XCTAssertEqual(ModelStatus.Action.install.title(downloadMegabytes: 586), "Download · 586 MB")
-        let loading = model(.downloading(receivedBytes: 18, totalBytes: 100))
-        XCTAssertEqual(loading.hint, "Downloading the speech model, 18%")
+        let loading = model(.downloading(receivedBytes: 108_000_000, totalBytes: 600_000_000))
+        XCTAssertEqual(loading.hint, "Getting ready, 108 of 600 MB")
         XCTAssertEqual(loading.acts, [.cancel])
         XCTAssertEqual(loading.progress, 0.18)
         XCTAssertEqual(model(.failed(.download("offline"))).acts, [.retry])
@@ -564,23 +549,6 @@ final class WindowMomentsTests: XCTestCase {
             XCTAssertEqual(active.action(canVisitCafe: true), .cafe)
             XCTAssertEqual(active.action(canVisitCafe: false), .finished)
         }
-    }
-
-    func testTheWelcomeFitsTheSmallestWindow() {
-        // The three rows, the title and Start.
-        let words: CGFloat = 401 + 24
-        // And the fourth, which is offered while the speech model comes, and the model for
-        // one language more in the window as it opens first.
-        for (sheet, rows) in [(CGFloat(624), 1), (760, 2), (1_000, 2)] {
-            for moreRows in 0...rows {
-                let place = WelcomePlace(sheet: sheet, moreRows: moreRows)
-                XCTAssertGreaterThanOrEqual(sheet - place.top, words + CGFloat(moreRows) * (60 + 14))
-            }
-        }
-        XCTAssertEqual(WelcomePlace(sheet: 760).top, 104)
-        // The language stands in the corner, in the strip under the window's
-        // own buttons, and the title begins below it.
-        XCTAssertGreaterThanOrEqual(WelcomePlace(sheet: 544).top, WindowSize.bar + 28)
     }
 
     // MARK: - The screen

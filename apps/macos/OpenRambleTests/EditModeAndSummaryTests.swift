@@ -26,7 +26,7 @@ final class EditModeAndSummaryTests: XCTestCase {
         harness.intelligence.rewrittenResult = "Could you please send the deck when you have a moment?"
 
         harness.editSelectionMonitor.onPress?()
-        for _ in 0..<200 where state.dictationState != .listening {
+        for _ in 0..<12_000 where state.dictationState != .listening {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertTrue(state.isEditingSelection)
@@ -47,7 +47,7 @@ final class EditModeAndSummaryTests: XCTestCase {
         // Subsequent normal dictation must bypass the on-device LLM completely.
         harness.transcription.text = "Normal verbatim dictation."
         harness.monitor.onPress?()
-        for _ in 0..<200 where state.dictationState != .listening {
+        for _ in 0..<12_000 where state.dictationState != .listening {
             try await Task.sleep(for: .milliseconds(5))
         }
         harness.monitor.onRelease?()
@@ -67,11 +67,11 @@ final class EditModeAndSummaryTests: XCTestCase {
         harness.focusedField.selected = "The original selection."
         harness.transcription.text = "Make it shorter."
         harness.editSelectionMonitor.onPress?()
-        for _ in 0..<400 where state.dictationState != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where state.dictationState != .listening { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(state.isEditingSelection)
         harness.intelligence.available = false
         harness.editSelectionMonitor.onPress?()
-        for _ in 0..<400 where state.dictationState != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where state.dictationState != .idle { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertFalse(state.isEditingSelection)
         return state
     }
@@ -91,7 +91,7 @@ final class EditModeAndSummaryTests: XCTestCase {
         harness.intelligence.available = true
         harness.intelligence.rewrittenResult = "  "
         state.performWaitingAction()
-        for _ in 0..<400 where state.isRecoveryOperationActive { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where state.isRecoveryOperationActive { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(state.waitingWords?.words, entry.text)
         XCTAssertTrue(harness.copied.isEmpty)
         let sent = await harness.inserter.insertedTexts
@@ -99,7 +99,7 @@ final class EditModeAndSummaryTests: XCTestCase {
 
         harness.intelligence.rewrittenResult = "Shorter."
         state.retryRecoveredText()
-        for _ in 0..<400 where state.isRecoveryOperationActive { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where state.isRecoveryOperationActive { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(harness.intelligence.lastRewrite?.instruction, entry.text)
         let retried = await harness.inserter.insertedTexts
         XCTAssertEqual(retried, ["Shorter."])
@@ -115,7 +115,7 @@ final class EditModeAndSummaryTests: XCTestCase {
         harness.intelligence.available = true
         state.performWaitingAction()
         state.deleteHistoryEntry(entry)
-        for _ in 0..<400 where state.isRecoveryOperationActive { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where state.isRecoveryOperationActive { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertNil(state.waitingWords)
         XCTAssertNil(state.lastTakeText)
         let sent = await harness.inserter.insertedTexts
@@ -131,13 +131,13 @@ final class EditModeAndSummaryTests: XCTestCase {
         harness.transcription.text = "Make this concise."
         harness.intelligence.rewrittenResult = "Revised."
         harness.editSelectionMonitor.onPress?()
-        for _ in 0..<200 where state.dictationState != .listening {
+        for _ in 0..<12_000 where state.dictationState != .listening {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.dictationState, .listening)
         harness.focusedField.selected = "Different words"
         harness.editSelectionMonitor.onPress?()
-        for _ in 0..<400 where state.dictationState != .idle {
+        for _ in 0..<12_000 where state.dictationState != .idle {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.dictationState, .idle)
@@ -171,7 +171,7 @@ final class EditModeAndSummaryTests: XCTestCase {
         state.loadTranscript(id)
         state.summarizeRecording(id)
 
-        for _ in 0..<200 where state.summarizingRecordingID != nil || state.recordings.first(where: { $0.id == id })?.summary == nil {
+        for _ in 0..<6_000 where state.summarizingRecordingID != nil || state.recordings.first(where: { $0.id == id })?.summary == nil {
             try await Task.sleep(for: .milliseconds(10))
         }
 

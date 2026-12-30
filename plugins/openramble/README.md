@@ -19,7 +19,7 @@ app you already use work with what is on your Mac, when you ask it to.
 
 ## Install
 
-On a Mac with Ramble: Settings → Ramble → Work with AI apps → Connect. Or from this repository, for
+On a Mac with Ramble: Settings → Advanced → Let AI apps use my dictations → Connect. Or from this repository, for
 all three at once:
 
 ```sh

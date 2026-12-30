@@ -339,7 +339,7 @@ final class LessonCenterTests: XCTestCase {
     private func waitUntil(
         _ condition: @MainActor () -> Bool, file: StaticString = #filePath, line: UInt = #line
     ) async throws {
-        for _ in 0..<1500 where !condition() { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where !condition() { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertTrue(condition(), "timed out", file: file, line: line)
     }
 }

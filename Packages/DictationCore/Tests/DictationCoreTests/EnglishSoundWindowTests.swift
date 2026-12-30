@@ -45,7 +45,7 @@ final class EnglishSoundWindowTests: XCTestCase {
             let chunk = (offset..<(offset + 10)).flatMap { [Float](repeating: Float($0), count: 16_000) }
             early.heard(result, in: chunk, baseOffset: offset * 16_000)
             early.hear(chunk)
-            for _ in 0..<500 where early.pieces.last?.end != (offset + 10) * 16_000 {
+            for _ in 0..<30_000 where early.pieces.last?.end != (offset + 10) * 16_000 {
                 try await Task.sleep(for: .milliseconds(2))
             }
         }

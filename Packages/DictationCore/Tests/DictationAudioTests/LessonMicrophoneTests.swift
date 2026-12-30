@@ -64,7 +64,7 @@ final class LessonMicrophoneTests: XCTestCase {
     }
 
     private func wait(_ what: String, until isTrue: () -> Bool) async {
-        for _ in 0..<400 where !isTrue() { try? await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !isTrue() { try? await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(isTrue(), what)
     }
 

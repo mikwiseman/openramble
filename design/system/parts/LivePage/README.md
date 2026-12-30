@@ -1,8 +1,8 @@
-While a recording runs the page shows what is understood so far, and the reeds hear the voice.
+While a recording runs the page shows what is understood so far.
 
-- The sun is up for as long as the microphone is open.
+- Red says that the microphone is open. On the Mac it is the dot in Record, and one line at the top says which sounds are recorded. Elsewhere the reeds hear the voice at the foot, with the sun up, until each platform is next worked on.
 - New words come at the foot of the text. A person who scrolls back is not pulled away.
-- Stop, pause and the flag are in the Record button, where the hand is already.
+- Stop, Pause and Bookmark are in the Record button, where the hand is already. On the Mac that button becomes the dock of this page.
 
 ## In code
 

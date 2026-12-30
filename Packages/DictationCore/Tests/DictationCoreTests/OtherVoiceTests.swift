@@ -115,9 +115,9 @@ final class OtherVoiceTests: XCTestCase {
         }
         controller.onNotice = { take.notices.append($0) }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<1600 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
-        for _ in 0..<1600 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(controller.state, .idle)
         take.typed = await inserter.insertedTexts
         take.returnPresses = await inserter.returnPresses
@@ -215,18 +215,18 @@ final class OtherVoiceTests: XCTestCase {
         controller.onFinishedTake = { _ in handedOver = true; return true }
         controller.onNotice = { _ in notified = true }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<1000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
         if whileFiling {
             await recognition.open()
-            for _ in 0..<1000 where !filing { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where !filing { try await Task.sleep(for: .milliseconds(5)) }
             XCTAssertTrue(filing)
         }
         XCTAssertEqual(controller.state, .transcribing)
         if cancel { controller.cancel() } else { controller.deleteTakesLeftForRecovery() }
         await recognition.open()
         await file.open()
-        for _ in 0..<1000 where controller.hasUnfinishedTakes { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.hasUnfinishedTakes { try await Task.sleep(for: .milliseconds(5)) }
         let typed = await inserter.insertedTexts
         XCTAssertEqual(controller.state, .idle)
         XCTAssertEqual(typed, owner ? ["See you all at the station on friday"] : [])
@@ -525,9 +525,9 @@ final class OtherVoiceTests: XCTestCase {
             }
             controller.onNotice = { take.notices.append($0) }
             controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            for _ in 0..<1600 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
             controller.stop()
-            for _ in 0..<1600 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
             take.typed = await inserter.insertedTexts
             take.waiting = controller.pendingRecovery?.text
             take.asked = cleaner.asked.value
@@ -597,9 +597,9 @@ final class OtherVoiceTests: XCTestCase {
                 return true
             }
             controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            for _ in 0..<1600 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
             controller.stop()
-            for _ in 0..<1600 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
             return finished
         }
 
@@ -678,9 +678,9 @@ final class OtherVoiceTests: XCTestCase {
             }
             controller.onNotice = { notices.append($0) }
             controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            for _ in 0..<1600 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
             controller.stop()
-            for _ in 0..<1600 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
             return (await inserter.insertedTexts, kept, notices, controller.pendingRecovery?.text, cleaner.asked.value)
         }
 

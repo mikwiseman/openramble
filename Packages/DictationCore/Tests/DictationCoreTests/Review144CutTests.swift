@@ -62,10 +62,10 @@ final class Review144CutTests: XCTestCase {
             return true
         }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<800 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
+        for _ in 0..<20_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
         XCTAssertEqual(controller.state, .listening)
         controller.stop()
-        for _ in 0..<1500 where controller.state != .idle { try await Task.sleep(for: .milliseconds(3)) }
+        for _ in 0..<20_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(3)) }
         XCTAssertEqual(controller.state, .idle)
         let out = await paste.insertedTexts
         XCTAssertEqual(saved, out, file: file, line: line)

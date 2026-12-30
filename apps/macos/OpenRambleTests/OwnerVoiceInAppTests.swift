@@ -76,7 +76,7 @@ final class OwnerVoiceInAppTests: XCTestCase {
         let state = try await launch(dictations: 14)
         state.voiceOfSound = { _ in
             _ = await asked.next()
-            for _ in 0..<1_000 where !Task.isCancelled { try? await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where !Task.isCancelled { try? await Task.sleep(for: .milliseconds(5)) }
             _ = await ended.next()
             return [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension)
         }

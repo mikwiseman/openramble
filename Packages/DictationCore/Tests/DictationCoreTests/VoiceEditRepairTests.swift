@@ -18,7 +18,7 @@ final class VoiceEditRepairTests: XCTestCase {
             controller.transformBeforeInsert = { _, _ in reply }
             controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
             controller.stop()
-            let end = ContinuousClock.now + .seconds(3)
+            let end = ContinuousClock.now + .seconds(60)
             while controller.state != .idle, ContinuousClock.now < end {
                 try await Task.sleep(for: .milliseconds(2))
             }

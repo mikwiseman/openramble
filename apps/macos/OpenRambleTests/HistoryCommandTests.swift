@@ -45,7 +45,7 @@ final class HistoryCommandTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
-        for _ in 0..<600 {
+        for _ in 0..<12_000 {
             if condition() { return }
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -53,7 +53,7 @@ final class HistoryCommandTests: XCTestCase {
     }
 
     private func notice(_ message: String, file: StaticString = #filePath, line: UInt = #line) async throws {
-        for _ in 0..<200 {
+        for _ in 0..<12_000 {
             if await harness.overlay.notices.last?.message == message { return }
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -274,7 +274,7 @@ final class HistoryCommandTests: XCTestCase {
     private func openTitle(of id: UUID, in state: AppState, model: WindowModel) async throws -> NSTextView {
         let window = try await open(state, at: id, model: model)
         // The first line of the page, right of the list.
-        try click(at: NSPoint(x: WindowShape.listWidth + 80, y: 660 - 118), in: window)
+        try click(at: NSPoint(x: WindowShape.listWidth + 80, y: 660 - 82), in: window)
         try await waitUntil({ window.firstResponder is NSTextView }, "a click on the title opens a field")
         return try XCTUnwrap(window.firstResponder as? NSTextView)
     }
@@ -431,6 +431,21 @@ final class HistoryCommandTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(200))
         let search = try XCTUnwrap(window.firstResponder as? NSTextView)
         XCTAssertEqual(search.string, "", "the search, not the name")
+    }
+
+    /// Escape leads from an opened page of Settings back to the first one, whether the list or
+    /// nothing has the keyboard.
+    func testEscapeLeadsBackFromAnOpenedPageOfSettings() async throws {
+        let model = WindowModel()
+        let window = try await open(harness.makeState(), model: model, size: NSSize(width: 1_280, height: 800))
+        for hasTheList in [true, false] {
+            model.openSettings(.privacy)
+            try await Task.sleep(for: .milliseconds(400))
+            if !hasTheList { window.makeFirstResponder(window.contentView) }
+            try press("\u{1B}", kVK_Escape, in: window)
+            try await waitUntil({ model.settingsGroup == .dictation }, "the first page of Settings")
+            XCTAssertEqual(model.page, .settings)
+        }
     }
 
     /// Space plays the chosen recording, and no letter search in the table

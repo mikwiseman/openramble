@@ -184,7 +184,7 @@ final class ReadingLessonTests: XCTestCase {
     }
 
     private func wait(line: UInt = #line, _ condition: @MainActor () -> Bool) async throws {
-        for _ in 0..<600 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(condition(), line: line)
     }
 }

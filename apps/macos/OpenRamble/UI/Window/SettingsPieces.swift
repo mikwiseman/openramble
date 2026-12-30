@@ -1,7 +1,87 @@
 import DictationCore
 import SwiftUI
 
-// What the rows of Settings are made of, besides the controls of the window.
+// What the pages of Settings are made of, besides the controls of the window.
+
+/// Rows that belong together lie on one pane. Its edge ends the last of them, so that one needs no
+/// line of its own.
+struct SettingsBlock<Rows: View>: View {
+    @ViewBuilder let rows: () -> Rows
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0, content: rows)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, -1)
+            .clipShape(.rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
+            .modifier(Pane())
+    }
+}
+
+/// What the rows under it are about.
+struct SettingsHeading: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .written(WindowType.smallStrong, Bauspiel.Palette.secondary)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.top, 8)
+            .padding(.leading, 16)
+    }
+}
+
+/// A row that lights up: under the pointer, or because a search led to it.
+struct RowGlow: View {
+    static let inset: CGFloat = 4
+    /// For the ring round a whole row. It stays inside the pane, which ends at the edge of the row.
+    static var ring: some InsettableShape {
+        RoundedRectangle(cornerRadius: WindowSize.paneRadius, style: .continuous).inset(by: 2 * inset)
+    }
+
+    let isShown: Bool
+    /// For the row that is meant: found by a search, or being changed. The pointer lights a row less.
+    var isStrong = false
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: WindowSize.paneRadius - Self.inset, style: .continuous)
+            .fill(isStrong ? Bauspiel.Palette.wellHi : Bauspiel.Palette.well)
+            .padding(Self.inset)
+            .opacity(isShown ? 1 : 0)
+            .animation(still ? nil : Bauspiel.Motion.quick, value: isShown)
+    }
+}
+
+/// A row that opens a page of its own, or what stands under it.
+struct DoorRow: View {
+    let title: String
+    var hint: String?
+    /// Whether what stands under it is open. A door to a page has no such state.
+    var isOpen: Bool?
+    let open: () -> Void
+    @State private var isHovered = false
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        Button(action: open) {
+            SettingRow(title: title, hint: hint) {
+                ToolIcon(symbol: isOpen == nil ? "chevron.right" : "chevron.down", size: 16)
+                    .foregroundStyle(Bauspiel.Palette.caption)
+                    .rotationEffect(.degrees(isOpen == true ? 180 : 0))
+            }
+            .padding(.horizontal, 16)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .background { RowGlow(isShown: isHovered) }
+        .focused($isFocused)
+        .modifier(FocusRing(shape: RowGlow.ring, isShown: isFocused))
+        .onHover { isHovered = $0 }
+        .accessibilityLabel(title)
+        .accessibilityHint(hint ?? "")
+    }
+}
 
 /// Something that is so and is not changed here.
 struct RowFact: View {
@@ -56,7 +136,12 @@ struct SettingSwitch: View {
 /// belongs to.
 struct ProblemNote: View {
     let text: String
-    init(_ text: String) { self.text = text }
+    let isOnPaper: Bool
+
+    init(_ text: String, isOnPaper: Bool = false) {
+        self.text = text
+        self.isOnPaper = isOnPaper
+    }
 
     var body: some View {
         Text(text)
@@ -65,7 +150,7 @@ struct ProblemNote: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
-            .background(Bauspiel.Palette.well, in: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous))
+            .modifier(NoteGround(isOnPaper: isOnPaper))
     }
 }
 
@@ -99,9 +184,7 @@ struct SettingsSheet<Content: View>: View {
                     .keyboardShortcut(.defaultAction)
             }
         }
-        .padding(28)
-        .frame(width: width)
-        .background(Bauspiel.Palette.sheet)
+        .calmSheet(width: width)
         .onExitCommand { dismiss() }
         .followingInterfaceLanguage()
     }

@@ -24,7 +24,7 @@ final class TakeWaitTests: XCTestCase {
 
     private func dictate(_ controller: DictationController, spent: Duration = .zero) async throws -> [String] {
         await capture.setBufferedSamples(Array(repeating: 0.2, count: 32_000))
-        let end = ContinuousClock.now + .seconds(4)
+        let end = ContinuousClock.now + .seconds(60)
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         while controller.state != .listening, ContinuousClock.now < end {
             try await Task.sleep(for: .milliseconds(2))

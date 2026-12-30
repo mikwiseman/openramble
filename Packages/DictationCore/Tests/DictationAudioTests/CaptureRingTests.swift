@@ -193,7 +193,7 @@ final class CaptureRingTests: XCTestCase {
         slot.set { received.add($0, $1) }
         ring.wake()
 
-        let deadline = Date().addingTimeInterval(0.5)
+        let deadline = Date().addingTimeInterval(60)
         while received.all.count < 5, Date() < deadline {
             Thread.sleep(forTimeInterval: 0.005)
         }

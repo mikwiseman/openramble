@@ -51,6 +51,38 @@ final class WindowPlaceTests: XCTestCase {
         XCTAssertFalse(WindowShape(width: 1200, isListHidden: false, page: .welcome).showsList)
     }
 
+    /// There is one Record, and it glides. Wherever it comes to rest it is whole, and not on the
+    /// dock of the page.
+    func testRecordStaysInTheWindowAndOffTheDock() {
+        for width in stride(from: CGFloat(620), through: 1_600, by: 20) {
+            for isHidden in [nil, true, false] as [Bool?] {
+                let shape = WindowShape(width: width, isListHidden: isHidden)
+                for (hasDock, isRunning, isItsPage) in [
+                    (false, false, false), (true, false, false), (false, true, false), (true, true, false), (false, true, true),
+                ] {
+                    let place = RecordPlace(
+                        in: width, shape: shape, short: 120, arrow: 30,
+                        hasDock: hasDock, isRunning: isRunning, isItsPage: isItsPage
+                    )
+                    let what = "\(width), \(place.spot)"
+                    XCTAssertGreaterThanOrEqual(place.leading, 0, what)
+                    XCTAssertLessThanOrEqual(place.leading + place.size.width, width, what)
+                    guard hasDock, !shape.showsList else { continue }
+                    let isOver = place.foot >= DockSize.foot + DockSize.height
+                    if isOver { continue }
+                    // Both together are as wide as the words, and the dock keeps what it needs.
+                    let words = min(WindowSize.page, width) - shape.side * 2
+                    let start = (width - words) / 2
+                    let dock = words - place.room.end
+                    XCTAssertGreaterThanOrEqual(dock, DockSize.least, what)
+                    XCTAssertEqual(place.leading, start + dock + DockSize.gap, accuracy: 0.01, what)
+                    XCTAssertEqual(place.leading + place.size.width, start + words, accuracy: 0.01, what)
+                    XCTAssertEqual(place.hasArrow, width >= 660, "\(what): the arrow goes only from the smallest window")
+                }
+            }
+        }
+    }
+
     /// Whoever teaches Ramble a voice, or went on to Settings while something
     /// was recorded, is not taken away from it.
     func testARecordingDoesNotTurnEveryPage() {

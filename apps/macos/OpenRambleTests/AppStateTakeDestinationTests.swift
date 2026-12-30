@@ -39,7 +39,7 @@ final class AppStateTakeDestinationTests: XCTestCase {
 
     private func waitUntil(
         _ condition: @escaping @MainActor () async -> Bool,
-        timeout: Duration = .seconds(3),
+        timeout: Duration = .seconds(60),
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {

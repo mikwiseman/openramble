@@ -16,7 +16,7 @@ final class RecallSearchTests: XCTestCase {
     private let document = RecallDocument(id: UUID(), createdAt: Date(), text: "The train leaves at nine, platform four.")
 
     private func until(_ done: () -> Bool) async {
-        for _ in 0..<400 where !done() { try? await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !done() { try? await Task.sleep(for: .milliseconds(5)) }
     }
 
     func testTheLastLetterIsTheOneThatIsAnswered() async {

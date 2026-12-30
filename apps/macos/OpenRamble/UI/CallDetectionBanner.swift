@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// The glass capsule offered when an active call is detected.
+/// The glass offered when an active call is detected.
 ///
 /// Non-activating (never steals keyboard focus from the call), hidden from
 /// screen sharing (`sharingType = .none`), and dismissed with one click or
@@ -11,14 +11,10 @@ final class CallDetectionBanner {
     private var panel: NSPanel?
 
     func show(appName: String?, onRecord: @escaping () -> Void, onDismiss: @escaping () -> Void) {
-        let view = CallDetectionBannerView(appName: appName, onRecord: onRecord, onDismiss: onDismiss)
         let panel = panel ?? makePanel()
-        let host = NSHostingView(rootView: view.followingInterfaceLanguage())
-        panel.contentView = host
-        // An app's long name takes a second line rather than losing its end.
-        panel.setContentSize(host.fittingSize)
         self.panel = panel
-        position(panel)
+        FloatingPanel.fill(panel, with: CallDetectionBannerView(appName: appName, onRecord: onRecord, onDismiss: onDismiss))
+        FloatingPanel.moveToCorner(panel)
         panel.orderFrontRegardless()
     }
 
@@ -27,32 +23,9 @@ final class CallDetectionBanner {
     }
 
     private func makePanel() -> NSPanel {
-        let panel = NSPanel(
-            contentRect: NSRect(x: 0, y: 0, width: CallDetectionBannerView.width, height: Bauspiel.Size.capsuleHeight),
-            styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered,
-            defer: false
-        )
-        panel.isFloatingPanel = true
-        panel.level = .statusBar
-        panel.hidesOnDeactivate = false
-        panel.backgroundColor = .clear
-        panel.isOpaque = false
-        panel.hasShadow = true
+        let panel = FloatingPanel.make()
         panel.sharingType = .none
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         return panel
-    }
-
-    private func position(_ panel: NSPanel) {
-        guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
-        let frame = screen.visibleFrame
-        panel.setFrameOrigin(
-            NSPoint(
-                x: frame.maxX - panel.frame.width - 18,
-                y: frame.maxY - panel.frame.height - 16
-            )
-        )
     }
 }
 
@@ -61,7 +34,7 @@ struct CallDetectionBannerView: View {
     let onRecord: () -> Void
     let onDismiss: () -> Void
 
-    static let width: CGFloat = 336
+    static let width: CGFloat = 360
 
     private var title: String {
         if let appName, !appName.isEmpty {
@@ -71,32 +44,32 @@ struct CallDetectionBannerView: View {
     }
 
     var body: some View {
-        HStack(spacing: 12) {
-            ToolIcon(symbol: "person.2")
+        HStack(spacing: 4) {
+            ToolIcon(symbol: "person.2", size: 18)
                 .foregroundStyle(Bauspiel.Palette.ink)
+                .padding(.trailing, 8)
 
             Text(title)
-                .bauspiel(Bauspiel.Typography.label, weight: .semibold)
+                .bauspiel(Bauspiel.Typography.body)
                 .foregroundStyle(Bauspiel.Palette.ink)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Spacer(minLength: 4)
+            Spacer(minLength: 8)
 
             Button(L10n.tr("Record"), action: onRecord)
-                .buttonStyle(RecordButtonStyle())
+                .buttonStyle(.pill(.ink, height: 32))
                 .help(L10n.tr("Record this call, only on this Mac"))
-                .accessibilityLabel(L10n.tr("Record"))
 
             Button(action: onDismiss) {
                 ToolIcon(symbol: "xmark")
             }
-            .buttonStyle(IconBlockButtonStyle())
+            .buttonStyle(.pill(.quiet, height: 32, round: true))
             .help(L10n.tr("Dismiss"))
             .accessibilityLabel(L10n.tr("Dismiss"))
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 8)
+        .padding(.leading, 16)
+        .padding(.trailing, 6)
         .padding(.vertical, 6)
         .frame(width: Self.width)
         .frame(minHeight: Bauspiel.Size.capsuleHeight)

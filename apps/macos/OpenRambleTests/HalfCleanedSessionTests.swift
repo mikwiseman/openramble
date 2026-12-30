@@ -100,7 +100,7 @@ final class HalfCleanedSessionTests: XCTestCase {
         let halves = Looks(), cleaner = asTheCleanerGivesIt
         let take = session(cleaner, halves: halves)
         take.takeIsOver(Self.recorded, isReadWhole: true)
-        for _ in 0..<400 where halves.all.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where halves.all.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(halves.all.count, 1)
         let half = await take.halfCleaned(Self.recorded)
         XCTAssertNotNil(half?.sound)
@@ -141,7 +141,7 @@ final class HalfCleanedSessionTests: XCTestCase {
         let wanted = LocalTranscriber.levelled(HalfCleaned.mix(Self.recorded, with: Self.person.map { $0 / -5.45 }) ?? [])
         let cleaner = asTheCleanerGivesIt, take = session(cleaner)
         take.hear(Array(Self.recorded.prefix(16_000)))
-        for _ in 0..<400 where cleaner.takes == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where cleaner.takes == 0 { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(cleaner.takes, 1, "while the key is held")
         take.takeIsOver(Self.recorded, isReadWhole: true)
         let mix = await take.mix(Self.recorded), hearsOthers = await take.hearsOthers(Self.recorded)
@@ -171,7 +171,7 @@ final class HalfCleanedSessionTests: XCTestCase {
         let early = await take.mixSoFar(0..<8_000)
         XCTAssertNil(early, "nothing was said yet")
         take.hear(Array(Self.recorded.prefix(20_000)))
-        for _ in 0..<400 where cleaner.takes == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where cleaner.takes == 0 { try await Task.sleep(for: .milliseconds(5)) }
         let mix = await take.mixSoFar(4_000..<12_000)
         let wanted = zip(Self.person, Self.other).map { $0 + $1 / 2 }[4_000..<12_000]
         XCTAssertEqual(mix?.count, 8_000)

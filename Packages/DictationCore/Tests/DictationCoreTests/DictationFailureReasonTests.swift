@@ -82,7 +82,8 @@ final class DictationFailureReasonTests: XCTestCase {
             inserter: NullInserter(),
             overlay: NullOverlay(),
             sounds: NullSounds(),
-            preparingStopDeadline: .milliseconds(30)
+            preparingStopDeadline: .milliseconds(30),
+            recoveryForegroundGrace: .seconds(20)
         )
         var notices: [DictationNotice] = []
         controller.onNotice = { notices.append($0) }

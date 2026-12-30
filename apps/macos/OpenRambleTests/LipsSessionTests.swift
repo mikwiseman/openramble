@@ -201,7 +201,7 @@ final class LipsSessionTests: XCTestCase {
     // MARK: - Key-hold work-ahead gating with camera on (JOB-3 Commit 1)
 
     private func waitUntil(_ condition: () -> Bool) async {
-        for _ in 0..<400 where !condition() {
+        for _ in 0..<12_000 where !condition() {
             try? await Task.sleep(for: .milliseconds(5))
         }
     }

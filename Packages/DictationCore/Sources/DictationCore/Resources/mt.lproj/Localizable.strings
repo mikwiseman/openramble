@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Qed jiġi rreġistrat il-mikrofonu tiegħek biss";
 "Only your microphone was recorded. The others in this call weren’t." = "Ġie rreġistrat il-mikrofonu tiegħek biss. L-oħrajn f’din is-sejħa le.";
 "Open System Settings" = "Iftaħ System Settings";
-"Opens screen recording choices" = "Jiftaħ l-għażliet tar-reġistrazzjoni tal-iskrin";
 "Opens the folder with the saved sound" = "Jiftaħ il-folder bil-ħoss issejvjat";
 "Others" = "Oħrajn";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, imħarreġ fuq il-bażi ta' Parakeet Ultra © Moondream u Parakeet TDT 0.6B v3 © NVIDIA, liċenzjat taħt CC BY-SA 4.0.";
@@ -428,7 +427,7 @@
 "Transcribing, %@ percent done." = "Qed jittraskrivi, %@ fil-mija lest.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Biex tiddetta jew tirreġistra bl-Ebrajk, aqleb it-tastiera għall-Ebrajk. Meta timporta fajl, l-app tistaqsik b'liema lingwa hu.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Il-fajls li timporta issa jistgħu jiġu traskritti bl-Ebrajk. Biex tiddetta jew tirreġistra bl-Ebrajk, żid it-tastiera Ebrajka u aqleb għaliha.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Mhux obbligatorju. Biex tiddetta bl-Ebrajk, aqleb it-tastiera għall-Ebrajk. Jaħdem ukoll għall-fajls tal-awdjo.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Biex tiddetta bl-Ebrajk, aqleb it-tastiera għall-Ebrajk.";
 "Allowed" = "Permess";
 "Copied" = "Ikkupjat";
 "Version copied" = "Verżjoni kkupjata";
@@ -596,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Jifred il-vuċi tiegħek minn oħrajn fuq dan il-Mac.";
 "Show Ramble in" = "Fejn jidher Ramble";
 "Show support folder" = "Uri l-folder tal-appoġġ";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Dak li tgħid isir test fuq dan il-Mac, mhux fuq l-internet. Ramble juża l-internet biss għall-aġġornamenti u għal dak li titolbu jniżżel. Jekk iżżid apparat ieħor, jingħaqdu biss fuq in-netwerk tiegħek stess.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Dak li tgħid isir test fuq dan il-Mac, mhux fuq l-internet. Ramble juża l-internet biss għall-aġġornamenti u għal dak li titolbu jniżżel.";
 "Speech model installation failed" = "L-installazzjoni tal-mudell tad-diskors ma rnexxietx";
 "Speech model installation failed. %@" = "L-installazzjoni tal-mudell tad-diskors ma rnexxietx. %@";
 "Speech model needs repair" = "Il-mudell tad-diskors irid jissewwa";
@@ -735,7 +734,7 @@
 "I talk, Ramble types, and the room stays out of it." = "Jien nitkellem, Ramble jikteb, u l-ħoss tal-kamra jibqa’ barra.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Dan huwa leħni f’ġurnata ordinarja, b’pass ordinarju.";
 "When someone else speaks, leave their words where they are." = "Meta jitkellem xi ħadd ieħor, ħalli kliemu barra.";
-" (Settings → General → Show support folder)." = " (Issettjar → Ġenerali → Uri l-folder tal-appoġġ).";
+" (Settings → Advanced → Show support folder)." = " (Issettjar → Avvanzati → Uri l-folder tal-appoġġ).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Bħalissa Ramble ma jistax jagħżel leħnek minn ta’ ħaddieħor. Ara “Leħni” fl-Issettjar.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Ma ngħaraf xejn. Ir-reġistrazzjoni tibqa’ biss sakemm toħroġ minn Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Ma ngħaraf xejn. Ir-reġistrazzjoni tinsab f’Ramble.";
@@ -759,18 +758,12 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble jagħżel it-tpespis aħjar jekk l-ewwel terġa’ taqra b’leħen għoli. Dan jieħu madwar 15-il sekonda.";
 "Read aloud first" = "Aqra b’leħen għoli l-ewwel";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Aqra bil-lingwa l-oħra tiegħek, kif titkellem is-soltu. Dan jieħu madwar 10 sekondi.";
-"Read it in your other language" = "Aqra bil-lingwa l-oħra tiegħek";
-"Read your other language again" = "Erġa’ aqra bil-lingwa l-oħra";
 "Remove other language" = "Neħħi l-lingwa l-oħra";
 "Remove whisper" = "Neħħi t-tpespis";
-"Skip" = "Aqbeż";
 "Soft and steady, just a few more words until it knows me." = "Bil-mod u bil-kwiet, ftit kliem ieħor biss sakemm jagħrafni.";
 "Speak in your other language — read anything nearby, or say what you did today." = "Tkellem bil-lingwa l-oħra tiegħek: aqra xi ħaġa qrib tiegħek, jew għid x’għamilt illum.";
 "This is my quiet voice, late at night or close to the screen." = "Dan huwa leħni l-baxx, tard billejl jew qrib l-iskrin.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Biex iħalli barra ilħna oħra, Ramble jeħtieġ jismgħek taqra darba oħra. Jieħu 15-il sekonda.";
-"Voice and other language. Kept only on this Mac." = "Vuċi u lingwa oħra. Miżmumin fuq dan il-Mac biss.";
-"Voice and whisper. Kept only on this Mac." = "Vuċi u tpespis. Miżmumin fuq dan il-Mac biss.";
-"Voice, whisper and other language. Kept only on this Mac." = "Vuċi, tpespis u lingwa oħra. Miżmumin fuq dan il-Mac biss.";
 "When I whisper to myself, keep my words and leave the room out." = "Meta npespes bejni u bejn ruħi, żomm kliemi u ħalli l-ħoss tal-kamra barra.";
 "Whisper a little closer to the microphone." = "Pespes ftit eqreb lejn il-mikrofonu.";
 "Whisper again" = "Erġa’ pespes";

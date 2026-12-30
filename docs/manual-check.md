@@ -8,14 +8,14 @@ from an automated test. Restore every system setting and clipboard value changed
 for the check.
 
 1. Launch Ramble from Finder and confirm its window opens on Welcome, with
-   three lines (Hear you, Type for you, Know the words), fits without clipping,
-   and can be completed using only the keyboard. Start waits for all three; Not
-   now leaves at once.
+   three lines (Hear you, Type for you, Understand you), fits without clipping,
+   and can be completed using only the keyboard. The button at the foot waits
+   for all three; Not now leaves at once.
 2. Grant Microphone and Accessibility access. Confirm the state refreshes after
    returning from System Settings and the app never requests Input Monitoring.
 3. Download the model, cancel and resume once, then restart the app. Confirm
    it remains ready and recognition still works with Wi-Fi off.
-4. Check Welcome, Home, all five groups of Settings, the menu, permission
+4. Check Welcome, Home, Settings with its four doors, the menu, permission
    errors, model progress/errors, an empty/populated dictionary, and the
    recovery menu in light and dark appearances at the smallest supported
    display scale, with the window wide and at its narrowest. Repeat
@@ -108,7 +108,7 @@ for the check.
     verify the learned replacement. Disable the setting and confirm the field is
     no longer re-read. Add and delete a personal replacement using keyboard and
     VoiceOver, then confirm it survives relaunch.
-12. In Settings → General, press Check now beside Version and verify that Sparkle
+12. In Settings → Advanced, press Check now beside Version and verify that Sparkle
     offers the latest English release from
     `https://mikwiseman.github.io/openramble/appcast.xml`. Turn Look for updates
     off and confirm scheduled network access stops.
@@ -129,7 +129,7 @@ for the check.
     announcement after a minute; the recording must continue and file as
     degraded rather than stop.
 15b. Join a Zoom, Meet, Teams or FaceTime call, then start a recording. Confirm
-    the reeds at the foot of the page move when you speak and that the finished
+    no warning stands over the words while you speak and that the finished
     file has your voice on the left. If another app has exclusive microphone
     access, confirm the warning says your microphone isn't being captured, the
     menu line says "not your microphone", and the filed recording carries that
@@ -146,18 +146,18 @@ for the check.
     you on the left and the other side on the right, that a degraded recording
     says so inside the Markdown, and that cancelling a long export leaves no
     file behind. Share… opens the system's share menu with the transcript.
-    All of it stands under Share on the page of the recording. Choose "A page
+    All of it stands under Share on the page of the recording. Choose "Web page
     with words and sound": one HTML file appears in Downloads and opens in the
     browser. With Wi-Fi off it still shows the words and plays the sound.
 19. Force-quit during a recording. Confirm the next launch repairs the file,
     publishes it as recovered, plays it, and transcribes the untranscribed tail.
     Repeat with Command-Q and confirm the dialog and a sealed, playable file.
-20. Hebrew. On a Mac without a Hebrew keyboard, confirm Settings → General has a
+20. Hebrew. On a Mac without a Hebrew keyboard, confirm Settings → Advanced has a
     Hebrew row and Welcome shows nothing about Hebrew. Download it, cancel and
     resume once, and confirm dictation in another language keeps working
     meanwhile. Confirm the row then says to add the Hebrew keyboard, and that
     Keyboard settings… opens the Keyboard pane of System Settings. Add the
-    Hebrew keyboard there and confirm the row changes to "Ready" without a
+    Hebrew keyboard there and confirm the row no longer asks for it without a
     relaunch. With the model installed, run `openramble <a Hebrew file>
     --hebrew` and confirm Hebrew text.
 21. Importing a file. Drop an M4A on the window: it dims and says "Drop to
@@ -174,11 +174,11 @@ for the check.
     installed, an import asks which language the file is in, with the
     keyboard's language first, and a Hebrew file comes out in Hebrew while the
     keyboard is English. Without it, nothing is asked.
-22. The menu and the shortcuts. At rest the menu has seven rows: Record, Record
-    the screen…, the microphone, Only me, Read my lips where the Mac has it, Open Ramble, Settings… and
-    Quit. After a dictation that could not be pasted it also has "Paste last
+22. The menu and the shortcuts. At rest the menu has six rows: Copy last
+    dictation, Record, the microphone, Only me, Open Ramble and Quit, and Read my lips where the
+    Mac has it. After a dictation that could not be pasted it also has "Paste last
     dictation" with ⌃⌘V in the shortcut column: a click pastes it into the app
-    in front, and with Option held it reads "Copy last dictation". Open Ramble and Settings… show no shortcut, and ⌘, and ⌘Q work
+    in front, and with Option held it reads "Copy last dictation". Open Ramble shows no shortcut, and ⌘, and ⌘Q work
     with the window in front.
     In the window, without a click first: the arrows move the choice in the
     list, Space plays it, ⌘C copies it. After Return on a recording, a new name
@@ -186,7 +186,7 @@ for the check.
     button; ⌘N again shows it and stops nothing. ⌘M puts the window away,
     during a recording too. ⌘F puts the caret into the search, also with the
     list hidden and also a second time; ⌘O asks for a file. ⌘1 opens Home and
-    ⌘2 the dictionary. With Settings open, and with the window closed, ⌘N, ⌘F
+    ⌘2 the dictionary. ⌃⌘S hides the list and brings it back. With Settings open, and with the window closed, ⌘N, ⌘F
     and ⌘O do the same. Do it once with the Russian keyboard on. On a finished
     recording, ⌃⌘M marks the moment that plays; with nothing recording and
     another app in front it says so.
@@ -195,8 +195,8 @@ for the check.
     opens on the screen recording choices, and Return starts. With Terminal's
     Secure Keyboard Entry on, confirm ⌃⌘R still starts and stops a recording.
     In Settings → Shortcuts, set Record the screen to the chord Record uses and
-    confirm it is refused by name; clear it and confirm the menu row shows no
-    shortcut. ⌘C there is refused too, and no dictation begins while the field
+    confirm it is refused by name; clear the one of Record and confirm its menu
+    row shows no shortcut. ⌘C there is refused too, and no dictation begins while the field
     waits. Right after a dictation, while its words are still being written,
     press the dictation key and Return: the words still arrive. With the screen
     choices open behind another window, ⌃⇧⌘R brings them back. With the
@@ -211,7 +211,8 @@ for the check.
     the same six digits and that answering No on one shares nothing. Pair them,
     add a word on one and find it on the other within a few seconds. Switch
     Wi-Fi off on one, add a word on both, switch it on again: both have both
-    words. Choose Forget and confirm the next word stays where it was added.
+    words. Click the name of the device beside My devices, choose Remove, and
+    confirm the next word stays where it was added.
 
 Do not attach recordings or dictated text to bug reports. Record only the app
 version, macOS version, hardware, step number, and observed behavior.

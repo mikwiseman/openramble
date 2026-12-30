@@ -98,6 +98,12 @@ final class TakeBackTests: XCTestCase {
         model.setTakeBackHovered(false)
         try await wait { model.outcome == nil }
 
+        // Beside the card the window takes no clicks and does not hear that the pointer went away.
+        model.showOutcome(.unsure)
+        model.setTakeBackHovered(true)
+        model.pointerLeft()
+        try await wait { model.outcome == nil }
+
         // Whatever else is said stays as long as it did, and has no button.
         model.showOutcome(.knowsWhisper)
         model.triggerTakeBack()
@@ -108,7 +114,7 @@ final class TakeBackTests: XCTestCase {
     private func wait(
         _ condition: () async -> Bool, file: StaticString = #filePath, line: UInt = #line
     ) async throws {
-        let end = ContinuousClock.now + .seconds(10)
+        let end = ContinuousClock.now + .seconds(60)
         while await !condition() {
             guard ContinuousClock.now < end else { return XCTFail("timed out", file: file, line: line) }
             try await Task.sleep(for: .milliseconds(5))

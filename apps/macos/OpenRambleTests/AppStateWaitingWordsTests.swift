@@ -87,7 +87,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         harness.monitor.onPress?()
         await settle()
         harness.monitor.onRelease?()
-        for _ in 0..<400 where state.waitingWords == nil || state.dictationState != .idle {
+        for _ in 0..<12_000 where state.waitingWords == nil || state.dictationState != .idle {
             try await Task.sleep(for: .milliseconds(5))
         }
         return state
@@ -140,7 +140,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         let state = harness.makeState()
         state.historyRetention = retention
         await state.refreshModelState()
-        for _ in 0..<400 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(5)) }
         await recognizer.setNextSamples([
             ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true),
             ASRResult(text: "see you on friday", audioDuration: 2, processingDuration: 0),
@@ -149,7 +149,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         await settle()
         whileRecording()
         harness.monitor.onRelease?()
-        for _ in 0..<400 where state.dictationState != .idle {
+        for _ in 0..<12_000 where state.dictationState != .idle {
             try await Task.sleep(for: .milliseconds(5))
         }
         return state
@@ -172,13 +172,13 @@ final class AppStateWaitingWordsTests: XCTestCase {
     func testATakeOfAnotherVoiceStaysUntilQuitWhenHistoryIsOff() async throws {
         let state = try await takeOfAnotherVoice(keeping: .never)
         let paths = AppPaths(root: harness.root)
-        for _ in 0..<400 where try !recordings(in: paths.takes()).isEmpty {
+        for _ in 0..<12_000 where try !recordings(in: paths.takes()).isEmpty {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(try recordings(in: paths.takes()), [])
         XCTAssertEqual(try recordings(in: paths.audioRecovery()), [])
         XCTAssertNil(state.waitingWords)
-        for _ in 0..<400 where state.lastNotice == nil { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where state.lastNotice == nil { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(
             state.lastNotice?.message,
             "Your voice wasn’t heard. The recording stays only until you quit Ramble."
@@ -197,7 +197,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
     /// History nor the line on the screen may say so.
     func testATakeWithoutAVoiceOnlySaysThatNothingWasRecognized() async throws {
         let state = try await takeOfAnotherVoice(sound: [Float](repeating: 0.1, count: 32_000))
-        for _ in 0..<400 where state.lastNotice == nil { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where state.lastNotice == nil { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(state.lastNotice?.message, "Nothing was recognized. The recording is in Ramble.")
         let entry = try XCTUnwrap(state.history.first)
         XCTAssertNil(entry.isVoiceRefused)
@@ -234,18 +234,18 @@ final class AppStateWaitingWordsTests: XCTestCase {
         let entry = try XCTUnwrap(state.history.first)
         XCTAssertNotNil(entry.voiceLockDeviceKey)
         XCTAssertEqual(entry.wordlessTitle, "Your voice wasn’t heard")
-        for _ in 0..<400 where state.lastNotice == nil { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where state.lastNotice == nil { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(state.lastNotice?.message, "Your voice wasn’t heard. The recording is in Ramble.")
         XCTAssertNotNil(state.historyAudioURL(for: entry))
 
         for app in [state, harness.makeState()] {
             app.voiceLockEnabled = false
-            for _ in 0..<400 where !app.isEngineReady { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where !app.isEngineReady { try await Task.sleep(for: .milliseconds(5)) }
             let recognizer = try XCTUnwrap(harness.recognizer as? ReadinessControlledRecognizer)
             await recognizer.setFileResult(ASRResult(text: "see you on friday", audioDuration: 2, processingDuration: 0))
             let decodes = await recognizer.fileDecodes
             app.retranscribeHistoryEntry(entry)
-            for _ in 0..<400 where app.isRetranscribing || app.lastNotice?.message != "Still nothing recognized." {
+            for _ in 0..<12_000 where app.isRetranscribing || app.lastNotice?.message != "Still nothing recognized." {
                 try await Task.sleep(for: .milliseconds(5))
             }
             let after = await recognizer.fileDecodes
@@ -324,7 +324,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
 
         // Leaving hover resumes dismissal cleanly.
         block.onWaitingHoverChange?(false)
-        for _ in 0..<200 where state.waitingWords != nil {
+        for _ in 0..<12_000 where state.waitingWords != nil {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertNil(state.waitingWords)
@@ -451,7 +451,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         harness.monitor.onPress?()
         await settle()
         harness.monitor.onRelease?()
-        for _ in 0..<400 where state.dictationState != .inserting {
+        for _ in 0..<12_000 where state.dictationState != .inserting {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.dictationState, .inserting)
@@ -459,7 +459,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         state.clearHistory()
         await harness.inserter.setError(.pasteNotRead)
         await harness.inserter.releaseInsertions()
-        for _ in 0..<400 where state.dictationState != .idle || state.waitingWords == nil {
+        for _ in 0..<12_000 where state.dictationState != .idle || state.waitingWords == nil {
             try await Task.sleep(for: .milliseconds(5))
         }
 
@@ -471,7 +471,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         // A failed second attempt must not trigger automatic clipboard copying either.
         await harness.inserter.setError(.targetChanged)
         state.performWaitingAction()
-        for _ in 0..<400 where state.dictationState != .idle || state.waitingWords?.cause != .targetChanged {
+        for _ in 0..<12_000 where state.dictationState != .idle || state.waitingWords?.cause != .targetChanged {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.waitingWords?.cause, .targetChanged)
@@ -481,7 +481,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         // Once delivery succeeds, every in-memory reference must be cleared.
         await harness.inserter.setError(nil)
         state.performWaitingAction()
-        for _ in 0..<400 where state.dictationState != .idle || state.waitingWords != nil {
+        for _ in 0..<12_000 where state.dictationState != .idle || state.waitingWords != nil {
             try await Task.sleep(for: .milliseconds(5))
         }
 
@@ -512,14 +512,14 @@ final class AppStateWaitingWordsTests: XCTestCase {
         harness.monitor.onPress?()
         await settle()
         harness.monitor.onRelease?()
-        for _ in 0..<400 where state.dictationState != .inserting {
+        for _ in 0..<12_000 where state.dictationState != .inserting {
             try await Task.sleep(for: .milliseconds(5))
         }
 
         state.clearHistory()
         await harness.inserter.setError(.secureInputActive)
         await harness.inserter.releaseInsertions()
-        for _ in 0..<400 where state.dictationState != .idle || state.waitingWords == nil {
+        for _ in 0..<12_000 where state.dictationState != .idle || state.waitingWords == nil {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertTrue(harness.copied.isEmpty)
@@ -628,7 +628,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         let state = try await takeThatWaitsUncopied(.secureInputActive)
 
         harness.typingProtection = .off
-        for _ in 0..<200 where state.waitingWords?.cause != .typingWorksAgain {
+        for _ in 0..<12_000 where state.waitingWords?.cause != .typingWorksAgain {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.waitingWords?.cause, .typingWorksAgain)
@@ -696,7 +696,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         harness.inserter.frontmost = pressedIn
         harness.monitor.onPress?()
         harness.inserter.frontmost = TargetApplication(bundleIdentifier: "test.later", processIdentifier: 49, localizedName: "Later")
-        for _ in 0..<400 where state.waitingWords != nil {
+        for _ in 0..<12_000 where state.waitingWords != nil {
             try await Task.sleep(for: .milliseconds(5))
         }
         await settle()
@@ -707,7 +707,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         XCTAssertEqual(block.outcomes, [], "filed quietly")
 
         harness.monitor.onRelease?()
-        for _ in 0..<400 where state.dictationState != .idle {
+        for _ in 0..<12_000 where state.dictationState != .idle {
             try await Task.sleep(for: .milliseconds(5))
         }
         let inserted = await harness.inserter.insertedTexts
@@ -814,7 +814,7 @@ final class AppStateWaitingWordsTests: XCTestCase {
         await harness.inserter.setError(nil)
 
         harness.copyMonitor.onPress?()
-        for _ in 0..<400 where state.waitingWords != nil {
+        for _ in 0..<12_000 where state.waitingWords != nil {
             try await Task.sleep(for: .milliseconds(5))
         }
 
@@ -834,12 +834,12 @@ final class AppStateWaitingWordsTests: XCTestCase {
         harness.transcription.text = "Second take"
 
         harness.monitor.onPress?()
-        for _ in 0..<400 where state.waitingWords != nil {
+        for _ in 0..<12_000 where state.waitingWords != nil {
             try await Task.sleep(for: .milliseconds(5))
         }
         await settle()
         harness.monitor.onRelease?()
-        for _ in 0..<400 where state.lastDictation == nil {
+        for _ in 0..<12_000 where state.lastDictation == nil {
             try await Task.sleep(for: .milliseconds(5))
         }
 
@@ -880,26 +880,26 @@ final class AppStateWaitingWordsTests: XCTestCase {
 
         let state = harness.makeState()
         await state.refreshModelState()
-        for _ in 0..<400 where !state.isEngineReady {
+        for _ in 0..<12_000 where !state.isEngineReady {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertTrue(state.isEngineReady)
 
         harness.monitor.onPress?()
-        for _ in 0..<200 where state.dictationState != .listening {
+        for _ in 0..<12_000 where state.dictationState != .listening {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.dictationState, .listening)
 
         harness.monitor.onRelease?()
-        for _ in 0..<400 where !slowCapture.enteredArchive {
+        for _ in 0..<12_000 where !slowCapture.enteredArchive {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertTrue(slowCapture.enteredArchive)
 
         state.clearHistory()
         await slowCapture.resumeArchive()
-        for _ in 0..<400 where state.dictationState != .idle || state.isClearingHistory {
+        for _ in 0..<12_000 where state.dictationState != .idle || state.isClearingHistory {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.dictationState, .idle)

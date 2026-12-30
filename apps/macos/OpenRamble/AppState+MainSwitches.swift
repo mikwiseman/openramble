@@ -83,14 +83,13 @@ extension AppState {
         }
     }
 
-    /// The lips count only beside a voice that Ramble follows. So while somebody writes everyone
-    /// they are off and the camera stays shut, and they come back with "Only me".
+    /// Whoever taught their voice and turned "Only me" off wants to write everyone. Meanwhile the lips are off
+    /// and the camera stays shut, and they come back with "Only me".
     var lipsRest: Bool { knowsVoice && !voiceLockEnabled }
 
-    /// The lips' camera opens for two things only: a dictation in which Ramble follows this one voice, and a
-    /// line that is read into the page of the lesson (`lipReadingSource`). The switch alone, without a voice that
-    /// was taught, opens nothing.
-    var lipsMaySee: Bool { lipsMaySeeForTests ?? isVoiceLockActive }
+    /// The lips' camera opens for two things only: a dictation of whoever writes for one person, with a voice that
+    /// Ramble knows or without one, and a line that is read into the page of the lesson (`lipReadingSource`).
+    var lipsMaySee: Bool { lipsMaySeeForTests ?? !lipsRest }
 
     /// Turns one of them.
     /// - Returns: Where the person has to go before it can be on, or nil where it is done.

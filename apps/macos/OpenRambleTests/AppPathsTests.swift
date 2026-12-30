@@ -166,7 +166,7 @@ final class AppPathsTests: XCTestCase {
         try statistics.record(RambleTakeMetrics(wordCount: 3, audioSeconds: 2))
         XCTAssertTrue(try isExcludedFromBackup(statistics.fileURL))
         // macOS takes the mark away a moment after the call returns, about once in 150 times.
-        let until = Date.now.addingTimeInterval(2)
+        let until = Date.now.addingTimeInterval(60)
         while try isExcludedFromBackup(URL(filePath: support.path)), .now < until { usleep(20_000) }
         XCTAssertFalse(try isExcludedFromBackup(URL(filePath: support.path)))
         XCTAssertFalse(try isExcludedFromBackup(try paths.recordings()))

@@ -68,7 +68,7 @@ class DesignSystemTests(unittest.TestCase):
         notes = json.loads((SYSTEM / "notes.json").read_text(encoding="utf-8"))
         kebab = lambda name: re.sub(r"([a-z])(\d)", r"\1-\2", re.sub(r"([A-Z])", lambda letter: "-" + letter[1].lower(), name))
         there = {kebab(name) for name in tokens["colour"] if name[0] != "$"} | {"brand-" + kebab(name) for name in tokens["brand"] if name[0] != "$"}
-        self.assertEqual(there, set(notes["colour"]) | set(notes["leftOut"]["names"]), "design/tokens.json and design/system/notes.json")
+        self.assertEqual(there, set(notes["colour"]), "design/tokens.json and design/system/notes.json")
 
     def test_the_window_writes_in_the_same_sizes_everywhere(self):
         mac = {name: (face, float(size), float(line)) for name, face, size, line in re.findall(r"static let (\w+) = Role\(face: \.(\w+), size: ([\d.]+), lineHeight: ([\d.]+)", read(WINDOW_TYPE))}

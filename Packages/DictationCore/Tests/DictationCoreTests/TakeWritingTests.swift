@@ -84,6 +84,28 @@ final class TakeWritingTests: XCTestCase {
         return ASRResult(text: text, words: words, audioDuration: 8, processingDuration: 0, usedSpeakerConditioning: true)
     }
 
+    /// The camera has spoken, and nobody needs this writer any more. The sound it waits for is read next
+    /// by whoever knows the voice.
+    func testASoundThatIsReadNextIsCleanedToItsEnd() async {
+        for isLeft in [true, false] {
+            let hasBegun = ReadyLatch<Bool>(), mayEnd = ReadyLatch<Bool>()
+            var source = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+            var leading = LeadingEnglishSource(hearAhead: { _ in }) { _, _ in nil }
+            leading.patience = .seconds(20)
+            source.leadingEnglish = leading
+            let writing = EnglishWriting(source, samples: Self.recorded, early: nil) { [half] in
+                hasBegun.resolve(true)
+                return await mayEnd.waitUntilResolved() == nil ? nil : half
+            }
+            let sound = Task { await writing.sound() }
+            _ = await hasBegun.waitUntilResolved()
+            writing.cancel(leavesSound: isLeft)
+            mayEnd.resolve(true)
+            let first = await sound.value.first
+            XCTAssertEqual(first, isLeft ? 0.25 : 0.5)
+        }
+    }
+
     /// Where the first one is asked along with the take, it hears `first`, hands
     /// it on, and listens until that is enough or `patience` is over. Then it has
     /// heard `last`.
@@ -102,7 +124,7 @@ final class TakeWritingTests: XCTestCase {
                 notes.note(asked: asked)
                 guard let asked else { return last }
                 asked.hasLooked()
-                for _ in 0..<2000 where !wait() { try await Task.sleep(for: .milliseconds(1)) }
+                for _ in 0..<60_000 where !wait() { try await Task.sleep(for: .milliseconds(1)) }
                 asked.heard(first)
                 notes.note(listensAgain: !asked.isEnough())
                 let end = ContinuousClock.now + patience
@@ -120,7 +142,7 @@ final class TakeWritingTests: XCTestCase {
             source.limit = { _ in .seconds(20) }
             source.leadingEnglish = LeadingEnglishSource(hearAhead: { notes.hearAhead($0) }) { samples, _ in
                 notes.note(read: samples.first)
-                for _ in 0..<4000 where !isReady() { try? await Task.sleep(for: .milliseconds(1)) }
+                for _ in 0..<60_000 where !isReady() { try? await Task.sleep(for: .milliseconds(1)) }
                 return writes
             }
             if whispered {
@@ -140,7 +162,7 @@ final class TakeWritingTests: XCTestCase {
     }
 
     private func until(_ condition: @MainActor () async -> Bool) async {
-        for _ in 0..<4000 {
+        for _ in 0..<12_000 {
             if await condition() { return }
             try? await Task.sleep(for: .milliseconds(5))
         }

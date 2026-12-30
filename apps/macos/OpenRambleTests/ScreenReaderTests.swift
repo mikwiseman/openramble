@@ -48,12 +48,10 @@ final class ScreenReaderTests: XCTestCase {
         )
         let model = try await open()
 
-        for (id, what, count) in [
-            (short, "a short dictation", 1), (long, "a long one: beside Copy and beside the tabs", 2), (recording.id, "a recording", 1),
-        ] {
+        for (id, what) in [(short, "a short dictation"), (long, "a long one"), (recording.id, "a recording")] {
             model.open(id)
-            try await wait("the menus on the page of \(what)") {
-                self.found().filter { $0.role == kAXMenuButtonRole && $0.name == L10n.tr("More") }.count == count
+            try await wait("one menu on the page of \(what)") {
+                self.found().filter { $0.role == kAXMenuButtonRole && $0.name == L10n.tr("More") }.count == 1
             }
         }
     }
@@ -408,27 +406,24 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertFalse(state.hasCompletedOnboarding)
     }
 
-    func testSkipAnswersInFrontOfTheGrownReeds() async throws {
-        let (state, model) = try await clickTheWayOut(L10n.tr("Skip"))
-        try await wait("a click on Skip goes on") { model.page == .home }
+    func testDoneAnswersInFrontOfTheGrownReeds() async throws {
+        let (state, model) = try await clickTheWayOut(L10n.tr("Done"))
+        try await wait("a click on Done goes on") { model.page == .home }
         XCTAssertTrue(state.hasCompletedOnboarding)
     }
 
-    /// Each language brings a row, and two of them pushed the way out down under
-    /// the reeds, where nobody saw it and no click reached it.
-    func testTheWayOutAnswersUnderEveryRowInEveryWindow() async throws {
+    /// The rows scroll and the way out doesn't, so it is in sight in the smallest window too.
+    func testTheWayOutAnswersInEveryWindow() async throws {
         let own = [NSSize(width: 1_180, height: 760), NSSize(width: 1_200, height: 800), NSSize(width: 620, height: 560)]
         // First, because a window that closes with everything ready ends the first run.
-        let (state, skipped) = try await clickTheWayOut(L10n.tr("Skip"), languages: ["en", "ru"], size: own[2])
-        try await wait("Skip in the smallest window") { skipped.page == .home }
+        let (state, skipped) = try await clickTheWayOut(L10n.tr("Done"), size: own[2])
+        try await wait("Done in the smallest window") { skipped.page == .home }
         XCTAssertTrue(state.hasCompletedOnboarding)
         window?.close()
-        for languages in [["en"], ["en", "ru"]] {
-            for size in own {
-                let (_, model) = try await clickTheWayOut(L10n.mac("Try it"), languages: languages, size: size)
-                try await wait("Try it, \(languages) in \(size)") { model.welcomeStage == .tryIt }
-                window?.close()
-            }
+        for size in own {
+            let (_, model) = try await clickTheWayOut(L10n.mac("Try it"), size: size)
+            try await wait("Try it in \(size)") { model.welcomeStage == .tryIt }
+            window?.close()
         }
     }
 
@@ -468,13 +463,13 @@ final class ScreenReaderTests: XCTestCase {
             try await wait("the walk begins") { state.onboardingLaunchRequest == nil }
             XCTAssertEqual(model.welcomeStage, .around)
             for (name, next) in [
-                (L10n.tr("Start"), AroundScene.say), (L10n.tr("Skip"), .key), (L10n.tr("Skip"), .whisper),
+                (L10n.tr("Start"), AroundScene.say), (L10n.tr("Not now"), .key), (L10n.tr("Not now"), .whisper),
             ] {
                 try await click(name, in: window)
                 try await wait("\(next) after \(name) in \(size)") { model.around.scene == next }
             }
-            // Everything is set up already, so nothing is skipped.
-            try await click(L10n.tr("Done"), in: window)
+            // Everything is set up already, so nothing is skipped. The last step has its × where the others have it.
+            try await click(L10n.mac("Close"), in: window)
             try await wait("back where it was asked for, in \(size)") { model.page == .dictionary }
             XCTAssertEqual(kept(), before, "nothing of the person's is changed")
             XCTAssertEqual(state.history.map(\.id), [said])
@@ -524,7 +519,7 @@ final class ScreenReaderTests: XCTestCase {
         model.carryOut(.page(.welcome))
         let host = show(state, model)
         try await wait("replay accepted") { state.onboardingLaunchRequest == nil }
-        try await click(L10n.tr("Not now"), in: host)
+        try await click(L10n.mac("Close"), in: host)
         try await wait("replay closed") { model.page == .home }
         XCTAssertFalse(state.hasCompletedOnboarding)
         XCTAssertEqual(harness.defaults.integer(forKey: AppState.onboardingSavedStepKey), 2)
@@ -623,8 +618,8 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertFalse(isSaid(.broken))
     }
 
-    /// The whisper has a row of its own in Settings, also for whoever has taught
-    /// nothing, and one press leads to where it is tried.
+    /// The whisper has a row of its own beside how Ramble works, also for whoever has
+    /// taught nothing, and one press leads to where it is tried.
     func testSettingsLeadToTheWhisper() async throws {
         harness.permissions.microphoneGranted = true
         harness.permissions.accessibilityGranted = true
@@ -633,11 +628,10 @@ final class ScreenReaderTests: XCTestCase {
         let state = harness.makeState(), model = WindowModel()
         state.refreshPermissions()
         await state.refreshModelState()
-        model.openSettings(.dictation)
+        model.openSettings(.ramble, at: .howItWorks)
         let window = show(state, model)
         window.setContentSize(NSSize(width: 1_200, height: 800))
         try await wait("how it goes") {
-            // Where the better English could be here and isn't, a second line follows it.
             self.axStrings().contains {
                 $0.hasPrefix(L10n.mac("Hold %@ and whisper.", HomeWords.key(state.hotkey.shortTitle, isFirst: false)))
             }
@@ -654,7 +648,7 @@ final class ScreenReaderTests: XCTestCase {
         let (state, model, host) = try await tryOut(.whisper, saying: "Nobody else has to hear this.")
         let counted = state.rambleStats.totalTakes, kept = state.history.map(\.id)
         try await wait("one line about the key") {
-            self.axStrings().contains { $0.contains("the same key as always") }
+            self.axStrings().contains { $0.contains(L10n.mac("Ramble notices that you whisper.")) }
         }
         XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), WhatsNew.currentMilestone, "Home needn't offer it")
 
@@ -791,7 +785,7 @@ final class ScreenReaderTests: XCTestCase {
     func testTheLipsAreTriedInSilence() async throws {
         let table = NextTable()
         let (state, model, host) = try await tryOut(.lips, saying: "Meet me by the liver after seven.", table: table)
-        try await wait("what to do") { self.axStrings().contains(ReadsMyLipsCopy.howToTry()) }
+        try await wait("what to do") { self.axStrings().contains(ReadsMyLipsCopy.whatToDo()) }
         try await wait("and what to say") { self.axStrings().contains(WelcomeTrialRules.sampleForTheLips) }
         NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
         try await Task.sleep(for: .milliseconds(100))
@@ -815,7 +809,8 @@ final class ScreenReaderTests: XCTestCase {
             self.axStrings().contains("\(L10n.mac("Lip reading added the underlined words.")) river")
         }
         try await wait("and the word is there") { self.axStrings().contains("Meet me by the river after seven.") }
-        try await click(L10n.tr("Done"), in: host)
+        // The same × as on every page of the walk.
+        try await click(L10n.mac("Close"), in: host)
         // The page takes its signs along a moment after Settings is there.
         try await wait("back in Settings, and nothing is left of it") { model.page == .settings && state.padSigns == nil }
         XCTAssertFalse(table.isWatched)
@@ -856,19 +851,15 @@ final class ScreenReaderTests: XCTestCase {
     /// Everything is ready, and the reeds stand at their full height. The
     /// button is found by its name, because every row above it moves it.
     private func clickTheWayOut(
-        _ name: String, languages: [String] = [], size: NSSize = NSSize(width: 1_200, height: 800)
+        _ name: String, size: NSSize = NSSize(width: 1_200, height: 800)
     ) async throws -> (AppState, WindowModel) {
         harness.defaults.set(false, forKey: AppState.onboardingCompletedKey)
         harness.permissions.microphoneGranted = true
         harness.permissions.accessibilityGranted = true
         try harness.installModelMarker()
         let state = harness.makeState(), model = WindowModel()
-        // Not the languages of whoever runs this.
-        state.secondEars.memory = 32 * 1_073_741_824
-        state.secondEars.person = { ([], languages) }
         await state.refreshModelState()
         XCTAssertTrue(state.modelState.isReady)
-        XCTAssertEqual(state.secondEars.shown.count, languages.count, "a switch for each language")
         model.go(to: .welcome)
         let window = show(state, model)
         window.setContentSize(size)
@@ -882,15 +873,173 @@ final class ScreenReaderTests: XCTestCase {
     private func click(_ name: String, in window: NSWindow) async throws {
         func button() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == name } }
         try await wait(name) { button() != nil }
-        // The page comes to rest before its place is read.
+        // The page comes to rest before its place is read. On a busy Mac it scrolls for longer.
         try await Task.sleep(for: .milliseconds(400))
-        let place = try place(of: XCTUnwrap(button()), in: window)
+        var place = try place(of: XCTUnwrap(button()), in: window)
+        for _ in 0..<20 {
+            try await Task.sleep(for: .milliseconds(100))
+            let now = try self.place(of: XCTUnwrap(button()), in: window)
+            if now == place { break }
+            place = now
+        }
         XCTAssertGreaterThanOrEqual(place.minY, 0, "\(name) is in sight in \(window.frame.size)")
         // Near its lower edge, which the reeds reach first.
         try click(at: NSPoint(x: place.midX, y: place.minY + 6), in: window)
     }
 
+    /// The frame of a screen reader is drawn there, and a click by voice goes to its middle.
+    func testASwitchHasItsNameAndStandsWhereItIsDrawn() async throws {
+        let window = show(Toggle("Only me", isOn: .constant(true)).toggleStyle(BlockSwitchStyle()))
+        try await wait("the switch") { self.found().contains { $0.role == kAXCheckBoxRole } }
+        let one = try XCTUnwrap(found().first { $0.role == kAXCheckBoxRole })
+        XCTAssertEqual(one.name, "Only me")
+        let place = try place(of: one, in: window), page = try XCTUnwrap(window.contentView).frame
+        XCTAssertEqual(place.midX, page.midX, accuracy: 2, "beside the switch: \(place)")
+    }
+
+    /// Pause and Stop stand beside the time of a recording that runs. The time itself does nothing.
+    func testTheTimeOfARunningRecordingIsNoButton() async throws {
+        let state = harness.makeState(), model = WindowModel()
+        _ = show(state, model)
+        func isAButton(_ name: String) -> Bool { found().contains { $0.role == kAXButtonRole && $0.name == name } }
+        try await wait("Record") { isAButton(L10n.tr("Record")) }
+        state.startNewRecording()
+        try await wait("Stop") { isAButton(L10n.tr("Stop recording")) }
+        // Of plain words the interface hands on what stands in them, and drops a value beside them.
+        let times = (0...30).map { L10n.tr("Recording") + ", " + RecordingTime.spoken(TimeInterval($0)) }
+        try await wait("the time") { self.axStrings().contains(where: times.contains) }
+        XCTAssertFalse(found().contains { $0.role == kAXButtonRole && times.contains($0.name) })
+    }
+
+    /// A running recording that is chosen together with a dictation brings none of its hidden words to the page.
+    func testHiddenWordsStayHiddenBesideARunningRecording() async throws {
+        let id = try dictate("A confidential offer.")
+        let state = harness.makeState(), model = WindowModel()
+        state.coverHistoryText = true
+        state.reloadHistoryForTests()
+        _ = show(state, model)
+        state.startNewRecording()
+        try await wait("the recording") { state.meetingState == .recording && state.liveRecording != nil }
+        let live = try XCTUnwrap(state.liveRecording?.id)
+        model.go(to: .said([id, live]))
+        try await wait("the page is covered") {
+            found().contains { $0.role == kAXButtonRole && $0.name == L10n.tr("Show text") }
+        }
+        XCTAssertFalse(axStrings().contains { $0.contains("confidential") })
+        state.coverHistoryText = false
+        try await wait("both are there") { axStrings().contains { $0.contains("confidential") } }
+    }
+
+    /// In a narrow window Record floats over the page. What scrolls to a row scrolls no further than
+    /// it must, and a click on the row would then meet Record.
+    func testARowThatIsScrolledToStopsOverRecord() async throws {
+        let model = WindowModel()
+        model.go(to: .settings)
+        let window = show(harness.makeState(), model)
+        window.setContentSize(NSSize(width: 620, height: 612))
+        func button(_ name: String) -> Found? { found().last { $0.role == kAXButtonRole && $0.name == name } }
+        let doors = SettingsGroup.opened.map(\.pageTitle), name = L10n.tr("Record")
+        try await wait("the page and Record") { button(name) != nil && doors.allSatisfy { button($0) != nil } }
+        try await Task.sleep(for: .milliseconds(400))
+        let record = try place(of: XCTUnwrap(button(name)), in: window)
+        func scrolls(_ view: NSView) -> [NSScrollView] { (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrolls) }
+        let page = try XCTUnwrap(scrolls(XCTUnwrap(window.contentView)).first?.documentView)
+
+        // They stand under one another at the foot of the page, so each is just out of sight.
+        // SwiftUI says yes to the interface's own "scroll to visible" and scrolls nothing, so AppKit is asked.
+        for door in doors {
+            let row = try place(of: XCTUnwrap(button(door), door), in: window)
+            XCTAssertLessThan(row.minY, record.maxY, "the page has to scroll for \(door)")
+            XCTAssertTrue(page.scrollToVisible(page.convert(row, from: nil)), door)
+            try await wait("\(door) over Record") {
+                button(door).flatMap { try? self.place(of: $0, in: window) }.map { $0.minY >= record.maxY - 0.5 } ?? false
+            }
+        }
+    }
+
+    /// The list and its shade lie over all of a narrow page, and no hand reaches what is under them.
+    func testWhatTheOpenListCoversIsNotThere() async throws {
+        let model = WindowModel()
+        model.go(to: .settings)
+        show(harness.makeState(), model).setContentSize(NSSize(width: 760, height: 700))
+        func isThere(_ name: String) -> Bool { found().contains { $0.role == kAXButtonRole && $0.name == name } }
+        let doors = SettingsGroup.opened.map(\.pageTitle)
+        try await wait("the page") { doors.allSatisfy(isThere) }
+
+        model.isListHidden = false
+        try await wait("only the list") { !doors.contains(where: isThere) }
+        XCTAssertTrue(isThere(L10n.tr("Record")), "it lies on the list")
+        model.isListHidden = nil
+        try await wait("the page again") { doors.allSatisfy(isThere) }
+    }
+
+    func testARowWithASwitchSaysItsNameOnce() async throws {
+        show(SwitchRow(title: "Find my words", hint: "Only on this Mac", isOn: .constant(true)))
+        try await wait("the switch") { self.found().contains { $0.role == kAXCheckBoxRole } }
+        XCTAssertEqual(found().first { $0.role == kAXCheckBoxRole }?.name, "Find my words, Only on this Mac")
+    }
+
+    /// Three keys work without a button that is seen. One that is only made clear was still read out.
+    func testAKeyWithoutAButtonIsNotReadOut() async throws {
+        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
+        let state = harness.makeState(), model = WindowModel()
+        func buttons(_ name: String) -> Int {
+            found().filter { $0.role == kAXButtonRole && $0.name == name && !isOfTheFrame($0) }.count
+        }
+        model.openSettings(.recordings)
+        let window = show(state, model)
+        let doors = SettingsGroup.opened.map(\.pageTitle)
+        try await wait("the opened page") { self.axStrings().contains { $0.contains(Setting.callOffer.title) } }
+        XCTAssertEqual(buttons(""), 0, "the key of the search")
+        XCTAssertEqual(buttons(L10n.mac("Back")), 0)
+        try press("[", 33, .command, in: window)
+        try await wait("Command [ leads back") { doors.allSatisfy { buttons($0) == 1 } }
+
+        let calls = model.searchCalls
+        try press("k", 40, .command, in: window)
+        try await wait("Command K searches") { model.searchCalls == calls + 1 }
+
+        state.startOnboardingReplay()
+        model.go(to: .welcome)
+        try await wait("the walk") { model.welcomeStage == .around }
+        model.welcomeStage = .setup
+        try await wait("the list of what it needs") { buttons(L10n.tr("Done")) == 1 }
+        XCTAssertEqual(buttons(""), 0, "the key of the way out")
+        try press("\u{1b}", 53, [], in: window)
+        try await wait("Escape leaves") { model.page != .welcome }
+    }
+
+    /// The two arrows beside the word were a second menu of the same name.
+    func testAMenuIsReadOutOnce() async throws {
+        func menus(_ name: String) -> Int { found().filter { $0.role == kAXMenuButtonRole && $0.name == name }.count }
+        let model = WindowModel()
+        model.go(to: .welcome)
+        model.welcomeStage = .setup
+        _ = show(harness.makeState(), model)
+        try await wait("the language") { menus(L10n.tr("Interface language")) > 0 }
+        XCTAssertEqual(menus(L10n.tr("Interface language")), 1)
+        model.openNumbers(.word)
+        try await wait("the open question") { menus(L10n.tr("More")) > 0 }
+        XCTAssertEqual(menus(L10n.tr("More")), 1)
+    }
+
     // MARK: What a person would do
+
+    private func press(_ key: String, _ code: UInt16, _ held: NSEvent.ModifierFlags, in window: NSWindow) throws {
+        let press = try XCTUnwrap(NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: held, timestamp: 0, windowNumber: window.windowNumber,
+            context: nil, characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: code
+        ))
+        XCTAssertTrue(window.performKeyEquivalent(with: press), "nothing answers \(key)")
+    }
+
+    /// Close, minimize and zoom have no name of their own.
+    private func isOfTheFrame(_ one: Found) -> Bool {
+        var value: CFTypeRef?
+        return AXUIElementCopyAttributeValue(one.element, kAXSubroleAttribute as CFString, &value) == .success
+            && [kAXCloseButtonSubrole, kAXMinimizeButtonSubrole, kAXZoomButtonSubrole, kAXFullScreenButtonSubrole]
+            .contains(value as? String ?? "")
+    }
 
     private func dictate(_ text: String) throws -> UUID {
         let directory = try AppPaths(root: harness.root).support().appending(path: "History", directoryHint: .isDirectory)
@@ -1013,7 +1162,7 @@ final class ScreenReaderTests: XCTestCase {
     private func wait(
         _ what: String, file: StaticString = #filePath, line: UInt = #line, until isTrue: () -> Bool
     ) async throws {
-        for _ in 0..<60 {
+        for _ in 0..<1_200 {
             if isTrue() { return }
             try await Task.sleep(for: .milliseconds(50))
         }

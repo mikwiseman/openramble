@@ -43,7 +43,7 @@ struct GamePage: View {
 
     /// The top of the sheet lies under the window's own bar, which takes the
     /// clicks. The header sits below it so Finish can always be pressed.
-    private static let bar = WindowSize.bar - WindowSize.margin
+    private static let bar = WindowSize.bar
     private static let scrollTop = "game-top"
 
     private struct SpokenKey: Equatable {
@@ -186,7 +186,7 @@ struct GamePage: View {
             }
         } else {
             ScrollViewReader { proxy in
-                PageScroll(width: 720 + shape.side * 2, spacing: 14) {
+                PageScroll(width: 720 + shape.side * 2, spacing: 14, isOnPaper: true) {
                     VStack(alignment: .leading, spacing: 14) {
                         pageBody(screen)
                     }
@@ -257,7 +257,7 @@ struct GamePage: View {
         }
 
         if let problem = shownProblem(of: screen) {
-            ProblemNote(problem)
+            ProblemNote(problem, isOnPaper: true)
         }
     }
 

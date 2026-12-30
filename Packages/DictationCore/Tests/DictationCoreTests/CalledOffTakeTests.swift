@@ -86,7 +86,7 @@ final class CalledOffTakeTests: XCTestCase {
     }
 
     private func wait(_ message: String, until isDone: () -> Bool) async {
-        let end = ContinuousClock.now + .seconds(5)
+        let end = ContinuousClock.now + .seconds(60)
         while !isDone(), .now < end { try? await Task.sleep(for: .milliseconds(2)) }
         XCTAssertTrue(isDone(), message)
     }

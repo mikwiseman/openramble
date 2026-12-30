@@ -47,17 +47,17 @@ final class RetryRecordingTests: XCTestCase {
             }
         }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<400 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(controller.state, .listening)
         controller.stop()
-        for _ in 0..<400 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         let waiting = try XCTUnwrap(controller.pendingRecoveryFile)
         let kept = try await store.recordings()
         let destination = try XCTUnwrap(kept.first)
         XCTAssertTrue(waiting.owns(destination))
         XCTAssertFalse(controller.isProcessingRecording(destination))
         controller.retryLanded(waiting)
-        for _ in 0..<200 where FileManager.default.fileExists(atPath: destination.path) {
+        for _ in 0..<12_000 where FileManager.default.fileExists(atPath: destination.path) {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))

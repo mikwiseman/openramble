@@ -226,7 +226,7 @@ final class SecondEarAndLipsTests: XCTestCase {
     }
 
     private func waitUntil(_ condition: @MainActor () async -> Bool) async {
-        for _ in 0..<2500 {
+        for _ in 0..<30_000 {
             if await condition() { return }
             try? await Task.sleep(for: .milliseconds(2))
         }

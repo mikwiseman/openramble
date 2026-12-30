@@ -25,7 +25,7 @@ struct CleanupSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Button(words.close) { dismiss() }
-                    .buttonStyle(.pill(.soft))
+                    .buttonStyle(.pill(review.draft == nil ? .soft : .quiet))
                     .keyboardShortcut(.cancelAction)
                 if review.draft != nil {
                     Button(words.copy) {
@@ -37,9 +37,7 @@ struct CleanupSheet: View {
                 }
             }
         }
-        .padding(24)
-        .frame(width: 520, alignment: .leading)
-        .background(Bauspiel.Palette.sheet)
+        .calmSheet(width: 520)
     }
 
     // Even for long dictations, keep both section headings and the start of a draft visible.

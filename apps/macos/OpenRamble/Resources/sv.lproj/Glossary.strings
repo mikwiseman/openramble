@@ -58,6 +58,8 @@
 /* DictationOverlay */
 "Keeps the words on your clipboard and in Ramble" = "Lämnar orden i urklipp och i Ramble";
 "Keeps the words in Ramble" = "Sparar orden i Ramble";
+"%@ to finish" = "%@ för att avsluta";
+"%@ to go on" = "%@ för att fortsätta";
 
 /* MenuBarStatus */
 "Ready · Only me · Hold %@" = "Redo · Bara jag · Håll ned %@";
@@ -95,8 +97,8 @@
 /* SettingsPage */
 "Press it twice to talk without holding it. Press once more to finish." = "Tryck på den två gånger för att prata utan att hålla ned den. Tryck en gång till för att avsluta.";
 "Only when you don’t hold the key" = "Bara när du inte håller ned tangenten";
-"Music in a browser keeps playing" = "Musik i en webbläsare fortsätter spela";
-"Nothing is recorded until you press Record" = "Inget spelas in förrän du klickar på Spela in";
+"Music in a browser keeps playing." = "Musik i en webbläsare fortsätter spela.";
+"Nothing is recorded until you press Record." = "Inget spelas in förrän du klickar på Spela in.";
 "Only on this Mac" = "Bara på den här Macen";
 "Only on this Mac, and never your words" = "Bara på den här Macen, och aldrig dina ord";
 
@@ -115,11 +117,11 @@
 "Export or delete" = "Exportera eller radera";
 "Nothing yet" = "Inget än";
 "Something is missing" = "Något saknas";
-"macOS asks for the Mac’s sound the first time you record it" = "macOS frågar om Macens ljud första gången du spelar in det";
+"You can dictate. macOS asks once more when you first record." = "Du kan diktera. macOS frågar en gång till första gången du spelar in.";
 "Add a device nearby…" = "Lägg till en enhet i närheten…";
 "Show my devices…" = "Visa mina enheter…";
 "Remove %@" = "Ta bort %@";
-"Share your dictionary and word count between your devices, without the internet" = "Dela ordlistan och antalet ord mellan dina enheter, utan internet";
+"Share your dictionary and word count between your devices, without the internet." = "Dela ordlistan och antalet ord mellan dina enheter, utan internet.";
 
 /* RecordingParts */
 "Finding out who said what" = "Tar reda på vem som sa vad";
@@ -141,6 +143,8 @@
 "This is already in the dictionary." = "Det här finns redan i ordlistan.";
 "Ramble writes “%@” for it now. Add changes that." = "Hittills skriver Ramble ”%@”. ”Lägg till” ändrar det.";
 "Deletes what you just said" = "Raderar det du nyss sa";
+"What you can say" = "Vad du kan säga";
+"“New line”, “Scratch that” and more" = "”New line”, ”Scratch that” och mer";
 "Starts a new line" = "Börjar på en ny rad";
 "Starts a new paragraph" = "Börjar ett nytt stycke";
 "Adds a bullet point" = "Lägger till en punkt i en lista";
@@ -156,7 +160,7 @@
 "Connect your AI apps?" = "Ansluta dina AI-appar?";
 "Turn off publishing after every recording" = "Stäng av automatisk publicering";
 "Copy a prompt that fills my dictionary" = "Kopiera en prompt som fyller min ordlista";
-"Every finished recording is published by itself" = "Varje färdig inspelning publiceras av sig själv";
+"Every finished recording is published by itself." = "Varje färdig inspelning publiceras av sig själv.";
 "Installed" = "Installerat";
 "How to use it…" = "Så använder du det…";
 "Remove…" = "Ta bort…";
@@ -165,9 +169,8 @@
 "25 languages" = "25 språk";
 "New speech model" = "Ny talmodell";
 "Remove Hebrew…" = "Ta bort hebreiska…";
-"Ready" = "Redo";
-"You choose when to install" = "Du väljer när du vill installera";
-"The report has none of your words. Nobody gets it until you send it" = "Rapporten innehåller inga av dina ord. Ingen får den förrän du skickar den";
+"You choose when to install." = "Du väljer när du vill installera.";
+"The report has none of your words. Nobody gets it until you send it." = "Rapporten innehåller inga av dina ord. Ingen får den förrän du skickar den.";
 "Save a report" = "Spara en rapport";
 "Credits" = "Erkännanden";
 "Models and libraries…" = "Modeller och bibliotek…";
@@ -191,7 +194,7 @@
 "Record %@ with %@, %@ and %@." = "Spela in %@ %@, %@ och %@.";
 
 /* CoveredPage */
-"Your text is hidden" = "Din text är dold";
+"Your text is hidden." = "Din text är dold.";
 
 /* ShapeTabs */
 "Versions of this text" = "Versioner av texten";
@@ -202,13 +205,13 @@
 
 /* WelcomeRules */
 "The microphone" = "Mikrofonen";
-"In macOS it’s called Accessibility" = "I macOS heter det Hjälpmedel";
-"The speech model is here" = "Talmodellen är på plats";
+"In macOS it’s called Accessibility." = "I macOS heter det Hjälpmedel.";
+"The speech model is here." = "Talmodellen är på plats.";
 "The speech model. One download, no account." = "Talmodellen. En hämtning, inget konto.";
-"Downloading the speech model, %@" = "Hämtar talmodellen, %@";
 
 /* RecordPill */
 "What to record" = "Vad du spelar in";
+"Bookmark" = "Bokmärke";
 "Sound" = "Ljud";
 "With this Mac’s sound" = "Med Macens ljud";
 "The screen…" = "Skärmen…";
@@ -218,7 +221,6 @@
 
 /* Setting */
 "Who Ramble listens to" = "Vem som dikterar";
-"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "”%@” utelämnar det mesta som andra säger, men någon annans viskning kan komma med i texten. Deras röster kan ändå finnas i det sparade ljudet.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "När du har läst raderna slås ”%@” på. I Inställningar kan du byta till ”%@” eller radera din röst. Den stannar på den här Macen.";
 "My voice" = "Min röst";
 "Where the dictation window appears" = "Var dikteringsfönstret visas";
@@ -227,7 +229,7 @@
 "Small" = "Liten";
 "Tiny" = "Pytteliten";
 "Like this" = "Så här";
-"It gets bigger when you need to do something" = "Det blir större när du behöver göra något";
+"It gets bigger when you need to do something." = "Det blir större när du behöver göra något.";
 "Finish when I stop talking" = "Avsluta när jag slutar prata";
 "Hands-free" = "Handsfree";
 "Pause music while I talk" = "Pausa musik medan jag pratar";
@@ -242,7 +244,7 @@
 "Paste the last dictation" = "Klistra in senaste dikteringen";
 "Edit selected text by voice" = "Redigera markerad text med rösten";
 "Keep my dictations" = "Behåll mina dikteringar";
-"Hide the text in this window" = "Dölj texten i det här fönstret";
+"For when others can see your screen" = "För när andra kan se din skärm";
 "Find my words in Spotlight" = "Hitta mina ord i Spotlight";
 "My dictations on this Mac" = "Mina dikteringar på den här Macen";
 "Permissions" = "Behörigheter";
@@ -257,7 +259,6 @@
 "Made with" = "Gjord med";
 
 /* VoicePage */
-"Read it again" = "Läs igen";
 "Ramble knows your voice. In a café, with a stranger talking beside you, it writes this:" = "Ramble känner igen din röst. På ett kafé, där en främling pratar bredvid dig, skriver den så här:";
 "If Ramble didn’t know your voice, it would write this:" = "Om Ramble inte kände igen din röst skulle det här skrivas:";
 "If Ramble didn’t know your voice, it would write nothing." = "Om Ramble inte kände igen din röst skulle inget skrivas.";
@@ -265,9 +266,8 @@
 "Test it in café noise" = "Testa med kafébuller";
 
 /* SettingsRecordings */
-"None yet" = "Inga än";
 "Delete the voice of %@" = "Radera rösten för %@";
-"Name a person in a recording, and Ramble can remember their voice" = "Namnge någon i en inspelning så kan Ramble komma ihåg rösten";
+"Name a person in a recording, and Ramble can remember their voice." = "Namnge någon i en inspelning så kan Ramble komma ihåg rösten.";
 "Kept only on this Mac" = "Sparas bara på den här Macen";
 "The voice of %@ was not deleted. Try again." = "Rösten som tillhör %@ raderades inte. Försök igen.";
 
@@ -277,6 +277,16 @@
 "In terminals and %@" = "I terminaler och %@";
 "In terminals, %@ and %@" = "I terminaler, %@ och %@";
 "%@, and only the last %@" = "%@ och bara de senaste %@";
+"Advanced" = "Avancerat";
+"Calls, and the people you named" = "Samtal och personerna du har namngett";
+"Keys to record, paste and edit" = "Tangenter för att spela in, klistra in och redigera";
+"What is kept, permissions and your devices" = "Vad som sparas, behörigheter och dina enheter";
+"Sounds, how it looks, languages and updates" = "Ljud, utseende, språk och uppdateringar";
+"On the screen" = "På skärmen";
+"Languages" = "Språk";
+"Other apps" = "Andra appar";
+"Search your dictations, and turn sound files into text." = "Sök i dina dikteringar och gör ljudfiler till text.";
+"About Ramble" = "Om Ramble";
 
 /* SaidRules */
 "%lld people" = "Personer: %lld";
@@ -287,9 +297,12 @@
 
 /* HomeNumbers */
 "Dictate something, and your numbers appear here." = "Diktera något, så visas dina siffror här.";
+"Numbers" = "Siffror";
+"Only dictations still saved in Ramble count." = "Bara dikteringar som fortfarande finns i Ramble räknas.";
 
 /* SentenceView */
 "Hold %@ and speak." = "Håll ned %@ och prata.";
+"Hold %@, talk, let go." = "Håll ned %@, prata, släpp.";
 "only you" = "bara dig";
 "everyone" = "alla";
 "Add my voice…" = "Lägg till min röst…";
@@ -307,6 +320,11 @@
 "Ramble knows it" = "Ramble känner igen den";
 "Read the lines again…" = "Läs raderna igen…";
 "Delete my voice…" = "Radera min röst…";
+"Learn again" = "Lär in igen";
+"Ramble knows your voice." = "Ramble känner din röst.";
+"Ramble knows your voice and your whisper." = "Ramble känner din röst och din viskning.";
+"Your Mac uses this key too." = "Din Mac använder också den här tangenten.";
+"Your microphone is very quiet." = "Din mikrofon är väldigt svag.";
 "Downloading what Ramble needs to tell voices apart" = "Hämtar det som Ramble behöver för att skilja röster åt";
 "To tell voices apart, Ramble needs one small download" = "För att skilja röster åt behöver Ramble göra en liten hämtning";
 "The download to tell voices apart failed" = "Kunde inte hämta det som behövs för att skilja röster åt";
@@ -319,6 +337,7 @@
 
 /* HomeRules */
 "%@ saved, compared with typing" = "%@ snabbare än att skriva själv";
+"%@ saved" = "%@ sparat";
 "%@ in a row" = "%@ i rad";
 
 /* ChosenPage */
@@ -327,6 +346,7 @@
 /* WindowList */
 "Your dictations and recordings" = "Dina dikteringar och inspelningar";
 "Settings and dictionary" = "Inställningar och ordlista";
+"Try one word, or part of it." = "Prova med ett ord, eller en del av det.";
 
 /* LiveRules */
 "%@ and this Mac’s sound" = "%@ och Macens ljud";
@@ -381,7 +401,6 @@
 "More accurate Russian and English" = "Mer exakt ryska och engelska";
 "Double-checks the words Ramble isn’t sure of. Your text comes a moment later." = "Dubbelkollar de ord som Ramble är osäker på. Texten kommer ett ögonblick senare.";
 "Fewer mistakes, also in noise and when you whisper. Your text comes a moment later." = "Färre fel, även i buller och när du viskar. Texten kommer ett ögonblick senare.";
-"Optional. Fewer mistakes, and your text comes a moment later." = "Valfritt. Färre fel, och texten kommer ett ögonblick senare.";
 "Dictation keeps working without it. To get it back, you download %@ MB again." = "Diktering fungerar även utan. För att få tillbaka det hämtar du %@ MB igen.";
 
 /* LearnLips */
@@ -433,9 +452,9 @@
 /* Onboarding try-it and versioned What's New */
 "Try it" = "Prova";
 "Back" = "Tillbaka";
+"Close" = "Stäng";
 "Clear" = "Rensa";
 "Speak your first sentence." = "Säg din första mening.";
-"Hold the key, say a sentence, and let go. Your words appear below." = "Håll ned tangenten, säg en mening och släpp. Dina ord visas nedan.";
 "Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "Hjälpmedel är avstängt, så gör ett snabbt test här. Du kan tillåta skrivning i andra appar när som helst.";
 "That is how it works. Turn on Accessibility in Settings to type in any app." = "Så fungerar det. Slå på Hjälpmedel i Inställningar för att skriva i valfri app.";
 "Try saying" = "Prova att säga";
@@ -444,8 +463,6 @@
 "Speak a test sentence" = "Säg en testmening";
 "Allow typing" = "Tillåt skrivning";
 "What’s New in Ramble" = "Nyheter i Ramble";
-"Everything here runs on this Mac." = "Allt här körs på den här Macen.";
-"Find this anytime in the Help menu." = "Hitta detta när som helst i menyn Hjälp.";
 "Try it now" = "Prova nu";
 "Hide demo" = "Dölj demo";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Hör hur Ramble behåller din röst och filtrerar bort någon som pratar bredvid dig.";
@@ -467,19 +484,18 @@
 "Start meeting recording" = "Spela in möte";
 "For a group, first choose “%@”." = "Om ni är flera väljer du först ”%@”.";
 "Try new things early" = "Prova nyheter tidigt";
-"You get new features first. Some may not work well yet" = "Du får nya funktioner först. En del kanske inte fungerar så bra än";
-"Early versions arrive as updates. Turning this off also turns off everything below" = "Tidiga versioner kommer som uppdateringar. Om du stänger av det här stängs även allt nedanför av";
+"You get new features first. Some may not work well yet." = "Du får nya funktioner först. En del kanske inte fungerar så bra än.";
+"Early versions arrive as updates. Turning this off also turns off everything below." = "Tidiga versioner kommer som uppdateringar. Om du stänger av det här stängs även allt nedanför av.";
 "Tell us what works and what doesn’t" = "Berätta vad som fungerar och vad som inte gör det";
-"You write it and send it yourself. Ramble sends nothing" = "Du skriver och skickar själv. Ramble skickar ingenting";
+"You write it and send it yourself. Ramble sends nothing." = "Du skriver och skickar själv. Ramble skickar ingenting.";
 "Another model for Russian" = "En annan modell för ryska";
-"“More accurate Russian” then uses another speech model, TheWhisper" = "”Mer exakt ryska” använder då en annan talmodell, TheWhisper";
+"“More accurate Russian” then uses another speech model, TheWhisper." = "”Mer exakt ryska” använder då en annan talmodell, TheWhisper.";
 "Whisper in other languages" = "Viska på andra språk";
-"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "”Mer exakt engelska” förstår då även viskningar på italienska, tyska, franska och spanska. Lägg först till din viskning";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first." = "”Mer exakt engelska” förstår då även viskningar på italienska, tyska, franska och spanska. Lägg först till din viskning.";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Den andra valfria ryska modellen är TheWhisper large-v3-turbo © TheStage AI, licensierad under CC BY 4.0 och gjord av Whisper © OpenAI (MIT). Vi har gjort den mindre.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Den valfria läppläsaren är FLARE © Jing-Xuan Zhang m.fl., licensierad under MIT. Vi har gjort den mindre.";
 "Leave out other people’s whispers" = "Utelämna andras viskningar";
-"First add your voice and your whisper. Ramble also learns where you sit" = "Lägg först till din röst och din viskning. Ramble lär sig också var du sitter";
-"Optional. Fewer mistakes, also when you whisper. Your text comes a moment later." = "Valfritt. Färre fel, även när du viskar. Texten kommer ett ögonblick senare.";
+"First add your voice and your whisper. Ramble also learns where you sit." = "Lägg först till din röst och din viskning. Ramble lär sig också var du sitter.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Dagar";
@@ -491,7 +507,6 @@
 "Year" = "År";
 "%@ spoken, not typed." = "%@ talade, inte skrivna.";
 "I talk most around %@." = "Jag pratar mest runt %@.";
-"Each line is one hour of the day. Only dictations still saved in Ramble count." = "Varje linje är en timme på dagen. Bara dikteringar som fortfarande finns i Ramble räknas.";
 "My fastest dictation: %@." = "Min snabbaste diktering: %@.";
 "%@ words a minute" = "%@ ord i minuten";
 "Usually %@. People type about %@." = "Vanligtvis %@. Folk skriver ungefär %@.";
@@ -500,14 +515,9 @@
 "The day I said it most: %@" = "Dagen då jag sa det mest: %@";
 "The picture shows the last eight weeks." = "Bilden visar de senaste åtta veckorna.";
 "Another word" = "Ett annat ord";
-"No whispers yet." = "Inga viskningar än.";
-"Hold the key and whisper something. Ramble counts from now on." = "Håll ned tangenten och viska något. Ramble räknar från och med nu.";
 "%@ whispered." = "%@ viskade.";
 "Dictations: %@" = "Dikteringar: %@";
 "Counted since %@" = "Räknat sedan %@";
-"No lip reading yet." = "Ingen läppläsning än.";
-"Ramble reads my lips when I whisper in English, and counts from now on." = "Ramble läser på mina läppar när jag viskar på engelska, och räknar från och med nu.";
-"Ramble can read my lips when I whisper in English." = "Ramble kan läsa på mina läppar när jag viskar på engelska.";
 "%@ changed by lip reading." = "%@ ändrade av läppläsning.";
 "Above the line: the words I said. Below it: the words lip reading changed." = "Ovanför linjen: orden jag sa. Under den: orden som läppläsningen ändrade.";
 "Changed: %@" = "Ändrade: %@";
@@ -519,19 +529,22 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Startar en hämtning, %@ MB. Inget konto.";
 "Say hello." = "Säg hej.";
-"The grass bends when Ramble hears you." = "Gräset böjer sig när Ramble hör dig.";
+"First, the microphone." = "Först mikrofonen.";
+"The key is to the right of the space bar. Let go when you are done." = "Tangenten sitter till höger om mellanslagstangenten. Släpp när du är klar.";
+"Let go when you are done. Your words appear below." = "Släpp när du är klar. Dina ord visas nedan.";
 "Ramble hears you." = "Ramble hör dig.";
 "Red means the microphone is on." = "Rött betyder att mikrofonen är på.";
 "Next" = "Nästa";
-"Skip setup" = "Hoppa över konfigureringen";
 "Let Ramble type for you." = "Låt Ramble skriva åt dig.";
+"macOS opens System Settings. Switch Ramble on there." = "macOS öppnar Systeminställningar. Slå på Ramble där.";
 "One download, then you can talk." = "En hämtning, sedan kan du prata.";
+"Getting ready, %@" = "Gör klart, %@";
 "Show me around" = "Visa mig runt";
 
 /* The whisper and the lips, to try */
 "Hold %@ and whisper." = "Håll ned %@ och viska.";
 "Whisper a sentence." = "Viska en mening.";
-"Hold the same key as always. Ramble notices that you whisper." = "Håll ned samma tangent som alltid. Ramble märker att du viskar.";
+"Ramble notices that you whisper." = "Ramble märker att du viskar.";
 "“Nobody else has to hear this.”" = "”Ingen annan behöver höra det här.”";
 "Whispering works in any app, too." = "Du kan också viska, i alla appar.";
 "Lip reading added the underlined words." = "Läppläsningen lade till de understrukna orden.";
@@ -546,13 +559,13 @@
 "Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "För tyst för att höra. Din mikrofon står på %@. Höj den och försök igen.";
 "Click where the words are and press ⌘Z." = "Klicka där orden står och tryck på ⌘Z.";
 "Your microphone is now at %@. Try again." = "Din mikrofon står nu på %@. Försök igen.";
-"Hold %@ and speak, or whisper." = "Håll ned %@ och prata, eller viska.";
 "The camera is on only while you dictate, and no picture is saved." = "Kameran är bara på medan du dikterar, och ingen bild sparas.";
 "One download, %@." = "En hämtning, %@.";
+"Do you often whisper in English?" = "Viskar du ofta på engelska?";
+"One more download, %@, makes fewer mistakes. It can wait." = "En hämtning till, %@, ger färre fel. Det kan vänta.";
 "This also turns on “%@”." = "Det här slår också på ”%@”.";
 "Whispering works. This download makes it better in English." = "Det går redan att viska. Med den här hämtningen blir det bättre på engelska.";
 "First read a few lines aloud, so that Ramble knows you." = "Läs först några rader högt, så att Ramble känner dig.";
-"Works together with “%@”." = "Fungerar tillsammans med ”%@”.";
 "Get it" = "Hämta";
 "Ramble couldn’t write that down. Say it once more." = "Ramble kunde inte skriva ner det. Säg det en gång till.";
 "This was written without lip reading. Try again." = "Det här skrevs utan läppläsning. Försök igen.";
@@ -567,10 +580,11 @@
 "“%@” didn’t recognize your voice. Come closer and try again." = "”%@” kände inte igen din röst. Kom närmare och försök igen.";
 "Turn off “%@”" = "Slå av ”%@”";
 "Whisper softly in English and look at the camera." = "Viska tyst på engelska och titta in i kameran.";
+"Ramble can read your lips." = "Ramble kan läsa på dina läppar.";
+"Look at the camera and whisper in English." = "Titta in i kameran och viska på engelska.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble tittar också på dina läppar, för att förstå din viskning bättre när andra pratar.";
 "An experiment." = "Ett experiment.";
 "Whisper this" = "Viska det här";
-"Whisper this in English" = "Viska det här på engelska";
 "Let Ramble learn my lips" = "Lär Ramble mina läppar";
 "Hold %@ and read aloud." = "Håll ned %@ och läs högt.";
 "Read this aloud" = "Läs det här högt";
@@ -598,9 +612,8 @@
 "The camera saw too little. Try again with more light." = "Kameran såg för lite. Försök igen med mer ljus.";
 "Nothing to write yet. Hold the key while you speak." = "Inget att skriva än. Håll ned tangenten medan du pratar.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble uppfattade inga ord. Försök igen, lite högre.";
-"English whispers come out best with “%@”." = "Engelska viskningar blir bäst med ”%@”.";
 "Aim the microphones at me" = "Rikta mikrofonerna mot mig";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "När du dikterar igen inom fem minuter hör din MacBook mer av dig och mindre av rummet";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "När du dikterar igen inom fem minuter hör din MacBook mer av dig och mindre av rummet.";
 "Without a sound it works only sometimes." = "Utan ljud fungerar det bara ibland.";
 "“%@” is on." = "”%@” är på.";
 "“%@” is off." = "”%@” är av.";
@@ -610,6 +623,9 @@
 "Ramble, read my lips" = "Ramble, läs mina läppar";
 "Ramble, lips off" = "Ramble, läppar av";
 "Leaves out most of what others say." = "Utelämnar det mesta som andra säger.";
+"Leaves out most of what others say, but someone else’s whisper can get in." = "Utelämnar det mesta som andra säger, men någon annans viskning kan komma med i texten.";
+"The saved sound can still have other voices in it." = "Det kan ändå finnas andra röster i det sparade ljudet.";
+"Uses the camera to understand your whisper in English." = "Använder kameran för att förstå när du viskar på engelska.";
 "To turn it off, say “%@”." = "Stäng av genom att säga ”%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble är inte säker på att det var du. Klicka på ”%@” i Ramble i stället.";
 "If you paste it, Ramble also learns your whisper." = "Om du klistrar in det lär sig Ramble också din viskning.";

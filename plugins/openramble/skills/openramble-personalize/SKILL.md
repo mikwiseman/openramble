@@ -25,7 +25,7 @@ openramble dictionary list --json
 ```
 
 If `openramble dictionary` is unavailable, tell the user to update OpenRamble
-and to press Install under Settings → Ramble → Command line.
+and to press Install under Settings → Advanced → Terminal command.
 
 Also inspect OpenRamble's own local transcripts and recording metadata
 (read-only) — either through the local stdio MCP server (`last_dictation`,

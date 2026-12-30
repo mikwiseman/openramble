@@ -32,6 +32,9 @@ struct AppCommands: Commands {
             Button(L10n.tr("Dictionary")) { show(.page(.dictionary)) }
                 .keyboardShortcut("2", modifiers: .command)
             Divider()
+            // The keys that do it in the Mac's own apps.
+            Button(L10n.mac("Show or hide the list")) { show(.turnTheList) }
+                .keyboardShortcut("s", modifiers: [.command, .control])
             CoverCommand(state: state)
         }
         CommandGroup(replacing: .help) {

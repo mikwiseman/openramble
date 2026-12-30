@@ -22,6 +22,10 @@ struct JustDeleted {
 struct DeletedNote: View {
     var state: AppState
     let window: WindowModel
+    /// The list lies under it.
+    let isOnGlass: Bool
+    /// The glass of Record, out of which it comes.
+    let group: Namespace.ID
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
@@ -39,8 +43,9 @@ struct DeletedNote: View {
                 .padding(.leading, 20)
                 .padding(.trailing, 6)
                 .frame(height: 44)
-                .background { Capsule().fill(Bauspiel.Palette.sheet).shadow(color: .black.opacity(0.16), radius: 12, y: 3) }
-                .overlay { Capsule().strokeBorder(Bauspiel.Palette.hairline, lineWidth: 1) }
+                .environment(\.pillsLieFlat, true)
+                .floats(isOnGlass: isOnGlass)
+                .piece("Deleted", of: group)
                 .transition(.opacity)
             }
         }

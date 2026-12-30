@@ -36,7 +36,7 @@ struct Experiment: Identifiable, Sendable {
     static let aimAtMe = Experiment(
         id: "aimAtMe",
         title: { L10n.mac("Aim the microphones at me", language: $0) },
-        sentence: { L10n.mac("When you dictate again within five minutes, your MacBook hears more of you and less of the room", language: $0) },
+        sentence: { L10n.mac("When you dictate again within five minutes, your MacBook hears more of you and less of the room.", language: $0) },
         startsOn: false,
         isForEverybody: true,
         needsMacBook: true
@@ -46,7 +46,7 @@ struct Experiment: Identifiable, Sendable {
     static let whisperOwner = Experiment(
         id: "whisperOwner",
         title: { L10n.mac("Leave out other people’s whispers", language: $0) },
-        sentence: { L10n.mac("First add your voice and your whisper. Ramble also learns where you sit", language: $0) },
+        sentence: { L10n.mac("First add your voice and your whisper. Ramble also learns where you sit.", language: $0) },
         startsOn: false,
         needsMacBook: true
     )
@@ -56,7 +56,7 @@ struct Experiment: Identifiable, Sendable {
     static let otherRussian = Experiment(
         id: "otherRussian",
         title: { L10n.mac("Another model for Russian", language: $0) },
-        sentence: { L10n.mac("“More accurate Russian” then uses another speech model, TheWhisper", language: $0) },
+        sentence: { L10n.mac("“More accurate Russian” then uses another speech model, TheWhisper.", language: $0) },
         startsOn: false,
         asksThePerson: true
     )
@@ -68,7 +68,7 @@ struct Experiment: Identifiable, Sendable {
         title: { L10n.mac("Whisper in other languages", language: $0) },
         sentence: {
             L10n.mac(
-                "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first",
+                "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first.",
                 language: $0
             )
         },
@@ -182,8 +182,8 @@ struct EarlyAccess: Equatable, Sendable {
     /// The line under the switch, with these rows below it.
     func hint(rows: [Experiment], language: AppLanguage? = nil) -> String {
         !isOn || rows.allSatisfy(\.isForEverybody)
-            ? L10n.mac("You get new features first. Some may not work well yet", language: language)
-            : L10n.mac("Early versions arrive as updates. Turning this off also turns off everything below", language: language)
+            ? L10n.mac("You get new features first. Some may not work well yet.", language: language)
+            : L10n.mac("Early versions arrive as updates. Turning this off also turns off everything below.", language: language)
     }
 }
 

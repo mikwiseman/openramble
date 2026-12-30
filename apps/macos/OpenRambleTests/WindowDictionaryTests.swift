@@ -65,6 +65,21 @@ final class WindowDictionaryTests: XCTestCase {
         XCTAssertTrue(DictionaryDraft.Advice.changes(from: "x").canAdd)
     }
 
+    /// Another way to say a word, or its new spelling, can be somebody else's phrase. The form says so before that goes.
+    func testAChangedRowSaysWhatItTakesFromAnother() throws {
+        let words = [word("add res", "Adres"), word("Adres", "Adres"), word("cloud", "Claude")]
+        let texts = [text("address", "123 Example Street")]
+        let row = try XCTUnwrap(DictionaryList(words: words, texts: texts).rows.first { $0.written == "Adres" })
+        func advice(_ said: String, _ written: String) -> DictionaryDraft.Advice {
+            row.advice(on: DictionaryDraft(said: said, written: written), words: words.filter { !row.has($0) }, texts: texts)
+        }
+        XCTAssertEqual(advice("add res", "Address"), .changes(from: "123 Example Street"), "the word itself")
+        XCTAssertEqual(advice("add res, cloud", "Adres"), .changes(from: "Claude"), "another way to say it")
+        XCTAssertEqual(advice("add res, a dress", "Adres"), .ready)
+        XCTAssertEqual(advice("", "Adres"), .listens)
+        XCTAssertEqual(advice("add res", ""), .needsWritten)
+    }
+
     func testASentenceNamesATextByItsStart() {
         XCTAssertEqual(DictionaryDraft.glimpse("Best regards,\nAnna"), "Best regards, Anna")
         XCTAssertEqual(DictionaryDraft.glimpse("one two three", upTo: 4), "one…")
@@ -153,6 +168,35 @@ final class WindowDictionaryStoreTests: XCTestCase {
         XCTAssertNotNil(state.addToDictionary(DictionaryDraft(said: "my mail", written: "anna@example.com")))
         XCTAssertTrue(state.replacements.isEmpty)
         XCTAssertEqual(state.snippets.map(\.expansion), ["anna@example.com"])
+    }
+
+    /// A row that was clicked stands in the two fields, and what is saved takes its place.
+    func testAChangedRowTakesThePlaceOfTheOldOne() throws {
+        let state = harness.makeState()
+        for (said, written) in [("a a", "Aa"), ("", "Postgres"), ("post gress", "Postgres"), ("post gray", "Postgres"), ("c c", "Cc")] {
+            state.addDictionaryWord(written: written, heardAs: said)
+        }
+        func row(_ written: String) throws -> DictionaryList.Row {
+            try XCTUnwrap(DictionaryList(words: state.replacements, texts: state.snippets).rows.first { $0.written == written })
+        }
+        let old = try row("Postgres")
+        XCTAssertEqual(old.draft, DictionaryDraft(said: "post gress, post gray", written: "Postgres"))
+        let kept = try XCTUnwrap(state.replacements.first { $0.spoken == "post gress" }).id
+
+        // One way to say it goes, another comes, and the word is spelled another way.
+        let changed = DictionaryDraft(said: "post gress, post grass", written: "PostgreSQL")
+        XCTAssertEqual(state.changeInDictionary(old, to: changed), DictionaryList.Row.id(ofWord: "PostgreSQL"))
+        XCTAssertEqual(state.replacements.map(\.spoken), ["a a", "post gress", "post grass", "PostgreSQL", "c c"])
+        XCTAssertEqual(state.replacements.map(\.written), ["Aa", "PostgreSQL", "PostgreSQL", "PostgreSQL", "Cc"])
+        XCTAssertEqual(state.replacements[1].id, kept)
+
+        // A word that becomes a text goes to the other store, and a text gets another phrase.
+        XCTAssertNotNil(state.changeInDictionary(try row("Cc"), to: DictionaryDraft(said: "c c", written: "cc@example.com")))
+        XCTAssertFalse(state.replacements.contains { $0.written == "Cc" })
+        XCTAssertNotNil(
+            state.changeInDictionary(try row("cc@example.com"), to: DictionaryDraft(said: "copy", written: "cc@example.com"))
+        )
+        XCTAssertEqual(state.snippets.map(\.trigger), ["copy"])
     }
 
     func testARemovalCanBeTakenBack() {

@@ -31,10 +31,19 @@ struct VoiceOffer: Equatable, Sendable {
         dismissTitle = L10n.tr("Not now", language: language)
     }
 
-    /// "One download, 995 MB." with the letters that the language has for them.
+    /// "One download, 995 MB."
     static func size(_ megabytes: Int, language: AppLanguage = L10n.shared.language) -> String {
-        let size = (Int64(megabytes) * 1_000_000).formatted(.byteCount(style: .file).locale(language.locale))
-        return L10n.mac("One download, %@.", size, language: language)
+        L10n.mac("One download, %@.", weight(megabytes, language), language: language)
+    }
+
+    /// In the first run, where one download is on its way already.
+    static func extra(_ megabytes: Int, language: AppLanguage = L10n.shared.language) -> String {
+        L10n.mac("One more download, %@, makes fewer mistakes. It can wait.", weight(megabytes, language), language: language)
+    }
+
+    /// With the letters that the language has for megabytes.
+    private static func weight(_ megabytes: Int, _ language: AppLanguage) -> String {
+        (Int64(megabytes) * 1_000_000).formatted(.byteCount(style: .file).locale(language.locale))
     }
 
     static func actionTitle(

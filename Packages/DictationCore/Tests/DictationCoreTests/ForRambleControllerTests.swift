@@ -78,7 +78,7 @@ final class ForRambleControllerTests: XCTestCase {
     }
 
     private func until(_ predicate: () async -> Bool) async throws {
-        let end = ContinuousClock.now.advanced(by: .seconds(8))
+        let end = ContinuousClock.now.advanced(by: .seconds(60))
         while !(await predicate()), ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(5)) }
         let isSo = await predicate()
         XCTAssertTrue(isSo)

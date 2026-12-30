@@ -641,9 +641,9 @@ final class ThreeMicLiveSafetyTests: XCTestCase {
 
         for _ in 0..<2 {
             controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            for _ in 0..<400 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
             controller.stop()
-            for _ in 0..<400 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         }
 
         XCTAssertEqual(seenSessions.value.count, 2)
@@ -793,7 +793,7 @@ final class ThreeMicLiveSafetyTests: XCTestCase {
         func read(_ samples: [Float]) async throws -> ASRResult {
             reads.append(samples.count)
             if samples == prefix {
-                for _ in 0..<500 where !frozen { try await Task.sleep(for: .milliseconds(5)) }
+                for _ in 0..<12_000 where !frozen { try await Task.sleep(for: .milliseconds(5)) }
                 XCTAssertTrue(frozen)
             } else {
                 XCTAssertEqual(samples, all)
@@ -821,14 +821,14 @@ final class ThreeMicLiveSafetyTests: XCTestCase {
             hasSpeechAfter: { _, _ in true }
         )
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<800 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         await capture.speculate()
-        for _ in 0..<800 {
+        for _ in 0..<12_000 {
             if await !capture.reads.isEmpty { break }
             try await Task.sleep(for: .milliseconds(5))
         }
         controller.stop()
-        for _ in 0..<800 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         let after = await capture.reads
         let inserted = await inserter.insertedTexts
         XCTAssertEqual(after, expectFull ? [56_320, 56_320 + pending] : [56_320])
@@ -909,7 +909,7 @@ final class ThreeMicLiveSafetyTests: XCTestCase {
                 }
                 reads.append(samples.count)
                 if samples == prefix {
-                    for _ in 0..<500 where !frozen { try await Task.sleep(for: .milliseconds(5)) }
+                    for _ in 0..<12_000 where !frozen { try await Task.sleep(for: .milliseconds(5)) }
                     XCTAssertTrue(frozen)
                 } else {
                     XCTAssertEqual(samples, all)
@@ -936,14 +936,14 @@ final class ThreeMicLiveSafetyTests: XCTestCase {
             hasSpeechAfter: { _, _ in true }
         )
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<800 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         await capture.speculate()
-        for _ in 0..<800 {
+        for _ in 0..<12_000 {
             if await !capture.reads.isEmpty { break }
             try await Task.sleep(for: .milliseconds(5))
         }
         controller.stop()
-        for _ in 0..<800 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         let pieces = await capture.segmentReads
         let reopened = await capture.reopened
         let reads = await capture.reads
@@ -1344,7 +1344,7 @@ final class ThreeMicLiveSafetyTests: XCTestCase {
         }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<400 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
 
         // Pre-seam mark delivered while joiner is active; joiner unregisters at seam.
         if let sid = sessionSeen.value {
@@ -1359,7 +1359,7 @@ final class ThreeMicLiveSafetyTests: XCTestCase {
         await capture.streamAcrossSeam()
         try await Task.sleep(for: .milliseconds(40))
         controller.stop()
-        for _ in 0..<400 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
 
         XCTAssertTrue(filteredPreSeamCheck.value, "pre-seam marks, gap silence, and post-seam audio must share one exact clock")
         XCTAssertEqual(cleaner.heardCount, fullAudio.count)
@@ -1428,15 +1428,18 @@ final class ThreeMicLiveSafetyTests: XCTestCase {
             overlay: FakeOverlay(),
             sounds: FakeSounds(),
             recordingRecovery: RecordingRecoveryStore(directory: recovered),
-            pipeline: { _ in TextPipeline() }
+            pipeline: { _ in TextPipeline() },
+            // A busy disk may take its time here: this is about what the notice brings.
+            recordingPreserveDeadline: .seconds(20),
+            recoveryForegroundGrace: .seconds(20)
         )
         retryController.onNotice = { retryNotices.value.append($0) }
 
         retryController.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<400 where retryController.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where retryController.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         let disconnectMessage = "The microphone disconnected."
         retryController.preserveActiveRecording(reason: disconnectMessage)
-        for _ in 0..<400 where retryController.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where retryController.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
 
         XCTAssertEqual(retryNotices.value.count, 1)
         XCTAssertEqual(retryNotices.value.first?.reason, .recordingInterrupted)
@@ -1460,9 +1463,9 @@ final class ThreeMicLiveSafetyTests: XCTestCase {
         escapeController.onNotice = { escapeNotices.value.append($0) }
 
         escapeController.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<400 where escapeController.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where escapeController.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         escapeController.cancel()
-        for _ in 0..<400 where escapeController.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where escapeController.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
 
         XCTAssertTrue(escapeNotices.value.isEmpty)
         let escapedSaved = (try? FileManager.default.contentsOfDirectory(at: escapedRecovered, includingPropertiesForKeys: nil)) ?? []

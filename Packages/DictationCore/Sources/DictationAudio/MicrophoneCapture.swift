@@ -296,9 +296,13 @@ struct RecordingWriterCloseReservation: Sendable, Hashable {
 
 /// Globally bounds every production writer descriptor across live, fsync, and
 /// close/abandon states. One close may execute and one N+1 writer may remain
-/// live or pending; once both slots are occupied capture stays memory-only.
+/// live or pending; while both slots stay occupied capture is memory-only.
 final class RecordingWriterCloseContainment: @unchecked Sendable {
     typealias Operation = @Sendable () -> Void
+
+    /// Longer than at a gate (`RecordingGate.patience`): the sound is in memory meanwhile, and nobody's words
+    /// wait for its file. A busy disk has taken five seconds to close one.
+    static let patience: Duration = .seconds(8)
 
     private struct Job: Sendable {
         let reservation: RecordingWriterCloseReservation
@@ -326,6 +330,21 @@ final class RecordingWriterCloseContainment: @unchecked Sendable {
             reservations.insert(reservation)
             return reservation
         }
+    }
+
+    /// Whoever comes while the two takes before are still closing their files waits for one of them. Giving up
+    /// at once cost a take its sound in History, and one that goes on for over five minutes ended there.
+    /// Nil: neither got done, or the file isn't wanted any more.
+    func reserveInTurn(
+        within patience: Duration = RecordingWriterCloseContainment.patience,
+        while isWanted: @Sendable () -> Bool = { true }
+    ) async -> RecordingWriterCloseReservation? {
+        let end = ContinuousClock.now + patience
+        while isWanted() {
+            if let reservation = reserve() { return reservation }
+            guard ContinuousClock.now < end, (try? await Task.sleep(for: .milliseconds(5))) != nil else { return nil }
+        }
+        return nil
     }
 
     func release(_ reservation: RecordingWriterCloseReservation) {
@@ -525,7 +544,7 @@ final class RecordingWriterOpenCoordinator: @unchecked Sendable {
         let id: UUID
         let session: DictationSessionID
         let disposition: RecordingDisposition?
-        let managedWriter: ManagedRecordingWriter
+        let writer: WAVWriter
         var completion: Completion?
         var isCancelled = false
     }
@@ -548,7 +567,8 @@ final class RecordingWriterOpenCoordinator: @unchecked Sendable {
     }
 
     /// Returns false immediately when an older kernel open is still in flight.
-    /// No task or descriptor is created for a rejected request.
+    /// No task or descriptor is created for a rejected request. An accepted one
+    /// waits for its slot without a descriptor, until its take gives it up.
     @discardableResult
     func begin(
         writer: WAVWriter,
@@ -556,19 +576,11 @@ final class RecordingWriterOpenCoordinator: @unchecked Sendable {
         disposition: RecordingDisposition? = nil,
         completion: @escaping Completion
     ) -> Bool {
-        guard let closeReservation = RecordingWriterCloseContainment.shared.reserve() else {
-            dispose(writer)
-            return false
-        }
-        let managedWriter = ManagedRecordingWriter(
-            writer: writer,
-            reservation: closeReservation
-        )
         let operation = Operation(
             id: UUID(),
             session: session,
             disposition: disposition,
-            managedWriter: managedWriter,
+            writer: writer,
             completion: completion
         )
         let accepted = lock.withLock {
@@ -577,14 +589,25 @@ final class RecordingWriterOpenCoordinator: @unchecked Sendable {
             return true
         }
         guard accepted else {
-            RecordingWriterCloseContainment.shared.release(closeReservation)
             dispose(writer)
             return false
         }
 
         let open = open
         Task.detached(priority: .userInitiated) { [self] in
-            let result: Result<Void, AudioCaptureError>
+            guard let reservation = await RecordingWriterCloseContainment.shared.reserveInTurn(
+                while: { isWanted(operation.id) }
+            ) else {
+                return finish(
+                    operationID: operation.id,
+                    result: .failure(.writeFailed("recording writer cleanup is still in progress"))
+                )
+            }
+            let managedWriter = ManagedRecordingWriter(
+                writer: writer,
+                reservation: reservation
+            )
+            let result: Result<ManagedRecordingWriter, AudioCaptureError>
             do {
                 try open(writer)
                 // The actor may be stuck in AVAudioEngine.prepare/start while
@@ -592,16 +615,26 @@ final class RecordingWriterOpenCoordinator: @unchecked Sendable {
                 // the non-cancellable open creates the path so deletion never
                 // depends on entering that actor again.
                 if disposition?.state == .deleteRequested {
+                    managedWriter.scheduleAbandon()
                     result = .failure(.writeFailed("recording was cancelled"))
                 } else {
-                    result = .success(())
+                    result = .success(managedWriter)
                 }
             } catch {
+                managedWriter.scheduleAbandon()
                 result = .failure(.writeFailed(String(describing: error)))
             }
             finish(operationID: operation.id, result: result)
         }
         return true
+    }
+
+    /// Whether its take still waits for the file.
+    private func isWanted(_ operationID: UUID) -> Bool {
+        lock.withLock {
+            guard let active, active.id == operationID else { return false }
+            return !active.isCancelled && active.disposition?.state != .deleteRequested
+        }
     }
 
     func cancel(session: DictationSessionID) {
@@ -620,7 +653,7 @@ final class RecordingWriterOpenCoordinator: @unchecked Sendable {
 
     private func finish(
         operationID: UUID,
-        result: Result<Void, AudioCaptureError>
+        result: Result<ManagedRecordingWriter, AudioCaptureError>
     ) {
         let finished: Operation? = lock.withLock {
             guard active?.id == operationID else { return nil }
@@ -630,17 +663,16 @@ final class RecordingWriterOpenCoordinator: @unchecked Sendable {
         guard let finished else { return }
 
         if finished.isCancelled || finished.disposition?.state == .deleteRequested {
-            dispose(finished.managedWriter.writer)
-            finished.managedWriter.scheduleAbandon()
+            dispose(finished.writer)
+            if case let .success(managedWriter) = result { managedWriter.scheduleAbandon() }
             if !finished.isCancelled { finished.completion?(.cancelled) }
             return
         }
         switch result {
-        case .success:
-            finished.completion?(.opened(finished.managedWriter))
+        case let .success(managedWriter):
+            finished.completion?(.opened(managedWriter))
         case let .failure(error):
-            dispose(finished.managedWriter.writer)
-            finished.managedWriter.scheduleAbandon()
+            dispose(finished.writer)
             if finished.disposition?.state == .deleteRequested {
                 finished.completion?(.cancelled)
             } else {
@@ -2368,15 +2400,20 @@ final class MemoryRecoveryWAV: @unchecked Sendable {
                 guard disposition?.isDeleted != true else {
                     throw CancellationError()
                 }
-                guard await RecordingGate.writing.enter() else {
-                    throw AudioCaptureError.writeFailed(
-                        "another audio disk write is still in progress"
-                    )
-                }
-                guard let closeReservation = RecordingWriterCloseContainment.shared.reserve() else {
-                    RecordingGate.writing.leave()
+                // This may be the only recording there is. The slot comes first: a take that
+                // closes its file may need the gate to give its slot back.
+                guard let closeReservation = await RecordingWriterCloseContainment.shared.reserveInTurn(
+                    while: { disposition?.isDeleted != true }
+                ) else {
+                    guard disposition?.isDeleted != true else { throw CancellationError() }
                     throw AudioCaptureError.writeFailed(
                         "recording writer cleanup is still in progress"
+                    )
+                }
+                guard await RecordingGate.writing.enter(within: RecordingWriterCloseContainment.patience) else {
+                    RecordingWriterCloseContainment.shared.release(closeReservation)
+                    throw AudioCaptureError.writeFailed(
+                        "another audio disk write is still in progress"
                     )
                 }
 

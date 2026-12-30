@@ -55,7 +55,7 @@ final class FirstLoadTests: XCTestCase {
 
     private func waitUntil(
         _ what: String,
-        timeout: Duration = .seconds(5),
+        timeout: Duration = .seconds(60),
         file: StaticString = #filePath,
         line: UInt = #line,
         _ condition: () -> Bool

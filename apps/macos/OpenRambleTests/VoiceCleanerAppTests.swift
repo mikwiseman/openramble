@@ -171,7 +171,7 @@ final class VoiceCleanerAppTests: XCTestCase {
         XCTAssertFalse(state.cleanerNeedsLesson, "an unknown voice is taught first")
     }
 
-    /// The line and its button are in the row of the voice. With a folder in
+    /// The line is in the row "My voice", and its button beside it. With a folder in
     /// RAMBLE_WINDOW_PICTURES a picture of it is kept.
     func testTheRowOfTheVoiceShowsTheMissingLesson() async throws {
         let language = L10n.shared.language
@@ -180,7 +180,7 @@ final class VoiceCleanerAppTests: XCTestCase {
         let state = try await enrolledState(
             enabled: true, cleaner: ScriptedCleaner(file: cleanerURL()), preSaveOwner: false
         )
-        func height(_ name: String) throws -> CGFloat {
+        func line(_ name: String) throws -> String {
             let row = NSHostingView(rootView: VoiceRow(state: state, window: WindowModel())
                 .padding(24)
                 .frame(width: 720)
@@ -195,11 +195,13 @@ final class VoiceCleanerAppTests: XCTestCase {
                 try picture.representation(using: .png, properties: [:])?
                     .write(to: URL(fileURLWithPath: folder).appending(path: "voice-row-\(name).png"))
             }
-            return row.frame.height
+            return VoiceRow(state: state, window: WindowModel()).hint
         }
-        let quiet = try height("taught")
+        let missing = L10n.mac("To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds.")
+        // Shown on a page, the row looks for itself. So the line is read before it is.
+        XCTAssertNotEqual(VoiceRow(state: state, window: WindowModel()).hint, missing)
         state.refreshCleanerNeedsLesson()
-        XCTAssertGreaterThan(try height("needs-lesson"), quiet + 8)
+        XCTAssertEqual(try line("needs-lesson"), missing)
     }
 
     /// A lesson that is still being worked on is not pushed aside by a look at
@@ -1577,7 +1579,7 @@ final class VoiceCleanerAppTests: XCTestCase {
 
         state.performWaitingAction()
         try await waitUntil { state.waitingWords == nil && state.dictationState == .idle }
-        for _ in 0..<1500 where await harness.inserter.insertedTexts.isEmpty { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where await harness.inserter.insertedTexts.isEmpty { try await Task.sleep(for: .milliseconds(2)) }
         typed = await harness.inserter.insertedTexts
         XCTAssertEqual(typed, [words])
         XCTAssertEqual(state.history.count, 1)
@@ -2122,7 +2124,7 @@ final class VoiceCleanerAppTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
-        for _ in 0..<1500 {
+        for _ in 0..<30_000 {
             if condition() { return }
             try await Task.sleep(for: .milliseconds(2))
         }

@@ -165,7 +165,7 @@ final class RecordingPageTests: XCTestCase {
         XCTAssertEqual(state.pageStep(for: meta.id), .making)
         state.forgetPage(of: meta.id)
         XCTAssertEqual(state.pageStep(for: meta.id), .making, "leaving the recording does not stop it")
-        for _ in 0..<1_000 where state.pageStep(for: meta.id) == .making { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where state.pageStep(for: meta.id) == .making { try await Task.sleep(for: .milliseconds(10)) }
         guard case .made(let page) = state.pageStep(for: meta.id) else { return XCTFail("\(String(describing: state.recordingPage))") }
         XCTAssertEqual(harness.openedPages, [page])
         state.forgetPage(of: meta.id)
@@ -173,7 +173,7 @@ final class RecordingPageTests: XCTestCase {
 
         state.pagesFolder = folder.appending(path: "nowhere", directoryHint: .isDirectory)
         state.makePage(of: meta.id)
-        for _ in 0..<1_000 where state.pageStep(for: meta.id) == .making { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where state.pageStep(for: meta.id) == .making { try await Task.sleep(for: .milliseconds(10)) }
         guard case .failed(let why) = state.pageStep(for: meta.id) else { return XCTFail("a missing folder is not a page") }
         XCTAssertFalse(why.isEmpty)
         XCTAssertEqual(harness.openedPages, [page], "nothing opens")

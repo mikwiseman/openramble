@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class TakeOwnershipTests: XCTestCase {
     private func until(_ predicate: () -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(4)
+        let deadline = ContinuousClock.now + .seconds(60)
         while !predicate() {
             guard ContinuousClock.now < deadline else { throw CancellationError() }
             try await Task.sleep(for: .milliseconds(2))

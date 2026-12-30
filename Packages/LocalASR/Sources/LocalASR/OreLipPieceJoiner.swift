@@ -20,6 +20,8 @@ public protocol LipVisualReading: Sendable, LipJoin.LipDecoding, LipJoin.LipWord
     func finishFilm(_ take: DictationSessionID, within deadline: Duration?) async -> Bool
     func turn(to pictures: Range<Int>, of take: DictationSessionID) -> Bool
     var frameCount: Int { get }
+    /// What it made of each picture of a film that `finish` ended, one picture after another.
+    func numbers(of take: DictationSessionID) async -> LipRows?
     /// These sentences, word by word, will be asked for next. A reader that can
     /// computes them in one go; the answers stay the same.
     func expect(_ sentences: [[String]])
@@ -35,6 +37,7 @@ public extension LipVisualReading {
     func isLoaded() async -> Bool { true }
     func finishFilm(_ take: DictationSessionID, within deadline: Duration?) async -> Bool { false }
     func turn(to pictures: Range<Int>, of take: DictationSessionID) -> Bool { false }
+    func numbers(of take: DictationSessionID) async -> LipRows? { nil }
 }
 
 /// The ear as `OreLipPieceJoiner` uses it: `LocalTranscriberLipEar`, or a
@@ -225,7 +228,10 @@ public final class OreLipPieceJoiner<
             if !request.stretches.isEmpty { return await look(at: request.crops, in: request.stretches, turn: turn, until: end) }
             let seen = await look(at: request.crops, turn: turn, until: end)
             guard !turn.isStopped, let best = seen.first(where: { !$0.text.allSatisfy(\.isWhitespace) }) else { return nil }
-            return LipReading(sentence: best.text, sureness: best.sureness) { [weak self] in await self?.chances(of: $0, turn: turn) }
+            var reading = LipReading(sentence: best.text, sureness: best.sureness) { [weak self] in await self?.chances(of: $0, turn: turn) }
+            let seenPictures = request.crops.faceSeen.map { $0 ? UInt8(1) : 0 }
+            reading.sight = { [weak self] in await self?.sight(of: turn, seen: seenPictures) }
+            return reading
         } onCancel: {
             self.end(request.sessionID)
         }
@@ -262,6 +268,14 @@ public final class OreLipPieceJoiner<
         }
         guard letters > 0 else { return nil }
         return LipReading(parts: parts, sureness: sureness / letters)
+    }
+
+    /// The numbers of a short film. They need the reader for a moment only.
+    private func sight(of turn: LipTurn, seen: [UInt8]) async -> LipSight? {
+        guard reserveReader(for: turn) else { return nil }
+        defer { releaseReader() }
+        guard let rows = await reader.numbers(of: turn.take), rows.numbers.count == rows.width * seen.count else { return nil }
+        return LipSight(rows: rows.numbers, seen: seen, reader: rows.reader)
     }
 
     /// How likely the lips find each word of each sentence, and its end.

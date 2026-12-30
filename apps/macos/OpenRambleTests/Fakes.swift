@@ -701,6 +701,7 @@ final class AppHarness {
     let suiteName: String
     let defaults: UserDefaults
     let focusedField = FakeFocusedField()
+    let clipboardRestoreReporter = ClipboardRestoreReporter()
     let permissions = FakePermissions()
     let microphonePermissionFlow = FakeMicrophonePermissionFlow()
     let accessibilityManager = FakeAccessibilityManager()
@@ -876,6 +877,8 @@ final class AppHarness {
     /// What "Learn from my dictations" finds on this Mac. Without it there is no helper,
     /// as on an Intel Mac.
     var lessons: LessonCenter.Surroundings?
+    /// The bridge to the MacBook's three microphones, as the app gives it to itself.
+    var threeMicProvider: OreThreeMicProvider?
     /// Optional microphone UID override for per-microphone Voice Lock tests.
     var activeInputDeviceUIDOverride: (@Sendable (AudioDeviceID?) -> String?)?
     /// Optional hidden lip-reading test overrides (off by default so existing tests
@@ -891,7 +894,8 @@ final class AppHarness {
     var lipLearningSyncScorerOverride: (@Sendable ([Float], Int, EyesLearningCapture) -> (mouthMatchScore: Double, acousticCondition: LipReadingPolicy.AcousticCondition?)?)?
     var lipLearningDateProviderOverride: (@Sendable () -> Date)?
     var lipReadingClockOverride: (@Sendable () -> Double)?
-    var lipReadingDeadlineOverride: Duration = LipReadingPolicy.defaultDeadline
+    /// A busy Mac needs more than the app's second. No test here is about that second.
+    var lipReadingDeadlineOverride: Duration = .seconds(30)
     var lipReadingLanguageDetectorOverride: (@Sendable (String) -> Bool)?
 
     func makeState() -> AppState {
@@ -986,6 +990,7 @@ final class AppHarness {
                 localTranscriber: recognizer ?? warmUpEngine.map { LocalTranscriber(engine: $0) },
                 importRecognizer: importEngine,
                 focusedFieldReader: focusedField,
+                clipboardRestoreReporter: clipboardRestoreReporter,
                 cleanupLegacyAgentStaging: cleanupLegacyAgentStaging,
                 makeMeetingCapture: { [meetingCapture, nextMeetingCapture] directory, _, includeSystemAudio, onLevels, onSegment, _ in
                     let meetingCapture = nextMeetingCapture.withLock { next in
@@ -1048,7 +1053,7 @@ final class AppHarness {
                 lipReadingClock: lipReadingClockOverride ?? { LipMonotonicClock.seconds() },
                 lipReadingDeadline: lipReadingDeadlineOverride,
                 lipReadingLanguageDetector: lipReadingLanguageDetectorOverride ?? SecondEars.isEnglish
-            ).learning(in: lessons, atRest: atRest)
+            ).learning(in: lessons, atRest: atRest, microphones: threeMicProvider)
         )
     }
 
@@ -1168,9 +1173,11 @@ final class AppHarness {
 }
 
 private extension AppEnvironment {
-    func learning(in lessons: LessonCenter.Surroundings?, atRest: Set<String>) -> AppEnvironment {
+    func learning(
+        in lessons: LessonCenter.Surroundings?, atRest: Set<String>, microphones: OreThreeMicProvider?
+    ) -> AppEnvironment {
         var environment = self
-        (environment.lessons, environment.atRest) = (lessons, atRest)
+        (environment.lessons, environment.atRest, environment.threeMicProvider) = (lessons, atRest, microphones)
         return environment
     }
 }

@@ -149,7 +149,6 @@
 "Only your microphone is being recorded" = "Se înregistrează doar microfonul dvs.";
 "Only your microphone was recorded. The others in this call weren’t." = "S-a înregistrat doar microfonul dvs. Ceilalți din acest apel nu au fost înregistrați.";
 "Open System Settings" = "Deschideți Configurări sistem";
-"Opens screen recording choices" = "Deschide opțiunile de înregistrare a ecranului";
 "Opens the folder with the saved sound" = "Deschide dosarul cu sunetul salvat";
 "Others" = "Ceilalți";
 "OpenRamble Voice v5, fine-tuned from Parakeet Ultra © Moondream and Parakeet TDT 0.6B v3 © NVIDIA, licensed under CC BY-SA 4.0." = "OpenRamble Voice v5, ajustat pornind de la Parakeet Ultra © Moondream și Parakeet TDT 0.6B v3 © NVIDIA, sub licența CC BY-SA 4.0.";
@@ -428,7 +427,7 @@
 "Transcribing, %@ percent done." = "Se transcrie: %@ la sută.";
 "To dictate or record in Hebrew, switch your keyboard to Hebrew. A file you import asks which language it is in." = "Pentru a dicta sau a înregistra în ebraică, comutați tastatura la ebraică. La importul unui fișier, vi se cere limba acestuia.";
 "Files you import can be transcribed in Hebrew now. To dictate or record in Hebrew, add the Hebrew keyboard and switch to it." = "Fișierele importate pot fi transcrise acum în ebraică. Pentru a dicta sau a înregistra în ebraică, adăugați tastatura ebraică și comutați la ea.";
-"Optional. To dictate in Hebrew, switch your keyboard to Hebrew. Works for audio files, too." = "Opțional. Ca să dictați în ebraică, treceți tastatura pe ebraică. Funcționează și pentru fișiere audio.";
+"To dictate in Hebrew, switch your keyboard to Hebrew." = "Ca să dictați în ebraică, treceți tastatura pe ebraică.";
 "Allowed" = "Permis";
 "Copied" = "Copiat";
 "Version copied" = "Versiune copiată";
@@ -596,7 +595,7 @@
 "Separates your voice from others on this Mac." = "Vă separă vocea de celelalte, pe acest Mac.";
 "Show Ramble in" = "Afișați Ramble";
 "Show support folder" = "Afișați dosarul de suport";
-"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for. If you add another device, they connect only over your own network." = "Vorbirea dvs. devine text pe acest Mac, nu pe internet. Ramble intră pe internet doar pentru actualizări și pentru descărcările pe care le cereți. Dacă adăugați alt dispozitiv, cele două se conectează doar prin rețeaua dvs.";
+"Your speech becomes text on this Mac, not on the internet. Ramble goes online only for updates and for downloads you ask for." = "Vorbirea dvs. devine text pe acest Mac, nu pe internet. Ramble intră pe internet doar pentru actualizări și pentru descărcările pe care le cereți.";
 "Speech model installation failed" = "Instalarea modelului de vorbire a eșuat";
 "Speech model installation failed. %@" = "Instalarea modelului de vorbire a eșuat. %@";
 "Speech model needs repair" = "Modelul de vorbire trebuie reparat";
@@ -735,7 +734,7 @@
 "I talk, Ramble types, and the room stays out of it." = "Eu vorbesc, Ramble scrie, iar zgomotul din cameră rămâne afară.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Aceasta este vocea mea într-o zi obișnuită, într-un ritm obișnuit.";
 "When someone else speaks, leave their words where they are." = "Când vorbește altcineva, lasă cuvintele lui acolo unde sunt.";
-" (Settings → General → Show support folder)." = " (Configurări → General → Afișați dosarul de suport).";
+" (Settings → Advanced → Show support folder)." = " (Configurări → Avansat → Afișați dosarul de suport).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Acum Ramble nu vă poate deosebi vocea de celelalte. Vedeți „Vocea mea” în Configurări.";
 "Nothing was recognized. The recording stays only until you quit Ramble." = "Nu s-a recunoscut nimic. Înregistrarea rămâne doar până ieșiți din Ramble.";
 "Nothing was recognized. The recording is in Ramble." = "Nu s-a recunoscut nimic. Înregistrarea este în Ramble.";
@@ -759,18 +758,12 @@
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "Ramble deosebește mai bine șoapta dacă citiți mai întâi cu voce tare încă o dată. Durează aproximativ 15 secunde.";
 "Read aloud first" = "Citiți mai întâi cu voce tare";
 "Read in your other language, the way you usually talk. It takes about 10 seconds." = "Citiți în cealaltă limbă a dvs., așa cum vorbiți de obicei. Durează aproximativ 10 secunde.";
-"Read it in your other language" = "Citiți în cealaltă limbă";
-"Read your other language again" = "Citiți din nou în cealaltă limbă";
 "Remove other language" = "Eliminați cealaltă limbă";
 "Remove whisper" = "Eliminați șoapta";
-"Skip" = "Omiteți";
 "Soft and steady, just a few more words until it knows me." = "Încet și liniștit, doar încă câteva cuvinte până mă cunoaște.";
 "Speak in your other language — read anything nearby, or say what you did today." = "Vorbiți în cealaltă limbă a dvs.: citiți orice aveți la îndemână sau spuneți ce ați făcut astăzi.";
 "This is my quiet voice, late at night or close to the screen." = "Aceasta este vocea mea joasă, târziu în noapte sau aproape de ecran.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Ca să omită celelalte voci, Ramble trebuie să vă audă citind încă o dată. Durează 15 secunde.";
-"Voice and other language. Kept only on this Mac." = "Voce și altă limbă. Păstrate doar pe acest Mac.";
-"Voice and whisper. Kept only on this Mac." = "Voce și șoaptă. Păstrate doar pe acest Mac.";
-"Voice, whisper and other language. Kept only on this Mac." = "Voce, șoaptă și altă limbă. Păstrate doar pe acest Mac.";
 "When I whisper to myself, keep my words and leave the room out." = "Când șoptesc pentru mine, păstrează-mi cuvintele fără zgomotul din cameră.";
 "Whisper a little closer to the microphone." = "Șoptiți puțin mai aproape de microfon.";
 "Whisper again" = "Șoptiți din nou";

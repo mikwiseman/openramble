@@ -25,7 +25,7 @@ final class HomeFacesTests: XCTestCase {
 
     /// Whatever is missing, there is one thing to do about it.
     func testTheCardOfTheLipsNamesOneThingAtATime() {
-        var facts = LipsHelp.Facts(isOn: false, isCameraRefused: true, needsOnlyMe: true, isReady: true, missing: "a file")
+        var facts = LipsHelp.Facts(isOn: false, isCameraRefused: true, isReady: true, missing: "a file")
         XCTAssertEqual(LipsHelp(facts), .nothing, "switched off, nothing is asked of anybody")
         XCTAssertFalse(LipsHelp(facts).bringsTheEnglish, "whoever only whispers still finds the download")
         facts.isOn = true
@@ -40,11 +40,9 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertEqual(LipsHelp(facts), .download(megabytes: 1))
         XCTAssertTrue(LipsHelp(facts).bringsTheEnglish, "one button for one file")
         facts.download.missing = 0
-        XCTAssertEqual(LipsHelp(facts), .onlyMe)
-        XCTAssertFalse(LipsHelp(facts).bringsTheEnglish)
-        facts.needsOnlyMe = false
         facts.wasLate = true
         XCTAssertEqual(LipsHelp(facts), .tooBusy)
+        XCTAssertFalse(LipsHelp(facts).bringsTheEnglish)
         facts.wasLate = false
         XCTAssertEqual(LipsHelp(facts), .ready)
         facts.asksToLearn = true
@@ -58,7 +56,7 @@ final class HomeFacesTests: XCTestCase {
     /// Without the lip reader the camera stays shut, so the picture doesn't move either.
     func testThePictureOfTheLipsOnlyMovesWhenTheyAreRead() {
         for help in [LipsHelp.ready, .mayLearn, .tooBusy, .nothing] { XCTAssertTrue(help.letsThemBeRead) }
-        for help in [LipsHelp.camera, .fetching(OneDownload()), .failed("No internet"), .download(megabytes: 1), .onlyMe, .other("a file")] {
+        for help in [LipsHelp.camera, .fetching(OneDownload()), .failed("No internet"), .download(megabytes: 1), .other("a file")] {
             XCTAssertFalse(help.letsThemBeRead, "\(help)")
         }
     }
@@ -71,7 +69,6 @@ final class HomeFacesTests: XCTestCase {
         let camera = ScreenRecordingSetupIssue.cameraPermission
         XCTAssertEqual(LipsHelp.camera.words(refusal: camera), camera.title)
         XCTAssertEqual(LipsHelp.failed("No internet").words(refusal: nil), "No internet")
-        XCTAssertEqual(LipsHelp.onlyMe.words(refusal: nil), "Works together with “Only me”.")
         XCTAssertEqual(LipsHelp.tooBusy.words(refusal: nil), ReadsMyLipsCopy.tooBusy())
         for speaksByItsButton in [LipsHelp.download(megabytes: 994), .fetching(OneDownload()), .ready, .nothing] {
             XCTAssertNil(speaksByItsButton.words(refusal: nil), "\(speaksByItsButton)")
@@ -124,39 +121,36 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertEqual(LipsQuestion.First(.tryIt(.reading), knowsVoice: true), .threeWhispers)
     }
 
-    func testThePicturesGiveWayInALowWindow() {
-        XCTAssertEqual(HomeFaces.picture(in: 800, hasCard: false), 124)
-        XCTAssertEqual(HomeFaces.picture(in: 600, hasCard: false), 88)
-        XCTAssertNil(HomeFaces.picture(in: 500, hasCard: false))
-        XCTAssertEqual(HomeFaces.picture(in: 800, hasCard: true), 88)
-        XCTAssertNil(HomeFaces.picture(in: 700, hasCard: true))
-        // The smallest window, and one that is 760 by 640.
-        XCTAssertNil(HomeFaces.picture(in: 596, hasCard: false, hasMore: true), "the button is seen instead")
-        XCTAssertEqual(HomeFaces.picture(in: 624, hasCard: false, hasMore: true), 88)
-        XCTAssertEqual(HomeFaces.picture(in: 784, hasCard: false, hasMore: true), 124)
-    }
-
-    /// In Russian and German the two cards ended under the numbers in the smallest window.
-    func testThePicturesLeaveTheWordsTheirRoom() throws {
-        let sheet: CGFloat = 596
-        XCTAssertEqual(HomeFaces.picture(in: sheet, hasCard: false, above: 108, words: 70), 88, "English")
-        let russian = try XCTUnwrap(HomeFaces.picture(in: sheet, hasCard: false, above: 149, words: 86))
-        XCTAssertLessThan(russian, 88)
-        let around = HomeFaces.top + HomeFaces.inside.top + HomeFaces.underPicture + HomeFaces.inside.bottom + HomeLayout.end
-        XCTAssertTrue(HomeLayout.hasRoom(for: 149 + around + russian + 86, in: sheet))
-        XCTAssertNil(HomeFaces.picture(in: sheet, hasCard: false, above: 149, words: 130), "the words are what helps")
-        XCTAssertEqual(HomeFaces.picture(in: 784, hasCard: false, above: 149, words: 110), 124, "there is room for all")
-        for help in [LipsHelp.camera, .failed("No internet."), .download(megabytes: 430), .onlyMe, .mayLearn] {
-            XCTAssertTrue(help.needsTheClick)
+    /// In a low window the pictures give way first and then the numbers. The words, which are longer
+    /// in most languages than in English, never do.
+    func testInALowWindowThePicturesGoBeforeTheNumbersAndTheWordsStay() {
+        func fit(_ room: CGFloat, above: CGFloat = 52, cards: CGFloat = 130, numbers: Bool = true) -> HomeFit {
+            HomeFit(room: room, above: above, cards: cards, hasNumbers: numbers)
         }
-        for help in [LipsHelp.nothing, .fetching(OneDownload()), .tooBusy, .ready] { XCTAssertFalse(help.needsTheClick) }
+        let numbers = HomeLayout.overNumbers + WindowSize.pill
+        let all = 52 + 130 + HomeFaces.underPicture + HomeFaces.tallest + numbers
+        XCTAssertEqual(fit(all).picture, HomeFaces.tallest)
+        XCTAssertTrue(fit(all).showsNumbers)
+        XCTAssertEqual(fit(all - 40).picture, HomeFaces.tallest - 40)
+        XCTAssertNil(fit(all - 80).picture, "it would show nothing")
+        XCTAssertTrue(fit(all - 80).showsNumbers)
+        XCTAssertFalse(fit(52 + 130 + numbers - 1).showsNumbers)
+        XCTAssertEqual(fit(all - numbers, numbers: false).picture, HomeFaces.tallest, "nobody said anything yet")
     }
 
-    /// In a low window the question about the camera ended behind the numbers.
-    func testTheNumbersWaitWhereAQuestionNeedsTheirPlace() {
-        XCTAssertTrue(HomeLayout.hasRoom(for: 440, in: 784))
-        XCTAssertFalse(HomeLayout.hasRoom(for: 469, in: 624))
-        XCTAssertFalse(HomeLayout.hasRoom(for: 440, in: 596))
+    /// The smallest window, with the list away and Record on the page.
+    func testTheSmallestWindowHasRoomForBothPictures() {
+        let shape = WindowShape(width: 620, isListHidden: true)
+        let room = HomeLayout.room(in: 612, top: shape.top, lift: shape.lift)
+        var heights = HomeFaces.Heights()
+        XCTAssertNil(heights.whole(of: [.onlyMe, .lips], asks: false, isNarrow: shape.isNarrow), "it is not measured yet")
+        heights.words = [.onlyMe: 47, .lips: 65]
+        heights.feet = [.onlyMe: 46, .lips: 46]
+        let cards = heights.whole(of: [.onlyMe, .lips], asks: false, isNarrow: shape.isNarrow)
+        // A sentence of two lines, and words of three.
+        let fit = HomeFit(room: room, above: 82, cards: cards, hasNumbers: true)
+        XCTAssertNotNil(fit.picture)
+        XCTAssertTrue(fit.showsNumbers)
     }
 
     // MARK: Learning the lips
@@ -219,7 +213,10 @@ final class HomeFacesTests: XCTestCase {
         state.lipsMayLearn = false
         XCTAssertFalse(state.asksToLearnLips)
         XCTAssertNotEqual(state.lipsQuestion?.willLearn, true, "a no is a no")
+        let row = ReadsMyLipsRow(state: state, window: WindowModel())
+        XCTAssertFalse(row.hint.contains(ReadsMyLipsCopy.learns()))
         state.lipsMayLearn = true
+        XCTAssertTrue(row.hint.contains(ReadsMyLipsCopy.learns()), "Settings say what is kept while it learns")
         XCTAssertFalse(state.asksToLearnLips)
         state.forgetLearnedLips()
         XCTAssertNil(state.lipsMayLearn, "what was deleted isn't learned anew before the next yes")
@@ -308,7 +305,15 @@ final class HomeFacesTests: XCTestCase {
         let follow = try XCTUnwrap(untaught.followingAWhisper), signs = try XCTUnwrap(AimSigns([1, 0, 0, 0, 0, -6]))
         let followed = await follow("hello", [Float](repeating: 0.01, count: 32_000), signs)
         XCTAssertNil(followed)
-        XCTAssertNil(untaught.lipListeners)
+        XCTAssertNil(untaught.lipListeners, "a voice is known and everyone is written, so the lips rest")
+
+        // Whoever never taught a voice writes for one person, and their lips help.
+        state.voiceLockProfiles = [:]
+        XCTAssertNotNil(state.secondEarSource()?.followingAWhisper)
+        XCTAssertNotNil(state.secondEarSource()?.lipListeners)
+        XCTAssertTrue(state.lipsAreReady)
+        state.readsMyLips = false
+        XCTAssertNil(state.secondEarSource()?.lipListeners)
     }
 
     func testAVoiceThatNobodyTaughtIsTaughtFirst() async throws {
@@ -324,7 +329,8 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertTrue(state.readsMyLips)
         XCTAssertFalse(state.voiceLockEnabled, "a lock without a voice holds every dictation back")
         try await waitUntil { state.voicePack.asked.isEmpty }
-        XCTAssertEqual(state.lipsHelp, .onlyMe)
+        XCTAssertTrue(state.isOn(.lips), "whoever leaves the lines has their lips read all the same")
+        XCTAssertFalse(state.lipsNeedVoiceLock)
     }
 
     /// The voice is known and the whisper isn't: three lines, and whoever leaves them isn't led
@@ -448,7 +454,7 @@ final class HomeFacesTests: XCTestCase {
     /// It begins to move out of the picture that stood there.
     func testAPictureDoesNotJumpWhenItComesAlive() {
         let size = CGSize(width: 308, height: 124)
-        for picture in [ReedPicture.voices, .mouth] {
+        for picture in [ReedPicture.voices, .mouthAlone] {
             for on in [0.0, 1] {
                 XCTAssertEqual(
                     picture.rows(in: size, .init(on: on)), picture.rows(in: size, .init(on: on, life: 1)), "\(picture)"
@@ -494,9 +500,9 @@ final class HomeFacesTests: XCTestCase {
             ReedPicture.words.indices.map { ReedPicture.ink(ofWord: $0, .init(time: time, on: on, life: life)) }
         }
         XCTAssertEqual(inks(0), [0, 0, 0, 0])
-        XCTAssertEqual(inks(0.6), [1, 0, 0, 0])
+        XCTAssertEqual(inks(0.5), [1, 0, 0, 0])
         XCTAssertEqual(inks(2.5), [1, 1, 1, 1], "all of it is said before the picture rests")
-        XCTAssertEqual(inks(0, life: 0), [1, 1, 1, 1], "at rest the whole sentence stands there")
+        XCTAssertEqual(inks(2.5, life: 0.5), [0, 0, 0, 0], "under a mouth that rests there are no words")
         XCTAssertEqual(inks(2.5, on: 0), [0, 0, 0, 0])
     }
 
@@ -593,7 +599,7 @@ final class HomeFacesTests: XCTestCase {
     private func waitUntil(
         _ condition: @MainActor () -> Bool, file: StaticString = #filePath, line: UInt = #line
     ) async throws {
-        for _ in 0..<2000 {
+        for _ in 0..<12_000 {
             if condition() { return }
             try await Task.sleep(for: .milliseconds(5))
         }

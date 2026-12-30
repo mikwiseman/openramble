@@ -1,10 +1,10 @@
 # On every platform
 
-One design, drawn with what each platform has. The Mac is first: Windows and Linux follow it page by page, and the browser uses their files. The phones share the colours, the type, the signs, the reeds and the words, and have a frame of their own.
+One design, drawn with what each platform has. The Mac is first: Windows and Linux follow it page by page, and the browser uses their files. The two layers, the dock and the pages from edge to edge are on the Mac now, and come to the others when each is next worked on. The phones share the colours, the type, the signs, the reeds and the words, and have a frame of their own.
 
 | Platform | The frame | Glass | Its own |
 | --- | --- | --- | --- |
-| Mac | One window, the menu bar, the capsule | The system's, on what floats. Before macOS 26 solid | Menus and questions are the system's |
+| Mac | One window, the menu bar, the capsule | The system's, on what floats and under the list. Before macOS 26 solid, and the list has the system's own ground for a sidebar | Menus, questions, sheets and popovers are the system's |
 | Windows | One window, the tray, the capsule | Windows 11 lets its own material through the ground. The sheet is solid | The system's title bar |
 | Linux | One window, the tray, the capsule | None | The system's title bar |
 | iPhone | Home with Record at the foot, History, the keyboard, widgets, the watch | The system's, on what floats. Before iOS 26 solid | The system's lists, sheets and switches |

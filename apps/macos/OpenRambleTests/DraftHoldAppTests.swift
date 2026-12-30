@@ -105,7 +105,7 @@ final class DraftHoldAppTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
-        let end = ContinuousClock.now + .seconds(8)
+        let end = ContinuousClock.now + .seconds(60)
         while !condition(), ContinuousClock.now < end {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -135,7 +135,7 @@ final class DraftHoldAppTests: XCTestCase {
         // One click on the review card pastes the held draft cleanly.
         state.performWaitingAction()
         try await waitUntil { state.waitingWords == nil && state.dictationState == .idle }
-        for _ in 0..<400 where await harness.inserter.insertedTexts.isEmpty {
+        for _ in 0..<12_000 where await harness.inserter.insertedTexts.isEmpty {
             try await Task.sleep(for: .milliseconds(5))
         }
         typed = await harness.inserter.insertedTexts

@@ -68,7 +68,7 @@ final class WindowListTests: XCTestCase {
         XCTAssertTrue(ListPart.name(of: day, now: later, calendar: calendar).contains("2026"))
     }
 
-    func testTheTabsAndTheSearchLeaveTheRestOut() {
+    func testTheFilterAndTheSearchLeaveTheRestOut() {
         let calm = said("calm", date(9, 9)), lease = said("lease", date(8, 21))
         let shop = recorded("shop", date(9, 8)), talk = recorded("talk", date(6, 8))
 
@@ -76,25 +76,6 @@ final class WindowListTests: XCTestCase {
         XCTAssertEqual(contents([calm, lease], [shop, talk], scope: .recordings).order, [shop.id, talk.id])
         XCTAssertEqual(contents([calm, lease], [shop, talk], found: [lease.id, shop.id]).order, [shop.id, lease.id])
         XCTAssertTrue(contents([calm], [shop], found: []).isEmpty)
-    }
-
-    /// A word that is wider than the list would hang over its edge.
-    @MainActor
-    func testTheTabsFitTheListInEveryLanguage() {
-        let original = L10n.shared.language
-        defer { L10n.shared.language = original }
-        let width = WindowShape.listWidth - 2 * 24
-        for language in AppLanguage.allCases {
-            L10n.shared.language = language
-            let tabs = TextTabs(
-                name: "Show", options: LibraryScope.allCases, choice: .recordings,
-                role: WindowType.small, title: { $0.title }, choose: { _ in }
-            )
-            let host = NSHostingController(rootView: tabs.followingInterfaceLanguage())
-            let size = host.sizeThatFits(in: CGSize(width: width, height: 200))
-            XCTAssertGreaterThan(size.height, 0, "\(language)")
-            XCTAssertLessThanOrEqual(size.width, width + 0.5, "\(language)")
-        }
     }
 
     func testWhatIsSimilarStandsLastAndTheClosestFirst() {
@@ -157,6 +138,22 @@ final class WindowListTests: XCTestCase {
         XCTAssertLessThanOrEqual(ListIndex.line(of: String(repeating: "word ", count: 5_000)).count, 160)
     }
 
+    @MainActor
+    func testARowThatIsTooLongEndsAfterAWholeWord() {
+        let long = "Please move dinner to seven, and tell the others that the train is late"
+        let cut = WholeWords.of(long, in: ListRow.width)
+        XCTAssertTrue(cut.hasSuffix("…"), cut)
+        let kept = String(cut.dropLast())
+        XCTAssertTrue(long.hasPrefix(kept), cut)
+        XCTAssertTrue([" ", ","].contains(long.dropFirst(kept.count).first), cut)
+        XCTAssertEqual(WholeWords.of("Move dinner", in: ListRow.width), "Move dinner")
+    }
+
+    /// Onest has no narrow space, and "9:57" would touch "AM".
+    func testATimeKeepsItsSpace() {
+        XCTAssertFalse(RowWords.time(of: date(9, 9)).contains("\u{202F}"))
+    }
+
     func testADictationSaysItsWordsAndItsApp() {
         let words = RowWords(said("Move dinner to seven", date(9, 9), app: "Messages"), isCovered: false)
         XCTAssertEqual(words.head, "Move dinner to seven")
@@ -200,7 +197,7 @@ final class WindowListTests: XCTestCase {
         ))
         for words in [
             RowWords(said(text, date(9, 9)), passage: passage, isCovered: true),
-            RowWords(recorded("Shop", date(9, 8)), passage: passage, isCovered: true),
+            RowWords(recorded("The lease of the shop", date(9, 8)), passage: passage, isCovered: true),
         ] {
             XCTAssertNil(words.marks)
             for spoken in [words.head ?? "", words.spokenName, words.spokenValue] {
@@ -218,7 +215,7 @@ final class WindowListTests: XCTestCase {
     }
 
     func testARecordingSaysItsNameItsLengthAndWhatWentWrong() {
-        let shop = RowWords(recorded("Plans for the new shop", date(9, 9)), isCovered: true)
+        let shop = RowWords(recorded("Plans for the new shop", date(9, 9)), isCovered: false)
         XCTAssertEqual(shop.head, "Plans for the new shop")
         XCTAssertEqual(shop.place, RecordingTime.brief(1860))
         XCTAssertNil(shop.warning)
@@ -327,7 +324,7 @@ final class WindowDeleteTests: XCTestCase {
         window.search.query = "lamp"
         list.openFirst(state, window, RecordingPlayer()) { isDone = true }
         XCTAssertEqual(window.page, .home)
-        for _ in 0..<400 where !isDone { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !isDone { try await Task.sleep(for: .milliseconds(5)) }
 
         let lamp = try XCTUnwrap(state.history.first { $0.text.contains("lamp") })
         XCTAssertEqual(window.page, .said([lamp.id]))

@@ -1,24 +1,20 @@
 import DictationCore
 import SwiftUI
 
-/// The recording that runs now: that it listens, to which sounds, and the words
-/// as they come. The Record button beside it has the time, Pause and Stop.
+/// The recording that runs now: which sounds it has, and the words as they come. Record lies over
+/// the foot of it with the time, Pause and Stop.
 struct LivePage: View {
     var state: AppState
     let window: WindowModel
     @State private var troubles: [LiveTrouble] = []
-    @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             LiveHeader(state: state, troubles: troubles)
             LiveWordsColumn(state: state)
-            LiveDelayLine(state: state)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        // Clear of the Record button.
-        .padding(.bottom, max(24, shape.lift))
         .animation(still ? nil : Bauspiel.Motion.move, value: troubles.isEmpty)
         .background { TroubleWatch(state: state, troubles: $troubles) }
     }
@@ -47,22 +43,21 @@ private struct LiveHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 14) {
-                if state.meetingState == .recording, LiveField.hasMicrophone(state.liveRecording) {
-                    // Everybody who talks moves it: you and the others.
-                    ListeningSign(isHearing: true) { [state] in
-                        ReedField.loudness(peak: max(state.liveLevels.microphone, state.liveLevels.system))
-                    }
-                }
+            HStack(spacing: 16) {
                 LiveSoundLine(state: state)
+                Spacer(minLength: 0)
+                LiveDelayLine(state: state)
             }
-            // The words stay where they are in a pause.
-            .frame(minHeight: Bauspiel.Size.capsuleHeight)
+            // Its own height, so that the words stay where they are when a button comes into it.
+            .frame(height: WindowSize.pill)
+            .environment(\.pillsLieFlat, true)
             ForEach(troubles) { TroubleBlock(state: state, trouble: $0) }
         }
         .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, shape.side)
-        .padding(.top, shape.top)
+        // The first line stands where every page has it.
+        .padding(.top, shape.top - (WindowSize.pill - WindowType.small.lineHeight) / 2)
         // The words that go away at the top stay clear of this line.
         .padding(.bottom, 10)
     }
@@ -77,7 +72,7 @@ private struct LiveSoundLine: View {
         let sound = LiveSound(
             meeting: state.meetingState, microphone: state.liveMicrophoneHealth, mac: state.liveCaptureHealth
         )
-        Text(sound.title(microphone: microphones.name ?? L10n.tr("Microphone")))
+        Text(sound.title(microphone: LiveSound.name(of: microphones.name)))
             .written(WindowType.small, Bauspiel.Palette.secondary)
             .lineLimit(1)
             .truncationMode(.middle)
@@ -95,7 +90,7 @@ private struct TroubleBlock: View {
     let trouble: LiveTrouble
 
     var body: some View {
-        NeedBlock(title: trouble.title, detail: trouble.detail) {
+        NeedBlock(title: trouble.title, detail: trouble.detail, isOnPaper: true) {
             if trouble.isPermission {
                 Button(L10n.tr("Open System Settings")) { state.openSystemAudioSettings() }.buttonStyle(.pill)
                 Text(L10n.tr("Finish the current recording first. Relaunching now would end it."))
@@ -110,6 +105,8 @@ private struct TroubleBlock: View {
 private struct LiveWordsColumn: View {
     var state: AppState
     @State private var words = RunningWords()
+    /// What came last while the page was open. It comes softly, and what was there stands still.
+    @State private var newest: Set<UUID> = []
     @State private var follow = TranscriptFollowState()
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
@@ -122,21 +119,22 @@ private struct LiveWordsColumn: View {
         if state.coverHistoryText {
             // The words are still written and kept. Only the sight of them is
             // put away.
-            Button(L10n.tr("Show text")) { state.coverHistoryText = false }
-                .buttonStyle(.pill)
+            HiddenWords(state: state)
+                .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
                 .padding(.horizontal, shape.side)
-                .padding(.top, 20)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(.top, LiveField.start)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         } else {
             GeometryReader { place in
                 ScrollViewReader { reader in
-                    column(reader).padding(.bottom, LiveField.rest(under: place.size.height))
+                    column(reader, foot: DockSize.room + LiveField.rest(under: place.size.height - DockSize.room))
                 }
             }
         }
     }
 
-    private func column(_ reader: ScrollViewProxy) -> some View {
+    /// `foot` stays free under the newest line, where Record lies.
+    private func column(_ reader: ScrollViewProxy, foot: CGFloat) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Self.gap) {
                 if words.parts.isEmpty {
@@ -144,11 +142,11 @@ private struct LiveWordsColumn: View {
                         .written(WindowType.words, Bauspiel.Palette.caption)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                ForEach(words.parts) { LiveParagraph(part: $0) }
-                Color.clear.frame(height: LiveField.end - Self.gap).id(Self.end)
+                ForEach(words.parts) { LiveParagraph(part: $0, isNew: newest.contains($0.id)) }
+                Color.clear.frame(height: LiveField.end - Self.gap + foot).id(Self.end)
             }
             .frame(maxWidth: WindowSize.page - shape.side * 2, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
             .padding(.horizontal, shape.side)
             .padding(.top, LiveField.start)
             .background { HeightWatch { showNewest(reader) } }
@@ -158,11 +156,14 @@ private struct LiveWordsColumn: View {
         .background { HeightWatch { showNewest(reader) } }
         .modifier(TranscriptScrollTracking { follow.userScrolled(distanceFromBottom: $0) })
         .overlay(alignment: .top) { SheetFade(edge: .top, height: LiveField.fade, closed: 0.55) }
+        .overlay(alignment: .bottom) { DockFade() }
         .overlay(alignment: .bottom) {
             if !follow.followsLatest { toNewest(reader) }
         }
         .animation(still ? nil : Bauspiel.Motion.quick, value: follow.followsLatest)
-        .onChange(of: state.liveTranscript, initial: true) { _, spoken in
+        .onChange(of: state.liveTranscript, initial: true) { before, spoken in
+            // At first both are the same, and nothing is new.
+            newest = Set(spoken.map(\.id)).subtracting(before.map(\.id))
             words = RunningWords(spoken)
         }
     }
@@ -175,9 +176,7 @@ private struct LiveWordsColumn: View {
             Text(L10n.tr("Jump to latest"))
         }
         .buttonStyle(.pill)
-        // Under the glass of a pill the words would show through.
-        .background(Bauspiel.Palette.sheet, in: .capsule)
-        .padding(.bottom, 12)
+        .padding(.bottom, DockSize.foot + DockSize.height + DockSize.gap)
         .transition(.opacity)
     }
 
@@ -201,6 +200,17 @@ private struct HeightWatch: View {
 
 private struct LiveParagraph: View {
     let part: RunningWords.Part
+    /// How many of its letters stand there whole, and how clear the others are by now.
+    @State private var seen: Int
+    @State private var clear = 0.0
+    @Environment(\.accessibilityReduceMotion) private var still
+
+    private static let steps = 8
+
+    init(part: RunningWords.Part, isNew: Bool) {
+        self.part = part
+        _seen = State(initialValue: isNew ? 0 : part.length)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -220,32 +230,44 @@ private struct LiveParagraph: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .help(RecordingTime.clock(part.start))
         .accessibilityElement(children: .combine)
+        .task(id: part.length) { await show() }
+    }
+
+    /// Only their colour changes: every letter has its place from the first moment.
+    private func show() async {
+        if !still, seen < part.length {
+            for _ in 0..<Self.steps where clear < 1 {
+                try? await Task.sleep(for: .milliseconds(25))
+                guard !Task.isCancelled else { return }
+                clear = min(1, clear + 1 / Double(Self.steps))
+            }
+        }
+        seen = part.length
+        clear = 0
     }
 
     private var words: Text {
-        let quiet: Text = Text(verbatim: part.quiet).foregroundStyle(Bauspiel.Palette.caption)
-        let fresh: Text = Text(verbatim: part.fresh).foregroundStyle(Bauspiel.Palette.ink)
-        return quiet + fresh
+        part.parted(after: still ? part.length : seen).reduce(Text(verbatim: "")) { words, piece in
+            let ink = piece.isFresh ? Bauspiel.Palette.ink : Bauspiel.Palette.caption
+            let next: Text = Text(verbatim: String(piece.text)).foregroundStyle(ink.opacity(piece.isComing ? clear : 1))
+            return words + next
+        }
     }
 }
 
 /// "Words come later", and why. The sound is recorded all the same.
 private struct LiveDelayLine: View {
     var state: AppState
-    @Environment(\.windowShape) private var shape
 
     var body: some View {
         if let delay {
             HStack(spacing: 12) {
-                Text(delay.title)
-                    .written(WindowType.small, Bauspiel.Palette.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(delay.title).written(WindowType.small, Bauspiel.Palette.secondary).lineLimit(1)
                 if delay == .stopped {
                     Button(L10n.tr("Retry")) { state.resumeTranscription() }.buttonStyle(.pill)
                 }
             }
-            .padding(.horizontal, shape.side)
-            .padding(.vertical, 8)
+            .layoutPriority(1)
             .accessibilityElement(children: .contain)
         }
     }

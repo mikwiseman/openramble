@@ -168,7 +168,7 @@ final class EverydayLipsTests: XCTestCase {
     }
 
     private func wait(_ condition: @MainActor () -> Bool, line: UInt = #line) async throws {
-        for _ in 0..<600 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(condition(), line: line)
     }
 

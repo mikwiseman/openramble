@@ -12,8 +12,6 @@ enum WindowType {
     static let welcome = Role(face: .text, size: 44, lineHeight: 54, tracking: -0.025, tabular: false)
     /// The name of a page, and of a recording.
     static let title = Role(face: .text, size: 28, lineHeight: 36, tracking: -0.015, tabular: false)
-    /// A number that is looked at.
-    static let number = Role(face: .text, size: 28, lineHeight: 36, tracking: -0.01, tabular: false)
     /// What was said, up to 140 letters, and what is being said now.
     static let words = Role(face: .text, size: 28, lineHeight: 41, tracking: -0.005, tabular: false)
     /// What was said at length, and a recording.
@@ -38,9 +36,9 @@ enum WindowType {
 }
 
 enum WindowSize {
-    /// Between the sheet and the edge of the window.
-    static let margin: CGFloat = 8
-    static let sheetRadius: CGFloat = 20
+    /// Round what floats and holds more than a line.
+    static let paneRadius: CGFloat = 20
+    static let paneInset: CGFloat = 8
     /// The strip of the window's own buttons.
     static let bar: CGFloat = 52
     static let row: CGFloat = 36
@@ -49,16 +47,9 @@ enum WindowSize {
     static let pillLarge: CGFloat = 44
     static let field: CGFloat = 44
     static let settingRow: CGFloat = 52
-    static let recordHeight: CGFloat = 50
     static let recordWidth: CGFloat = 264
     /// No page is read wider than this.
     static let page: CGFloat = 860
-    /// The foot of a page, where the voice is: the days on Home, the line of
-    /// what was said, and the field while it is being said.
-    static let days: CGFloat = 300
-    static let line: CGFloat = 152
-    static let live: CGFloat = 480
-    static let sun: CGFloat = 132
 }
 
 extension View {

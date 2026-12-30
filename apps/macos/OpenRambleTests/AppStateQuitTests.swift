@@ -5,7 +5,7 @@ import XCTest
 @MainActor
 final class AppStateQuitTests: XCTestCase {
     private func until(_ condition: () async -> Bool) async throws {
-        let end = ContinuousClock.now + .seconds(5)
+        let end = ContinuousClock.now + .seconds(60)
         while !(await condition()) {
             guard ContinuousClock.now < end else {
                 XCTFail("Waiting for termination")

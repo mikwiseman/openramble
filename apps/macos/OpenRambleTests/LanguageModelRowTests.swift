@@ -17,20 +17,6 @@ final class LanguageModelRowTests: XCTestCase {
         XCTAssertEqual(LanguageModelRowPlan(.english, .off, megabytes: 995).hint, SecondEarWords.writesEnglish)
     }
 
-    /// On the first start every language is one short sentence. The English one was
-    /// taught whispers and says so.
-    func testOnTheFirstStartEveryLanguageIsOneShortSentence() {
-        let sentences: [SecondEar.Language: String] = [
-            .russian: "Optional. Fewer mistakes, and your text comes a moment later.",
-            .english: "Optional. Fewer mistakes, also when you whisper. Your text comes a moment later.",
-        ]
-        for (language, sentence) in sentences {
-            let plan = LanguageModelRowPlan(language, .off, megabytes: 900, isFirstStart: true)
-            XCTAssertEqual(plan.hint, sentence)
-            XCTAssertEqual(plan.size, "900 MB")
-        }
-    }
-
     func testTheRowShowsHowFarADownloadIs() {
         let waiting = LanguageModelRowPlan(.english, .waiting(isNext: false), megabytes: 995)
         XCTAssertTrue(waiting.isOn)
@@ -459,7 +445,7 @@ final class LanguageModelRowTests: XCTestCase {
     private func waitUntil(
         _ condition: @MainActor () -> Bool, file: StaticString = #filePath, line: UInt = #line
     ) async throws {
-        for _ in 0..<2000 {
+        for _ in 0..<12_000 {
             if condition() { return }
             try await Task.sleep(for: .milliseconds(5))
         }

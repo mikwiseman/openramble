@@ -1,3 +1,4 @@
+import CoreText
 import DictationCore
 import SwiftUI
 
@@ -22,7 +23,7 @@ struct ListRow: View {
     var body: some View {
         // One container round everything: a row that is always one view lets
         // the table count its rows without making them.
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: RowFrame.gap) {
             switch item {
             case let .dictation(entry): dictation(entry)
             case let .recording(recording): self.recording(recording)
@@ -34,13 +35,13 @@ struct ListRow: View {
 
     private func dictation(_ entry: HistoryEntry) -> some View {
         let words = RowWords(entry, passage: passage, isCovered: state.coverHistoryText)
-        return VStack(alignment: .leading, spacing: 3) {
+        return VStack(alignment: .leading, spacing: RowFrame.gap) {
             if let marks = words.marks {
-                MarkedWords(passage: marks)
+                MarkedWords(passage: marks).modifier(RowGrey(id: entry.id, window: window))
             } else {
-                RowHead(words: words, covered: entry.text)
+                RowHead(words: words, covered: entry.text, id: entry.id, window: window)
             }
-            RowFoot(words: words, isPlaceWhole: false)
+            RowFoot(words: words, isPlaceWhole: false).modifier(RowGrey(id: entry.id, window: window))
         }
         .modifier(RowFrame(id: entry.id, date: entry.date, list: list))
         .contextMenu {
@@ -76,25 +77,26 @@ struct ListRow: View {
             saysSeconds: saysSeconds, importLine: importLine
         )
         let isNaming = list.naming == recording.id
-        return VStack(alignment: .leading, spacing: 3) {
+        return VStack(alignment: .leading, spacing: RowFrame.gap) {
             if isNaming {
                 // Named again at once, it is another field and takes the caret.
                 NameField(recording: recording, state: state, list: list, turn: list.turn).id(list.turn)
             } else {
-                RowHead(words: words, covered: "")
+                RowHead(words: words, covered: recording.title ?? "", id: recording.id, window: window)
             }
-            if let marks = words.marks { MarkedWords(passage: marks) }
+            if let marks = words.marks { MarkedWords(passage: marks).modifier(RowGrey(id: recording.id, window: window)) }
             if let importLine {
                 Text(importLine)
-                    .written(WindowType.tiny, Bauspiel.Palette.secondary)
+                    .bauspiel(WindowType.tiny)
+                    .modifier(RowGrey(id: recording.id, window: window))
                     .fixedSize(horizontal: false, vertical: true)
                 if state.importActivity.transcribing == recording.id {
                     BlockProgress(fraction: state.importActivity.fraction)
                 }
             } else {
-                RowFoot(words: words, isPlaceWhole: true)
+                RowFoot(words: words, isPlaceWhole: true).modifier(RowGrey(id: recording.id, window: window))
             }
-            if let warning = words.warning { RowWarning(text: warning) }
+            if let warning = words.warning { RowWarning(text: warning).modifier(RowGrey(id: recording.id, window: window)) }
         }
         // No gesture on a row, not even a simultaneous one for a double click:
         // before macOS 27 it takes the ordinary click from the list, and the
@@ -131,6 +133,11 @@ struct ListRow: View {
 
 /// The room round the words, and what the whole row answers to.
 private struct RowFrame: ViewModifier {
+    /// Between the two lines of a row.
+    static let gap: CGFloat = 2
+    /// Above and below them. The table adds its own to this, and a row is 52 points high.
+    static let room: CGFloat = 4
+
     let id: UUID
     let date: Date
     let list: ListModel
@@ -138,8 +145,7 @@ private struct RowFrame: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 8)
-            .padding(.bottom, 7)
+            .padding(.vertical, Self.room)
             .padding(.horizontal, ListRow.inset)
             .contentShape(.rect)
             .onHover { isOver in
@@ -149,16 +155,39 @@ private struct RowFrame: ViewModifier {
     }
 }
 
+/// The grey of everything small in a row. The block under the chosen one takes some of the light
+/// behind it, so there it is a step stronger. It looks by itself, as `RowGround` does.
+private struct RowGrey: ViewModifier {
+    let id: UUID
+    let window: WindowModel
+
+    func body(content: Content) -> some View {
+        content.foregroundStyle(Self.ink(isChosen: window.page.chosen.contains(id)))
+    }
+
+    static func ink(isChosen: Bool) -> Color { isChosen ? Bauspiel.Palette.ink3 : Bauspiel.Palette.secondary }
+}
+
 /// The first line. Covered, it is a bar about as long as the words.
 private struct RowHead: View {
     let words: RowWords
     /// What the bar stands for.
     let covered: String
+    let id: UUID
+    let window: WindowModel
+    @Environment(\.inkOfTheList) private var inkOfTheList
+
+    /// The name of the chosen row doesn't step back, or it would be paler than its own time.
+    private var ink: Color {
+        let isChosen = window.page.chosen.contains(id)
+        if words.isHeadQuiet { return RowGrey.ink(isChosen: isChosen) }
+        return isChosen ? Bauspiel.Palette.ink : inkOfTheList
+    }
 
     var body: some View {
         if let head = words.head {
-            Text(head)
-                .written(WindowType.row, words.isHeadQuiet ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink)
+            Text(WholeWords.of(head, in: ListRow.width))
+                .written(WindowType.row, ink)
                 .lineLimit(1)
                 .truncationMode(.tail)
         } else {
@@ -175,9 +204,34 @@ private struct RowHead: View {
     }
 }
 
+/// A line that is too long ends after a whole word. The Mac would end it in the middle of one.
+@MainActor
+enum WholeWords {
+    private static let font = OnestCascade.ctFont(Bauspiel.Typography.textFace, size: WindowType.row.size)
+
+    static func of(_ line: String, in width: CGFloat) -> String {
+        // No row holds as many letters as these.
+        let head = String(line.prefix(90)), words = laid(head)
+        guard self.width(of: words) > width else { return line }
+        let room = Double(width - self.width(of: laid("…")))
+        let count = CTTypesetterSuggestLineBreak(CTTypesetterCreateWithAttributedString(words as CFAttributedString), 0, room)
+        let start = (head as NSString).substring(to: count)
+            .trimmingCharacters(in: .whitespaces.union(CharacterSet(charactersIn: ",.;:–—-")))
+        return start.isEmpty ? line : start + "…"
+    }
+
+    private static func laid(_ text: String) -> NSAttributedString {
+        NSAttributedString(string: text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font])
+    }
+
+    private static func width(of text: NSAttributedString) -> CGFloat {
+        CGFloat(CTLineGetTypographicBounds(CTLineCreateWithAttributedString(text as CFAttributedString), nil, nil, nil))
+    }
+}
+
 /// The second line: when it was, and the app or the length.
 private struct RowFoot: View {
-    static let height: CGFloat = 18
+    static let height: CGFloat = 16
 
     let words: RowWords
     /// A length says nothing when its end is cut off. The name of an app does.
@@ -194,7 +248,7 @@ private struct RowFoot: View {
                 .padding(.leading, 8)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
-        .written(WindowType.tiny, Bauspiel.Palette.caption)
+        .bauspiel(WindowType.tiny)
         .frame(height: Self.height)
     }
 }
@@ -207,7 +261,7 @@ private struct RowWarning: View {
         HStack(alignment: .top, spacing: 6) {
             SignView(sign: .need, size: 12).padding(.top, 2)
             Text(text)
-                .written(WindowType.tiny, Bauspiel.Palette.secondary)
+                .bauspiel(WindowType.tiny)
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -215,8 +269,8 @@ private struct RowWarning: View {
     }
 }
 
-/// The place a search found, its words on ink. A recording says when they were
-/// said, because it opens there.
+/// The place a search found: its words in ink on a soft ground, and those round them paler. A
+/// recording says when they were said, because it opens there.
 private struct MarkedWords: View {
     let passage: RecallPassage
 
@@ -226,8 +280,9 @@ private struct MarkedWords: View {
         for match in passage.matches {
             line += AttributedString(passage.text[cursor..<match.lowerBound])
             var word = AttributedString(passage.text[match])
-            word.foregroundColor = Bauspiel.Palette.onInk
-            word.backgroundColor = Bauspiel.Palette.ink
+            word.font = WindowType.row.font(weight: .medium)
+            word.foregroundColor = Bauspiel.Palette.ink
+            word.backgroundColor = Bauspiel.Palette.wellHi
             line += word
             cursor = match.upperBound
         }
@@ -238,11 +293,11 @@ private struct MarkedWords: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             if let start = passage.startSeconds {
                 Text(RecordingTime.clock(start))
-                    .written(WindowType.tiny, Bauspiel.Palette.caption)
+                    .bauspiel(WindowType.tiny)
                     .fixedSize()
             }
             Text(words)
-                .written(WindowType.row)
+                .bauspiel(WindowType.row)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -261,7 +316,7 @@ private struct NameField: View {
         let title = L10n.tr("Recording name")
         TextField(
             title, text: $list.name,
-            prompt: Text(RecordingTime.moment(recording.startedAt)).foregroundStyle(Bauspiel.Palette.caption)
+            prompt: Text(RecordingTime.moment(recording.startedAt)).foregroundStyle(Bauspiel.Palette.secondary)
         )
         .textFieldStyle(.plain)
         .written(WindowType.row)
@@ -287,25 +342,28 @@ private struct NameField: View {
 /// the Record button right under the list.
 struct LiveRow: View {
     var state: AppState
+    let window: WindowModel
+    let id: UUID
     let started: Date
+    @Environment(\.inkOfTheList) private var ink
 
     var body: some View {
         let isPaused = state.meetingState == .paused
         let title = state.meetingState == .stopping
             ? L10n.tr("Saving")
             : isPaused ? L10n.tr("Paused") : L10n.tr("Recording")
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: RowFrame.gap) {
             HStack(spacing: 8) {
                 LiveDot(isOn: state.meetingState == .recording, size: 8)
-                Text(title).written(WindowType.row).lineLimit(1)
+                Text(title).written(WindowType.row, window.page.chosen.contains(id) ? Bauspiel.Palette.ink : ink).lineLimit(1)
             }
-            Text(started.formatted(Date.FormatStyle.dateTime.hour().minute().locale(L10n.shared.language.locale)))
-                .written(WindowType.tiny, Bauspiel.Palette.caption)
+            Text(RowWords.time(of: started))
+                .bauspiel(WindowType.tiny)
+                .modifier(RowGrey(id: id, window: window))
                 .frame(height: RowFoot.height)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 8)
-        .padding(.bottom, 7)
+        .padding(.vertical, RowFrame.room)
         .padding(.horizontal, ListRow.inset)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
@@ -338,6 +396,7 @@ struct FindRow: View {
     let window: WindowModel
     let list: ListModel
     @FocusState private var isFocused: Bool
+    @Environment(\.inkOfTheList) private var ink
 
     var body: some View {
         Button {
@@ -346,12 +405,12 @@ struct FindRow: View {
         } label: {
             HStack(spacing: 8) {
                 Text(find.title)
-                    .written(WindowType.button)
+                    .written(WindowType.button, ink)
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Spacer(minLength: 0)
                 Text(find.place)
-                    .written(WindowType.tiny, Bauspiel.Palette.caption)
+                    .written(WindowType.tiny, Bauspiel.Palette.secondary)
                     .fixedSize()
             }
             .padding(.horizontal, ListRow.inset)
@@ -379,25 +438,16 @@ extension WindowModel {
 
 // MARK: - What lies under a row
 
-/// The chosen row lies on a raised ground, the one under the pointer in a well.
-struct RaisedGround: View {
+/// The chosen row lies on a quiet block, the one under the pointer on a fainter one.
+struct RowBlock: View {
     let isChosen: Bool
     let isHovered: Bool
-    /// The table cuts off what leaves its row, so there the shadow is short.
-    var isInTable = false
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: WindowSize.rowRadius, style: .continuous)
-        // On a dark ground a shadow is not seen, and the raised colour says it.
-        let shade = isChosen && scheme == .light ? 1.0 : 0
-        // There a whole well is as light as the chosen row.
-        let well = Bauspiel.Palette.well.opacity(scheme == .dark ? 0.6 : 1)
         shape
-            .fill(isChosen ? Bauspiel.Palette.raised : isHovered ? well : .clear)
-            .shadow(color: .black.opacity((isInTable ? 0.1 : 0.06) * shade), radius: 1, y: isInTable ? 0.5 : 1)
-            .shadow(color: .black.opacity(isInTable ? 0 : 0.05 * shade), radius: 5, y: 3)
+            .fill(isChosen ? Bauspiel.Palette.wellHi : isHovered ? Bauspiel.Palette.well : .clear)
             .overlay {
                 if isChosen, contrast == .increased {
                     shape.strokeBorder(Bauspiel.Palette.edge, lineWidth: Bauspiel.Line.contrastEdge)
@@ -414,7 +464,7 @@ struct RowGround: View {
     let list: ListModel
 
     var body: some View {
-        RaisedGround(isChosen: window.page.chosen.contains(id), isHovered: list.hovered == id, isInTable: true)
+        RowBlock(isChosen: window.page.chosen.contains(id), isHovered: list.hovered == id)
             .padding(.horizontal, 12)
             .padding(.vertical, 1.5)
     }
@@ -425,7 +475,7 @@ struct FindGround: View {
     let list: ListModel
 
     var body: some View {
-        RaisedGround(isChosen: false, isHovered: list.hoveredFind == find, isInTable: true)
+        RowBlock(isChosen: false, isHovered: list.hoveredFind == find)
             .padding(.horizontal, 12)
             .padding(.vertical, 1.5)
     }

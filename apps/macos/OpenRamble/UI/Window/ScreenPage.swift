@@ -3,8 +3,8 @@ import DictationCore
 import SwiftUI
 
 /// What to record from the screen, before it starts: one sentence whose words
-/// are the choices, a picture of the display with the camera on it, and Start.
-/// The choices stay for the next time.
+/// are the choices, and Start. With the camera there is a picture of the display
+/// too, on which it is put in its place. The choices stay for the next time.
 struct ScreenPage: View {
     var state: AppState
     let window: WindowModel
@@ -28,12 +28,13 @@ struct ScreenPage: View {
                 display: Self.size(of: options.displayID),
                 sheet: sheet.size.height, hasIssue: ready.issue != nil, lift: shape.lift
             )
-            PageScroll(spacing: 28) {
+            PageScroll(spacing: 32) {
                 ScreenSentence(state: state, here: here)
                 if let issue = ready.issue { ScreenNeed(state: state, issue: issue) }
-                DisplayPicture(state: state, picture: picture)
                 buttons(canStart: ready.canStart && state.meetingState == .idle)
+                if showsCamera { DisplayPicture(state: state, picture: picture).transition(.opacity) }
             }
+            .animation(Bauspiel.Motion.quick, value: showsCamera)
         }
         .onAppear(perform: arrive)
         .onDisappear {
@@ -49,14 +50,18 @@ struct ScreenPage: View {
         .onChange(of: state.microphoneGranted) { _ = state.refreshScreenRecordingPermissions() }
     }
 
+    private var showsCamera: Bool {
+        state.screenRecordingOptions.cameraEnabled && !state.screenCameraPermission.needsSettings
+    }
+
     private func buttons(canStart: Bool) -> some View {
         HStack(spacing: 8) {
             Button(L10n.tr("Start recording"), action: start)
-                .buttonStyle(.pill(.ink))
+                .buttonStyle(.pill(.ink, height: WindowSize.pillLarge))
                 .keyboardShortcut(window.key(.defaultAction))
                 .disabled(!canStart)
             Button(L10n.tr("Cancel"), action: cancel)
-                .buttonStyle(.pill(.quiet))
+                .buttonStyle(.pill(.quiet, height: WindowSize.pillLarge))
                 .keyboardShortcut(window.key(.cancelAction))
         }
     }
@@ -234,7 +239,7 @@ private struct ScreenNeed: View {
 
 // MARK: - The picture
 
-/// The display as it will be recorded, with two drawn windows on it: nothing of
+/// The display with the camera on it, to put it in its place. Its windows are drawn: nothing of
 /// the real screen is read before Start.
 private struct DisplayPicture: View {
     var state: AppState
@@ -249,7 +254,7 @@ private struct DisplayPicture: View {
             .overlay {
                 GeometryReader { place in
                     DrawnWindows(size: place.size)
-                    if showsCamera { CameraBubble(state: state, size: place.size) }
+                    CameraBubble(state: state, size: place.size)
                 }
             }
             .clipShape(ground)
@@ -263,10 +268,6 @@ private struct DisplayPicture: View {
             .frame(maxWidth: picture.widest)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(L10n.tr("Your display"))
-    }
-
-    private var showsCamera: Bool {
-        state.screenRecordingOptions.cameraEnabled && !state.screenCameraPermission.needsSettings
     }
 }
 

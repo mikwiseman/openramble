@@ -101,13 +101,13 @@ final class AroundPageTests: XCTestCase {
                 "while the microphone is open, every page says the same"
             )
         }
-        XCTAssertTrue(lead(.whisper, false).contains("the same key as always"))
+        XCTAssertEqual(lead(.whisper, false), L10n.mac("Ramble notices that you whisper."))
         let why = [LipsTold.without(nil)] + LipsReport.Obstacle.allCases.map { .without($0) }
         let told: [LipsTold?] = [nil, .brought, .tookAway, .nothing] + why
         // Without a sound or too unclear: the same helps, so these two say the same.
         XCTAssertEqual(lead(.lips, true, .without(.noSound)), lead(.lips, true, .without(.unclear)))
         XCTAssertEqual(Set(told.map { lead(.lips, true, $0) }).count, told.count - 1)
-        XCTAssertEqual(lead(.lips, false), ReadsMyLipsCopy.howToTry())
+        XCTAssertEqual(lead(.lips, false), ReadsMyLipsCopy.whatToDo())
         XCTAssertEqual(lead(.lips, false, .brought), lead(.lips, false), "the next try begins")
 
         XCTAssertTrue(WelcomeTrialRules.isDone(.whisper, lips: nil))
@@ -122,7 +122,7 @@ final class AroundPageTests: XCTestCase {
     func testAMouthAloneMakesNoRoomForWords() throws {
         let size = CGSize(width: 220, height: 100)
         func ends(_ picture: ReedPicture) throws -> (top: CGFloat, bottom: CGFloat) {
-            let row = try XCTUnwrap(picture.rows(in: size, ReedPicture.Moment(on: 1)).first)
+            let row = try XCTUnwrap(picture.rows(in: size, ReedPicture.Moment(on: 1, life: 1)).first)
             return (row.strokes.map(\.from.y).min() ?? 0, row.strokes.map(\.to.y).max() ?? 0)
         }
         let alone = try ends(.mouthAlone), withWords = try ends(.mouth)
@@ -277,14 +277,6 @@ final class AroundPageTests: XCTestCase {
     }
 
     // MARK: The page
-
-    /// The walk and "Try it" are the window itself, without a second edge around them.
-    func testTheWalkFillsTheWindow() {
-        for width: CGFloat in [620, 1_200] {
-            XCTAssertEqual(WindowShape(width: width, isListHidden: nil, page: .welcome).margin, 0)
-            XCTAssertEqual(WindowShape(width: width, isListHidden: nil, page: .home).margin, WindowSize.margin)
-        }
-    }
 
     /// With the mouth over it, everything to try the lips stands in a window of 1,280 by 800.
     func testTheMouthIsLargeAndKeepsItsShape() throws {

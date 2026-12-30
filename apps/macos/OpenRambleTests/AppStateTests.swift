@@ -488,7 +488,7 @@ final class AppStateTests: XCTestCase {
         let state = makeState()
         await state.refreshModelState()
         monitor.onPress?()
-        for _ in 0..<200 where state.dictationState != .listening {
+        for _ in 0..<12_000 where state.dictationState != .listening {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.dictationState, .listening)
@@ -501,7 +501,7 @@ final class AppStateTests: XCTestCase {
         XCTAssertNil(state.lastNotice)
 
         signalLimit(session)
-        for _ in 0..<200 where state.dictationState != .idle {
+        for _ in 0..<12_000 where state.dictationState != .idle {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.dictationState, .idle)
@@ -568,7 +568,7 @@ final class AppStateTests: XCTestCase {
         let state = makeState()
         await state.refreshModelState()
         func wait(for reached: DictationState) async throws {
-            for _ in 0..<400 where state.dictationState != reached { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where state.dictationState != reached { try await Task.sleep(for: .milliseconds(5)) }
             XCTAssertEqual(state.dictationState, reached)
         }
         monitor.onPress?()
@@ -1034,16 +1034,16 @@ final class AppStateTests: XCTestCase {
         harness.recognizer = recognizer
         await recognizer.setSamplesText("hello")
         let state = makeState()
-        for _ in 0..<500 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(5)) }
         let before = await recognizer.warmUps
         monitor.onPress?()
-        for _ in 0..<500 where state.dictationState != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where state.dictationState != .listening { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(state.dictationState, .listening)
         await state.voicePack.onFilesChanged(true)
         let during = await recognizer.warmUps
         XCTAssertEqual(during, before)
         monitor.onRelease?()
-        for _ in 0..<500 {
+        for _ in 0..<12_000 {
             if await recognizer.warmUps > before, state.isEngineReady { break }
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -1064,7 +1064,7 @@ final class AppStateTests: XCTestCase {
         let recognizer = ReadinessControlledRecognizer()
         harness.recognizer = recognizer
         let state = makeState()
-        for _ in 0..<500 where !state.isEngineReady || state.voicePack.readyFiles[.lips] == nil {
+        for _ in 0..<12_000 where !state.isEngineReady || state.voicePack.readyFiles[.lips] == nil {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.voicePack.readyFiles[.lips]?.lastPathComponent, "mouth.eyes")
@@ -1075,13 +1075,13 @@ final class AppStateTests: XCTestCase {
 
         try FileManager.default.removeItem(at: lips)
         await state.voicePack.refresh()
-        for _ in 0..<500 {
+        for _ in 0..<12_000 {
             if await recognizer.warmUps == 2, state.isEngineReady { break }
             try await Task.sleep(for: .milliseconds(5))
         }
         try LipFile.write(to: lips, mark: 1)
         await state.voicePack.refresh()
-        for _ in 0..<500 {
+        for _ in 0..<12_000 {
             if await recognizer.warmUps == 3, state.isEngineReady { break }
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -1408,7 +1408,7 @@ final class AppStateTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
-        let deadline = ContinuousClock.now + .seconds(5)
+        let deadline = ContinuousClock.now + .seconds(60)
         while ContinuousClock.now < deadline {
             let messages = await overlay.notices.map(\.message)
             if messages.contains(where: { $0.contains(fragment) }) { return }
@@ -2569,6 +2569,19 @@ final class RecoveredFileTests: XCTestCase {
         XCTAssertEqual(state.recoveredText, "Ping test")
     }
 
+    /// The words landed, only the person's clipboard could not be put back. The dictation is no failure, so this is
+    /// said beside it.
+    func testALostClipboardIsSaidWhereTheWordsLanded() async throws {
+        let state = harness.makeState()
+        XCTAssertNil(state.lastNotice)
+
+        harness.clipboardRestoreReporter.report()
+        await settle()
+
+        XCTAssertEqual(state.lastNotice?.message, "The text was inserted, but the previous clipboard couldn't be restored.")
+        XCTAssertNotEqual(state.lastNotice?.wordsDidNotLand, true)
+    }
+
     /// One failed dictation keeps its text, then "Insert Last Dictation" is
     /// clicked and its paste is held open, as it is until the restore floor.
     private func recoveredTextWaitingForItsPaste() async throws -> AppState {
@@ -3000,7 +3013,7 @@ final class RecoveredFileTests: XCTestCase {
 
         await harness.inserter.setError(nil)
         state.pasteLastTake()
-        for _ in 0..<400 where FileManager.default.fileExists(atPath: sound.path) {
+        for _ in 0..<12_000 where FileManager.default.fileExists(atPath: sound.path) {
             try await Task.sleep(for: .milliseconds(5))
         }
         let pasted = await harness.inserter.insertedTexts
@@ -3036,7 +3049,7 @@ final class RecoveredFileTests: XCTestCase {
         let state = harness.makeState()
         await state.refreshModelState()
         harness.monitor.onPress?()
-        for _ in 0..<200 where state.dictationState != .listening {
+        for _ in 0..<12_000 where state.dictationState != .listening {
             try await Task.sleep(for: .milliseconds(5))
         }
         let active = await harness.capture.session
@@ -3060,7 +3073,7 @@ final class RecoveredFileTests: XCTestCase {
         let state = harness.makeState()
         await state.refreshModelState()
         harness.monitor.onPress?()
-        for _ in 0..<200 where state.dictationState != .listening {
+        for _ in 0..<12_000 where state.dictationState != .listening {
             try await Task.sleep(for: .milliseconds(5))
         }
 

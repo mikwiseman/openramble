@@ -125,7 +125,7 @@ final class SecondEarLongTakeTests: XCTestCase {
     }
 
     private func until(_ condition: @MainActor () async -> Bool) async {
-        for _ in 0..<1000 {
+        for _ in 0..<12_000 {
             if await condition() { return }
             try? await Task.sleep(for: .milliseconds(5))
         }

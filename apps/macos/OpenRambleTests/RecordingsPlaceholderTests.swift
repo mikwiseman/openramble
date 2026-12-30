@@ -34,7 +34,8 @@ final class RecordingsPlaceholderTests: XCTestCase {
 
     func testTheDefaultTitleIsTheDate() {
         let date = Date(timeIntervalSince1970: 1_756_900_000)
-        XCTAssertEqual(RecordingTime.moment(date), date.formatted(date: .abbreviated, time: .shortened))
+        // Ramble's own letters have no narrow space, so the wider one that keeps a line together stands there.
+        XCTAssertEqual(RecordingTime.moment(date), date.formatted(date: .abbreviated, time: .shortened).withSpacesInSight)
     }
 
     func testEveryTranscriptStateHasAPlaceholder() {

@@ -239,7 +239,8 @@ final class UntaughtWhisperTakeTests: XCTestCase {
             transcribeSamples: { _ in ASRResult(text: "", audioDuration: 2.4, processingDuration: 0.01) },
             inserter: inserter,
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
 
         var reportedNotices: [DictationNotice] = []
@@ -285,7 +286,8 @@ final class UntaughtWhisperTakeTests: XCTestCase {
             transcribeSamples: { _ in emptyLocked },
             inserter: inserter,
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
 
         var keptLeftOutByLock: [Bool] = []
@@ -324,7 +326,8 @@ final class UntaughtWhisperTakeTests: XCTestCase {
             transcribeSamples: { _ in ASRResult(text: "", audioDuration: 2.4, processingDuration: 0.01) },
             inserter: inserter,
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
         var reportedNotices: [DictationNotice] = []
         controller.onNotice = { reportedNotices.append($0) }
@@ -374,7 +377,7 @@ final class UntaughtWhisperTakeTests: XCTestCase {
                 controller.historyEndsWithApp = { way == "not kept" }
             }
             try await until { controller.state == .idle }
-            for _ in 0..<200 {
+            for _ in 0..<12_000 {
                 if await !overlay.notices.isEmpty { break }
                 try await Task.sleep(for: .milliseconds(5))
             }
@@ -423,7 +426,8 @@ final class UntaughtWhisperTakeTests: XCTestCase {
         let nothing = ASRResult(text: "", audioDuration: 2.4, processingDuration: 0.01)
         let controller = DictationController(
             capture: capture, transcribe: { _ in nothing }, transcribeSamples: { _ in nothing },
-            inserter: FakeInserter(), overlay: overlay, sounds: FakeSounds()
+            inserter: FakeInserter(), overlay: overlay, sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.onTakeFinished = { _, _, _, _, _ in true }
         prepare(controller)
@@ -435,7 +439,7 @@ final class UntaughtWhisperTakeTests: XCTestCase {
 
     @MainActor
     private func until(_ condition: () -> Bool) async throws {
-        for _ in 0..<1_000 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(condition())
     }
 

@@ -1,100 +1,152 @@
 import DictationCore
 import SwiftUI
 
-/// What Ramble does in one sentence, the two things that are the person's own choice,
-/// and how much was said so far. While the person speaks the words come under the sentence.
+/// What Ramble does in one sentence, the two things that are the person's own choice, and how much
+/// was said so far, in one group a little above the middle. While the person speaks the words come
+/// under the sentence.
 struct HomePage: View {
     var state: AppState
     let window: WindowModel
     @State private var microphones = Microphones()
     @State private var need: HomeNeed?
-    /// How much room the words take while nobody speaks, once that is known.
-    @State private var words: CGSize?
-    /// How tall what stands over the two pictures is.
+    @State private var days: HomeDays?
+    /// How tall the group is while nobody speaks, and the part of it over the cards.
+    @State private var whole: CGFloat?
     @State private var above: CGFloat?
+    /// What is said under the sentence now, which comes and goes.
+    @State private var said: CGFloat = 0
+    @State private var cards = HomeFaces.Heights()
     @Environment(\.windowShape) private var shape
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         let isTaking = state.dictationState != .idle
         GeometryReader { place in
-            let sheet = place.size.height
-            let showsWhatsNew = WhatsNew.cardVisible(
-                isOffered: state.offersWhatsNew,
-                isTaking: isTaking,
-                isRecording: state.meetingState != .idle,
-                needsHelp: need != nil
-            )
-            let hasCard = need != nil || showsWhatsNew
-            // A question is read to its end, and its buttons are seen: in a low window
-            // the numbers wait for the answer.
-            let asks = window.asksAboutLips || state.has(.lips) && state.lipsHelp.needsTheClick
-            let showsNumbers = !asks || isTaking
-                || HomeLayout.hasRoom(for: words?.height ?? 0, in: sheet)
-            PageWithFoot(foot: showsNumbers ? HomeLayout.foot(lift: shape.lift) : max(24, shape.lift)) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            HomeSentence(state: state)
-                            UnderSentence(state: state, microphones: microphones, isTaking: isTaking)
-                            if !isTaking { WhispersGetBetter(state: state) }
-                            if showsWhatsNew {
-                                WhatsNewCard(state: state, window: window)
-                                    .padding(.top, 24)
-                                    .transition(.opacity)
-                            }
-                            if let need, !isTaking {
-                                NeedCard(state: state, need: need)
-                                    .padding(.top, 24)
-                                    .transition(.opacity)
-                            }
-                        }
-                        .onGeometryChange(for: CGFloat?.self) { isTaking ? nil : $0.size.height } action: { new in
-                            guard let new, new != above else { return }
-                            // The page opens with it. After that a card came or went.
-                            var how = Transaction()
-                            how.disablesAnimations = above == nil
-                            withTransaction(how) { above = new }
-                        }
-                        if !isTaking {
-                            HomeFacesView(
-                                state: state, window: window, sheet: place.size, hasCard: hasCard,
-                                above: above.map { $0 + shape.top }
-                            )
-                            .transition(.opacity)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, shape.side)
-                    .padding(.top, shape.top)
-                    .padding(.bottom, HomeLayout.end)
-                    // Measured again when the person is done: the card may have
-                    // gone meanwhile.
-                    .onGeometryChange(for: CGSize?.self) { isTaking ? nil : $0.size } action: { new in
-                        guard let new, new != words else { return }
-                        // At the same width a card came or went. At another one the
-                        // page opens, or the window is drawn wider, and the page keeps
-                        // up at once.
-                        withAnimation(still || new.width != words?.width ? nil : Bauspiel.Motion.move) { words = new }
-                    }
+            let fit = self.fit(in: place.size.height)
+            ScrollView {
+                AboveTheMiddle(
+                    page: place.size.height, top: shape.top, under: HomeLayout.under(lift: shape.lift),
+                    // The sentence stays where it is when the words begin.
+                    standsAs: isTaking ? whole : nil, passing: said
+                ) {
+                    group(fit, isTaking: isTaking)
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .overlay(alignment: .bottom) { SheetFade(edge: .bottom) }
-            } bottom: {
-                ZStack(alignment: .bottom) {
-                    if showsNumbers {
-                        HomeFoot(state: state, window: window).transition(.opacity)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                .animation(still ? nil : Bauspiel.Motion.move, value: showsNumbers)
             }
+            .scrollBounceBehavior(.basedOnSize)
+            .clipShape(HomeGlimpse(shape))
+            .animation(still ? nil : Bauspiel.Motion.move, value: fit)
+            .animation(still ? nil : Bauspiel.Motion.move, value: said)
         }
         .animation(still ? nil : Bauspiel.Motion.move, value: isTaking)
         .animation(still ? nil : Bauspiel.Motion.move, value: need)
         .animation(still ? nil : Bauspiel.Motion.move, value: state.showsWhatsNewCard)
         .background { NeedWatch(state: state, need: $need) }
+        .background { NumbersWatch(state: state, days: $days) }
         .watches(microphones, of: state)
+    }
+
+    private func group(_ fit: HomeFit, isTaking: Bool) -> some View {
+        VStack(spacing: 0) {
+            start(isTaking: isTaking)
+                .onGeometryChange(for: CGFloat?.self) { isTaking ? nil : $0.size.height } action: { new in
+                    if let new { atFirstAtOnce(above == nil) { above = new } }
+                }
+            if !isTaking {
+                HomeFacesView(state: state, window: window, picture: fit.picture, heights: $cards)
+                    .transition(.opacity)
+                if fit.showsNumbers, let numbers = days?.numbers {
+                    Group {
+                        if numbers.words > 0 {
+                            HomeNumbers(numbers: numbers) { window.openNumbers(.days) }
+                        } else {
+                            WhereItTypes()
+                        }
+                    }
+                    .padding(.top, HomeLayout.overNumbers)
+                    .transition(.opacity)
+                }
+            }
+        }
+        .frame(maxWidth: HomeLayout.width)
+        .padding(.horizontal, shape.side)
+        // Measured again when the person is done: the card may have gone meanwhile.
+        .onGeometryChange(for: CGFloat?.self) { isTaking ? nil : $0.size.height } action: { new in
+            if let new { whole = new }
+        }
+    }
+
+    /// What waits for the person, the sentence, and what is said about it.
+    private func start(isTaking: Bool) -> some View {
+        VStack(spacing: 0) {
+            if let need {
+                // While somebody speaks it only fades, so that the sentence under it stays.
+                NeedCard(state: state, need: need)
+                    .padding(.bottom, HomeLayout.betweenParts)
+                    .opacity(isTaking ? 0 : 1)
+                    .allowsHitTesting(!isTaking)
+                    .accessibilityHidden(isTaking)
+                    .transition(.opacity)
+            }
+            HomeSentence(state: state)
+            UnderSentence(state: state, microphones: microphones, isTaking: isTaking)
+                .onGeometryChange(for: CGFloat?.self) { isTaking ? nil : $0.size.height } action: { new in
+                    if let new { said = new }
+                }
+            if !isTaking { WhispersGetBetter(state: state) }
+            if WhatsNew.cardVisible(
+                isOffered: state.offersWhatsNew, isTaking: isTaking,
+                isRecording: state.meetingState != .idle, needsHelp: need != nil
+            ) {
+                WhatsNewCard(state: state, window: window)
+                    .padding(.top, HomeLayout.betweenParts)
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func fit(in page: CGFloat) -> HomeFit {
+        HomeFit(
+            room: HomeLayout.room(in: page, top: shape.top, lift: shape.lift),
+            above: above,
+            cards: cards.whole(of: MainSwitch.allCases.filter { state.has($0) }, asks: window.asksAboutLips, isNarrow: shape.isNarrow),
+            hasNumbers: days != nil
+        )
+    }
+
+    /// The page opens with what it measures. After that a card came or went.
+    private func atFirstAtOnce(_ isFirst: Bool, _ change: () -> Void) {
+        var how = Transaction()
+        how.disablesAnimations = isFirst
+        withTransaction(how, change)
+    }
+}
+
+/// Where Home is seen. Under the window's own buttons and under Record there are no words. On paper
+/// they grow pale there, and here there is no paper, so they end. It is a plain rectangle and no
+/// mask: glass sees nothing behind it from inside a mask.
+private struct HomeGlimpse: Shape {
+    let top: CGFloat
+    let foot: CGFloat
+
+    init(_ shape: WindowShape) {
+        top = shape.isListBeside ? 0 : WindowSize.bar
+        foot = shape.lift > 0 ? DockSize.foot + DockSize.height : 0
+    }
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX, y: rect.minY + top, width: rect.width, height: max(0, rect.height - top - foot)))
+    }
+}
+
+/// Stands where the numbers will be for whoever has none yet.
+private struct WhereItTypes: View {
+    var body: some View {
+        Text(L10n.mac("Ramble types where your cursor is, in any app."))
+            .written(WindowType.text, Bauspiel.Palette.secondary)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(minHeight: WindowSize.pill)
     }
 }
 
@@ -114,8 +166,8 @@ private struct UnderSentence: View {
 
     var body: some View {
         let showsWords = isTaking && hasWords
-        ZStack(alignment: .topLeading) {
-            VStack(alignment: .leading, spacing: 14) {
+        ZStack(alignment: .top) {
+            VStack(spacing: 14) {
                 if let problem = microphones.missing ?? silence {
                     UnderLine(words: problem, sign: .need)
                 } else if let told = state.louderMicrophone, !isTaking {
@@ -171,9 +223,12 @@ private struct UnderLine: View {
             }
             Text(words)
                 .written(WindowType.lead, sign == nil ? Bauspiel.Palette.secondary : Bauspiel.Palette.ink)
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: 660, alignment: .leading)
+        // Two short lines are read more easily than one from edge to edge.
+        .frame(maxWidth: 560)
+        .frame(maxWidth: .infinity)
         .padding(.top, 20)
         .accessibilityElement(children: .combine)
     }
@@ -199,7 +254,7 @@ private struct WordsAsTheyCome: View {
                 .written(WindowType.words)
                 .clipped()
                 .environment(\.layoutDirection, tail.fresh.runsRightToLeft ? .rightToLeft : .leftToRight)
-                .frame(maxWidth: 760, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 28)
             }
         }
@@ -217,7 +272,7 @@ private struct WordsAsTheyCome: View {
     }
 
     private var words: Text {
-        let quiet: Text = Text(verbatim: tail.quiet).foregroundStyle(Bauspiel.Palette.caption)
+        let quiet: Text = Text(verbatim: tail.quiet).foregroundStyle(Bauspiel.Palette.secondary)
         let fresh: Text = Text(verbatim: tail.fresh).foregroundStyle(Bauspiel.Palette.ink)
         return quiet + fresh
     }

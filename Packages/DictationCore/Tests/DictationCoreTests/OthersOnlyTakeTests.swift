@@ -13,10 +13,10 @@ final class OthersOnlyTakeTests: XCTestCase {
     private nonisolated static let sound = [Float](repeating: 0.01, count: 80 * 1_280)
 
     private actor Capture: AudioCapturing {
-        let isJoined: Bool
+        let isJoined: Bool, sound: [Float]
         private let file = URL(fileURLWithPath: "/tmp/others-only-test.wav")
 
-        init(isJoined: Bool) { self.isJoined = isJoined }
+        init(isJoined: Bool, sound: [Float]) { (self.isJoined, self.sound) = (isJoined, sound) }
 
         func startRecording() async throws -> URL { file }
         func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (file, 6.4) }
@@ -32,9 +32,10 @@ final class OthersOnlyTakeTests: XCTestCase {
     private func take(
         like likeness: Float, own: Double?, level: Double? = -6, levelIsSlow: Bool = false,
         hears words: String = "the numbers for next week", knowsWhisper: Bool = true, isEnglish: Bool = true,
-        isJoined: Bool = false
+        isJoined: Bool = false, sound: [Float] = OthersOnlyTakeTests.sound,
+        prepare: (DictationController) -> Void = { _ in }
     ) async throws {
-        let capture = Capture(isJoined: isJoined)
+        let capture = Capture(isJoined: isJoined, sound: sound)
         inserter = FakeInserter()
         (archived, leftOut, asked) = ([], [], [])
         let controller = DictationController(
@@ -43,11 +44,12 @@ final class OthersOnlyTakeTests: XCTestCase {
             transcribeSamples: { _ in
                 ASRResult(text: words, audioDuration: 6.4, processingDuration: 0.05, usedSpeakerConditioning: true)
             },
-            readSamples: { _ in Self.sound },
+            readSamples: { _ in sound },
             inserter: inserter,
             overlay: FakeOverlay(),
             sounds: FakeSounds(),
-            pipeline: { _ in TextPipeline() }
+            pipeline: { _ in TextPipeline() },
+            recoveryForegroundGrace: .seconds(20)
         )
         let steps = Array(repeating: WhisperMode.Step(
             spokenLong: likeness, whisperedLong: 0.1, loudness: 0, isVoiced: true
@@ -79,6 +81,7 @@ final class OthersOnlyTakeTests: XCTestCase {
             self?.archived.append((text, leftOutByLock))
             return true
         }
+        prepare(controller)
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         try await waitUntil { controller.state == .listening }
         controller.stop()
@@ -86,7 +89,7 @@ final class OthersOnlyTakeTests: XCTestCase {
     }
 
     private func waitUntil(_ predicate: () -> Bool) async throws {
-        let end = ContinuousClock.now + .seconds(8)
+        let end = ContinuousClock.now + .seconds(60)
         while !predicate(), ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(predicate())
     }
@@ -99,6 +102,22 @@ final class OthersOnlyTakeTests: XCTestCase {
         XCTAssertEqual(archived.first?.text, "")
         XCTAssertEqual(archived.first?.leftOutByLock, true)
         XCTAssertEqual(leftOut, [.seconds(6.4)], "the journal counts it")
+    }
+
+    /// A colleague's whisper beside a silent person. What Ramble has just called others' doesn't go in as a whisper
+    /// that it can't tell from theirs, but waits for a click.
+    func testTheWhisperOfOthersDoesNotGoInUnasked() async throws {
+        let whisper = BlankWhisperTests.sound(breath: 0.01, voice: 0), long = whisper + whisper.prefix(80 * 1_280 - whisper.count)
+        for (own, pasted) in [(-20.0, 0), (-60, 1)] {
+            try await take(like: 0.17, own: own, knowsWhisper: false, sound: long) {
+                $0.readWithoutVoiceLock = { _, _ in "the numbers for next week" }
+                $0.signsOfOneMicrophone = { _ in AimSigns([0, 1, 0, 0, 0, 0]) }
+            }
+            let inserted = await inserter.insertedTexts
+            XCTAssertEqual(inserted.count, pasted)
+            XCTAssertEqual(leftOut.count, 1 - pasted)
+            XCTAssertEqual(archived.count, 1)
+        }
     }
 
     func testWithoutAWhisperLessonItIsSoForEnglishWords() async throws {

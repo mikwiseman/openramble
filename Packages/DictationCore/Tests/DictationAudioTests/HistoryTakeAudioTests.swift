@@ -119,7 +119,7 @@ final class HistoryTakeAudioTests: XCTestCase {
     }
 
     private func waitUntil(_ predicate: @escaping @MainActor () -> Bool) async throws {
-        let end = ContinuousClock.now.advanced(by: .seconds(5))
+        let end = ContinuousClock.now.advanced(by: .seconds(60))
         while !predicate(), ContinuousClock.now < end {
             try await Task.sleep(for: .milliseconds(10))
         }

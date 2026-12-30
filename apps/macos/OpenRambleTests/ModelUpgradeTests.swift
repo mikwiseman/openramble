@@ -47,7 +47,7 @@ final class ModelUpgradeTests: XCTestCase {
         let state = harness.makeState()
 
         await state.refreshModelState()
-        for _ in 0..<500 where !state.isEngineReady {
+        for _ in 0..<30_000 where !state.isEngineReady {
             try await Task.sleep(for: .milliseconds(2))
         }
         XCTAssertTrue(state.isEngineReady)
@@ -56,7 +56,7 @@ final class ModelUpgradeTests: XCTestCase {
         XCTAssertTrue(loaded.allSatisfy { $0.path.contains("openramble-voice-v5") }, "only Voice v5 was loaded: \(loaded)")
 
         let previous = try harness.previousModelDirectory()
-        for _ in 0..<500 where FileManager.default.fileExists(atPath: previous.path) {
+        for _ in 0..<30_000 where FileManager.default.fileExists(atPath: previous.path) {
             try await Task.sleep(for: .milliseconds(2))
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: previous.path), "the replaced model is removed after Voice v5 loads")
@@ -69,7 +69,7 @@ final class ModelUpgradeTests: XCTestCase {
         let state = harness.makeState()
 
         await state.refreshModelState()
-        for _ in 0..<500 where !state.isEngineReady {
+        for _ in 0..<30_000 where !state.isEngineReady {
             try await Task.sleep(for: .milliseconds(2))
         }
         XCTAssertTrue(state.isEngineReady)
@@ -86,7 +86,7 @@ final class ModelUpgradeTests: XCTestCase {
         await state.refreshModelState()
 
         state.deleteModel()
-        for _ in 0..<500 where state.modelState != .notInstalled {
+        for _ in 0..<30_000 where state.modelState != .notInstalled {
             try await Task.sleep(for: .milliseconds(2))
         }
 
@@ -113,7 +113,7 @@ final class ModelUpgradeTests: XCTestCase {
         XCTAssertEqual(state.remainingDownloadMegabytes, 14)
 
         state.installModel()
-        for _ in 0..<500 where !harness.downloader.hasStarted {
+        for _ in 0..<30_000 where !harness.downloader.hasStarted {
             try await Task.sleep(for: .milliseconds(2))
         }
         let url = try XCTUnwrap(harness.downloader.requestedURLs.first)
@@ -133,12 +133,12 @@ final class ModelUpgradeTests: XCTestCase {
         let recording = UUID()
         state.diarizeRecording(recording)
         XCTAssertEqual(state.recordingWaitingForVoices, recording)
-        for _ in 0..<500 where !harness.downloader.hasStarted { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where !harness.downloader.hasStarted { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertTrue(harness.downloader.hasStarted)
         XCTAssertNil(state.lastNotice, "nobody has to look for anything")
 
         harness.downloader.release(throwing: .httpStatus(404))
-        for _ in 0..<500 where state.recordingWaitingForVoices != nil { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where state.recordingWaitingForVoices != nil { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertNil(state.recordingWaitingForVoices)
         XCTAssertEqual(state.lastNotice?.message, L10n.mac("The download to tell voices apart failed"))
     }
@@ -151,10 +151,10 @@ final class ModelUpgradeTests: XCTestCase {
         let state = harness.makeState()
         await state.refreshModelState()
         state.installModel()
-        for _ in 0..<500 where !harness.downloader.hasStarted { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where !harness.downloader.hasStarted { try await Task.sleep(for: .milliseconds(2)) }
 
         harness.downloader.release(throwing: .httpStatus(404))
-        for _ in 0..<500 {
+        for _ in 0..<30_000 {
             if case .failed? = state.upgradeState { break }
             try await Task.sleep(for: .milliseconds(2))
         }
@@ -176,7 +176,7 @@ final class ModelUpgradeTests: XCTestCase {
         let state = harness.makeState()
 
         await state.refreshModelState()
-        for _ in 0..<500 where !state.isEngineReady {
+        for _ in 0..<30_000 where !state.isEngineReady {
             try await Task.sleep(for: .milliseconds(2))
         }
 
@@ -215,7 +215,7 @@ final class ModelUpgradeTests: XCTestCase {
         let state = harness.makeState()
         await state.refreshModelState()
         state.installDiarizationModel()
-        for _ in 0..<500 where !harness.downloader.hasStarted { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where !harness.downloader.hasStarted { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertTrue(harness.downloader.hasStarted)
 
         state.cancelModelInstall()

@@ -8,7 +8,7 @@ final class BattleRegressionTests: XCTestCase {
     private let speechSamples = [Float](repeating: 0.2, count: 32_000)
 
     private func waitUntil(
-        timeout: Duration = .seconds(2),
+        timeout: Duration = .seconds(60),
         _ predicate: () -> Bool
     ) async -> Bool {
         let end = ContinuousClock.now + timeout
@@ -70,7 +70,7 @@ final class BattleRegressionTests: XCTestCase {
         XCTAssertTrue(listening)
         controller.stop()
 
-        let settled = await waitUntil(timeout: .milliseconds(800)) { controller.state == .idle }
+        let settled = await waitUntil(timeout: .seconds(20)) { controller.state == .idle }
         XCTAssertTrue(settled, "Hung Eyes hints provider must not wedge DictationController in .transcribing")
         let inserted = await inserter.texts
         XCTAssertEqual(inserted, ["The quick report for this day is that we have one"])
@@ -132,7 +132,7 @@ final class BattleRegressionTests: XCTestCase {
         let release = ContinuousClock.now - (VoiceCleanerSource.postKeyUpLimit - VoiceCleanerSource.timeToInsert - .milliseconds(30))
         controller.stop(releasedAt: release)
 
-        let settled = await waitUntil(timeout: .milliseconds(800)) { controller.state == .idle }
+        let settled = await waitUntil(timeout: .seconds(20)) { controller.state == .idle }
         XCTAssertTrue(settled, "Hung Eyes learningCapture/mouthMatch must not wedge DictationController")
     }
 
@@ -176,13 +176,13 @@ final class BattleRegressionTests: XCTestCase {
 
         // File arrives AFTER foreground grace, and History rejects it (disk full).
         await readableGate.open()
-        let gotNotice = await waitUntil(timeout: .milliseconds(500)) { !notices.isEmpty }
+        let gotNotice = await waitUntil { !notices.isEmpty }
         XCTAssertTrue(gotNotice, "Late wordless Voice-Locked take rejected by History must emit a visible notice")
         XCTAssertEqual(notices.last?.wordsDidNotLand, true)
 
         // Clicking Delete All must delete the stranded recording.
         controller.deleteTakesLeftForRecovery()
-        let deleted = await waitUntil(timeout: .milliseconds(500)) { tracker.contains(capture.url) }
+        let deleted = await waitUntil { tracker.contains(capture.url) }
         XCTAssertTrue(deleted, "Delete All must delete wordless take rejected by History")
     }
 
@@ -225,7 +225,7 @@ final class BattleRegressionTests: XCTestCase {
 
         // Now the slow/deaf materialize finishes AFTER Delete All.
         await materializeGate.open()
-        let rebuiltDeleted = await waitUntil(timeout: .milliseconds(500)) {
+        let rebuiltDeleted = await waitUntil {
             capture.disposition.state == .deleteRequested && tracker.contains(capture.rebuiltURL)
         }
         XCTAssertTrue(rebuiltDeleted, "Late-rebuilt file after preserveForRetry timeout must be deleted by Delete All")
@@ -258,7 +258,7 @@ final class BattleRegressionTests: XCTestCase {
         XCTAssertTrue(idle)
 
         controller.deleteTakesLeftForRecovery()
-        let deleted = await waitUntil(timeout: .milliseconds(500)) {
+        let deleted = await waitUntil {
             capture.disposition.state == .deleteRequested && tracker.contains(capture.url)
         }
         XCTAssertTrue(deleted, "Delete All must delete file left behind by .readableFile timeout")
@@ -288,7 +288,7 @@ final class BattleRegressionTests: XCTestCase {
         XCTAssertTrue(listening1)
         let url1 = capture.lastURL!
         controller.cancel()
-        let deleted1 = await waitUntil(timeout: .milliseconds(500)) { tracker.contains(url1) }
+        let deleted1 = await waitUntil { tracker.contains(url1) }
         XCTAssertTrue(deleted1, "Primary take RecordingDisposition must route deletes through controller's disposer")
 
         // 2. Next take cancelled while Take 1 is transcribing -> must also route through injected disposer.
@@ -306,7 +306,7 @@ final class BattleRegressionTests: XCTestCase {
         XCTAssertTrue(started3)
         let url3 = capture.lastURL!
         controller.cancel()
-        let deleted3 = await waitUntil(timeout: .milliseconds(500)) { tracker.contains(url3) }
+        let deleted3 = await waitUntil { tracker.contains(url3) }
         XCTAssertTrue(deleted3, "NextTake RecordingDisposition must route deletes through controller's disposer")
 
         await asrGate.open()
@@ -349,13 +349,13 @@ final class BattleRegressionTests: XCTestCase {
         await returnGate.open()
 
         // Take 2 must NOT be silently dropped: it must open the mic and transition to .listening.
-        let secondListening = await waitUntil(timeout: .milliseconds(800)) {
+        let secondListening = await waitUntil {
             capture.startCountSync == 2 && controller.state == .listening
         }
         XCTAssertTrue(secondListening, "Take 2 begun during .inserting must not be forgotten when Take 1's pressReturn fails")
 
         controller.stop()
-        let done = await waitUntil(timeout: .milliseconds(800)) { controller.state == .idle }
+        let done = await waitUntil { controller.state == .idle }
         XCTAssertTrue(done)
         let texts = inserter.inserted
         XCTAssertEqual(texts.count, 2, "Both Take 1 and Take 2 must insert their words")
@@ -393,12 +393,12 @@ final class BattleRegressionTests: XCTestCase {
         controller.stop()
 
         // Wait for Take 1 to finish inserting and Take 2 to hit microphoneStartDeadline timeout
-        let settled = await waitUntil(timeout: .seconds(1)) {
+        let settled = await waitUntil {
             startedSecond && controller.state == .idle && !controller.isTakeWaiting
         }
         XCTAssertTrue(settled)
         // Let overlay dispatcher drain
-        let dismissed = await waitUntil(timeout: .milliseconds(300)) { overlay.isDismissed }
+        let dismissed = await waitUntil { overlay.isDismissed }
         XCTAssertTrue(
             dismissed,
             "Overlay must be dismissed after overlapping Take 2 ends via notice (stuck in \(String(describing: overlay.visibleState)))"

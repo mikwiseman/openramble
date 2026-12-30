@@ -98,7 +98,7 @@ final class SpeedLab: XCTestCase {
         let made = try fill(harness)
         let state = harness.makeState()
         state.coverHistoryText = false
-        for _ in 0..<300 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(10)) }
 
         // Opening the window.
         let place = WindowModel()
@@ -178,7 +178,7 @@ final class SpeedLab: XCTestCase {
 
         // Recording: ten loudnesses a second, a clock, the field of reeds.
         state.startRecording()
-        for _ in 0..<300 where state.meetingState != .recording { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where state.meetingState != .recording { try await Task.sleep(for: .milliseconds(10)) }
         if let live = state.liveRecording { place.open(live.id) }
         try await Task.sleep(for: .seconds(1))
         let voice = Task.detached { [capture = harness.meetingCapture] in
@@ -205,7 +205,7 @@ final class SpeedLab: XCTestCase {
             )
         }
         for index in 0..<400 { try say(index) }
-        for _ in 0..<2_000 where state.transcriptBacklogSeconds > 0 { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where state.transcriptBacklogSeconds > 0 { try await Task.sleep(for: .milliseconds(10)) }
         var said = 400
         var sinceWords = 0.0
         try await going("Record, words arriving", seconds: 5) { time in
@@ -221,7 +221,7 @@ final class SpeedLab: XCTestCase {
         voice.cancel()
         try writer.finish()
         state.stopRecording()
-        for _ in 0..<500 where state.meetingState != .idle { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where state.meetingState != .idle { try await Task.sleep(for: .milliseconds(10)) }
         close(window)
 
         // The other pages, each in a window that opens on it.

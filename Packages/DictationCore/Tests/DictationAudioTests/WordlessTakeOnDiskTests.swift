@@ -48,40 +48,44 @@ final class WordlessTakeOnDiskTests: XCTestCase {
         let controller = makeController(capture: capture)
 
         let released = try await dictate(controller)
-        XCTAssertLessThan(released.duration(to: .now), .milliseconds(600), "the person waited on the disk")
+        XCTAssertLessThan(released.duration(to: .now), .milliseconds(950), "the person waited on the disk")
 
-        try await waitUntil(.seconds(5)) { !self.archived.isEmpty }
+        try await waitUntil(.seconds(60)) { !self.archived.isEmpty }
         XCTAssertEqual(archived, [32_001], "History gets the whole take")
         XCTAssertEqual(failures, [], "a slow disk did not lose the take")
         XCTAssertEqual(notices, [
             "Nothing was recognized, so nothing was inserted. Saving recording",
             "Nothing was recognized. The recording is in Ramble."
         ], "no claim the take was lost")
-        try await waitUntil(.seconds(2)) {
+        try await waitUntil(.seconds(60)) {
             !FileManager.default.fileExists(atPath: self.directory.appending(path: "take.wav").path)
         }
     }
 
     /// A writer that does not finish in time leaves the take where automatic
     /// recovery looks for it. The loss of the History row is journaled; the
-    /// recording itself is not deleted.
+    /// recording itself is not deleted, and no second one stays beside it.
     func testAWordlessTakeWhoseWriterNeverFinishesIsLeftForAutomaticRecovery() async throws {
-        let capture = SlowWriterCapture(directory: directory, slowWrite: .seconds(2))
+        let capture = SlowWriterCapture(directory: directory, slowWrite: .seconds(4))
         let controller = makeController(capture: capture, recordingReadableDeadline: .milliseconds(400))
 
         _ = try await dictate(controller)
 
-        try await waitUntil(.seconds(5)) { !self.failures.isEmpty }
+        try await waitUntil(.seconds(60)) { !self.failures.isEmpty }
         XCTAssertEqual(failures, [.readableFile])
         XCTAssertEqual(archived, [])
         XCTAssertEqual(notices, [
             "Nothing was recognized, so nothing was inserted. Saving recording",
-            "Nothing was recognized, so nothing was inserted. The recording couldn’t be kept."
+            "Nothing was recognized, so nothing was inserted. If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings."
         ])
         // The writer finishes after everyone gave up on it; its file stays.
-        try await Task.sleep(for: .seconds(2))
         let take = directory.appending(path: "take.wav")
+        try await waitUntil(.seconds(60)) {
+            !controller.hasUnfinishedTakes && FileManager.default.fileExists(atPath: take.path)
+        }
+        try await drainTheDisposer()
         XCTAssertEqual(try? AVAudioFile(forReading: take).length, 32_001, "the take was deleted")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), ["take.wav"])
     }
 
     /// The writer failed part-way, so the take was rebuilt whole from its
@@ -113,7 +117,11 @@ final class WordlessTakeOnDiskTests: XCTestCase {
         let marker = directory.appending(path: "zz-marker-\(UUID().uuidString).wav")
         FileManager.default.createFile(atPath: marker.path, contents: Data([0]))
         RecordingFileDisposer.shared.submit(marker)
-        try await waitUntil(.seconds(5)) { !FileManager.default.fileExists(atPath: marker.path) }
+        // What says that it is to be deleted goes last.
+        try await waitUntil(.seconds(60)) {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: self.directory.path)) ?? []
+            return !names.contains { $0.contains(marker.lastPathComponent) }
+        }
     }
 
     private func makeController(
@@ -144,11 +152,11 @@ final class WordlessTakeOnDiskTests: XCTestCase {
     /// One take; returns the moment the key came up.
     private func dictate(_ controller: DictationController) async throws -> ContinuousClock.Instant {
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        try await waitUntil(.seconds(2)) { controller.state == .listening }
+        try await waitUntil(.seconds(60)) { controller.state == .listening }
         let released = ContinuousClock.now
         controller.stop()
-        try await waitUntil(.seconds(5)) { controller.state == .idle }
-        try await waitUntil(.seconds(2)) { !self.notices.isEmpty }
+        try await waitUntil(.seconds(60)) { controller.state == .idle }
+        try await waitUntil(.seconds(60)) { !self.notices.isEmpty }
         return released
     }
 

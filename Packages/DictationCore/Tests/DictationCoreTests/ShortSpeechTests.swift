@@ -12,7 +12,7 @@ final class ShortSpeechTests: XCTestCase {
     }
 
     private func until(_ condition: () -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(4)
+        let deadline = ContinuousClock.now + .seconds(60)
         while !condition() {
             guard ContinuousClock.now < deadline else {
                 XCTFail("The take did not finish")
@@ -41,7 +41,8 @@ final class ShortSpeechTests: XCTestCase {
             transcribeSamples: { _ in
                 XCTAssertGreaterThanOrEqual(milliseconds, 350)
                 return ASRResult(text: "", audioDuration: 1, processingDuration: 0.1, usedSpeakerConditioning: conditioned)
-            }, readSamples: { _ in file ?? [] }, inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds()
+            }, readSamples: { _ in file ?? [] }, inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.historyEndsWithApp = { false }
         controller.onNotice = { self.notices.append($0) }

@@ -77,12 +77,12 @@ final class EnglishWritingTests: XCTestCase {
             }) { [clean] _, _ in clean }
             let writing = EnglishWriting(source, samples: recorded, early: parts) { isSame ? half : nil }
             writing.hearAhead()
-            for _ in 0..<500 where notes.all.isEmpty { try? await Task.sleep(for: .milliseconds(2)) }
+            for _ in 0..<30_000 where notes.all.isEmpty { try? await Task.sleep(for: .milliseconds(2)) }
             // Only a part of the take has words, and only that is read.
             writing.begin(first(isSame ? printer : "um we"))
             _ = await writing.isWritten()
             if isSame { XCTAssertFalse(notes.all.contains("given up")) }
-            for _ in 0..<500 where notes.all.count < 2 { try? await Task.sleep(for: .milliseconds(2)) }
+            for _ in 0..<30_000 where notes.all.count < 2 { try? await Task.sleep(for: .milliseconds(2)) }
             XCTAssertEqual(notes.all, ["listens", expected])
         }
     }
@@ -202,7 +202,7 @@ final class EnglishWritingTests: XCTestCase {
             }
             let before = heard.first.count
             early.hear(.init(repeating: 0.5, count: 11 * 16_000))
-            for _ in 0..<500 where heard.first.count == before { try? await Task.sleep(for: .milliseconds(10)) }
+            for _ in 0..<6_000 where heard.first.count == before { try? await Task.sleep(for: .milliseconds(10)) }
             let pieces = await early.finish()
             XCTAssertEqual(pieces.map(\.text), ["We should call."])
             XCTAssertEqual(heard.first.last, expected)
@@ -221,7 +221,7 @@ final class EnglishWritingTests: XCTestCase {
         readings.english = live
         func sound(_ level: Float, _ seconds: Int) -> [Float] { .init(repeating: level, count: seconds * 16_000) }
         func read(_ count: Int) async {
-            for _ in 0..<1000 where heard.first.count < count { try? await Task.sleep(for: .milliseconds(2)) }
+            for _ in 0..<30_000 where heard.first.count < count { try? await Task.sleep(for: .milliseconds(2)) }
         }
         live.hear(sound(0.5, 14))
         await read(1)
@@ -269,7 +269,7 @@ final class EnglishWritingTests: XCTestCase {
             // Another pause without a word between says nothing new.
             early.heard(first(printer), in: speech + quiet, baseOffset: 0)
             early.hear(rest)
-            if !cleaned { for _ in 0..<500 where counts.first.isEmpty { try? await Task.sleep(for: .milliseconds(2)) } }
+            if !cleaned { for _ in 0..<30_000 where counts.first.isEmpty { try? await Task.sleep(for: .milliseconds(2)) } }
             early.takeIsOver()
 
             let before = heard.first.count, samples = speech + quiet + rest
@@ -354,9 +354,9 @@ final class EnglishWritingTests: XCTestCase {
         early.hear(speech + quiet)
         slow.set(true)
         early.heard(first("um we we should"), in: speech + quiet, baseOffset: 0)
-        for _ in 0..<500 where begun.get() == nil { try? await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where begun.get() == nil { try? await Task.sleep(for: .milliseconds(2)) }
         early.goesOn()
-        for _ in 0..<500 where stopped.get() == nil { try? await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where stopped.get() == nil { try? await Task.sleep(for: .milliseconds(2)) }
         XCTAssertEqual(stopped.get(), 1)
 
         slow.set(false)
@@ -546,7 +546,7 @@ extension EnglishWritingTests {
         }, read: { _, _, _ in nil }), expectsEnglish: true) { _ in true }
         early.hear(speech)
         early.hear(quiet)
-        for _ in 0..<500 where looks.get() == nil { try? await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where looks.get() == nil { try? await Task.sleep(for: .milliseconds(2)) }
         early.takeIsOver()
         let writing = writing(clean, samples: speech + quiet, early: early)
         writing.begin(first(printer))
@@ -561,9 +561,9 @@ extension EnglishWritingTests {
         }, read: { _, _, _ in nil }), expectsEnglish: true) { _ in true }
         more.hear(speech)
         more.hear(quiet)
-        for _ in 0..<500 where looks.get() != 5 { try? await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where looks.get() != 5 { try? await Task.sleep(for: .milliseconds(2)) }
         more.hear(speech)
-        for _ in 0..<500 where stopped.get() == nil { try? await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where stopped.get() == nil { try? await Task.sleep(for: .milliseconds(2)) }
         XCTAssertEqual(stopped.get(), 1)
     }
 
@@ -586,7 +586,7 @@ extension EnglishWritingTests {
             }, read: { _, _, _ in nil }), expectsEnglish: true) { _ in true }
             early.hear(Array(looked.prefix(80_000)))
             early.hear(Array(looked.suffix(3_200)))
-            for _ in 0..<500 where looks.get() == nil { try? await Task.sleep(for: .milliseconds(2)) }
+            for _ in 0..<30_000 where looks.get() == nil { try? await Task.sleep(for: .milliseconds(2)) }
             early.hear(Array(take.suffix(16_000)))
             early.takeIsOver()
             lengths.set([])

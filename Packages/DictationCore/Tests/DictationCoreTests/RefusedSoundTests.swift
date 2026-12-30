@@ -140,10 +140,10 @@ final class RefusedSoundTests: XCTestCase {
 
     private func dictate(_ controller: DictationController) async throws {
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<800 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
+        for _ in 0..<20_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
         XCTAssertEqual(controller.state, .listening)
         controller.stop()
-        for _ in 0..<1500 where controller.state != .idle { try await Task.sleep(for: .milliseconds(3)) }
+        for _ in 0..<20_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(3)) }
         XCTAssertEqual(controller.state, .idle)
     }
 
@@ -261,7 +261,8 @@ final class RefusedSoundTests: XCTestCase {
                 },
                 inserter: paste,
                 overlay: FakeOverlay(),
-                sounds: FakeSounds()
+                sounds: FakeSounds(),
+                recoveryForegroundGrace: .seconds(20)
             )
             controller.filterVoiceLockWords = { words, _ in
                 rejected.set(words.map(\.text).joined(separator: " "))
@@ -372,7 +373,8 @@ final class RefusedSoundTests: XCTestCase {
             },
             inserter: paste,
             overlay: FakeOverlay(),
-            sounds: FakeSounds()
+            sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.filterVoiceLockWords = { _, _ in .suppressAll(score: 0) }
         controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
@@ -445,7 +447,7 @@ final class RefusedSoundTests: XCTestCase {
         )
         let piece2 = Array(longSamples.dropFirst(30 * 16_000))
         early.submit(.commit(piece2))
-        for _ in 0..<200 where early.leading?.hasBegun != true { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where early.leading?.hasBegun != true { try await Task.sleep(for: .milliseconds(5)) }
 
         let partsOutcome = await DictationController.hearAgain(SecondHearing(
             text: "оставь синий пакет у двери",
@@ -487,7 +489,7 @@ final class RefusedSoundTests: XCTestCase {
         early.submit(.commit(seg1))
         early.heard(text, in: seg1, baseOffset: 0)
         early.submit(.commit(Array(longSamples.dropFirst(30 * 16_000))))
-        for _ in 0..<200 where early.progress(of: 0..<30 * 16_000).isDone != true {
+        for _ in 0..<12_000 where early.progress(of: 0..<30 * 16_000).isDone != true {
             try await Task.sleep(for: .milliseconds(5))
         }
 
@@ -767,7 +769,8 @@ final class RefusedSoundTests: XCTestCase {
             },
             inserter: paste,
             overlay: FakeOverlay(),
-            sounds: FakeSounds()
+            sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.filterVoiceLockWords = { _, _ in .suppressAll(score: 0) }
         controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
@@ -1189,7 +1192,8 @@ final class RefusedSoundTests: XCTestCase {
             },
             inserter: paste,
             overlay: FakeOverlay(),
-            sounds: FakeSounds()
+            sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.filterVoiceLockWords = { words, _ in
             rejected.set(words.map(\.text).joined(separator: " "))
@@ -1602,7 +1606,8 @@ final class RefusedSoundTests: XCTestCase {
             },
             inserter: paste,
             overlay: FakeOverlay(),
-            sounds: FakeSounds()
+            sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.filterVoiceLockWords = { words, _ in
             refused.set(words.map(\.text).joined(separator: " ") == other)
@@ -1615,7 +1620,7 @@ final class RefusedSoundTests: XCTestCase {
                 readers: [.english: { samples, _ in
                     if samples.first == 0.2 {
                         entered.set(true)
-                        for _ in 0..<1000 where after.get() == nil && !Task.isCancelled {
+                        for _ in 0..<30_000 where after.get() == nil && !Task.isCancelled {
                             try? await Task.sleep(for: .milliseconds(2))
                         }
                         return owner
@@ -1633,12 +1638,12 @@ final class RefusedSoundTests: XCTestCase {
             return source
         }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<600 where controller.state != .listening || entered.get() == nil {
+        for _ in 0..<30_000 where controller.state != .listening || entered.get() == nil {
             try await Task.sleep(for: .milliseconds(2))
         }
         XCTAssertEqual(entered.get(), true)
         controller.stop()
-        for _ in 0..<1200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(3)) }
+        for _ in 0..<20_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(3)) }
         XCTAssertEqual(controller.state, .idle)
         XCTAssertEqual(after.get(), true)
         let output = await paste.insertedTexts
@@ -1679,7 +1684,8 @@ final class RefusedSoundTests: XCTestCase {
                 },
                 inserter: paste,
                 overlay: FakeOverlay(),
-                sounds: FakeSounds()
+                sounds: FakeSounds(),
+                recoveryForegroundGrace: .seconds(20)
             )
             controller.secondEar = {
                 let read: @Sendable (String) async -> String = { who in
@@ -1824,7 +1830,8 @@ final class RefusedSoundTests: XCTestCase {
             },
             inserter: paste,
             overlay: FakeOverlay(),
-            sounds: FakeSounds()
+            sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.filterVoiceLockWords = { _, _ in .suppressAll(score: 0) }
         controller.voiceCleaner = { VoiceCleanerSource { RefusedAudioCleaner(clean) } }
@@ -1862,7 +1869,8 @@ final class RefusedSoundTests: XCTestCase {
             transcribeSamples: { _ in clean },
             inserter: openPaste,
             overlay: FakeOverlay(),
-            sounds: FakeSounds()
+            sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         openController.lipReading = {
             LipReadingSource(

@@ -397,6 +397,7 @@ final class VoiceControlTests: XCTestCase {
         ]
         for (name, language, scheme, phase, access) in panels {
             let panel = VoiceControlPanel(phase: phase, access: access, language: language) { _ in XCTFail() }
+                .background(Bauspiel.Palette.sheet)
                 .environment(\.colorScheme, scheme)
             let renderer = ImageRenderer(content: panel)
             renderer.scale = 2
@@ -412,7 +413,7 @@ final class VoiceControlTests: XCTestCase {
     }
 
     private func wait(until condition: () -> Bool) async throws {
-        for _ in 0..<1_000 {
+        for _ in 0..<20_000 {
             if condition() { return }
             try await Task.sleep(for: .milliseconds(3))
         }

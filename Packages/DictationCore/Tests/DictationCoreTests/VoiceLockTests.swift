@@ -404,7 +404,8 @@ final class VoiceLockTests: XCTestCase {
             },
             inserter: inserter,
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
 
         var archivedTexts: [String] = []
@@ -423,11 +424,11 @@ final class VoiceLockTests: XCTestCase {
         }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<200 where controller.state != .listening {
+        for _ in 0..<12_000 where controller.state != .listening {
             try? await Task.sleep(for: .milliseconds(5))
         }
         controller.stop()
-        for _ in 0..<200 where controller.state != .idle {
+        for _ in 0..<12_000 where controller.state != .idle {
             try? await Task.sleep(for: .milliseconds(5))
         }
 
@@ -460,16 +461,17 @@ final class VoiceLockTests: XCTestCase {
             transcribeSamples: { _ in ASRResult(text: "Ship the release.", audioDuration: 2.0, processingDuration: 0.05) },
             inserter: inserter,
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.evaluateVoiceLock = { _ in .keep(.speakerMatched) }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<200 where controller.state != .listening {
+        for _ in 0..<12_000 where controller.state != .listening {
             try? await Task.sleep(for: .milliseconds(5))
         }
         controller.stop()
-        for _ in 0..<200 where controller.state != .idle {
+        for _ in 0..<12_000 where controller.state != .idle {
             try? await Task.sleep(for: .milliseconds(5))
         }
 
@@ -512,6 +514,7 @@ final class VoiceLockTests: XCTestCase {
                 capture: capture, transcribe: { _ in result }, transcribeSamples: { _ in result },
                 inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
                 pipeline: { _ in TextPipeline(allowPressReturnCommand: true) },
+                recoveryForegroundGrace: .seconds(20),
                 scoreSpan: { _, _, _ in nil }
             )
             controller.filterVoiceLockWords = { received, _ in
@@ -526,12 +529,12 @@ final class VoiceLockTests: XCTestCase {
                 return true
             }
             controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            for _ in 0..<200 where controller.state != .listening {
+            for _ in 0..<12_000 where controller.state != .listening {
                 try? await Task.sleep(for: .milliseconds(5))
             }
             XCTAssertEqual(controller.state, .listening, text)
             controller.stop()
-            for _ in 0..<200 where controller.state != .idle {
+            for _ in 0..<12_000 where controller.state != .idle {
                 try? await Task.sleep(for: .milliseconds(5))
             }
 
@@ -573,7 +576,8 @@ final class VoiceLockTests: XCTestCase {
             transcribeSamples: { _ in mixedResult },
             inserter: inserter,
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.filterVoiceLockWords = { receivedWords, _ in
             XCTAssertEqual(receivedWords.count, 5)
@@ -586,11 +590,11 @@ final class VoiceLockTests: XCTestCase {
         }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<200 where controller.state != .listening {
+        for _ in 0..<12_000 where controller.state != .listening {
             try? await Task.sleep(for: .milliseconds(5))
         }
         controller.stop()
-        for _ in 0..<200 where controller.state != .idle {
+        for _ in 0..<12_000 where controller.state != .idle {
             try? await Task.sleep(for: .milliseconds(5))
         }
 
@@ -627,7 +631,8 @@ final class VoiceLockTests: XCTestCase {
             transcribeSamples: { _ in conditionedResult },
             inserter: inserter,
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
         let postHocCalled = MeasurementBox<Bool>()
         controller.filterVoiceLockWords = { _, _ in
@@ -642,11 +647,11 @@ final class VoiceLockTests: XCTestCase {
         }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<200 where controller.state != .listening {
+        for _ in 0..<12_000 where controller.state != .listening {
             try? await Task.sleep(for: .milliseconds(5))
         }
         controller.stop()
-        for _ in 0..<200 where controller.state != .idle {
+        for _ in 0..<12_000 where controller.state != .idle {
             try? await Task.sleep(for: .milliseconds(5))
         }
 

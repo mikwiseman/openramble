@@ -75,7 +75,10 @@ final class EnglishEyesTakeTests: XCTestCase {
         var touchedRecognizer: Bool { true }
         var readsWordlessTakes: Bool { take.readsWordless }
         func hear(_: [Float]) {}
-        func mix(_ samples: [Float]) async -> [Float]? { samples.map { $0 / 2 } }
+        func mix(_ samples: [Float]) async -> [Float]? {
+            if take.mixAfter > .zero { try? await Task.sleep(for: take.mixAfter) }
+            return Task.isCancelled ? nil : samples.map { $0 / 2 }
+        }
         func spokenMix(_ samples: [Float], used: [Float]) async -> LeadingEarSource.Voice? {
             guard take.secondPass != .noMix, used == samples.map({ $0 / 2 }) else { return nil }
             let mark: Float = take.secondPass == .otherProfile ? 0.25 : take.secondPass == .invalidVoice ? 0 : 0.75
@@ -135,6 +138,8 @@ final class EnglishEyesTakeTests: XCTestCase {
         /// How well the mouth goes with the sound.
         var match: Double?
         var eyesAfter: Duration = .zero
+        /// How long the cleaner needs for the half cleaned sound.
+        var mixAfter: Duration = .zero
         /// The take's own clock. The mouth moves it by `eyesAfter`, and nothing else does.
         var clock: HandClock?
         var cameraStopped: ReadyLatch<Bool>?
@@ -199,7 +204,8 @@ final class EnglishEyesTakeTests: XCTestCase {
                 return Self.heard(take.first, steps: steps)
             },
             readSamples: { _ in audio }, inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
-            pipeline: { _ in TextPipeline(allowPressReturnCommand: true) }
+            pipeline: { _ in TextPipeline(allowPressReturnCommand: true) },
+            recoveryForegroundGrace: .seconds(20)
         )
         if let clock = take.clock { controller.takeClock = clock }
         if let changed = take.changed ?? take.changeAtMatch {
@@ -369,18 +375,18 @@ final class EnglishEyesTakeTests: XCTestCase {
             return true
         }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<2000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertEqual(controller.state, .listening)
         if let next = take.nextPrediction { controller.expectsEnglish = next }
         controller.stop()
         if let stopped = take.cameraStopped {
             let pending = take.stopAt + " 0.25"
-            for _ in 0..<1000 where notes.get()?.last != pending { try await Task.sleep(for: .milliseconds(1)) }
+            for _ in 0..<60_000 where notes.get()?.last != pending { try await Task.sleep(for: .milliseconds(1)) }
             XCTAssertEqual(notes.get()?.last, pending)
             controller.cancelLipReadingCamera()
             stopped.resolve(true)
         }
-        for _ in 0..<4000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertEqual(controller.state, .idle)
         return await Written(inserted: inserter.insertedTexts, history: history,
                              words: controller.lastTakeWords.map(\.text), readings: notes.get() ?? [], held: held)
@@ -880,6 +886,14 @@ final class EnglishEyesTakeTests: XCTestCase {
             let failed = try await dictate(one)
             XCTAssertEqual(failed.inserted, [first], name)
         }
+    }
+
+    /// The mouth is refused long before the cleaner is through. What the Lock then reads is still the
+    /// cleaned sound.
+    func testARefusedMouthLeavesTheCleanedSoundToTheLock() async throws {
+        let take = try await dictate(Take(score: -0.6, eyes: nil, mixAfter: .milliseconds(150)))
+        XCTAssertEqual(take.inserted, ["Somebody is speaking to me."])
+        XCTAssertEqual(take.readings.filter { $0.hasPrefix("his") }, ["his 0.25"])
     }
 
     func testBothHaveToSayThatHeIsSilent() async throws {

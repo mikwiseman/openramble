@@ -2,8 +2,8 @@ import DictationCore
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Ramble in one window: everything that was said on the left, and on the sheet
-/// the page that was chosen. Record is always in the same place.
+/// Ramble in one window: everything that was said on the left, on the Mac's own ground for a list,
+/// and beside it the page that was chosen, from edge to edge. What is pressed floats over both.
 struct RambleWindow: View {
     static let windowID = "ramble"
 
@@ -16,10 +16,12 @@ struct RambleWindow: View {
     @State private var filesAwaitingLanguage: [URL] = []
     @State private var isDropTargeted = false
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         GeometryReader { place in
             let shape = WindowShape(width: place.size.width, isListHidden: window.isListHidden, page: window.page)
+            let record = RecordPlaces(state: state, window: window, shape: shape, width: place.size.width)
             ZStack(alignment: .topLeading) {
                 HStack(spacing: 0) {
                     if shape.isListBeside {
@@ -28,21 +30,28 @@ struct RambleWindow: View {
                             .transition(.move(edge: .leading).combined(with: .opacity))
                     }
                     sheet(shape)
-                        .padding(.leading, shape.isListBeside ? 0 : shape.margin)
-                        .padding([.top, .bottom, .trailing], shape.margin)
+                        // The list and its shade cover it, so nothing on it can be pressed.
+                        .accessibilityHidden(shape.showsList && shape.isNarrow)
                 }
 
                 if shape.showsList, shape.isNarrow { listOverThePage }
-
-                if window.page.hasRecordButton {
-                    RecordPill(state: state, window: window)
-                        .frame(width: WindowSize.recordWidth, height: WindowSize.recordHeight)
-                        .padding(shape.showsList ? 12 : 24)
-                        .padding(.bottom, shape.showsList ? 4 : 0)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: shape.showsList ? .bottomLeading : .bottom)
+            }
+            .environment(\.dockRoom, record.withDock.room)
+            .overlayPreferenceValue(PageHasDock.self, alignment: .bottomLeading) { hasDock in
+                // Without a stack of its own the fade would lie in the middle of the page.
+                ZStack(alignment: .bottomLeading) {
+                    if record.isThere {
+                        // Under a dock the page does this itself, and so does one without paper.
+                        ZStack {
+                            if !hasDock, record.withoutDock.spot == .page, !window.page.showsTheDesk {
+                                DockFade().transition(.opacity)
+                            }
+                        }
+                        .animation(Bauspiel.Motion.quick, value: window.page.showsTheDesk)
+                        pill(at: hasDock ? record.withDock : record.withoutDock)
+                    }
                 }
             }
-            .overlayPreferenceValue(WindowSpots.self) { FlyingDot(spots: $0, isRecording: state.liveRecording != nil) }
             .environment(\.windowShape, shape)
             .animation(still ? nil : Bauspiel.Motion.move, value: shape)
             .onChange(of: shape.isNarrow) { window.isListHidden = nil }
@@ -64,7 +73,6 @@ struct RambleWindow: View {
         )) {
             GameSystemAudioQuestion(state: state).followingInterfaceLanguage()
         }
-        .background(Bauspiel.Palette.ground)
         .ignoresSafeArea()
         .frame(minWidth: 620, minHeight: 560)
         .tint(Bauspiel.Palette.ink)
@@ -93,23 +101,52 @@ struct RambleWindow: View {
         }
     }
 
+    /// Record floats over the list and the page. It is one view wherever it stands, and what
+    /// changes is only where that is.
+    private func pill(at place: RecordPlace) -> some View {
+        RecordPill(state: state, window: window, spot: place.spot, hasArrow: place.hasArrow)
+            .frame(width: place.size.width, height: place.size.height)
+            .padding(.leading, place.leading)
+            .padding(.bottom, place.foot)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            .environment(\.pillsLieFlat, true)
+            .animation(still ? nil : Bauspiel.Motion.move, value: place.spot)
+            .animation(still ? nil : Bauspiel.Motion.move, value: place.hasArrow)
+    }
+
     private func sheet(_ shape: WindowShape) -> some View {
-        let radius = shape.margin > 0 ? WindowSize.sheetRadius : 0
-        return page
+        page
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .overlay(alignment: .top) {
                 // Without the list beside it the window's own buttons lie on
                 // the sheet, and what scrolls goes away under them. The game
-                // owns its top strip for the twelve reeds and Finish.
-                if !shape.isListBeside, window.page != .game { SheetFade(edge: .top, height: WindowSize.bar, closed: 0.6) }
+                // owns its top strip for the twelve reeds and Finish, and where the desk shines
+                // through, a strip of paper would show: there the page fades its words itself.
+                if !shape.isListBeside, window.page != .game, !window.page.showsTheDesk {
+                    SheetFade(edge: .top, height: WindowSize.bar, closed: 0.6)
+                }
             }
-            .background(Bauspiel.Palette.sheet)
-            .clipShape(.rect(cornerRadius: radius, style: .continuous))
-            .background {
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(Bauspiel.Palette.sheet)
-                    .shadow(color: .black.opacity(0.05), radius: 10, y: 3)
+            .background { ground }
+            // Only from one ground to the other. Nothing moves, so it is also for who wants it still.
+            .animation(Bauspiel.Motion.quick, value: window.page.showsTheDesk)
+            .overlay(alignment: .leading) {
+                if shape.isListBeside { Bauspiel.Palette.hairline.frame(width: 1).allowsHitTesting(false) }
             }
+            .clipped()
+    }
+
+    /// The paper fades over the ground that shows the desk, which is there for as long as it can be
+    /// seen: two halves of them would let the desk itself through. The first run brings its own.
+    private var ground: some View {
+        ZStack {
+            if window.page.showsTheDesk, window.page != .welcome {
+                StageGround().transition(.asymmetric(
+                    insertion: .identity,
+                    removal: .opacity.animation(Bauspiel.Motion.quick.delay(Bauspiel.Motion.Seconds.quick))
+                ))
+            }
+            Bauspiel.Palette.sheet.opacity(window.page.showsTheDesk ? 0 : 1).zIndex(1)
+        }
     }
 
     @ViewBuilder
@@ -142,13 +179,14 @@ struct RambleWindow: View {
             }
         case .numbers: NumbersPage(state: state, window: window)
         case .welcome: WelcomePage(state: state, window: window)
-        case let .said(ids): said(ids)
+        case .said: said
         }
     }
 
     @ViewBuilder
-    private func said(_ ids: Set<UUID>) -> some View {
-        if state.coverHistoryText, state.liveRecording.map({ !ids.contains($0.id) }) ?? true {
+    private var said: some View {
+        // The page of a running recording covers its own words. Chosen with something else it isn't there.
+        if state.coverHistoryText, state.liveRecording.map({ window.page.open != $0.id }) ?? true {
             CoveredPage(state: state)
         } else if let id = window.page.open {
             if state.liveRecording?.id == id {
@@ -167,16 +205,50 @@ struct RambleWindow: View {
     /// it away.
     private var listOverThePage: some View {
         ZStack(alignment: .leading) {
-            Color.black.opacity(0.12)
+            // In the light the shade of the glass is enough, and more made the page a dirty grey.
+            Color.black.opacity(scheme == .dark ? 0.12 : 0)
+                .contentShape(.rect)
                 .onTapGesture { window.isListHidden = nil }
                 .accessibilityHidden(true)
             WindowSidebar(state: state, window: window, player: player)
                 .frame(width: WindowShape.listWidth)
-                // The ground has the shadow. On the whole list every row would
-                // cast one of its own.
-                .background { Bauspiel.Palette.ground.shadow(color: .black.opacity(0.18), radius: 24, x: 4) }
+                .clipShape(.rect(cornerRadius: WindowSize.paneRadius, style: .continuous))
+                // Beside the page its paper is white in the light. Here that made it a white card: over
+                // something light the Mac makes its glass white by itself.
+                .floats(
+                    in: .rect(cornerRadius: WindowSize.paneRadius, style: .continuous),
+                    paper: Bauspiel.Palette.ground.opacity(0.65)
+                )
+                .padding(WindowSize.paneInset)
                 .transition(.move(edge: .leading))
         }
+    }
+}
+
+/// Where Record goes, for a page with a dock and for one without. Only the page knows which it is.
+@MainActor
+private struct RecordPlaces {
+    let isThere: Bool
+    let withDock: RecordPlace
+    let withoutDock: RecordPlace
+
+    init(state: AppState, window: WindowModel, shape: WindowShape, width: CGFloat) {
+        let isRunning = switch state.meetingState {
+        case .recording, .paused, .stopping: true
+        case .idle, .starting: false
+        }
+        let live = state.liveRecording?.id
+        let isItsPage = live != nil && window.page.open == live
+        let short = RecordPill.shortWidth
+        func place(hasDock: Bool) -> RecordPlace {
+            RecordPlace(
+                in: width, shape: shape, short: short, arrow: RecordPill.arrowWidth,
+                hasDock: hasDock, isRunning: isRunning, isItsPage: isItsPage
+            )
+        }
+        isThere = window.page.hasRecordButton
+        withDock = place(hasDock: true)
+        withoutDock = place(hasDock: false)
     }
 }
 
@@ -205,13 +277,10 @@ private struct GameSystemAudioQuestion: View {
                     .buttonStyle(.pill(.ink))
                     .keyboardShortcut(.defaultAction)
             }
-            .padding(.top, 4)
+            .padding(.top, 8)
         }
         .fixedSize(horizontal: false, vertical: true)
-        .padding(20)
-        .frame(width: 340)
-        .background(Bauspiel.Palette.sheet)
-        .tint(Bauspiel.Palette.ink)
+        .calmSheet(width: 360)
     }
 }
 
@@ -221,29 +290,50 @@ private struct WindowBar: ViewModifier {
     let window: WindowModel
 
     func body(content: Content) -> some View {
-        content
-            .navigationTitle("Ramble")
-            .toolbar {
-                ToolbarItem(placement: .navigation) {
-                    if !window.page.isAlone { ListButton(window: window) }
-                }
-            }
+        strip(over: content.navigationTitle("Ramble"))
             .toolbarBackground(.hidden, for: .windowToolbar)
             .background(WindowFrameStyle())
+            .onGeometryChange(for: Bool.self) { $0.size.width < WindowShape.narrow } action: { window.isNarrow = $0 }
+    }
+
+    /// macOS 26 lays glass under whatever stands in the strip, also under nothing. On the list, which
+    /// is glass itself, the button lies flat, as in the Mac's own apps.
+    private var isBare: Bool { window.page.isAlone || !(window.isListHidden ?? window.isNarrow) }
+
+    @ViewBuilder
+    private func strip(over page: some View) -> some View {
+        if #available(macOS 26.0, *) {
+            // Two items: glass that was hidden once would not come back to the same one.
+            page.toolbar {
+                if isBare { item.sharedBackgroundVisibility(.hidden) } else { item }
+            }
+        } else {
+            page.toolbar { item }
+        }
+    }
+
+    private var item: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            if window.page.isAlone {
+                // An empty strip is lower, and the window's three buttons would jump when the
+                // first run ends.
+                Color.clear.frame(width: 28, height: 28)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            } else {
+                ListButton(turn: window.turnTheList)
+            }
+        }
     }
 }
 
 /// Hides the list and brings it back, always at the same place.
 private struct ListButton: View {
-    let window: WindowModel
+    let turn: () -> Void
 
     var body: some View {
         let label = L10n.mac("Show or hide the list")
-        Button {
-            let width = NSApp.keyWindow?.contentView?.bounds.width ?? WindowShape.narrow
-            let shape = WindowShape(width: width, isListHidden: window.isListHidden, page: window.page)
-            window.isListHidden = shape.showsList
-        } label: {
+        Button(action: turn) {
             Image(systemName: "sidebar.leading")
         }
         .help(label)
@@ -251,8 +341,8 @@ private struct ListButton: View {
     }
 }
 
-/// What SwiftUI has no word for: the sheet reaches under the strip, and the
-/// ground is the window's own colour, so nothing else shows while it grows.
+/// What SwiftUI has no word for: the page reaches under the strip, and the window has no colour
+/// of its own, so that the glass under the list shows what lies behind it.
 private struct WindowFrameStyle: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { Probe() }
     func updateNSView(_ view: NSView, context: Context) {}
@@ -265,7 +355,8 @@ private struct WindowFrameStyle: NSViewRepresentable {
             window.titlebarAppearsTransparent = true
             window.titleVisibility = .hidden
             window.titlebarSeparatorStyle = .none
-            window.backgroundColor = Bauspiel.NSPalette.ground
+            window.isOpaque = false
+            window.backgroundColor = .clear
         }
     }
 }

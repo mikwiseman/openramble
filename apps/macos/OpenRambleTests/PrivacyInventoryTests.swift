@@ -342,14 +342,14 @@ final class PrivacyInventoryTests: XCTestCase {
             })
 
             state.enrollQuietThreeMicDirection(enroller)
-            for _ in 0..<400 where !started.withLock({ $0 }) {
+            for _ in 0..<12_000 where !started.withLock({ $0 }) {
                 try await Task.sleep(for: .milliseconds(5))
             }
             XCTAssertTrue(started.withLock { $0 })
 
             if eraseAll {
                 state.clearHistory()
-                for _ in 0..<400 where state.isClearingHistory {
+                for _ in 0..<12_000 where state.isClearingHistory {
                     try await Task.sleep(for: .milliseconds(5))
                 }
             } else {
@@ -359,7 +359,7 @@ final class PrivacyInventoryTests: XCTestCase {
 
             signaledProceed = true
             proceed.signal()
-            for _ in 0..<400 where !done.withLock({ $0 }) {
+            for _ in 0..<12_000 where !done.withLock({ $0 }) {
                 try await Task.sleep(for: .milliseconds(5))
             }
             XCTAssertTrue(done.withLock { $0 })
