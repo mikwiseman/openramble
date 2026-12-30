@@ -291,24 +291,21 @@ enum HomeLayout {
     }
 }
 
-/// What of Home has room. The pictures give way first, then the numbers, and the words never.
+/// What of Home has room. The pictures give way. The words never do, and neither do the numbers, which
+/// are the only way to their page: where they have no room, Home scrolls.
 struct HomeFit: Equatable {
     /// How tall the pictures are, or `nil` where they would show nothing.
     let picture: CGFloat?
-    let showsNumbers: Bool
 
     /// `above` is how tall the page is over the cards, and `cards` how tall those are without their
     /// pictures, once both are known.
     init(room: CGFloat, above: CGFloat?, cards: CGFloat?, hasNumbers: Bool) {
         guard let above, let cards else {
             picture = HomeFaces.tallest
-            showsNumbers = hasNumbers
             return
         }
-        let left = room - above - cards
-        let numbers = HomeLayout.overNumbers + WindowSize.pill
-        showsNumbers = hasNumbers && left >= numbers
-        let forPicture = (left - (showsNumbers ? numbers : 0) - HomeFaces.underPicture).rounded(.down)
+        let numbers = hasNumbers ? HomeLayout.overNumbers + WindowSize.pill : 0
+        let forPicture = (room - above - cards - numbers - HomeFaces.underPicture).rounded(.down)
         picture = forPicture < HomeFaces.lowest ? nil : min(HomeFaces.tallest, forPicture)
     }
 }

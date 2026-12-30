@@ -54,7 +54,7 @@ struct HomePage: View {
             if !isTaking {
                 HomeFacesView(state: state, window: window, picture: fit.picture, heights: $cards)
                     .transition(.opacity)
-                if fit.showsNumbers, let numbers = days?.numbers {
+                if let numbers = days?.numbers {
                     Group {
                         if numbers.words > 0 {
                             HomeNumbers(numbers: numbers) { window.openNumbers(.days) }

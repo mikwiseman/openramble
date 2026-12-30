@@ -263,7 +263,8 @@ struct VoicePage: View {
     @ViewBuilder
     private var taughtOn: some View {
         if isOff {
-            main(HearsChoice.onlyMe.title()) { _ = state.writeOnlyMe(true) }
+            // They turned it off once, so Return goes on without it.
+            StageButton(HearsChoice.onlyMe.title(), key: nil) { _ = state.writeOnlyMe(true) }
         } else if offersReadAgain {
             main(L10n.tr("Read it again")) { state.readAgainAfterWhisperLesson() }
         } else {
@@ -274,7 +275,11 @@ struct VoicePage: View {
     /// Reading once more and taking away what was learned stand in Settings.
     @ViewBuilder
     private var taughtOthers: some View {
-        if isOff || offersReadAgain { quiet(L10n.tr("Done"), leave) }
+        if isOff {
+            quiet(L10n.tr("Done"), leave).keyboardShortcut(window.key(.defaultAction))
+        } else if offersReadAgain {
+            quiet(L10n.tr("Done"), leave)
+        }
         if step == .spoken {
             if state.knowsVoice, !state.hasWhisperedVoiceMark {
                 quiet(L10n.mac("Add my whisper")) { beginExtra(.whispered) }
