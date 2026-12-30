@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Vem som dikterar";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "När du har läst raderna slås ”%@” på. I Inställningar kan du byta till ”%@” eller radera din röst. Den stannar på den här Macen.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "När du har läst raderna slås ”%@” på. I Inställningar kan du stänga av det eller radera din röst. Den stannar på den här Macen.";
 "My voice" = "Min röst";
 "Where the dictation window appears" = "Var dikteringsfönstret visas";
 "Size of the dictation window" = "Dikteringsfönstrets storlek";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Klicka på pilen bredvid Spela in och sedan ”%@”.";
 "Start voice note" = "Starta röstanteckning";
 "Start meeting recording" = "Spela in möte";
-"For a group, first choose “%@”." = "Om ni är flera väljer du först ”%@”.";
+"For a group, turn off “%@” first." = "Om ni är flera, stäng först av ”%@”.";
 "Try new things early" = "Prova nyheter tidigt";
 "You get new features first. Some may not work well yet." = "Du får nya funktioner först. En del kanske inte fungerar så bra än.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Tidiga versioner kommer som uppdateringar. Om du stänger av det här stängs även allt nedanför av.";

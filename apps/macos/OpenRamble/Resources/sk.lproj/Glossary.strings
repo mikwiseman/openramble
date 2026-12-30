@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kto diktuje";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Keď text prečítate, zapne sa „%@“. V Nastaveniach môžete prepnúť na „%@“ alebo svoj hlas vymazať. Zostáva na tomto Macu.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Keď text prečítate, zapne sa „%@“. V Nastaveniach môžete túto možnosť vypnúť alebo svoj hlas vymazať. Zostáva na tomto Macu.";
 "My voice" = "Môj hlas";
 "Where the dictation window appears" = "Kde zobrazovať okno diktovania";
 "Size of the dictation window" = "Veľkosť okna diktovania";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Kliknite na šípku vedľa „Nahrať“ a potom na „%@“.";
 "Start voice note" = "Spustiť poznámku";
 "Start meeting recording" = "Nahrať stretnutie";
-"For a group, first choose “%@”." = "Pre skupinu najprv vyberte „%@“.";
+"For a group, turn off “%@” first." = "Ak hovorí viac ľudí, najprv vypnite „%@“.";
 "Try new things early" = "Skúšať novinky skôr";
 "You get new features first. Some may not work well yet." = "Nové funkcie dostanete ako prví. Niektoré ešte nemusia dobre fungovať.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Predbežné verzie prichádzajú ako aktualizácie. Keď to vypnete, vypne sa aj všetko nižšie.";

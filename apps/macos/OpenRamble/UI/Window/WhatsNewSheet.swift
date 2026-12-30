@@ -461,7 +461,7 @@ struct WhatsNewSheet: View {
                 systemAudio: state.systemAudioPermission
             )
             if speakers != nil {
-                Text(L10n.mac("For a group, first choose “%@”.", HearsChoice.everyone.title()))
+                Text(L10n.mac("For a group, turn off “%@” first.", Setting.whoIsHeard.title))
                     .written(WindowType.small, Bauspiel.Palette.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kuka puhuu Ramblelle";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Kun olet lukenut rivit, ”%@” menee päälle. Asetuksissa voit valita ”%@” tai poistaa äänesi. Äänesi pysyy tällä Macilla.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Kun olet lukenut rivit, ”%@” menee päälle. Asetuksissa voit kytkeä sen pois päältä tai poistaa äänesi. Äänesi pysyy tällä Macilla.";
 "My voice" = "Oma ääni";
 "Where the dictation window appears" = "Missä saneluikkuna näkyy";
 "Size of the dictation window" = "Saneluikkunan koko";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Klikkaa Tallenna-painikkeen nuolta ja valitse ”%@”.";
 "Start voice note" = "Aloita äänimuistiinpano";
 "Start meeting recording" = "Aloita kokoustallennus";
-"For a group, first choose “%@”." = "Jos puhujia on useita, valitse ensin ”%@”.";
+"For a group, turn off “%@” first." = "Jos puhujia on useita, laita ensin ”%@” pois päältä.";
 "Try new things early" = "Kokeile uutta etuajassa";
 "You get new features first. Some may not work well yet." = "Saat uudet ominaisuudet ensimmäisenä. Osa ei ehkä vielä toimi kunnolla.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Varhaiset versiot tulevat päivityksinä. Jos laitat tämän pois päältä, myös kaikki alla oleva menee pois päältä.";

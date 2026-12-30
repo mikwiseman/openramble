@@ -94,6 +94,9 @@ final class ScreenReaderTests: XCTestCase {
         let settings = L10n.tr("Settings…")
         func button() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == settings } }
         try await wait("speaker settings for a group") { button() != nil }
+        // The directions must name the switch on the page this button opens.
+        let speakerSwitch = Setting.whoIsHeard.title
+        XCTAssertTrue(axStrings().contains { $0 != speakerSwitch && $0.contains(speakerSwitch) })
         let action = try XCTUnwrap(button())
         XCTAssertEqual(AXUIElementPerformAction(action.element, kAXPressAction as CFString), .success)
         try await wait("the way to who is heard") { model.pendingAfterWhatsNew == .setting(.whoIsHeard) }

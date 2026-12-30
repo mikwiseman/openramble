@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Min jiddetta";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Meta tkun qrajt il-linji, jinxtegħel “%@”. Fl-Issettjar tista’ taqleb għal “%@” jew tħassar leħnek. Leħnek jibqa’ fuq dan il-Mac.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Meta tkun qrajt il-linji, jinxtegħel “%@”. Fl-Issettjar tista’ titfih jew tħassar leħnek. Leħnek jibqa’ fuq dan il-Mac.";
 "My voice" = "Leħni";
 "Where the dictation window appears" = "Fejn tidher it-tieqa tad-dettatura";
 "Size of the dictation window" = "Daqs tat-tieqa tad-dettatura";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Ikklikkja l-vleġġa ħdejn “Irreġistra”, imbagħad “%@”.";
 "Start voice note" = "Ibda nota bil-vuċi";
 "Start meeting recording" = "Irrekordja laqgħa";
-"For a group, first choose “%@”." = "Għal grupp, l-ewwel agħżel “%@”.";
+"For a group, turn off “%@” first." = "Għal grupp, l-ewwel itfi “%@”.";
 "Try new things early" = "Ipprova affarijiet ġodda kmieni";
 "You get new features first. Some may not work well yet." = "Il-funzjonijiet ġodda tirċevihom int l-ewwel. Xi wħud jistgħu jkunu għadhom ma jaħdmux tajjeb.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Il-verżjonijiet bikrin jaslu bħala aġġornamenti. Jekk titfi dan, jintefa wkoll kull ma hemm taħtu.";

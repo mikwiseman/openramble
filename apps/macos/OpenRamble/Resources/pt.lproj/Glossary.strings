@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Quem o Ramble escuta";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Quando você terminar de ler as frases, “%@” será ativado. Nos Ajustes, você pode mudar para “%@” ou apagar sua voz. Ela fica neste Mac.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Quando você terminar de ler as frases, “%@” será ativado. Nos Ajustes, você pode desativar essa opção ou apagar sua voz. Ela fica neste Mac.";
 "My voice" = "Minha voz";
 "Where the dictation window appears" = "Posição da janela de ditado";
 "Size of the dictation window" = "Tamanho da janela de ditado";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Clique na seta ao lado de Gravar e depois em “%@”.";
 "Start voice note" = "Iniciar nota de voz";
 "Start meeting recording" = "Gravar reunião";
-"For a group, first choose “%@”." = "Para um grupo, escolha primeiro “%@”.";
+"For a group, turn off “%@” first." = "Para gravar um grupo, primeiro desative “%@”.";
 "Try new things early" = "Experimentar novidades antes";
 "You get new features first. Some may not work well yet." = "As novidades chegam primeiro a você. Algumas talvez ainda não funcionem bem.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "As versões antecipadas chegam como atualizações. Desativar isto também desativa tudo abaixo.";

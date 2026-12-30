@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Cine se aude";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "După ce citiți rândurile, se activează „%@”. Din Configurări puteți trece la „%@” sau vă puteți șterge vocea. Ea rămâne pe acest Mac.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "După ce citiți rândurile, se activează „%@”. Din Configurări puteți dezactiva această opțiune sau vă puteți șterge vocea. Ea rămâne pe acest Mac.";
 "My voice" = "Vocea mea";
 "Where the dictation window appears" = "Unde apare fereastra de dictare";
 "Size of the dictation window" = "Dimensiunea ferestrei de dictare";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Dați clic pe săgeata de lângă „Înregistrați”, apoi pe „%@”.";
 "Start voice note" = "Pornește nota vocală";
 "Start meeting recording" = "Înregistrează întâlnirea";
-"For a group, first choose “%@”." = "Pentru un grup, alegeți mai întâi „%@”.";
+"For a group, turn off “%@” first." = "Pentru un grup, dezactivați mai întâi „%@”.";
 "Try new things early" = "Încercați noutățile mai devreme";
 "You get new features first. Some may not work well yet." = "Funcțiile noi ajung mai întâi la dvs. Unele poate că nu merg încă bine.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Versiunile timpurii vin ca actualizări. Dacă dezactivați opțiunea, se dezactivează și tot ce este mai jos.";

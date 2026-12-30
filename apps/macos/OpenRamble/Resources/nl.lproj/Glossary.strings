@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Wie dicteert";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Als je de regels hebt voorgelezen, gaat “%@” aan. In Instellingen kun je overschakelen naar “%@” of je stem verwijderen. Je stem blijft op deze Mac.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Als je de regels hebt voorgelezen, gaat “%@” aan. In Instellingen kun je dit weer uitzetten of je stem verwijderen. Je stem blijft op deze Mac.";
 "My voice" = "Mijn stem";
 "Where the dictation window appears" = "Waar het dicteervenster verschijnt";
 "Size of the dictation window" = "Grootte van het dicteervenster";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Klik op het pijltje naast ‘Neem op’ en dan op ‘%@’.";
 "Start voice note" = "Spraaknotitie starten";
 "Start meeting recording" = "Vergadering opnemen";
-"For a group, first choose “%@”." = "Kies voor een groep eerst ‘%@’.";
+"For a group, turn off “%@” first." = "Zet voor een groep eerst ‘%@’ uit.";
 "Try new things early" = "Probeer nieuwe dingen vroeg";
 "You get new features first. Some may not work well yet." = "Jij krijgt nieuwe functies als eerste. Sommige werken misschien nog niet goed.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Vroege versies komen als updates. Zet je dit uit, dan gaat ook alles hieronder uit.";

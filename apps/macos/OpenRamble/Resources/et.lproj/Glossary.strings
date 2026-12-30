@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kes räägib Ramble’iga";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Kui olete read ette lugenud, lülitub sisse „%@“. Seadetes saate valida „%@“ või oma hääle kustutada. Teie hääl jääb sellesse Maci.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Kui olete read ette lugenud, lülitub sisse „%@“. Seadetes saate selle välja lülitada või oma hääle kustutada. Teie hääl jääb sellesse Maci.";
 "My voice" = "Minu hääl";
 "Where the dictation window appears" = "Kuhu dikteerimisaken ilmub";
 "Size of the dictation window" = "Dikteerimisakna suurus";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Klõpsa Salvesta kõrval olevat noolt ja vali „%@“.";
 "Start voice note" = "Alusta häälmärget";
 "Start meeting recording" = "Salvesta koosolek";
-"For a group, first choose “%@”." = "Mitme kõneleja korral vali esmalt „%@“.";
+"For a group, turn off “%@” first." = "Mitme kõneleja korral lülita esmalt „%@“ välja.";
 "Try new things early" = "Proovi uut varem";
 "You get new features first. Some may not work well yet." = "Saate uued funktsioonid esimesena. Mõni ei pruugi veel hästi töötada.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Varased versioonid tulevad värskendustena. Kui lülitate selle välja, lülitub välja ka kõik allpool.";

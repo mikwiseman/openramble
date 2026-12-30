@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Tko se čuje";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Kad pročitate retke, uključuje se „%@”. U Postavkama možete prijeći na „%@” ili obrisati svoj glas. On ostaje na ovom Macu.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Kad pročitate retke, uključuje se „%@”. U Postavkama možete isključiti tu opciju ili obrisati svoj glas. On ostaje na ovom Macu.";
 "My voice" = "Moj glas";
 "Where the dictation window appears" = "Gdje se pojavljuje prozor za diktiranje";
 "Size of the dictation window" = "Veličina prozora za diktiranje";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Kliknite strelicu kraj Snimi, zatim „%@“.";
 "Start voice note" = "Pokreni bilješku";
 "Start meeting recording" = "Snimi sastanak";
-"For a group, first choose “%@”." = "Za grupu najprije odaberite „%@”.";
+"For a group, turn off “%@” first." = "Za grupu najprije isključite „%@”.";
 "Try new things early" = "Isprobaj novosti ranije";
 "You get new features first. Some may not work well yet." = "Nove značajke prvo stižu vama. Neke možda još ne rade dobro.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Rane verzije stižu kao ažuriranja. Ako ovo isključite, isključuje se i sve ispod.";

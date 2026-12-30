@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Кой се чува";
-"When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Когато прочетете редовете, се включва „%@“. В Настройки можете да превключите на „%@“ или да изтриете гласа си. Той остава на този Mac.";
+"When you’ve read the lines, “%@” turns on. In Settings you can turn it off or delete your voice. It stays on this Mac." = "Когато прочетете редовете, се включва „%@“. В Настройки можете да го изключите или да изтриете гласа си. Той остава на този Mac.";
 "My voice" = "Моят глас";
 "Where the dictation window appears" = "Къде се появява прозорецът за диктовка";
 "Size of the dictation window" = "Размер на прозореца за диктовка";
@@ -481,7 +481,7 @@
 "Click the arrow beside Record, then “%@”." = "Щракнете върху стрелката до „Запиши“, след това „%@“.";
 "Start voice note" = "Започни бележка";
 "Start meeting recording" = "Запиши среща";
-"For a group, first choose “%@”." = "За група първо изберете „%@“.";
+"For a group, turn off “%@” first." = "За група първо изключете „%@“.";
 "Try new things early" = "Опитвай новостите първи";
 "You get new features first. Some may not work well yet." = "Новите функции стигат първо до вас. Някои може още да не работят добре.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Ранните версии идват като актуализации. Ако изключите това, се изключва и всичко отдолу.";
