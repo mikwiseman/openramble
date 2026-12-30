@@ -24,6 +24,11 @@ private enum DictationOverlayCommand: Sendable {
         }
     }
 
+    var isEarlierLoss: Bool {
+        guard case let .notice(notice, _, _) = self else { return false }
+        return notice.isOfEarlierTake && notice.topic.isPermanentLoss
+    }
+
     enum Slot { case state, notice, earlier }
 
     var slot: Slot {
@@ -35,9 +40,9 @@ private enum DictationOverlayCommand: Sendable {
 /// One in-flight UI call, the latest state, the current notice and one owed notice.
 ///
 /// If the window server wedges, dictation keeps moving and repeated sessions
-/// cannot accumulate an unbounded number of tasks. A newer session replaces
-/// every queued command from an older one. Within a session a notice is kept
-/// ahead of the later dismiss so failures remain visible.
+/// cannot accumulate an unbounded number of tasks. Only a permanent loss
+/// can follow them into another session, as in SmallWindowRule. Keep the
+/// notice ahead of the later dismiss so failures remain visible.
 private final class DictationOverlayDispatcher: @unchecked Sendable {
     private let overlay: any OverlayPresenting
     private let lock = NSLock()
@@ -58,7 +63,11 @@ private final class DictationOverlayDispatcher: @unchecked Sendable {
         }
         if latestSession != command.session {
             latestSession = command.session
-            pending.removeAll(keepingCapacity: true)
+            pending.removeAll { !$0.isEarlierLoss }
+        }
+        if command.slot == .earlier, !command.isEarlierLoss, pending.contains(where: \.isEarlierLoss) {
+            lock.unlock()
+            return
         }
         // The controller submits in revision order. A newer notice about this
         // take must not evict the earlier one waiting for it to finish.

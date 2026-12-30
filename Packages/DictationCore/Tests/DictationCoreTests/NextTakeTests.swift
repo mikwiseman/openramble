@@ -1571,15 +1571,54 @@ extension NextTakeTests {
 /// two notices in order when it becomes responsive again.
 private actor BusyPanel: OverlayPresenting {
     let gate = Gate()
+    private let hold: DictationState
+    init(hold: DictationState = .transcribing) { self.hold = hold }
     private(set) var notices: [DictationNotice] = []
+    private(set) var dismissed = false
     func present(_ state: DictationState, elapsed: TimeInterval) async {
-        if state == .transcribing { await gate.pass() }
+        if state == hold { await gate.pass() }
     }
-    func dismiss() async {}
+    func dismiss() async { dismissed = true }
     func presentNotice(_ notice: DictationNotice) async { notices.append(notice) }
 }
 
 extension NextTakeTests {
+    /// A loss may have to wait through two fast presses. A routine notice can
+    /// replace another routine one, but cannot take the place of that loss.
+    func testAnUndeliveredLossSurvivesANewSessionAndARoutineNotice() async throws {
+        let capture = QueueCapture(), panel = BusyPanel(hold: .listening)
+        let recognizer = HeldRecognizer(["", "", "Third."])
+        await capture.failNextFreeze()
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+            transcribeSamples: { try await recognizer.write($0) },
+            inserter: QueueInserter(), overlay: panel, sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
+        )
+        var told: [NoticeTopic] = []
+        controller.onNotice = { told.append($0.topic) }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("busy panel") { await panel.gate.isWaitedAt }
+        try await until("first microphone") { controller.state == .listening }
+        controller.stop()
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("next microphone") { controller.state == .listening }
+        controller.stop()
+        try await until("second reader") { await recognizer.asked == [2] }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("third microphone") { await capture.opened.count == 3 }
+        controller.stop()
+        await recognizer.letWrite(2)
+        await recognizer.letWrite(3)
+        try await until("three endings") { controller.state == .idle }
+        await panel.gate.open()
+        try await until("dismissal") { await panel.dismissed }
+        XCTAssertEqual(told, [.speechIsLost, .noSound])
+        let shown = await panel.notices
+        XCTAssertEqual(shown.map(\.topic), [.speechIsLost])
+        XCTAssertEqual(shown.map(\.isOfEarlierTake), [true])
+    }
+
     func testEarlierNoticeSurvivesTwoEndingsWhileThePanelIsBusy() async throws {
         let capture = QueueCapture(), panel = BusyPanel(), recognizer = HeldRecognizer(["", "Second."])
         let inserter = QueueInserter()
