@@ -46,6 +46,7 @@ final class EverydayLipsFilmTests: XCTestCase {
     private var state: AppState!
     private var folder: URL!
     private var isRehearsal = false
+    private var timesForgotten = 0
     private let stage = FilmStage()
     private let notes = Notes()
 
@@ -95,6 +96,9 @@ final class EverydayLipsFilmTests: XCTestCase {
         state.lipsMayLearn = true
         XCTAssertFalse(state.canLearnLipsFromDictations)
         var pictures = 0
+        for take in some { pictures += try await dictate(take, withAKnownMouth: false).pictures }
+        // It takes the second English ear, which isn't here, or a line read from the page. So from here on the test says so.
+        say("after \(some.count) dictations the mouth is \(state.knowsYourMouth ? "known" : "not known yet")")
         for take in some { pictures += try await dictate(take).pictures }
         XCTAssertGreaterThan(pictures, 0, "the camera is open, and all the same nothing is learned")
         nothingLies("with the switch off")
@@ -103,7 +107,7 @@ final class EverydayLipsFilmTests: XCTestCase {
         XCTAssertTrue(state.canLearnLipsFromDictations)
         for take in some { _ = try await dictate(take) }
         nothingLies("before the yes")
-        say("switch off, and on without a yes: \(2 * some.count) dictations, nothing kept")
+        say("switch off, and on without a yes: \(3 * some.count) dictations, nothing kept")
     }
 
     private func nothingLies(_ when: String) {
@@ -157,7 +161,7 @@ final class EverydayLipsFilmTests: XCTestCase {
     }
 
     private func nobodyElseTeaches(_ plan: Plan) async throws {
-        let before = files
+        let before = files, forgotten = timesForgotten
         for (name, takes) in [
             ("another face", plan.otherFace), ("no face", plan.noFace), ("their face at another sentence", plan.otherSentence),
             ("another voice", plan.otherVoice),
@@ -172,6 +176,7 @@ final class EverydayLipsFilmTests: XCTestCase {
             XCTAssertEqual(kept, 0, name)
         }
         XCTAssertEqual(files, before)
+        say("meanwhile the app stopped knowing the mouth \(timesForgotten - forgotten) times")
     }
 
     /// Which sentences only test is decided by chance, and a few dictations can have too few of them. Whoever
@@ -278,7 +283,6 @@ final class EverydayLipsFilmTests: XCTestCase {
         let first = Array(unseen.prefix(4)), again = await read(first)
         XCTAssertTrue(again.sentences == Array(before.sentences.prefix(4)), "it doesn't read as if nobody had taught it")
         let looks = notes.looks
-        state.knowsYourMouth = true
         if let take = plan.theirs.first { _ = try await dictate(take) }
         XCTAssertEqual(notes.looks, looks)
         XCTAssertFalse(state.personalLips?.isThere ?? true, "without a new yes nothing is kept")
@@ -319,7 +323,7 @@ final class EverydayLipsFilmTests: XCTestCase {
         guard state.diarizationModelDirectory != nil else { throw LabError("the model for voices never became ready") }
     }
 
-    /// The lesson step by step as in the app, without its page, and then "Read my lips" with a mouth that is known.
+    /// The lesson step by step as in the app, without its page, and then "Read my lips".
     private func learnVoice(from sound: [Float]) async throws {
         let gate = state.voiceLockGate, models = try XCTUnwrap(state.diarizationModelDirectory)
         var taught: VoiceLockProfile?, read: [Float] = [], rest = sound[...], piece = VoiceLockLessonPiece(), done: VoiceLockProfile?
@@ -354,7 +358,6 @@ final class EverydayLipsFilmTests: XCTestCase {
         XCTAssertTrue(state.isVoiceLockActive)
         state.lipsWereAskedFor = true
         state.readsMyLips = true
-        state.knowsYourMouth = true
         XCTAssertTrue(state.isOn(.lips))
         XCTAssertNotNil(state.lipReadingSource(), "the camera would stay shut")
         say("Voice Lock knows the voice after \(read.count / 16_000) s of it")
@@ -375,13 +378,19 @@ final class EverydayLipsFilmTests: XCTestCase {
     }
 
     /// Real time: the key goes up a quarter of a second after the last sound.
-    private func dictate(_ take: Plan.Take) async throws -> Told {
+    /// - Parameter withAKnownMouth: the app forgets a mouth after two takes in which it said something else. Here it is known
+    ///   again before the next one, or only the first of somebody else's faces would ever be looked at.
+    private func dictate(_ take: Plan.Take, withAKnownMouth: Bool = true) async throws -> Told {
         let sound = try Self.floats(folder.appending(path: try XCTUnwrap(take.sound)))
         stage.set(sound: try Self.at48(sound + Self.room), scene: try await scene(of: take))
         defer { stage.set(sound: [], scene: .nobody) }
         let known = Set(state.history.map(\.id)), lay = files, clock = ContinuousClock()
         notes.beginTake()
         try await Task.sleep(for: .milliseconds(300))
+        if withAKnownMouth, !state.knowsYourMouth {
+            timesForgotten += 1
+            state.knowsYourMouth = true
+        }
         harness.monitor.onPress?()
         let pressed = clock.now
         while !stage.isOver, pressed.duration(to: clock.now) < .seconds(30) { try await Task.sleep(for: .milliseconds(5)) }
