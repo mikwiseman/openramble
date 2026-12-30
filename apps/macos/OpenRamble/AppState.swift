@@ -4508,6 +4508,8 @@ public final class AppState {
             diagnostics.record(.dictationWarning, failureReason: .storage)
             return said
         }
+        // It says already that the list has no place for it, and that its recording is safe.
+        if let said, said.isOtherVoice, said.reason == .storage { return said }
         let notKept = L10n.mac("This dictation couldn’t be saved.")
         guard let said else {
             return DictationNotice(
