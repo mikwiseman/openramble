@@ -11,6 +11,7 @@ final class RecordingWriterOrderTests: XCTestCase {
         // Hold the third take between polls. The fourth asks just as a file comes free.
         let (waiting, arrived) = AsyncStream<Void>.makeStream()
         let firstPoll = DispatchSemaphore(value: 1), resume = DispatchSemaphore(value: 0)
+        defer { firstPoll.signal() }
         let third = Task.detached {
             await writers.reserveInTurn {
                 if firstPoll.wait(timeout: .now()) == .success { return true }
