@@ -219,6 +219,37 @@ final class KeyboardBridgeTests: XCTestCase {
         XCTAssertEqual(KeyboardBridge.loadLanguages(container: container), [])
     }
 
+    /// The keyboard took a file that was missing, broken or old for "Everyone", and listened to
+    /// everyone though "Only me" was on. Only a file that says so may start it without a question.
+    func testTheKeyboardAsksWheneverItCannotTellWhetherTheLockIsOn() throws {
+        func start() -> KeyboardStart {
+            let locked = KeyboardBridge.loadSnapshot(container: container).requiresHostDictation
+            return KeyboardStart(fullAccess: true, model: true, locked: locked)
+        }
+        XCTAssertEqual(start(), .confirmWithoutLock, "the app wrote nothing yet")
+        let folder = try XCTUnwrap(KeyboardBridge.bridgeDirectory(container: container))
+        for broken in ["", "{", #"{"recentTakes":[],"snippets":[],"isModelReady":true}"#] {
+            try Data(broken.utf8).write(to: folder.appending(path: "snapshot.json"))
+            XCTAssertEqual(start(), .confirmWithoutLock, broken)
+        }
+        KeyboardBridge.saveSnapshot(.init(requiresHostDictation: false), container: container)
+        XCTAssertEqual(start(), .inPlace)
+
+        // A full disk: the lock goes on, and the file of before still says that everyone is heard.
+        var room = rlimit()
+        getrlimit(RLIMIT_FSIZE, &room)
+        let before = signal(SIGXFSZ, SIG_IGN)
+        var none = rlimit(rlim_cur: 0, rlim_max: room.rlim_max)
+        setrlimit(RLIMIT_FSIZE, &none)
+        KeyboardBridge.saveSnapshot(.init(requiresHostDictation: true), container: container)
+        setrlimit(RLIMIT_FSIZE, &room)
+        signal(SIGXFSZ, before)
+        XCTAssertEqual(start(), .confirmWithoutLock, "the lock could not be written down")
+
+        KeyboardBridge.saveSnapshot(.init(requiresHostDictation: true), container: container)
+        XCTAssertEqual(start(), .confirmWithoutLock)
+    }
+
     func testSnapshotAndOneShotPendingInsertionRoundTrip() {
         let snapshot = KeyboardBridge.Snapshot(
             recentTakes: [KeyboardBridge.RecentTake(id: UUID(), text: "Hello from iPhone", recordedAt: Date())],

@@ -113,7 +113,12 @@ public enum KeyboardBridge {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         guard let data = try? encoder.encode(snapshot) else { return }
-        try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        do {
+            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        } catch {
+            // The file of before may say that everyone is heard. Without it the keyboard asks first.
+            if snapshot.requiresHostDictation == true { try? FileManager.default.removeItem(at: url) }
+        }
     }
 
     public static func loadSnapshot(container: URL? = nil) -> Snapshot {

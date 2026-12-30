@@ -330,9 +330,35 @@ final class VoiceLockiOSTests: XCTestCase {
         await app.finish()
         let take = try XCTUnwrap(rig.store.takes.last)
         assertOnlySound(take, in: rig)
+        XCTAssertEqual(take.wordlessTitle, String(localized: "Your voice wasn’t heard"), "a word was heard and refused")
         assertOnlySound(try XCTUnwrap(TakeStore(root: rig.root).take(take.id)), in: rig)
         await app.write(take.id)
         assertOnlySound(try XCTUnwrap(rig.store.take(take.id)), in: rig)
+    }
+
+    /// Without a word nobody was compared: it may have been a room, a breath or a whisper.
+    func testNobodyIsRefusedWhereNoWordWasHeard() async throws {
+        for keeps in [Dictation.KeepDictations.forever, .never] {
+            let rig = await Rig(voiceLockBackend: Self.pitchBackend(), autoCopy: { _ in })
+            defer { rig.clean() }
+            let app = rig.dictation
+            let owner = Self.voicedSignal(durationSeconds: 4.2)
+            for _ in 0..<3 {
+                _ = try await app.learnSample(owner, deviceUID: try XCTUnwrap(rig.recorder.activeInputDeviceUID)).get()
+            }
+            app.keepDictations = keeps
+            rig.recorder.recordedSamples = (0..<48_000).map { $0.isMultiple(of: 2) ? 0.001 : -0.001 }
+            await rig.engine.say("")
+            await app.start()
+            await app.finish()
+            let take = try XCTUnwrap(rig.store.takes.last)
+            assertOnlySound(take, in: rig)
+            XCTAssertEqual(take.wordlessTitle, String(localized: "No words were heard in this recording."))
+            if keeps == .never { XCTAssertEqual(app.notice, .message(take.wordlessTitle)) }
+            var older = take
+            older.isVoiceRefused = nil
+            XCTAssertEqual(older.wordlessTitle, String(localized: "Your voice wasn’t heard"), "nobody looked at that time")
+        }
     }
 
     /// The lock can miss its own person, so the sound outlives the mistake

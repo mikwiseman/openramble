@@ -99,6 +99,8 @@ public enum BlankWhisper {
             && signs.breathRiseDB >= VoiceLockGate.defaultMinWhisperBreathRiseDB
     }
 
+    public static func isAVoice(_ samples: [Float]) -> Bool { isAVoice(signs(of: samples)) }
+
     /// Whoever talks without a pause leaves no quiet part to compare with. They stand further
     /// than this over what is there, and a whisper that is lost in the hum stands far less.
     static let mostOverRoomInTheHumDB = 6.0
