@@ -189,6 +189,11 @@ for the check.
     Hebrew keyboard there and confirm the row no longer asks for it without a
     relaunch. With the model installed, run `openramble <a Hebrew file>
     --hebrew` and confirm Hebrew text.
+20b. On a Mac that supports Only me, open Help → What’s New in Ramble
+    with the app in English. Use More if needed and find the café test
+    under Only me. Switch the app language to Hebrew and open the sheet
+    again. Even with all rows shown, the café test should be absent.
+    Check that the voice note shortcut still reads ⌘N from left to right.
 21. Importing a file. Drop an M4A on the window: it dims and says "Drop to
     transcribe", the file appears as a recording under its own name and plays
     at once, and its words arrive with a progress line. No paragraph is

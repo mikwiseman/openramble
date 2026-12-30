@@ -109,7 +109,7 @@ Until December 2026 this was called Voice Lock.
 
 What Ramble learns about your voice stays on this Mac. Opening **My voice** takes nothing from your earlier dictations. To delete your voice, open the three dots beside **My voice** in Settings and choose **Delete my voice…**.
 
-Choose **Help → What’s New in Ramble** to hear how Ramble keeps your voice beside a stranger in a café. After a lesson, Ramble can also play what you read mixed with café noise and another voice. That comparison stays in memory until you leave the page. **A reading game** is a separate option once Ramble knows your voice.
+On Macs that can tell voices apart, choose **Help → What’s New in Ramble → Only me** for the café test. Choose **More** if needed. The test is unavailable when the app is in Hebrew. To try it here, Ramble needs your voice lesson, both the speech and voice models, and microphone access. After a lesson, Ramble can also play what you read mixed with café noise and another voice. That comparison stays in memory until you leave the page. **A reading game** is a separate option once Ramble knows your voice.
 
 ### If nothing appears on your Mac
 
