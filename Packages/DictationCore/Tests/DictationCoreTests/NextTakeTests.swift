@@ -937,6 +937,10 @@ final class NextTakeTests: XCTestCase {
         try await until("the notice") { !notices.isEmpty }
         XCTAssertFalse(controller.isTakeWaiting)
         XCTAssertEqual(controller.state, .transcribing)
+        // The first recognizer is still busy. VoiceOver must already be free to say why the second microphone failed.
+        try await until("the block to report the failure") { await !overlay.notices.isEmpty }
+        let last = await overlay.presentedStates.last
+        XCTAssertEqual(last, .transcribing)
         release(controller)
         await recognizer.letWrite(1)
         try await until("the first words") { controller.state == .idle }

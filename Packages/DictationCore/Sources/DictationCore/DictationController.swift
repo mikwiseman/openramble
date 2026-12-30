@@ -7103,6 +7103,9 @@ public final class DictationController {
             }
             // They are speaking into nothing, and hear of it now.
             forgetNextTake(at: index)
+            // The failed microphone is no longer opening. Let the panel speak the failure now.
+            let writing = state == .transcribing || !nextTakes.isEmpty
+            tellPanel(writing ? .transcribing : nil, elapsed: nextTakes.last?.length ?? recordedLength, session: session)
             let notice = cameTooLate
                 ? Self.microphoneCameTooLate
                 : Self.microphoneStopped(.lost, reason: .captureFailed)
