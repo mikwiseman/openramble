@@ -1066,7 +1066,7 @@ final class OverlayPanelSizeTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(250))
     }
 
-    func testWideLettersGetShowAllEvenBelowTheOldCharacterLimit() async {
+    func testWideLettersGetShowAllEvenBelowTheOldCharacterLimit() async throws {
         let words = Text(verbatim: String(repeating: "文", count: 120))
             .bauspiel(Bauspiel.Typography.wordsSmall)
             .fixedSize(horizontal: false, vertical: true)
@@ -1083,7 +1083,7 @@ final class OverlayPanelSizeTests: XCTestCase {
         for _ in 0 ..< 12_000 {
             host.layoutSubtreeIfNeeded()
             if offered { break }
-            await Task.yield()
+            try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertTrue(offered)
     }
