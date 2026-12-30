@@ -256,9 +256,16 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
 final class FakeCopiedText: CopiedTextReading, @unchecked Sendable {
     private let lock = NSLock()
     private var copied: String?
+    private var count = 0
 
+    var reads: Int { lock.withLock { count } }
     func copy(_ text: String?) { lock.withLock { copied = text } }
-    func text() -> String? { lock.withLock { copied } }
+    func text() -> String? {
+        lock.withLock {
+            count += 1
+            return copied
+        }
+    }
 }
 
 final class FakePasteboard: DictationPasteboard, @unchecked Sendable {

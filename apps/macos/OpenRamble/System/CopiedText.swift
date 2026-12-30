@@ -25,7 +25,10 @@ public struct SystemCopiedText: CopiedTextReading {
         let board = NSPasteboard(name: .init(name))
         // Where macOS would ask the person first, or was told no, a name isn't worth the question.
         if #available(macOS 15.4, *), [.ask, .alwaysDeny].contains(board.accessBehavior) { return nil }
-        guard let types = board.types, types.contains(.string), Self.leftAlone.isDisjoint(with: types) else { return nil }
-        return board.string(forType: .string)
+        let change = board.changeCount
+        guard let types = board.types, types.contains(.string), Self.leftAlone.isDisjoint(with: types),
+              let text = board.string(forType: .string) else { return nil }
+        // Something else may have been copied since its marks were looked at.
+        return board.changeCount == change ? text : nil
     }
 }

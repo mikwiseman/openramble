@@ -4,7 +4,7 @@ import Foundation
 /// call a rare name ordinary (about one in a hundred), which leaves the name as
 /// it was heard; it never calls an ordinary word a name. Built by
 /// `scripts/build_en_words.py` in the form of `ru-words.bloom`, as are the first
-/// names that `OrdinaryWords` reads with it.
+/// names that `NamesInText` reads with it.
 struct EnglishWords: Sendable {
     private let bits: [UInt8]
     private let size: UInt64

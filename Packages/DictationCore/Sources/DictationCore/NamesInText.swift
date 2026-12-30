@@ -1,40 +1,41 @@
 import Foundation
 
-/// The names in a message that the person copied, so that the answer spells them right.
+/// The names in a message that the person copied. Whoever answers it by voice may say them, so the recognizer listens for them.
 ///
 /// Only a word that the language does not know can be a name here. The model already writes "Mark", "Grace" and
 /// "Марина" by itself, and a list that held them would put a capital on "mark" and "grace" where nobody meant a
 /// person. So "Will Prescott" gives "Prescott", and "Reply", "Launch plan" and "Product Hunt" give nothing.
 ///
-/// Nor can a first name that everybody knows. "Ильдар" on the list made "Ильдар" of a spoken "Эльдар", which the
-/// model had written right. On public recordings such names were a fifteenth of the names that came out right anew and
-/// more than half of the wrong ones.
-///
-/// What Ramble wrote itself teaches nothing: its own misspelt name may stand in what was copied, and as a taught word
-/// it would win over the right one.
+/// Nor can a first name that everybody knows: "Ильдар" on the list made "Ильдар" of a spoken "Эльдар", which the
+/// model had written right. Nor a word with a figure in it, or with a capital in the middle: that is as likely a
+/// password as a name.
 ///
 /// Pure and bounded. Nothing is kept or logged.
 public enum NamesInText {
     static let mostCharacters = 20_000
     /// So many words in a line make it a sentence. A single name, a password, a link or a row of figures is none.
     static let fewestWords = 4
+    /// Names and their cases. The person's own words and those of a project need room as well.
+    static let mostOnTheList = 150
 
-    /// - Parameter own: What Ramble wrote lately. A name that stands there between the same words is Ramble's own.
-    ///   Once the person has corrected it, it is theirs and counts.
-    public static func extract(
-        from text: String, writtenByRamble own: [String] = [], limit: Int = 100
-    ) -> [String] {
+    /// What the recognizer listens for: the names, and Russian ones in their other cases, too.
+    ///
+    /// - Parameter own: What Ramble wrote lately. A name that stands there between the same words is Ramble's own, and
+    ///   may be misspelt. Once the person has corrected it, it is theirs and counts.
+    public static func hints(from text: String, writtenByRamble own: [String] = []) -> [String] {
+        let names = names(in: text, writtenByRamble: own)
+        return Array((names + names.flatMap(RussianNameForms.others)).prefix(mostOnTheList))
+    }
+
+    static func names(in text: String, writtenByRamble own: [String] = []) -> [String] {
         let text = String(text.prefix(mostCharacters))
-        guard limit > 0, holdsASentence(text) else { return [] }
-        let ramble = OwnWords(own), tokens = tokens(of: text), habits = Habits(tokens)
-
-        var names: [String] = []
+        guard holdsASentence(text), !speaksOfASecret(text) else { return [] }
+        let tokens = tokens(of: text), habits = Habits(tokens)
+        let found = tokens.indices.filter { isName(tokens[$0], habits) }
+        guard !found.isEmpty else { return [] }
+        let ramble = OwnWords(own)
         var seen = Set<String>()
-        for index in tokens.indices where names.count < limit && !ramble.wrote(index, of: tokens) {
-            guard let name = name(in: tokens[index], habits), seen.insert(name.lowercased()).inserted else { continue }
-            names.append(name)
-        }
-        return names
+        return found.filter { !ramble.wrote($0, of: tokens) && seen.insert(tokens[$0].lower).inserted }.map { tokens[$0].text }
     }
 
     private static func holdsASentence(_ text: String) -> Bool {
@@ -43,91 +44,31 @@ public enum NamesInText {
         }
     }
 
-    /// What the recognizer gets to hear these names by.
-    ///
-    /// Not "SessionStore" and "OpenAI": it writes "session store" and "open AI"
-    /// by itself, and the text steps join them. On its list "OpenAI" turned
-    /// "your line is now open" into a company. Of 46 names in code, 37 come
-    /// right with and without them. A Russian name comes with its other cases.
-    public static func vocabulary(for names: [String]) -> [String] {
-        let heard = names.filter { !isMadeOfOrdinaryWords($0) }
-        return heard + heard.flatMap(RussianNameForms.others)
+    /// "The temporary password is Zephyrine": then every word may be the secret.
+    private static func speaksOfASecret(_ text: String) -> Bool {
+        text.lowercased().split(whereSeparator: { !$0.isLetter }).contains { word in secrets.contains(where: word.hasPrefix) }
     }
 
-    static func isMadeOfOrdinaryWords(_ name: String) -> Bool {
-        guard isIdentifier(name) else { return false }
-        var parts = name.split(whereSeparator: { "._-'’".contains($0) }).map(String.init)
-        if parts.count > 1, let last = parts.last, fileEndings.contains(last) { parts.removeLast() }
-        return parts.flatMap(humps).allSatisfy { part in
-            part.count < 3 || part.allSatisfy { $0.isUppercase || $0.isNumber } || OrdinaryWords.isOrdinary(part.lowercased())
-        }
-    }
-
-    /// "fetchUserHTTP2" is "fetch", "User", "HTTP2".
-    private static func humps(_ word: String) -> [String] {
-        let letters = Array(word)
-        var parts: [String] = []
-        var part = ""
-        for (index, letter) in letters.enumerated() {
-            let endsCapitals = index > 0 && letters[index - 1].isUppercase && letter.isUppercase
-                && index + 1 < letters.count && letters[index + 1].isLowercase
-            if letter.isUppercase, !part.isEmpty, part.last?.isUppercase != true || endsCapitals {
-                parts.append(part)
-                part = ""
-            }
-            part.append(letter)
-        }
-        return part.isEmpty ? parts : parts + [part]
-    }
+    private static let secrets = [
+        "password", "passcode", "passphrase", "passwort", "secret", "credential", "token", "login", "apikey", "contraseña",
+        "парол", "секрет", "токен", "логин", "пинкод",
+    ]
 
     // MARK: - Words
 
-    struct Token {
+    private struct Token {
         let text: String
         let lower: String
-        let startsSentence: Bool
-        /// A capital, then only small letters: "Oisin", "Белокопытова".
-        let isCapitalized: Bool
     }
 
-    static func tokens(of text: String) -> [Token] {
-        var tokens: [Token] = []
-        for line in text.split(whereSeparator: \.isNewline) {
-            var starts = true
-            for word in line.split(whereSeparator: \.isWhitespace) {
-                defer { starts = word.last.map { ".!?…:;•".contains($0) } ?? starts }
-                // An address or an assignment is no place for a name, and may
-                // hold a secret.
-                if word.contains("://") || word.contains("=") || word.contains("@") && !word.hasPrefix("@") { continue }
-                var first = true
-                for part in word.split(whereSeparator: { !isPartOfWord($0) }) {
-                    for clean in named(part) {
-                        tokens.append(Token(
-                            text: clean, lower: clean.lowercased(), startsSentence: starts && first,
-                            isCapitalized: isCapitalized(clean)
-                        ))
-                        first = false
-                    }
-                }
+    private static func tokens(of text: String) -> [Token] {
+        // An address, a path, a key or an assignment is no place for a name.
+        text.split(whereSeparator: \.isWhitespace).filter { !$0.contains(where: { "=@/\\_+".contains($0) }) }.flatMap { word in
+            word.split(whereSeparator: { !$0.isLetter && !$0.isNumber && !"-'’".contains($0) }).compactMap { part in
+                let bare = withoutPossessive(part.trimmingCharacters(in: CharacterSet(charactersIn: "-'’")))
+                return bare.count >= 2 ? Token(text: bare, lower: bare.lowercased()) : nil
             }
         }
-        return tokens
-    }
-
-    private static func isPartOfWord(_ character: Character) -> Bool {
-        character.isLetter || character.isNumber || "_.-'’".contains(character)
-    }
-
-    /// A word without its punctuation and its "'s". A name with a dot stays
-    /// whole only when it is a file ("billing.ts"); "session.findUnique" is two.
-    private static func named(_ part: Substring) -> [String] {
-        let bare = part.trimmingCharacters(in: edges)
-        guard bare.count >= 2 else { return [] }
-        guard bare.contains(".") else { return [withoutPossessive(bare)] }
-        let pieces = bare.split(separator: ".").map(String.init)
-        // People say the file without its ending as well.
-        if pieces.count == 2, fileEndings.contains(pieces[1]) { return isIdentifier(pieces[0]) ? pieces.dropLast() + [bare] : [bare] }
-        return pieces.map(withoutPossessive).filter { $0.count >= 2 }
     }
 
     private static func withoutPossessive(_ word: String) -> String {
@@ -135,17 +76,11 @@ public enum NamesInText {
         return word
     }
 
-    private static let edges = CharacterSet(charactersIn: "_.-'’")
-    private static let fileEndings: Set<String> = [
-        "ts", "tsx", "js", "jsx", "py", "swift", "rs", "go", "rb", "java", "kt", "c", "h", "cpp", "cs", "php", "sql",
-        "sh", "json", "yml", "yaml", "toml", "md", "html", "css", "txt", "csv", "xml", "lock", "env",
-    ]
-
     // MARK: - Ramble's own words
 
     /// Finds a word again by the words on its two sides, so a line that is broken
     /// elsewhere, or a text the person went on writing, is known.
-    struct OwnWords {
+    private struct OwnWords {
         private var places: [String: [(before: String?, after: String?)]] = [:]
 
         init(_ texts: [String]) {
@@ -171,100 +106,52 @@ public enum NamesInText {
         }
     }
 
-    // MARK: - How this text is written
-
-    /// What the words of a text say about each other.
-    struct Habits {
-        /// Words that also stand there in small letters: ordinary ones.
-        let small: Set<String>
-        /// The language is one whose ordinary words Ramble knows.
-        let isKnown: (latin: Bool, cyrillic: Bool)
-        /// Capitals inside sentences are no sign of a name: German, a headline.
-        let isFullOfCapitals: Bool
-
-        init(_ tokens: [Token]) {
-            var small = Set<String>()
-            var latin = (known: 0, all: 0)
-            var inside = (capitals: 0, all: 0)
-            var other = false
-            for token in tokens {
-                if !token.startsSentence, token.text.count >= 3 {
-                    inside.all += 1
-                    if token.isCapitalized { inside.capitals += 1 }
-                }
-                guard token.text == token.lower else { continue }
-                small.insert(token.lower)
-                // A name in code ("order_items") says nothing about the language.
-                guard token.lower.count >= 3, !NamesInText.isIdentifier(token.text),
-                      let letter = token.lower.unicodeScalars.first else { continue }
-                if letter.isASCII {
-                    latin.all += 1
-                    if EnglishWords.common.contains(token.lower) { latin.known += 1 }
-                } else if !other, CyrillicLanguage.isNotRussian(token.lower) {
-                    other = true
-                }
-            }
-            self.small = small
-            isKnown = (latin.all < 5 || latin.known * 10 >= latin.all * 6, !other)
-            isFullOfCapitals = inside.all >= 20 && inside.capitals * 3 > inside.all
-        }
-    }
-
     // MARK: - Is it a name?
 
-    private static func name(in token: Token, _ habits: Habits) -> String? {
-        let text = token.text
-        guard (3...40).contains(text.count), text.contains(where: \.isLetter), !looksSecret(text) else { return nil }
-        if isIdentifier(text) { return text }
-        guard !habits.small.contains(token.lower) else { return nil }
-        if isAcronym(text) { return OrdinaryWords.isOrdinary(token.lower) ? nil : text }
-        guard token.isCapitalized, !OrdinaryWords.isOrdinary(token.lower), !OrdinaryWords.isFirstName(token.lower) else { return nil }
-        let isKnown = token.lower.unicodeScalars.first?.isASCII == true ? habits.isKnown.latin : habits.isKnown.cyrillic
-        // Where the ordinary words are not known, only a capital inside a
-        // sentence speaks for a name, and not even that in German.
-        guard isKnown || !token.startsSentence && !habits.isFullOfCapitals else { return nil }
-        return text
-    }
+    /// What the words in small letters say about a text.
+    private struct Habits {
+        /// Who writes "energy" as well does not mean a company with "Energy".
+        let small: Set<String>
+        /// The ordinary words of the language are known. Of any other language every noun and every "Merci" would be a name.
+        let isKnown: (latin: Bool, cyrillic: Bool)
 
-    /// "SessionStore", "order_items", "billing.ts", "Битрикс24".
-    static func isIdentifier(_ text: String) -> Bool {
-        if text.contains(".") || text.contains("_") { return true }
-        var last: Character?
-        for character in text {
-            if let last, last.isLowercase, character.isUppercase { return true }
-            if let last, last.isLetter, character.isNumber, text.count >= 4, text.first?.isUppercase == true { return true }
-            last = character
+        init(_ tokens: [Token]) {
+            small = Set(tokens.lazy.filter { $0.text == $0.lower }.map(\.lower))
+            let words = small.filter { $0.count >= 3 }
+            let latin = words.filter { $0.unicodeScalars.allSatisfy(\.isASCII) }
+            let russian = words.filter { $0.unicodeScalars.contains(where: CyrillicLanguage.isRussianLetter) }
+            let isRussian = !russian.isEmpty && !russian.contains(where: CyrillicLanguage.isNotRussian)
+            let english = latin.filter(EnglishWords.common.contains)
+            // "Договор у Larkfield" is a Russian text.
+            isKnown = (latin.isEmpty ? isRussian : english.count * 10 >= latin.count * 6, isRussian)
         }
-        return false
     }
 
-    private static func isAcronym(_ text: String) -> Bool {
-        (3...5).contains(text.count) && text.allSatisfy { $0.isUppercase || $0.isNumber }
-            && text.filter(\.isUppercase).count >= 2
+    private static func isName(_ token: Token, _ habits: Habits) -> Bool {
+        guard isCapitalized(token.text), (3...40).contains(token.text.count), !habits.small.contains(token.lower),
+              !isOrdinary(token.lower), !isFirstName(token.lower) else { return false }
+        let letters = token.lower.unicodeScalars.filter(\.properties.isAlphabetic)
+        return letters.allSatisfy(\.isASCII) && habits.isKnown.latin
+            || letters.allSatisfy(CyrillicLanguage.isRussianLetter) && habits.isKnown.cyrillic
     }
 
-    /// One capital at the front, and at most one more after a hyphen or an
-    /// apostrophe: "Oisin", "Al-Masri", "O'Hara", "Кош-Агач".
-    static func isCapitalized(_ text: String) -> Bool {
-        let parts = text.split(whereSeparator: { "-'’".contains($0) })
-        guard let first = parts.first, first.first?.isUppercase == true, first.count >= 2 || parts.count > 1 else { return false }
-        return parts.allSatisfy { part in part.dropFirst().allSatisfy(\.isLowercase) }
+    /// A capital, then only small letters: "Oisin", "Белокопытова", "Al-Masri", "O'Hara", but not "Don't".
+    private static func isCapitalized(_ text: String) -> Bool {
+        text.split(whereSeparator: { "-'’".contains($0) }).allSatisfy { part in
+            part.first?.isUppercase == true && part.dropFirst().allSatisfy(\.isLowercase)
+        }
     }
 
-    /// A key, a hash or a number of an order: long, with figures in it.
-    static func looksSecret(_ text: String) -> Bool {
-        let figures = text.filter(\.isNumber).count
-        return figures >= 3 && text.count >= 12 || figures * 2 > text.count
-    }
-}
-
-/// Which words of English and Russian are ordinary, small letters or not.
-enum OrdinaryWords {
-    static func isOrdinary(_ lower: String) -> Bool {
-        let parts = lower.split(separator: "-").map(String.init)
-        return parts.allSatisfy { part in
+    /// The names of products that Ramble brings along are among them: "Qwen" sounds like "queen", and
+    /// `DevTermPack` knows where it may stand.
+    private static func isOrdinary(_ lower: String) -> Bool {
+        lower.split(separator: "-").allSatisfy { part in
             guard let letter = part.unicodeScalars.first else { return true }
-            if letter.isASCII { return part.count < 3 || EnglishWords.common.contains(part) || DevTermPack.shared.commonWords.contains(part) }
+            let part = String(part)
+            if letter.isASCII {
+                return part.count < 3 || EnglishWords.common.contains(part) || DevTermPack.shared.commonWords.contains(part)
+                    || DevTermPack.shared.byWrittenLower[part] != nil
+            }
             guard CyrillicLanguage.isRussianLetter(letter) else { return false }
             return RussianWords.common.contains(Array(part.replacingOccurrences(of: "ё", with: "е").utf16))
         }
@@ -272,7 +159,7 @@ enum OrdinaryWords {
 
     /// "rachel", "эльдару": a first name that many people have. Built by
     /// `scripts/build_first_names.py`.
-    static func isFirstName(_ lower: String) -> Bool {
+    private static func isFirstName(_ lower: String) -> Bool {
         lower.split(separator: "-").allSatisfy { firstNames.contains($0.replacingOccurrences(of: "ё", with: "е")) }
     }
 

@@ -25,6 +25,8 @@ public enum RussianNameForms {
         if lower.hasSuffix("ая") { return forms(dropping: 2, ["ой", "ую"]) }
         if ["ов", "ев", "ёв", "ин", "ын"].contains(where: lower.hasSuffix) { return forms(dropping: 0, ["а", "у", "ым", "е", "ой"]) }
         if ["ова", "ева", "ёва", "ина", "ына"].contains(where: lower.hasSuffix) { return forms(dropping: 1, ["ой", "у", "ы", "е", ""]) }
+        // "Договор у Чубаровой", and the answer is "Чубарова подписала".
+        if ["овой", "евой", "ёвой", "иной", "ыной"].contains(where: lower.hasSuffix) { return forms(dropping: 2, ["а", "у", "ы", "е", ""]) }
         if lower.hasSuffix("ия") { return forms(dropping: 1, ["и", "ю", "ей"]) }
         switch last {
         case "я": return forms(dropping: 1, ["и", "е", "ю", "ей"])

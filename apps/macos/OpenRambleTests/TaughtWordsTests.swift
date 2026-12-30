@@ -86,25 +86,29 @@ final class TaughtWordsTests: XCTestCase {
         }
     }
 
-    /// Copy a message, answer by voice: its names count as taught for that one dictation, and files hear nothing of them.
-    func testTheNamesOfACopiedMessageHelpTheAnswerAndAreForgotten() async throws {
+    /// Copy a message, answer by voice: the recognizer listens for its names during that one dictation, and files hear
+    /// nothing of them. Not before the first dictation, when macOS may ask about the clipboard.
+    func testTheRecognizerListensForTheNamesOfACopiedMessageOnlyInTheAnswer() async throws {
         try harness.installModelMarker()
         let recognizer = ScriptedImportRecognizer()
         harness.recognizer = recognizer
+        harness.transcription.text = "I asked them this morning"
+        harness.copiedText.copy("Could you ask Xiomara Quintero to look at it?")
         let state = harness.makeState()
         state.addReplacement(spoken: "open ramble", written: "OpenRamble")
         await state.refreshModelState()
-        harness.copiedText.copy("Could you ask Xiomara Quintero to look at it?")
-        harness.transcription.text = "I asked quintero this morning"
+        try await wait("the recognizer") { state.isEngineReady }
 
-        harness.monitor.onPress?()
-        try await wait("the name") { await recognizer.vocabularies.last == ["OpenRamble", "Quintero"] }
-        harness.copiedText.copy(nil)
-        harness.monitor.onRelease?()
-        try await wait("the text") { await !self.harness.inserter.insertedTexts.isEmpty && state.dictationState == .idle }
+        for (heard, isRead) in [(["OpenRamble"], false), (["OpenRamble", "Quintero"], true)] {
+            let before = await harness.inserter.insertedTexts.count
+            harness.monitor.onPress?()
+            try await wait("listening") { state.dictationState == .listening }
+            try await wait("the list") { await recognizer.vocabularies.last == heard }
+            harness.monitor.onRelease?()
+            try await wait("the text") { await self.harness.inserter.insertedTexts.count > before && state.dictationState == .idle }
+            XCTAssertEqual(harness.copiedText.reads > 0, isRead)
+        }
 
-        let inserted = await harness.inserter.insertedTexts.last
-        XCTAssertTrue(inserted?.contains("I asked Quintero this morning") == true)
         try await wait("the name gone") { await recognizer.vocabularies.last == ["OpenRamble"] }
         let forFiles = await harness.importEngine.vocabularies
         XCTAssertFalse(forFiles.contains { $0.contains("Quintero") })

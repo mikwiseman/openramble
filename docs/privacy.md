@@ -14,11 +14,9 @@ On the Mac, Ramble reads text in another app only in these cases, and never send
 
 - **Learn from the words I correct**, off by default, reads the text field Ramble pasted into 8 seconds and 25 seconds after the paste, to learn a word you corrected. From version 0.68 it also sees there whether you write ё or е, and Вы or вы, in the words you typed beside the dictation. Of that it keeps four numbers and no words.
 - **Read the text where I dictate, to spell names right**, off by default, reads the field you dictate into when you start, to spell the names in it right. It is forgotten after the dictation.
-- **The text you copied last** (from version 0.80), to spell the names in it right when you answer by voice. When you start a dictation, Ramble picks the names out of it that no dictionary knows, at most a hundred, and only if a whole sentence was copied. They help with that one dictation and are forgotten after it; nothing of what you copied is written to the disk or to a log. Text that a password manager marked, files and what you copied on another device are not looked at for this, and neither is anything where macOS would ask you first or you told it no.
+- **The text you copied last** (from version 0.80), so that Ramble listens for the names in it when you answer by voice. When you start a dictation, Ramble picks the names out of an English or Russian text that no dictionary knows, and only if a whole sentence was copied. They help it hear that one dictation, are never put in place of another word, and are forgotten after it. Nothing of what you copied is written to the disk or to a log. Text that a password manager marked, a text that speaks of a password, files and what you copied on another device are left alone. So is anything that macOS would ask you about first, and Ramble doesn't look before its first paste, which reads the clipboard in any case to put it back.
 - **Editing by voice** reads the text you selected when you press its shortcut.
 - In a terminal or a code editor, Ramble asks which file or folder the front window shows, to spell the names of that project right. See "Names from your project" below.
-
-If you stop in the middle of a sentence and begin it again with your next dictation, the repeated words stand there once (from version 0.80). For that Ramble reads nothing: it remembers, in memory only, the end of the text it wrote last, until you press another key, click or go to another app.
 
 ## When Ramble uses a network
 

@@ -259,7 +259,7 @@ extension AppState {
         let repoTerms = activeRepoContext?.allBoostTerms ?? []
         return DynamicVocabularyPriority.merge(
             userDictionary: userTerms,
-            copied: NamesInText.vocabulary(for: copiedNames.map(\.written)),
+            copied: copiedNames,
             repoContext: repoTerms,
             fieldContext: activeFieldContextTerms
         )
