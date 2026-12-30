@@ -31,7 +31,7 @@ jobs:
           grep -E "warning:.*" "$RUNNER_TEMP/build.log" | grep -i question | sort -u | head
           products=$("${build[@]}" -showBuildSettings 2>/dev/null | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p' | head -1)
           red=0
-          for one in AppStateQuestionTests OverlayModelWaitingTests OverlayModelTests OverlayContentTests AppStateWaitingWordsTests PrivacyInventoryTests LocalizationResourceTests LocalizationTests WindowPicturesTests/testTheCardsAfterATake; do
+          for one in AppStateQuestionTests AppStateNextTakeTests WaitingWordsTests OverlayModelWaitingTests OverlayModelTests OverlayContentTests AppStateWaitingWordsTests PrivacyInventoryTests LocalizationResourceTests LocalizationTests WindowPicturesTests/testTheCardsAfterATake; do
             if RAMBLE_WINDOW_PICTURES="$out" xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" > "$RUNNER_TEMP/one.log" 2>&1
             then echo "GREEN $one: $(grep -E 'Executed' "$RUNNER_TEMP/one.log" | tail -1)"; else red=1; echo "RED $one"; grep -E "error:|Executed" "$RUNNER_TEMP/one.log" | head -30; fi
           done
@@ -66,7 +66,7 @@ jobs:
           grep -E "warning:.*" "$RUNNER_TEMP/build.log" | grep -i question | sort -u | head
           products=$("${build[@]}" -showBuildSettings 2>/dev/null | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p' | head -1)
           red=0
-          for one in AppStateQuestionTests OverlayModelWaitingTests OverlayModelTests OverlayContentTests AppStateWaitingWordsTests PrivacyInventoryTests LocalizationResourceTests LocalizationTests WindowPicturesTests/testTheCardsAfterATake; do
+          for one in AppStateQuestionTests AppStateNextTakeTests WaitingWordsTests OverlayModelWaitingTests OverlayModelTests OverlayContentTests AppStateWaitingWordsTests PrivacyInventoryTests LocalizationResourceTests LocalizationTests WindowPicturesTests/testTheCardsAfterATake; do
             if RAMBLE_WINDOW_PICTURES="$out" xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" > "$RUNNER_TEMP/one.log" 2>&1
             then echo "GREEN $one: $(grep -E 'Executed' "$RUNNER_TEMP/one.log" | tail -1)"; else red=1; echo "RED $one"; grep -E "error:|Executed" "$RUNNER_TEMP/one.log" | head -30; fi
           done
