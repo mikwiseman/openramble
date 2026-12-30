@@ -197,9 +197,8 @@ struct AroundPage: View {
         if mayBeLeft { StageClose(key: closeKey, act: close) }
     }
 
-    /// Whoever is here for the first time begins before leaving. Whoever tries one thing has the way
-    /// out at the foot.
-    private var mayBeLeft: Bool { !window.around.isTrial && (isAgain || scene != .hello) }
+    /// Whoever is here for the first time begins before leaving.
+    private var mayBeLeft: Bool { isAgain || scene != .hello }
 
     /// Where a sentence is spoken, Escape takes it back. Where something is offered, it says "Not now".
     private var closeKey: KeyboardShortcut? {
@@ -454,12 +453,7 @@ private struct AroundWords: View {
     }
 
     private func title(_ text: String, _ size: WindowType.Role? = nil) -> some View {
-        Text(text)
-            .written(size ?? role)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .contentTransition(.opacity)
-            .animation(still ? nil : Bauspiel.Motion.move, value: text)
+        centred(text, size ?? role)
             .accessibilityAddTraits(.isHeader)
             .onAppear { tell(text) }
             .onChange(of: text) { _, now in tell(now) }
@@ -471,13 +465,18 @@ private struct AroundWords: View {
         SystemAccessibilityAnnouncer().announce(text, urgent: false)
     }
 
-    private func lead(_ text: String) -> some View {
-        Text(text)
-            .written(WindowType.lead, Bauspiel.Palette.secondary)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .contentTransition(.opacity)
-            .animation(still ? nil : Bauspiel.Motion.move, value: text)
+    private func lead(_ text: String) -> some View { centred(text, WindowType.lead, Bauspiel.Palette.secondary) }
+
+    private func centred(_ text: String, _ role: WindowType.Role, _ ink: Color = Bauspiel.Palette.ink) -> some View {
+        EvenLines {
+            Text(text.withShortWordsHeld)
+                .written(role, ink)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .contentTransition(.opacity)
+                .animation(still ? nil : Bauspiel.Motion.move, value: text)
+                .accessibilityLabel(text)
+        }
     }
 }
 

@@ -88,9 +88,13 @@ struct WelcomePage: View {
                 words: L10n.mac("Talk instead of typing."),
                 sizes: isCompact ? [WindowType.sentenceNarrow] : FittingTitle.welcome
             )
-            Text(L10n.mac("Ramble writes what you say. It all happens on this Mac."))
-                .written(WindowType.lead, Bauspiel.Palette.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            let how = L10n.mac("Ramble writes what you say. It all happens on this Mac.")
+            EvenLines {
+                Text(how.withShortWordsHeld)
+                    .written(WindowType.lead, Bauspiel.Palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel(how)
+            }
         }
         .multilineTextAlignment(.center)
         .padding(.bottom, isCompact ? 6 : 18)
@@ -262,10 +266,13 @@ struct WelcomeTryItView: View {
     }
 
     private func smallLine(_ words: String) -> some View {
-        Text(words)
-            .written(WindowType.small, Bauspiel.Palette.secondary)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
+        EvenLines {
+            Text(words.withShortWordsHeld)
+                .written(WindowType.small, Bauspiel.Palette.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(words)
+        }
     }
 
     private var wholePage: some View {
@@ -478,18 +485,20 @@ struct WelcomeTryItView: View {
         let isAnswer = told != nil || isProblem || hasSentence && !isBusy && (dare != .lips || signs?.lips != nil)
         // Who can't see the line under the words of the lips hears them here.
         let underlined = dare == .lips && hasSentence && signs?.lips == .brought ? signs?.line?.arrivals : nil
-        return HStack(alignment: .firstTextBaseline, spacing: 8) {
-            if isDone || told != nil || isProblem {
-                SignView(sign: isProblem ? .need : .done, size: 16)
-                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
-                    .accessibilityHidden(true)
+        return EvenLines(widest: dare == .lips ? StageSize.lead : .infinity) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                if isDone || told != nil || isProblem {
+                    SignView(sign: isProblem ? .need : .done, size: 16)
+                        .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 3 }
+                        .accessibilityHidden(true)
+                }
+                Text((told ?? text).withShortWordsHeld)
+                    .written(WindowType.lead, isAnswer ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Text(told ?? text)
-                .written(WindowType.lead, isAnswer ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: dare == .lips ? StageSize.lead : .infinity, minHeight: WindowType.lead.lineHeight)
+        .frame(maxWidth: .infinity, minHeight: WindowType.lead.lineHeight)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: [told ?? text, underlined].compactMap(\.self).joined(separator: " ")))
         // Of a first sentence that isn't only a try, the message tells the same.

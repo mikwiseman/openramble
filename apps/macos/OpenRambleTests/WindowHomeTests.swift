@@ -106,6 +106,11 @@ final class WindowHomeTests: XCTestCase {
         XCTAssertEqual(rows(even).map(\.count), [4, 4])
         XCTAssertEqual(EvenLines.width(in: 600, ofOneLine: 550) { _ in 25 }, 600, "one line stays one line")
 
+        XCTAssertEqual(
+            "Меньше ошибок. Это может подождать. «Да». Он в 15 минутах, не дальше.".withShortWordsHeld,
+            "Меньше ошибок. Это\u{00A0}может подождать. «Да». Он\u{00A0}в\u{00A0}15\u{00A0}минутах, не\u{00A0}дальше."
+        )
+
         XCTAssertEqual(SentenceLines.size(30, ofOneLine: 564, in: 564), 30)
         XCTAssertEqual(SentenceLines.size(30, ofOneLine: 590, in: 564), 28.5, "a little smaller, and one line")
         XCTAssertEqual(SentenceLines.size(30, ofOneLine: 820, in: 564), 30, "it breaks, and is as large as it was")

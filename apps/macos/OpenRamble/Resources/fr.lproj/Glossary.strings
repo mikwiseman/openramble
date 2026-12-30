@@ -538,7 +538,7 @@
 "Let Ramble type for you." = "Laissez Ramble écrire pour vous.";
 "macOS opens System Settings. Switch Ramble on there." = "macOS ouvre Réglages Système. Activez-y Ramble.";
 "One download, then you can talk." = "Un téléchargement, et vous pourrez parler.";
-"Getting ready, %@" = "Préparation : %@";
+"Getting ready, %@" = "Préparation : %@";
 "Show me around" = "Faire le tour";
 
 /* The whisper and the lips, to try */
@@ -561,7 +561,7 @@
 "Your microphone is now at %@. Try again." = "Votre micro est maintenant à %@. Réessayez.";
 "The camera is on only while you dictate, and no picture is saved." = "La caméra n’est active que pendant que vous dictez, et aucune image n’est enregistrée.";
 "One download, %@." = "Un seul téléchargement, %@.";
-"Do you often whisper in English?" = "Vous chuchotez souvent en anglais ?";
+"Do you often whisper in English?" = "Vous chuchotez souvent en anglais ?";
 "One more download, %@, makes fewer mistakes. It can wait." = "Encore un téléchargement, %@, pour moins d’erreurs. Rien ne presse.";
 "This also turns on “%@”." = "Cela active aussi « %@ ».";
 "Whispering works. This download makes it better in English." = "Vous pouvez déjà chuchoter. Avec ce téléchargement, ce sera encore mieux en anglais.";

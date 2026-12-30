@@ -92,6 +92,23 @@ struct EvenLines: Layout {
     }
 }
 
+extension String {
+    /// For words that break into lines: a number, a word of one or two letters and the first word of
+    /// a sentence stay with the next word, so that no line ends with one of them.
+    var withShortWordsHeld: String {
+        /// The last sign of a word, inside of a closing quotation mark.
+        func end(_ word: String) -> Character? { word.last { !"”“\"»’".contains($0) } }
+        let words = components(separatedBy: " ")
+        return words.indices.dropFirst().reduce(words[0]) { held, at in
+            let word = words[at - 1]
+            let goesOn = end(word).map { $0.isLetter || $0.isNumber } ?? false
+            let isFirst = at > 1 && end(words[at - 2]).map { ".!?…".contains($0) } ?? false
+            let isShort = word.filter { $0.isLetter || $0.isNumber }.count < 3 || word.allSatisfy(\.isNumber)
+            return held + (goesOn && (isFirst || isShort) ? "\u{00A0}" : " ") + words[at]
+        }
+    }
+}
+
 /// The one way on, and under it whatever else can be done here. Without a way on its place
 /// stays free: "Not now" is where it was, and nobody presses it for "Next".
 struct StageFoot<Main: View, Rest: View>: View {

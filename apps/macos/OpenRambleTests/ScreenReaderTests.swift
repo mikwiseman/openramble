@@ -809,7 +809,8 @@ final class ScreenReaderTests: XCTestCase {
             self.axStrings().contains("\(L10n.mac("Lip reading added the underlined words.")) river")
         }
         try await wait("and the word is there") { self.axStrings().contains("Meet me by the river after seven.") }
-        try await click(L10n.tr("Done"), in: host)
+        // The same × as on every page of the walk.
+        try await click(L10n.mac("Close"), in: host)
         // The page takes its signs along a moment after Settings is there.
         try await wait("back in Settings, and nothing is left of it") { model.page == .settings && state.padSigns == nil }
         XCTAssertFalse(table.isWatched)

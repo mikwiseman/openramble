@@ -131,10 +131,11 @@ struct VoicePage: View {
 
     private func title(_ text: String, _ role: WindowType.Role) -> some View {
         EvenLines(widest: role.size == WindowType.lead.size ? StageSize.lead : .infinity) {
-            Text(text)
+            Text(text.withShortWordsHeld)
                 .written(role, stage.advice != nil || stage == .taught ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(text)
                 .accessibilityAddTraits(.isHeader)
         }
     }
