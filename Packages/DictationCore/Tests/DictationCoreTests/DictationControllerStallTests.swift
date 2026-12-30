@@ -129,7 +129,8 @@ final class DictationControllerStallTests: XCTestCase {
             overlay: NullOverlay(),
             sounds: NullSounds(),
             recordingRecovery: RecordingRecoveryStore(directory: recovered),
-            transcriptionDeadline: { _ in .milliseconds(80) }
+            transcriptionDeadline: { _ in .milliseconds(80) },
+            recoveryForegroundGrace: .seconds(20)
         )
         var notices: [DictationNotice] = []
         controller.onNotice = { notices.append($0) }
@@ -170,6 +171,7 @@ final class DictationControllerStallTests: XCTestCase {
             inserter: inserter,
             overlay: NullOverlay(),
             sounds: NullSounds(),
+            recoveryForegroundGrace: .seconds(20),
             insertionDeadline: .milliseconds(50)
         )
         var notices: [DictationNotice] = []
@@ -200,6 +202,7 @@ final class DictationControllerStallTests: XCTestCase {
             inserter: SlowInserter(),
             overlay: NullOverlay(),
             sounds: NullSounds(),
+            recoveryForegroundGrace: .seconds(20),
             insertionDeadline: .milliseconds(50)
         )
         var notices: [DictationNotice] = []
@@ -230,6 +233,7 @@ final class DictationControllerStallTests: XCTestCase {
             inserter: inserter,
             overlay: NullOverlay(),
             sounds: NullSounds(),
+            recoveryForegroundGrace: .seconds(20),
             returnDeadline: .milliseconds(50)
         )
         var notices: [DictationNotice] = []
@@ -261,6 +265,7 @@ final class DictationControllerStallTests: XCTestCase {
             overlay: NullOverlay(),
             sounds: NullSounds(),
             pipeline: { _ in TextPipeline(allowPressReturnCommand: true) },
+            recoveryForegroundGrace: .seconds(20),
             returnDeadline: .milliseconds(50)
         )
         var notices: [DictationNotice] = []
@@ -297,7 +302,8 @@ final class DictationControllerStallTests: XCTestCase {
             sounds: NullSounds(),
             recordingRecovery: RecordingRecoveryStore(directory: recovered),
             prepareForTranscription: { try await suspendForever() },
-            prepareDeadline: .milliseconds(80)
+            prepareDeadline: .milliseconds(80),
+            recoveryForegroundGrace: .seconds(20)
         )
         var notices: [DictationNotice] = []
         controller.onNotice = { notices.append($0) }
@@ -334,7 +340,8 @@ final class DictationControllerStallTests: XCTestCase {
             sounds: NullSounds(),
             recordingRecovery: RecordingRecoveryStore(directory: recovered),
             prepareForTranscription: { preparedBox.value += 1 },
-            prepareDeadline: .seconds(5)
+            prepareDeadline: .seconds(5),
+            recoveryForegroundGrace: .seconds(20)
         )
         var inserted = false
         controller.onTextInserted = { _ in inserted = true }
@@ -362,7 +369,8 @@ final class DictationControllerStallTests: XCTestCase {
             overlay: NullOverlay(),
             sounds: NullSounds(),
             recordingRecovery: RecordingRecoveryStore(directory: recovered),
-            transcriptionDeadline: { _ in .seconds(30) }
+            transcriptionDeadline: { _ in .seconds(30) },
+            recoveryForegroundGrace: .seconds(20)
         )
         var notices: [DictationNotice] = []
         controller.onNotice = { notices.append($0) }
@@ -456,7 +464,8 @@ final class DictationControllerStallTests: XCTestCase {
             transcriptionDeadline: { _ in .milliseconds(80) },
             prepareForTranscription: { try await Task.sleep(for: .milliseconds(300)) },
             prepareDeadline: .seconds(1),
-            captureFreezeDeadline: .milliseconds(50)
+            captureFreezeDeadline: .milliseconds(50),
+            recoveryForegroundGrace: .seconds(20)
         )
         var notices: [DictationNotice] = []
         controller.onNotice = { notices.append($0) }
@@ -508,7 +517,7 @@ final class DictationControllerStallTests: XCTestCase {
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
         controller.stop()
-        let giveUp = ContinuousClock.now + .seconds(10)
+        let giveUp = ContinuousClock.now + .seconds(60)
         while controller.state != .idle, ContinuousClock.now < giveUp {
             await Task.yield()
             try? await Task.sleep(for: .milliseconds(2))
@@ -534,7 +543,8 @@ final class DictationControllerStallTests: XCTestCase {
             sounds: NullSounds(),
             recordingRecovery: RecordingRecoveryStore(directory: recovered),
             prepareForTranscription: { try await suspendForever() },
-            prepareDeadline: .seconds(5)
+            prepareDeadline: .seconds(5),
+            recoveryForegroundGrace: .seconds(20)
         )
         var notices: [DictationNotice] = []
         controller.onNotice = { notices.append($0) }

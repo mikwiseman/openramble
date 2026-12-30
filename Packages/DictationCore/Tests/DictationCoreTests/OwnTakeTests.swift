@@ -8,7 +8,7 @@ import XCTest
 @MainActor
 final class OwnTakeTests: XCTestCase {
     private func waitUntil(
-        timeout: Duration = .seconds(3),
+        timeout: Duration = .seconds(60),
         _ predicate: @escaping () async -> Bool
     ) async -> Bool {
         let end = ContinuousClock.now + timeout

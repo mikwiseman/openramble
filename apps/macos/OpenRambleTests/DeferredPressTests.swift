@@ -19,7 +19,7 @@ final class DeferredPressTests: XCTestCase {
     override func tearDown() async throws { harness.tearDown() }
 
     private func until(_ condition: () -> Bool) async throws {
-        let end = ContinuousClock.now + .seconds(3)
+        let end = ContinuousClock.now + .seconds(60)
         while !condition() {
             guard ContinuousClock.now < end else {
                 XCTFail("Timed out waiting for dictation")

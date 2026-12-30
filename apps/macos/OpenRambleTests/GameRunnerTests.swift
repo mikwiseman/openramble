@@ -2790,7 +2790,7 @@ final class GameRunnerTests: XCTestCase {
     private func awaitEvent(
         file: StaticString = #filePath, line: UInt = #line, _ happened: () -> Bool
     ) async throws {
-        let limit = ContinuousClock.now.advanced(by: .seconds(5))
+        let limit = ContinuousClock.now.advanced(by: .seconds(60))
         while !happened() {
             guard ContinuousClock.now < limit else {
                 XCTFail("Expected event never arrived", file: file, line: line)

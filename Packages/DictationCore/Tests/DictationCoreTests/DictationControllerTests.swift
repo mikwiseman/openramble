@@ -370,7 +370,8 @@ final class DictationControllerTests: XCTestCase {
             inserter: inserter ?? self.inserter,
             overlay: overlay,
             sounds: sounds,
-            pipeline: { _ in TextPipeline(replacements: replacements) }
+            pipeline: { _ in TextPipeline(replacements: replacements) },
+            recoveryForegroundGrace: .seconds(20)
         )
     }
 
@@ -378,7 +379,7 @@ final class DictationControllerTests: XCTestCase {
         _ what: String, file: StaticString = #filePath, line: UInt = #line,
         _ condition: () async -> Bool
     ) async throws {
-        let deadline = ContinuousClock.now + .seconds(5)
+        let deadline = ContinuousClock.now + .seconds(60)
         while ContinuousClock.now < deadline {
             if await condition() { return }
             try await Task.sleep(for: .milliseconds(2))
@@ -390,7 +391,7 @@ final class DictationControllerTests: XCTestCase {
     /// Let the controller's background tasks finish their work.
     /// Give the overlay's independently-scheduled presents time to land.
     private func waitForPresentedStates(atLeast count: Int) async -> [DictationState] {
-        let deadline = ContinuousClock.now + .seconds(2)
+        let deadline = ContinuousClock.now + .seconds(60)
         while ContinuousClock.now < deadline {
             let states = await overlay.presentedStates
             if states.count >= count { return states }
@@ -423,7 +424,8 @@ final class DictationControllerTests: XCTestCase {
             },
             inserter: inserter,
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
@@ -455,7 +457,8 @@ final class DictationControllerTests: XCTestCase {
             transcribeSamples: { _ in ASRResult(text: "fast", audioDuration: 2, processingDuration: 0.1) },
             inserter: inserter,
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
@@ -491,7 +494,8 @@ final class DictationControllerTests: XCTestCase {
             },
             inserter: inserter,
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
@@ -531,7 +535,8 @@ final class DictationControllerTests: XCTestCase {
             inserter: inserter,
             overlay: overlay,
             sounds: sounds,
-            recordingReadableDeadline: .milliseconds(80)
+            recordingReadableDeadline: .milliseconds(80),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.onNotice = { notices.append($0) }
 
@@ -573,7 +578,8 @@ final class DictationControllerTests: XCTestCase {
             overlay: overlay,
             sounds: sounds,
             recordingRecovery: StalledRecoveryStore(gate: recoveryGate),
-            recordingPreserveDeadline: .milliseconds(50)
+            recordingPreserveDeadline: .milliseconds(50),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.onNotice = { notices.append($0) }
         controller.historyEndsWithApp = { false }
@@ -614,7 +620,8 @@ final class DictationControllerTests: XCTestCase {
             inserter: inserter,
             overlay: overlay,
             sounds: sounds,
-            recordingRecovery: RecordingRecoveryStore(directory: recoveryDirectory)
+            recordingRecovery: RecordingRecoveryStore(directory: recoveryDirectory),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.onNotice = { notices.append($0) }
         controller.historyEndsWithApp = { false }
@@ -701,7 +708,8 @@ final class DictationControllerTests: XCTestCase {
             transcribe: { _ in ASRResult(text: "\u{043F}\u{0440}\u{0438}\u{0432}\u{0435}\u{0442}", audioDuration: 2, processingDuration: 0.1) },
             inserter: inserter,
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
@@ -729,7 +737,8 @@ final class DictationControllerTests: XCTestCase {
             transcribe: { _ in ASRResult(text: "\u{043F}\u{0440}\u{0438}\u{0432}\u{0435}\u{0442}", audioDuration: 2, processingDuration: 0.1) },
             inserter: inserter,
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
@@ -760,7 +769,8 @@ final class DictationControllerTests: XCTestCase {
             transcribe: { _ in ASRResult(text: "\u{043F}\u{0440}\u{0438}\u{0432}\u{0435}\u{0442}", audioDuration: 2, processingDuration: 0.1) },
             inserter: inserter,
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
@@ -872,7 +882,8 @@ final class DictationControllerTests: XCTestCase {
             inserter: inserter,
             overlay: overlay,
             sounds: sounds,
-            pipeline: { _ in pipeline }
+            pipeline: { _ in pipeline },
+            recoveryForegroundGrace: .seconds(20)
         )
         var finished = 0
         controller.onTakeFinished = { _, _, _, _, _ in
@@ -921,6 +932,10 @@ final class DictationControllerTests: XCTestCase {
         await settle()
         controller.stop()
         // The first notice of a process now and then takes 150 ms on a busy machine.
+        for _ in 0..<12_000 {
+            guard await overlay.notices.isEmpty else { break }
+            try await Task.sleep(for: .milliseconds(5))
+        }
         for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
 
         let notices = await overlay.notices
@@ -1097,7 +1112,8 @@ final class DictationControllerTests: XCTestCase {
             inserter: waiting,
             overlay: overlay,
             sounds: sounds,
-            pipeline: { _ in TextPipeline() }
+            pipeline: { _ in TextPipeline() },
+            recoveryForegroundGrace: .seconds(20)
         )
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
@@ -1146,7 +1162,7 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertEqual(controller.state, .inserting)
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        let deadline = ContinuousClock.now + .seconds(1)
+        let deadline = ContinuousClock.now + .seconds(60)
         while await capture.startCount < 2, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -1179,7 +1195,7 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertEqual(controller.state, .inserting)
 
         _ = try await waitForPaste(landed, count: 2)
-        let deadline = ContinuousClock.now + .seconds(1)
+        let deadline = ContinuousClock.now + .seconds(60)
         while controller.state != .idle, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -1209,7 +1225,7 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertEqual(controller.state, .inserting)
 
         _ = try await waitForPaste(landed, count: 2)
-        let deadline = ContinuousClock.now + .seconds(1)
+        let deadline = ContinuousClock.now + .seconds(60)
         while controller.state != .idle, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -1235,7 +1251,7 @@ final class DictationControllerTests: XCTestCase {
         controller.stop()
         XCTAssertEqual(controller.state, .inserting)
 
-        let deadline = ContinuousClock.now + .seconds(1)
+        let deadline = ContinuousClock.now + .seconds(60)
         while controller.state != .listening, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -1300,7 +1316,7 @@ final class DictationControllerTests: XCTestCase {
         _ inserter: LandedPasteInserter,
         count: Int
     ) async throws -> ContinuousClock.Instant {
-        let deadline = ContinuousClock.now + .seconds(2)
+        let deadline = ContinuousClock.now + .seconds(60)
         while inserter.pasteCount < count, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(2))
         }
@@ -1329,7 +1345,8 @@ final class DictationControllerTests: XCTestCase {
             inserter: inserter,
             targetApplicationSnapshot: { cached },
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
@@ -1353,7 +1370,8 @@ final class DictationControllerTests: XCTestCase {
             inserter: inserter,
             targetApplicationSnapshot: { [told] in told },
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
@@ -1387,7 +1405,8 @@ final class DictationControllerTests: XCTestCase {
             inserter: landed,
             targetApplicationSnapshot: { snapshot.frontmostApplication() },
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
@@ -1546,7 +1565,8 @@ extension DictationControllerTests {
             transcribeSamples: { _ in
                 ASRResult(text: "Paint it blue. Scratch that.", audioDuration: 3, processingDuration: 0)
             },
-            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds()
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         var handedOver = false
         controller.onFinishedTake = { _ in handedOver = true; return true }

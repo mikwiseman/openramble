@@ -165,7 +165,8 @@ final class LeadingEarTakeTests: XCTestCase {
                     replacements: take.taught, allowPressReturnCommand: true, mode: take.mode,
                     context: DictationContext(leavesYoOut: take.leavesYoOut)
                 )
-            }
+            },
+            recoveryForegroundGrace: .seconds(20)
         )
         let asked = asked
         controller.secondEar = {

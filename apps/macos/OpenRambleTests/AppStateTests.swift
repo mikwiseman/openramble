@@ -1408,7 +1408,7 @@ final class AppStateTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
-        let deadline = ContinuousClock.now + .seconds(5)
+        let deadline = ContinuousClock.now + .seconds(60)
         while ContinuousClock.now < deadline {
             let messages = await overlay.notices.map(\.message)
             if messages.contains(where: { $0.contains(fragment) }) { return }

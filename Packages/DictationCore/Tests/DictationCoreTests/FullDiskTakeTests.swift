@@ -79,7 +79,8 @@ final class FullDiskTakeTests: XCTestCase {
         let controller = DictationController(
             capture: capture,
             transcribe: { _ in ASRResult(text: "Ship it.", audioDuration: 2, processingDuration: 0.1) },
-            inserter: paste, overlay: overlay, sounds: FakeSounds(), disposer: given.disposer
+            inserter: paste, overlay: overlay, sounds: FakeSounds(), disposer: given.disposer,
+            recoveryForegroundGrace: .seconds(20)
         )
         var finished = 0
         controller.onTakeFinished = { _, _, _, _, _ in
@@ -109,7 +110,7 @@ final class FullDiskTakeTests: XCTestCase {
     }
 
     private func waitForStarts(_ count: Int, _ capture: NumberedTakes) async throws {
-        let end = ContinuousClock.now.advanced(by: .seconds(2))
+        let end = ContinuousClock.now.advanced(by: .seconds(60))
         while await capture.startCount < count, ContinuousClock.now < end {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -148,7 +149,8 @@ final class FullDiskTakeTests: XCTestCase {
         let controller = DictationController(
             capture: take, transcribe: { _ in throw CancellationError() },
             transcribeSamples: { _ in ASRResult(text: "Make it shorter.", audioDuration: 2, processingDuration: 0) },
-            inserter: inserter, overlay: overlay, sounds: FakeSounds(), disposer: given.disposer
+            inserter: inserter, overlay: overlay, sounds: FakeSounds(), disposer: given.disposer,
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.transformBeforeInsert = { _, _ in throw OnDeviceIntelligenceError.unavailable }
         var filed: [(String, URL)] = []
@@ -235,7 +237,8 @@ final class FullDiskTakeTests: XCTestCase {
                 await gate.pass()
                 throw ASREngineError.inferenceFailed("injected")
             },
-            inserter: inserter, overlay: overlay, sounds: FakeSounds(), disposer: given.disposer
+            inserter: inserter, overlay: overlay, sounds: FakeSounds(), disposer: given.disposer,
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         try await waitUntil { controller.state == .listening }
@@ -306,7 +309,8 @@ final class FullDiskTakeTests: XCTestCase {
             overlay: overlay,
             sounds: FakeSounds(),
             disposer: given.disposer,
-            pipeline: { _ in TextPipeline() }
+            pipeline: { _ in TextPipeline() },
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.onTakeFinished = { _, _, _, _, _ in historyKeeps }
         controller.historyEndsWithApp = { historyIsOff }
@@ -320,7 +324,7 @@ final class FullDiskTakeTests: XCTestCase {
     }
 
     private func waitUntil(_ predicate: () -> Bool) async throws {
-        let end = ContinuousClock.now.advanced(by: .seconds(8))
+        let end = ContinuousClock.now.advanced(by: .seconds(60))
         while !predicate(), ContinuousClock.now < end {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -350,7 +354,7 @@ private final class GivenUpFiles: @unchecked Sendable {
         try? await Task.sleep(for: .milliseconds(100))
         let markers = removed.value.filter { $0 == Self.marker }.count
         disposer.submit(Self.marker)
-        let end = ContinuousClock.now.advanced(by: .seconds(8))
+        let end = ContinuousClock.now.advanced(by: .seconds(60))
         while removed.value.filter({ $0 == Self.marker }).count == markers, ContinuousClock.now < end {
             try? await Task.sleep(for: .milliseconds(5))
         }

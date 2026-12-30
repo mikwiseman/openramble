@@ -48,7 +48,8 @@ final class OthersOnlyTakeTests: XCTestCase {
             inserter: inserter,
             overlay: FakeOverlay(),
             sounds: FakeSounds(),
-            pipeline: { _ in TextPipeline() }
+            pipeline: { _ in TextPipeline() },
+            recoveryForegroundGrace: .seconds(20)
         )
         let steps = Array(repeating: WhisperMode.Step(
             spokenLong: likeness, whisperedLong: 0.1, loudness: 0, isVoiced: true
@@ -88,7 +89,7 @@ final class OthersOnlyTakeTests: XCTestCase {
     }
 
     private func waitUntil(_ predicate: () -> Bool) async throws {
-        let end = ContinuousClock.now + .seconds(8)
+        let end = ContinuousClock.now + .seconds(60)
         while !predicate(), ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(predicate())
     }

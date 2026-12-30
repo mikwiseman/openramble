@@ -261,7 +261,8 @@ final class RefusedSoundTests: XCTestCase {
                 },
                 inserter: paste,
                 overlay: FakeOverlay(),
-                sounds: FakeSounds()
+                sounds: FakeSounds(),
+                recoveryForegroundGrace: .seconds(20)
             )
             controller.filterVoiceLockWords = { words, _ in
                 rejected.set(words.map(\.text).joined(separator: " "))
@@ -372,7 +373,8 @@ final class RefusedSoundTests: XCTestCase {
             },
             inserter: paste,
             overlay: FakeOverlay(),
-            sounds: FakeSounds()
+            sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.filterVoiceLockWords = { _, _ in .suppressAll(score: 0) }
         controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
@@ -767,7 +769,8 @@ final class RefusedSoundTests: XCTestCase {
             },
             inserter: paste,
             overlay: FakeOverlay(),
-            sounds: FakeSounds()
+            sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.filterVoiceLockWords = { _, _ in .suppressAll(score: 0) }
         controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
@@ -1189,7 +1192,8 @@ final class RefusedSoundTests: XCTestCase {
             },
             inserter: paste,
             overlay: FakeOverlay(),
-            sounds: FakeSounds()
+            sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.filterVoiceLockWords = { words, _ in
             rejected.set(words.map(\.text).joined(separator: " "))
@@ -1602,7 +1606,8 @@ final class RefusedSoundTests: XCTestCase {
             },
             inserter: paste,
             overlay: FakeOverlay(),
-            sounds: FakeSounds()
+            sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.filterVoiceLockWords = { words, _ in
             refused.set(words.map(\.text).joined(separator: " ") == other)
@@ -1679,7 +1684,8 @@ final class RefusedSoundTests: XCTestCase {
                 },
                 inserter: paste,
                 overlay: FakeOverlay(),
-                sounds: FakeSounds()
+                sounds: FakeSounds(),
+                recoveryForegroundGrace: .seconds(20)
             )
             controller.secondEar = {
                 let read: @Sendable (String) async -> String = { who in
@@ -1824,7 +1830,8 @@ final class RefusedSoundTests: XCTestCase {
             },
             inserter: paste,
             overlay: FakeOverlay(),
-            sounds: FakeSounds()
+            sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.filterVoiceLockWords = { _, _ in .suppressAll(score: 0) }
         controller.voiceCleaner = { VoiceCleanerSource { RefusedAudioCleaner(clean) } }
@@ -1862,7 +1869,8 @@ final class RefusedSoundTests: XCTestCase {
             transcribeSamples: { _ in clean },
             inserter: openPaste,
             overlay: FakeOverlay(),
-            sounds: FakeSounds()
+            sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         openController.lipReading = {
             LipReadingSource(

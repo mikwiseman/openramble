@@ -741,7 +741,8 @@ final class VoiceOfferPolicyTests: XCTestCase {
             capture: capture,
             transcribe: { _ in ASRResult(text: sentence, audioDuration: 3, processingDuration: 0.01) },
             transcribeSamples: { _ in ASRResult(text: sentence, audioDuration: 3, processingDuration: 0.01) },
-            inserter: inserter, overlay: overlay, sounds: FakeSounds()
+            inserter: inserter, overlay: overlay, sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         var heard = WhispersHeard(), offers = VoiceOfferState(), now = baseTime
         var asked: [VoiceOfferPolicy.Decision] = [], finished = 0
@@ -905,7 +906,8 @@ final class VoiceOfferPolicyTests: XCTestCase {
             transcribeSamples: { _ in ASRResult(text: "Please check the draft.", audioDuration: 2.0, processingDuration: 0.01) },
             inserter: inserter,
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
 
         var delivered: [(stateAtCallback: DictationState, count: Int, notice: DictationNotice?)] = []
@@ -941,7 +943,8 @@ final class VoiceOfferPolicyTests: XCTestCase {
             },
             inserter: inserter,
             overlay: overlay,
-            sounds: sounds
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.onTakeFinished = { _, _, _, _, _ in true }
         controller.filterVoiceLockWords = { _, _ in .suppressAll(score: 0.08) }

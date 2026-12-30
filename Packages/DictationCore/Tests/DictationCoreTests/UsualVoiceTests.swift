@@ -49,7 +49,7 @@ final class UsualVoiceTests: XCTestCase {
             key = "A"
             await capture.setBufferedSamples(sound)
             controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            let end = ContinuousClock.now + .seconds(4)
+            let end = ContinuousClock.now + .seconds(60)
             while controller.state != .listening, ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(3)) }
             XCTAssertEqual(controller.state, .listening)
             controller.stop()
@@ -96,7 +96,7 @@ final class UsualVoiceTests: XCTestCase {
         controller.voiceSampleDate = { [sample] _ in sample }
         controller.onQuietBuiltInThreeMicTake = { $0.run() }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        let end = ContinuousClock.now + .seconds(4)
+        let end = ContinuousClock.now + .seconds(60)
         while controller.state != .listening, ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(3)) }
         controller.stop()
         while controller.hasUnfinishedTakes, ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(3)) }
@@ -261,7 +261,7 @@ extension UsualVoiceTests {
             var history = [String]()
             controller.onFinishedTake = { history.append($0.text); return true }
             controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            let end = ContinuousClock.now + .seconds(4)
+            let end = ContinuousClock.now + .seconds(60)
             while controller.state != .listening, ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(3)) }
             XCTAssertEqual(controller.state, .listening)
             if change == .microphone || change == .switchedBack { mic.set("B") }

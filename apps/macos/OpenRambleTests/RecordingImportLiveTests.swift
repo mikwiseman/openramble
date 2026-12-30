@@ -86,7 +86,7 @@ final class RecordingImportLiveTests: XCTestCase {
         }
         // onFinished reports a saved transcript. The worker unloads the
         // model asynchronously once it finds the queue empty.
-        let deadline = ContinuousClock.now + .seconds(5)
+        let deadline = ContinuousClock.now + .seconds(60)
         while await engine.isPrepared, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(10))
         }

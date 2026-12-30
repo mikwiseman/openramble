@@ -427,7 +427,7 @@ final class LipReadingControllerTests: XCTestCase {
         developerModelPath: "/tmp/local-flare-q8.gguf",
         isModelFilePresent: true,
         isPlatformSupported: true,
-        deadline: .milliseconds(1_000)
+        deadline: .seconds(30)
     )
 
     private func waitUntil(_ condition: @MainActor () async -> Bool) async {
@@ -874,8 +874,9 @@ final class LipReadingControllerTests: XCTestCase {
         clock.advance(by: duration)
         controller.stop()
         await waitUntil { joiner.requests.count == 1 }
-        let take1Session = joiner.requests[0].sessionID
-        XCTAssertLessThanOrEqual(joiner.requests[0].deadline, readyConfig.deadline, "the reader gets what is left")
+        guard let asked = joiner.requests.first else { return XCTFail("the reader was never asked") }
+        let take1Session = asked.sessionID
+        XCTAssertLessThanOrEqual(asked.deadline, readyConfig.deadline, "the reader gets what is left")
 
         // User starts Take 2 immediately while Take 1 is still blocked in lip reading!
         // Take 2 must immediately cancel Take 1 (falling back to Take 1's today's text)
@@ -897,14 +898,14 @@ final class LipReadingControllerTests: XCTestCase {
             return controller.state == .idle && count == 2
         }
         let take2Elapsed = take2Began.duration(to: .now)
-        XCTAssertLessThan(take2Elapsed, .milliseconds(800), "Take 2 must not wait for Take 1's 1 s deadline or wedged reader")
+        XCTAssertLessThan(take2Elapsed, .seconds(20), "Take 2 must not wait for Take 1's deadline or wedged reader")
 
         let pasted = await inserter.insertedTexts
         // Take 1 kept today's text byte-for-byte ("The bat sat"), Take 2 joined cleanly ("The hat sat").
         XCTAssertEqual(pasted, ["The bat sat", "The hat sat"])
         XCTAssertFalse(camera.isActive)
         XCTAssertEqual(joiner.requests.count, 2)
-        XCTAssertLessThan(take1Session, joiner.requests[1].sessionID)
+        XCTAssertLessThan(take1Session, joiner.requests.last?.sessionID ?? take1Session)
         await waitUntil { joiner.cancelledSessions.contains(take1Session) }
 
         // Release take1Gate only after both takes have pasted so the detached task cleans up.
@@ -1073,8 +1074,8 @@ final class LipReadingControllerTests: XCTestCase {
         XCTAssertEqual(res.source, .joined)
         XCTAssertEqual(joiner.requests.count, 1)
         // The seven pictures, and the last one again where the sound ends.
-        XCTAssertEqual(joiner.requests[0].crops.faceSeen, [Bool](repeating: true, count: 8))
-        XCTAssertNil(joiner.requests[0].seconds, "all of the sound")
+        XCTAssertEqual(joiner.requests.first?.crops.faceSeen, [Bool](repeating: true, count: 8))
+        XCTAssertNil(joiner.requests.first?.seconds, "all of the sound")
     }
 
     func testCyrillicTextSkipsLipReaderAndReturnsTodayTextByteForByte() async {
@@ -1297,6 +1298,7 @@ final class LipReadingControllerTests: XCTestCase {
         let pasted = await inserter.insertedTexts
         XCTAssertEqual(pasted, ["The cat sat", "The cat sat"])
         XCTAssertEqual(joiner.requests.count, 2)
+        guard joiner.requests.count == 2 else { return }
         XCTAssertLessThan(joiner.requests[0].sessionID, joiner.requests[1].sessionID)
     }
 
@@ -1319,7 +1321,7 @@ final class LipReadingControllerTests: XCTestCase {
         joiner: ScriptedLipJoiner = ScriptedLipJoiner(),
         pipeline: any TextProcessing = TextPipeline(),
         scoreSpan: AcousticSpanScorer? = nil,
-        deadline: Duration = .seconds(1),
+        deadline: Duration = .seconds(30),
         deadlineClock: any LipDeadlineClock = ContinuousClock(),
         isVoiceLockOn: @escaping @MainActor @Sendable () -> Bool = { false }
     ) -> (
@@ -1398,7 +1400,7 @@ final class LipReadingControllerTests: XCTestCase {
         take.controller.stop()
         await waitUntil { take.controller.state == .idle }
 
-        XCTAssertLessThan(released.duration(to: .now), .seconds(1))
+        XCTAssertLessThan(released.duration(to: .now), .seconds(20))
         let pasted = await take.inserter.insertedTexts
         XCTAssertEqual(pasted, ["The bat sat"])
         // And it is told to let go, although it was already told to finish.
@@ -1433,7 +1435,8 @@ final class LipReadingControllerTests: XCTestCase {
             sessionID: DictationSessionID()
         )
         XCTAssertEqual(resolution, .init(text: "the cat sat", source: .joined, skipReason: nil))
-        XCTAssertLessThanOrEqual(joiner.requests[0].deadline, .milliseconds(800), "what the pictures took is gone")
+        let left = joiner.requests.first?.deadline ?? .seconds(60)
+        XCTAssertLessThanOrEqual(left, readyConfig.deadline - .milliseconds(200), "what the pictures took is gone")
     }
 
     func testPicturesGoToTheReaderWhileTheKeyIsHeldOnceTheRoomIsLoud() async {

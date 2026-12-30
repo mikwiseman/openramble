@@ -204,7 +204,8 @@ final class EnglishEyesTakeTests: XCTestCase {
                 return Self.heard(take.first, steps: steps)
             },
             readSamples: { _ in audio }, inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
-            pipeline: { _ in TextPipeline(allowPressReturnCommand: true) }
+            pipeline: { _ in TextPipeline(allowPressReturnCommand: true) },
+            recoveryForegroundGrace: .seconds(20)
         )
         if let clock = take.clock { controller.takeClock = clock }
         if let changed = take.changed ?? take.changeAtMatch {

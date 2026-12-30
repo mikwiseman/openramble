@@ -297,7 +297,7 @@ final class TextInserterTests: XCTestCase {
         let task = Task {
             try await inserter.insert("hello", into: target)
         }
-        let deadline = ContinuousClock.now + .seconds(1)
+        let deadline = ContinuousClock.now + .seconds(60)
         while system.postedKeys.isEmpty, ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(1))
         }
@@ -1287,7 +1287,7 @@ final class TextInserterTests: XCTestCase {
         let target = target
         let system = try XCTUnwrap(system)
         let task = Task { try await inserter.insert("DICTATED", into: target) }
-        let posted = ContinuousClock.now + .seconds(1)
+        let posted = ContinuousClock.now + .seconds(60)
         while system.postedKeys.isEmpty, ContinuousClock.now < posted {
             try await Task.sleep(for: .milliseconds(1))
         }
@@ -1361,7 +1361,7 @@ final class TextInserterTests: XCTestCase {
         let target = target
 
         let first = Task { try await inserter.insert("FIRST", into: target) }
-        let clearDeadline = ContinuousClock.now + .seconds(1)
+        let clearDeadline = ContinuousClock.now + .seconds(60)
         while !gatedPasteboard.hasClearedRestore, ContinuousClock.now < clearDeadline {
             try await Task.sleep(for: .milliseconds(1))
         }

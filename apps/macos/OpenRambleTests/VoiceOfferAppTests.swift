@@ -131,7 +131,7 @@ final class VoiceOfferAppTests: XCTestCase {
 
     private func waitUntil(
         _ condition: @escaping @MainActor () -> Bool,
-        timeout: Duration = .seconds(3),
+        timeout: Duration = .seconds(60),
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {

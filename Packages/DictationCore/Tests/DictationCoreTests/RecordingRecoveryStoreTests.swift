@@ -102,7 +102,7 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         XCTAssertTrue(initial.recordings.isEmpty)
         XCTAssertTrue(FileManager.default.fileExists(atPath: fresh.path))
 
-        let deadline = Date().addingTimeInterval(2)
+        let deadline = Date().addingTimeInterval(60)
         var recoveredFiles: [URL] = []
         while Date() < deadline {
             recoveredFiles = try await store.recordings()
@@ -131,7 +131,7 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         XCTAssertTrue(whileLeased.isEmpty)
 
         try handle.close()
-        let deadline = Date().addingTimeInterval(2)
+        let deadline = Date().addingTimeInterval(60)
         var recoveredFiles: [URL] = []
         while Date() < deadline {
             recoveredFiles = try await store.recordings()
@@ -165,7 +165,7 @@ final class RecordingRecoveryStoreTests: XCTestCase {
 
         _ = try await store.importAbandoned(from: takes)
 
-        let deadline = Date().addingTimeInterval(2)
+        let deadline = Date().addingTimeInterval(60)
         while Date() < deadline {
             if try await store.recordings().count == 1,
                !FileManager.default.fileExists(atPath: pending.path) {
@@ -356,7 +356,7 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         let outcome = await ticket.value()
         XCTAssertEqual(outcome, .deleted)
 
-        let deadline = Date().addingTimeInterval(2)
+        let deadline = Date().addingTimeInterval(60)
         while Date() < deadline,
               FileManager.default.fileExists(atPath: source.path)
                 || FileManager.default.fileExists(atPath: ticket.destinationURL.path) {
@@ -1104,7 +1104,7 @@ final class RecordingRecoveryStoreTests: XCTestCase {
 
         disposer.submit(second)
 
-        let deadline = Date().addingTimeInterval(0.3)
+        let deadline = Date().addingTimeInterval(0.5)
         while Date() < deadline, FileManager.default.fileExists(atPath: second.path) {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -1122,7 +1122,7 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         let disposer = RecordingFileDisposer()
         disposer.submit(first)
         disposer.submit(second)
-        let deadline = Date().addingTimeInterval(1)
+        let deadline = Date().addingTimeInterval(60)
         while Date() < deadline, [first, second].contains(where: { FileManager.default.fileExists(atPath: $0.path) }) {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -1200,7 +1200,7 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         // Capture registered the path, Escape won, but non-cancellable open
         // has not returned yet. ENOENT must not be mistaken for completion.
         disposer.submit(late)
-        let intentDeadline = Date().addingTimeInterval(2)
+        let intentDeadline = Date().addingTimeInterval(60)
         while Date() < intentDeadline, disposer.retainedOperationCount != 0 {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -1660,7 +1660,7 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         let saved = try XCTUnwrap(preserved)
         XCTAssertTrue(FileManager.default.fileExists(atPath: saved.path))
 
-        let deadline = Date().addingTimeInterval(2)
+        let deadline = Date().addingTimeInterval(60)
         while Date() < deadline, FileManager.default.fileExists(atPath: saved.path) {
             try await Task.sleep(for: .milliseconds(10))
         }

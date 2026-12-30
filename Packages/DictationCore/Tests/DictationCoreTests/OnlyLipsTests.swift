@@ -212,7 +212,7 @@ final class OnlyLipsTests: XCTestCase {
 
     private func dictate(
         _ film: Film, heard: String = "", isLocked: Bool = true, isOn: Bool = true, withCamera: Bool = true, samples: [Float] = room, seconds: Double = 4,
-        signs: [Double]? = nil, ofOne: [Double]? = nil, expectsEnglish: Bool = true, matcher: (any LipVoiceMatching)? = nil, clock: any LipDeadlineClock = ContinuousClock(),
+        signs: [Double]? = nil, ofOne: [Double]? = nil, expectsEnglish: Bool = true, matcher: (any LipVoiceMatching)? = nil, clock: any LipDeadlineClock = HandClock(),
         rewrites: Bool = false, knowsMouth: Bool = false, english: [TwoReaders.Word] = [], englishTakes: Duration = .zero,
         lock: VoiceLockWordFilterResult? = nil, unlocked: String? = nil, lost: Duration? = nil,
         whileWriting: (@MainActor (DictationController) async throws -> Void)? = nil
@@ -225,7 +225,8 @@ final class OnlyLipsTests: XCTestCase {
                 ASRResult(text: heard, audioDuration: seconds, processingDuration: 0, usedSpeakerConditioning: isLocked)
             },
             inserter: inserter, overlay: overlay, sounds: FakeSounds(),
-            disposer: RecordingFileDisposer(remove: { _ in }, exists: { _ in false }, intentPersistence: { $0 })
+            disposer: RecordingFileDisposer(remove: { _ in }, exists: { _ in false }, intentPersistence: { $0 }),
+            recoveryForegroundGrace: .seconds(20)
         )
         var out = Take()
         controller.onFinishedTake = { out.finished.append($0); return true }

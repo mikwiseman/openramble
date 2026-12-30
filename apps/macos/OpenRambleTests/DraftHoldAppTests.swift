@@ -105,7 +105,7 @@ final class DraftHoldAppTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
-        let end = ContinuousClock.now + .seconds(8)
+        let end = ContinuousClock.now + .seconds(60)
         while !condition(), ContinuousClock.now < end {
             try await Task.sleep(for: .milliseconds(5))
         }

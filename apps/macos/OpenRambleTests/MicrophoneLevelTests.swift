@@ -206,7 +206,7 @@ final class MicrophoneLevelTests: XCTestCase {
     private func wait(
         _ condition: () -> Bool, file: StaticString = #filePath, line: UInt = #line
     ) async throws {
-        let end = ContinuousClock.now + .seconds(10)
+        let end = ContinuousClock.now + .seconds(60)
         while !condition() {
             guard ContinuousClock.now < end else { return XCTFail("timed out", file: file, line: line) }
             try await Task.sleep(for: .milliseconds(5))

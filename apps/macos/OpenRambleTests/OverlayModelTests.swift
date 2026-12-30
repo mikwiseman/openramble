@@ -33,7 +33,7 @@ final class OverlayModelTests: XCTestCase {
     /// Ждём по факту и с большим запасом: быстрая машина проходит за
     /// те же миллисекунды, медленная — просто ждёт дольше.
     private func waitForNoticeToHide(
-        timeout: Duration = .seconds(3),
+        timeout: Duration = .seconds(60),
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
@@ -47,7 +47,7 @@ final class OverlayModelTests: XCTestCase {
     }
 
     private func waitUntil(
-        timeout: Duration = .seconds(3),
+        timeout: Duration = .seconds(60),
         file: StaticString = #filePath,
         line: UInt = #line,
         _ condition: @escaping @MainActor () -> Bool

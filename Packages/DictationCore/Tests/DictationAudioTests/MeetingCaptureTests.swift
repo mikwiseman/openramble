@@ -116,7 +116,7 @@ final class MeetingCaptureTests: XCTestCase {
         )
     }
 
-    private func waitUntil(_ condition: @escaping () -> Bool, timeout: Duration = .seconds(2)) async throws {
+    private func waitUntil(_ condition: @escaping () -> Bool, timeout: Duration = .seconds(60)) async throws {
         let deadline = ContinuousClock.now + timeout
         while !condition() {
             if ContinuousClock.now > deadline { XCTFail("timed out waiting"); return }

@@ -154,14 +154,14 @@ final class HistoryAudioSafetyTests: XCTestCase {
         controller.historyEndsWithApp = { false }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        let listenEnd = ContinuousClock.now.advanced(by: .seconds(5))
+        let listenEnd = ContinuousClock.now.advanced(by: .seconds(60))
         while controller.state != .listening, ContinuousClock.now < listenEnd {
             try await Task.sleep(for: .milliseconds(5))
         }
         controller.stop()
 
         // Insertion completes from RAM while the writer is still draining.
-        let insertEnd = ContinuousClock.now.advanced(by: .seconds(5))
+        let insertEnd = ContinuousClock.now.advanced(by: .seconds(60))
         while await inserter.insertedTexts.isEmpty, ContinuousClock.now < insertEnd {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -171,7 +171,7 @@ final class HistoryAudioSafetyTests: XCTestCase {
         XCTAssertNotNil(weakToken, "Owned capture samples must remain alive while waiting for whole audio")
 
         await gate.open()
-        let idleEnd = ContinuousClock.now.advanced(by: .seconds(5))
+        let idleEnd = ContinuousClock.now.advanced(by: .seconds(60))
         while controller.state != .idle, ContinuousClock.now < idleEnd {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -179,7 +179,7 @@ final class HistoryAudioSafetyTests: XCTestCase {
         XCTAssertTrue(historyCalled)
         XCTAssertTrue(tokenAliveDuringHistory, "Samples must stay owned during History confirmation")
         XCTAssertTrue(disposedBeforeHistory.isEmpty, "File must not be disposed before History returns")
-        let disposeEnd = ContinuousClock.now.advanced(by: .seconds(5))
+        let disposeEnd = ContinuousClock.now.advanced(by: .seconds(60))
         while disposed.all.isEmpty, ContinuousClock.now < disposeEnd {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -188,13 +188,13 @@ final class HistoryAudioSafetyTests: XCTestCase {
 
     private func dictate(_ controller: DictationController) async throws {
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        let startEnd = ContinuousClock.now.advanced(by: .seconds(5))
+        let startEnd = ContinuousClock.now.advanced(by: .seconds(60))
         while controller.state != .listening, ContinuousClock.now < startEnd {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(controller.state, .listening)
         controller.stop()
-        let stopEnd = ContinuousClock.now.advanced(by: .seconds(5))
+        let stopEnd = ContinuousClock.now.advanced(by: .seconds(60))
         while controller.state != .idle, ContinuousClock.now < stopEnd {
             try await Task.sleep(for: .milliseconds(5))
         }

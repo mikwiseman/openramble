@@ -43,7 +43,8 @@ final class EmptyTakeFallbackControllerTests: XCTestCase {
             inserter: inserter,
             overlay: overlay,
             sounds: sounds,
-            pipeline: { _ in TextPipeline() }
+            pipeline: { _ in TextPipeline() },
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.transcribeOrdinarySamples = transcribeOrdinarySamples
         controller.onTakeFinished = { [weak self] text, _, _, leftOutByLock, _ in
@@ -61,7 +62,7 @@ final class EmptyTakeFallbackControllerTests: XCTestCase {
     }
 
     private func waitUntil(_ predicate: () async -> Bool) async throws {
-        let end = ContinuousClock.now.advanced(by: .seconds(8))
+        let end = ContinuousClock.now.advanced(by: .seconds(60))
         while !(await predicate()), ContinuousClock.now < end {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -315,7 +316,8 @@ final class EmptyTakeFallbackControllerTests: XCTestCase {
             },
             readSamples: { _ in [Float](repeating: 0.1, count: 25_600) },
             inserter: inserter, overlay: overlay, sounds: sounds,
-            pipeline: { _ in TextPipeline(allowPressReturnCommand: true) }
+            pipeline: { _ in TextPipeline(allowPressReturnCommand: true) },
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.secondEar = { source }
         controller.onTakeFinished = { _, _, _, _, _ in true }

@@ -13,7 +13,8 @@ final class VoiceLockDeadlineTests: XCTestCase {
         let controller = DictationController(
             capture: capture, transcribe: { _ in first }, transcribeSamples: { _ in first },
             inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
-            transcriptionDeadline: { _ in .milliseconds(250) }
+            transcriptionDeadline: { _ in .milliseconds(250) },
+            recoveryForegroundGrace: .seconds(20)
         )
         var release: CheckedContinuation<Void, Never>?
         var saved: [(String, Bool)] = []

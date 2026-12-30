@@ -78,7 +78,7 @@ final class RecordingCleanupTests: XCTestCase {
     /// Deleting a take finishes after the controller is idle, so a test waits
     /// for the outcome it asserts, not for a moment. Under heavy load a fixed
     /// wait passed before the delete did.
-    private func eventually(timeout: Duration = .seconds(10), _ condition: () -> Bool) async {
+    private func eventually(timeout: Duration = .seconds(60), _ condition: () -> Bool) async {
         let deadline = ContinuousClock.now + timeout
         while !condition(), ContinuousClock.now < deadline {
             await Task.yield()

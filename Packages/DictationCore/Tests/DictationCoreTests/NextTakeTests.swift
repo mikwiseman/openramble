@@ -202,7 +202,8 @@ final class NextTakeTests: XCTestCase {
             sounds: sounds,
             now: now,
             monotonicNow: monotonicNow,
-            captureFreezeDeadline: captureFreezeDeadline
+            captureFreezeDeadline: captureFreezeDeadline,
+            recoveryForegroundGrace: .seconds(20)
         )
         controller.onNotice = { [weak self] in self?.notices.append($0) }
         return controller
@@ -223,7 +224,7 @@ final class NextTakeTests: XCTestCase {
         _ what: String, file: StaticString = #filePath, line: UInt = #line,
         _ condition: () async -> Bool
     ) async throws {
-        let deadline = ContinuousClock.now + .seconds(5)
+        let deadline = ContinuousClock.now + .seconds(60)
         while ContinuousClock.now < deadline {
             if await condition() { return }
             try await Task.sleep(for: .milliseconds(2))
@@ -1095,7 +1096,8 @@ final class NextTakeStormTests: XCTestCase {
                     try await Task.sleep(for: writing)
                     return ASRResult(text: "Said.", audioDuration: 2, processingDuration: 0.1)
                 },
-                inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds()
+                inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+                recoveryForegroundGrace: .seconds(20)
             )
             var notices: [String] = []
             controller.onNotice = { notices.append($0.message) }
@@ -1159,7 +1161,7 @@ final class NextTakeStormTests: XCTestCase {
             controller.stop()
             controller.stopHandsFree()
 
-            let deadline = ContinuousClock.now + .seconds(5)
+            let deadline = ContinuousClock.now + .seconds(60)
             while controller.state != .idle || controller.isTakeWaiting, ContinuousClock.now < deadline {
                 try await Task.sleep(for: .milliseconds(2))
             }

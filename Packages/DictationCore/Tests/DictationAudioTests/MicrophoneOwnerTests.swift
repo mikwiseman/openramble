@@ -91,7 +91,7 @@ final class MicrophoneOwnerTests: XCTestCase {
     }
 
     private func wait(_ message: String, until isDone: () -> Bool) {
-        let end = Date().addingTimeInterval(5)
+        let end = Date().addingTimeInterval(60)
         while !isDone(), Date() < end { Thread.sleep(forTimeInterval: 0.002) }
         XCTAssertTrue(isDone(), message)
     }

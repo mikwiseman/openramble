@@ -179,7 +179,8 @@ final class DictationControllerFailurePathTests: XCTestCase {
             overlay: overlay,
             sounds: SilentSounds(),
             pipeline: { _ in TextPipeline(allowPressReturnCommand: allowPressReturnCommand) },
-            now: { clock?.now ?? Date() }
+            now: { clock?.now ?? Date() },
+            recoveryForegroundGrace: .seconds(20)
         )
     }
 
@@ -481,11 +482,12 @@ final class DictationControllerFailurePathTests: XCTestCase {
             overlay: overlay,
             sounds: sounds,
             preparingStopDeadline: preparingStopDeadline,
-            microphoneStartDeadline: microphoneStartDeadline
+            microphoneStartDeadline: microphoneStartDeadline,
+            recoveryForegroundGrace: .seconds(20)
         )
     }
 
-    private func waitUntilIdle(_ controller: DictationController, timeout: Duration = .seconds(2)) async {
+    private func waitUntilIdle(_ controller: DictationController, timeout: Duration = .seconds(60)) async {
         let deadline = ContinuousClock.now + timeout
         while controller.state != .idle, ContinuousClock.now < deadline {
             await Task.yield()

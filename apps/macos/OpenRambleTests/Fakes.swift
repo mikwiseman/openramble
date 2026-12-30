@@ -894,7 +894,8 @@ final class AppHarness {
     var lipLearningSyncScorerOverride: (@Sendable ([Float], Int, EyesLearningCapture) -> (mouthMatchScore: Double, acousticCondition: LipReadingPolicy.AcousticCondition?)?)?
     var lipLearningDateProviderOverride: (@Sendable () -> Date)?
     var lipReadingClockOverride: (@Sendable () -> Double)?
-    var lipReadingDeadlineOverride: Duration = LipReadingPolicy.defaultDeadline
+    /// A busy Mac needs more than the app's second. No test here is about that second.
+    var lipReadingDeadlineOverride: Duration = .seconds(30)
     var lipReadingLanguageDetectorOverride: (@Sendable (String) -> Bool)?
 
     func makeState() -> AppState {

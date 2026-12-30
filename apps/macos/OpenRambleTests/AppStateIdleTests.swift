@@ -779,7 +779,7 @@ final class AppStateIdleTests: XCTestCase {
 
     private func waitFor(
         _ what: String,
-        timeout: Duration = .seconds(5),
+        timeout: Duration = .seconds(60),
         file: StaticString = #filePath,
         line: UInt = #line,
         _ condition: () async -> Bool

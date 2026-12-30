@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class QuitDuringTakeTests: XCTestCase {
     private func until(_ condition: () async -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(4)
+        let deadline = ContinuousClock.now + .seconds(60)
         while !(await condition()) {
             guard ContinuousClock.now < deadline else {
                 XCTFail("Quit did not reach the expected stage")

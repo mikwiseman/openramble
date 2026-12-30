@@ -19,7 +19,7 @@ final class FullDiskRecordingTests: XCTestCase {
     }
 
     private func until(_ predicate: () -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(5)
+        let deadline = ContinuousClock.now + .seconds(60)
         while !predicate() {
             guard ContinuousClock.now < deadline else { throw CancellationError() }
             try await Task.sleep(for: .milliseconds(3))
@@ -47,7 +47,7 @@ final class FullDiskRecordingTests: XCTestCase {
                 return ASRResult(text: text, audioDuration: 2, processingDuration: 0.01)
             },
             inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
-            pipeline: { _ in TextPipeline() }, recoveryForegroundGrace: .milliseconds(40)
+            pipeline: { _ in TextPipeline() }, recoveryForegroundGrace: .seconds(20)
         )
         controller.historyEndsWithApp = { off }
         controller.onNotice = { [weak self] in self?.notices.append($0) }

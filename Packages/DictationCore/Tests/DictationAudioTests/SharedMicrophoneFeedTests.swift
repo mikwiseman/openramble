@@ -92,7 +92,7 @@ final class SharedMicrophoneFeedTests: XCTestCase {
         (0..<count).map { i in amplitude * sin(2 * Float.pi * 440 * Float(i) / 16_000) }
     }
 
-    private func waitUntil(_ condition: () -> Bool, timeout: Duration = .seconds(3)) async throws {
+    private func waitUntil(_ condition: () -> Bool, timeout: Duration = .seconds(60)) async throws {
         let deadline = ContinuousClock.now + timeout
         while !condition() {
             guard ContinuousClock.now < deadline else {

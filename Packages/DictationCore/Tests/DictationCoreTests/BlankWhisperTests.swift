@@ -141,7 +141,8 @@ final class BlankWhisperTests: XCTestCase {
         let nothing = ASRResult(text: "", audioDuration: 4, processingDuration: 0.01, usedSpeakerConditioning: isLocked)
         let controller = DictationController(
             capture: capture, transcribe: { _ in nothing }, transcribeSamples: { _ in nothing },
-            inserter: inserter, overlay: overlay, sounds: FakeSounds()
+            inserter: inserter, overlay: overlay, sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
         )
         let asked = MeasurementBox<Int>(), isBeside = !BlankWhisper.isOne(samples)
         controller.readWithoutVoiceLock = { heard, besidePeople in

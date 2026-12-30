@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class QueuedReturnTests: XCTestCase {
     private func waitUntil(
-        timeout: Duration = .seconds(2),
+        timeout: Duration = .seconds(60),
         _ predicate: () -> Bool
     ) async -> Bool {
         let end = ContinuousClock.now + timeout
@@ -48,13 +48,13 @@ final class QueuedReturnTests: XCTestCase {
         await returnGate.open()
 
         // Take 2 must NOT be silently dropped: it must open the mic and transition to .listening.
-        let secondListening = await waitUntil(timeout: .milliseconds(800)) {
+        let secondListening = await waitUntil {
             capture.startCountSync == 2 && controller.state == .listening
         }
         XCTAssertTrue(secondListening, "Take 2 begun during .inserting must not be forgotten when Take 1's pressReturn fails")
 
         controller.stop()
-        let done = await waitUntil(timeout: .milliseconds(800)) { controller.state == .idle }
+        let done = await waitUntil { controller.state == .idle }
         XCTAssertTrue(done)
         let texts = inserter.inserted
         XCTAssertEqual(texts.count, 2, "Both Take 1 and Take 2 must insert their words")

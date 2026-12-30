@@ -45,7 +45,8 @@ final class EmptyTakeTests: XCTestCase {
         capture: any AudioCapturing,
         transcribeSamples: (@Sendable ([Float]) async throws -> ASRResult)? = nil,
         readSamples: (@Sendable (URL) async throws -> [Float])? = nil,
-        recordingReadableDeadline: Duration = .seconds(10)
+        recordingReadableDeadline: Duration = .seconds(10),
+        recoveryForegroundGrace: Duration = .seconds(20)
     ) -> DictationController {
         let controller = DictationController(
             capture: capture,
@@ -56,7 +57,8 @@ final class EmptyTakeTests: XCTestCase {
             overlay: overlay,
             sounds: sounds,
             pipeline: { _ in TextPipeline() },
-            recordingReadableDeadline: recordingReadableDeadline
+            recordingReadableDeadline: recordingReadableDeadline,
+            recoveryForegroundGrace: recoveryForegroundGrace
         )
         controller.onTakeFinished = { [weak self] text, url, _, _, microphone in
             guard let self, historyKeeps else { return false }
@@ -82,7 +84,7 @@ final class EmptyTakeTests: XCTestCase {
     }
 
     private func waitUntil(_ predicate: () async -> Bool) async throws {
-        let end = ContinuousClock.now.advanced(by: .seconds(8))
+        let end = ContinuousClock.now.advanced(by: .seconds(60))
         while !(await predicate()), ContinuousClock.now < end {
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -357,7 +359,8 @@ final class EmptyTakeTests: XCTestCase {
         let controller = makeController(
             capture: try MemoryOnlyCapture(directory: takes, samples: samples, writerWedged: true),
             transcribeSamples: { _ in Self.nothing },
-            recordingReadableDeadline: .milliseconds(500)
+            recordingReadableDeadline: .milliseconds(500),
+            recoveryForegroundGrace: .milliseconds(150)
         )
 
         microphoneInUse = "Desk microphone"

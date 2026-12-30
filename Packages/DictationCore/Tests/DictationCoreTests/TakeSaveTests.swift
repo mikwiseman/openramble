@@ -45,7 +45,7 @@ final class TakeSaveTests: XCTestCase {
     }
 
     private func until(_ done: () -> Bool) async throws {
-        let end = ContinuousClock.now + .seconds(3)
+        let end = ContinuousClock.now + .seconds(60)
         while !done(), ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(done())
     }

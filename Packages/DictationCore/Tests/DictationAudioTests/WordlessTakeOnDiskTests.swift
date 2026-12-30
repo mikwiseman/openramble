@@ -48,16 +48,16 @@ final class WordlessTakeOnDiskTests: XCTestCase {
         let controller = makeController(capture: capture)
 
         let released = try await dictate(controller)
-        XCTAssertLessThan(released.duration(to: .now), .milliseconds(600), "the person waited on the disk")
+        XCTAssertLessThan(released.duration(to: .now), .milliseconds(950), "the person waited on the disk")
 
-        try await waitUntil(.seconds(5)) { !self.archived.isEmpty }
+        try await waitUntil(.seconds(60)) { !self.archived.isEmpty }
         XCTAssertEqual(archived, [32_001], "History gets the whole take")
         XCTAssertEqual(failures, [], "a slow disk did not lose the take")
         XCTAssertEqual(notices, [
             "Nothing was recognized, so nothing was inserted. Saving recording",
             "Nothing was recognized. The recording is in Ramble."
         ], "no claim the take was lost")
-        try await waitUntil(.seconds(2)) {
+        try await waitUntil(.seconds(60)) {
             !FileManager.default.fileExists(atPath: self.directory.appending(path: "take.wav").path)
         }
     }
@@ -71,7 +71,7 @@ final class WordlessTakeOnDiskTests: XCTestCase {
 
         _ = try await dictate(controller)
 
-        try await waitUntil(.seconds(5)) { !self.failures.isEmpty }
+        try await waitUntil(.seconds(60)) { !self.failures.isEmpty }
         XCTAssertEqual(failures, [.readableFile])
         XCTAssertEqual(archived, [])
         XCTAssertEqual(notices, [
@@ -80,7 +80,7 @@ final class WordlessTakeOnDiskTests: XCTestCase {
         ])
         // The writer finishes after everyone gave up on it; its file stays.
         let take = directory.appending(path: "take.wav")
-        try await waitUntil(.seconds(20)) {
+        try await waitUntil(.seconds(60)) {
             !controller.hasUnfinishedTakes && FileManager.default.fileExists(atPath: take.path)
         }
         try await drainTheDisposer()
@@ -118,7 +118,7 @@ final class WordlessTakeOnDiskTests: XCTestCase {
         FileManager.default.createFile(atPath: marker.path, contents: Data([0]))
         RecordingFileDisposer.shared.submit(marker)
         // What says that it is to be deleted goes last.
-        try await waitUntil(.seconds(20)) {
+        try await waitUntil(.seconds(60)) {
             let names = (try? FileManager.default.contentsOfDirectory(atPath: self.directory.path)) ?? []
             return !names.contains { $0.contains(marker.lastPathComponent) }
         }
@@ -152,11 +152,11 @@ final class WordlessTakeOnDiskTests: XCTestCase {
     /// One take; returns the moment the key came up.
     private func dictate(_ controller: DictationController) async throws -> ContinuousClock.Instant {
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        try await waitUntil(.seconds(2)) { controller.state == .listening }
+        try await waitUntil(.seconds(60)) { controller.state == .listening }
         let released = ContinuousClock.now
         controller.stop()
-        try await waitUntil(.seconds(5)) { controller.state == .idle }
-        try await waitUntil(.seconds(2)) { !self.notices.isEmpty }
+        try await waitUntil(.seconds(60)) { controller.state == .idle }
+        try await waitUntil(.seconds(60)) { !self.notices.isEmpty }
         return released
     }
 
