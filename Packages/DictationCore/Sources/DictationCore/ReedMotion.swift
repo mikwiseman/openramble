@@ -102,8 +102,8 @@ public final class ReedMotion {
             field = field?.replanted(width: width, height: height, seed: seed)
                 ?? .planted(width: width, height: height, size: size, seed: seed)
         }
-        // The microphone doesn't hear yet, so the reeds grow without a sun, and it comes up when it does.
-        if isNew, phase == .paused { field?.setSun(down: 1) }
+        // The microphone doesn't hear yet, or no more, so the reeds grow without a sun. It comes up when it does.
+        if isNew, phase != .listening { field?.setSun(down: 1) }
         field?.written = written
         if still {
             field?.stand(level: hears ? level : 0, phase: phase)
