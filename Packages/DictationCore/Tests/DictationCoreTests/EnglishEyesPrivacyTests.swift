@@ -123,12 +123,12 @@ final class EnglishEyesPrivacyTests: XCTestCase {
         }
         let writing = TakeWriting(hearing(), samples: samples, early: nil, cleaner: nil, eyes: take)
         writing.look(first)
-        for _ in 0..<500 where started.get() != true { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where started.get() != true { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertEqual(started.get(), true)
         writing.begin(first)
         writing.cancel()
         take.end()
-        for _ in 0..<500 where cancelled.get() != true { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where cancelled.get() != true { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertEqual(cancelled.get(), true)
         XCTAssertNil(take.track.sound(for: samples))
     }

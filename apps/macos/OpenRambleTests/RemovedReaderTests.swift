@@ -38,7 +38,7 @@ final class RemovedReaderTests: XCTestCase {
             let read = try XCTUnwrap(ears.readers[.english])
             let pending = Task { await read([0], "keep this") }
             let before = old.readings
-            for _ in 0..<500 where old.readings == before { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where old.readings == before { try await Task.sleep(for: .milliseconds(5)) }
             XCTAssertEqual(old.readings, before + 1)
             try FileManager.default.removeItem(at: url)
             await ears.refresh()

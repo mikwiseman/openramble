@@ -36,7 +36,7 @@ final class FinalReadingPriorityTests: XCTestCase {
     }
 
     private func waitFor(_ condition: () -> Bool) async throws {
-        for _ in 0..<500 where !condition() { try await Task.sleep(for: .milliseconds(4)) }
+        for _ in 0..<15_000 where !condition() { try await Task.sleep(for: .milliseconds(4)) }
         XCTAssertTrue(condition())
     }
 

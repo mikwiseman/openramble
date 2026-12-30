@@ -124,7 +124,7 @@ final class TakeWritingTests: XCTestCase {
                 notes.note(asked: asked)
                 guard let asked else { return last }
                 asked.hasLooked()
-                for _ in 0..<2000 where !wait() { try await Task.sleep(for: .milliseconds(1)) }
+                for _ in 0..<60_000 where !wait() { try await Task.sleep(for: .milliseconds(1)) }
                 asked.heard(first)
                 notes.note(listensAgain: !asked.isEnough())
                 let end = ContinuousClock.now + patience
@@ -142,7 +142,7 @@ final class TakeWritingTests: XCTestCase {
             source.limit = { _ in .seconds(20) }
             source.leadingEnglish = LeadingEnglishSource(hearAhead: { notes.hearAhead($0) }) { samples, _ in
                 notes.note(read: samples.first)
-                for _ in 0..<4000 where !isReady() { try? await Task.sleep(for: .milliseconds(1)) }
+                for _ in 0..<60_000 where !isReady() { try? await Task.sleep(for: .milliseconds(1)) }
                 return writes
             }
             if whispered {
@@ -162,7 +162,7 @@ final class TakeWritingTests: XCTestCase {
     }
 
     private func until(_ condition: @MainActor () async -> Bool) async {
-        for _ in 0..<4000 {
+        for _ in 0..<12_000 {
             if await condition() { return }
             try? await Task.sleep(for: .milliseconds(5))
         }

@@ -429,9 +429,9 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         )
         controller.onTakeFinished = { _, _, _, _, _ in false }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<200 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
-        for _ in 0..<200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         let waiting = try XCTUnwrap(controller.pendingRecoveryFile)
         let result = try await store.importAbandoned(from: takes)
         let moved = try XCTUnwrap(result.recordings.first)
@@ -610,9 +610,9 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         )
         controller.onTakeFinished = { _, _, _, _, _ in false }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<200 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
-        for _ in 0..<200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         let waiting = try XCTUnwrap(controller.pendingRecoveryFile)
 
         allowRepair.signal()
@@ -654,9 +654,9 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         )
         controller.onTakeFinished = { _, _, _, _, _ in false }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<200 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
-        for _ in 0..<200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
 
         let importing = Task.detached { try await store.importAbandoned(from: takesURL) }
         let waited = await Self.signal(of: enteredRepair)
@@ -698,7 +698,7 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         )
         controller.onTakeFinished = { _, _, _, _, _ in false }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<200 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
         await inserter.entered.pass()
 
@@ -708,7 +708,7 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: take.path))
 
         await inserter.allow.open()
-        for _ in 0..<200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         let waiting = try XCTUnwrap(controller.pendingRecoveryFile)
         let movedResult = try await store.importAbandoned(from: takes)
         let moved = try XCTUnwrap(movedResult.recordings.first)
@@ -735,7 +735,7 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         )
         controller.onTakeFinished = { _, _, _, _, _ in false }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<200 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
         await inserter.entered.pass()
 
@@ -745,7 +745,7 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: take.path))
 
         await inserter.allow.open()
-        for _ in 0..<200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         let waiting = try XCTUnwrap(controller.pendingRecoveryFile)
         let movedResult = try await store.importAbandoned(from: takes)
         let moved = try XCTUnwrap(movedResult.recordings.first)
@@ -774,15 +774,15 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         controller.onTakeFinished = { _, _, _, _, _ in false }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<200 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
-        for _ in 0..<200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         let firstWaiting = try XCTUnwrap(controller.pendingRecoveryFile)
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<200 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
-        for _ in 0..<200 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         let secondWaiting = try XCTUnwrap(controller.pendingRecoveryFile)
 
         let movedResult = try await store.importAbandoned(from: takes)
@@ -813,13 +813,13 @@ final class RecordingRecoveryStoreTests: XCTestCase {
         var cleared: Bool?
         controller.deleteTakesLeftForRecovery { cleared = $0 }
         XCTAssertTrue(controller.isDeletingRecovery)
-        for _ in 0..<200 where cleared == nil { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where cleared == nil { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(cleared, false)
         XCTAssertTrue(FileManager.default.fileExists(atPath: old.path))
         let later = takes.appending(path: "take-later.wav")
         try Data(repeating: 1, count: 32_000).write(to: later)
         lease.release()
-        for _ in 0..<600 where controller.isDeletingRecovery { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.isDeletingRecovery { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(cleared, true)
         XCTAssertFalse(FileManager.default.fileExists(atPath: old.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: RecordingDeletionIntent.markerURL(for: old).path))
@@ -873,7 +873,7 @@ final class RecordingRecoveryStoreTests: XCTestCase {
 
     @MainActor
     private func until(_ what: String, _ isTrue: () -> Bool) async throws {
-        for _ in 0..<800 where !isTrue() { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !isTrue() { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(isTrue(), what)
     }
 

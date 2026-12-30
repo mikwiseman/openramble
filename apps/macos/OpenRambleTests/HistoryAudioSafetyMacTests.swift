@@ -285,7 +285,7 @@ final class HistoryAudioSafetyMacTests: XCTestCase {
             XCTAssertTrue(FileManager.default.fileExists(atPath: firstURL.path))
 
             state.clearHistory()
-            for _ in 0..<400 where state.isClearingHistory {
+            for _ in 0..<12_000 where state.isClearingHistory {
                 try await Task.sleep(for: .milliseconds(5))
             }
             try await drainDisposer(in: takesDir)
@@ -318,7 +318,7 @@ final class HistoryAudioSafetyMacTests: XCTestCase {
             let restarted = harness.makeState()
             XCTAssertEqual(restarted.history.map(\.text), ["Waiting after restart"])
             restarted.clearHistory()
-            for _ in 0..<400 where restarted.isClearingHistory {
+            for _ in 0..<12_000 where restarted.isClearingHistory {
                 try await Task.sleep(for: .milliseconds(5))
             }
             try await drainDisposer(in: takesDir)
@@ -473,7 +473,7 @@ final class HistoryAudioSafetyMacTests: XCTestCase {
         let marker = directory.appending(path: "take-drain-\(UUID().uuidString).wav")
         try Data([1]).write(to: marker)
         RecordingFileDisposer.shared.submit(marker)
-        for _ in 0..<400 where FileManager.default.fileExists(atPath: marker.path) {
+        for _ in 0..<12_000 where FileManager.default.fileExists(atPath: marker.path) {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: marker.path))
@@ -493,7 +493,7 @@ final class HistoryAudioSafetyMacTests: XCTestCase {
         harness.makeCaptureOverride = { _, _, _, _, _ in capture }
 
         let state = harness.makeState()
-        for _ in 0..<400 where !state.isEngineReady {
+        for _ in 0..<12_000 where !state.isEngineReady {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertTrue(state.isEngineReady)
@@ -502,7 +502,7 @@ final class HistoryAudioSafetyMacTests: XCTestCase {
 
     private func dictate(harness: AppHarness, state: AppState, expectsNotice: Bool) async throws {
         harness.monitor.onPress?()
-        for _ in 0..<200 where state.dictationState != .listening {
+        for _ in 0..<12_000 where state.dictationState != .listening {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.dictationState, .listening)

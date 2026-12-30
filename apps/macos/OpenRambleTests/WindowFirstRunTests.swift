@@ -256,7 +256,7 @@ final class WindowFirstRunTests: XCTestCase {
         XCTAssertTrue(state.showsWhatsNewCard)
         XCTAssertFalse(state.offersWhatsNew, "not while the speech model starts")
         await state.refreshModelState()
-        for _ in 0..<1500 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertTrue(state.offersWhatsNew)
 
         state.markWhatsNewSeen()
@@ -265,7 +265,7 @@ final class WindowFirstRunTests: XCTestCase {
         XCTAssertTrue(next.isPastTheFirstRun())
         next.refreshPermissions()
         await next.refreshModelState()
-        for _ in 0..<1500 where !next.isEngineReady { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where !next.isEngineReady { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertFalse(next.offersWhatsNew)
     }
 

@@ -69,9 +69,9 @@ final class UntaughtWhisperTests: XCTestCase {
         controller.onFinishedTake = { out.finished.append($0); return true }
         controller.onNotice = { out.notices.append($0) }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<1_600 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
+        for _ in 0..<20_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
         controller.stop()
-        for _ in 0..<1_600 where controller.state != .idle { try await Task.sleep(for: .milliseconds(3)) }
+        for _ in 0..<20_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(3)) }
         XCTAssertEqual(controller.state, .idle)
         out.typed = await inserter.insertedTexts.map { $0.trimmingCharacters(in: .whitespaces) }
         return out

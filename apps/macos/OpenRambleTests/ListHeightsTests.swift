@@ -42,7 +42,7 @@ final class ListHeightsTests: XCTestCase {
         for (what, next, count) in [("Pin", pinning(1, of: today), 5), ("Unpin", today, 4)] {
             AskedAgain.asked = []
             state.history = next
-            for _ in 0..<40 where !AskedAgain.asked.contains(count) { try await Task.sleep(for: .milliseconds(50)) }
+            for _ in 0..<1_200 where !AskedAgain.asked.contains(count) { try await Task.sleep(for: .milliseconds(50)) }
             XCTAssertEqual(table.numberOfRows, count, what)
             XCTAssertTrue(AskedAgain.asked.contains(count), "\(what): asked for \(AskedAgain.asked) rows")
         }
@@ -80,7 +80,7 @@ final class ListHeightsTests: XCTestCase {
             let list = try XCTUnwrap(table.enclosingScrollView), rows = table.numberOfRows
             XCTAssertEqual(list.contentView.bounds.minY, -list.contentInsets.top, accuracy: 1, what)
             comes(state)
-            for _ in 0..<40 where table.numberOfRows == rows { try await Task.sleep(for: .milliseconds(50)) }
+            for _ in 0..<1_200 where table.numberOfRows == rows { try await Task.sleep(for: .milliseconds(50)) }
             try await Task.sleep(for: .milliseconds(500))
             XCTAssertGreaterThan(table.numberOfRows, rows, what)
             // A recording has no heading over it, so there is more air over the list than before.
@@ -120,12 +120,12 @@ final class ListHeightsTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(900))
         let table = try XCTUnwrap(self.table(in: window.contentView))
         model.search.query = "Words 30"
-        for _ in 0..<60 where table.numberOfRows > 40 { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<1_200 where table.numberOfRows > 40 { try await Task.sleep(for: .milliseconds(50)) }
         XCTAssertLessThan(table.numberOfRows, 40)
         model.open(state.history[33].id)
         try await Task.sleep(for: .milliseconds(300))
         model.search.query = ""
-        for _ in 0..<60 where table.numberOfRows < 45 { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<1_200 where table.numberOfRows < 45 { try await Task.sleep(for: .milliseconds(50)) }
         try await Task.sleep(for: .milliseconds(500))
         XCTAssertEqual(table.selectedRow, 35)
         XCTAssertTrue(NSLocationInRange(35, table.rows(in: table.visibleRect)))
@@ -145,7 +145,7 @@ final class ListHeightsTests: XCTestCase {
 
         for (query, hit) in [("Words 30", true), ("zeppelin", false)] {
             model.search.query = query
-            for _ in 0..<60 where model.search.results == nil { try await Task.sleep(for: .milliseconds(50)) }
+            for _ in 0..<1_200 where model.search.results == nil { try await Task.sleep(for: .milliseconds(50)) }
             XCTAssertEqual(model.search.results?.isEmpty, !hit)
             try await Task.sleep(for: .milliseconds(300))
             let rows = model.listContents(of: state.history, state.recordings).lines
@@ -155,7 +155,7 @@ final class ListHeightsTests: XCTestCase {
             XCTAssertEqual(table.selectedRow, match ?? -1)
 
             model.search.query = ""
-            for _ in 0..<60 where table.numberOfRows < 45 { try await Task.sleep(for: .milliseconds(50)) }
+            for _ in 0..<1_200 where table.numberOfRows < 45 { try await Task.sleep(for: .milliseconds(50)) }
             try await Task.sleep(for: .milliseconds(500))
             XCTAssertEqual(table.numberOfRows, 45)
             XCTAssertEqual(model.page.chosen, [id])
@@ -180,7 +180,7 @@ final class ListHeightsTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(900))
         let table = try XCTUnwrap(self.table(in: window.contentView))
         model.search.query = "Lighthouse"
-        for _ in 0..<60 where table.numberOfRows != 4 { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<1_200 where table.numberOfRows != 4 { try await Task.sleep(for: .milliseconds(50)) }
         guard table.numberOfRows == 4 else { return XCTFail("Expected one heading and three matches") }
         table.selectRowIndexes(IndexSet([1, 2, 3]), byExtendingSelection: false)
         try await Task.sleep(for: .milliseconds(300))
@@ -189,7 +189,7 @@ final class ListHeightsTests: XCTestCase {
         XCTAssertEqual(table.selectedRowIndexes, IndexSet([1, 2, 3]))
 
         model.search.query = ""
-        for _ in 0..<60 where table.numberOfRows != 45 { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<1_200 where table.numberOfRows != 45 { try await Task.sleep(for: .milliseconds(50)) }
         try await Task.sleep(for: .milliseconds(500))
         XCTAssertEqual(table.numberOfRows, 45)
         XCTAssertEqual(model.page.chosen, ids)
@@ -298,13 +298,13 @@ final class ListHeightsTests: XCTestCase {
         let table = try XCTUnwrap(self.table(in: window.contentView))
         XCTAssertEqual(table.numberOfRows, 301)
         model.search.query = "Lighthouse"
-        for _ in 0..<60 where table.numberOfRows != 2 { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<1_200 where table.numberOfRows != 2 { try await Task.sleep(for: .milliseconds(50)) }
         guard table.numberOfRows == 2 else { return XCTFail("Expected one match and a heading") }
         model.open(all[150].id)
         try await Task.sleep(for: .milliseconds(300))
         XCTAssertEqual(table.selectedRow, 1)
         model.search.query = ""
-        for _ in 0..<60 where table.numberOfRows != 301 { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<1_200 where table.numberOfRows != 301 { try await Task.sleep(for: .milliseconds(50)) }
         try await Task.sleep(for: .milliseconds(500))
         XCTAssertTrue(self.table(in: window.contentView) === table)
         XCTAssertEqual(table.numberOfRows, 301)

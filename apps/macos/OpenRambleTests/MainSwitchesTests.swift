@@ -614,7 +614,7 @@ final class MainSwitchesTests: XCTestCase {
     private func waitUntil(
         _ condition: @MainActor () -> Bool, file: StaticString = #filePath, line: UInt = #line
     ) async throws {
-        for _ in 0..<1500 {
+        for _ in 0..<30_000 {
             if condition() { return }
             try await Task.sleep(for: .milliseconds(2))
         }

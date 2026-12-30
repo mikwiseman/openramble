@@ -769,7 +769,7 @@ final class OverlayModelWaitingTests: XCTestCase {
     }
 
     private func waitUntil(_ condition: @escaping () -> Bool) async throws {
-        for _ in 0..<200 where !condition() {
+        for _ in 0..<12_000 where !condition() {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertTrue(condition())

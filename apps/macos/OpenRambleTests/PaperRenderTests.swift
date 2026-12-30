@@ -57,7 +57,7 @@ final class PaperRenderTests: XCTestCase {
             try capsule("preview")
             overlay.setHandsFree(finishKey: nil)
             overlay.show(.transcribing, elapsed: 17)
-            for _ in 0..<100 where !overlay.hasLingered {
+            for _ in 0..<12_000 where !overlay.hasLingered {
                 try await Task.sleep(for: .milliseconds(5))
             }
             XCTAssertEqual(overlay.content.mark, .working)

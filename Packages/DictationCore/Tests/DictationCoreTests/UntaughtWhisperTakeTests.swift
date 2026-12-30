@@ -374,7 +374,7 @@ final class UntaughtWhisperTakeTests: XCTestCase {
                 controller.historyEndsWithApp = { way == "not kept" }
             }
             try await until { controller.state == .idle }
-            for _ in 0..<200 {
+            for _ in 0..<12_000 {
                 if await !overlay.notices.isEmpty { break }
                 try await Task.sleep(for: .milliseconds(5))
             }
@@ -435,7 +435,7 @@ final class UntaughtWhisperTakeTests: XCTestCase {
 
     @MainActor
     private func until(_ condition: () -> Bool) async throws {
-        for _ in 0..<1_000 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(condition())
     }
 

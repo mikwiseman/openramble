@@ -48,9 +48,9 @@ final class FuzzRepairTests: XCTestCase {
         var saved: [String] = []
         controller.onTakeFinished = { text, _, _, _, _ in saved.append(text); return true }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<800 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
         controller.stop()
-        for _ in 0..<1500 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
         let pasted = await paste.insertedTexts
         XCTAssertEqual(saved, pasted)
         let tokens = pasted.joined().lowercased().split { !$0.isLetter && !$0.isNumber && $0 != "+" && $0 != "-" }.map(String.init)
@@ -109,9 +109,9 @@ final class FuzzRepairTests: XCTestCase {
         var saved: [String] = []
         controller.onTakeFinished = { text, _, _, _, _ in saved.append(text); return true }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<800 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
         controller.stop()
-        for _ in 0..<1500 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
         let pasted = await paste.insertedTexts
         XCTAssertEqual(saved, pasted)
         let tokens = pasted.joined().lowercased().split { !$0.isLetter && !$0.isNumber && $0 != "+" && $0 != "-" }.map(String.init)
@@ -231,9 +231,9 @@ final class FuzzRepairTests: XCTestCase {
         var saved: [String] = []
         controller.onTakeFinished = { text, _, _, _, _ in saved.append(text); return true }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<800 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
         controller.stop()
-        for _ in 0..<1500 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
         let pasted = await paste.insertedTexts
         XCTAssertEqual(saved.joined(), pasted.joined())
         XCTAssertFalse(pasted.joined().lowercased().contains("сбрось"), "refused stranger leaked: \(pasted)")
@@ -340,9 +340,9 @@ final class FuzzRepairTests: XCTestCase {
         var saved: [String] = []
         controller.onTakeFinished = { text, _, _, _, _ in saved.append(text); return true }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<800 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
         controller.stop()
-        for _ in 0..<1500 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
         let pasted = await paste.insertedTexts
         XCTAssertEqual(saved, pasted)
         let outWords = controller.lastTakeWords

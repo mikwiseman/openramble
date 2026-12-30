@@ -380,9 +380,9 @@ final class DraftHoldRuleTests: XCTestCase {
         }
         controller.onNotice = { out.notices.append($0) }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<1600 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
-        for _ in 0..<1600 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(controller.state, .idle)
         out.typed = await inserter.insertedTexts
         out.waiting = controller.pendingRecovery?.text

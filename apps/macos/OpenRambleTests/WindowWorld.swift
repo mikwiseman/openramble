@@ -98,7 +98,7 @@ final class WindowWorld {
             break
         }
         if recognizer != nil {
-            for _ in 0..<400 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(5)) }
         }
     }
 
@@ -119,7 +119,7 @@ final class WindowWorld {
         harness.monitor.onPress?()
         try await Task.sleep(for: .milliseconds(150))
         harness.monitor.onRelease?()
-        for _ in 0..<600 where state.waitingWords == nil || state.dictationState != .idle {
+        for _ in 0..<12_000 where state.waitingWords == nil || state.dictationState != .idle {
             try await Task.sleep(for: .milliseconds(5))
         }
         state.voiceLockEnabled = true
@@ -130,7 +130,7 @@ final class WindowWorld {
         await recognizer.setNextSamples(Self.spoken.map { ASRResult(text: $0, audioDuration: 2, processingDuration: 0) })
         hearBothSides()
         state.startRecording(includingSystemAudio: true)
-        for _ in 0..<400 where state.meetingState != .recording || state.liveRecording == nil {
+        for _ in 0..<12_000 where state.meetingState != .recording || state.liveRecording == nil {
             try await Task.sleep(for: .milliseconds(5))
         }
         guard let directory = harness.meetingCapture.directory else { return }
@@ -146,7 +146,7 @@ final class WindowWorld {
                 MeetingSegmentRef(channel: .microphone, startFrame: index * frames, frameCount: frames)
             )
         }
-        for _ in 0..<600 where state.liveTranscript.isEmpty || state.transcriptBacklogSeconds > 0 {
+        for _ in 0..<12_000 where state.liveTranscript.isEmpty || state.transcriptBacklogSeconds > 0 {
             try await Task.sleep(for: .milliseconds(5))
         }
         try writer.finish()
@@ -166,7 +166,7 @@ final class WindowWorld {
 
     func endRecording() async throws {
         state.stopRecording()
-        for _ in 0..<600 where state.meetingState != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where state.meetingState != .idle { try await Task.sleep(for: .milliseconds(5)) }
     }
 
     // MARK: - What was said

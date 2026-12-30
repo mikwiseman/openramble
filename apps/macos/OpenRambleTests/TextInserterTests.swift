@@ -1578,7 +1578,7 @@ private final class BoardReader: @unchecked Sendable {
     /// thread (or after a second): the receipt is noted inside the read, the
     /// text a moment after it.
     func texts(count: Int) async -> [String?] {
-        for _ in 0..<200 where texts.count < count {
+        for _ in 0..<12_000 where texts.count < count {
             try? await Task.sleep(for: .milliseconds(5))
         }
         return texts

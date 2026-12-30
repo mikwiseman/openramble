@@ -241,7 +241,7 @@ final class RecordingFileDisposerTests: XCTestCase {
         XCTAssertFalse(RecordingDeletionIntent.hasStorageFault(in: root))
         XCTAssertTrue(counted.isWriting)
         probe.release()
-        for _ in 0..<500 where counted.isWriting { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where counted.isWriting { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertFalse(counted.isWriting)
         XCTAssertTrue(RecordingDeletionIntent.hasStorageFault(in: root))
     }

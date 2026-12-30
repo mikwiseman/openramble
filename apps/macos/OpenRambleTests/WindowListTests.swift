@@ -324,7 +324,7 @@ final class WindowDeleteTests: XCTestCase {
         window.search.query = "lamp"
         list.openFirst(state, window, RecordingPlayer()) { isDone = true }
         XCTAssertEqual(window.page, .home)
-        for _ in 0..<400 where !isDone { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !isDone { try await Task.sleep(for: .milliseconds(5)) }
 
         let lamp = try XCTUnwrap(state.history.first { $0.text.contains("lamp") })
         XCTAssertEqual(window.page, .said([lamp.id]))

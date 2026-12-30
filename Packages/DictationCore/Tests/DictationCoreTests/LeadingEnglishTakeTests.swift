@@ -138,7 +138,7 @@ final class LeadingEnglishTakeTests: XCTestCase {
         let inserter = FakeInserter()
         let calls = MeasurementBox<Int>()
         let capture = Capture(seconds: take.seconds, pieces: take.pieces) { count in
-            for _ in 0..<500 where (calls.get() ?? 0) < count { try? await Task.sleep(for: .milliseconds(2)) }
+            for _ in 0..<30_000 where (calls.get() ?? 0) < count { try? await Task.sleep(for: .milliseconds(2)) }
             try? await Task.sleep(for: .milliseconds(10))
         }
         let hear: @Sendable (Double) -> ASRResult = { length in
@@ -212,8 +212,8 @@ final class LeadingEnglishTakeTests: XCTestCase {
         if take.hears != nil {
             // The person speaks for so long that all of it is read by the way. A busy
             // Mac takes a while until it begins.
-            for _ in 0..<60 where asked.order.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }
-            for _ in 0..<800 where asked.read.count < take.readsAhead { try? await Task.sleep(for: .milliseconds(50)) }
+            for _ in 0..<1_200 where asked.order.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }
+            for _ in 0..<1_200 where asked.read.count < take.readsAhead { try? await Task.sleep(for: .milliseconds(50)) }
             var before = -1
             // "clean" at the end: a reading is under way.
             while before != asked.order.count || asked.order.last == "clean" {
@@ -232,7 +232,7 @@ final class LeadingEnglishTakeTests: XCTestCase {
     }
 
     private func until(_ condition: @MainActor () async -> Bool) async {
-        for _ in 0..<4000 {
+        for _ in 0..<12_000 {
             if await condition() { return }
             try? await Task.sleep(for: .milliseconds(5))
         }

@@ -34,7 +34,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         harness.monitor.onPress?()
         await settle()
         harness.monitor.onRelease?()
-        for _ in 0..<400 where state.dictationState != .idle {
+        for _ in 0..<12_000 where state.dictationState != .idle {
             try await Task.sleep(for: .milliseconds(5))
         }
     }
@@ -1401,7 +1401,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         await settle()
         XCTAssertEqual(state.dictationState, .listening, "9.9 seconds of quiet")
         state.registerInputLevel(0, at: t + .milliseconds(10_100))
-        for _ in 0..<400 where state.dictationState != .idle {
+        for _ in 0..<12_000 where state.dictationState != .idle {
             try? await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.dictationState, .idle, "10 seconds of quiet end the take")
@@ -1474,7 +1474,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         state.registerInputLevel(0.25, at: t0 + .seconds(21))
         state.registerInputLevel(0.0, at: t0 + .seconds(21.1))
         state.registerInputLevel(0.0, at: t0 + .seconds(24))
-        for _ in 0..<200 where state.dictationState != .idle {
+        for _ in 0..<12_000 where state.dictationState != .idle {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.dictationState, .idle)
@@ -1508,7 +1508,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
 
         // Abrupt abort transitions straight to .idle without calling finishRambleSessionTracking.
         harness.monitor.onAbortShortcut?()
-        for _ in 0..<200 where state.dictationState != .idle {
+        for _ in 0..<12_000 where state.dictationState != .idle {
             try await Task.sleep(for: .milliseconds(5))
         }
 

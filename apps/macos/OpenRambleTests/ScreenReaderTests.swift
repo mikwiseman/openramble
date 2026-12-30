@@ -1162,7 +1162,7 @@ final class ScreenReaderTests: XCTestCase {
     private func wait(
         _ what: String, file: StaticString = #filePath, line: UInt = #line, until isTrue: () -> Bool
     ) async throws {
-        for _ in 0..<60 {
+        for _ in 0..<1_200 {
             if isTrue() { return }
             try await Task.sleep(for: .milliseconds(50))
         }

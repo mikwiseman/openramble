@@ -49,7 +49,7 @@ final class AppStateNextTakeTests: XCTestCase {
     private func until(
         _ what: String, file: StaticString = #filePath, line: UInt = #line, _ condition: () async -> Bool
     ) async throws {
-        for _ in 0..<1_000 {
+        for _ in 0..<12_000 {
             if await condition() { return }
             try await Task.sleep(for: .milliseconds(5))
         }

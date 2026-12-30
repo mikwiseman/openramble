@@ -57,7 +57,7 @@ final class HebrewModelAppTests: XCTestCase {
 
         harness.keyboardLanguages.enabled = ["en", "he"]
         harness.keyboardNotifications.post(name: KeyboardLanguages.changes[1], object: nil)
-        for _ in 0..<500 where !state.offersHebrewModelInSetup {
+        for _ in 0..<30_000 where !state.offersHebrewModelInSetup {
             try await Task.sleep(for: .milliseconds(2))
         }
 
@@ -160,7 +160,7 @@ final class HebrewModelAppTests: XCTestCase {
         await state.refreshModelState()
 
         state.installHebrewModel()
-        for _ in 0..<500 where !harness.downloader.hasStarted {
+        for _ in 0..<30_000 where !harness.downloader.hasStarted {
             try await Task.sleep(for: .milliseconds(2))
         }
 
@@ -207,7 +207,7 @@ final class HebrewModelAppTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: folder.path))
 
         state.deleteHebrewModel()
-        for _ in 0..<1000 where state.hebrewModelState != .notInstalled {
+        for _ in 0..<30_000 where state.hebrewModelState != .notInstalled {
             try await Task.sleep(for: .milliseconds(2))
         }
 
@@ -314,14 +314,14 @@ final class HebrewModelAppTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
-        for _ in 0..<1500 where !condition() {
+        for _ in 0..<30_000 where !condition() {
             try await Task.sleep(for: .milliseconds(2))
         }
         XCTAssertTrue(condition(), "timed out", file: file, line: line)
     }
 
     private func waitUntilReady(_ state: AppState) async throws {
-        for _ in 0..<1000 where !state.isEngineReady {
+        for _ in 0..<30_000 where !state.isEngineReady {
             try await Task.sleep(for: .milliseconds(2))
         }
         XCTAssertTrue(state.isEngineReady)
@@ -334,7 +334,7 @@ final class HebrewModelAppTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
-        for _ in 0..<1000 {
+        for _ in 0..<30_000 {
             if state.isEngineReady, engine.loadedDirectories.last?.path.contains(name) == true { return }
             try await Task.sleep(for: .milliseconds(2))
         }

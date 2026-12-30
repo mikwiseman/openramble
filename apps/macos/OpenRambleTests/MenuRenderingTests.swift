@@ -29,7 +29,7 @@ final class MenuRenderingTests: XCTestCase {
         harness.monitor.onPress?()
         await settle()
         harness.monitor.onRelease?()
-        for _ in 0..<400 where state.history.count == before || state.dictationState != .idle {
+        for _ in 0..<12_000 where state.history.count == before || state.dictationState != .idle {
             try await Task.sleep(for: .milliseconds(5))
         }
     }

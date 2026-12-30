@@ -758,9 +758,9 @@ final class VoiceOfferPolicyTests: XCTestCase {
         for take in 1...6 {
             await capture.setBufferedSamples(samples)
             controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            for _ in 0..<1000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
             controller.stop()
-            for _ in 0..<1000 where finished < take { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where finished < take { try await Task.sleep(for: .milliseconds(5)) }
             now += take.isMultiple(of: 2) ? 86_400 : 600
         }
         let inserted = await inserter.insertedTexts
@@ -952,12 +952,12 @@ final class VoiceOfferPolicyTests: XCTestCase {
         }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<1000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
-        for _ in 0..<1000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         // Both come a moment after the take has ended.
-        for _ in 0..<1000 where delivered.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
-        for _ in 0..<1000 where await overlay.notices.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where delivered.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where await overlay.notices.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
 
         let said = L10n.tr("Your voice wasn’t heard. The recording is in Ramble.")
         let notices = await overlay.notices

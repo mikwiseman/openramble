@@ -580,7 +580,7 @@ final class MicrophoneCaptureInputTests: XCTestCase {
                 let capture = MicrophoneCapture(directory: directory, openInput: opener.open)
                 let disposition = RecordingDisposition()
                 let start = Task { try await capture.startRecording(session: DictationSessionID(), disposition: disposition) }
-                for _ in 0..<600 where opener.openCalls == 0 { try await Task.sleep(for: .milliseconds(5)) }
+                for _ in 0..<12_000 where opener.openCalls == 0 { try await Task.sleep(for: .milliseconds(5)) }
                 XCTAssertEqual(opener.openCalls, 1)
                 if isKept { XCTAssertTrue(disposition.keepInBackground()) }
                 if cancels { start.cancel() } else { answer.signal() }

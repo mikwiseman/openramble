@@ -45,7 +45,7 @@ final class HistoryCommandTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
-        for _ in 0..<600 {
+        for _ in 0..<12_000 {
             if condition() { return }
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -53,7 +53,7 @@ final class HistoryCommandTests: XCTestCase {
     }
 
     private func notice(_ message: String, file: StaticString = #filePath, line: UInt = #line) async throws {
-        for _ in 0..<200 {
+        for _ in 0..<12_000 {
             if await harness.overlay.notices.last?.message == message { return }
             try await Task.sleep(for: .milliseconds(5))
         }

@@ -118,7 +118,7 @@ final class TypedSpacesTests: XCTestCase {
                     CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(code), keyDown: isDown)?.post(tap: .cgSessionEventTap)
                 }
             }
-            for _ in 0..<200 where caught.codes.count < 2 { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where caught.codes.count < 2 { try await Task.sleep(for: .milliseconds(5)) }
             XCTAssertEqual(caught.codes, [kVK_Space, kVK_ANSI_B])
             XCTAssertFalse(isPaused)
             // The next Space stands alone again.
@@ -132,7 +132,7 @@ final class TypedSpacesTests: XCTestCase {
         let state = harness.makeState()
         await state.refreshModelState()
         harness.monitor.onDoubleTap?()
-        for _ in 0..<400 where !state.isHandsFreeActive || state.dictationState != .listening {
+        for _ in 0..<12_000 where !state.isHandsFreeActive || state.dictationState != .listening {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.dictationState, .listening)

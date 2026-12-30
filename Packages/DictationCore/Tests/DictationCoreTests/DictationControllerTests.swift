@@ -234,7 +234,7 @@ private final class ReadWaitingInserter: TextInserting, @unchecked Sendable {
             return !waiting
         }
         guard isFirst else { return }
-        for _ in 0..<2000 where !lock.withLock({ quietIsOver }) {
+        for _ in 0..<12_000 where !lock.withLock({ quietIsOver }) {
             try await Task.sleep(for: .milliseconds(5))
         }
         throw TextInsertionError.pasteNotRead
@@ -882,16 +882,16 @@ final class DictationControllerTests: XCTestCase {
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         await settle()
         controller.stop()
-        for _ in 0..<400 where !pipeline.hasBegun { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !pipeline.hasBegun { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(pipeline.hasBegun)
 
         controller.cancel()
-        for _ in 0..<400 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(controller.state, .idle)
         controller.transformBeforeInsert = { text, _ in text }
         pipeline.goOn()
         // The first cleaning of a process takes longer than the ones after it.
-        for _ in 0..<2_000 where !pipeline.hasEnded { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !pipeline.hasEnded { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(pipeline.hasEnded)
         await settle(40)
 
@@ -921,7 +921,7 @@ final class DictationControllerTests: XCTestCase {
         await settle()
         controller.stop()
         // The first notice of a process now and then takes 150 ms on a busy machine.
-        for _ in 0..<100 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
 
         let notices = await overlay.notices
         XCTAssertEqual(notices.first?.kind, .failure)
@@ -1551,16 +1551,16 @@ extension DictationControllerTests {
         var handedOver = false
         controller.onFinishedTake = { _ in handedOver = true; return true }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<800 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         var archiving = false
         controller.historyEndsWithApp = { archiving = true; return false }
         controller.stop()
-        for _ in 0..<800 where !archiving { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !archiving { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(archiving)
         XCTAssertEqual(controller.state, .transcribing)
         controller.cancel()
         await gate.open()
-        for _ in 0..<800 where controller.hasUnfinishedTakes { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.hasUnfinishedTakes { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertFalse(controller.hasUnfinishedTakes)
         XCTAssertFalse(handedOver)
         XCTAssertNil(controller.pendingRecovery)

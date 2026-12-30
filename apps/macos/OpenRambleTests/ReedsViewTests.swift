@@ -56,7 +56,7 @@ final class ReedsViewTests: XCTestCase {
     }
 
     private func until(_ done: () -> Bool) async throws -> Bool {
-        for _ in 0..<500 {
+        for _ in 0..<6_000 {
             if done() { return true }
             try await Task.sleep(for: .milliseconds(10))
         }

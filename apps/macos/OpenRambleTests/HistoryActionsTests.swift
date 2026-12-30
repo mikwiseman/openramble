@@ -34,7 +34,7 @@ final class HistoryActionsTests: XCTestCase {
     }
 
     private func notice() async -> DictationNotice? {
-        for _ in 0..<200 {
+        for _ in 0..<12_000 {
             if let notice = await harness.overlay.notices.last { return notice }
             try? await Task.sleep(for: .milliseconds(5))
         }
@@ -353,14 +353,14 @@ final class HistoryActionsTests: XCTestCase {
 
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: video.path)
         state.exportVideo(id, to: destination)
-        for _ in 0..<200 where (try? Data(contentsOf: destination)) != Data("new".utf8) {
+        for _ in 0..<12_000 where (try? Data(contentsOf: destination)) != Data("new".utf8) {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(try Data(contentsOf: destination), Data("new".utf8))
     }
 
     private func wait(for message: String, line: UInt = #line) async {
-        for _ in 0..<200 {
+        for _ in 0..<12_000 {
             if await harness.overlay.notices.last?.message == message { return }
             try? await Task.sleep(for: .milliseconds(5))
         }

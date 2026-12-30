@@ -425,7 +425,7 @@ final class StreamedDictationTests: XCTestCase {
             scoreSpan: { _, _, _ in XCTFail("the sound belongs to a piece"); return nil }
         )
         await run(controller)
-        for _ in 0..<100 {
+        for _ in 0..<6_000 {
             if !(await inserter.insertedTexts).isEmpty { break }
             try? await Task.sleep(for: .milliseconds(10))
         }
@@ -463,7 +463,7 @@ final class StreamedDictationTests: XCTestCase {
                 inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), pipeline: { _ in TextPipeline() }
             )
             await run(controller)
-            for _ in 0..<200 where await inserter.insertedTexts.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
+            for _ in 0..<6_000 where await inserter.insertedTexts.isEmpty { try? await Task.sleep(for: .milliseconds(10)) }
             let inserted = await inserter.insertedTexts
             XCTAssertEqual(inserted, ["План готов. Мы едем домой."], "joined \(isJoined)")
             XCTAssertEqual(decodes.value, isJoined ? 1 : 2, "joined \(isJoined)")

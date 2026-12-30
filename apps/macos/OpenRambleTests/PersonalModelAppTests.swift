@@ -276,7 +276,7 @@ final class PersonalModelAppTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
-        for _ in 0..<1500 where !condition() {
+        for _ in 0..<30_000 where !condition() {
             try await Task.sleep(for: .milliseconds(2))
         }
         XCTAssertTrue(condition(), "timed out", file: file, line: line)

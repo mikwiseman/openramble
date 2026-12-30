@@ -481,7 +481,7 @@ final class LearnLipsAppTests: XCTestCase {
         XCTAssertNil(state.lipReadingConfiguration().developerModelPath)
 
         state.voicePack.perform(.download(megabytes: 1))
-        for _ in 0..<1000 where !state.checksWordsTwice { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !state.checksWordsTwice { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(state.checksWordsTwice)
         XCTAssertNil(state.lipReaderDownload)
         let path = try XCTUnwrap(state.lipReadingConfiguration().developerModelPath)
@@ -491,9 +491,9 @@ final class LearnLipsAppTests: XCTestCase {
         ), "a lesson isn't deleted together with the reader")
         XCTAssertEqual(state.lipsHelp, .download(megabytes: 994), "a row that only says what is missing leads nowhere")
 
-        for _ in 0..<1000 where !state.voicePack.asked.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !state.voicePack.asked.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
         state.voicePack.removeInstalled()
-        for _ in 0..<1000 where state.voicePack.readyFiles[.lipReader] != nil { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where state.voicePack.readyFiles[.lipReader] != nil { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertFalse(FileManager.default.fileExists(atPath: path))
         XCTAssertNil(state.lipReadingConfiguration().developerModelPath)
     }

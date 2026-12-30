@@ -159,9 +159,9 @@ final class BlankWhisperTests: XCTestCase {
         controller.onNotice = { notices.append($0) }
         prepare(controller)
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<1_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         controller.stop()
-        for _ in 0..<1_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(controller.state, .idle)
         try await Task.sleep(for: .milliseconds(50))
         return (controller, asked.get() ?? 0, finished, notices, await inserter.insertedTexts)

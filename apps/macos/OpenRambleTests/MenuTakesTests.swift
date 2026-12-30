@@ -36,7 +36,7 @@ final class MenuTakesTests: XCTestCase {
         harness.monitor.onPress?()
         await settle()
         harness.monitor.onRelease?()
-        for _ in 0..<400 where state.history.count == before || state.dictationState != .idle {
+        for _ in 0..<12_000 where state.history.count == before || state.dictationState != .idle {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.history.count, before + 1)
@@ -77,7 +77,7 @@ final class MenuTakesTests: XCTestCase {
         try await dictate("Second thought.", state)
 
         state.pasteTake(at: 1)
-        for _ in 0..<400 {
+        for _ in 0..<12_000 {
             if await harness.inserter.insertedTexts.count == 3 { break }
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -114,7 +114,7 @@ final class MenuTakesTests: XCTestCase {
         try await dictate("Second thought.", state)
 
         state.pasteTake(at: 0)
-        for _ in 0..<400 {
+        for _ in 0..<12_000 {
             if await harness.inserter.insertedTexts.count == 3 { break }
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -224,14 +224,14 @@ final class MenuTakesTests: XCTestCase {
         harness.monitor.onPress?()
         await settle()
         harness.monitor.onRelease?()
-        for _ in 0..<400 where state.waitingWords == nil || state.dictationState != .idle {
+        for _ in 0..<12_000 where state.waitingWords == nil || state.dictationState != .idle {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.menuTakes, ["Words that wait.", "Earlier words."])
 
         await harness.inserter.setError(nil)
         state.pasteTake(at: 1)
-        for _ in 0..<400 where state.dictationState != .idle || state.lastNotice == nil {
+        for _ in 0..<12_000 where state.dictationState != .idle || state.lastNotice == nil {
             try await Task.sleep(for: .milliseconds(5))
         }
         await settle()

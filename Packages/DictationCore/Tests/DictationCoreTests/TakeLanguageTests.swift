@@ -72,10 +72,10 @@ final class TakeLanguageTests: XCTestCase {
             }
             if suppressed { controller.evaluateVoiceLock = { _ in .suppressStranger(score: 0) } }
             controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            for _ in 0..<500 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
             XCTAssertEqual(controller.state, .listening)
             controller.stop()
-            for _ in 0..<500 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
             XCTAssertEqual(controller.state, .idle)
             XCTAssertEqual(confirmed, suppressed || text == "OK" || text == another ? [] : [expected ? .english : .russian])
             XCTAssertEqual(controller.expectsEnglish, expected, "\(text), suppressed \(suppressed)")

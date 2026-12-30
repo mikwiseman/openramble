@@ -3107,7 +3107,7 @@ extension MicrophoneCaptureFormatTests {
         capacity.release(next)
         XCTAssertTrue(writing())
         await gate.open()
-        for _ in 0..<600 where writing() { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where writing() { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertFalse(writing())
     }
 

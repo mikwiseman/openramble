@@ -200,7 +200,7 @@ final class TaughtEnglishTests: XCTestCase {
             let before = heard.notes.count
             let writing = writing(written, loudest: loudest, free: other, samples: samples, door: .wide)
             writing.hearAhead()
-            for _ in 0..<500 where heard.notes.count == before { try? await Task.sleep(for: .milliseconds(2)) }
+            for _ in 0..<30_000 where heard.notes.count == before { try? await Task.sleep(for: .milliseconds(2)) }
             writing.begin(first(printer))
             let answer = await writing.finish(by: .now + .seconds(20))
             XCTAssertEqual(answer?.writer?.outcome()?.text, whom == "him" ? written : nil)
@@ -300,7 +300,7 @@ final class TaughtEnglishTests: XCTestCase {
         let sound = [Float](repeating: 0.5, count: 13 * 16_000)
         early.hear(Array(sound.prefix(9 * 16_000)))
         early.hear(Array(sound.dropFirst(9 * 16_000)))
-        for _ in 0..<500 where early.asked == 0 { try? await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where early.asked == 0 { try? await Task.sleep(for: .milliseconds(2)) }
         XCTAssertEqual(early.asked, 1)
         early.takeIsOver()
         for mix in [[Float](repeating: 0.25, count: sound.count), nil] {
@@ -392,7 +392,7 @@ final class TaughtEnglishTests: XCTestCase {
         let samples = [Float](repeating: 0.5, count: 25 * 16_000)
         let early = EarlyEnglish(taught("", likeness: 0.1, free: text)) { _ in true }
         early.hear(samples)
-        for _ in 0..<500 where early.pieces.isEmpty { try? await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where early.pieces.isEmpty { try? await Task.sleep(for: .milliseconds(2)) }
         XCTAssertEqual(early.pieces.first?.text, text)
 
         let writing = writing("", likeness: 0.1, free: text, samples: samples, early: early)

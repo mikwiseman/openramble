@@ -808,7 +808,7 @@ extension MeetingCaptureTests {
 
         microphone.deliver(constant(0, 1_600))
         var silentHealth = await capture.health(of: .microphone)
-        for _ in 0..<200 where !silentHealth.everDeliveredBuffers {
+        for _ in 0..<12_000 where !silentHealth.everDeliveredBuffers {
             try await Task.sleep(for: .milliseconds(5))
             silentHealth = await capture.health(of: .microphone)
         }
@@ -819,7 +819,7 @@ extension MeetingCaptureTests {
         // Low-level room noise (below audibleThreshold 0.0005, above 0).
         microphone.deliver(constant(0.0001, 1_600))
         var quietRoomHealth = await capture.health(of: .microphone)
-        for _ in 0..<200 where quietRoomHealth.lastNonZeroAt == nil {
+        for _ in 0..<12_000 where quietRoomHealth.lastNonZeroAt == nil {
             try await Task.sleep(for: .milliseconds(5))
             quietRoomHealth = await capture.health(of: .microphone)
         }

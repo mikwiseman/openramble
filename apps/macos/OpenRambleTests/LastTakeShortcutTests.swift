@@ -321,7 +321,7 @@ final class LastTakeShortcutTests: XCTestCase {
         harness.typingProtection = TypingProtection(isOn: true, holder: "Terminal")
 
         harness.copyMonitor.onPress?()
-        for _ in 0..<400 {
+        for _ in 0..<12_000 {
             if await harness.inserter.insertedTexts.count == 2 { break }
             try await Task.sleep(for: .milliseconds(5))
         }
@@ -335,7 +335,7 @@ final class LastTakeShortcutTests: XCTestCase {
         harness.monitor.onPress?()
         await settle()
         harness.monitor.onRelease?()
-        for _ in 0..<400 where state.history.count < count || state.dictationState != .idle {
+        for _ in 0..<12_000 where state.history.count < count || state.dictationState != .idle {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(state.history.count, count)

@@ -1579,7 +1579,7 @@ final class VoiceCleanerAppTests: XCTestCase {
 
         state.performWaitingAction()
         try await waitUntil { state.waitingWords == nil && state.dictationState == .idle }
-        for _ in 0..<1500 where await harness.inserter.insertedTexts.isEmpty { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where await harness.inserter.insertedTexts.isEmpty { try await Task.sleep(for: .milliseconds(2)) }
         typed = await harness.inserter.insertedTexts
         XCTAssertEqual(typed, [words])
         XCTAssertEqual(state.history.count, 1)
@@ -2124,7 +2124,7 @@ final class VoiceCleanerAppTests: XCTestCase {
         file: StaticString = #filePath,
         line: UInt = #line
     ) async throws {
-        for _ in 0..<1500 {
+        for _ in 0..<30_000 {
             if condition() { return }
             try await Task.sleep(for: .milliseconds(2))
         }

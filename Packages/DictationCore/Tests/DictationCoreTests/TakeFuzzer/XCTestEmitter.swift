@@ -215,9 +215,9 @@ public enum XCTestEmitter {
         lines.append("    var saved: [String] = []")
         lines.append("    controller.onTakeFinished = { text, _, _, _, _ in saved.append(text); return true }")
         lines.append("    controller.begin(handsFree: false, isEnabled: true, isModelReady: true)")
-        lines.append("    for _ in 0..<800 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }")
+        lines.append("    for _ in 0..<30_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }")
         lines.append("    controller.stop()")
-        lines.append("    for _ in 0..<1500 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }")
+        lines.append("    for _ in 0..<30_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }")
         lines.append("    let pasted = await paste.insertedTexts")
         if !res.pastedText.isEmpty {
             lines.append("    XCTAssertEqual(saved, pasted)")

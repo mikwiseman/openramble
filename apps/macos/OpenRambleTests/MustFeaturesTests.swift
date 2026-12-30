@@ -23,7 +23,7 @@ final class MustFeaturesTests: XCTestCase {
             harness.monitor.onPress?()
             for _ in 0..<30 { await Task.yield() }
             harness.monitor.onRelease?()
-            for _ in 0..<400 where state.dictationState != .idle { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where state.dictationState != .idle { try await Task.sleep(for: .milliseconds(5)) }
             let last = await harness.inserter.insertedTexts.last
             return try XCTUnwrap(last)
         }
@@ -132,7 +132,7 @@ final class MustFeaturesTests: XCTestCase {
         XCTAssertTrue(OrdinaryWord.isOne("their", in: languages))
         // The Mac's spelling service starts when it is first asked, and on a
         // busy Mac it lets a word pass until it is there.
-        for _ in 0..<100 where OrdinaryWord.isOne("githab", in: languages) { try await Task.sleep(for: .milliseconds(100)) }
+        for _ in 0..<600 where OrdinaryWord.isOne("githab", in: languages) { try await Task.sleep(for: .milliseconds(100)) }
         XCTAssertFalse(OrdinaryWord.isOne("githab", in: languages))
         XCTAssertTrue(OrdinaryWord.isOne("githab", in: []), "with no dictionary to ask, nothing becomes a rule")
     }

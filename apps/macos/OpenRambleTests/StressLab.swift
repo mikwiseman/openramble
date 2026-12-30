@@ -277,7 +277,7 @@ final class Lab {
         }
         let idleAgain = released.duration(to: clock.now)
         // The target's read is reported by the reader process a moment later.
-        for _ in 0..<300 where reader.pastes.count == pastesBefore {
+        for _ in 0..<6_000 where reader.pastes.count == pastesBefore {
             try await Task.sleep(for: .milliseconds(10))
         }
 

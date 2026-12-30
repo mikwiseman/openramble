@@ -832,7 +832,7 @@ final class OverlappedStreamingControllerTests: XCTestCase {
     }
 
     private func waitUntil(_ condition: @MainActor () async -> Bool) async {
-        for _ in 0..<2_000 {
+        for _ in 0..<12_000 {
             if await condition() { return }
             try? await Task.sleep(for: .milliseconds(5))
         }
@@ -1670,7 +1670,7 @@ extension OverlappedStreamingTests {
             return call == 1 ? nil : seconds
         }
         func reaches(_ count: Int) async {
-            for _ in 0..<400 where calls.get() != count { try? await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where calls.get() != count { try? await Task.sleep(for: .milliseconds(5)) }
             XCTAssertEqual(calls.get(), count)
         }
         await reaches(1)

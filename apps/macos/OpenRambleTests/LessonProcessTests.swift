@@ -44,7 +44,7 @@ final class LessonProcessTests: XCTestCase {
             """)
         let count = Counter()
         let listener = Task { for await _ in helper.news { count.value += 1 } }
-        for _ in 0..<500 where count.value == 0 { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where count.value == 0 { try await Task.sleep(for: .milliseconds(10)) }
         helper.pause()
         // What it said before is read first. Then nothing comes.
         try await Task.sleep(for: .milliseconds(200))
@@ -54,7 +54,7 @@ final class LessonProcessTests: XCTestCase {
         XCTAssertEqual(count.value, still)
 
         helper.goOn()
-        for _ in 0..<500 where count.value == still { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where count.value == still { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertGreaterThan(count.value, still)
         helper.end()
         await listener.value

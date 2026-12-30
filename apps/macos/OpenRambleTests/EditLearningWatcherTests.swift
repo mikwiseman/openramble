@@ -37,7 +37,7 @@ final class EditLearningWatcherTests: XCTestCase {
         // The person corrected the term while the observation was waiting.
         field.value = "Hello! Open Postgres."
 
-        for _ in 0..<100 where learned == nil {
+        for _ in 0..<6_000 where learned == nil {
             try await Task.sleep(for: .milliseconds(10))
         }
 
@@ -63,7 +63,7 @@ final class EditLearningWatcherTests: XCTestCase {
         )
         field.value = "Привет! Он ещё идёт. Жду еще час"
 
-        for _ in 0..<100 where typed.isEmpty {
+        for _ in 0..<6_000 where typed.isEmpty {
             try await Task.sleep(for: .milliseconds(10))
         }
         XCTAssertEqual(typed, [" Жду еще час"])

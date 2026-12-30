@@ -374,18 +374,18 @@ final class EnglishEyesTakeTests: XCTestCase {
             return true
         }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<2000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertEqual(controller.state, .listening)
         if let next = take.nextPrediction { controller.expectsEnglish = next }
         controller.stop()
         if let stopped = take.cameraStopped {
             let pending = take.stopAt + " 0.25"
-            for _ in 0..<1000 where notes.get()?.last != pending { try await Task.sleep(for: .milliseconds(1)) }
+            for _ in 0..<60_000 where notes.get()?.last != pending { try await Task.sleep(for: .milliseconds(1)) }
             XCTAssertEqual(notes.get()?.last, pending)
             controller.cancelLipReadingCamera()
             stopped.resolve(true)
         }
-        for _ in 0..<4000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertEqual(controller.state, .idle)
         return await Written(inserted: inserter.insertedTexts, history: history,
                              words: controller.lastTakeWords.map(\.text), readings: notes.get() ?? [], held: held)

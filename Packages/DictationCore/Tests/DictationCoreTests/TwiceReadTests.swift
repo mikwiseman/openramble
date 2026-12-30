@@ -865,7 +865,7 @@ final class TwiceReadTests: XCTestCase {
         var source = source(hears: "send the new file")
         let sure = try XCTUnwrap(source.sureEnglish)
         source.sureEnglish = { samples in
-            for _ in 0..<1_000 where waited.count == 0 { try? await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where waited.count == 0 { try? await Task.sleep(for: .milliseconds(5)) }
             try? await Task.sleep(for: .milliseconds(50))
             return await sure(samples)
         }

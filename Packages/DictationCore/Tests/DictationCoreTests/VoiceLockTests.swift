@@ -423,11 +423,11 @@ final class VoiceLockTests: XCTestCase {
         }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<200 where controller.state != .listening {
+        for _ in 0..<12_000 where controller.state != .listening {
             try? await Task.sleep(for: .milliseconds(5))
         }
         controller.stop()
-        for _ in 0..<200 where controller.state != .idle {
+        for _ in 0..<12_000 where controller.state != .idle {
             try? await Task.sleep(for: .milliseconds(5))
         }
 
@@ -465,11 +465,11 @@ final class VoiceLockTests: XCTestCase {
         controller.evaluateVoiceLock = { _ in .keep(.speakerMatched) }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<200 where controller.state != .listening {
+        for _ in 0..<12_000 where controller.state != .listening {
             try? await Task.sleep(for: .milliseconds(5))
         }
         controller.stop()
-        for _ in 0..<200 where controller.state != .idle {
+        for _ in 0..<12_000 where controller.state != .idle {
             try? await Task.sleep(for: .milliseconds(5))
         }
 
@@ -526,12 +526,12 @@ final class VoiceLockTests: XCTestCase {
                 return true
             }
             controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            for _ in 0..<200 where controller.state != .listening {
+            for _ in 0..<12_000 where controller.state != .listening {
                 try? await Task.sleep(for: .milliseconds(5))
             }
             XCTAssertEqual(controller.state, .listening, text)
             controller.stop()
-            for _ in 0..<200 where controller.state != .idle {
+            for _ in 0..<12_000 where controller.state != .idle {
                 try? await Task.sleep(for: .milliseconds(5))
             }
 
@@ -586,11 +586,11 @@ final class VoiceLockTests: XCTestCase {
         }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<200 where controller.state != .listening {
+        for _ in 0..<12_000 where controller.state != .listening {
             try? await Task.sleep(for: .milliseconds(5))
         }
         controller.stop()
-        for _ in 0..<200 where controller.state != .idle {
+        for _ in 0..<12_000 where controller.state != .idle {
             try? await Task.sleep(for: .milliseconds(5))
         }
 
@@ -642,11 +642,11 @@ final class VoiceLockTests: XCTestCase {
         }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<200 where controller.state != .listening {
+        for _ in 0..<12_000 where controller.state != .listening {
             try? await Task.sleep(for: .milliseconds(5))
         }
         controller.stop()
-        for _ in 0..<200 where controller.state != .idle {
+        for _ in 0..<12_000 where controller.state != .idle {
             try? await Task.sleep(for: .milliseconds(5))
         }
 

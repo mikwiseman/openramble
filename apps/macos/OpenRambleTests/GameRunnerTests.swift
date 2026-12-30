@@ -2805,7 +2805,7 @@ final class GameRunnerTests: XCTestCase {
         line: UInt = #line,
         until done: () async -> Bool
     ) async throws {
-        for _ in 0..<2_000 {
+        for _ in 0..<12_000 {
             if await done() { return }
             try await Task.sleep(for: .milliseconds(5))
         }

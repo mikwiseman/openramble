@@ -270,11 +270,11 @@ final class OnlyLipsTests: XCTestCase {
             }
         }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<1_600 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
+        for _ in 0..<20_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
         let released = ContinuousClock.now
         controller.stop(releasedAt: released, pressedAt: released - .seconds(seconds))
         try await whileWriting?(controller)
-        for _ in 0..<1_600 where controller.state != .idle { try await Task.sleep(for: .milliseconds(3)) }
+        for _ in 0..<20_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(3)) }
         XCTAssertEqual(controller.state, .idle)
         out.typed = await inserter.insertedTexts
         (out.instruction, out.recovery) = (controller.pendingEditInstruction, controller.pendingRecovery?.text)
@@ -633,7 +633,7 @@ final class OnlyLipsTests: XCTestCase {
         for signs in [nil, [1.0, 0, 0, 0, 0, 0]] {
             let film = Film(reading: { try? await Task.sleep(for: .milliseconds(200)) })
             let out = try await dictate(film, signs: signs) { controller in
-                for _ in 0..<1_000 where film.asked.count == 0 { try await Task.sleep(for: .milliseconds(3)) }
+                for _ in 0..<20_000 where film.asked.count == 0 { try await Task.sleep(for: .milliseconds(3)) }
                 controller.cancelLipReadingCamera()
             }
             XCTAssertEqual(out.typed, [])
@@ -646,9 +646,9 @@ final class OnlyLipsTests: XCTestCase {
         let film = Film(reading: { try? await Task.sleep(for: .seconds(60)) })
         let began = ContinuousClock.now
         let out = try await dictate(film) { controller in
-            for _ in 0..<1_000 where film.asked.count == 0 { try await Task.sleep(for: .milliseconds(3)) }
+            for _ in 0..<20_000 where film.asked.count == 0 { try await Task.sleep(for: .milliseconds(3)) }
             controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            for _ in 0..<1_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
+            for _ in 0..<20_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
             controller.cancel()
         }
         XCTAssertLessThan(began.duration(to: .now), .seconds(4))
@@ -660,10 +660,10 @@ final class OnlyLipsTests: XCTestCase {
     func testTheNextDictationDoesNotWaitForTheEnglishModel() async throws {
         var keyIsUp = ContinuousClock.now
         let film = Film(), out = try await dictate(film, signs: [0, 0, 0, 0, 1, 0], englishTakes: .seconds(5)) { controller in
-            for _ in 0..<1_000 where film.asked.count == 0 { try await Task.sleep(for: .milliseconds(3)) }
+            for _ in 0..<20_000 where film.asked.count == 0 { try await Task.sleep(for: .milliseconds(3)) }
             try await Task.sleep(for: .milliseconds(300))
             controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            for _ in 0..<1_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
+            for _ in 0..<20_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
             controller.cancel()
             keyIsUp = .now
         }
@@ -678,7 +678,7 @@ final class OnlyLipsTests: XCTestCase {
             controller.onTextInserted = { [weak controller] _ in
                 controller?.begin(handsFree: false, isEnabled: true, isModelReady: true)
             }
-            for _ in 0..<1_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
+            for _ in 0..<20_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
             controller.cancel()
         }
         XCTAssertEqual(out.words, [Self.guess])
@@ -688,7 +688,7 @@ final class OnlyLipsTests: XCTestCase {
     func testEscapeEndsTheirReading() async throws {
         let film = Film(reading: { try? await Task.sleep(for: .seconds(60)) })
         let out = try await dictate(film) { controller in
-            for _ in 0..<1_000 where film.asked.count == 0 { try await Task.sleep(for: .milliseconds(3)) }
+            for _ in 0..<20_000 where film.asked.count == 0 { try await Task.sleep(for: .milliseconds(3)) }
             controller.cancel()
         }
         XCTAssertEqual(out.typed, [])

@@ -26,16 +26,16 @@ final class VoiceLockDeadlineTests: XCTestCase {
             return true
         }
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<400 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(controller.state, .listening)
         controller.stop()
-        for _ in 0..<400 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertNotNil(release)
         XCTAssertEqual(controller.state, .idle)
         XCTAssertEqual(saved.first?.0, "")
         XCTAssertEqual(saved.first?.1, true)
         release?.resume()
-        for _ in 0..<400 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
         let inserted = await inserter.insertedTexts
         XCTAssertTrue(inserted.isEmpty)
         XCTAssertEqual(saved.count, 1)

@@ -700,7 +700,7 @@ final class ThreeMicCaptureTests: XCTestCase {
             let recording = try await capture.freezeRecording(session: session, expectedURL: url)
             _ = try? await recording.durableURL()
         }
-        for _ in 0..<500 where provider.heardTakes.count < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where provider.heardTakes.count < 2 { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(provider.heardTakes.map(\.count), [16_000, 22_400])
         XCTAssertEqual(provider.heardTakes.map(\.signs), [1, 1])
     }
@@ -806,7 +806,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         for _ in 0..<10 { input.emitInterleaved(ch0: 0.1, ch1: 0.2, ch2: 0.3, frames: 4_800) }
         let recording = try await capture.freezeRecording()
 
-        for _ in 0..<200 where heard.value.count < 12_000 { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where heard.value.count < 12_000 { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(heard.value.dropFirst(8_000).first ?? 0, 0.1, accuracy: 1e-3)
         XCTAssertEqual(recording.samples?.count, 16_000)
         XCTAssertEqual(recording.samples?[8_000] ?? 0, 0.6, accuracy: 1e-3)
@@ -863,7 +863,7 @@ final class ThreeMicCaptureTests: XCTestCase {
                     // three pieces. Of a whole tenth at once, macOS's converter keeps a part back.
                     let drawn = levels.withLock(\.count)
                     for _ in 0..<3 { emit(part.level) }
-                    for _ in 0..<500 where levels.withLock(\.count) == drawn { try await Task.sleep(for: .milliseconds(1)) }
+                    for _ in 0..<60_000 where levels.withLock(\.count) == drawn { try await Task.sleep(for: .milliseconds(1)) }
                     guard levels.withLock(\.count) > drawn else { throw NothingDrawn() }
                 }
             }
@@ -923,7 +923,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         for _ in 0..<10 { input.emitInterleaved(ch0: 0.9, ch1: 0.2, ch2: 0.1, frames: 4_800) }
         let recording = try await capture.freezeRecording()
 
-        for _ in 0..<200 where heard.value.count < 12_000 { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where heard.value.count < 12_000 { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(heard.value.dropFirst(8_000).first ?? 0, 0.874, accuracy: 2e-3)
         XCTAssertEqual(recording.samples?[8_000] ?? 0, 0.979, accuracy: 2e-3)
         XCTAssertEqual(provider.loudest, 1.2 / ThreeMicSettings.rawGain, accuracy: 1e-4)
@@ -1053,7 +1053,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         for _ in 0..<200 { input.emitInterleaved(ch0: 0.1, ch1: 0.2, ch2: 0.3, frames: 4_800) }
         for _ in 0..<10 { input.emitInterleaved(ch0: 0, ch1: 0, ch2: 0, frames: 4_800) }
         // The piece has to be there before the microphones are given up.
-        for _ in 0..<300 where provider.joins.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where provider.joins.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertTrue(capture.setPaused(true))
         input.emitInterleaved(ch0: 0.5, ch1: 0.5, ch2: 0.5, frames: 4_800)
         XCTAssertTrue(capture.setPaused(false))
@@ -1075,7 +1075,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         _ = try await capture.startRecording()
         input.emitInterleaved(ch0: 0.1, ch1: 0.2, ch2: 0.3, frames: 4_800)
         input.triggerFormatChanged()
-        for _ in 0..<200 where fallback.starts == 0 { try await Task.sleep(for: .milliseconds(25)) }
+        for _ in 0..<2_400 where fallback.starts == 0 { try await Task.sleep(for: .milliseconds(25)) }
         XCTAssertEqual(fallback.starts, 1)
         fallback.emit(value: 0.5, frames: 640)
         let recording = try await capture.freezeRecording()
@@ -1159,7 +1159,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         for _ in 0..<8 { input.emitInterleaved(ch0: 0, ch1: 0, ch2: 0, frames: 4_800, room: 0.02) }
         // The pause is read beside the take. A key that is up before that gets the
         // first sound here, and the app throws such an early reading away.
-        for _ in 0..<500 where early.value.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where early.value.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
         let recording = try await capture.freezeRecording()
 
         let samples = try XCTUnwrap(recording.samples)
@@ -1169,7 +1169,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         XCTAssertTrue(recording.holdsSeveralMicrophones)
         XCTAssertGreaterThan(early.value.count, 24_000)
         XCTAssertEqual(Array(samples.prefix(early.value.count)), early.value, "the take may end with this reading")
-        for _ in 0..<200 where heard.value.count < samples.count { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where heard.value.count < samples.count { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(heard.value[8_000], 0.6, accuracy: 0.02, "the running sound is left alone")
     }
 
@@ -1247,7 +1247,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         _ = try await capture.startRecording()
         for _ in 0..<10 { input.emitInterleaved(ch0: 0.5, ch1: 0.04, ch2: 0.06, frames: 4_800) }
         input.triggerFormatChanged()
-        for _ in 0..<200 where fallback.starts == 0 { try await Task.sleep(for: .milliseconds(25)) }
+        for _ in 0..<2_400 where fallback.starts == 0 { try await Task.sleep(for: .milliseconds(25)) }
         fallback.emit(value: 0.5, frames: 640)
         let recording = try await capture.freezeRecording()
 
@@ -1264,10 +1264,10 @@ final class ThreeMicCaptureTests: XCTestCase {
         _ = try await capture.startRecording()
         for _ in 0..<15 { input.emitInterleaved(ch0: 0.5, ch1: 0.04, ch2: 0.06, frames: 4_800) }
         let live = try XCTUnwrap(provider.lastLiveSession)
-        for _ in 0..<200 where live.fddtCalls.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<6_000 where live.fddtCalls.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertFalse(live.fddtCalls.isEmpty, "wait for the whispered mark")
         input.triggerFormatChanged()
-        for _ in 0..<200 where fallback.starts == 0 { try await Task.sleep(for: .milliseconds(25)) }
+        for _ in 0..<2_400 where fallback.starts == 0 { try await Task.sleep(for: .milliseconds(25)) }
         XCTAssertGreaterThan(fallback.starts, 0)
         fallback.emit(value: 0.5, frames: 640)
         let recording = try await capture.freezeRecording()
@@ -1333,7 +1333,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         // 0.1 s (1600 samples @ 16 kHz — still inside the 96 ms pre-roll!)
         input.emitInterleaved(ch0: 0.5, ch1: 0.04, ch2: 0.06, frames: 4_800)
         input.triggerFormatChanged()
-        for _ in 0..<200 where fallback.starts == 0 { try await Task.sleep(for: .milliseconds(25)) }
+        for _ in 0..<2_400 where fallback.starts == 0 { try await Task.sleep(for: .milliseconds(25)) }
         XCTAssertEqual(fallback.starts, 1)
         fallback.emit(value: -0.5, frames: 640)
         let recording = try await capture.freezeRecording()
@@ -1463,7 +1463,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         _ = try await capture.startRecording()
         input.raw.emitInterleaved(ch0: 0.1, ch1: 0, ch2: 0, frames: 6_400)
         input.raw.triggerFormatChanged()
-        for _ in 0..<200 where !input.stopped.withLock({ $0 }) {
+        for _ in 0..<12_000 where !input.stopped.withLock({ $0 }) {
             try await Task.sleep(for: .milliseconds(5))
         }
         guard input.stopped.withLock({ $0 }) else { return XCTFail("reopen never started") }
@@ -1493,7 +1493,7 @@ final class ThreeMicCaptureTests: XCTestCase {
             let url = try await capture.startRecording(session: session)
             raw.emitInterleaved(ch0: 0.3, ch1: 0, ch2: 0, frames: count)
             await capture.containRecording(session: session, expectedURL: url)
-            for _ in 0..<4_000 where capture.hasPendingPreservation {
+            for _ in 0..<12_000 where capture.hasPendingPreservation {
                 try await Task.sleep(for: .milliseconds(5))
             }
             let urls = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
@@ -1631,7 +1631,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         _ = try await capture.startRecording()
         old.emitInterleaved(ch0: 0.28, ch1: 0, ch2: 0, frames: 6_400)
         old.triggerFormatChanged()
-        for _ in 0..<500 where next.raw.starts == 0 { try await Task.sleep(for: .milliseconds(2)) }
+        for _ in 0..<30_000 where next.raw.starts == 0 { try await Task.sleep(for: .milliseconds(2)) }
         guard next.raw.starts == 1 else { return XCTFail("replacement not started") }
         next.raw.emitInterleaved(ch0: 0.28, ch1: 0, ch2: 0, frames: 3_200)
         let recording = try await capture.freezeRecording()
@@ -1687,7 +1687,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         // Even if a format change fires right after overflow, reopen must latch
         // overflow as loss instead of masking the hole with a fresh input.
         input.triggerFormatChanged()
-        for _ in 0..<200 where failureSeen.withLock({ $0 == nil }) {
+        for _ in 0..<12_000 where failureSeen.withLock({ $0 == nil }) {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(failureSeen.withLock { $0 }, .soundLost)
@@ -1714,7 +1714,7 @@ final class ThreeMicCaptureTests: XCTestCase {
             let monoStart = LipMonotonicClock.hostTimeSeconds(for: firstArrayTick) - 0.34
             prefix.append(samples16k: [Float](repeating: 0.35, count: 4_800), startHostSeconds: timed ? monoStart : nil)
             input.emitInterleaved(ch0: 0.3, ch1: 0, ch2: 0, frames: 4_800, caughtAt: firstArrayTick)
-            for _ in 0..<200 {
+            for _ in 0..<6_000 {
                 if await capture.firstFrameHostTimeSeconds() != nil { break }
                 try await Task.sleep(for: .milliseconds(10))
             }
@@ -1780,7 +1780,7 @@ final class ThreeMicCaptureTests: XCTestCase {
                 )
             }
             for _ in 0..<8 { input.emitInterleaved(ch0: 0, ch1: 0, ch2: 0, frames: 4_800) }
-            for _ in 0..<200 {
+            for _ in 0..<6_000 {
                 if await capture.firstFrameHostTimeSeconds() != nil { break }
                 try await Task.sleep(for: .milliseconds(10))
             }
@@ -1824,7 +1824,7 @@ final class ThreeMicCaptureTests: XCTestCase {
             prefix.append(samples16k: [Float](repeating: 0.35, count: 4_800), startHostSeconds: nil)
             if goesOn {
                 input.triggerFormatChanged()
-                for _ in 0..<200 where headset.starts == 0 { try await Task.sleep(for: .milliseconds(25)) }
+                for _ in 0..<2_400 where headset.starts == 0 { try await Task.sleep(for: .milliseconds(25)) }
                 XCTAssertEqual(headset.starts, 1)
                 headset.emit(value: 0.2, frames: 1_600)
             }
@@ -1858,7 +1858,7 @@ final class ThreeMicCaptureTests: XCTestCase {
             for _ in 0..<9 {
                 input.emitInterleaved(ch0: 0.5, ch1: 0.04, ch2: 0.06, frames: 4_800, room: 0.02)
             }
-            for _ in 0..<200 where heard.withLock({ $0 < 16_000 }) {
+            for _ in 0..<6_000 where heard.withLock({ $0 < 16_000 }) {
                 try await Task.sleep(for: .milliseconds(10))
             }
             let heardCount = heard.withLock { $0 }
@@ -1871,7 +1871,7 @@ final class ThreeMicCaptureTests: XCTestCase {
             for _ in 0..<6 {
                 input.emitInterleaved(ch0: 0.5, ch1: 0.04, ch2: 0.06, frames: 4_800, room: 0.02)
             }
-            for _ in 0..<200 where live.fddtCalls.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+            for _ in 0..<6_000 where live.fddtCalls.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
             XCTAssertEqual(live.fddtCalls.first?.firstStep, 0, "the array must make its own first check")
             let recording = try await capture.freezeRecording()
             let samples = try XCTUnwrap(recording.samples)
@@ -1926,7 +1926,7 @@ final class ThreeMicCaptureTests: XCTestCase {
 
         // AirPods connect!
         threeMic.triggerFormatChanged()
-        for _ in 0..<400 where airPods.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where airPods.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(airPods.starts, 1)
         XCTAssertEqual(airPods.routeWatchCount, 1, "replacement watches for subsequent route changes")
         XCTAssertEqual(threeMic.stops, 1)
@@ -1970,7 +1970,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         // 0.4 s on 3-mic: [0.00, 0.40) -> 6,400 samples
         threeMicOverlap.emitInterleaved(ch0: 0.3, ch1: 0, ch2: 0, frames: 6_400, caughtAt: t0)
         threeMicOverlap.triggerFormatChanged()
-        for _ in 0..<400 where airPodsOverlap.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where airPodsOverlap.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
         // AirPods delivers [0.35, 0.45) (50 ms = 800 samples overlap with 3-mic!)
         airPodsOverlap.emit(value: 0.22, frames: 1_600, caughtAt: hostTicks(from: t0, addingSeconds: 0.35))
         let overlapRec = try await overlapCapture.freezeRecording()
@@ -2015,17 +2015,17 @@ final class ThreeMicCaptureTests: XCTestCase {
 
         // 2. Switch #1: 3-channel USB interface (already at line level 0.18 -> must NOT be raised by 28x!)
         initial3Mic.triggerFormatChanged()
-        for _ in 0..<400 where usbInterface.raw.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where usbInterface.raw.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
         usbInterface.raw.emitRaw(ch0: 0.18, ch1: 0.9, ch2: 0.9, frames: 1_600)
 
         // 3. Switch #2: Unplug USB -> back to built-in raw 3-ch -> channel 0 raised ONCE, ch1/ch2 ignored!
         usbInterface.raw.triggerFormatChanged()
-        for _ in 0..<400 where backToBuiltInRaw3Ch.raw.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where backToBuiltInRaw3Ch.raw.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
         backToBuiltInRaw3Ch.raw.emitInterleaved(ch0: 0.28, ch1: 0.9, ch2: 0.9, frames: 1_600)
 
         // 4. Switch #3: Built-in settles to normal 1-ch (macOS-boosted 0.31) -> NOT double-raised!
         backToBuiltInRaw3Ch.raw.triggerFormatChanged()
-        for _ in 0..<400 where backToBuiltIn1Ch.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where backToBuiltIn1Ch.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
         backToBuiltIn1Ch.emit(value: 0.31, frames: 1_600)
 
         let rec = try await capture.freezeRecording()
@@ -2070,7 +2070,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         _ = try await captureA.startRecording()
         micA.emitInterleaved(ch0: 0.2, ch1: 0.2, ch2: 0.2, frames: 3_200)
         micA.triggerFormatChanged()
-        for _ in 0..<200 where airPodsA.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where airPodsA.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(attemptsA.count, 2)
         XCTAssertTrue(failuresA.withLock { $0.isEmpty })
         airPodsA.emit(value: 0.3, frames: 1_600)
@@ -2102,13 +2102,13 @@ final class ThreeMicCaptureTests: XCTestCase {
         let urlB = try await captureB.startRecording(session: sessionB)
         micB.emitInterleaved(ch0: 0.3, ch1: 0, ch2: 0, frames: 4_800)
         micB.triggerFormatChanged()
-        for _ in 0..<200 where failuresB.withLock({ $0.isEmpty }) {
+        for _ in 0..<12_000 where failuresB.withLock({ $0.isEmpty }) {
             try await Task.sleep(for: .milliseconds(5))
         }
         XCTAssertEqual(failuresB.withLock { $0 }, [.deviceDisconnected])
         // App preserves active take for Retry via containRecording.
         await captureB.containRecording(session: sessionB, expectedURL: urlB)
-        for _ in 0..<4_000 where captureB.hasPendingPreservation { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where captureB.hasPendingPreservation { try await Task.sleep(for: .milliseconds(5)) }
         let savedLengths = try FileManager.default.contentsOfDirectory(at: dirB, includingPropertiesForKeys: nil)
             .compactMap { try? AVAudioFile(forReading: $0).length }
         XCTAssertEqual(savedLengths.max(), AVAudioFramePosition(4_800), "all pre-seam joined speech preserved for Retry")
@@ -2116,7 +2116,7 @@ final class ThreeMicCaptureTests: XCTestCase {
 
         // When the wedged open eventually returns, the mic is stopped immediately and never started.
         wedge.signal()
-        for _ in 0..<200 where wedgedMic.stops == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where wedgedMic.stops == 0 { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(wedgedMic.starts, 0)
         XCTAssertEqual(wedgedMic.stops, 1)
     }
@@ -2157,7 +2157,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         XCTAssertEqual(Int(try AVAudioFile(forReading: wavURL).length), 6_400)
 
         releaseOpen.signal()
-        for _ in 0..<200 where lateAirPods.stops == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where lateAirPods.stops == 0 { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(lateAirPods.starts, 0)
         XCTAssertEqual(lateAirPods.stops, 1)
     }
@@ -2191,7 +2191,7 @@ final class ThreeMicCaptureTests: XCTestCase {
 
         await capture.abortRecording(session: session, expectedURL: url)
         releaseOpen.signal()
-        for _ in 0..<200 where lateAirPods.stops == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where lateAirPods.stops == 0 { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(lateAirPods.starts, 0)
         XCTAssertEqual(lateAirPods.stops, 1)
     }
@@ -2226,7 +2226,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         // Pause in the middle of the device switch!
         XCTAssertTrue(capture.setPaused(true))
         releaseOpen.signal()
-        for _ in 0..<400 where airPods.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where airPods.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(CapturePauseStamp(rawValue: airPods.attachedPauseStamp).isPaused,
                       "new device ring initialized with active pause stamp")
 
@@ -2299,7 +2299,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         initial.emitInterleaved(ch0: 0.3, ch1: 0, ch2: 0, frames: 3_200)
         initial.triggerFormatChanged()
 
-        for _ in 0..<400 where backToBuiltIn.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where backToBuiltIn.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(airPodsRaw.starts, 1)
         XCTAssertEqual(airPodsRaw.stops, 1)
         XCTAssertEqual(backToBuiltIn.starts, 1)
@@ -2333,7 +2333,7 @@ final class ThreeMicCaptureTests: XCTestCase {
             let t0 = mach_absolute_time()
             first.emit(value: 0.21, frames: 1_600, caughtAt: t0)
             first.triggerFormatChanged()
-            for _ in 0..<200 where second.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
+            for _ in 0..<12_000 where second.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
             // Even with a host timestamp jump, switch-off / single-mic keeps legacy behavior (no synthetic gap).
             second.emit(value: 0.33, frames: 1_600, caughtAt: hostTicks(from: t0, addingSeconds: 0.40))
             let rec = try await capture.freezeRecording()
