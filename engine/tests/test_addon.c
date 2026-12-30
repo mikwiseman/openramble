@@ -1820,6 +1820,25 @@ static void test_voice_addon(const char * prefix) {
         size_t    ad_sz = 0;
         uint8_t * ad_b  = build_orlora(ORE_ADDON_ARCH_VOICE, base_sha, specs, ns, 1, &ad_sz);
         CHECK(write_file_bytes(p_orlora, ad_b, ad_sz), "voice mode %d: write orlora", mode);
+        if (mode == 0) {
+            // Regression: flags=0 with a_off > data_bytes must not underflow and read out of bounds.
+            uint8_t * oob = (uint8_t *) malloc(ad_sz);
+            if (oob) {
+                memcpy(oob, ad_b, ad_sz);
+                uint32_t zero32 = 0u;
+                uint64_t bad_a  = (uint64_t) ad_sz + 1048576ull;
+                bad_a           = (bad_a + 63ull) & ~63ull;
+                uint64_t bad_b  = bad_a + 65536ull;
+                memcpy(oob + 12, &zero32, 4);  // flags = 0 (CRC off)
+                memcpy(oob + 32, &zero32, 4);  // data_crc32 = 0
+                memcpy(oob + 36, &zero32, 4);  // header_crc32 = 0
+                memcpy(oob + 96 + 24, &bad_a, 8);
+                memcpy(oob + 96 + 32, &bad_b, 8);
+                CHECK(ore_model_load_addon_memory(m, oob, ad_sz, &err) == ORE_ERR_INVALID,
+                      "voice: oob a_off > data_bytes must be rejected");
+                free(oob);
+            }
+        }
 
         ore_model *   mf = ore_model_open(p_fused, &err);
         ore_session * sf = ore_session_open_kernels(mf, 2, "generic");
