@@ -41,8 +41,8 @@ More shortcuts on the Mac, all of which you can change:
 | Shortcut | What it does |
 |---|---|
 | ⌃⌘V | Pastes the last dictation again |
-| ⌃⌘R | Starts and stops a recording |
-| ⌃⇧⌘R | Records the screen |
+| ⌃⌘R | Starts an audio recording or stops the current recording. The first time, Ramble may wait for you to choose Continue. |
+| ⌃⇧⌘R | Opens screen recording choices. Press Return to start. If a recording is running or paused, the shortcut stops it. |
 | ⌃⌘E | Changes selected text by voice, with Apple Intelligence on macOS 26 |
 | ⌃⌘M | Bookmarks this moment in a recording: the one that runs, or the one you are listening to |
 
@@ -124,10 +124,10 @@ On Windows and Linux, use **Only me** in the menu or **Who Ramble listens to** i
 - **Voice notes on the Mac.** Click **Record** at the bottom of the window to start a note with your microphone. Click Stop to finish. To include sound from a call, open the arrow next to Record and choose **With this Mac’s sound** if available.
 - **Who appears in a voice note?** Once Ramble knows your voice, the Mac uses the setting you chose when you spoke. If you turn **Only me** on or off in the middle of a phrase, Ramble checks the whole phrase against your voice. This affects the transcript. Other voices can still be heard in the audio.
 - **Missing words in a voice note?** If the transcript is incomplete and the original audio is available, turn off **Only me** and choose **Transcribe again**. This reads the entire recording and may include other speakers. Switch back to **Only me** when you’re done.
-- **Meetings on the Mac (⌃⌘R).** Records your microphone and what the Mac plays, and labels You and Others. **Show who said what** separates the others, and you can name them. On macOS 26 with Apple Intelligence, **Make a summary** writes an overview, decisions, tasks and open questions on the Mac. The other side of a call needs macOS 14.2 or later.
+- **Meetings on the Mac (⌃⌘R).** To include the other side of a call, allow Ramble to record what your Mac plays. Without that access, the recording can have only your microphone. With both sources, Ramble labels You and Others. **Show who said what** separates the others, and you can name them. On macOS 26 with Apple Intelligence, **Make a summary** writes an overview, decisions, tasks and open questions on the Mac. The other side of a call needs macOS 14.2 or later.
 - **Meetings on Windows and Linux.** **Record with this computer's sound**, in the menu of the tray icon or behind the arrow beside **Record**, records your microphone and what the computer plays, and labels You and Them. **Record** alone records only your microphone. While it runs you can pause it and bookmark a moment.
 - **When a call starts,** the Mac app shows a Record button. It does not join calls, does not read your calendar and never records by itself. You can turn this off in Settings, Recordings. When the call ends, or after two quiet minutes, a long recording asks "Still recording?". With no answer for five more minutes it stops, keeps everything up to the last sound, and offers **Continue**.
-- **Screen (⌃⇧⌘R, Mac).** Records the screen into an MP4 on the Mac, with your microphone, the Mac's sound and a camera bubble if you want them. To show a fault to Claude Code or Codex, record it, talk while you point, then choose Share, **For an AI app**, and paste: the text brings pictures of what the screen showed while you spoke. `openramble meetings get latest` gives an agent the same.
+- **Screen (⌃⇧⌘R, Mac).** With no recording in progress, open the choices, select a screen and press Return to start. Ramble saves an MP4 on the Mac, with your microphone, the Mac’s sound and a camera bubble if you want them. To show a fault to Claude Code or Codex, record it, talk while you point, then choose Share, **For an AI app**, and paste: the text brings pictures of what the screen showed while you spoke. `openramble meetings get latest` gives an agent the same.
 - **Files.** On the Mac, drop audio or video onto Ramble's window: M4A, MP3, WAV, AIFF, FLAC, CAF, AMR, Ogg, Opus, MP4 or MOV. On iPhone and Android, open a file in Ramble or share it from another app.
 - **Save as a web page** (new in 0.66, on Mac, Windows and Linux; on the Mac choose Share, "Web page with words and sound"). Turns a recording into one HTML file in Downloads, with the words and the sound. It opens in any browser and loads nothing from the internet. Ramble does not send it anywhere. Whoever gets the file has the whole recording.
 

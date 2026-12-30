@@ -224,9 +224,12 @@ for the check.
     and ⌘O do the same. Do it once with the Russian keyboard on. On a finished
     recording, ⌃⌘M marks the moment that plays; with nothing recording and
     another app in front it says so.
-    In Xcode or a browser, press ⌃⌘R: a recording starts and the app in front
-    does nothing. Press ⌃⇧⌘R: the recording stops. Press ⌃⇧⌘R again: the window
-    opens on the screen recording choices, and Return starts. With Terminal's
+    In Xcode or a browser, press ⌃⌘R. If "Ready to record" appears, check
+    that recording waits for Continue. Check that the recording starts and
+    the app in front does nothing. Press ⌃⇧⌘R to stop. Press ⌃⇧⌘R again
+    and check that the screen recording choices open without starting a
+    recording. With permissions granted and a screen selected, press
+    Return to start, then ⌃⌘R to stop. With Terminal's
     Secure Keyboard Entry on, confirm ⌃⌘R still starts and stops a recording.
     In Settings → Shortcuts, set Record the screen to the chord Record uses and
     confirm it is refused by name; clear the one of Record and confirm its menu
