@@ -122,8 +122,10 @@ final class ListModel {
     func openFirst(
         _ state: AppState, _ window: WindowModel, _ player: RecordingPlayer, then: @escaping @MainActor () -> Void
     ) {
+        let from = window.page
         window.search.whenAnswered { [weak self] in
-            guard let self else { return }
+            // A choice made while the search was running takes precedence over Return.
+            guard let self, window.page == from else { return }
             lookBesideTheList(state, window)
             if let find = finds.first {
                 window.open(find)
