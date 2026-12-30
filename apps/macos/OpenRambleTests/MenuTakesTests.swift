@@ -155,6 +155,30 @@ final class MenuTakesTests: XCTestCase {
         XCTAssertEqual(takeRows(state), [])
     }
 
+    /// Learning reads the field twice more. Once the take goes, the field goes with it.
+    func testDeletingThePasteEndsItsEditWatch() async throws {
+        let state = try await ready()
+        state.learnFromEdits = true
+        try await dictate("First thought.", state)
+        for deletion in 0..<3 {
+            harness.focusedField.value = "Another thought."
+            try await dictate("Another thought.", state)
+            XCTAssertNotNil(harness.focusedField.lastHandle)
+            if deletion == 0 {
+                state.deleteHistoryEntry(try XCTUnwrap(state.history.last))
+                await settle()
+                XCTAssertNotNil(harness.focusedField.lastHandle, "an older row went")
+                state.deleteHistoryEntry(try XCTUnwrap(state.history.first))
+            } else if deletion == 1 {
+                state.clearHistory()
+            } else {
+                state.historyRetention = .never
+            }
+            await settle()
+            XCTAssertNil(harness.focusedField.lastHandle)
+        }
+    }
+
     /// History keeps a take the person took back as it was heard, so it can
     /// be undone there. The menu offers only what was inserted.
     func testWordsThePersonTookBackAreNotOffered() async throws {

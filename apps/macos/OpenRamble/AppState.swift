@@ -1540,6 +1540,7 @@ public final class AppState {
             if retranscribedRemoved || pastedRemoved { invalidatePendingPaste() }
             if continuedRemoved { cancelContinuingTake() }
             if let kept = lastDictation?.historyEntryID, !history.contains(where: { $0.id == kept }) {
+                editWatcher.cancel()
                 lastDictation = nil
             }
             unseenWaitingWords.takes.removeAll { unseen in
@@ -5300,6 +5301,7 @@ public final class AppState {
     }
 
     private func forgetPasteHistory() {
+        editWatcher.cancel()
         unseenWaitingWords = UnseenWaitingWords()
         invalidatePendingPaste()
         controller?.releaseDeliveredWords()

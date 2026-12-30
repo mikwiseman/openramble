@@ -655,10 +655,13 @@ final class FakeFocusedField: FocusedFieldReading {
     var value: String?
     var selected: String?
     private(set) var captured = 0
+    private(set) weak var lastHandle: FocusedFieldHandle?
 
     func captureFocusedField() -> FocusedFieldHandle? {
         captured += 1
-        return FocusedFieldHandle { [weak self] in self?.value }
+        let handle = FocusedFieldHandle { [weak self] in self?.value }
+        lastHandle = handle
+        return handle
     }
 
     func selectedText() -> String? { selected }
