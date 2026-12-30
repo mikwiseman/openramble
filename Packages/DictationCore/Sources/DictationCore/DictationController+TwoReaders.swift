@@ -166,9 +166,12 @@ extension DictationController {
             let isPossible = EnglishEyesRule.says(own, seconds: Double(samples.count) / 16_000)
             // Without a taught voice the first one wrote down whoever it heard and has no say.
             let heard = isPossible ? own : ""
-            let chosen = switch isUntaught
+            let whose = isUntaught
                 ? LipTeam.heardFromSomebodyNew(free: english, following: heard)
-                : LipTeam.heardBesideOthers(locked: locked, english: english, following: heard) {
+                : LipTeam.heardBesideOthers(locked: locked, english: english, following: heard)
+            // A part of a sentence that is turned down here isn't put before the lips either.
+            if isUntaught, whose == .locked, EmptyTakeFallback.hasSpokenContent(heard) { followed = nil }
+            let chosen = switch whose {
             case .english: says(english)
             case .following: says(own)
             case .locked, .lips: nil as TwiceRead?

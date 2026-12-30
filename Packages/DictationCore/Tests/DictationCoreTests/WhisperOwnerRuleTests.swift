@@ -2066,6 +2066,18 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(later.typed, [Self.written(room)])
     }
 
+    /// Whoever follows the whisper may find one word of it. Of a short sentence that is a loss, and lips that saw
+    /// no more than the same word don't bring it back.
+    func testLipsBringBackNoPartThatWasTurnedDown() async throws {
+        let whole = "send the new file today"
+        for lips in ["today", "file today"] {
+            for loud in [-0.5, -6.0] {
+                let take = try await newcomer([1, 0, 0, 0, 0, loud], hears: whole, following: "today", lips: lips)
+                XCTAssertEqual(take.typed, [Self.written(whole)], "\(lips), \(loud)")
+            }
+        }
+    }
+
     /// No face, no words on the lips, or nobody else in the room: everything is as without a camera.
     func testWithoutLipsSomebodyNewIsHeardAsEver() async throws {
         let mine = "please send the brown letter", room = "did you see the game last night"
