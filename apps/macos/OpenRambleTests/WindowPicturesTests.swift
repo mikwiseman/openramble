@@ -934,6 +934,7 @@ final class WindowPicturesTests: XCTestCase {
                 default:
                     model.rest = .zero
                     model.show(.listening, elapsed: 14)
+                    model.growLines()
                     model.showSwitches(name == "off" ? off : name == "one" ? [on[0]] : on)
                     if name != "alone" {
                         model.setPointed(true)
