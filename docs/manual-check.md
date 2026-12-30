@@ -7,10 +7,12 @@ Record each row as pass, fail, blocked, or not applicable; never infer a pass
 from an automated test. Restore every system setting and clipboard value changed
 for the check.
 
-1. Launch Ramble from Finder and confirm its window opens on Welcome, with
-   three lines (Hear you, Type for you, Understand you), fits without clipping,
-   and can be completed using only the keyboard. The button at the foot waits
-   for all three; Not now leaves at once.
+1. Launch Ramble from Finder on a Mac that never had it, and confirm its window
+   opens on "Talk instead of typing." Go through the first steps with the
+   keyboard alone: say hello, let Ramble type, say a sentence, whisper one.
+   Press Escape while you say the first sentence: only the sentence goes, the
+   page stays. Close it with the cross while something is missing: Home asks
+   for that.
 2. Grant Microphone and Accessibility access. Confirm the state refreshes after
    returning from System Settings and the app never requests Input Monitoring.
 3. Download the model, cancel and resume once, then restart the app. Confirm
