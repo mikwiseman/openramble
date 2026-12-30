@@ -66,9 +66,14 @@ Searches saved dictations and meeting transcripts offline (case-insensitive subs
 
 let listenUsage = """
 Usage: openramble listen [--timeout SEC] [--json]
+       openramble listen --question TEXT [--from APP] [--timeout SEC] [--json]
 
 Triggers a local hands-free take in the running OpenRamble Mac app over Darwin
 distributed notifications (no network sockets) and prints the finished take.
+
+With --question the microphone stays closed. The question stands in Ramble's small
+window until somebody taps the dictation key and answers it, or puts it off. Only
+this command gets the answer: nothing is typed into the app in front.
 """
 
 let meetingsUsage = """
@@ -521,16 +526,23 @@ func runHistory(_ command: HistoryCommand) throws -> Int32 {
 enum ListenCommand: Sendable {
     case help
     case listen(timeoutSeconds: Double, json: Bool)
+    case ask(SpokenQuestion, timeoutSeconds: Double, json: Bool)
 }
 
 func parseListenCommand(_ arguments: [String]) throws -> ListenCommand {
     var args = arguments[...]
     var timeoutSeconds: Double = 120
     var json = false
+    var question: String?
+    var asker: String?
     while let arg = args.popFirst() {
         switch arg {
         case "--json":
             json = true
+        case "--question":
+            question = args.popFirst() ?? ""
+        case "--from":
+            asker = args.popFirst()
         case "--timeout":
             guard let raw = args.popFirst(), let parsed = Double(raw), parsed.isFinite, parsed > 0 else {
                 throw CLIError(code: 64, message: "--timeout requires a positive number of seconds")
@@ -542,18 +554,60 @@ func parseListenCommand(_ arguments: [String]) throws -> ListenCommand {
             throw CLIError(code: 64, message: "Unknown option for listen: \(arg)\n\n\(listenUsage)")
         }
     }
-    return .listen(timeoutSeconds: timeoutSeconds, json: json)
+    guard let question else { return .listen(timeoutSeconds: timeoutSeconds, json: json) }
+    guard let asked = SpokenQuestion(question, from: asker, asker: ProcessInfo.processInfo.processIdentifier) else {
+        throw CLIError(code: 65, message: "--question needs a question.")
+    }
+    return .ask(asked, timeoutSeconds: timeoutSeconds, json: json)
+}
+
+/// Whoever started this command may end without a word, and then nobody wants the answer.
+func askInRamble(_ question: SpokenQuestion, timeoutSeconds: Double, asJSON: Bool) async throws -> Int32 {
+    guard isOpenRambleAppRunning() else {
+        throw CLIError(code: 69, message: "Ramble is not running, so nobody can answer by voice.")
+    }
+    let parent = getppid(), ramble = runningRambles()
+    let post = QuestionPost(support: try resolveSupportBase().appending(path: "OpenRamble", directoryHint: .isDirectory))
+    let ending = try await post.ask(
+        question, for: .milliseconds(Int64((min(timeoutSeconds, 86_400) * 1_000).rounded(.up))),
+        tell: {
+            DistributedNotificationCenter.default().postNotificationName(
+                Notification.Name(LocalNotice.question), object: question.id.uuidString, userInfo: nil, deliverImmediately: true
+            )
+        },
+        isWanted: { getppid() == parent && (ramble.isEmpty || ramble.contains(where: ProcessLife.isRunning)) }
+    )
+    switch ending {
+    case let .reply(.words(words)):
+        if asJSON {
+            try writeJSON(["text": words])
+        } else {
+            try FileHandle.standardOutput.write(contentsOf: Data((words + "\n").utf8))
+        }
+        return 0
+    case .reply(.notNow):
+        throw CLIError(code: 1, message: "The person doesn't want to answer by voice now.")
+    case .nobodyAnswered:
+        throw CLIError(code: 124, message: "Nobody answered by voice in time.")
+    case .notTaken:
+        throw CLIError(code: 75, message: "Ramble couldn't show the question.")
+    case .givenUp:
+        throw CLIError(code: 69, message: "Ramble was closed before anybody answered.")
+    }
 }
 
 func isOpenRambleAppRunning() -> Bool {
     if ProcessInfo.processInfo.environment["OPENRAMBLE_ASSUME_RUNNING"] == "1" {
         return true
     }
-    if let override = ProcessInfo.processInfo.environment["OPENRAMBLE_LISTEN_BUNDLE_ID"], !override.isEmpty {
-        return !NSRunningApplication.runningApplications(withBundleIdentifier: override).isEmpty
+    return !runningRambles().isEmpty
+}
+
+func runningRambles() -> [pid_t] {
+    let override = ProcessInfo.processInfo.environment["OPENRAMBLE_LISTEN_BUNDLE_ID"].flatMap { $0.isEmpty ? nil : [$0] }
+    return (override ?? ["is.waiwai.dictation", "is.waiwai.dictation.dev"]).flatMap {
+        NSRunningApplication.runningApplications(withBundleIdentifier: $0).map(\.processIdentifier)
     }
-    let bundleIDs = ["is.waiwai.dictation", "is.waiwai.dictation.dev"]
-    return bundleIDs.contains { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
 }
 
 private final class ListenOutcomeBox: @unchecked Sendable {
@@ -576,6 +630,8 @@ func runListen(_ command: ListenCommand) async throws -> Int32 {
     case .help:
         print(listenUsage)
         return 0
+    case let .ask(question, timeoutSeconds, asJSON):
+        return try await askInRamble(question, timeoutSeconds: timeoutSeconds, asJSON: asJSON)
     case let .listen(timeoutSeconds, asJSON):
         guard isOpenRambleAppRunning() else {
             throw CLIError(

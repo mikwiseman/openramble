@@ -1812,6 +1812,15 @@ public final class DictationController {
         isHandsFreeActive = true
     }
 
+    /// The press was a tap, and it answers `asker`. The microphone has been open since then, so no word is
+    /// clipped, and it stays open until the next press. `false` where no take is open.
+    public func answer(_ asker: TargetApplication) -> Bool {
+        guard state == .preparing || state == .listening, nextTakes.isEmpty, !cancellationRequested else { return false }
+        targetApplication = asker
+        promoteToHandsFree()
+        return true
+    }
+
     private func finish() {
         // Finalization runs exactly once: otherwise the text will be inserted twice.
         guard finalizationTask == nil, state == .listening else { return }
@@ -2343,6 +2352,7 @@ public final class DictationController {
 
     /// What went wrong is told first, and the next dictation, which may listen already, needs the block for itself.
     private func offerToTakeBack(_ session: DictationSessionID, from target: TargetApplication?, said: DictationNotice?) {
+        guard target?.takesWords == nil else { return }
         if said == nil, state == .idle, nextTakes.isEmpty { onUnsureWordsWritten?(session, target) }
     }
 
@@ -6550,7 +6560,11 @@ public final class DictationController {
             let inserter = inserter
             let deadline = insertionDeadline + inserter.extraTime(for: output.text, into: target)
             marks = try await withInsertionDeadline(deadline, for: session) {
-                try await inserter.insertReportingMarks(output.text, into: target)
+                guard let takesWords = target?.takesWords else {
+                    return try await inserter.insertReportingMarks(output.text, into: target)
+                }
+                try await takesWords(output.text)
+                return InsertionMarks()
             }
         } catch is TranscriptionTimeout {
             guard shouldContinue(session) else { return .abandoned }
@@ -6579,7 +6593,7 @@ public final class DictationController {
         // The click is parsed separately from the insertion intentionally. These are different
         // system calls, and the second one fails when the first one is alive - for example,
         // when the user never released the modifier.
-        if output.command == .pressReturn {
+        if output.command == .pressReturn, target?.takesWords == nil {
             do {
                 let inserter = inserter
                 try await withInsertionDeadline(returnDeadline, for: session) {

@@ -13,6 +13,10 @@ public enum LocalNotice {
     /// `openramble listen` asks the app to begin a hands-free take.
     public static let listenRequest = "is.waiwai.dictation.listenRequest"
 
+    /// `openramble listen --question` asks something. Its `object` is the id of the question, and the
+    /// question itself lies in `QuestionPost`: every app on this Mac could hear it in here.
+    public static let question = "is.waiwai.dictation.question"
+
     /// `openramble listen` ended for one request: refused, held, ended without an
     /// entry, or filed. Its `object` carries only the request ID, status, and an
     /// optional History entry ID — never dictated text or paths.
