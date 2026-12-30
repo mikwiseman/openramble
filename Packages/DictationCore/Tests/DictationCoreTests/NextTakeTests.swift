@@ -22,6 +22,8 @@ private actor QueueCapture: AudioCapturing {
     private var slowFreeze = Duration.zero
     /// Seconds in the take with this number, the first one being 1.
     private var lengths: [Int: TimeInterval] = [:]
+    private var whispers: [Int: [Float]] = [:]
+    func whisper(_ samples: [Float], in number: Int) { whispers[number] = samples }
     private var variedSound = false
     func varySound() { variedSound = true }
 
@@ -80,6 +82,11 @@ private actor QueueCapture: AudioCapturing {
         }
         closed.append(session)
         let number = opened.firstIndex(of: session)! + 1
+        if let whisper = whispers[number] {
+            var recording = CapturedRecording(url: expectedURL, duration: 4, samples: whisper)
+            recording.aimSigns = AimSigns([0.1, 0, 0, 0, 0.9, 0])?.ofOneMicrophone
+            return recording
+        }
         let seconds = lengths[number] ?? 2
         var sound = Array(repeating: Float(number), count: Int(seconds * 16_000))
         if variedSound {
@@ -256,6 +263,103 @@ final class NextTakeTests: XCTestCase {
     }
 
     // MARK: - Nothing is lost
+
+    /// Release a second key before the first reader returns a blank.
+    private func queueBehindWhisper(
+        tap: Bool, cancelNext: Bool = false, configure: (DictationController) -> Void
+    ) async throws -> DictationController {
+        let capture = QueueCapture(), first = Gate()
+        inserter = QueueInserter()
+        let whisper = BlankWhisperTests.sound(breath: 0.01, voice: 0)
+        await capture.whisper(whisper, in: 1)
+        if tap { await capture.setLength(0.08, ofTake: 2) }
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+            transcribeSamples: { samples in
+                if samples == whisper {
+                    await first.pass()
+                    return ASRResult(text: "", audioDuration: 4, processingDuration: 0, usedSpeakerConditioning: true)
+                }
+                return ASRResult(text: "Second.", audioDuration: 2, processingDuration: 0)
+            },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), recoveryForegroundGrace: .seconds(20)
+        )
+        controller.readWithoutVoiceLock = { samples, besidePeople in
+            XCTAssertEqual(samples, whisper)
+            XCTAssertFalse(besidePeople)
+            return "Meet me at nine."
+        }
+        configure(controller)
+        press(controller)
+        try await until("listening") { controller.state == .listening }
+        release(controller)
+        try await until("first reader") { await first.isWaitedAt }
+        press(controller, in: "Chat")
+        try await until("next microphone") { await capture.opened.count == 2 }
+        inserter.setHeld(false)
+        let up = ContinuousClock.now
+        controller.stop(releasedAt: up, pressedAt: up - (tap ? .milliseconds(80) : .seconds(2)))
+        try await until("second release") { await capture.closed.count == 2 }
+        if cancelNext { controller.cancel() }
+        await first.open()
+        return controller
+    }
+
+    func testAQueuedTakeKeepsTheWhisperAndChecksWhoseItIs() async throws {
+        let cases: [(Bool, Float?, Bool)] = [
+            (true, nil, false), (false, nil, false), (false, 0.1, false), (false, 0.7, false), (false, 0.1, true)
+        ]
+        for (tap, likeness, cancelNext) in cases {
+            var kept: [FinishedTake] = []
+            let controller = try await queueBehindWhisper(tap: tap, cancelNext: cancelNext) { controller in
+                controller.onFinishedTake = { kept.append($0); return true }
+                controller.onUnsureWordsWritten = { _, _ in XCTFail("Undo belongs to the new take now") }
+                if let likeness {
+                    controller.whisperVoice = { _ in
+                        let step = WhisperMode.Step(spokenLong: 0.05, whisperedLong: likeness, loudness: 1, isVoiced: true)
+                        return LeadingEarSource.Voice(mark: [], lock: [], whisperSteps: Array(repeating: step, count: 50))
+                    }
+                }
+            }
+            try await until("both endings") { controller.state == .idle && !controller.isTakeWaiting }
+            let other = likeness == 0.1
+            XCTAssertEqual(kept.first?.text, "Meet me at nine.")
+            XCTAssertEqual(kept.first?.holdReason, other ? .unverifiedWhisper : nil)
+            let expected = other ? [] : ["Meet me at nine. > Letter"]
+            XCTAssertEqual(inserter.pasted, expected + (tap || cancelNext ? [] : ["Second. > Chat"]))
+        }
+    }
+
+    /// Neither a late reader nor a late voice comparison can put words in after Escape or timeout.
+    func testEscapeAndTheDeadlineStillEndAQueuedWhisperReading() async throws {
+        for checkVoice in [false, true] {
+            for escape in [true, false] {
+                let gate = Gate()
+                let controller = try await queueBehindWhisper(tap: !checkVoice) { controller in
+                    if checkVoice {
+                        controller.whisperVoice = { _ in await gate.pass(); return nil }
+                    } else {
+                        controller.readWithoutVoiceLock = { _, _ in await gate.pass(); return "Late words." }
+                    }
+                }
+                try await until("whisper check") {
+                    if controller.state == .idle { return true }
+                    return await gate.isWaitedAt
+                }
+                let waiting = await gate.isWaitedAt
+                XCTAssertTrue(waiting)
+                if escape {
+                    controller.cancel() // second take
+                    controller.cancel() // whisper
+                }
+                let limit = ContinuousClock.now + (escape ? .seconds(1) : DictationController.whisperPatience + .seconds(1))
+                while controller.state != .idle, ContinuousClock.now < limit { try await Task.sleep(for: .milliseconds(5)) }
+                XCTAssertEqual(controller.state, .idle)
+                await gate.open()
+                XCTAssertEqual(inserter.pasted, checkVoice && !escape ? ["Second. > Chat"] : [])
+            }
+        }
+    }
 
     func testScreenLockKeepsBothTakesWaitingButTheNextOneLands() async throws {
         let controller = makeController()

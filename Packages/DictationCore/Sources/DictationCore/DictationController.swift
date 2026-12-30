@@ -2175,7 +2175,7 @@ public final class DictationController {
     }
 
     /// The words of a whisper that Voice Lock left blank, written as every dictation is, or
-    /// nothing. Whoever goes on dictating at once never waits for them.
+    /// nothing. Bounded by `whisperPatience`, and never dropped for a stray tap or queued take.
     private func wordsOfABlankWhisper(
         _ samples: [Float], signs: VoiceLockWhisperSigns, aim: AimSigns?, isSoftVoice: Bool, target: TargetApplication?,
         session: DictationSessionID
@@ -2183,7 +2183,7 @@ public final class DictationController {
         let route = readTwiceRoute.flatMap { $0.session == session ? $0.route : nil }
         var words: TextPipeline.Run?
         let isAlone = BlankWhisper.isOne(signs)
-        if nextTakes.isEmpty, canGoOn(session), isAlone || isSoftVoice || aim?.isWhisper == true {
+        if canGoOn(session), isAlone || isSoftVoice || aim?.isWhisper == true {
             words = await readBlankWhisper(samples, besidePeople: !isAlone && !isSoftVoice, target: target, session: session)
         }
         if canGoOn(session) {
@@ -2218,7 +2218,7 @@ public final class DictationController {
     private func readBlankWhisper(
         _ samples: [Float], besidePeople: Bool, target: TargetApplication?, session: DictationSessionID
     ) async -> TextPipeline.Run? {
-        guard let readWithoutVoiceLock, nextTakes.isEmpty, canGoOn(session) else { return nil }
+        guard let readWithoutVoiceLock, canGoOn(session) else { return nil }
         let take = currentTake
         let question = Task { () -> String? in
             let read = try? await withTranscriptionDeadline(Self.whisperPatience) {
@@ -2616,6 +2616,7 @@ public final class DictationController {
                 isBesideAVoice = !isSoft && (BlankWhisper.isAVoice(signs) || BlankWhisper.isACrowd(signs, aim: recording.aimSigns))
                 let isWhisper = BlankWhisper.isOne(signs) || recording.aimSigns?.isWhisper == true
                 let isSoftVoice = !isWhisper && BlankWhisper.mayBeASoftVoice(aim: recording.aimSigns, isSoft: isSoft)
+                let whisperEnd = ContinuousClock.now + Self.whisperPatience
                 if !isTap, !isRead, interruption == nil, let run = await wordsOfABlankWhisper(
                     heard, signs: signs, aim: recording.aimSigns, isSoftVoice: isSoftVoice, target: target, session: session
                 ) {
@@ -2628,8 +2629,9 @@ public final class DictationController {
                     // Where it was compared with their whisper and is unlike it, somebody else whispered.
                     if transformBeforeInsert == nil, !isDoubted,
                        await isOneWhisper(heard, signs: signs, in: recording),
-                       await !Self.isSomebodyElsesWhisper(
-                           heard, by: helper?.whisperVoice ?? whisperVoice, in: currentTake ?? TakeScope(), refused: .none
+                       await !isSomebodyElsesWhisper(
+                           heard, by: helper?.whisperVoice ?? whisperVoice, in: currentTake ?? TakeScope(), refused: .none,
+                           retryUntil: whisperEnd
                        ), canGoOn(session) {
                         return await write(run, unheardIn: recording, target: target, session: session)
                     }
@@ -4621,7 +4623,7 @@ public final class DictationController {
             guard recording.aimSigns?.isWhisper == true, !byMouth, !suppressedByVoiceLock, !isEmpty(effectiveText),
                   recognized.usedSpeakerConditioning, seen == nil, answer == nil,
                   let samples = bufferedSamples else { return false }
-            return await Self.isSomebodyElsesWhisper(
+            return await isSomebodyElsesWhisper(
                 samples, by: self.helper?.whisperVoice ?? whisperVoice, in: scope, refused: refused
             )
         }
