@@ -2288,7 +2288,7 @@ public final class DictationController {
         }
         // Publishing the state can end the take. `insert` asks again.
         state = .inserting
-        dismissOverlay(session: session)
+        presentOverlay(.inserting, elapsed: 0, session: session)
         let run = Self.asAGuess(run, for: target)
         let outcome = await insert(
             run.output, provenance: run.provenance, recognizedAt: .now, microphoneStartup: nil,
@@ -5862,7 +5862,7 @@ public final class DictationController {
             }
             // Publishing the state can synchronously change the lock or end the take.
             state = .inserting
-            dismissOverlay(session: session)
+            presentOverlay(.inserting, elapsed: 0, session: session)
 
             var acceptedFromCamera = fromEyes
             var finalSpoken = effectiveText
@@ -7218,6 +7218,8 @@ public final class DictationController {
         if state == .transcribing, let current = currentSession {
             let last = nextTakes.last
             tellPanel(.transcribing, elapsed: last?.length ?? recordedLength, session: last?.session ?? current)
+        } else if state == .inserting, let current = currentSession, nextTakes.isEmpty {
+            tellPanel(.inserting, elapsed: 0, session: current)
         } else {
             tellPanel(nil, elapsed: 0, session: take.session)
         }

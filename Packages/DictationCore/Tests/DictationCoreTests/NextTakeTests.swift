@@ -1442,3 +1442,35 @@ extension NextTakeTests {
         XCTAssertEqual(shown.map(\.isOfEarlierTake), [true, false])
     }
 }
+
+extension NextTakeTests {
+    /// Hiding the progress indicator does not mean the new words are in.
+    func testEarlierNoticeWaitsForThePasteOutcome() async throws {
+        let controller = makeController(["", "Second."])
+        controller.explainSilence = { usual, _ in
+            DictationNotice(kind: .warning, topic: .tooQuiet, wordsDidNotLand: true)
+        }
+        try await sayTheFirst(controller)
+        press(controller)
+        try await until("next microphone") { await capture.opened.count == 2 }
+        await recognizer.letWrite(1)
+        try await until("handover") { controller.state == .listening }
+        try await until("the earlier notice") { await overlay.notices.count == 1 }
+        inserter.holdOn(true)
+        defer { inserter.holdOn(false) }
+        release(controller)
+        await recognizer.letWrite(2)
+        try await until("paste") { !inserter.pasted.isEmpty }
+        try await until("the end of progress") {
+            if await overlay.dismissCount > 0 { return true }
+            return await overlay.presentedStates.last == .inserting
+        }
+        let shown = await overlay.notices, finished = await overlay.dismissCount
+        XCTAssertEqual(shown.map(\.topic), [.tooQuiet])
+        XCTAssertEqual(shown.map(\.isOfEarlierTake), [true])
+        XCTAssertEqual(finished, 0, "dismiss would release the earlier notice before the paste can fail")
+        inserter.holdOn(false)
+        try await until("idle") { controller.state == .idle }
+        try await until("finish") { await overlay.dismissCount == 1 }
+    }
+}

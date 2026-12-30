@@ -5,6 +5,20 @@ import XCTest
 final class SmallWindowRuleTests: XCTestCase {
     private typealias Rule = SmallWindowRule<Int>
 
+    func testACopiedCardComesBeforeAnEarlierNoticeEvenDuringInsertion() {
+        var rule = Rule()
+        rule.begin()
+        rule.owe(1)
+        rule.write()
+        rule.insert()
+        XCTAssertFalse(rule.isShown)
+        rule.hold(2)
+        rule.finish()
+        XCTAssertEqual(rule.said?.saying, 2)
+        rule.release()
+        XCTAssertEqual(rule.said?.saying, 1)
+    }
+
     func testTheMoreImportantStays() {
         for old in SmallWindowWeight.allCases where old != .nowhere {
             for new in SmallWindowWeight.allCases {

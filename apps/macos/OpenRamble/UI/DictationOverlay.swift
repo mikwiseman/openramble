@@ -914,7 +914,7 @@ final class OverlayModel: ObservableObject {
     func show(_ state: DictationState, elapsed: TimeInterval) {
         // Once text is recognized, the destination application is the only
         // useful feedback surface. Do not cover it with a redundant insertion HUD.
-        guard state != .inserting, state != .idle else { return hide() }
+        guard state != .inserting, state != .idle else { return hide(whilePasting: state == .inserting) }
         atOnce {
             // Words that came late belong to a take that is over.
             if self.state == .idle { livePreview = nil }
@@ -986,8 +986,8 @@ final class OverlayModel: ObservableObject {
         if notice?.offersLouderMicrophone == true { endWhatIsSaid() }
     }
 
-    /// The take is over. What became of it stays for its seconds.
-    func hide() {
+    /// Progress is over. While pasting, keep earlier messages waiting for the outcome.
+    func hide(whilePasting: Bool = false) {
         atOnce {
             setElapsed(elapsed, ticking: false)
             // Commit the finished state before the visibility callback enters
@@ -1005,7 +1005,9 @@ final class OverlayModel: ObservableObject {
             setPointed(false)
             isRamblePaused = false
             livePreview = nil
-            decide { $0.finish() }
+            decide { rule in
+                if whilePasting { rule.insert() } else { rule.finish() }
+            }
         }
         sayWhatWaits()
     }
