@@ -5,7 +5,8 @@
                                    everything of the app that lies in Downloads
     voices.py list                 numbers, minutes, who took the consent back
     voices.py forget NUMBER        deletes a person's recordings, after a letter
-    voices.py --whispers ...       the same for the whisper round, in ~/Ramble Whispers
+    voices.py --whispers ...       the same for the whisper round, in ~/Ramble Whispers; its list
+                                   says who is complete
     voices.py --whispers forget-films   deletes all films of faces, once the comparison is counted
 
 One file for the Python that comes with Apple's developer tools (3.9), nothing
@@ -52,6 +53,8 @@ LARGEST_FILM = 100 << 20
 LARGEST_LETTER = 32 << 20
 LARGEST_FILE = 1 << 30
 """The app puts 300 MB into one file. Strangers send files too, and one could unpack without end."""
+ROUND = ["aloud", "lesson", "silent", *["whisper"] * 10]
+"""What the app of the whisper round asks of everybody."""
 
 
 def now():
@@ -165,6 +168,10 @@ class Shelf:
 
     def takes(self, number):
         return [json.loads(one.read_text(encoding="utf-8")) for one in sorted((self.folder / "recordings" / number).glob("*.json"))]
+
+    def is_complete(self, number):
+        """Whether a person of the whisper round counts: both samples, ten sentences and the silence, each with three microphones."""
+        return sorted(take["kind"] for take in self.takes(number) if take.get("channels") == 3) == ROUND
 
     def missing(self, number):
         """How many recordings left the person's device and are not here."""
@@ -326,7 +333,9 @@ def main(given=None):
     for number in shelf.numbers():
         takes = shelf.takes(number)
         state = "took the consent back" if shelf.get("people", number).get("left") else f"{len(takes)} recordings, {sum(take['seconds'] for take in takes) / 60:.1f} minutes, {shelf.missing(number)} missing"
-        print(f"{number}  {shelf.name(number)}  {state}")
+        print(f"{number}  {shelf.name(number)}  {state}{', complete' if shelf.is_complete(number) else ''}")
+    if shelf.of:
+        print(f"Complete: {sum(map(shelf.is_complete, shelf.numbers()))}.")
     films = shelf.films()
     if films:
         print(f"{len(films)} films of faces, the oldest since {min(day for _, day in films)[:10]}. They go with forget-films once the comparison is counted.")

@@ -18,11 +18,11 @@ ANNA, BORIS = str(uuid.uuid4()), str(uuid.uuid4())
 PAPERS = {"version": "1", "language": "en", "name": "Anna Example", "documents": [{"id": "data", "text": "I agree.", "signature": "M0 0L1 1"}]}
 
 
-def sound(rate=48000, seconds=2):
+def sound(rate=48000, seconds=2, channels=1):
     body = io.BytesIO()
     with wave.open(body, "wb") as made:
-        made.setparams((1, 2, rate, 0, "NONE", ""))
-        made.writeframes(b"\1\2" * int(rate * seconds))
+        made.setparams((channels, 2, rate, 0, "NONE", ""))
+        made.writeframes(b"\1\2" * int(rate * seconds) * channels)
     return body.getvalue()
 
 
@@ -34,12 +34,15 @@ class MacTests(unittest.TestCase):
         self.downloads.mkdir()
         self.box = Path(folder.name) / "box"
 
-    def file(self, name="1", person=ANNA, takes=1, before=(), spoil=(), folder=None, kind="voice", filmed=False, **letter):
+    def file(self, name="1", person=ANNA, takes=1, before=(), spoil=(), folder=None, kind="voice", filmed=False, steps=(), **letter):
         """A file as the app makes it. Gives the names of the recordings in it."""
         ids = [str(uuid.uuid4()) for _ in range(takes)] if isinstance(takes, int) else takes
-        sounds = {one: sound() for one in ids}
+        channels = 3 if steps else 1
+        sounds = {one: sound(channels=channels) for one in ids}
         films = {one: b"film of " + one.encode() for one in ids} if filmed else {}
-        about = [{"id": one, "kind": "read", "text": "Hello.", "rate": 48000, "channels": 1, "bits": 16, "seconds": 2, "bytes": len(sounds[one]), "crc": zlib.crc32(sounds[one]), **({"film": {"began": -0.1, "bytes": len(films[one]), "crc": zlib.crc32(films[one])}} if filmed else {})} for one in ids]
+        about = [{"id": one, "kind": "read", "text": "Hello.", "rate": 48000, "channels": channels, "bits": 16, "seconds": 2, "bytes": len(sounds[one]), "crc": zlib.crc32(sounds[one]), **({"film": {"began": -0.1, "bytes": len(films[one]), "crc": zlib.crc32(films[one])}} if filmed else {})} for one in ids]
+        for one, step in zip(about, steps):
+            one["kind"] = step
         whole = {"version": 1, "person": person, "signed": PAPERS, "takes": about, "all": [*before, *ids], **letter}
         path = (folder or self.downloads) / f"ramble-{kind}-{person[:4]}-{name}.zip"
         with zipfile.ZipFile(path, "w") as made:
@@ -217,6 +220,16 @@ class MacTests(unittest.TestCase):
         self.assertEqual((list(self.box.rglob("*.mp4")), self.kept()), ([], sorted(ids[:2])))
         self.assertIn("no films", self.run_it("--whispers", "forget-films")[1])
         self.assertNotIn("films", self.run_it("--whispers", "list")[1])
+
+    def test_the_list_says_who_is_complete(self):
+        steps = ["aloud", "lesson", *["whisper"] * 10, "silent"]
+        for person, have in ((ANNA, steps), (BORIS, [*steps[:-2], "silent"])):
+            self.file(person=person, takes=len(have), steps=have, kind="whisper", round="whisper")
+        self.assertEqual(self.run_it("--whispers", "receive", "--downloads", str(self.downloads))[0], 0)
+        said = self.run_it("--whispers", "list")[1]
+        self.assertRegex(said, r"13 recordings, .*, complete\n")
+        self.assertRegex(said, r"12 recordings, .* missing\n")
+        self.assertIn("Complete: 1.\n", said)
 
     def test_a_letter_is_as_good_as_the_note(self):
         self.file()
