@@ -1398,3 +1398,47 @@ extension NextTakeTests {
         XCTAssertEqual(shown.map(\.isOfEarlierTake), [true])
     }
 }
+
+/// Block one panel update while the controller runs. The panel still hears the
+/// two notices in order when it becomes responsive again.
+private actor BusyPanel: OverlayPresenting {
+    let gate = Gate()
+    private(set) var notices: [DictationNotice] = []
+    func present(_ state: DictationState, elapsed: TimeInterval) async {
+        if state == .transcribing { await gate.pass() }
+    }
+    func dismiss() async {}
+    func presentNotice(_ notice: DictationNotice) async { notices.append(notice) }
+}
+
+extension NextTakeTests {
+    func testEarlierNoticeSurvivesTwoEndingsWhileThePanelIsBusy() async throws {
+        let capture = QueueCapture(), panel = BusyPanel(), recognizer = HeldRecognizer(["", "Second."])
+        let inserter = QueueInserter()
+        inserter.refuse("Second.")
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+            transcribeSamples: { try await recognizer.write($0) },
+            inserter: inserter, overlay: panel, sounds: FakeSounds(),
+            recoveryForegroundGrace: .seconds(20)
+        )
+        var told: [NoticeTopic] = []
+        controller.onNotice = { told.append($0.topic) }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("listening") { controller.state == .listening }
+        controller.stop()
+        try await until("busy panel") { await panel.gate.isWaitedAt }
+        try await until("first recognition") { await recognizer.asked == [1] }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("second microphone") { await capture.opened.count == 2 }
+        controller.stop()
+        for number in 1...2 { await recognizer.letWrite(number) }
+        try await until("both endings") { controller.state == .idle }
+        XCTAssertEqual(told, [.noSound, .notPasted])
+        await panel.gate.open()
+        try await until("second notice") { await panel.notices.last?.topic == .notPasted }
+        let shown = await panel.notices
+        XCTAssertEqual(shown.map(\.topic), told)
+        XCTAssertEqual(shown.map(\.isOfEarlierTake), [true, false])
+    }
+}

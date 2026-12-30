@@ -24,13 +24,15 @@ private enum DictationOverlayCommand: Sendable {
         }
     }
 
-    var isNotice: Bool {
-        if case .notice = self { return true }
-        return false
+    enum Slot { case state, notice, earlier }
+
+    var slot: Slot {
+        guard case let .notice(notice, _, _) = self else { return .state }
+        return notice.isOfEarlierTake && notice.topic.outlastsTheNextTake ? .earlier : .notice
     }
 }
 
-/// One in-flight UI call plus at most one notice and one latest state command.
+/// One in-flight UI call, the latest state, the current notice and one owed notice.
 ///
 /// If the window server wedges, dictation keeps moving and repeated sessions
 /// cannot accumulate an unbounded number of tasks. A newer session replaces
@@ -40,8 +42,7 @@ private final class DictationOverlayDispatcher: @unchecked Sendable {
     private let overlay: any OverlayPresenting
     private let lock = NSLock()
     private var latestSession: DictationSessionID?
-    private var pendingNotice: DictationOverlayCommand?
-    private var pendingState: DictationOverlayCommand?
+    private var pending: [DictationOverlayCommand] = []
     private var isRunning = false
 
     init(overlay: any OverlayPresenting) {
@@ -57,14 +58,12 @@ private final class DictationOverlayDispatcher: @unchecked Sendable {
         }
         if latestSession != command.session {
             latestSession = command.session
-            pendingNotice = nil
-            pendingState = nil
+            pending.removeAll(keepingCapacity: true)
         }
-        if command.isNotice {
-            pendingNotice = command
-        } else {
-            pendingState = command
-        }
+        // The controller submits in revision order. A newer notice about this
+        // take must not evict the earlier one waiting for it to finish.
+        pending.removeAll { $0.slot == command.slot }
+        pending.append(command)
         if !isRunning {
             isRunning = true
             shouldLaunch = true
@@ -80,27 +79,11 @@ private final class DictationOverlayDispatcher: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
 
-        let next: DictationOverlayCommand?
-        switch (pendingNotice, pendingState) {
-        case let (notice?, state?):
-            if notice.revision <= state.revision {
-                pendingNotice = nil
-                next = notice
-            } else {
-                pendingState = nil
-                next = state
-            }
-        case let (notice?, nil):
-            pendingNotice = nil
-            next = notice
-        case let (nil, state?):
-            pendingState = nil
-            next = state
-        case (nil, nil):
+        guard !pending.isEmpty else {
             isRunning = false
-            next = nil
+            return nil
         }
-        return next
+        return pending.removeFirst()
     }
 
     private func drain() async {
