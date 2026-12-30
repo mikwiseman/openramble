@@ -35,7 +35,14 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
     /// into another window.
     var front: () -> (app: pid_t?, sinceClick: TimeInterval) = {
         (NSWorkspace.shared.frontmostApplication?.processIdentifier,
-         CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown))
+         SystemSpacebarPauseInterceptor.sinceClick {
+             CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0)
+         })
+    }
+
+    /// The right button moves the cursor as well, and so does a third one.
+    nonisolated static func sinceClick(_ seconds: (CGEventType) -> TimeInterval) -> TimeInterval {
+        [CGEventType.leftMouseDown, .rightMouseDown, .otherMouseDown].map(seconds).min() ?? .infinity
     }
 
     nonisolated(unsafe) private var eventTap: CFMachPort?
@@ -65,6 +72,7 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
             let interceptor = Unmanaged<SystemSpacebarPauseInterceptor>.fromOpaque(userInfo).takeUnretainedValue()
             if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
                 MainActor.assumeIsolated {
+                    interceptor.missedKeys()
                     if let tap = interceptor.eventTap {
                         CGEvent.tapEnable(tap: tap, enable: true)
                     }
@@ -104,6 +112,10 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
         self.eventTap = tap
         self.runLoopSource = source
     }
+
+    /// macOS switched the listener off for a while. Nobody knows what was typed meanwhile, or where, so
+    /// a Space from before is not put in front of the next letter.
+    func missedKeys() { taken = nil }
 
     /// What becomes of a key while a hands-free dictation runs.
     func hears(_ press: PressedKey, at now: TimeInterval = ProcessInfo.processInfo.systemUptime) -> PauseKey.Verdict {
