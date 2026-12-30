@@ -48,6 +48,22 @@ final class AppStateScreenRecordingTests: XCTestCase {
         XCTAssertEqual(harness.screenCapture.startCount, 0)
     }
 
+    func testMissingPreviewIsReportedAndCanBeTriedAgain() async throws {
+        let state = try makeState()
+        defer { harness.tearDown() }
+        state.prepareScreenRecording()
+        try await waitForDisplayLoad(state)
+        state.screenRecordingOptions.cameraEnabled = true
+        XCTAssertTrue(state.screenPreviewIsLive)
+        state.screenPreviewUnavailable()
+        XCTAssertFalse(state.screenPreviewIsLive)
+        XCTAssertEqual(state.lastNotice?.topic, .recordingTrouble)
+        XCTAssertEqual(state.screenCameraPermission, .granted)
+        state.screenRecordingOptions.cameraEnabled = false
+        state.screenRecordingOptions.cameraEnabled = true
+        XCTAssertTrue(state.screenPreviewIsLive)
+    }
+
     func testSleepingDisplaysAndLockEndTheSetupCameraEvenWithoutARedraw() async throws {
         let state = try makeState()
         defer { harness.tearDown() }

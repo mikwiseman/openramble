@@ -1346,6 +1346,7 @@ public final class AppState {
             else { return }
             defaults.set(data, forKey: Self.screenRecordingOptionsKey)
             if oldValue.cameraEnabled != screenRecordingOptions.cameraEnabled {
+                screenPreviewFailed = false
                 diagnostics.record(screenRecordingOptions.cameraEnabled ? .cameraEnabled : .cameraDisabled)
                 if screenRecordingOptions.cameraEnabled && isScreenRecordingSetupPresented {
                     cancelLipCameraCapture()
@@ -1357,6 +1358,7 @@ public final class AppState {
         didSet {
             ask(screenRequest)
             guard oldValue != isScreenRecordingSetupPresented else { return }
+            screenPreviewFailed = false
             if !isScreenRecordingSetupPresented { stopScreenPreview?() }
             diagnostics.record(isScreenRecordingSetupPresented ? .screenSetupOpened : .screenSetupClosed)
         }
@@ -6018,9 +6020,16 @@ public final class AppState {
     /// The setup picture has a separate session. Do not wait for SwiftUI to
     /// redraw a sleeping display before stopping it.
     @ObservationIgnored var stopScreenPreview: (@MainActor () -> Void)?
+    private var screenPreviewFailed = false
     var screenPreviewIsLive: Bool {
-        isScreenRecordingSetupPresented && meetingState == .idle && screenRecordingOptions.cameraEnabled
+        !screenPreviewFailed && isScreenRecordingSetupPresented && meetingState == .idle && screenRecordingOptions.cameraEnabled
             && screenCameraPermission == .granted && cameraMayOpen
+    }
+
+    func screenPreviewUnavailable() {
+        guard screenPreviewIsLive else { return }
+        screenPreviewFailed = true
+        notify(DictationNotice(kind: .warning, topic: .recordingTrouble, message: L10n.tr("Camera preview unavailable")))
     }
 
     private func handleSessionLock() {
