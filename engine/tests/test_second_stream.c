@@ -324,6 +324,34 @@ int main(int argc, char ** argv) {
         CHECK(ore_second_stream_push(NULL, sil, 10, NULL) == ORE_ERR_INVALID, "null stream");
         CHECK(ore_second_stream_push(ss, NULL, 10, NULL) == ORE_ERR_INVALID, "null samples");
         ore_second_stream_close(ss);
+
+        // Overflowing max_segment_ms and NaN silence_rms must be clamped safely instead of overflowing int32.
+        {
+            ore_second_stream_config bad_cfg;
+            ore_second_stream_default_config(&bad_cfg, 0);
+            bad_cfg.min_segment_ms = 200000;
+            bad_cfg.max_segment_ms = 200000;
+            bad_cfg.silence_ms     = 200000;
+            bad_cfg.silence_rms    = NAN;
+            ore_second_stream * bss = ore_second_stream_open_ear(e, &bad_cfg);
+            CHECK(bss != NULL, "bad_cfg stream open failed");
+            float one[1] = { 0.25f };
+            CHECK(ore_second_stream_push(bss, one, 1, NULL) == ORE_OK, "overflowing max_segment_ms push failed");
+            CHECK(ore_second_stream_finish(bss, NULL) == ORE_OK, "overflowing max_segment_ms finish failed");
+            ore_second_stream_close(bss);
+
+            ore_second_stream_default_config(&bad_cfg, 0);
+            bad_cfg.silence_rms = NAN;
+            bss = ore_second_stream_open_ear(e, &bad_cfg);
+            CHECK(bss != NULL, "nan silence_rms stream open failed");
+            CHECK(ore_second_stream_push(bss, clip, 37600, NULL) == ORE_OK, "nan silence_rms push failed");
+            ore_second_stream_stats bst;
+            ore_second_stream_stats_get(bss, &bst);
+            CHECK(bst.segments_committed == 1, "nan silence_rms must fall back to default and commit pause (got %d)",
+                  bst.segments_committed);
+            ore_second_stream_close(bss);
+        }
+
         ore_ear_close(e);
         ore_ear_model_close(m);
     }
