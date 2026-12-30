@@ -2727,8 +2727,7 @@ public final class DictationController {
                 kept: Bool
             ) -> DictationNotice? {
                 let isBarredByLock = leftOutByLock && !lockCouldNotCheck
-                // With History off the app says it, with how long the recording stays.
-                if kept, isBarredByLock, isTap || voiceWasRefused && historyOff { return nil }
+                if kept, isBarredByLock, isTap { return nil }
                 let wasSomebodyElse = voiceWasRefused || LoudEmptyTake.shouldShowCard(
                     kept: kept,
                     leftOutByLock: leftOutByLock,
