@@ -548,22 +548,6 @@ private extension AppState {
 
 // MARK: - What goes with a voice that is known
 
-/// The lips are switched on and have no voice to go by: one press puts that right.
-struct VoiceForTheLips: View {
-    var state: AppState
-    let teach: (WindowRequest) -> Void
-
-    var body: some View {
-        if state.lipsNeedVoiceLock, state.lipsCameraRefusal == nil {
-            Button(state.knowsVoice ? HearsChoice.onlyMe.title() : HearsChoice.teachTitle()) {
-                if let first = state.turnOnLips() { teach(first) }
-            }
-            .buttonStyle(.pill)
-            .disabled(state.dictationState != .idle || !state.isDiarizationModelAvailable)
-        }
-    }
-}
-
 /// One quiet row shown whenever optional helper files are missing, downloading,
 /// verifying, or failed. Dictation always keeps working without them.
 struct VoicePackQuietRow: View {

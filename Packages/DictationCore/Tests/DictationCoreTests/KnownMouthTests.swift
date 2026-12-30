@@ -9,10 +9,11 @@ final class KnownMouthTests: XCTestCase {
 
     private func mayCount(
         _ lips: String, locked: String = "", english: String = "", following: String? = nil, likeness: Double = 0.1,
-        after seconds: Int = 0
+        sureness: Double = -.infinity, after seconds: Int = 0
     ) -> Bool {
         mouth.mayCount(
-            lips: lips, locked: locked, english: english, following: following, likeness: likeness, now: start + .seconds(seconds)
+            lips: lips, locked: locked, english: english, following: following, likeness: likeness, sureness: sureness,
+            now: start + .seconds(seconds)
         )
     }
 
@@ -61,6 +62,41 @@ final class KnownMouthTests: XCTestCase {
     func testAStrangersVoiceSaysNothingAgainstTheMouth() {
         XCTAssertTrue(mayCount("tovi peka davo luma", locked: "tovi peka davo luma"))
         XCTAssertTrue(mayCount("nalu veko bivo ranu", locked: "send the new files", english: "send the new file", likeness: 0.1))
+    }
+
+    /// Beside loud colleagues the ears are too unsure to say that somebody else sits there. But lips that are sure of
+    /// themselves and fit no word of any ear, twice in a row, are rarely the person's: from then on they have to fit.
+    func testSureLipsThatFitNothingTwiceHaveToFitAgain() {
+        XCTAssertTrue(mayCount("tovi peka davo luma", locked: "tovi peka davo luma"))
+        let heard = "send the new files"
+        for _ in 0..<2 { XCTAssertTrue(mayCount("bivo ruka kopa dalu", locked: heard, sureness: -0.2), "that can be chance") }
+        for _ in 0..<3 { XCTAssertFalse(mayCount("bivo ruka kopa dalu", locked: heard, sureness: -0.2)) }
+        XCTAssertFalse(mayCount("bivo ruka kopa dalu", sureness: -0.2), "also where nobody heard a word")
+        XCTAssertTrue(mouth.isKnown(now: start), "nothing is forgotten")
+        // A third of the letters lets this take in, and half of them end the doubt.
+        XCTAssertTrue(mayCount("bivo ruka kopa dalu", english: "bivo ruga ten miles", sureness: -0.2))
+        XCTAssertFalse(mayCount("bivo ruka kopa dalu", locked: heard, sureness: -0.2))
+        XCTAssertFalse(mayCount("bivo ruka kopa dalu", english: "bivo ruka kopa dalu", following: heard, sureness: -0.2), "the colleague's")
+        XCTAssertFalse(mayCount("bivo ruka kopa dalu", locked: heard, sureness: -0.2))
+        XCTAssertTrue(mayCount("bivo ruka kopa dalu", locked: "bivo ruka kopa", sureness: -0.2))
+        XCTAssertTrue(mayCount("bivo ruka kopa dalu", locked: heard, sureness: -0.2), "and it is believed as before")
+    }
+
+    func testLipsThatGuessAndEarsThatHearNothingDoubtNoMouth() {
+        XCTAssertTrue(mayCount("tovi peka davo luma", locked: "tovi peka davo luma"))
+        for _ in 0..<4 {
+            XCTAssertTrue(mayCount("bivo ruka kopa dalu", locked: "send the new files", sureness: -0.5))
+            XCTAssertTrue(mayCount("bivo ruka kopa dalu", sureness: -0.2))
+            XCTAssertTrue(mayCount("bivo", locked: "send the new files", sureness: -0.2), "a short word")
+        }
+    }
+
+    /// What was in doubt is over once the lips said a line that the person read.
+    func testAReadLineEndsTheDoubt() {
+        XCTAssertTrue(mayCount("tovi peka davo luma", locked: "tovi peka davo luma"))
+        for _ in 0..<3 { _ = mayCount("bivo ruka kopa dalu", locked: "send the new files", sureness: -0.2) }
+        mouth.meet(now: start)
+        XCTAssertTrue(mayCount("bivo ruka kopa dalu", locked: "send the new files", sureness: -0.2))
     }
 
     func testOneShortWordProvesOnlyItself() {

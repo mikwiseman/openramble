@@ -150,7 +150,7 @@ private struct VoiceLine: View {
                     ZStack(alignment: .leading) {
                         ForEach(moments) { moment in
                             MomentPin(moment: moment, go: { player.play(from: moment.offsetSeconds) }, remove: { removeMoment(moment.id) })
-                                .padding(.leading, max(0, width * moment.normalizedPosition(totalDuration: length) - MomentPin.width / 2))
+                                .padding(.leading, MomentPin.lead(at: width * moment.normalizedPosition(totalDuration: length)))
                         }
                     }
                 }
@@ -239,7 +239,11 @@ private struct VoiceHandle: View {
 
 /// A moment that was marked, standing in the line where it was.
 private struct MomentPin: View {
-    static let width: CGFloat = 14
+    /// What answers a click. The pin itself is drawn far narrower.
+    private static let width: CGFloat = 24
+
+    /// Its middle stands at that place of the line. At the very start the dot stays in the line.
+    static func lead(at place: CGFloat) -> CGFloat { max(7, place) - width / 2 }
 
     let moment: MomentFlag
     let go: () -> Void

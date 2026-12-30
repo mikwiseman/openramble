@@ -12,8 +12,6 @@ enum LipsHelp: Equatable {
     case fetching(OneDownload)
     case failed(String)
     case download(megabytes: Int)
-    /// They count only beside a voice that Ramble knows and follows.
-    case onlyMe
     /// The last whisper went in without them.
     case tooBusy
     case ready
@@ -27,7 +25,7 @@ enum LipsHelp: Equatable {
     var letsThemBeRead: Bool {
         switch self {
         case .nothing, .tooBusy, .ready, .mayLearn: true
-        case .camera, .fetching, .failed, .download, .onlyMe, .other: false
+        case .camera, .fetching, .failed, .download, .other: false
         }
     }
 
@@ -36,7 +34,7 @@ enum LipsHelp: Equatable {
     var bringsTheEnglish: Bool {
         switch self {
         case .download, .fetching, .failed: true
-        case .nothing, .camera, .onlyMe, .tooBusy, .ready, .mayLearn, .other: false
+        case .nothing, .camera, .tooBusy, .ready, .mayLearn, .other: false
         }
     }
 
@@ -44,7 +42,6 @@ enum LipsHelp: Equatable {
         var isOn = true
         var isCameraRefused = false
         var download = OneDownload()
-        var needsOnlyMe = false
         var wasLate = false
         var isReady = false
         var asksToLearn = false
@@ -62,8 +59,6 @@ enum LipsHelp: Equatable {
             .failed(problem)
         } else if facts.download.missing > 0 {
             .download(megabytes: VoiceBundleSummary.megabytes(facts.download.missing))
-        } else if facts.needsOnlyMe {
-            .onlyMe
         } else if facts.wasLate {
             .tooBusy
         } else if facts.isReady {
@@ -268,7 +263,7 @@ struct HomeFacesView: View {
         ) { turn(.lips, on: $0) } foot: {
             // Nothing is missing, but they can't be tried yet: then there is no foot, and no room for it.
             if help != .ready || state.mayTryLips {
-                LipsFoot(state: state, window: window, help: help, turnOn: turnOnLips)
+                LipsFoot(state: state, window: window, help: help)
             }
         }
     }
@@ -402,7 +397,6 @@ struct LipsFoot: View {
     var state: AppState
     let window: WindowModel
     let help: LipsHelp
-    let turnOn: () -> Void
 
     var body: some View {
         if help != .nothing {
@@ -424,7 +418,6 @@ struct LipsFoot: View {
         }
         switch help {
         case let .fetching(download): DownloadBar(name: ReadsMyLipsCopy.title, download: download)
-        case .onlyMe: Button(L10n.tr("Turn on"), action: turnOn).buttonStyle(.pill)
         default: LipsButton(state: state, window: window, help: help)
         }
     }
@@ -484,7 +477,6 @@ extension LipsHelp {
         case .nothing, .fetching, .download, .ready: nil
         case .camera: refusal?.title
         case let .failed(problem): problem
-        case .onlyMe: L10n.mac("Works together with “%@”.", HearsChoice.onlyMe.title())
         case .tooBusy: ReadsMyLipsCopy.tooBusy()
         case .mayLearn: ReadsMyLipsCopy.mayLearn()
         case let .other(missing): missing
@@ -508,7 +500,6 @@ struct LipsButton: View {
             Button(L10n.tr("Try again"), action: state.fetchLipsModels).buttonStyle(.pill)
         case let .download(megabytes):
             Button(L10n.mac("Download · %@ MB", String(megabytes)), action: state.fetchLipsModels).buttonStyle(.pill)
-        case .onlyMe: VoiceForTheLips(state: state) { window.carryOut($0) }
         case .ready: TryItButton(state: state, window: window, scene: .lips)
         case .mayLearn:
             HStack(spacing: 8) {

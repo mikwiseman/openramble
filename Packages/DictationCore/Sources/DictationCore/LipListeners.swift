@@ -149,7 +149,7 @@ public struct LipListeners: Sendable {
         if let withoutLips { look.hasHeard(withoutLips) }
         guard let near = await likeness(samples).flatMap(Self.middle), let seen = await look.read() else { return withoutLips }
         let mayCount = look.mouth.mayCount(
-            lips: seen.sentence, locked: first, english: second, following: own, likeness: near
+            lips: seen.sentence, locked: first, english: second, following: own, likeness: near, sureness: seen.sureness
         )
         // Asked again, because the person may have had the mouth forgotten meanwhile.
         let vouches = {
@@ -303,14 +303,14 @@ public struct LipListeners: Sendable {
     }
 
     /// Nobody says so much in so short a time, and no word is no sentence.
-    private func possible(_ text: String?, in samples: [Float]) -> String? {
+    func possible(_ text: String?, in samples: [Float]) -> String? {
         text.flatMap { text in
             text.allSatisfy(\.isWhitespace) || isRunaway(text, in: samples) ? nil : text
         }
     }
 
     private func isRunaway(_ text: String, in samples: [Float]) -> Bool {
-        EnglishEyesRule.runaway(text, seconds: Double(samples.count) / 16_000)
+        EnglishEyesRule.runaway(text, seconds: Double(samples.count) / 16_000) || EnglishEyesRule.loops(text)
     }
 
     /// The middle one, or the mean of the two in the middle.

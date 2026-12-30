@@ -34,6 +34,8 @@ public enum LipTeam {
         }
 
         public static let three = Setting(lips: 0.2, heard: 1.25, length: 1)
+        /// As `three`, where nobody knows whose voice it is.
+        public static let somebodyNew = Setting(lips: 0.2, heard: 1.25, length: 1, asksTheVoice: false)
         public static let four = Setting(lips: 0.75, heard: 1.25, length: 4, following: 2, asksTheVoice: false)
     }
 

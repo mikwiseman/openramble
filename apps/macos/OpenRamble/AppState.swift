@@ -1938,7 +1938,7 @@ public final class AppState {
     var lastLips: LipsReport?
     /// A test has no model that could read lips.
     var lipsAreReadyForTests: Bool?
-    /// Nor a voice that it follows in every dictation (`lipsMaySee`).
+    /// Nor does everyone in it write for one person (`lipsMaySee`).
     var lipsMaySeeForTests: Bool?
     /// Which switches stand in the listening window (`lookAtSwitchesSoon`).
     @ObservationIgnored var switchesInTheWindow: [MainSwitch]?
@@ -3500,6 +3500,10 @@ public final class AppState {
                 controller.signsOfOneMicrophone = { samples in
                     await Task.detached(priority: .userInitiated) { threeMicProvider.signs(ofOneMicrophone: samples) }.value
                 }
+            }
+            controller.certainEnglish = { [weak self] samples in
+                guard let certain = await self?.secondEars.sureEnglish else { return nil }
+                return await certain(samples)
             }
             controller.encoderHints = { [weak self] in self?.eyesTakeSource() }
             controller.voiceCleaner = { [weak self] in self?.voiceCleanerSource() }

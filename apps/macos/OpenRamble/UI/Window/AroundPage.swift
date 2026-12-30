@@ -392,10 +392,7 @@ private struct AroundWords: View {
     }
 
     private var lipsFoot: some View {
-        LipsFoot(state: state, window: window, help: state.lipsHelp) {
-            if let first = state.turnOnLips() { window.carryOut(first) }
-        }
-        .frame(maxWidth: 420)
+        LipsFoot(state: state, window: window, help: state.lipsHelp).frame(maxWidth: 420)
     }
 
     /// Three lines aloud and three whispered, and then Ramble knows who whispers here.

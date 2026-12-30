@@ -30,6 +30,8 @@ struct RambleWindow: View {
                             .transition(.move(edge: .leading).combined(with: .opacity))
                     }
                     sheet(shape)
+                        // The list and its shade cover it, so nothing on it can be pressed.
+                        .accessibilityHidden(shape.showsList && shape.isNarrow)
                 }
 
                 if shape.showsList, shape.isNarrow { listOverThePage }

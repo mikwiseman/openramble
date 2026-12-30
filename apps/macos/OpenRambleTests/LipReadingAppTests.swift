@@ -551,8 +551,8 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertNil(state.lipReadingSource())
     }
 
-    /// With the switch alone it would light up in every dictation, and nobody would read those lips.
-    func testTheCameraOpensOnlyForAVoiceThatRambleFollowsOrForLinesThatAreRead() async throws {
+    /// While everyone is written it would light up in every dictation, and nobody would read those lips.
+    func testTheCameraOpensForOnePersonOrForLinesThatAreRead() async throws {
         let camera = FakeLipCamera(mode: .normal(delay: 0, duration: 2.0)), clock = ManualClock()
         let state = try await configureReadyApp(text: "the bat sat", camera: camera, joiner: FakeJoiner { _ in nil }, clock: clock)
         state.lipsMaySeeForTests = nil
@@ -565,10 +565,14 @@ final class LipReadingAppTests: XCTestCase {
             XCTAssertNil(state.eyesTakeSource(), why, line: line)
         }
         XCTAssertTrue(state.isLipReadingSwitchActive)
-        isShut("nobody taught a voice")
+        XCTAssertNotNil(state.lipReadingSource(), "nobody has to teach a voice for it")
+        state.voiceLockProfiles = voice
+        isShut("a voice is known, and everyone is written")
         _ = try await dictate(state, clock: clock)
         XCTAssertEqual(camera.starts, 0)
 
+        // Whoever reads the lines is only about to teach their voice.
+        state.voiceLockProfiles = [:]
         harness.screenCameraPermission = .granted
         state.refreshScreenRecordingPermissions()
         state.readingLesson = try readingLesson()
@@ -579,7 +583,8 @@ final class LipReadingAppTests: XCTestCase {
         let before = camera.cancelAlls
         state.leaveReading()
         XCTAssertGreaterThan(camera.cancelAlls, before, "in the middle of a line, too")
-        isShut("the page was left")
+        state.voiceLockProfiles = voice
+        isShut("the page was left, and everyone is written")
 
         // The line before showed whose mouth it is, and the next one had begun with the camera.
         state.readingLesson = try readingLesson(knowsMouth: true)
@@ -594,7 +599,6 @@ final class LipReadingAppTests: XCTestCase {
         state.leaveReading()
         XCTAssertGreaterThan(camera.cancelAlls, there)
 
-        state.voiceLockProfiles = voice
         state.voiceLockEnabled = true
         XCTAssertNotNil(state.lipReadingSource())
         harness.workspaceNotifications.post(name: NSWorkspace.screensDidSleepNotification, object: nil)
@@ -603,9 +607,6 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertNotNil(state.lipReadingSource())
         state.voiceLockEnabled = false
         isShut("everybody is written")
-        state.voiceLockEnabled = true
-        state.voiceLockProfiles = [:]
-        isShut("the voice was deleted")
     }
 
     /// What was said into the page of the six lines is judged there, and nothing else is.
@@ -750,17 +751,17 @@ final class LipReadingAppTests: XCTestCase {
         state.early.choices[Experiment.aimAtMe.id] = false
         XCTAssertNil(state.lipReadingSource(), "nor while the MacBook doesn't aim")
         state.early = EarlyAccess(choices: [Experiment.aimAtMe.id: true])
-        XCTAssertNil(state.lipReadingSource(), "nor beside a voice that nobody taught")
-        XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(HearsChoice.onlyMe.title()), "the lips need a taught voice")
-        XCTAssertTrue(state.lipsNeedVoiceLock)
-        XCTAssertTrue(state.writeOnlyMe(true), "the press beside it leads into the lesson")
-        state.voiceLockEnabled = true
-        XCTAssertTrue(state.lipsNeedVoiceLock, "switched on, but nobody's voice is known")
-        XCTAssertNil(state.eyesTakeSource())
+        XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, EarlyAccess.isOffered ? file.path : nil, "also without a taught voice")
+        XCTAssertFalse(state.lipsNeedVoiceLock)
         state.voiceLockProfiles = ["mic": VoiceLockProfile(
             embedding: [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension),
             enrolledSeconds: 12, sampleCount: 3, enrolledDeviceUID: "mic"
         )]
+        XCTAssertNil(state.lipReadingSource(), "nor while everyone is written, though a voice is known")
+        XCTAssertNil(state.eyesTakeSource())
+        XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(HearsChoice.onlyMe.title()))
+        XCTAssertTrue(state.lipsNeedVoiceLock)
+        state.voiceLockEnabled = true
         XCTAssertEqual(state.lipReadingSource()?.config.developerModelPath, EarlyAccess.isOffered ? file.path : nil)
 
         try FileManager.default.removeItem(at: file)
