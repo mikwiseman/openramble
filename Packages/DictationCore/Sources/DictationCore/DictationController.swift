@@ -2119,10 +2119,12 @@ public final class DictationController {
     /// file may have been written meanwhile, and then it would come back twice.
     private func leaveOneFile(_ own: URL, or copy: URL) async {
         guard own != copy else { return }
-        let isOwnWhole = await Task.detached(priority: .utility) {
-            TakeFile.holdsSpeech(at: own) && TakeFile.seconds(at: own) >= TakeFile.seconds(at: copy)
+        let duplicate = await Task.detached(priority: .utility) { () -> URL? in
+            // The rebuild has the complete samples. Even a failed write can leave a file of that size.
+            guard FileManager.default.isReadableFile(atPath: copy.path) else { return nil }
+            return FileManager.default.contentsEqual(atPath: own.path, andPath: copy.path) ? copy : own
         }.value
-        disposer.submit(isOwnWhole ? copy : own)
+        if let duplicate { disposer.submit(duplicate) }
     }
 
     /// Asks `isUntaughtWhisper`. What Voice Lock found is known already, so this takes a

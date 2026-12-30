@@ -160,6 +160,11 @@ final class TakeSaveTests: XCTestCase {
         XCTAssertEqual(left, ["take.wav"])
     }
 
+    func testACopyThatComesTooLateReplacesDamagedSoundOfTheSameLength() async throws {
+        let left = try await leftOnDisk(ownFile: 64_044, damaged: true)
+        XCTAssertEqual(left, ["memory-recovery-late.wav"])
+    }
+
     func testACopyThatComesTooLateReplacesHalfAFile() async throws {
         let left = try await leftOnDisk(ownFile: 32_044)
         XCTAssertEqual(left, ["memory-recovery-late.wav"])
@@ -218,11 +223,11 @@ final class TakeSaveTests: XCTestCase {
         ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { $0.hasSuffix(".wav") }
     }
 
-    private func leftOnDisk(ownFile: Int?) async throws -> [String] {
+    private func leftOnDisk(ownFile: Int?, damaged: Bool = false) async throws -> [String] {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let gate = Gate()
         let controller = DictationController(
-            capture: LateCopyCapture(folder: folder, gate: gate, ownFile: ownFile),
+            capture: LateCopyCapture(folder: folder, gate: gate, ownFile: ownFile, damaged: damaged),
             transcribe: { _ in throw ASREngineError.inferenceFailed("injected") },
             transcribeSamples: { _ in ASRResult(text: "", audioDuration: 2, processingDuration: 0) },
             inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(),
@@ -255,6 +260,7 @@ private struct LateCopyCapture: AudioCapturing {
     let folder: URL
     let gate: Gate
     let ownFile: Int?
+    var damaged = false
 
     private var url: URL { folder.appending(path: "take.wav") }
 
@@ -262,10 +268,12 @@ private struct LateCopyCapture: AudioCapturing {
     func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (url, 2) }
     func abortRecording() async {}
     func freezeRecording(session: DictationSessionID, expectedURL: URL) async throws -> CapturedRecording {
-        let writer = Task<URL, Error> { [gate, ownFile, url] in
+        let writer = Task<URL, Error> { [gate, ownFile, damaged, url] in
             await gate.pass()
             guard let ownFile else { throw CocoaError(.fileWriteOutOfSpace) }
-            try Data(count: ownFile).write(to: url)
+            var data = Data(count: ownFile)
+            if damaged { data[44] = 1 }
+            try data.write(to: url)
             return url
         }
         return CapturedRecording(
