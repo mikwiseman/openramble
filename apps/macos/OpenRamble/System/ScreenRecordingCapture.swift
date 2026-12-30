@@ -5,6 +5,7 @@ import CoreVideo
 import DictationAudio
 import DictationCore
 import Foundation
+import os
 @preconcurrency import ScreenCaptureKit
 
 /// Local screen capture for OpenRamble. ScreenCaptureKit supplies display
@@ -24,12 +25,14 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     private var stream: SCStream?
     private var cameraSession: AVCaptureSession?
     private var cameraQueue: DispatchQueue?
+    private var cameraObservers: [NSObjectProtocol] = []
     private var overlay: CameraBubbleOverlay?
     private var prepared = false
     private var recording = false
     private var stopping = false
     /// One capture belongs to one recording. The audio writer can outlive the camera.
-    private var cameraEnded = false
+    private let ended = OSAllocatedUnfairLock(initialState: false)
+    private var cameraEnded: Bool { ended.withLock { $0 } }
     var cameraPermission = CameraPermission()
 
     struct CameraPermission: Sendable {
@@ -149,7 +152,7 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     }
 
     public func endCamera() {
-        cameraEnded = true
+        ended.withLock { $0 = true }
         hideOverlay()
         stopCamera()
     }
@@ -209,12 +212,16 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
                 throw error
             }
         } else {
-            options.cameraEnabled = false
-            media.setCameraEnabled(false)
-            hideOverlay()
-            stopCamera()
+            removeCamera()
         }
         onBubbleChange(options)
+    }
+
+    private func removeCamera() {
+        options.cameraEnabled = false
+        media.setCameraEnabled(false)
+        hideOverlay()
+        stopCamera()
     }
 
     public func updateBubblePosition(_ position: NormalizedPoint) {
@@ -296,10 +303,25 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
         cameraSession = session
         cameraQueue = queue
         let box = SendableCaptureSession(session)
-        let running = await withCheckedContinuation { answer in
-            queue.async { answer.resume(returning: start(box.value)) }
+        // The display continues to deliver frames after a webcam is unplugged.
+        for name in [AVCaptureSession.didStopRunningNotification, AVCaptureSession.runtimeErrorNotification] {
+            let observer = NotificationCenter.default.addObserver(forName: name, object: session, queue: nil) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard let self, self.cameraSession === box.value else { return }
+                    self.removeCamera()
+                    self.onBubbleChange(self.options)
+                }
+            }
+            cameraObservers.append(observer)
         }
-        guard !cameraEnded, cameraSession === session else { throw CancellationError() }
+        let running = await withCheckedContinuation { answer in
+            queue.async { [ended] in
+                let wanted = !ended.withLock { $0 }
+                answer.resume(returning: wanted && start(box.value))
+            }
+        }
+        guard !cameraEnded else { throw CancellationError() }
+        guard cameraSession === session else { throw ScreenRecordingError.cameraUnavailable }
         guard running else {
             stopCamera()
             throw ScreenRecordingError.cameraUnavailable
@@ -328,6 +350,8 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     }
 
     private func stopCamera() {
+        for observer in cameraObservers { NotificationCenter.default.removeObserver(observer) }
+        cameraObservers.removeAll()
         let session = cameraSession
         cameraSession = nil
         if let session {

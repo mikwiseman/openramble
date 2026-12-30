@@ -6976,8 +6976,14 @@ public final class AppState {
             },
             { [weak self] updated in
                 guard let self, self.screenRecordingDirectory == directory else { return }
+                let lostCamera = self.screenRecordingOptions.cameraEnabled && !updated.cameraEnabled && !self.isCameraChanging
                 self.screenRecordingOptions = updated
                 self.liveRecording?.screenOptions = updated
+                if lostCamera {
+                    self.notify(DictationNotice(
+                        kind: .warning, topic: .recordingTrouble, message: L10n.tr("Camera is unavailable")
+                    ))
+                }
             }
         )
         screenRecordingCapture = screen
@@ -7015,7 +7021,7 @@ public final class AppState {
                 try await capture.start()
                 await MainActor.run {
                     self.liveRecording = metadata
-                    self.liveRecording?.screenOptions = options
+                    self.liveRecording?.screenOptions = self.screenRecordingOptions
                     self.liveRecording?.displayName = screen.displayName
                     self.liveDuration = 0
                     self.liveRecordingStartedAt = .now

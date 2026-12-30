@@ -272,6 +272,47 @@ final class AppStateScreenRecordingTests: XCTestCase {
         XCTAssertEqual(harness.meetingCapture.startCount, 0)
     }
 
+    func testCameraLossWarnsAndKeepsTheRestOfTheRecording() async throws {
+        let state = try makeState()
+        defer { harness.tearDown() }
+        state.prepareScreenRecording()
+        try await waitForDisplayLoad(state)
+        state.screenRecordingOptions.cameraEnabled = true
+        state.startScreenRecording()
+        try await waitUntil { state.meetingState == .recording }
+        // The camera went away without anyone pressing the HUD button.
+        try await harness.screenCapture.updateCameraEnabled(false)
+        XCTAssertEqual(state.lastNotice?.topic, .recordingTrouble)
+        XCTAssertFalse(state.screenRecordingOptions.cameraEnabled)
+        XCTAssertEqual(state.meetingState, .recording)
+        state.stopRecording()
+        try await waitUntil { state.meetingState == .idle }
+        XCTAssertEqual(state.recordings.count, 1)
+    }
+
+    func testCameraSessionFailureDropsTheBubbleAndAllowsAnotherCamera() async throws {
+        var changes: [Bool] = []
+        let capture = ScreenRecordingCapture(
+            directory: FileManager.default.temporaryDirectory, options: ScreenRecordingOptions(),
+            onBubbleChange: { changes.append($0.cameraEnabled) }
+        )
+        defer { capture.endCamera() }
+        let first = AVCaptureSession(), second = AVCaptureSession()
+        let queue = DispatchQueue(label: "test.camera.failure")
+        try await capture.updateCameraEnabled(true) {
+            try await capture.startCamera(first, on: queue) { _ in true }
+        }
+        NotificationCenter.default.post(name: AVCaptureSession.runtimeErrorNotification, object: first)
+        try await waitUntil { !capture.options.cameraEnabled }
+        try await capture.updateCameraEnabled(true) {
+            try await capture.startCamera(second, on: queue) { _ in true }
+        }
+        NotificationCenter.default.post(name: AVCaptureSession.didStopRunningNotification, object: first)
+        await Task.yield()
+        XCTAssertTrue(capture.options.cameraEnabled)
+        XCTAssertEqual(changes, [true, false, true])
+    }
+
     func testFailedOverlayLeavesCameraOffAndRetryReallyOpensIt() async throws {
         var changes: [Bool] = []
         let capture = ScreenRecordingCapture(
@@ -289,6 +330,25 @@ final class AppStateScreenRecordingTests: XCTestCase {
         XCTAssertTrue(opened)
         XCTAssertTrue(capture.options.cameraEnabled)
         XCTAssertEqual(changes, [true])
+    }
+
+    func testStopCanOvertakeACameraStartWaitingOnTheDriverQueue() async throws {
+        let capture = ScreenRecordingCapture(
+            directory: FileManager.default.temporaryDirectory, options: ScreenRecordingOptions()
+        )
+        let queue = DispatchQueue(label: "test.camera.busy")
+        queue.suspend()
+        Task { @MainActor in
+            capture.endCamera()
+            queue.resume()
+        }
+        do {
+            try await capture.startCamera(AVCaptureSession(), on: queue) { _ in
+                XCTFail("Stop came before the driver was available")
+                return true
+            }
+            XCTFail("the change was cancelled")
+        } catch is CancellationError {}
     }
 
     func testAConfiguredCameraThatNeverRunsFailsTheChange() async {
