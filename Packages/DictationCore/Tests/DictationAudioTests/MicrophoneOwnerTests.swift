@@ -29,6 +29,8 @@ final class MicrophoneOwnerTests: XCTestCase {
         var asked: Int { lock.withLock { _asked } }
         var closed: Int { lock.withLock { _closed } }
         var isOrdinary: Bool { lock.withLock { !hasThree } }
+        /// Somebody hears of what happens here. Before that a headset comes unnoticed.
+        var isWatched: Bool { lock.withLock { tell != nil } }
 
         func change(asks: Bool) {
             lock.withLock {
@@ -98,18 +100,18 @@ final class MicrophoneOwnerTests: XCTestCase {
 
     private func owner(
         keep: Duration = .seconds(60), moment: Duration = .milliseconds(10), limit: Duration = .seconds(5),
-        ordinaryLimit: Duration = .seconds(5), slip: Duration = .zero
+        ordinaryLimit: Duration = .seconds(5), slip: Duration = .zero, settling: Duration = .milliseconds(40)
     ) -> MicrophoneOwner {
         MicrophoneOwner(
             patience: .milliseconds(20), keep: keep, moment: moment, limit: limit, ordinaryLimit: ordinaryLimit, slip: slip,
-            settling: .milliseconds(40)
+            settling: settling
         )
     }
 
     /// Ramble knows that somebody whispers, and nobody listens now.
     private func getReady(_ owner: MicrophoneOwner, _ mac: Mac) {
         owner.want(true, next: mac.microphone)
-        wait("asked ahead") { !mac.isOrdinary }
+        wait("asked ahead") { !mac.isOrdinary && mac.isWatched }
     }
 
     // MARK: - Only after a dictation
@@ -303,7 +305,7 @@ final class MicrophoneOwnerTests: XCTestCase {
     /// macOS moves what asks for the three to the headset by itself. Let go meanwhile, it
     /// ended the app once.
     func testAHeadsetEndsThemOnceTheSoundHasMoved() throws {
-        let mac = Mac(), owner = owner()
+        let mac = Mac(), owner = owner(settling: .milliseconds(400))
         getReady(owner, mac)
         mac.headsetComes()
         mac.headsetComes()
@@ -328,7 +330,7 @@ final class MicrophoneOwnerTests: XCTestCase {
 
     /// The headset comes while somebody speaks, and the key comes up right after it: macOS still moves what asks.
     func testAHeadsetRightBeforeTheEndOfATake() throws {
-        let mac = Mac(), owner = owner()
+        let mac = Mac(), owner = owner(settling: .milliseconds(400))
         getReady(owner, mac)
         let seat = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
         mac.listen(true)
