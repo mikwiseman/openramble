@@ -116,48 +116,9 @@ public enum SpeakerClustering {
 
         guard !valid.isEmpty else { return DiarizationResult() }
 
-        let count = valid.count
-        // Precompute pairwise cosine distances (1 - cosineSimilarity).
-        var distances = [[Float]](repeating: [Float](repeating: 0, count: count), count: count)
-        for i in 0..<count {
-            for j in (i + 1)..<count {
-                let dist = 1.0 - cosineSimilarity(valid[i].embedding, valid[j].embedding)
-                distances[i][j] = dist
-                distances[j][i] = dist
-            }
-        }
-
-        // Agglomerative hierarchical clustering (average linkage).
-        var clusters: [[Int]] = (0..<count).map { [$0] }
-        while clusters.count > 1 {
-            var bestI = -1
-            var bestJ = -1
-            var bestDist = Float.greatestFiniteMagnitude
-
-            for i in 0..<clusters.count {
-                for j in (i + 1)..<clusters.count {
-                    var sum: Float = 0
-                    for a in clusters[i] {
-                        for b in clusters[j] {
-                            sum += distances[a][b]
-                        }
-                    }
-                    let avg = sum / Float(clusters[i].count * clusters[j].count)
-                    if avg < bestDist {
-                        bestDist = avg
-                        bestI = i
-                        bestJ = j
-                    }
-                }
-            }
-
-            guard bestI >= 0, bestJ > bestI, bestDist <= distanceThreshold else { break }
-            clusters[bestI].append(contentsOf: clusters[bestJ])
-            clusters.remove(at: bestJ)
-        }
-
+        let groups = groups(of: valid, distanceThreshold: distanceThreshold)
         // Order people deterministically by earliest speech timestamp.
-        let people = people(in: clusters, of: valid, distanceThreshold: distanceThreshold).sorted { lhs, rhs in
+        let people = people(in: groups, of: valid, distanceThreshold: distanceThreshold).sorted { lhs, rhs in
             let firstL = lhs.members.map { valid[$0].start }.min() ?? .greatestFiniteMagnitude
             let firstR = rhs.members.map { valid[$0].start }.min() ?? .greatestFiniteMagnitude
             return firstL < firstR
@@ -189,6 +150,48 @@ public enum SpeakerClustering {
         }
 
         return DiarizationResult(segments: merged, centroids: centroids)
+    }
+
+    /// Agglomerative hierarchical clustering (average linkage): again and again
+    /// the two groups whose turns are nearest on average become one. Two hours of
+    /// talk have thousands of turns, so each group remembers its nearest, and
+    /// only those look again whose nearest has changed.
+    private static func groups(of turns: [NormalizedTurn], distanceThreshold: Float) -> [[Int]] {
+        var groups = turns.indices.map { [$0] }
+        // The distances between all turns of two groups, added up.
+        var sums = [[Float]](repeating: [Float](repeating: 0, count: turns.count), count: turns.count)
+        for i in turns.indices {
+            for j in turns.indices.dropFirst(i + 1) {
+                sums[i][j] = 1 - cosineSimilarity(turns[i].embedding, turns[j].embedding)
+                sums[j][i] = sums[i][j]
+            }
+        }
+
+        var alive = Array(turns.indices)
+        func look(from i: Int) -> (group: Int, distance: Float) {
+            var best = (group: i, distance: Float.greatestFiniteMagnitude)
+            for j in alive where j > i {
+                let average = sums[i][j] / Float(groups[i].count * groups[j].count)
+                if average < best.distance { best = (j, average) }
+            }
+            return best
+        }
+        var nearest = turns.indices.map(look(from:))
+        while let i = alive.min(by: { nearest[$0].distance < nearest[$1].distance }),
+              nearest[i].distance <= distanceThreshold {
+            let j = nearest[i].group
+            groups[i] += groups[j]
+            groups[j] = []
+            alive.removeAll { $0 == j }
+            for k in alive {
+                sums[i][k] += sums[j][k]
+                sums[k][i] = sums[i][k]
+            }
+            for k in alive where k == i || nearest[k].group == i || nearest[k].group == j {
+                nearest[k] = look(from: k)
+            }
+        }
+        return alive.map { groups[$0] }
     }
 
     private static func centroid(of members: [Int], in turns: [NormalizedTurn]) -> [Float]? {
