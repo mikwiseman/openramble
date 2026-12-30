@@ -180,6 +180,24 @@ final class AppStateScreenRecordingTests: XCTestCase {
         try await waitUntil { state.meetingState == .idle && !state.recordings.isEmpty }
     }
 
+    func testConfirmedQuitWhilePreparingTheScreenDoesNotStartAudio() async throws {
+        let state = try makeState()
+        defer { harness.tearDown() }
+        state.prepareScreenRecording()
+        try await waitForDisplayLoad(state)
+        state.screenRecordingOptions.cameraEnabled = true
+        state.startScreenRecording()
+        XCTAssertEqual(state.meetingState, .starting)
+        var answer: Bool?
+        _ = state.prepareForTermination(confirmStop: { true }) { answer = $0 }
+        XCTAssertTrue(harness.screenCapture.cameraEnded)
+        try await waitUntil { answer != nil }
+        XCTAssertEqual(answer, true)
+        XCTAssertEqual(state.meetingState, .idle)
+        XCTAssertEqual(harness.screenCapture.startCount, 0)
+        XCTAssertEqual(harness.meetingCapture.startCount, 0)
+    }
+
     func testStopEndsCameraUseBeforeTheAudioDrain() async throws {
         let state = try makeState()
         defer { harness.tearDown() }

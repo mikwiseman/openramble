@@ -104,6 +104,7 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
                 try await showOverlay()
             }
             let current = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+            guard !cameraEnded else { throw CancellationError() }
             let ownApps = current.applications.filter { $0.processID == ProcessInfo.processInfo.processIdentifier }
             let filter = SCContentFilter(display: display, excludingApplications: ownApps, exceptingWindows: [])
             let config = SCStreamConfiguration()

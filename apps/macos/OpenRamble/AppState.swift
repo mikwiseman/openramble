@@ -6791,9 +6791,9 @@ public final class AppState {
         switch meetingState {
         case .idle:
             startRecording()
-        case .recording, .paused:
+        case .starting, .recording, .paused:
             stopRecording()
-        case .starting, .stopping:
+        case .stopping:
             break
         }
     }
@@ -6806,9 +6806,9 @@ public final class AppState {
         switch meetingState {
         case .idle:
             prepareScreenRecording()
-        case .recording, .paused:
+        case .starting, .recording, .paused:
             stopRecording()
-        case .starting, .stopping:
+        case .stopping:
             break
         }
     }
@@ -6978,8 +6978,9 @@ public final class AppState {
 
         Task { [weak self] in
             do {
+                guard let self, self.pendingRelease != .stopping else { throw CancellationError() }
                 try await screen.prepare()
-                guard let self else { return }
+                guard self.pendingRelease != .stopping else { throw CancellationError() }
                 let capture = self.makeScreenMeetingCapture(
                     directory,
                     options.microphoneEnabled ? self.preferredInputDeviceID : nil,
@@ -6992,6 +6993,7 @@ public final class AppState {
                 )
                 self.meetingCapture = capture
                 try await screen.start()
+                guard self.pendingRelease != .stopping else { throw CancellationError() }
                 try await capture.start()
                 await MainActor.run {
                     self.liveRecording = metadata
@@ -7000,6 +7002,7 @@ public final class AppState {
                     self.liveDuration = 0
                     self.liveRecordingStartedAt = .now
                     self.meetingState = .recording
+                    guard self.meetingState == .recording else { return }
                     let hud = self.screenRecordingHUD ?? ScreenRecordingHUD()
                     self.screenRecordingHUD = hud
                     hud.show(state: self, displayID: options.displayID)
@@ -7018,11 +7021,13 @@ public final class AppState {
                     self.screenRecordingDirectory = nil
                     self.screenRecordingHUD?.close()
                     self.screenRecordingHUD = nil
+                    let stopped = self.pendingRelease == .stopping
                     self.meetingState = .idle
                     self.liveCaptureHealth = .notRequested
                     self.liveMicrophoneHealth = .idle
                     self.removeTranscription(for: metadata.id)
                     try? FileManager.default.removeItem(at: directory)
+                    if stopped { return }
                     if let permissionMessage = self.screenPermissionMessage(for: error) {
                         let issue = ScreenRecordingSetupIssue.from(error)
                         self.screenSetupIssue = issue
@@ -7241,8 +7246,7 @@ public final class AppState {
             recordContact = now
             resumePending = true
             resumeRecording()
-        case .recording: stopRecording()
-        case .starting: pendingRelease = .stopping
+        case .starting, .recording: stopRecording()
         case .stopping: break
         }
     }
@@ -7317,6 +7321,7 @@ public final class AppState {
         beginTranscription(for: metadata.id, directory: directory, solo: solo)
         Task { [weak self] in
             do {
+                guard self?.pendingRelease != .stopping else { throw CancellationError() }
                 try await capture.start()
                 await MainActor.run {
                     guard let self else { return }
@@ -7324,6 +7329,7 @@ public final class AppState {
                     self.liveDuration = 0
                     self.liveRecordingStartedAt = .now
                     self.meetingState = .recording
+                    guard self.meetingState == .recording else { return }
                     self.longRecordingWatch = LongRecordingWatch()
                     self.longRecordingPeak = 0
                     self.longRecordingLooks = 0
@@ -7335,6 +7341,7 @@ public final class AppState {
                 await MainActor.run {
                     guard let self else { return }
                     self.meetingCapture = nil
+                    let stopped = self.pendingRelease == .stopping
                     self.meetingState = .idle
                     self.liveCaptureHealth = .notRequested
                     self.liveMicrophoneHealth = .idle
@@ -7342,6 +7349,7 @@ public final class AppState {
                     // Nothing was recorded: the directory prepared for it is
                     // not a recording anyone wants back.
                     try? FileManager.default.removeItem(at: directory)
+                    if stopped { return }
                     self.notify(DictationNotice(
                         kind: .failure, topic: self.recordingDidNotStart,
                         message: Self.recordingStartFailureMessage(error), reason: .recordingStart
@@ -7364,6 +7372,14 @@ public final class AppState {
     /// End the recording; with `keepingUntil`, keep only its audio up to that
     /// second, so a silence nobody answered for is not filed.
     private func stopRecording(keepingUntil: TimeInterval?) {
+        if meetingState == .starting {
+            // An audio start in flight can already have words on disk. Let it return,
+            // then file them via the normal stop in meetingState.didSet.
+            recordContact = nil
+            pendingRelease = .stopping
+            screenRecordingCapture?.endCamera()
+            return
+        }
         if liveRecording?.captureKind == .screen {
             stopScreenRecording()
             return
@@ -7606,8 +7622,7 @@ public final class AppState {
         forgetDeleted()
         controller?.isQuitting = true
         recordContact = nil
-        if meetingState == .starting { pendingRelease = .stopping }
-        if isRecordingInProgress { stopRecording() }
+        if meetingState == .starting || isRecordingInProgress { stopRecording() }
         guard hasUnfinishedRecordings else {
             declinedQuit = nil
             return .terminateNow

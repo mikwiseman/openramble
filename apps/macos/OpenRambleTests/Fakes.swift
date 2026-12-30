@@ -1635,6 +1635,7 @@ final class FakeMeetingCapture: MeetingCapturing, @unchecked Sendable {
     var frames = 32_000
     var endReason: MeetingEndReason = .stoppedByUser
     var startError: MeetingCapture.Failure?
+    var duringStart: (@MainActor @Sendable () async -> Void)?
 
     func prepare(directory: URL, includeSystemAudio: Bool, onSegment: @escaping @Sendable (MeetingSegmentRef) -> Void) {
         lock.withLock {
@@ -1682,6 +1683,7 @@ final class FakeMeetingCapture: MeetingCapturing, @unchecked Sendable {
             startCount += 1
             current = .recording
         }
+        await duringStart?()
     }
 
     func pause() async throws {
