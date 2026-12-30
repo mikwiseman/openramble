@@ -46,8 +46,11 @@ final class RecallSearchTests: XCTestCase {
         XCTAssertEqual(search.results?.isEmpty, true)
         library.documents = [document]
         search.lookAgain()
+        var opened: [UUID] = []
+        search.whenAnswered { opened = search.results?.exact.map(\.id) ?? [] }
         await until { search.results?.isEmpty == false }
         XCTAssertEqual(search.results?.exact.map(\.id), [document.id])
+        XCTAssertEqual(opened, [document.id], "Return during a refresh must use the changed library")
     }
 
     /// Return pressed before the answer opened what had been found for fewer
