@@ -34,26 +34,32 @@ swiftc -o "$work/hand" .github/question-hand.swift || exit 1
 for client in "$id 0" "$work/hand 1" "/bin/bash 1"; do
   set -- $client
   for service in kTCCServiceAccessibility kTCCServiceListenEvent kTCCServicePostEvent; do allow "" $service "$1" "$2" sudo; done
-  allow "$HOME" kTCCServiceMicrophone "$1" "$2" ""
+  allow "" kTCCServiceMicrophone "$1" "$2" sudo
+  allow "$HOME" kTCCServiceMicrophone "$1" "$2" sudo
 done
+sudo find / -name TCC.db -not -path '/System/Volumes/*' 2>/dev/null
+sudo ls -la "$HOME/Library/Application Support/com.apple.TCC" "/Library/Application Support/com.apple.TCC"
 sudo killall tccd; sleep 1
 
 step "Ramble starts, and a text stands in front"
 settings=(); while IFS= read -r word; do settings+=("$word"); done < "$work/support/arguments"
 open -n "$app" --env OPENRAMBLE_SUPPORT_ROOT="$work/support" --args "${settings[@]}" -quieterSound NO
 sleep 12
+# Where the system still asks, somebody says yes.
+osascript -e 'tell application "System Events" to get name of every process whose visible is true' 2>&1 | head -3
 ramble=$(pgrep -f "$app/Contents/MacOS/OpenRamble" | head -1); echo "Ramble: $ramble"
 printf 'Dear diary: ' > "$work/diary.txt"; open -a TextEdit "$work/diary.txt"; sleep 5
 text=$(pgrep -x TextEdit); "$work/hand" front
 printf 'untouched' | pbcopy
 cli="$app/Contents/MacOS/openramble-cli"; export OPENRAMBLE_SUPPORT_ROOT="$work/support"
 photo() { screencapture -x "$out/real-$1.png"; echo "-- the small window:"; "$work/hand" see "$ramble"; }
+yes_to_it() { for asker in UserNotificationCenter universalAccessAuthWarn; do for one in $(pgrep -x "$asker"); do "$work/hand" see "$one"; "$work/hand" press "$one" Allow; done; done; }
 ask() { "$cli" listen --question "$1" --from "Claude Code" --timeout 60 --json > "$work/said" 2>&1; echo "exit $?" >> "$work/said"; }
 
 step "1. A tap answers"
 ask "The pay button: green or blue?" & asking=$!
 sleep 3; photo 1-asked; ls -lA "$work/support/OpenRamble/Questions"
-"$work/hand" tap; sleep 2; photo 2-answering
+"$work/hand" tap; sleep 2; photo 2-answering; yes_to_it
 say -a "BlackHole 2ch" "Take the blue one, and make it a bit larger."; sleep 1
 "$work/hand" tap; sleep 1.5; photo 3-answered
 wait $asking; cat "$work/said"
