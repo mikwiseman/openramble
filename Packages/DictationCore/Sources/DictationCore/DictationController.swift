@@ -4190,6 +4190,8 @@ public final class DictationController {
         var effectiveText = recognized.text
         var effectiveWords = recognized.words
         var suppressedByVoiceLock = false
+        /// Ramble compared what Voice Lock let through, and only others spoke (`OthersOnly`).
+        var wereOthers = false
         var lockCouldNotCheck = false
         var filteredOutRanges: [Range<Int>] = []
         // Heard through the person's own voice, the take may be missing words
@@ -4717,7 +4719,7 @@ public final class DictationController {
                     // What waits for a click already goes on waiting.
                     othersOnlyDetected = true
                 } else {
-                    suppressedByVoiceLock = true
+                    (suppressedByVoiceLock, wereOthers) = (true, true)
                 }
                 onOthersOnly?(.seconds(Double(samples.count) / 16_000))
             }
@@ -4816,7 +4818,7 @@ public final class DictationController {
             await endWordlessTake(
                 recording, samples: bufferedSamples, target: insertionTarget, session: session,
                 leftOutByLock: true, hadWords: suppressedByVoiceLock || !refused.isEmpty, lockCouldNotCheck: lockCouldNotCheck,
-                isDoubted: isUnlikeThePerson || whisperOwnerState?.answer != nil, cleaner: cleaner
+                isDoubted: isUnlikeThePerson || wereOthers || whisperOwnerState?.answer != nil, cleaner: cleaner
             )
             return
         }
