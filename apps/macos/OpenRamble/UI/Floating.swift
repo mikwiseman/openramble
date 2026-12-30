@@ -208,8 +208,8 @@ private struct HasDock<Bar: View>: ViewModifier {
 }
 
 /// The words grow pale as they come near to what floats at the foot, and behind it there are none:
-/// half a line under glass would still be read. Where nothing floats there is no fade, and nowhere
-/// are there two.
+/// half a line under glass would still be read. Where nothing floats `PageScroll` has a short one of
+/// its own, and nowhere are there two.
 struct DockFade: View {
     /// Room for something that floats over the dock.
     var over: CGFloat = 0

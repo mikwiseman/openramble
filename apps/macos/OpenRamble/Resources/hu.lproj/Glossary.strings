@@ -117,7 +117,7 @@
 "Export or delete" = "Exportálás vagy törlés";
 "Nothing yet" = "Még semmi";
 "Something is missing" = "Valami hiányzik";
-"macOS asks for the Mac’s sound the first time you record it." = "A Mac hangjához a macOS az első felvételkor kér engedélyt.";
+"You can dictate. macOS asks once more when you first record." = "Már diktálhat. Az első felvételnél a macOS még egyszer kérdez.";
 "Add a device nearby…" = "Közeli eszköz hozzáadása…";
 "Show my devices…" = "Eszközeim megjelenítése…";
 "Remove %@" = "%@ eltávolítása";
@@ -144,7 +144,7 @@
 "Ramble writes “%@” for it now. Add changes that." = "A Ramble most ezt írja helyette: „%@”. A Hozzáadás gomb lecseréli.";
 "Deletes what you just said" = "Törli, amit az imént mondott";
 "What you can say" = "Mit mondhat";
-"New lines, lists and taking something back" = "Új sorok, listák és visszavonás";
+"“New line”, “Scratch that” and more" = "„New line”, „Scratch that” és más";
 "Starts a new line" = "Új sort kezd";
 "Starts a new paragraph" = "Új bekezdést kezd";
 "Adds a bullet point" = "Új pontot kezd a listában";
@@ -245,7 +245,7 @@
 "Paste the last dictation" = "Legutóbbi diktálás beillesztése";
 "Edit selected text by voice" = "Kijelölt szöveg szerkesztése hanggal";
 "Keep my dictations" = "Diktálásaim megőrzése";
-"Hide the text in this window" = "Szöveg elrejtése ebben az ablakban";
+"For when others can see your screen" = "Amikor mások is látják a képernyőjét";
 "Find my words in Spotlight" = "Szavaim keresése a Spotlightban";
 "My dictations on this Mac" = "Diktálásaim ezen a Macen";
 "Permissions" = "Engedélyek";
@@ -485,18 +485,18 @@
 "Start meeting recording" = "Megbeszélés rögzítése";
 "For a group, first choose “%@”." = "Csoport esetén először válassza a „%@” lehetőséget.";
 "Try new things early" = "Újdonságok kipróbálása korábban";
-"You get new features first. Some may not work well yet" = "Az új funkciókat Ön kapja meg elsőként. Lehet, hogy némelyik még nem működik jól";
-"Early versions arrive as updates. Turning this off also turns off everything below" = "A korai verziók frissítésként érkeznek. Ha ezt kikapcsolja, minden kikapcsol, ami alatta van";
+"You get new features first. Some may not work well yet." = "Az új funkciókat Ön kapja meg elsőként. Lehet, hogy némelyik még nem működik jól.";
+"Early versions arrive as updates. Turning this off also turns off everything below." = "A korai verziók frissítésként érkeznek. Ha ezt kikapcsolja, minden kikapcsol, ami alatta van.";
 "Tell us what works and what doesn’t" = "Írja meg, mi működik, és mi nem";
 "You write it and send it yourself. Ramble sends nothing." = "Ön írja meg és küldi el. A Ramble semmit sem küld.";
 "Another model for Russian" = "Másik modell az oroszhoz";
-"“More accurate Russian” then uses another speech model, TheWhisper" = "A „Pontosabb orosz” ekkor egy másik beszédmodellt használ: TheWhisper";
+"“More accurate Russian” then uses another speech model, TheWhisper." = "A „Pontosabb orosz” ekkor egy másik beszédmodellt használ: TheWhisper.";
 "Whisper in other languages" = "Suttogás más nyelveken";
-"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "A „Pontosabb angol” ekkor az olasz, német, francia és spanyol suttogást is érti. Előbb adja hozzá a suttogását";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first." = "A „Pontosabb angol” ekkor az olasz, német, francia és spanyol suttogást is érti. Előbb adja hozzá a suttogását.";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "A másik választható orosz modell a TheWhisper large-v3-turbo © TheStage AI, CC BY 4.0 licenc alatt, amely a Whisper © OpenAI (MIT) modellből készült. Kisebbre vettük.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "A választható szájról olvasó modell a FLARE © Jing-Xuan Zhang és mások, MIT licenc alatt. Kisebbre vettük.";
 "Leave out other people’s whispers" = "Mások suttogásának kihagyása";
-"First add your voice and your whisper. Ramble also learns where you sit" = "Előbb adja hozzá a hangját és a suttogását. A Ramble azt is megtanulja, hol ül";
+"First add your voice and your whisper. Ramble also learns where you sit." = "Előbb adja hozzá a hangját és a suttogását. A Ramble azt is megtanulja, hol ül.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Napok";
@@ -608,7 +608,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Még nincs mit leírni. Tartsa lenyomva a billentyűt, amíg beszél.";
 "Ramble didn’t catch any words. Try again, a little louder." = "A Ramble egy szót sem értett. Próbálja újra, kicsit hangosabban.";
 "Aim the microphones at me" = "Mikrofonok felém irányítása";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Ha öt percen belül újra diktál, a MacBook jobban hallja Önt, és kevésbé a szobát";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Ha öt percen belül újra diktál, a MacBook jobban hallja Önt, és kevésbé a szobát.";
 "Without a sound it works only sometimes." = "Hang nélkül csak néha sikerül.";
 "“%@” is on." = "A „%@” be van kapcsolva.";
 "“%@” is off." = "A „%@” ki van kapcsolva.";

@@ -120,7 +120,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .editKeys: L10n.mac("Edit selected text by voice", language: language)
         case .clicker: L10n.mac("Dictate with the mouse or a remote", language: language)
         case .keep: L10n.mac("Keep my dictations", language: language)
-        case .cover: L10n.mac("Hide the text in this window", language: language)
+        case .cover: L10n.mac("Hide the text", language: language)
         case .spotlight: L10n.mac("Find my words in Spotlight", language: language)
         case .everything: L10n.mac("My dictations on this Mac", language: language)
         case .permissions: L10n.mac("Permissions", language: language)
@@ -265,10 +265,12 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
                 L10n.mac("Press Page Up on the remote to start dictating. Press it again to finish.", language: language),
                 L10n.mac("Hands-free", language: language),
             ]
+        case .cover:
+            [L10n.mac("For when others can see your screen", language: language)]
         case .spotlight:
             [L10n.mac("Only on this Mac", language: language)]
         case .permissions:
-            [L10n.mac("macOS asks for the Mac’s sound the first time you record it.", language: language)]
+            [L10n.mac("You can dictate. macOS asks once more when you first record.", language: language)]
         case .devices:
             [L10n.mac("Share your dictionary and word count between your devices, without the internet.", language: language)]
         case .aiApps:

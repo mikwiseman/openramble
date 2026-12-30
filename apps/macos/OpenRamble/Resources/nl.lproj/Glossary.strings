@@ -117,7 +117,7 @@
 "Export or delete" = "Exporteer of verwijder";
 "Nothing yet" = "Nog niets";
 "Something is missing" = "Er ontbreekt iets";
-"macOS asks for the Mac’s sound the first time you record it." = "macOS vraagt om toegang tot het geluid van de Mac als je het voor het eerst opneemt.";
+"You can dictate. macOS asks once more when you first record." = "Je kunt dicteren. Bij je eerste opname vraagt macOS het nog een keer.";
 "Add a device nearby…" = "Voeg een apparaat in de buurt toe…";
 "Show my devices…" = "Toon mijn apparaten…";
 "Remove %@" = "Verwijder %@";
@@ -144,7 +144,7 @@
 "Ramble writes “%@” for it now. Add changes that." = "Nu schrijft Ramble nog “%@”. Met “Voeg toe” verander je dat.";
 "Deletes what you just said" = "Verwijdert wat je net zei";
 "What you can say" = "Wat je kunt zeggen";
-"New lines, lists and taking something back" = "Nieuwe regels, lijsten en iets terugnemen";
+"“New line”, “Scratch that” and more" = "“New line”, “Scratch that” en meer";
 "Starts a new line" = "Begint een nieuwe regel";
 "Starts a new paragraph" = "Begint een nieuwe alinea";
 "Adds a bullet point" = "Voegt een opsommingspunt toe";
@@ -245,7 +245,7 @@
 "Paste the last dictation" = "Plak laatste dictaat";
 "Edit selected text by voice" = "Bewerk geselecteerde tekst met mijn stem";
 "Keep my dictations" = "Bewaar mijn dictaten";
-"Hide the text in this window" = "Verberg de tekst in dit venster";
+"For when others can see your screen" = "Voor als anderen je scherm kunnen zien";
 "Find my words in Spotlight" = "Vind mijn woorden in Spotlight";
 "My dictations on this Mac" = "Mijn dictaten op deze Mac";
 "Permissions" = "Toestemmingen";
@@ -485,18 +485,18 @@
 "Start meeting recording" = "Vergadering opnemen";
 "For a group, first choose “%@”." = "Kies voor een groep eerst ‘%@’.";
 "Try new things early" = "Probeer nieuwe dingen vroeg";
-"You get new features first. Some may not work well yet" = "Jij krijgt nieuwe functies als eerste. Sommige werken misschien nog niet goed";
-"Early versions arrive as updates. Turning this off also turns off everything below" = "Vroege versies komen als updates. Zet je dit uit, dan gaat ook alles hieronder uit";
+"You get new features first. Some may not work well yet." = "Jij krijgt nieuwe functies als eerste. Sommige werken misschien nog niet goed.";
+"Early versions arrive as updates. Turning this off also turns off everything below." = "Vroege versies komen als updates. Zet je dit uit, dan gaat ook alles hieronder uit.";
 "Tell us what works and what doesn’t" = "Vertel ons wat werkt en wat niet";
 "You write it and send it yourself. Ramble sends nothing." = "Je schrijft en verstuurt het zelf. Ramble verstuurt niets.";
 "Another model for Russian" = "Een ander model voor Russisch";
-"“More accurate Russian” then uses another speech model, TheWhisper" = "“Nauwkeuriger Russisch” gebruikt dan een ander spraakmodel, TheWhisper";
+"“More accurate Russian” then uses another speech model, TheWhisper." = "“Nauwkeuriger Russisch” gebruikt dan een ander spraakmodel, TheWhisper.";
 "Whisper in other languages" = "Fluisteren in andere talen";
-"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "“Nauwkeuriger Engels” verstaat dan ook gefluister in het Italiaans, Duits, Frans en Spaans. Voeg eerst je gefluister toe";
+"“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first." = "“Nauwkeuriger Engels” verstaat dan ook gefluister in het Italiaans, Duits, Frans en Spaans. Voeg eerst je gefluister toe.";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Het andere optionele Russische model is TheWhisper large-v3-turbo © TheStage AI, met licentie CC BY 4.0, gemaakt van Whisper © OpenAI (MIT). We maakten het kleiner.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "De optionele liplezer is FLARE © Jing-Xuan Zhang en anderen, met licentie MIT. We maakten hem kleiner.";
 "Leave out other people’s whispers" = "Laat gefluister van anderen weg";
-"First add your voice and your whisper. Ramble also learns where you sit" = "Voeg eerst je stem en je gefluister toe. Ramble leert ook waar je zit";
+"First add your voice and your whisper. Ramble also learns where you sit." = "Voeg eerst je stem en je gefluister toe. Ramble leert ook waar je zit.";
 
 /* NumbersRules and NumbersPage */
 "Days" = "Dagen";
@@ -608,7 +608,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Nog niets om op te schrijven. Houd de toets ingedrukt terwijl je praat.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble heeft geen woorden verstaan. Probeer het opnieuw, iets harder.";
 "Aim the microphones at me" = "Microfoons op mij richten";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Als je binnen vijf minuten weer dicteert, hoort je MacBook meer van jou en minder van de kamer";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Als je binnen vijf minuten weer dicteert, hoort je MacBook meer van jou en minder van de kamer.";
 "Without a sound it works only sometimes." = "Zonder geluid lukt het maar soms.";
 "“%@” is on." = "“%@” staat aan.";
 "“%@” is off." = "“%@” staat uit.";

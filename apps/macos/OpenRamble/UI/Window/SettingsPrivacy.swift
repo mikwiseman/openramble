@@ -211,8 +211,7 @@ struct PermissionsRow: View {
     private var hint: String {
         guard isAllowed else { return L10n.mac("Something is missing") }
         return switch state.systemAudioPermission {
-        case .notChecked:
-            "\(L10n.tr("Allowed")). \(L10n.mac("macOS asks for the Mac’s sound the first time you record it."))"
+        case .notChecked: L10n.mac("You can dictate. macOS asks once more when you first record.")
         case .unsupported: L10n.tr("Recording what you hear needs macOS 14.2 or later. Everything else works.")
         case .declined, .unheard, .working: L10n.tr("Allowed")
         }
