@@ -1329,7 +1329,6 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
     float *                  xin   = d->x.p;
 
     d->n_raw = 0;
-    if (out_overrides) *out_overrides = 0;
     if (out_n_spans) *out_n_spans = 0;
 
     int max_dur  = 1;
@@ -1821,6 +1820,9 @@ static int ore_decode_beam(struct ore_session * s, const float * proj, int T, in
         if (done.n > 0) {
             const beam_hyp best = done.a[0];
             if (best.n_toks > 0) {
+                // A blank winner must not erase the overrides that sent a
+                // stalled greedy reading here. Check it against plain greedy.
+                if (out_overrides) *out_overrides = 0;
                 int * seq = (int *) malloc(sizeof(int) * (size_t) best.n_toks);
                 if (!seq) {
                     ok = 0;
@@ -2978,7 +2980,7 @@ static int decode_greedy(struct ore_session * s, const float * proj, int T, cons
 typedef enum { PASS_FIRST, PASS_FRAGMENT, PASS_RESCUE } decode_pass;
 
 static int verify_boosted_decode(struct ore_session * s, const float * proj, int T, const boost_span * spans,
-                                 int n_spans, decode_pass pass, float first_blank_bias);
+                                 int n_spans, decode_pass pass, float first_blank_bias, int check_first);
 
 // A fresh prediction history, using the original encoder context. Step
 // through blanks one frame at a time until the first token appears. Taught
@@ -2991,7 +2993,7 @@ int ore_decode_gap(struct ore_session * s, int begin, int end, float first_blank
     int           n_overrides = 0, n_spans = 0;
     if (!decode_greedy(s, proj, end - begin, d->boost, 1, first_blank_bias, &n_overrides, spans, 64, &n_spans)) return 0;
     return !(d->boost && n_overrides > 0) ||
-           verify_boosted_decode(s, proj, end - begin, spans, n_spans, PASS_RESCUE, first_blank_bias);
+           verify_boosted_decode(s, proj, end - begin, spans, n_spans, PASS_RESCUE, first_blank_bias, 0);
 }
 
 // Whether the few words just written survive one more look in which silence
@@ -3054,16 +3056,11 @@ static int decode_active(struct ore_session * s, const float * proj, int T, cons
 // Verifies boosted overrides against the unboosted decode using TDT
 // forced alignment, keeping only acoustically supported boosted terms and
 // reverting abandoned first-piece prefixes or false triggers cleanly.
-// The caller names the unboosted reference. For a second look with the
-// voice lock on, it is the same look without the taught words: the same pass
-// and the same onset bias. Checked against a plain first pass, such a look
-// fell back to that pass's blank and lost the passage it had found. Without
-// the lock a second look hears everyone in the room and keeps the plain first
-// pass as its reference: on the crowded-rooms DEV set the same-look check
-// there wrote 163 more words into 640 clips with nobody speaking and lost 1.7
-// points on Russian talk-over.
+// Without Voice Lock the second look can pick up other voices, so check
+// completed names against the first pass. If none survives, keep what the
+// same second look hears without the dictionary, including its onset bias.
 static int verify_boosted_decode(struct ore_session * s, const float * proj, int T, const boost_span * spans,
-                                 int n_spans, decode_pass pass, float first_blank_bias) {
+                                 int n_spans, decode_pass pass, float first_blank_bias, int check_first) {
     const struct ore_model * m = s->m;
     ore_dec *                d = &s->dec;
 
@@ -3078,7 +3075,8 @@ static int verify_boosted_decode(struct ore_session * s, const float * proj, int
     if (n_boost > 0) memcpy(boost_raw, d->raw, sizeof(ore_raw_token) * (size_t) n_boost);
 
     // Run plain unboosted decode once to obtain the reference sequence.
-    if (!decode_active(s, proj, T, NULL, pass, first_blank_bias, NULL, NULL, 0, NULL)) {
+    if (!decode_active(s, proj, T, NULL, check_first ? PASS_FIRST : pass, check_first ? 0.f : first_blank_bias,
+                       NULL, NULL, 0, NULL)) {
         free(boost_raw);
         return 0;
     }
@@ -3092,6 +3090,7 @@ static int verify_boosted_decode(struct ore_session * s, const float * proj, int
 
     d->n_raw       = 0;
     int plain_cur  = 0;
+    int accepted   = 0;
     int ok         = 1;
 
     for (int si = 0; ok && si < n_spans; ++si) {
@@ -3178,6 +3177,7 @@ static int verify_boosted_decode(struct ore_session * s, const float * proj, int
         }
 
         if (accept) {
+            accepted = 1;
             for (int j = plain_cur; ok && j < pi0; ++j) {
                 if (!keep_token(d, plain_raw[j])) ok = 0;
             }
@@ -3194,6 +3194,9 @@ static int verify_boosted_decode(struct ore_session * s, const float * proj, int
 
     free(boost_raw);
     free(plain_raw);
+    if (ok && check_first && !accepted) {
+        return decode_active(s, proj, T, NULL, pass, first_blank_bias, NULL, NULL, 0, NULL);
+    }
     return ok;
 }
 
@@ -3366,7 +3369,7 @@ int ore_decode(struct ore_session * s, const float * enc, int T, ore_scan scan) 
     int        n_overrides = 0, n_spans = 0;
     if (!decode_active(s, proj, T, d->boost, PASS_FIRST, 0.0f, &n_overrides, spans, 64, &n_spans)) return 0;
     if (d->boost && n_overrides > 0) {
-        if (!verify_boosted_decode(s, proj, T, spans, n_spans, PASS_FIRST, 0.0f)) return 0;
+        if (!verify_boosted_decode(s, proj, T, spans, n_spans, PASS_FIRST, 0.0f, 0)) return 0;
     }
     // A multi-frame blank duration jump before the first token can leap
     // straight past a word onset. Rescan the already-projected frames one step
@@ -3378,7 +3381,7 @@ int ore_decode(struct ore_session * s, const float * enc, int T, ore_scan scan) 
             return 0;
         }
         if (d->boost && n_overrides > 0) {
-            if (!verify_boosted_decode(s, proj, T, spans, n_spans, s->has_owner ? PASS_FRAGMENT : PASS_FIRST, 0.0f)) return 0;
+            if (!verify_boosted_decode(s, proj, T, spans, n_spans, PASS_FRAGMENT, 0.0f, !s->has_owner)) return 0;
         }
     }
     return keep_persons_letters(s, proj, T);
@@ -3397,8 +3400,7 @@ int ore_decode_onset_rescue(struct ore_session * s, const float * enc, int T, fl
     int        n_overrides = 0, n_spans = 0;
     if (!decode_active(s, proj, T, d->boost, PASS_RESCUE, first_blank_bias, &n_overrides, spans, 64, &n_spans)) return 0;
     if (d->boost && n_overrides > 0) {
-        const float bias = s->has_owner ? first_blank_bias : 0.0f;
-        if (!verify_boosted_decode(s, proj, T, spans, n_spans, s->has_owner ? PASS_RESCUE : PASS_FIRST, bias)) return 0;
+        if (!verify_boosted_decode(s, proj, T, spans, n_spans, PASS_RESCUE, first_blank_bias, !s->has_owner)) return 0;
     }
     return 1;
 }

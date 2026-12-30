@@ -1576,6 +1576,11 @@ static void test_boost_beam_and_span_score(void) {
         // everyone with a taught word would lose the passage again.
         CHECK(ore_decode_gap(&s, 0, 8, 0.8f) && s.dec.n_raw == 4 && s.dec.raw[0].id == 4 && s.dec.raw[1].id == 0,
               "boost: the pushed gap look lost its first word or the taught spelling (n=%d)", s.dec.n_raw);
+        // A completed but rejected spelling must not take "apple" away either.
+        look[2 * JH + 2] = look[3 * JH + 1] = 13.0f;
+        CHECK(ore_decode_onset_rescue(&s, NULL, 8, 0.8f, 1) && s.dec.n_raw == 4 &&
+                  s.dec.raw[0].id == 4 && s.dec.raw[1].id == 3,
+              "boost: a rejected name erased the recovered first word");
         s.dec.ext_enc_proj = proj;
     }
 
@@ -1607,6 +1612,38 @@ static void test_boost_beam_and_span_score(void) {
           "boost: abandoned prefix was not reverted (got n=%d [%d,%d])", s.dec.n_raw,
           s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
           s.dec.n_raw > 1 ? s.dec.raw[1].id : -1);
+
+    // A long blank skips the onset. The one-frame scan finds "Qu", but the
+    // dictionary starts "Qwen" and abandons it. Keep what that scan heard.
+    memcpy(proj + JH, proj, JH * sizeof(float));
+    memset(proj, 0, JH * sizeof(float));
+    proj[6]      = 10.0f;
+    proj[NT + 3] = 10.0f;
+    CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE) && s.dec.n_raw == 0, "boost: expected a skipped onset");
+    CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_FRAGMENT) && s.dec.n_raw == 1 && s.dec.raw[0].id == 3 &&
+              s.dec.raw[0].step == 1,
+          "boost: an abandoned name erased the fragment");
+
+    // Here only the push at the start of the rescue finds the same word.
+    proj[JH + 6] = 9.5f;
+    CHECK(ore_decode_onset_rescue(&s, NULL, 3, 0.f, 1) && s.dec.n_raw == 0, "boost: silence should win without a push");
+    CHECK(ore_decode_onset_rescue(&s, NULL, 3, 0.8f, 1) && s.dec.n_raw == 1 && s.dec.raw[0].id == 3 &&
+              s.dec.raw[0].step == 1,
+          "boost: an abandoned name erased the words found with a push");
+
+    // "Qu" ends the word. Only the boosted "Q" repeats on this frame and
+    // triggers a beam search whose best path is blank.
+    zero_embed[3 * H]  = 4.f;
+    zero_wx[2 * H * H] = 1.f;
+    zero_pw[6 * H]     = 6.f;
+    proj[0] = 7.5f;
+    proj[3] = 9.f;
+    proj[6] = 8.9f;
+    proj[NT + 3] = 0.f;
+    proj[NT] = 10.f;
+    CHECK(ore_decode(&s, NULL, 1, ORE_SCAN_NONE) && s.dec.n_raw == 1 && s.dec.raw[0].id == 3,
+          "boost: a stalled name erased the plain word");
+    zero_embed[3 * H] = zero_wx[2 * H * H] = zero_pw[6 * H] = 0.f;
 
     // 4b. Multi-piece taught name spanning 6 frames (total gap ~-5.4 nats =
     //     -0.90/frame, matching real homophones like "Tori," -> "Tauri,") is
