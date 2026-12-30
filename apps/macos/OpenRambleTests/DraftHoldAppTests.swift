@@ -161,6 +161,34 @@ final class DraftHoldAppTests: XCTestCase {
         XCTAssertFalse(notice.message.contains(L10n.mac("This dictation couldn’t be saved.")))
     }
 
+    /// The last voice check can still make a quiet take a guess.
+    func testAGuessStaysOutOfLessonsAndTotals() async throws {
+        let overlay = DictationOverlay(announcer: FakeAnnouncer())
+        harness.overlayOverride = overlay
+        harness.inserter.frontmost = TargetApplication(
+            bundleIdentifier: "com.apple.Notes", processIdentifier: 42, localizedName: "Notes"
+        )
+        let state = try await enrolledState()
+        state.cleanerLikenessOfSound = { _, _ in 0.62 }
+        try await dictate(state, text: "The earlier sentence.", samples: Self.sineTone(seconds: 3, amplitude: 0.2))
+        let counted = state.rambleStats
+        state.learnFromEdits = true
+        let reads = harness.focusedField.captured
+        state.cleanerLikenessOfSound = { _, _ in 0.40 }
+        state.controller?.knowsVoice = { false }
+        let phrase = "Please send the updated budget tonight"
+        try await dictate(state, text: phrase, samples: Self.sineTone(seconds: 3, amplitude: 0.004))
+        XCTAssertEqual(overlay.shownTake.outcome, .unsure)
+        XCTAssertEqual(harness.focusedField.captured, reads)
+        XCTAssertEqual(state.rambleStats, counted)
+        let guess = try XCTUnwrap(state.history.first)
+        XCTAssertNil(guess.spokenTake)
+        XCTAssertFalse(guess.mayTeachOwner)
+        XCTAssertFalse(state.canContinueHistoryEntry(guess))
+
+        await overlay.dismiss()
+    }
+
     func testAVeryQuietTakeStaysOutAndHistoryKeepsWhy() async throws {
         let state = try await enrolledState()
         state.cleanerLikenessOfSound = { _, _ in 0.40 }

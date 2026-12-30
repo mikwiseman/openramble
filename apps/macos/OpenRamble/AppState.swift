@@ -1568,7 +1568,7 @@ public final class AppState {
     @ObservationIgnored private var ownNamesSearch: Task<Void, Never>?
 
     private func findOwnNames() {
-        let takes = history.map(\.text)
+        let takes = history.compactMap { $0.unconfirmedWords == nil ? $0.text : nil }
         ownNamesSearch?.cancel()
         ownNamesSearch = Task { [weak self] in
             let found = await Task.detached(priority: .utility) { OwnNames.found(in: takes) }.value
@@ -3434,7 +3434,6 @@ public final class AppState {
             controller.secondEar = { [weak self] in self?.secondEarSource() }
             controller.knowsVoice = { [weak self] in self?.isVoiceLockActive ?? true }
             controller.isForRamble = { [weak self] in self?.whatWasAsked(in: $0, of: $1) }
-            controller.onConfirmedLanguage = { [weak self] in self?.secondEars.last = $0 }
             beginWithTheLastLanguage(controller)
             controller.onLips = { [weak self] inTime in
                 self?.lipsWereLate = !inTime
@@ -3728,7 +3727,7 @@ public final class AppState {
             controller.onTextInserted = { [weak self] text in
                 guard let self, !self.isRunningTakeDeleted else { return }
                 self.recordSuccessfulDictation(text)
-                guard self.learnFromEdits else { return }
+                guard self.learnFromEdits, self.controller?.unconfirmedWords == nil else { return }
                 self.editWatcher.beginWatching(
                     inserted: text,
                     onTyped: { [weak self] typed in self?.writingHabits.learn(typed: typed) },
@@ -3855,11 +3854,12 @@ public final class AppState {
                     return true
                 }
                 let wholeAudio: URL? = finished.hasWholeAudio ? audio : nil
+                let unconfirmed = isLate ? nil : self.controller?.unconfirmedWords
                 // Rolling Ramble: append onto the armed recent History take instead of creating a new one.
-                if !isLate, !finished.isOtherVoice, let wholeAudio,
+                if !isLate, unconfirmed == nil, !finished.isOtherVoice, let wholeAudio,
                    self.continuingSessionID == finished.session,
                    let continueID = self.continuingHistoryEntryID,
-                   let existing = self.history.first(where: { $0.id == continueID }),
+                   let existing = self.history.first(where: { $0.id == continueID && $0.unconfirmedWords == nil }),
                    !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     let duration = max(
                         DictationHistoryStore.wavDurationSeconds(at: wholeAudio) ?? 0,
@@ -3895,11 +3895,12 @@ public final class AppState {
                           isVoiceRefused: finished.voiceWasRefused,
                           words: finished.words,
                           isOtherVoice: finished.isOtherVoice,
-                          holdReason: finished.holdReason
+                          holdReason: finished.holdReason,
+                          unconfirmedWords: unconfirmed
                       )
                 else { return false }
 
-                if let newest = self.history.first {
+                if unconfirmed == nil, let newest = self.history.first {
                     self.everydayLips?.filed(finished, as: newest.id, isTheirs: !lockCouldNotCompare && self.isVoiceLockActive)
                     let duration = max(
                         newest.durationSeconds ?? 0,
@@ -4428,7 +4429,8 @@ public final class AppState {
         words: [WordTimestamp]? = nil,
         untilQuit: Bool = false,
         isOtherVoice: Bool = false,
-        holdReason: DraftHoldReason? = nil
+        holdReason: DraftHoldReason? = nil,
+        unconfirmedWords: UnconfirmedWords? = nil
     ) -> Bool {
         guard untilQuit || historyRetention != .never else { return false }
         guard let historyStore else { return false }
@@ -4450,6 +4452,7 @@ public final class AppState {
                 words: (words?.isEmpty == false) ? words : nil,
                 isOtherVoice: isOtherVoice,
                 holdReason: holdReason,
+                unconfirmedWords: unconfirmedWords,
                 onAudioFailure: { audioFailed = true }
             )
             filed(session, in: history.first?.id)

@@ -441,5 +441,7 @@ final class LastTakeShortcutTests: XCTestCase {
         XCTAssertNil(state.lastDictation)
         XCTAssertEqual(state.history.count, 1, "History keeps the raw words")
         XCTAssertFalse(hasTakeToPaste(state))
+        XCTAssertNil(state.history.first?.spokenTake)
+        XCTAssertEqual(state.rambleStats.totalTakes, 0)
     }
 }

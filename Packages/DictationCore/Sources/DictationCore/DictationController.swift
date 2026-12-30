@@ -754,6 +754,8 @@ public final class DictationController {
     /// Words were put in that Ramble isn't sure of. Nobody was asked, so the app
     /// offers to take them back. Called once they have landed.
     public var onUnsureWordsWritten: (@MainActor (DictationSessionID, TargetApplication?) -> Void)?
+    /// Known before the insertion and archive callbacks, even where Undo cannot be offered.
+    public var unconfirmedWords: UnconfirmedWords? { currentDisposition?.unconfirmedWords }
     /// When the last words went into somebody's window. Whatever is typed there since is the person's.
     public private(set) var lastWordsWentInAt = ContinuousClock.now
 
@@ -2297,6 +2299,7 @@ public final class DictationController {
         // Publishing the state can end the take. `insert` asks again.
         state = .inserting
         presentOverlay(.inserting, elapsed: 0, session: session)
+        recording.disposition.markWords(.guess)
         let run = Self.asAGuess(run, for: target)
         let outcome = await insert(
             run.output, provenance: run.provenance, recognizedAt: .now, microphoneStartup: nil,
@@ -5502,6 +5505,7 @@ public final class DictationController {
                 // — and the take stays in History with what was heard, so a
                 // take-back the person did not mean can be undone. When History
                 // could not keep it, only the sound still has those words.
+                recording.disposition.markWords(.takenBack)
                 endLips(for: session)
                 guard let archive = await archiveTake(
                     text: effectiveText, recording: recording, words: effectiveWords,
@@ -5902,25 +5906,24 @@ public final class DictationController {
             endLips(for: session)
             // Asked beforehand: Swift 6.1 allows no local property in the right half of ||.
             let isWithoutFallback = audioFallback == nil
-            if shouldContinue(session), !isRunningTakeDeleted, !transformed || isWithoutFallback {
+            var nextLanguage: LastLanguage?, spokenLanguage: SecondEar.Language?
+            if !isInUnasked, shouldContinue(session), !isRunningTakeDeleted, !transformed || isWithoutFallback {
                 let confirmedText = audioFallback?.output.text ?? finalOutput.text
                 // Reading an aimed take twice rules out a third reading, not
                 // confirmation of the language for the next blank take.
                 let confirming = isReadTwice ? helper : finalHelper
                 if let language = confirming?.language(of: confirmedText) {
-                    expectsEnglish = language == .english
-                    previousTakeLanguage = language
+                    spokenLanguage = language
+                    nextLanguage = LastLanguage(language)
                     onConfirmedLanguage?(language)
-                    onLastLanguage?(LastLanguage(language))
                 } else {
                     // A long non-English reply or another script is evidence
                     // even when that language has no installed reader.
                     if confirming?.readers[.english] != nil, !SecondEar.mayBeShortEnglish(confirmedText) {
-                        expectsEnglish = false
-                        onLastLanguage?(.another)
+                        nextLanguage = .another
                     }
                     if findsLostWords, let language = LostWords.dominantLanguage(of: effectiveWords) {
-                        previousTakeLanguage = language
+                        spokenLanguage = language
                     }
                 }
             }
@@ -6021,9 +6024,17 @@ public final class DictationController {
             if acceptedFromCamera, mouthWasForgotten() {
                 if transformed { if await leavesOutTheInstruction() { return } } else if !(await holdAnotherVoice()) { return }
             }
+            // The last voice check can still turn the words into a guess.
             if isInUnasked {
+                recording.disposition.markWords(.guess)
                 run = Self.asAGuess(TextPipeline.Run(output: finalOutput, provenance: run.provenance), for: insertionTarget)
                 finalOutput = run.output
+            } else if shouldContinue(session), !isRunningTakeDeleted {
+                if let spokenLanguage { previousTakeLanguage = spokenLanguage }
+                if let nextLanguage {
+                    expectsEnglish = nextLanguage == .english
+                    onLastLanguage?(nextLanguage)
+                }
             }
             let outcome = await insert(
                 finalOutput,
@@ -6084,7 +6095,8 @@ public final class DictationController {
                 lockTookWords: isInUnasked || filterTookWords || wordsLeftOut && !recognized.usedSpeakerConditioning
             ) else { return }
             // An instruction that changed a text is no dictation.
-            if !transformed, !finalOutput.text.isEmpty, !isRunningTakeDeleted {
+            if !transformed, !finalOutput.text.isEmpty, !isRunningTakeDeleted,
+               !isInUnasked || isOnlyTried?(session) == true {
                 onTakeSigns?(TakeSigns(
                     session: session, text: finalOutput.text, withLips: lipSentence?.with,
                     withoutLips: lipSentence.map(\.without) ?? withoutLips,
@@ -6116,7 +6128,7 @@ public final class DictationController {
                 session, saying: notice, audioNotSaved: archive == .textOnly,
                 lostAudio: notice == nil && !transformed ? recording.lostAudio : nil
             )
-            if state == .idle, nextTakes.isEmpty, !isRunningTakeDeleted,
+            if !isInUnasked, state == .idle, nextTakes.isEmpty, !isRunningTakeDeleted,
                let bufferedSamples, !bufferedSamples.isEmpty {
                 onTakeFinishedAudio?(session, bufferedSamples, finalNotice)
             }

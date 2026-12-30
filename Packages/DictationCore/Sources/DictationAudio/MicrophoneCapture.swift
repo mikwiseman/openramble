@@ -6512,6 +6512,7 @@ public actor MicrophoneCapture: AudioCapturing {
             // The words come first, and until they are there Esc can still take it all back.
             let latest = ContinuousClock.now + Self.longestWaitToLearn
             while take.isInWork, .now < latest { try? await Task.sleep(for: .milliseconds(200)) }
+            guard .now < latest, take.unconfirmedWords == nil else { return }
             // Still not written: Esc can take it back, so it doesn't count.
             guard !take.isInWork, !take.isDeleted else { return }
             deliver()

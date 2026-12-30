@@ -314,6 +314,7 @@ extension AppState {
     }
 
     public func canContinueHistoryEntry(_ entry: HistoryEntry, at now: Date = Date()) -> Bool {
+        guard entry.unconfirmedWords == nil else { return false }
         let chain = rollingChain(for: entry)
         return rollingRamblePolicy.canContinue(chain, at: now)
     }
