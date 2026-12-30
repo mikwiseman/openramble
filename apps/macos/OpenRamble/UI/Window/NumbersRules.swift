@@ -87,6 +87,12 @@ struct NumbersField {
     /// Whether anything was counted for that place. A free one has no bar, and no zero either.
     func counts(_ place: Int) -> Bool { values.indices.contains(place) && !reading(place).isEmpty }
 
+    /// Only a tap on a bar opens it. The keyboard can also open the resting bar.
+    func tapped(at place: Int?) -> NumbersPlace? {
+        guard let place, counts(place) else { return nil }
+        return opens(place)
+    }
+
     /// Four weeks in which nothing was said yet.
     static var bare: NumbersField { NumbersField(values: [Int](repeating: 0, count: least)) }
     /// A few bars alone would stand far apart: the places before them are still
