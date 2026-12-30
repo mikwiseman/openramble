@@ -34,18 +34,18 @@ import Testing
         #expect(try mode(row.file) == 0o600 && mode(row.file.deletingLastPathComponent()) == 0o700 && mode(personal) == 0o700)
     }
 
-    @Test("The oldest go once a lesson is full")
+    @Test("The oldest go once twice a lesson lies there")
     func most() throws {
         let personal = place(), shelf = LipLessonShelf(in: personal)
         defer { try? FileManager.default.removeItem(at: personal.deletingLastPathComponent()) }
-        let ids = (0..<6).map { _ in UUID() }
+        let ids = (0..<10).map { _ in UUID() }
         for (index, id) in ids.enumerated() {
             try shelf.lay(eyes(240, Float(index)), of: id)
-            // Four minutes each, half a gigabyte would be too much for a test: 5 of them are over 15 minutes.
-            for row in shelf.rows() where row.id == id { try age(row, by: Double(10 - index)) }
+            // Four minutes each, half a gigabyte would be too much for a test: 8 of them are over 30 minutes.
+            for row in shelf.rows() where row.id == id { try age(row, by: Double(14 - index)) }
         }
-        #expect(shelf.rows().map(\.id) == [ids[5], ids[4], ids[3], ids[2]])
-        #expect(shelf.minutes().all > 15.9 && shelf.minutes().all < 16.1)
+        #expect(shelf.rows().map(\.id) == Array(ids.reversed().prefix(8)))
+        #expect(shelf.minutes().all > 31.9 && shelf.minutes().all < 32.1)
         #expect(abs(shelf.minutes(since: Date(timeIntervalSinceNow: -60 * 6.5)).new - 8) < 0.1)
     }
 
