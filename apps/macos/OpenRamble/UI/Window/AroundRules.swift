@@ -32,10 +32,6 @@ enum AroundScene: CaseIterable, Hashable, Sendable {
     case teachLips
     /// The way out. It has no page of its own.
     case over
-
-    /// Has a reed of its own at the top. The first page is the way in, and waiting
-    /// is no step.
-    var isStep: Bool { [.say, .typing, .key, .whisper].contains(self) }
 }
 
 /// What this Mac and this person have by now.
@@ -106,18 +102,6 @@ struct AroundWalk: Equatable, Sendable {
         case .better: facts.isReady && facts.canGetEnglish && (saidEnglish ?? facts.isInEnglish)
         case .lips, .reading, .teachLips, .over: false
         }
-    }
-
-    /// The reeds at the top: how many stand, and how many there will be. What is
-    /// still to come is counted as if it goes well, so that their number stays.
-    func steps(_ facts: AroundFacts) -> (stand: Int, of: Int) {
-        var facts = facts
-        facts.knowsTheWords = true
-        if !seen.contains(.say) { facts.hearsYou = true }
-        let coming = AroundScene.allCases.filter {
-            $0.isStep && ($0 == scene || seen.contains($0) || isOpen($0, facts))
-        }
-        return (coming.count { seen.contains($0) && $0 != scene }, coming.count)
     }
 }
 

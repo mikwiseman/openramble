@@ -205,10 +205,9 @@
 
 /* WelcomeRules */
 "The microphone" = "Микрофон";
-"In macOS it’s called Accessibility" = "В macOS это называется «Универсальный доступ»";
-"The speech model is here" = "Речевая модель на месте";
+"In macOS it’s called Accessibility." = "В macOS это называется «Универсальный доступ».";
+"The speech model is here." = "Речевая модель на месте.";
 "The speech model. One download, no account." = "Речевая модель. Одна загрузка, без аккаунта.";
-"Downloading the speech model, %@" = "Загружается речевая модель, %@";
 
 /* RecordPill */
 "What to record" = "Что записать";
@@ -530,13 +529,16 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Начнётся одна загрузка, %@ МБ. Без аккаунта.";
 "Say hello." = "Скажите «привет».";
+"First, the microphone." = "Сначала микрофон.";
 "The key is to the right of the space bar. Let go when you are done." = "Клавиша справа от пробела. Закончили? Отпустите клавишу.";
 "Let go when you are done. Your words appear below." = "Закончили? Отпустите клавишу. Слова появятся ниже.";
 "Ramble hears you." = "Ramble вас слышит.";
 "Red means the microphone is on." = "Красный цвет значит, что микрофон включён.";
 "Next" = "Дальше";
 "Let Ramble type for you." = "Пусть Ramble печатает за вас.";
+"macOS opens System Settings. Switch Ramble on there." = "macOS откроет Системные настройки. Включите там Ramble.";
 "One download, then you can talk." = "Одна загрузка, и можно говорить.";
+"Getting ready, %@" = "Готовимся, %@";
 "Show me around" = "Показать, что к чему";
 
 /* The whisper and the lips, to try */
@@ -559,6 +561,8 @@
 "Your microphone is now at %@. Try again." = "Теперь микрофон стоит на %@. Попробуйте ещё раз.";
 "The camera is on only while you dictate, and no picture is saved." = "Камера включена, только пока вы диктуете, и ни один кадр не сохраняется.";
 "One download, %@." = "Одна загрузка, %@.";
+"Do you often whisper in English?" = "Часто шепчете по-английски?";
+"One more download, %@, makes fewer mistakes. It can wait." = "Ещё одна загрузка, %@, и ошибок будет меньше. Это может подождать.";
 "This also turns on “%@”." = "Вместе с этим включится «%@».";
 "Whispering works. This download makes it better in English." = "Шептать уже можно. С этой загрузкой по-английски будет ещё лучше.";
 "First read a few lines aloud, so that Ramble knows you." = "Сначала прочитайте вслух несколько строк, чтобы Ramble вас узнавал.";
@@ -577,6 +581,8 @@
 "“%@” didn’t recognize your voice. Come closer and try again." = "Режим «%@» не узнал ваш голос. Говорите ближе и попробуйте ещё раз.";
 "Turn off “%@”" = "Выключить «%@»";
 "Whisper softly in English and look at the camera." = "Тихо шепчите по-английски и смотрите в камеру.";
+"Ramble can read your lips." = "Ramble умеет читать по губам.";
+"Look at the camera and whisper in English." = "Смотрите в камеру и шепчите по-английски.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble ещё и смотрит на ваши губы, чтобы лучше понимать шёпот, когда рядом говорят.";
 "An experiment." = "Эксперимент.";
 "Whisper this" = "Прошепчите";

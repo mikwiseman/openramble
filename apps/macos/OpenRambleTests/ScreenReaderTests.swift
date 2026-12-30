@@ -406,9 +406,9 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertFalse(state.hasCompletedOnboarding)
     }
 
-    func testSkipAnswersInFrontOfTheGrownReeds() async throws {
-        let (state, model) = try await clickTheWayOut(L10n.tr("Skip"))
-        try await wait("a click on Skip goes on") { model.page == .home }
+    func testDoneAnswersInFrontOfTheGrownReeds() async throws {
+        let (state, model) = try await clickTheWayOut(L10n.tr("Done"))
+        try await wait("a click on Done goes on") { model.page == .home }
         XCTAssertTrue(state.hasCompletedOnboarding)
     }
 
@@ -416,8 +416,8 @@ final class ScreenReaderTests: XCTestCase {
     func testTheWayOutAnswersInEveryWindow() async throws {
         let own = [NSSize(width: 1_180, height: 760), NSSize(width: 1_200, height: 800), NSSize(width: 620, height: 560)]
         // First, because a window that closes with everything ready ends the first run.
-        let (state, skipped) = try await clickTheWayOut(L10n.tr("Skip"), size: own[2])
-        try await wait("Skip in the smallest window") { skipped.page == .home }
+        let (state, skipped) = try await clickTheWayOut(L10n.tr("Done"), size: own[2])
+        try await wait("Done in the smallest window") { skipped.page == .home }
         XCTAssertTrue(state.hasCompletedOnboarding)
         window?.close()
         for size in own {
@@ -463,13 +463,13 @@ final class ScreenReaderTests: XCTestCase {
             try await wait("the walk begins") { state.onboardingLaunchRequest == nil }
             XCTAssertEqual(model.welcomeStage, .around)
             for (name, next) in [
-                (L10n.tr("Start"), AroundScene.say), (L10n.tr("Skip"), .key), (L10n.tr("Skip"), .whisper),
+                (L10n.tr("Start"), AroundScene.say), (L10n.tr("Not now"), .key), (L10n.tr("Not now"), .whisper),
             ] {
                 try await click(name, in: window)
                 try await wait("\(next) after \(name) in \(size)") { model.around.scene == next }
             }
-            // Everything is set up already, so nothing is skipped. The last step has no × beside its button.
-            try await click(model.around.isLast(state.aroundFacts) ? L10n.tr("Skip") : L10n.mac("Close"), in: window)
+            // Everything is set up already, so nothing is skipped. The last step has its × where the others have it.
+            try await click(L10n.mac("Close"), in: window)
             try await wait("back where it was asked for, in \(size)") { model.page == .dictionary }
             XCTAssertEqual(kept(), before, "nothing of the person's is changed")
             XCTAssertEqual(state.history.map(\.id), [said])
@@ -519,7 +519,7 @@ final class ScreenReaderTests: XCTestCase {
         model.carryOut(.page(.welcome))
         let host = show(state, model)
         try await wait("replay accepted") { state.onboardingLaunchRequest == nil }
-        try await click(L10n.tr("Not now"), in: host)
+        try await click(L10n.mac("Close"), in: host)
         try await wait("replay closed") { model.page == .home }
         XCTAssertFalse(state.hasCompletedOnboarding)
         XCTAssertEqual(harness.defaults.integer(forKey: AppState.onboardingSavedStepKey), 2)
@@ -785,7 +785,7 @@ final class ScreenReaderTests: XCTestCase {
     func testTheLipsAreTriedInSilence() async throws {
         let table = NextTable()
         let (state, model, host) = try await tryOut(.lips, saying: "Meet me by the liver after seven.", table: table)
-        try await wait("what to do") { self.axStrings().contains(ReadsMyLipsCopy.howToTry()) }
+        try await wait("what to do") { self.axStrings().contains(ReadsMyLipsCopy.whatToDo()) }
         try await wait("and what to say") { self.axStrings().contains(WelcomeTrialRules.sampleForTheLips) }
         NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp)
         try await Task.sleep(for: .milliseconds(100))

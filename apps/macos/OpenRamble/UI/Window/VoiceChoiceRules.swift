@@ -37,8 +37,17 @@ enum ReadsMyLipsCopy {
     static func howToTry(language: AppLanguage? = nil) -> String {
         [
             L10n.mac("Whisper softly in English and look at the camera.", language: language),
-            L10n.mac("Without a sound it works only sometimes.", language: language),
+            soundless(language: language),
         ].joined(separator: " ")
+    }
+
+    /// On the page where they are tried, right under what they are.
+    static func whatToDo(language: AppLanguage? = nil) -> String {
+        L10n.mac("Look at the camera and whisper in English.", language: language)
+    }
+
+    static func soundless(language: AppLanguage? = nil) -> String {
+        L10n.mac("Without a sound it works only sometimes.", language: language)
     }
 
     /// Nothing was heard, and nothing could be read either.

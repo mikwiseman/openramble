@@ -205,10 +205,9 @@
 
 /* WelcomeRules */
 "The microphone" = "Microfonul";
-"In macOS it’s called Accessibility" = "În macOS se numește Accesibilitate";
-"The speech model is here" = "Modelul de vorbire este aici";
+"In macOS it’s called Accessibility." = "În macOS se numește Accesibilitate.";
+"The speech model is here." = "Modelul de vorbire este aici.";
 "The speech model. One download, no account." = "Modelul de vorbire. O singură descărcare, fără cont.";
-"Downloading the speech model, %@" = "Se descarcă modelul de vorbire, %@";
 
 /* RecordPill */
 "What to record" = "Ce se înregistrează";
@@ -530,13 +529,16 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Pornește o singură descărcare, %@ MB. Fără cont.";
 "Say hello." = "Spuneți salut.";
+"First, the microphone." = "Întâi, microfonul.";
 "The key is to the right of the space bar. Let go when you are done." = "Tasta este în dreapta barei de spațiu. Eliberați tasta când ați terminat.";
 "Let go when you are done. Your words appear below." = "Eliberați tasta când ați terminat. Cuvintele dvs. apar mai jos.";
 "Ramble hears you." = "Ramble vă aude.";
 "Red means the microphone is on." = "Roșu înseamnă că microfonul este pornit.";
 "Next" = "Înainte";
 "Let Ramble type for you." = "Lăsați Ramble să scrie pentru dvs.";
+"macOS opens System Settings. Switch Ramble on there." = "macOS deschide Configurări sistem. Activați Ramble acolo.";
 "One download, then you can talk." = "O singură descărcare și puteți vorbi.";
+"Getting ready, %@" = "Se pregătește, %@";
 "Show me around" = "Arată-mi tot";
 
 /* The whisper and the lips, to try */
@@ -559,6 +561,8 @@
 "Your microphone is now at %@. Try again." = "Microfonul este acum la %@. Încercați din nou.";
 "The camera is on only while you dictate, and no picture is saved." = "Camera este pornită doar cât dictați și nicio imagine nu este salvată.";
 "One download, %@." = "O singură descărcare, %@.";
+"Do you often whisper in English?" = "Șoptiți des în engleză?";
+"One more download, %@, makes fewer mistakes. It can wait." = "Încă o descărcare, %@, pentru mai puține greșeli. Poate aștepta.";
 "This also turns on “%@”." = "Astfel se activează și „%@”.";
 "Whispering works. This download makes it better in English." = "Puteți șopti deja. Cu această descărcare, în engleză va merge și mai bine.";
 "First read a few lines aloud, so that Ramble knows you." = "Citiți mai întâi câteva rânduri cu voce tare, ca Ramble să vă cunoască.";
@@ -577,6 +581,8 @@
 "“%@” didn’t recognize your voice. Come closer and try again." = "„%@” nu v-a recunoscut vocea. Veniți mai aproape și încercați din nou.";
 "Turn off “%@”" = "Dezactivează „%@”";
 "Whisper softly in English and look at the camera." = "Șoptiți încet în engleză și priviți spre cameră.";
+"Ramble can read your lips." = "Ramble vă poate citi pe buze.";
+"Look at the camera and whisper in English." = "Priviți spre cameră și șoptiți în engleză.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble se uită și la buzele dvs., ca să vă înțeleagă mai bine șoapta când vorbesc alții.";
 "An experiment." = "Un experiment.";
 "Whisper this" = "Șoptiți asta";

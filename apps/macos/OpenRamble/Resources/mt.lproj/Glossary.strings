@@ -205,10 +205,9 @@
 
 /* WelcomeRules */
 "The microphone" = "Il-mikrofonu";
-"In macOS it’s called Accessibility" = "F’macOS jismu Accessibility";
-"The speech model is here" = "Il-mudell tad-diskors qiegħed hawn";
+"In macOS it’s called Accessibility." = "F’macOS jismu Accessibility.";
+"The speech model is here." = "Il-mudell tad-diskors qiegħed hawn.";
 "The speech model. One download, no account." = "Il-mudell tad-diskors. Jitniżżel darba, bla kont.";
-"Downloading the speech model, %@" = "Qed jitniżżel il-mudell tad-diskors, %@";
 
 /* RecordPill */
 "What to record" = "X’tirreġistra";
@@ -530,13 +529,16 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Jibda download wieħed, %@ MB. Bla kont.";
 "Say hello." = "Għid hello.";
+"First, the microphone." = "L-ewwel, il-mikrofonu.";
 "The key is to the right of the space bar. Let go when you are done." = "It-tasta qiegħda fuq il-lemin tal-ispace bar. Erħi meta tispiċċa.";
 "Let go when you are done. Your words appear below." = "Erħi meta tispiċċa. Kliemek jidher hawn taħt.";
 "Ramble hears you." = "Ramble qed jismgħek.";
 "Red means the microphone is on." = "L-aħmar ifisser li l-mikrofonu mixgħul.";
 "Next" = "Li jmiss";
 "Let Ramble type for you." = "Ħalli lil Ramble jikteb għalik.";
+"macOS opens System Settings. Switch Ramble on there." = "macOS jiftaħ System Settings. Ixgħel Ramble hemmhekk.";
 "One download, then you can talk." = "Tniżżil wieħed, u mbagħad tista’ titkellem.";
+"Getting ready, %@" = "Qed jitħejja, %@";
 "Show me around" = "Urini kollox";
 
 /* The whisper and the lips, to try */
@@ -559,6 +561,8 @@
 "Your microphone is now at %@. Try again." = "Il-mikrofonu tiegħek issa qiegħed fuq %@. Erġa’ pprova.";
 "The camera is on only while you dictate, and no picture is saved." = "Il-kamera tkun mixgħula biss waqt li tiddetta, u l-ebda stampa ma tiġi ssejvjata.";
 "One download, %@." = "Tniżżila waħda, %@.";
+"Do you often whisper in English?" = "Tfesfes ta’ spiss bl-Ingliż?";
+"One more download, %@, makes fewer mistakes. It can wait." = "Tniżżila oħra, %@, biex ikun hemm inqas żbalji. Tista’ tistenna.";
 "This also turns on “%@”." = "Dan jixgħel ukoll “%@”.";
 "Whispering works. This download makes it better in English." = "Diġà tista’ tpespes. B’dan it-tniżżil jaħdem aħjar bl-Ingliż.";
 "First read a few lines aloud, so that Ramble knows you." = "L-ewwel aqra ftit linji b’leħen għoli, biex Ramble isir jafek.";
@@ -577,6 +581,8 @@
 "“%@” didn’t recognize your voice. Come closer and try again." = "“%@” ma għarafx leħnek. Ersaq eqreb u erġa’ pprova.";
 "Turn off “%@”" = "Itfi “%@”";
 "Whisper softly in English and look at the camera." = "Fesfes bil-mod bl-Ingliż u ħares lejn il-kamera.";
+"Ramble can read your lips." = "Ramble jista’ jaqra xufftejk.";
+"Look at the camera and whisper in English." = "Ħares lejn il-kamera u fesfes bl-Ingliż.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble iħares ukoll lejn xufftejk, biex jifhem aħjar it-tpespis tiegħek meta jitkellmu l-oħrajn.";
 "An experiment." = "Esperiment.";
 "Whisper this" = "Fesfes dan";

@@ -205,10 +205,9 @@
 
 /* WelcomeRules */
 "The microphone" = "Το μικρόφωνο";
-"In macOS it’s called Accessibility" = "Στο macOS λέγεται Προσβασιμότητα";
-"The speech model is here" = "Το μοντέλο ομιλίας είναι εδώ";
+"In macOS it’s called Accessibility." = "Στο macOS λέγεται Προσβασιμότητα.";
+"The speech model is here." = "Το μοντέλο ομιλίας είναι εδώ.";
 "The speech model. One download, no account." = "Το μοντέλο ομιλίας. Μία λήψη, χωρίς λογαριασμό.";
-"Downloading the speech model, %@" = "Λήψη του μοντέλου ομιλίας, %@";
 
 /* RecordPill */
 "What to record" = "Τι θα εγγραφεί";
@@ -530,13 +529,16 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Ξεκινά μία λήψη, %@ MB. Χωρίς λογαριασμό.";
 "Say hello." = "Πείτε γεια.";
+"First, the microphone." = "Πρώτα το μικρόφωνο.";
 "The key is to the right of the space bar. Let go when you are done." = "Το πλήκτρο είναι δεξιά από το πλήκτρο διαστήματος. Αφήστε το πλήκτρο όταν τελειώσετε.";
 "Let go when you are done. Your words appear below." = "Αφήστε το πλήκτρο όταν τελειώσετε. Οι λέξεις σας εμφανίζονται παρακάτω.";
 "Ramble hears you." = "Το Ramble σας ακούει.";
 "Red means the microphone is on." = "Το κόκκινο σημαίνει ότι το μικρόφωνο είναι ανοιχτό.";
 "Next" = "Επόμενο";
 "Let Ramble type for you." = "Αφήστε το Ramble να γράφει για εσάς.";
+"macOS opens System Settings. Switch Ramble on there." = "Το macOS ανοίγει τις Ρυθμίσεις συστήματος. Ενεργοποιήστε εκεί το Ramble.";
 "One download, then you can talk." = "Μία λήψη και μετά μπορείτε να μιλήσετε.";
+"Getting ready, %@" = "Προετοιμασία, %@";
 "Show me around" = "Ξενάγησέ με";
 
 /* The whisper and the lips, to try */
@@ -559,6 +561,8 @@
 "Your microphone is now at %@. Try again." = "Το μικρόφωνο είναι τώρα στο %@. Δοκιμάστε ξανά.";
 "The camera is on only while you dictate, and no picture is saved." = "Η κάμερα είναι ανοιχτή μόνο όσο υπαγορεύετε και καμία εικόνα δεν αποθηκεύεται.";
 "One download, %@." = "Μία λήψη, %@.";
+"Do you often whisper in English?" = "Ψιθυρίζετε συχνά στα αγγλικά;";
+"One more download, %@, makes fewer mistakes. It can wait." = "Μία ακόμη λήψη, %@, για λιγότερα λάθη. Μπορεί να περιμένει.";
 "This also turns on “%@”." = "Μαζί ενεργοποιείται και το «%@».";
 "Whispering works. This download makes it better in English." = "Μπορείτε ήδη να ψιθυρίζετε. Με αυτή τη λήψη θα είναι ακόμη καλύτερα στα αγγλικά.";
 "First read a few lines aloud, so that Ramble knows you." = "Πρώτα διαβάστε δυνατά μερικές γραμμές, για να σας γνωρίζει το Ramble.";
@@ -577,6 +581,8 @@
 "“%@” didn’t recognize your voice. Come closer and try again." = "Το «%@» δεν αναγνώρισε τη φωνή σας. Ελάτε πιο κοντά και δοκιμάστε ξανά.";
 "Turn off “%@”" = "Απενεργοποίηση του «%@»";
 "Whisper softly in English and look at the camera." = "Ψιθυρίστε σιγά στα αγγλικά και κοιτάξτε την κάμερα.";
+"Ramble can read your lips." = "Το Ramble μπορεί να διαβάσει τα χείλη σας.";
+"Look at the camera and whisper in English." = "Κοιτάξτε την κάμερα και ψιθυρίστε στα αγγλικά.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Το Ramble κοιτάζει και τα χείλη σας, για να καταλαβαίνει καλύτερα τον ψίθυρό σας όταν μιλούν άλλοι.";
 "An experiment." = "Ένα πείραμα.";
 "Whisper this" = "Ψιθυρίστε αυτό";

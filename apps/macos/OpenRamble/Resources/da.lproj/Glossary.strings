@@ -205,10 +205,9 @@
 
 /* WelcomeRules */
 "The microphone" = "Mikrofonen";
-"In macOS it’s called Accessibility" = "I macOS hedder det Tilgængelighed";
-"The speech model is here" = "Talemodellen er på plads";
+"In macOS it’s called Accessibility." = "I macOS hedder det Tilgængelighed.";
+"The speech model is here." = "Talemodellen er på plads.";
 "The speech model. One download, no account." = "Talemodellen. Hentes én gang, ingen konto.";
-"Downloading the speech model, %@" = "Henter talemodellen, %@";
 
 /* RecordPill */
 "What to record" = "Hvad du optager";
@@ -530,13 +529,16 @@
 /* The first minutes, played: "Show me around" */
 "Starts one download, %@ MB. No account." = "Starter én hentning, %@ MB. Ingen konto.";
 "Say hello." = "Sig hej.";
+"First, the microphone." = "Først mikrofonen.";
 "The key is to the right of the space bar. Let go when you are done." = "Tasten er til højre for mellemrumstasten. Slip, når du er færdig.";
 "Let go when you are done. Your words appear below." = "Slip, når du er færdig. Dine ord vises nedenfor.";
 "Ramble hears you." = "Ramble hører dig.";
 "Red means the microphone is on." = "Rød betyder, at mikrofonen er tændt.";
 "Next" = "Næste";
 "Let Ramble type for you." = "Lad Ramble skrive for dig.";
+"macOS opens System Settings. Switch Ramble on there." = "macOS åbner Systemindstillinger. Slå Ramble til dér.";
 "One download, then you can talk." = "Én download, så kan du tale.";
+"Getting ready, %@" = "Gør klar, %@";
 "Show me around" = "Vis mig rundt";
 
 /* The whisper and the lips, to try */
@@ -559,6 +561,8 @@
 "Your microphone is now at %@. Try again." = "Din mikrofon står nu på %@. Prøv igen.";
 "The camera is on only while you dictate, and no picture is saved." = "Kameraet er kun tændt, mens du dikterer, og intet billede gemmes.";
 "One download, %@." = "Én download, %@.";
+"Do you often whisper in English?" = "Hvisker du ofte på engelsk?";
+"One more download, %@, makes fewer mistakes. It can wait." = "Én download mere, %@, giver færre fejl. Det kan vente.";
 "This also turns on “%@”." = "Det slår også »%@« til.";
 "Whispering works. This download makes it better in English." = "Du kan allerede hviske. Med denne overførsel bliver det bedre på engelsk.";
 "First read a few lines aloud, so that Ramble knows you." = "Læs først et par linjer højt, så Ramble kender dig.";
@@ -577,6 +581,8 @@
 "“%@” didn’t recognize your voice. Come closer and try again." = "»%@« genkendte ikke din stemme. Kom tættere på, og prøv igen.";
 "Turn off “%@”" = "Slå »%@« fra";
 "Whisper softly in English and look at the camera." = "Hvisk stille på engelsk, og kig på kameraet.";
+"Ramble can read your lips." = "Ramble kan læse på dine læber.";
+"Look at the camera and whisper in English." = "Kig på kameraet, og hvisk på engelsk.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble ser også på dine læber for bedre at forstå din hvisken, når andre taler.";
 "An experiment." = "Et eksperiment.";
 "Whisper this" = "Hvisk dette";
