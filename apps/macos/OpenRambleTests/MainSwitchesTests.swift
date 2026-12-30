@@ -442,6 +442,9 @@ final class MainSwitchesTests: XCTestCase {
         await overlay.present(.listening, elapsed: 0)
         overlay.showSwitches([SwitchMark(one: .onlyMe, isOn: false), SwitchMark(one: .lips, isOn: false)])
         let panel = try XCTUnwrap(overlay.activePanel)
+        XCTAssertLessThan(
+            panel.level.rawValue, Int(CGWindowLevelForKey(.desktopWindow)), "whoever works on this Mac sees nothing of a test"
+        )
         func grows(to height: CGFloat) async throws {
             try await waitUntil {
                 panel.contentView?.layoutSubtreeIfNeeded()

@@ -7,6 +7,9 @@ import SwiftUI
 enum FloatingPanel {
     /// Round the glass, for its shadow. The edge of the window would cut it off.
     static let margin: CGFloat = 24
+    /// Over other apps. The tests put theirs under the desktop picture: they run on Macs where
+    /// somebody works, who would take them for a broken Ramble.
+    static var level = NSWindow.Level.statusBar
 
     static func make() -> NSPanel {
         let panel = NSPanel(
@@ -18,7 +21,7 @@ enum FloatingPanel {
         panel.isReleasedWhenClosed = false
         panel.isFloatingPanel = true
         panel.hidesOnDeactivate = false
-        panel.level = .statusBar
+        panel.level = level
         panel.backgroundColor = .clear
         panel.isOpaque = false
         // The glass brings its own.

@@ -977,7 +977,7 @@ final class OverlayPanelSizeTests: XCTestCase {
             defer: false
         )
         panel.isReleasedWhenClosed = false
-        panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) - 1)
+        panel.level = FloatingPanel.level
         panel.contentView = DictationOverlay.makeContentView(model: model)
         panel.orderFrontRegardless()
         return panel
