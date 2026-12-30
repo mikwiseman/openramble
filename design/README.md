@@ -37,7 +37,7 @@ Everything else moves only to show what happened: a button goes down 1 point, th
 
 There are two layers. What is read lies on paper: solid and still. On the Mac a page of long text is paper from edge to edge, and every other page and the first run stand on the Mac's own material for a window (`StageGround`), with their groups on it as panes of light paper. What is pressed floats over it, and is the system's own glass where the platform has it. Glass never lies on glass, and a page of long text never stands on it. On the Mac the list at the left stands on glass with a sheet of paper on it, about two thirds of the way to solid (`SidebarGround`), and Record lies on it as paper. What can be done with a page stands in one bar of glass at its foot (`.dock`). Everything that floats there asks for it in one place, `Floating.swift`.
 
-The small window of a dictation lies over other people's pages, so on the Mac a sheet of paper lies on its glass (`PaperOnGlass`): light and colour come through, words do not. On Windows and Linux it is solid. The rules are in [system/book/README.md](system/book/README.md), "Two layers".
+The small window of a dictation lies over other people's pages, so on the Mac a sheet of paper lies on its glass (`PaperOnGlass`): light and colour come through, words do not. Its edge stays clear, with a line of light on it and a shade outside. On Windows and Linux it is solid. The rules are in [system/book/README.md](system/book/README.md), "Two layers".
 
 | Platform | Glass control layer | Fallback |
 | --- | --- | --- |

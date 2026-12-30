@@ -285,18 +285,10 @@ struct MenuLabel: View {
 /// behind it and everybody those on it, and little enough that light and colour still come through.
 /// A tint can't do that: it only colours the glass, which in the dark turns light over a white page.
 /// With 0.6 black, white and grey words have 4.5:1 and more over white, black and a wallpaper.
-@MainActor
 enum PaperOnGlass {
-    /// Four looks to choose one from, by pictures. The other three go out again, and this number.
-    /// 1: the paper lies in the glass and leaves its rim clear. 2: and light on the rim, and a shade
-    /// round it. 3: as 2, on the clear kind of glass. 4: as 2, with less paper and a wider rim.
-    static var look = ProcessInfo.processInfo.environment["RAMBLE_GLASS_LOOK"].flatMap { Int($0) } ?? 2
-
-    static var share: Double { look == 4 ? 0.5 : 0.6 }
+    static let share = 0.6
     /// How much of the glass stays clear along its edge, where it bends what lies behind it.
-    static var rim: CGFloat { look == 4 ? 4 : 2.5 }
-    static var isOnClearGlass: Bool { look == 3 }
-    static var hasLightAndShade: Bool { look > 1 }
+    static let rim: CGFloat = 1.5
 }
 
 /// The two shapes a floating block takes.

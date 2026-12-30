@@ -122,13 +122,9 @@ private struct GroundOverApps<Outline: InsettableShape>: View {
 
     var body: some View {
         paper
-            .overlay { if PaperOnGlass.hasLightAndShade { light } }
-            .glassEffect(PaperOnGlass.isOnClearGlass ? Glass.clear : Glass.regular, in: outline)
-            .overlay {
-                if PaperOnGlass.hasLightAndShade {
-                    ShadeOutside(outline: outline, isDark: scheme == .dark)
-                }
-            }
+            .overlay { light }
+            .glassEffect(.regular, in: outline)
+            .overlay { ShadeOutside(outline: outline, isDark: scheme == .dark) }
             .accessibilityHidden(true)
     }
 
@@ -140,7 +136,7 @@ private struct GroundOverApps<Outline: InsettableShape>: View {
         return ZStack {
             ForEach(0..<sheets, id: \.self) { number in
                 outline
-                    .inset(by: PaperOnGlass.rim - 1 + CGFloat(number) / 2)
+                    .inset(by: PaperOnGlass.rim + CGFloat(number) / 2)
                     .fill(Bauspiel.Palette.page.opacity(sheet))
             }
         }
