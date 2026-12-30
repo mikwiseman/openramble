@@ -1990,3 +1990,23 @@ if FileManager.default.fileExists(atPath: draftHoldCorpusURL.path) {
     try dhData.write(to: dhOutput)
     FileHandle.standardError.write(Data("wrote \(generated.count) draft-hold fixtures\n".utf8))
 }
+
+// MARK: - Corrections to a single selection
+
+struct WordFixExample: Codable {
+    let text: String
+    let index: Int
+    let replacement: String
+    var corrected: String?
+}
+
+let wordFixCorpus = conformanceRoot.appendingPathComponent("corpus-word-fix.json")
+let selections = try JSONDecoder().decode([WordFixExample].self, from: Data(contentsOf: wordFixCorpus))
+let corrections = selections.map { selection in
+    var example = selection
+    example.corrected = WordFix.rewrite(in: selection.text, wordIndex: selection.index, to: selection.replacement)
+    return example
+}
+var correctionData = try shapeEncoder.encode(corrections)
+correctionData.append(0x0A)
+try correctionData.write(to: textFixturesDir.appendingPathComponent("word-fix.json"))
