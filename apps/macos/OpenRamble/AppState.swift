@@ -9775,46 +9775,33 @@ public final class AppState {
         }
     }
 
-    /// When each word was said, for the paragraphs in which more than one voice
-    /// speaks: these are read once more, and nothing but the times is used. A
-    /// dictation goes first. What can't be read is parted by the length of its
-    /// words.
+    /// When each word was said, where more than one voice speaks. The recording is
+    /// read once more for it, and a dictation goes first. What can't be read is
+    /// parted by the length of its words.
     private func wordTimes(
         in id: UUID, _ channels: Set<MeetingChannel>, sound: [Float], segments: [DiarizationSegment]
     ) async -> [UUID: [WordTimestamp]] {
-        let shared = SpeakerClustering.shared(
-            meetingStore?.transcript(for: id)?.utterances ?? [], segments: segments, channelsToDiarize: channels
-        )
-        guard !shared.isEmpty, let transcriber else { return [:] }
+        guard Set(segments.map(\.speakerID)).count > 1, let transcriber,
+              let said = meetingStore?.transcript(for: id)?.utterances else { return [:] }
         if !isEngineReady { await warmUpEngine() }
         let arbiter = engineArbiter
-        func words(from start: TimeInterval, to end: TimeInterval) async -> [ASRResult.Word] {
-            let from = min(sound.count, Int(start * 16_000)), to = min(sound.count, Int(end * 16_000))
-            while from < to {
+        return await SpeakerClustering.wordTimes(
+            in: said, segments: segments, channelsToDiarize: channels, sound: sound
+        ) { samples in
+            while true {
                 await arbiter.awaitDictationEnd()
                 do {
                     return try await transcriber.transcribeTimed(
-                        samples: Array(sound[from..<to]), speakerConditioning: nil, marks: false,
+                        samples: samples, speakerConditioning: nil, marks: false,
                         shouldYield: { arbiter.isDictationActiveNow }
-                    ).words
+                    ).words.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) }
                 } catch ASREngineError.cancelled {
-                    continue
+                    // A dictation went first.
                 } catch {
-                    break
-                }
-            }
-            return []
-        }
-        var heard: [UUID: [WordTimestamp]] = [:]
-        for said in shared {
-            // Only what the engine takes at once can be stopped for a dictation.
-            for start in stride(from: said.start, to: said.end, by: 30) {
-                heard[said.id, default: []] += await words(from: start, to: min(said.end, start + 30)).map {
-                    WordTimestamp(text: $0.text, start: start - said.start + $0.start, end: start - said.start + $0.end)
+                    return []
                 }
             }
         }
-        return heard
     }
 
     /// Writes into a recording who said what.

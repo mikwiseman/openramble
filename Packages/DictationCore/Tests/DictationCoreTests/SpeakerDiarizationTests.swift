@@ -103,7 +103,6 @@ final class SpeakerDiarizationTests: XCTestCase {
         let heard = [("is", 0.0, 1.0), ("it", 1.0, 1.4), ("ready", 1.5, 6), ("yes", 6.1, 7), ("since", 7, 8),
                      ("monday", 8, 8.9), ("good", 9.2, 10)].map { WordTimestamp(text: $0.0, start: $0.1, end: $0.2) }
 
-        XCTAssertEqual(SpeakerClustering.shared([said], segments: segments, channelsToDiarize: [.system]), [said])
         let parts = SpeakerClustering.assignSpeakers(to: [said], segments: segments, heard: [said.id: heard])
         XCTAssertEqual(parts.map(\.text), ["Is it ready?", "Yes, since Monday.", "Good."])
         XCTAssertEqual(parts.map(\.speakerID), ["Speaker 1", "Speaker 2", "Speaker 1"])
@@ -120,6 +119,27 @@ final class SpeakerDiarizationTests: XCTestCase {
             DiarizationSegment(start: 0, end: 4, speakerID: "Speaker 1"),
             DiarizationSegment(start: 4, end: 8, speakerID: "Speaker 2"),
         ]).map(\.text), ["Who is it?", "It is me."])
+    }
+
+    /// The engine takes 30 s at once, and one voice alone needs no reading.
+    func testOnlyParagraphsWithTwoVoicesAreReadAgain() async {
+        let said = [
+            MeetingUtterance(channel: .system, start: 0, end: 10, text: "One voice."),
+            MeetingUtterance(channel: .system, start: 10, end: 45, text: "Two of them."),
+            MeetingUtterance(channel: .microphone, start: 10, end: 45, text: "The person."),
+        ]
+        var lengths: [Int] = []
+        let heard = await SpeakerClustering.wordTimes(in: said, segments: [
+            DiarizationSegment(start: 0, end: 20, speakerID: "Speaker 1"),
+            DiarizationSegment(start: 20, end: 45, speakerID: "Speaker 2"),
+        ], channelsToDiarize: [.system], sound: [Float](repeating: 0, count: 44 * 16_000)) { samples in
+            lengths.append(samples.count / 16_000)
+            return [WordTimestamp(text: "word", start: 1, end: 2)]
+        }
+        XCTAssertEqual(lengths, [30, 4], "no more than there is")
+        XCTAssertEqual(heard, [said[1].id: [
+            WordTimestamp(text: "word", start: 1, end: 2), WordTimestamp(text: "word", start: 31, end: 32),
+        ]])
     }
 
     /// A call has the person on one side of the sound and the others on the next.
