@@ -309,7 +309,6 @@ final class WhisperedTakeTests: XCTestCase {
         XCTAssertNil(ordinary)
     }
 
-    /// Voice 5.1 hears so little of a whisper that the length doesn't count.
     func testALongWhisperKeepsEachLockRowAndCannotUseAPartialAnswer() async {
         let step = WhisperMode.Step(spokenLong: 0.1, whisperedLong: 0.4, loudness: 0.2, isVoiced: true)
         let rows = 750
@@ -337,6 +336,7 @@ final class WhisperedTakeTests: XCTestCase {
         }
     }
 
+    /// Voice 5.1 hears so little of a whisper that the length doesn't count.
     /// The English reader has a hard input limit even when the whisper lasts a minute.
     func testAWhisperOfAMinuteIsStillTheSecondOnes() async {
         let count = MeasurementBox<Int>()
