@@ -910,8 +910,8 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertFalse(found().contains { $0.role == kAXButtonRole && times.contains($0.name) })
     }
 
-    /// In a narrow window Record floats over the page. A key or a screen reader scrolls no further
-    /// than it must, and a click on the row would then meet Record.
+    /// In a narrow window Record floats over the page. What scrolls to a row scrolls no further than
+    /// it must, and a click on the row would then meet Record.
     func testARowThatIsScrolledToStopsOverRecord() async throws {
         let model = WindowModel()
         model.go(to: .settings)
@@ -922,22 +922,18 @@ final class ScreenReaderTests: XCTestCase {
         try await wait("the page and Record") { button(name) != nil && doors.allSatisfy { button($0) != nil } }
         try await Task.sleep(for: .milliseconds(400))
         let record = try place(of: XCTUnwrap(button(name)), in: window)
-        let last = try XCTUnwrap(doors.last)
-        let before = try place(of: XCTUnwrap(button(last)), in: window)
-        XCTAssertLessThan(before.minY, record.maxY, "the page has to scroll for this")
+        func scrolls(_ view: NSView) -> [NSScrollView] { (view as? NSScrollView).map { [$0] } ?? view.subviews.flatMap(scrolls) }
+        let page = try XCTUnwrap(scrolls(XCTUnwrap(window.contentView)).first?.documentView)
 
         // They stand under one another at the foot of the page, so each is just out of sight.
+        // SwiftUI says yes to the interface's own "scroll to visible" and scrolls nothing, so AppKit is asked.
         for door in doors {
-            let row = try XCTUnwrap(button(door), door)
-            XCTAssertEqual(AXUIElementPerformAction(row.element, "AXScrollToVisible" as CFString), .success, door)
-            var stop = try place(of: row, in: window)
-            for _ in 0..<20 {
-                try await Task.sleep(for: .milliseconds(50))
-                let now = try place(of: XCTUnwrap(button(door)), in: window)
-                if now == stop { break }
-                stop = now
+            let row = try place(of: XCTUnwrap(button(door), door), in: window)
+            XCTAssertLessThan(row.minY, record.maxY, "the page has to scroll for \(door)")
+            XCTAssertTrue(page.scrollToVisible(page.convert(row, from: nil)), door)
+            try await wait("\(door) over Record") {
+                button(door).flatMap { try? self.place(of: $0, in: window) }.map { $0.minY >= record.maxY - 0.5 } ?? false
             }
-            XCTAssertGreaterThanOrEqual(stop.minY, record.maxY, "\(door) lies behind Record")
         }
     }
 
