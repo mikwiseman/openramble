@@ -1,0 +1,206 @@
+# For a day only: a call with real voices (AMI, CC BY 4.0) goes through the app's own "Show who said what" on a Mac.
+name: Meetings check
+
+on:
+  push:
+    branches: ["claude/project-thread-3qfdnb"]
+    paths: [".github/workflows/meetings-check.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: meetings-check
+  cancel-in-progress: true
+
+jobs:
+  call:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: ./scripts/ci/xcode.sh
+      - name: Models and voices
+        run: |
+          python3 - <<'P'
+          import json, os, subprocess, wave
+          out = os.environ["RUNNER_TEMP"] + "/call"
+          def fetch(url, to):
+              os.makedirs(os.path.dirname(to), exist_ok=True)
+              subprocess.run(["curl", "-sL", "--fail", "--retry", "8", "--retry-delay", "3", "-o", to, url], check=True)
+          for name, folder in (("diarization-model-manifest", "voices"), ("model-manifest", "speech")):
+              m = json.load(open(f"Packages/LocalASR/Sources/LocalASR/Resources/{name}.json"))
+              for f in m["files"]:
+                  fetch(f"https://huggingface.co/{m['repository']}/resolve/{m['revision']}/{f['path']}", f"{out}/{folder}/{f['path']}")
+          sound = {}
+          for m in ("IS1008d", "TS3004b"):
+              fetch(f"https://groups.inf.ed.ac.uk/ami/AMICorpusMirror/amicorpus/{m}/audio/{m}.Mix-Headset.wav", f"{out}/{m}.wav")
+              with wave.open(f"{out}/{m}.wav") as w:
+                  assert (w.getframerate(), w.getnchannels(), w.getsampwidth()) == (16000, 1, 2)
+                  sound[m] = w.readframes(w.getnframes())
+          # Left is the person, alone. Right are four people who don't wait for one another.
+          call = bytearray()
+          for left, m, start, end in ((1, "IS1008d", 450, 490), (0, "TS3004b", 1630, 1790), (1, "IS1008d", 490, 515), (0, "TS3004b", 1900, 1970)):
+              part = sound[m][start * 32000:end * 32000]
+              for i in range(0, len(part), 2):
+                  call += part[i:i + 2] + b"\0\0" if left else b"\0\0" + part[i:i + 2]
+          # Four people around one Mac: nobody is on the other side.
+          room = bytearray()
+          part = sound["TS3004b"][1630 * 32000:1730 * 32000]
+          for i in range(0, len(part), 2):
+              room += part[i:i + 2] + b"\0\0"
+          for name, frames in (("call", call), ("room", room)):
+              with wave.open(f"{out}/{name}.wav", "wb") as w:
+                  w.setnchannels(2); w.setsampwidth(2); w.setframerate(16000); w.writeframes(bytes(frames))
+          P
+          ls -la "$RUNNER_TEMP/call"
+      - name: One side of a file
+        run: |
+          swift test --package-path Packages/LocalASR --filter 'LocalASRTests.AudioFileReaderTests' > "$RUNNER_TEMP/call/reader.log" 2>&1 || red=1
+          grep -E "error:|Test Case.*(passed|failed)|Executed" "$RUNNER_TEMP/call/reader.log" | tail -30
+          exit ${red:-0}
+      - run: ./scripts/pinned-xcodegen.sh >/dev/null
+      - uses: ./.github/actions/shared-core
+        with:
+          platforms: macos
+      - name: The app
+        run: |
+          cat >> apps/macos/OpenRambleTests/WindowPicturesTests.swift <<'S'
+
+          @MainActor
+          final class RealCallTests: XCTestCase {
+              func testARealCall() async throws {
+                  let given = URL(fileURLWithPath: try XCTUnwrap(ProcessInfo.processInfo.environment["REAL_CALL"]))
+                  let world = try await WindowWorld(.ordinary)
+                  defer { world.close() }
+                  let state = world.state
+                  let real = LocalTranscriber()
+                  try await real.prepare(modelDirectory: given.appending(path: "speech"))
+                  try await real.warmUpInference()
+                  for _ in 0 ..< 12_000 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(5)) }
+                  state.transcriber = real
+                  state.diarizationModelDirectory = given.appending(path: "voices")
+
+                  let store = MeetingStore(root: try AppPaths(root: world.harness.root).recordings())
+                  /// The recording as the app leaves it: its words, and one compact file with two sides.
+                  func record(_ name: String) async throws -> (UUID, [MeetingUtterance]) {
+                  let wav = given.appending(path: name + ".wav")
+                  let frames = MeetingWriter.frameCount(at: wav)
+                  let reader = MeetingPCMWindowReader(url: wav)
+                  var said: [MeetingUtterance] = []
+                  for channel in [MeetingChannel.microphone, .system] {
+                      let sound = try reader.read(channel: channel, startFrame: 0, frameCount: frames)
+                      var policy = MeetingSegmentPolicy(channel: channel, parameters: .capture(channel: channel))
+                      var cuts: [MeetingSegmentRef] = []
+                      for at in stride(from: 0, to: sound.count, by: 1_600) {
+                          let block = sound[at ..< min(sound.count, at + 1_600)]
+                          if let cut = policy.observe(peak: block.map { abs($0) }.max() ?? 0, count: block.count) { cuts.append(cut) }
+                      }
+                      if let cut = policy.flush() { cuts.append(cut) }
+                      var assembler = MeetingUtteranceAssembler()
+                      for cut in cuts {
+                          let text = try await real.transcribe(samples: Array(sound[cut.startFrame ..< min(sound.count, cut.endFrame)])).text
+                          said += assembler.append(.init(
+                              channel: channel, start: Double(cut.startFrame) / 16_000, end: Double(cut.endFrame) / 16_000, text: text
+                          ))
+                      }
+                      said += assembler.flush()
+                  }
+                  said.sort { $0.start < $1.start }
+                  let id = UUID()
+                  try store.write(MeetingRecordingMetadata(
+                      id: id, startedAt: Date(), duration: Double(frames) / 16_000, title: "Plans for the new remote",
+                      microphoneEverDeliveredAudio: true,
+                      systemAudio: SystemAudioSummary(wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true),
+                      endReason: .stoppedByUser, transcriptionState: .complete
+                  ))
+                  try store.write(MeetingTranscript(utterances: said, decodedFrames: [.microphone: frames, .system: frames]), for: id)
+                  try MeetingAudioExporter.archive(from: wav, to: store.directory(for: id).appending(path: MeetingStore.compressedAudioFileName))
+                  XCTAssertNil(store.rawAudioURL(for: id))
+                  state.reloadRecordings()
+                  return (id, said)
+                  }
+
+                  let stage = WindowStage(world, Look(size: NSSize(width: 1_280, height: 1_600), isDark: false))
+                  defer { stage.close() }
+                  func see(_ id: UUID, _ name: String) async throws {
+                      stage.change { $0.open(id) }
+                      try await stage.settle(for: true)
+                      let picture = try stage.picture()
+                      let png = try XCTUnwrap((picture.retagging(with: .sRGB) ?? picture).representation(using: .png, properties: [:]))
+                      try png.write(to: given.appending(path: "\(name).png"))
+                      struct Line: Encodable { let channel: String, start, end: Double, speaker: String?, text: String }
+                      let encoder = JSONEncoder()
+                      encoder.outputFormatting = .prettyPrinted
+                      try encoder.encode((store.transcript(for: id)?.utterances ?? []).map {
+                          Line(channel: $0.channel.rawValue, start: $0.start, end: $0.end, speaker: $0.speakerID, text: $0.text)
+                      }).write(to: given.appending(path: "\(name).json"))
+                  }
+                  func tellApart(_ id: UUID) async throws {
+                      let began = Date()
+                      state.diarizeRecording(id)
+                      XCTAssertEqual(state.diarizingRecordingID, id)
+                      for _ in 0 ..< 60_000 where state.diarizingRecordingID != nil { try await Task.sleep(for: .milliseconds(5)) }
+                      print("REAL CALL: told apart in \(Date().timeIntervalSince(began)) s, notice: \(state.lastNotice?.message ?? "none")")
+                  }
+
+                  let (id, said) = try await record("call")
+                  try await see(id, "1-before")
+                  try await tellApart(id)
+                  try await see(id, "2-told-apart")
+                  let done = try XCTUnwrap(store.transcript(for: id)).utterances
+                  func words(_ all: [MeetingUtterance], _ channel: MeetingChannel) -> [String] {
+                      all.filter { $0.channel == channel }.flatMap { WordFix.tokens(in: $0.text).map(\.text) }
+                  }
+                  for channel in [MeetingChannel.microphone, .system] { XCTAssertEqual(words(done, channel), words(said, channel)) }
+                  XCTAssertTrue(done.filter { $0.channel == .microphone }.allSatisfy { $0.speakerID == nil })
+                  XCTAssertTrue(done.filter { $0.channel == .system }.allSatisfy { $0.speakerID != nil })
+                  XCTAssertGreaterThan(done.count, said.count)
+                  print("REAL CALL: \(said.count) paragraphs, \(done.count) after, people: \(Talk.people(in: done) ?? 0)")
+
+                  // Names stay with their voices the next time.
+                  let names = ["Anna", "Boris", "Clara", "Dan", "Emil", "Fay"]
+                  for (at, speaker) in Set(done.compactMap(\.speakerID)).sorted().enumerated() where at < names.count {
+                      state.renameSpeaker(recordingID: id, speakerID: speaker, to: names[at], saveAsVoiceprint: false)
+                  }
+                  let named = store.metadata(for: id)?.speakerNames
+                  try await tellApart(id)
+                  XCTAssertEqual(store.metadata(for: id)?.speakerNames, named)
+                  let twice = store.transcript(for: id)?.utterances ?? []
+                  for channel in [MeetingChannel.microphone, .system] { XCTAssertEqual(words(twice, channel), words(said, channel)) }
+                  print("REAL CALL: the second time \(twice.count) paragraphs, people: \(Talk.people(in: twice) ?? 0)")
+                  try await see(id, "3-named")
+
+                  let (room, around) = try await record("room")
+                  XCTAssertTrue(around.allSatisfy { $0.channel == .microphone })
+                  try await tellApart(room)
+                  let heard = store.transcript(for: room)?.utterances ?? []
+                  XCTAssertEqual(words(heard, .microphone), words(around, .microphone))
+                  XCTAssertTrue(heard.allSatisfy { $0.speakerID != nil })
+                  XCTAssertGreaterThan(Set(heard.compactMap(\.speakerID)).count, 2)
+                  print("REAL CALL: in one room \(around.count) paragraphs, \(heard.count) after, people: \(Talk.people(in: heard) ?? 0)")
+                  try await see(room, "4-one-room")
+              }
+          }
+          S
+          grep -n "^final class RealCallTests" apps/macos/OpenRambleTests/WindowPicturesTests.swift
+          cd apps/macos
+          "$(../../scripts/pinned-xcodegen.sh)" generate
+          build=(xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO)
+          "${build[@]}" build-for-testing > "$RUNNER_TEMP/call/build.log" 2>&1 || { grep -E "error:" "$RUNNER_TEMP/call/build.log" | sort -u | head -40; exit 1; }
+          export TEST_RUNNER_REAL_CALL="$RUNNER_TEMP/call" TEST_RUNNER_RAMBLE_WINDOW_PICTURES="$RUNNER_TEMP/call/pages"
+          red=0
+          for test in RealCallTests HistoryActionsTests WindowSaidTests ModelUpgradeTests WindowPicturesTests/testEveryPage; do
+            "${build[@]}" test-without-building -only-testing:"OpenRambleTests/$test" > "$RUNNER_TEMP/call/$(basename "$test").log" 2>&1 || red=1
+            grep -hE "REAL CALL|error:|Executed .* tests?" "$RUNNER_TEMP/call/$(basename "$test").log" | sort -u | head -20
+          done
+          exit $red
+      - name: Only what is looked at
+        if: always()
+        run: rm -rf "$RUNNER_TEMP"/call/{speech,voices,*.wav}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: call
+          path: ${{ runner.temp }}/call
+          retention-days: 3
