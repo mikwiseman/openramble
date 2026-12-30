@@ -52,6 +52,13 @@ final class HistoryActionsTests: XCTestCase {
         XCTAssertNotEqual(state.activeText(for: entry), words)
         XCTAssertTrue(state.copyHistoryEntry(entry))
         XCTAssertEqual(harness.copied.last, state.activeText(for: entry))
+
+        state.recordTranslatedText("Wir liefern am Freitag.", in: "de", for: entry.id)
+        XCTAssertTrue(state.copyHistoryEntry(entry))
+        XCTAssertEqual(harness.copied.last, "Wir liefern am Freitag.")
+        state.translations[entry.id]?.isShown = false
+        XCTAssertTrue(state.copyHistoryEntry(entry))
+        XCTAssertEqual(harness.copied.last, state.activeText(for: entry))
     }
 
     /// "Copied" is said only of what is on the clipboard.

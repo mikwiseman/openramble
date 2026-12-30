@@ -5331,7 +5331,7 @@ public final class AppState {
     @discardableResult
     public func copyHistoryEntry(_ entry: HistoryEntry) -> Bool {
         guard let current = history.first(where: { $0.id == entry.id }) else { return false }
-        return copyWords(activeText(for: current))
+        return copyWords(shownText(for: current))
     }
 
     @discardableResult
