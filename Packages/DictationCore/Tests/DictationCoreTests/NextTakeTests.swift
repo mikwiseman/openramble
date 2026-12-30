@@ -1508,3 +1508,24 @@ extension NextTakeTests {
         try await until("finish") { await overlay.dismissCount == 1 }
     }
 }
+extension NextTakeTests {
+    func testDeleteAllExcludesStoppedSoundFromVoiceOffers() async throws {
+        let controller = makeController()
+        var offered: [DictationSessionID] = []
+        controller.onTakeFinishedAudio = { session, _, _ in offered.append(session) }
+
+        try await sayTheFirst(controller)
+        controller.deleteTakesLeftForRecovery()
+        await recognizer.letWrite(1)
+        try await until("first delivery") { controller.state == .idle }
+
+        press(controller)
+        try await until("the next microphone") { controller.state == .listening }
+        let second = try XCTUnwrap(controller.currentSessionID)
+        release(controller)
+        await recognizer.letWrite(2)
+        try await until("the next voice check") { offered.contains(second) }
+        XCTAssertEqual(inserter.pasted, ["First. > Letter", "Second. > Letter"])
+        XCTAssertEqual(offered, [second])
+    }
+}

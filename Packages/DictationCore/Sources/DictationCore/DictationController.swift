@@ -1061,8 +1061,13 @@ public final class DictationController {
 
     /// A stopped take may reach the front of the queue after Delete All.
     public var isRunningTakeDeleted: Bool {
-        guard let currentSession, let deletedThrough else { return false }
-        return currentSession <= deletedThrough
+        guard let currentSession else { return false }
+        return wasDeleted(currentSession)
+    }
+
+    /// The finished take no longer has a currentSession when Home hears about it.
+    private func wasDeleted(_ session: DictationSessionID) -> Bool {
+        deletedThrough.map { session <= $0 } ?? false
     }
     /// The take that is being said now. "Delete all" is about what was said before it.
     public var takeBeingSaid: DictationSessionID? {
@@ -2770,14 +2775,14 @@ public final class DictationController {
                    shouldContinue(session), nextTakes.isEmpty {
                     let said = isOnlyTried?(session) == true ? noticeFor(arrived, kept: kept) : Self.notYou()
                     await finishWithoutInsertion(session: session)
-                    guard state == .idle, currentSession == nil, nextTakes.isEmpty, !isRunningTakeDeleted else { return }
+                    guard state == .idle, currentSession == nil, nextTakes.isEmpty, !wasDeleted(session) else { return }
                     offerWhisperLesson?(session)
                     if let said { reportLate(said, for: session, file: recording.disposition) }
                     return
                 }
                 guard let answer = noticeFor(arrived, kept: kept) else {
                     await finishWithoutInsertion(session: session)
-                    if state == .idle, nextTakes.isEmpty, !isRunningTakeDeleted,
+                    if state == .idle, nextTakes.isEmpty, !wasDeleted(session),
                        let heard, !heard.isEmpty {
                         onTakeFinishedAudio?(session, heard, nil)
                     }
@@ -2800,7 +2805,7 @@ public final class DictationController {
                 }
                 guard let interruption else {
                     await finishWithoutInsertion(session: session)
-                    if leftOutByLock, !lockCouldNotCheck, state == .idle, nextTakes.isEmpty, !isRunningTakeDeleted,
+                    if leftOutByLock, !lockCouldNotCheck, state == .idle, nextTakes.isEmpty, !wasDeleted(session),
                        let heard, !heard.isEmpty {
                         onTakeFinishedAudio?(session, heard, nil)
                     }
@@ -2819,7 +2824,7 @@ public final class DictationController {
         await cleanup(session: session)
         // Whatever the person was told: the lessons learn from what the Lock left out.
         if leftOutByLock, !lockCouldNotCheck, interruption == nil,
-           state == .idle, nextTakes.isEmpty, !isRunningTakeDeleted, let heard, !heard.isEmpty {
+           state == .idle, nextTakes.isEmpty, !wasDeleted(session), let heard, !heard.isEmpty {
             onTakeFinishedAudio?(session, heard, outcome)
         }
     }
@@ -6128,7 +6133,7 @@ public final class DictationController {
                 session, saying: notice, audioNotSaved: archive == .textOnly,
                 lostAudio: notice == nil && !transformed ? recording.lostAudio : nil
             )
-            if !isInUnasked, state == .idle, nextTakes.isEmpty, !isRunningTakeDeleted,
+            if !isInUnasked, state == .idle, nextTakes.isEmpty, !wasDeleted(session),
                let bufferedSamples, !bufferedSamples.isEmpty {
                 onTakeFinishedAudio?(session, bufferedSamples, finalNotice)
             }
