@@ -3489,7 +3489,8 @@ public final class AppState {
                         return besidePeople ? nil : await self?.readAloneWithHelper(samples)
                     }
                     return await LoudEmptyTake.whisper(
-                        own.text, besidePeople: besidePeople, isEnglish: SecondEars.isEnglish
+                        own.text, besidePeople: besidePeople, seconds: Double(samples.count) / 16_000,
+                        isEnglish: SecondEars.isEnglish
                     ) {
                         await self?.readAloneWithHelper(samples, in: [$0], for: AppState.whisperHelperPatience)
                     }

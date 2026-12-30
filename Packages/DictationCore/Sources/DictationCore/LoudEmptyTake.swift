@@ -101,13 +101,14 @@ public enum LoudEmptyTake {
     /// English helper. The Russian one writes the whisper alone, so there it is the Russian
     /// one's words or none.
     public static func whisper(
-        _ own: String, besidePeople: Bool = false, isEnglish: (String) -> Bool, isolation: isolated (any Actor)? = #isolation,
+        _ own: String, besidePeople: Bool = false, seconds: Double = .infinity,
+        isEnglish: (String) -> Bool, isolation: isolated (any Actor)? = #isolation,
         helper: (SecondEar.Language) async -> String?
     ) async -> String? {
         guard let language = SecondEar.language(of: own, isEnglish: isEnglish), !besidePeople || language == .russian,
               language != .russian || !own.contains(where: { $0.isASCII && $0.isLetter }),
               let helped = await helper(language), acceptsHelperText(helped, for: language),
-              !EnglishEyesRule.loops(helped),
+              EnglishEyesRule.says(helped, seconds: seconds),
               2 * TwoReaders.wordCount(helped) >= TwoReaders.wordCount(own) else { return besidePeople ? nil : own }
         return helped
     }

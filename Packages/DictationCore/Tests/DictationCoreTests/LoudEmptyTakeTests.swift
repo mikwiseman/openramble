@@ -101,6 +101,14 @@ final class LoudEmptyTakeTests: XCTestCase {
         }
     }
 
+    func testTooManyWordsFromTheHelperLeaveTheFirstReadingAlone() async {
+        let own = "Meet me at noon."
+        let answer = await LoudEmptyTake.whisper(own, seconds: 1, isEnglish: { _ in true }) { _ in
+            "Meet me in the garden near the old pharmacy."
+        }
+        XCTAssertEqual(answer, own)
+    }
+
     // MARK: - Helper retry language ordering & output filtering
 
     func testHelperOrderPrefersEntryLanguageThenLastConfirmed() {

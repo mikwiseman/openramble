@@ -192,6 +192,16 @@ final class BlankWhisperTests: XCTestCase {
         XCTAssertEqual(written.finished.map(\.text), [first])
     }
 
+    @MainActor
+    func testAWholePageCannotBeFourSecondsOfWhisper() async throws {
+        let whisper = Self.sound(breath: 0.01, voice: 0), sign = AimSigns([0.1, 0, 0, 0, 0.9, 0])?.ofOneMicrophone
+        let page = (1...48).map { "word\($0)" }.joined(separator: " ")
+        let written = try await take(whisper, words: page, aim: sign)
+        XCTAssertEqual(written.asked, 1)
+        XCTAssertEqual(written.pasted, [])
+        XCTAssertEqual(written.finished.map(\.text), [""])
+    }
+
     /// The small network heard the whisper, and nobody talks beside it. So it goes in like every other dictation,
     /// and one click takes it back. Nobody has said that it is the person's, so nothing learns from it.
     @MainActor
