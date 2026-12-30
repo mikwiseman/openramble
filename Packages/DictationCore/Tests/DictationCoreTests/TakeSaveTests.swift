@@ -161,6 +161,54 @@ final class TakeSaveTests: XCTestCase {
         XCTAssertEqual(left, ["memory-recovery-late.wav"])
     }
 
+    /// The words are there and only the sound comes too late. They never point at a file that goes:
+    /// History gets the words alone, and an edit that failed waits with the file that stays.
+    func testWordsWhoseSoundComesTooLateDoNotPointAtAFileThatGoes() async throws {
+        for editFails in [false, true] {
+            try? FileManager.default.removeItem(at: folder)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            // Its file was begun with the take, and its writer never finishes it.
+            try Data(count: 32_044).write(to: folder.appending(path: "take.wav"))
+            let gate = Gate()
+            let controller = DictationController(
+                capture: LateCopyCapture(folder: folder, gate: gate, ownFile: nil),
+                transcribe: { _ in throw ASREngineError.inferenceFailed("injected") },
+                transcribeSamples: { _ in ASRResult(text: "Make it shorter.", audioDuration: 2, processingDuration: 0) },
+                inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(),
+                recordingReadableDeadline: .milliseconds(30), recordingPreserveDeadline: .milliseconds(30)
+            )
+            if editFails {
+                controller.transformBeforeInsert = { _, _ in throw ASREngineError.inferenceFailed("injected") }
+            }
+            var taken: [FinishedTake] = [], waiting: [RecordingDisposition] = []
+            controller.onTakeLeftForRecovery = { waiting.append($1) }
+            controller.onFinishedTake = {
+                taken.append($0)
+                return !editFails
+            }
+            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            try await until { controller.state == .listening }
+            controller.stop()
+            try await until { controller.state == .idle && !taken.isEmpty }
+            await gate.open()
+            try await until { !controller.hasUnfinishedTakes }
+            try await until { self.wavs() == (editFails ? ["memory-recovery-late.wav"] : []) }
+
+            XCTAssertEqual(taken.map(\.text), ["Make it shorter."])
+            XCTAssertEqual(taken.map(\.hasWholeAudio), [false])
+            XCTAssertEqual(waiting.count, editFails ? 1 : 0)
+            if let file = waiting.first {
+                XCTAssertTrue(file.owns(folder.appending(path: "memory-recovery-late.wav")))
+                file.requestDelete()
+            }
+            try await until { self.wavs().isEmpty }
+        }
+    }
+
+    private func wavs() -> [String] {
+        ((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []).filter { $0.hasSuffix(".wav") }
+    }
+
     private func leftOnDisk(ownFile: Int?) async throws -> [String] {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let gate = Gate()

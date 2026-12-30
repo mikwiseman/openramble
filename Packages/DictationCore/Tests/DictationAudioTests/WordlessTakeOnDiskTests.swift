@@ -64,9 +64,9 @@ final class WordlessTakeOnDiskTests: XCTestCase {
 
     /// A writer that does not finish in time leaves the take where automatic
     /// recovery looks for it. The loss of the History row is journaled; the
-    /// recording itself is not deleted.
+    /// recording itself is not deleted, and no second one stays beside it.
     func testAWordlessTakeWhoseWriterNeverFinishesIsLeftForAutomaticRecovery() async throws {
-        let capture = SlowWriterCapture(directory: directory, slowWrite: .seconds(2))
+        let capture = SlowWriterCapture(directory: directory, slowWrite: .seconds(4))
         let controller = makeController(capture: capture, recordingReadableDeadline: .milliseconds(400))
 
         _ = try await dictate(controller)
@@ -76,12 +76,16 @@ final class WordlessTakeOnDiskTests: XCTestCase {
         XCTAssertEqual(archived, [])
         XCTAssertEqual(notices, [
             "Nothing was recognized, so nothing was inserted. Saving recording",
-            "Nothing was recognized, so nothing was inserted. The recording couldn’t be kept."
+            "Nothing was recognized, so nothing was inserted. If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings."
         ])
         // The writer finishes after everyone gave up on it; its file stays.
-        try await Task.sleep(for: .seconds(2))
         let take = directory.appending(path: "take.wav")
+        try await waitUntil(.seconds(20)) {
+            !controller.hasUnfinishedTakes && FileManager.default.fileExists(atPath: take.path)
+        }
+        try await drainTheDisposer()
         XCTAssertEqual(try? AVAudioFile(forReading: take).length, 32_001, "the take was deleted")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), ["take.wav"])
     }
 
     /// The writer failed part-way, so the take was rebuilt whole from its
