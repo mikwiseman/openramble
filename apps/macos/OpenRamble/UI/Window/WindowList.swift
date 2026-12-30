@@ -512,7 +512,9 @@ private struct ListRows: View {
             }
             if list.hidesFinds {
                 Button(L10n.tr("Show all")) { list.showAllFinds(state, window) }
-                    .buttonStyle(.pill(.quiet, height: 28))
+                    .buttonStyle(.pill(.quiet, height: WindowSize.row))
+                    // Its word starts where the words above it start.
+                    .padding(.leading, ListRow.inset - 16)
                     .selectionDisabled()
                     .listRowSeparator(.hidden)
             }

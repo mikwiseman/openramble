@@ -1019,8 +1019,10 @@ final class ScreenReaderTests: XCTestCase {
         model.search.query = "keycloak"
         func seen() -> [String] { words.filter { word in found().contains { $0.name.contains(word) } } }
         try await wait("the first five") { seen().count == ListFind.atFirst }
-        try keepPicture("search-first-five", of: window)
         let all = try XCTUnwrap(found().last { $0.role == kAXButtonRole && $0.name == L10n.tr("Show all") })
+        // The rows come in with a movement.
+        try await Task.sleep(for: .milliseconds(600))
+        try keepPicture("search-first-five", of: window)
         XCTAssertEqual(AXUIElementPerformAction(all.element, kAXPressAction as CFString), .success)
         try await wait("all of them") { seen() == words }
         XCTAssertFalse(found().contains { $0.role == kAXButtonRole && $0.name == L10n.tr("Show all") })
