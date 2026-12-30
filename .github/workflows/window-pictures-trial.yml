@@ -1,4 +1,4 @@
-name: Pictures of the small window (a trial, not kept)
+name: The night's repairs, with and without (a trial, not kept)
 
 on:
   push:
@@ -11,9 +11,9 @@ permissions:
 # GitHub ends a job that waited a quarter of an hour for a Mac. The next one then tries again.
 jobs:
   first:
-    name: Pictures, first try
+    name: Repairs, first try
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -22,36 +22,61 @@ jobs:
       - uses: ./.github/actions/shared-core
         with:
           platforms: macos
-      - name: Draw them
+      - name: With and without
         run: |
           out="$RUNNER_TEMP/pictures"; mkdir -p "$out"
-          cd apps/macos
-          "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
-          build=(xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO)
-          "${build[@]}" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || { grep error: "$RUNNER_TEMP/build.log" | sort -u; exit 1; }
-          products=$("${build[@]}" -showBuildSettings 2>/dev/null | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p' | head -1)
-          for one in PaperRenderTests \
-            WindowPicturesTests/testTheTwoMarksInTheSmallWindow \
-            WindowPicturesTests/testReturningHomeShowsCalmWhatsNewCardUntilDismissed \
-            WindowPicturesTests/testTheTwoCardsOnHome \
-            WindowPicturesTests/testEveryPage; do
-            RAMBLE_WINDOW_PICTURES="$out" OPENRAMBLE_RENDER_PAPER_SHOTS="$out/paper" \
-              xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" 2>&1 \
-              | grep -E "error:|Executed" | tail -5 || true
-          done
-          find "$out" -name '*.png' | wc -l
+          cat > "$RUNNER_TEMP/undo.py" <<'END'
+          import pathlib
+          app = pathlib.Path("apps/macos/OpenRamble")
+          def undo(name, *pairs):
+              path = app / name
+              text = path.read_text()
+              for new, old in pairs:
+                  assert new in text, (name, new)
+                  text = text.replace(new, old)
+              path.write_text(text)
+          undo("UI/Window/WindowList.swift", ("hidesFinds = finds.count < all.count", "hidesFinds = false"))
+          undo("UI/Window/DictionaryPage.swift", ("if edited?.id != row.id {", "do {"))
+          undo("UI/Window/WelcomePage.swift",
+               (".keyboardShortcut(key)", ".keyboardShortcut(nil as KeyboardShortcut?)"),
+               ("isTrialDictating ? state.menuBarState : .idle", "isTrialDictating ? state.dictationState : .idle"),
+               ("|| localTrial.hears }", "|| localTrial.phase == .listening }"),
+               ("if localTrial.hears {", "if localTrial.phase == .listening {"))
+          undo("UI/Window/SettingsDictation.swift", ("                turn\n", "                SettingRow(title: Setting.whoIsHeard.title, hint: \"\") { turn }\n"))
+          undo("UI/Window/NumbersRules.swift", (" && !reading(place).isEmpty", ""))
+          undo("UI/MenuBarStatus.swift", ("where isPaused && isRecordingMeeting:", "where false:"))
+          undo("System/SpacebarPauseInterceptor.swift", ("func missedKeys() { taken = nil }", "func missedKeys() {}"),
+               ("[CGEventType.leftMouseDown, .rightMouseDown, .otherMouseDown]", "[CGEventType.leftMouseDown]"))
+          undo("AppState+Roadmap.swift",
+               ("if let original, !stillSays(original, entryID) { return }", ""),
+               ("guard stillSays(original, entry.id) else { return }", ""))
+          undo("AppState+Commands.swift", ("shownText(for: $0)", "activeText(for: $0)"))
+          END
+          (cd apps/macos && "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null)
+          build=(xcodebuild -project apps/macos/OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO)
+          try() {
+            "${build[@]}" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || { grep error: "$RUNNER_TEMP/build.log" | sort -u; exit 1; }
+            products=$("${build[@]}" -showBuildSettings 2>/dev/null | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p' | head -1)
+            for one in ScreenReaderTests/testARowWithASwitchSaysItsNameOnce ScreenReaderTests/testASearchShowsEverythingThatItFound ScreenReaderTests/testASecondClickOnAWordKeepsWhatWasTyped ScreenReaderTests/testATryWithoutTypingSaysWhyNothingCame ScreenReaderTests/testTheNextTryListensWhileTheFirstIsWritten HistoryCommandTests/testCopyTakesTheVersionThatIsRead HistoryActionsTests/testATranslationOfTheWordsBeforeACorrectionIsDropped NumbersPageTests/testTheLipsSayWhatTheyChanged MenuBarStatusTests/testAMeetingRecordingShowsListeningAndSaysSo TypedSpacesTests/testEveryButtonOfTheMouseCounts TypedSpacesTests/testEverySpaceOfATypedLineReachesItsText; do
+              if RAMBLE_WINDOW_PICTURES="$out" xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" > "$RUNNER_TEMP/one.log" 2>&1
+              then echo "$1: GREEN $one"; else echo "$1: RED $one"; grep error: "$RUNNER_TEMP/one.log" | head -4; fi
+            done
+          }
+          try "with the repairs"
+          python3 "$RUNNER_TEMP/undo.py"
+          try "without them"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: pictures-first
+          name: repairs-first
           path: ${{ runner.temp }}/pictures
           retention-days: 3
   second:
-    name: Pictures, second try
+    name: Repairs, second try
     needs: [first]
     if: always() && !contains(needs.*.result, 'success') && !contains(needs.*.result, 'failure')
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -60,36 +85,61 @@ jobs:
       - uses: ./.github/actions/shared-core
         with:
           platforms: macos
-      - name: Draw them
+      - name: With and without
         run: |
           out="$RUNNER_TEMP/pictures"; mkdir -p "$out"
-          cd apps/macos
-          "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
-          build=(xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO)
-          "${build[@]}" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || { grep error: "$RUNNER_TEMP/build.log" | sort -u; exit 1; }
-          products=$("${build[@]}" -showBuildSettings 2>/dev/null | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p' | head -1)
-          for one in PaperRenderTests \
-            WindowPicturesTests/testTheTwoMarksInTheSmallWindow \
-            WindowPicturesTests/testReturningHomeShowsCalmWhatsNewCardUntilDismissed \
-            WindowPicturesTests/testTheTwoCardsOnHome \
-            WindowPicturesTests/testEveryPage; do
-            RAMBLE_WINDOW_PICTURES="$out" OPENRAMBLE_RENDER_PAPER_SHOTS="$out/paper" \
-              xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" 2>&1 \
-              | grep -E "error:|Executed" | tail -5 || true
-          done
-          find "$out" -name '*.png' | wc -l
+          cat > "$RUNNER_TEMP/undo.py" <<'END'
+          import pathlib
+          app = pathlib.Path("apps/macos/OpenRamble")
+          def undo(name, *pairs):
+              path = app / name
+              text = path.read_text()
+              for new, old in pairs:
+                  assert new in text, (name, new)
+                  text = text.replace(new, old)
+              path.write_text(text)
+          undo("UI/Window/WindowList.swift", ("hidesFinds = finds.count < all.count", "hidesFinds = false"))
+          undo("UI/Window/DictionaryPage.swift", ("if edited?.id != row.id {", "do {"))
+          undo("UI/Window/WelcomePage.swift",
+               (".keyboardShortcut(key)", ".keyboardShortcut(nil as KeyboardShortcut?)"),
+               ("isTrialDictating ? state.menuBarState : .idle", "isTrialDictating ? state.dictationState : .idle"),
+               ("|| localTrial.hears }", "|| localTrial.phase == .listening }"),
+               ("if localTrial.hears {", "if localTrial.phase == .listening {"))
+          undo("UI/Window/SettingsDictation.swift", ("                turn\n", "                SettingRow(title: Setting.whoIsHeard.title, hint: \"\") { turn }\n"))
+          undo("UI/Window/NumbersRules.swift", (" && !reading(place).isEmpty", ""))
+          undo("UI/MenuBarStatus.swift", ("where isPaused && isRecordingMeeting:", "where false:"))
+          undo("System/SpacebarPauseInterceptor.swift", ("func missedKeys() { taken = nil }", "func missedKeys() {}"),
+               ("[CGEventType.leftMouseDown, .rightMouseDown, .otherMouseDown]", "[CGEventType.leftMouseDown]"))
+          undo("AppState+Roadmap.swift",
+               ("if let original, !stillSays(original, entryID) { return }", ""),
+               ("guard stillSays(original, entry.id) else { return }", ""))
+          undo("AppState+Commands.swift", ("shownText(for: $0)", "activeText(for: $0)"))
+          END
+          (cd apps/macos && "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null)
+          build=(xcodebuild -project apps/macos/OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO)
+          try() {
+            "${build[@]}" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || { grep error: "$RUNNER_TEMP/build.log" | sort -u; exit 1; }
+            products=$("${build[@]}" -showBuildSettings 2>/dev/null | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p' | head -1)
+            for one in ScreenReaderTests/testARowWithASwitchSaysItsNameOnce ScreenReaderTests/testASearchShowsEverythingThatItFound ScreenReaderTests/testASecondClickOnAWordKeepsWhatWasTyped ScreenReaderTests/testATryWithoutTypingSaysWhyNothingCame ScreenReaderTests/testTheNextTryListensWhileTheFirstIsWritten HistoryCommandTests/testCopyTakesTheVersionThatIsRead HistoryActionsTests/testATranslationOfTheWordsBeforeACorrectionIsDropped NumbersPageTests/testTheLipsSayWhatTheyChanged MenuBarStatusTests/testAMeetingRecordingShowsListeningAndSaysSo TypedSpacesTests/testEveryButtonOfTheMouseCounts TypedSpacesTests/testEverySpaceOfATypedLineReachesItsText; do
+              if RAMBLE_WINDOW_PICTURES="$out" xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" > "$RUNNER_TEMP/one.log" 2>&1
+              then echo "$1: GREEN $one"; else echo "$1: RED $one"; grep error: "$RUNNER_TEMP/one.log" | head -4; fi
+            done
+          }
+          try "with the repairs"
+          python3 "$RUNNER_TEMP/undo.py"
+          try "without them"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: pictures-second
+          name: repairs-second
           path: ${{ runner.temp }}/pictures
           retention-days: 3
   third:
-    name: Pictures, third try
+    name: Repairs, third try
     needs: [first, second]
     if: always() && !contains(needs.*.result, 'success') && !contains(needs.*.result, 'failure')
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -98,65 +148,52 @@ jobs:
       - uses: ./.github/actions/shared-core
         with:
           platforms: macos
-      - name: Draw them
+      - name: With and without
         run: |
           out="$RUNNER_TEMP/pictures"; mkdir -p "$out"
-          cd apps/macos
-          "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
-          build=(xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO)
-          "${build[@]}" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || { grep error: "$RUNNER_TEMP/build.log" | sort -u; exit 1; }
-          products=$("${build[@]}" -showBuildSettings 2>/dev/null | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p' | head -1)
-          for one in PaperRenderTests \
-            WindowPicturesTests/testTheTwoMarksInTheSmallWindow \
-            WindowPicturesTests/testReturningHomeShowsCalmWhatsNewCardUntilDismissed \
-            WindowPicturesTests/testTheTwoCardsOnHome \
-            WindowPicturesTests/testEveryPage; do
-            RAMBLE_WINDOW_PICTURES="$out" OPENRAMBLE_RENDER_PAPER_SHOTS="$out/paper" \
-              xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" 2>&1 \
-              | grep -E "error:|Executed" | tail -5 || true
-          done
-          find "$out" -name '*.png' | wc -l
+          cat > "$RUNNER_TEMP/undo.py" <<'END'
+          import pathlib
+          app = pathlib.Path("apps/macos/OpenRamble")
+          def undo(name, *pairs):
+              path = app / name
+              text = path.read_text()
+              for new, old in pairs:
+                  assert new in text, (name, new)
+                  text = text.replace(new, old)
+              path.write_text(text)
+          undo("UI/Window/WindowList.swift", ("hidesFinds = finds.count < all.count", "hidesFinds = false"))
+          undo("UI/Window/DictionaryPage.swift", ("if edited?.id != row.id {", "do {"))
+          undo("UI/Window/WelcomePage.swift",
+               (".keyboardShortcut(key)", ".keyboardShortcut(nil as KeyboardShortcut?)"),
+               ("isTrialDictating ? state.menuBarState : .idle", "isTrialDictating ? state.dictationState : .idle"),
+               ("|| localTrial.hears }", "|| localTrial.phase == .listening }"),
+               ("if localTrial.hears {", "if localTrial.phase == .listening {"))
+          undo("UI/Window/SettingsDictation.swift", ("                turn\n", "                SettingRow(title: Setting.whoIsHeard.title, hint: \"\") { turn }\n"))
+          undo("UI/Window/NumbersRules.swift", (" && !reading(place).isEmpty", ""))
+          undo("UI/MenuBarStatus.swift", ("where isPaused && isRecordingMeeting:", "where false:"))
+          undo("System/SpacebarPauseInterceptor.swift", ("func missedKeys() { taken = nil }", "func missedKeys() {}"),
+               ("[CGEventType.leftMouseDown, .rightMouseDown, .otherMouseDown]", "[CGEventType.leftMouseDown]"))
+          undo("AppState+Roadmap.swift",
+               ("if let original, !stillSays(original, entryID) { return }", ""),
+               ("guard stillSays(original, entry.id) else { return }", ""))
+          undo("AppState+Commands.swift", ("shownText(for: $0)", "activeText(for: $0)"))
+          END
+          (cd apps/macos && "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null)
+          build=(xcodebuild -project apps/macos/OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO)
+          try() {
+            "${build[@]}" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || { grep error: "$RUNNER_TEMP/build.log" | sort -u; exit 1; }
+            products=$("${build[@]}" -showBuildSettings 2>/dev/null | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p' | head -1)
+            for one in ScreenReaderTests/testARowWithASwitchSaysItsNameOnce ScreenReaderTests/testASearchShowsEverythingThatItFound ScreenReaderTests/testASecondClickOnAWordKeepsWhatWasTyped ScreenReaderTests/testATryWithoutTypingSaysWhyNothingCame ScreenReaderTests/testTheNextTryListensWhileTheFirstIsWritten HistoryCommandTests/testCopyTakesTheVersionThatIsRead HistoryActionsTests/testATranslationOfTheWordsBeforeACorrectionIsDropped NumbersPageTests/testTheLipsSayWhatTheyChanged MenuBarStatusTests/testAMeetingRecordingShowsListeningAndSaysSo TypedSpacesTests/testEveryButtonOfTheMouseCounts TypedSpacesTests/testEverySpaceOfATypedLineReachesItsText; do
+              if RAMBLE_WINDOW_PICTURES="$out" xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" > "$RUNNER_TEMP/one.log" 2>&1
+              then echo "$1: GREEN $one"; else echo "$1: RED $one"; grep error: "$RUNNER_TEMP/one.log" | head -4; fi
+            done
+          }
+          try "with the repairs"
+          python3 "$RUNNER_TEMP/undo.py"
+          try "without them"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
-          name: pictures-third
-          path: ${{ runner.temp }}/pictures
-          retention-days: 3
-  fourth:
-    name: Pictures, fourth try
-    needs: [first, second, third]
-    if: always() && !contains(needs.*.result, 'success') && !contains(needs.*.result, 'failure')
-    runs-on: xcode-27
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-      - run: ./scripts/ci/xcode.sh
-      - uses: ./.github/actions/shared-core
-        with:
-          platforms: macos
-      - name: Draw them
-        run: |
-          out="$RUNNER_TEMP/pictures"; mkdir -p "$out"
-          cd apps/macos
-          "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null
-          build=(xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO)
-          "${build[@]}" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || { grep error: "$RUNNER_TEMP/build.log" | sort -u; exit 1; }
-          products=$("${build[@]}" -showBuildSettings 2>/dev/null | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p' | head -1)
-          for one in PaperRenderTests \
-            WindowPicturesTests/testTheTwoMarksInTheSmallWindow \
-            WindowPicturesTests/testReturningHomeShowsCalmWhatsNewCardUntilDismissed \
-            WindowPicturesTests/testTheTwoCardsOnHome \
-            WindowPicturesTests/testEveryPage; do
-            RAMBLE_WINDOW_PICTURES="$out" OPENRAMBLE_RENDER_PAPER_SHOTS="$out/paper" \
-              xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" 2>&1 \
-              | grep -E "error:|Executed" | tail -5 || true
-          done
-          find "$out" -name '*.png' | wc -l
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: pictures-fourth
+          name: repairs-third
           path: ${{ runner.temp }}/pictures
           retention-days: 3
