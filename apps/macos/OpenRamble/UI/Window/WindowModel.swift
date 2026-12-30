@@ -113,6 +113,9 @@ final class WindowModel {
         if page == .settings { leaveSettingsGroup() } else { place.leave() }
     }
 
+    /// The first run has a key of its own for the way out, and none where Escape takes back what is being said.
+    func escape() { if page != .welcome { leave() } }
+
     func askForTheScreen(from visit: WindowVisit?) {
         go(to: .recordScreen)
         // Asked for twice, it still goes back to where it was at first.
