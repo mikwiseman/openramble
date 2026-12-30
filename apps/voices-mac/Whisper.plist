@@ -22,6 +22,8 @@
 	<string>14.0</string>
 	<key>NSCameraUsageDescription</key>
 	<string>It films your face while you whisper, so that the movement of your lips can be seen. The film stays on this Mac until you send it.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>It saves the file with your recordings there, so that you can send it.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>

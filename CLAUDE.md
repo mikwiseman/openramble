@@ -184,7 +184,7 @@ the public privacy description in `README.md` if this boundary ever changes.
   the camera for the whisper round alone (`ROUND=whisper build.sh`), `Pages.swift`
   gives the window its files and the sound, `ShareMenu.swift` is the Mac's own
   menu. `swift test --package-path apps/voices-mac` walks through it, and
-  `apps/voices-mac/build.sh` builds the app.
+  `apps/voices-mac/build.sh` builds the app, or a notarized ZIP for real people.
 - Meeting recording lives at the application layer and stays out of `core/`:
   macOS uses Core Audio process taps (`MeetingCapture`, `MeetingStore`, the
   one window in `UI/Window`), and Windows/Linux use WASAPI loopback (`cpal` 0.18) and

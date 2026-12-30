@@ -6,9 +6,10 @@
 #   ./apps/voices-mac/build.sh OUT [PLACE.json]
 #   ROUND=whisper ./apps/voices-mac/build.sh OUT [PLACE.json]
 #
-# PLACE.json is what web/voices/lay.mjs takes: without it the app is a try. The
-# app is signed for this Mac alone, or with IDENTITY, a Developer ID, for others,
-# who can open it once Apple has notarized it.
+# Without PLACE.json the app is a try and opens on this Mac alone. With it, the file
+# that web/voices/lay.mjs takes, it is for real people: signed with the release keychain
+# or DEVELOPER_ID, notarized as Ramble is, and packed beside the app as a ZIP that
+# opens on any Mac.
 #
 set -euo pipefail
 
@@ -21,6 +22,19 @@ else
   NAME="Voices for Ramble" KIND=Voices PLIST="$HERE/Info.plist" SOUND=goose
 fi
 APP="$OUT/$NAME.app"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+if [[ -n "${2:-}" ]]; then
+  # What can be missing is missed before the long part.
+  # shellcheck source=../../scripts/lib/release-keychain.sh
+  source "$ROOT/scripts/lib/release-keychain.sh"
+  # shellcheck source=../../scripts/lib/notary-credentials.sh
+  source "$ROOT/scripts/lib/notary-credentials.sh"
+  load_release_keychain
+  : "${DEVELOPER_ID:?an app for others needs a Developer ID}"
+  load_notary_credentials
+fi
 
 [[ -f "$ROOT/web/voices/sounds/$SOUND.mp3" ]] || "$ROOT/scripts/voices-sounds.sh"
 swift build --package-path "$HERE" -c release --arch arm64 --arch x86_64 --product Voices
@@ -30,7 +44,7 @@ cp "$(swift build --package-path "$HERE" -c release --arch arm64 --arch x86_64 -
 cp "$PLIST" "$APP/Contents/Info.plist"
 # The round is in English only, and says everything in its Info.plist.
 [[ $KIND == Whisper ]] || cp -R "$HERE/en.lproj" "$HERE/ru.lproj" "$APP/Contents/Resources/"
-ICONS="$(mktemp -d)/icon.iconset"
+ICONS="$WORK/icon.iconset"
 mkdir "$ICONS"
 for size in 16 32 128 256 512; do
   sips -z $size $size "$HERE/icon.png" --out "$ICONS/icon_${size}x$size.png" >/dev/null
@@ -40,5 +54,18 @@ iconutil --convert icns "$ICONS" --output "$APP/Contents/Resources/icon.icns"
 node "$ROOT/web/voices/lay.mjs" "$APP/Contents/Resources/pages" "${@:2}"
 # The round plays nothing but the two who talk.
 [[ $KIND == Voices ]] || find "$APP/Contents/Resources/pages/sounds" -name '*.mp3' ! -name colleagues.mp3 -delete
-codesign --force --options runtime --entitlements "$HERE/$KIND.entitlements" --sign "${IDENTITY:--}" "$APP"
-echo "$APP"
+SIGN=(codesign --force --options runtime --entitlements "$HERE/$KIND.entitlements")
+if [[ -z "${2:-}" ]]; then
+  "${SIGN[@]}" --sign - "$APP"
+  echo "$APP"
+  exit
+fi
+"${SIGN[@]}" ${CODESIGN_KEYCHAIN_ARGS[@]+"${CODESIGN_KEYCHAIN_ARGS[@]}"} --timestamp --sign "$DEVELOPER_ID" "$APP"
+ditto -c -k --keepParent "$APP" "$WORK/app.zip"
+xcrun notarytool submit "$WORK/app.zip" "${NOTARY_ARGS[@]}" --wait --timeout 30m
+# There is something to staple only if Apple said yes.
+xcrun stapler staple "$APP"
+spctl --assess --type execute --verbose=2 "$APP"
+ZIP="$OUT/${NAME// /-}.zip"
+ditto -c -k --keepParent "$APP" "$ZIP"
+echo "$ZIP"

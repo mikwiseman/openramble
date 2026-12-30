@@ -68,14 +68,18 @@ swift test --package-path apps/voices-mac
 
 The app shows these same pages in a window and gives them two things that a
 browser doesn't have: the three microphones of a MacBook, and the Mac's own share
-menu, with "Save the file" on top. For real people `build.sh` takes the same file
-as `lay.mjs`. An app that was built on another Mac opens only when Apple has
-notarized it, which needs a Developer ID: `IDENTITY="Developer ID Application: …"`.
+menu, with "Save the file" on top.
 
-macOS gives the three microphones only while its voice processing is on, so the
-app switches that on, takes the three raw channels past it, and tells macOS not
-to turn the music down. With other microphones, or when the three don't come, it
-records the one channel that every app gets.
+For real people `build.sh` takes the same file as `lay.mjs`, on the Mac that makes
+Ramble's own versions: `./apps/voices-mac/build.sh OUT PLACE.json`. Other Macs open
+only what Apple has notarized, so it signs with the same Developer ID, sends the app
+to Apple, waits, and leaves a ZIP in `OUT`. That ZIP is what people get.
+
+macOS gives the three microphones only to somebody who asked for its voice
+processing, so the app asks, takes the three raw channels past it, and tells macOS
+not to turn the music down. The voice processing itself never runs. With other
+microphones, or when the three don't come, it records the one channel that every
+app gets.
 
 ## From the person to the Mac
 
@@ -253,7 +257,7 @@ back" is on "My voice", as large as everything else there.
 
 `whisper/` is a small round beside the game: somebody reads 15 seconds aloud, whispers
 ten sentences to their MacBook, first alone and then beside two voices from a phone, is
-silent for half a minute, and sends one file. It takes about eight minutes.
+silent for half a minute, and sends one file. It takes about ten minutes.
 
 It is for something else than the game. These recordings are played to dictation apps,
 Ramble among them, to count which one understands a whisper, and **they may teach
@@ -263,9 +267,20 @@ out), a store of their own, files that are called `ramble-whisper-…`, a folder
 own on the Mac, and an app of their own:
 
 ```bash
-ROUND=whisper ./apps/voices-mac/build.sh OUT PLACE.json    # Whisper Round.app
+ROUND=whisper ./apps/voices-mac/build.sh OUT PLACE.json    # Whisper-Round.zip
 python3 web/voices/mac/voices.py --whispers receive        # into ~/Ramble Whispers
+python3 web/voices/mac/voices.py --whispers list           # who is complete, and how many
 ```
+
+Complete are both samples, all ten sentences and the silence, each with three
+microphones. The app makes no file before that, so whoever isn't complete lost
+something on the way.
+
+**What to send people.** The ZIP with the app, and `web/voices/sounds/colleagues.mp3`,
+named `two-voices.mp3`. The app can send that sound to a phone as well, but only by
+AirDrop or through a messenger on the Mac, and somebody with an Android phone may have
+neither. What comes back is about 100 MB: three microphones make 26 MB a minute, the
+film 19. Mail doesn't carry that. Telegram, WhatsApp and AirDrop do.
 
 **The film of the face.** Ramble reads lips as well, so this round, and only this one,
 has the camera on. Every take has a film of 640 by 480 without sound, which is what
@@ -286,7 +301,10 @@ its app has no right to, and `scripts/check-network-surface.sh` keeps it so.
 - **The two who talk** are twelve minutes of an old free recording. The person sends them
   to their phone with the share menu, puts it two steps away, and turns its volume until
   a dot stands in the middle: 4 to 12 dB under their own whisper, later within 4 dB of it.
-  Each take keeps what was measured.
+  People move, and phones lock, ring and end. So after every sentence the two are measured
+  alone for a second and a half, and each take keeps in `noise` how loud they were
+  (`talkers`) and how far that lies under the middle one of the person's quiet whispers
+  (`under`), in dB. When they are gone the person is told, and the sentence comes again.
 - **Is it a whisper?** `whisper/pitch.js` looks for a pitch, never for words. A take
   with a voice in it, an empty one, one shorter than anybody can whisper, or one in which
   the camera saw no face is asked for again, twice at most. Then it stays, with `trouble`
