@@ -92,6 +92,7 @@ final class LoudEmptyTakeTests: XCTestCase {
         // Where others are in the sound, only the Russian helper's words are the person's.
         for (own, helped, expected) in [
             (own, "Встретимся завтра у старой библиотеки.", "Встретимся завтра у старой библиотеки."),
+            (own, String(repeating: "надо вернуться домой сегодня ", count: 6), nil),
             (own, nil, nil), (own, "Встретимся завтра.", nil), (english, "Meet me at the old library.", nil),
             ("Открой Safari и найди аптеку.", "Открой сафари и найди аптеку.", nil),
         ] as [(String, String?, String?)] {

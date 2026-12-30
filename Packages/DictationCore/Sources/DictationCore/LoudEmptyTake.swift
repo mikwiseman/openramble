@@ -107,6 +107,7 @@ public enum LoudEmptyTake {
         guard let language = SecondEar.language(of: own, isEnglish: isEnglish), !besidePeople || language == .russian,
               language != .russian || !own.contains(where: { $0.isASCII && $0.isLetter }),
               let helped = await helper(language), acceptsHelperText(helped, for: language),
+              !EnglishEyesRule.loops(helped),
               2 * TwoReaders.wordCount(helped) >= TwoReaders.wordCount(own) else { return besidePeople ? nil : own }
         return helped
     }
