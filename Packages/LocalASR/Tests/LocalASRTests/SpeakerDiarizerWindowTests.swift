@@ -153,7 +153,7 @@ final class SpeakerDiarizerWindowTests: XCTestCase {
 
     /// Speaks `text` with a macOS system voice into a temporary file and
     /// returns 16 kHz mono samples. `say -o` writes the file and plays nothing.
-    private static func synthesize(_ text: String, voice: String) throws -> [Float] {
+    static func synthesize(_ text: String, voice: String) throws -> [Float] {
         let say = "/usr/bin/say"
         guard FileManager.default.isExecutableFile(atPath: say) else {
             throw XCTSkip("macOS speech synthesis is not available")

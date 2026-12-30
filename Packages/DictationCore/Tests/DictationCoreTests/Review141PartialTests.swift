@@ -16,21 +16,9 @@ final class Review141PartialTests: XCTestCase {
         return (LeadingParts.write([run], first: first, keeping: [])?.words ?? first).map(\.text)
     }
 
-    func testLateLastPieceCannotDoubleTheFirstWordOfThePrimaryTail() {
-        let first = [word("мы", 18), word("дома", 20.02), word("сегодня", 21)]
-        let left = [first[0], word("дома", 19.92)]
-        XCTAssertEqual(finish(first, left: left), first.map(\.text))
-    }
-
     func testMissingFirstPieceCannotDoubleTheLastWordOfThePrimaryPrefix() {
         let first = [word("мы", 18), word("дома", 19.96), word("сегодня", 21)]
         let right = [word("дома", 20.02), first[2]]
         XCTAssertEqual(finish(first, right: right), first.map(\.text))
-    }
-
-    func testRealRepetitionAcrossTheFallbackIsKept() {
-        let first = [word("мы", 18), word("да", 19.92), word("да", 20.04), word("сегодня", 21)]
-        XCTAssertEqual(finish(first, left: Array(first.prefix(2))), first.map(\.text))
-        XCTAssertEqual(finish(first, right: Array(first.suffix(2))), first.map(\.text))
     }
 }

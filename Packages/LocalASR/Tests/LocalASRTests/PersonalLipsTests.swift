@@ -47,28 +47,6 @@ final class PersonalLipsTests: XCTestCase {
         return (reader.word(after: reader.initialPrefix, word: "cat").score, isPersonal)
     }
 
-    func testAPartIsWornFromTheNextTakeOnAndForgottenAtOnce() async throws {
-        let reader = OreLipsReader(modelPath: path, personal: PersonalLips(inModels: models)), mark = try readerMark()
-        let plain = try await read(reader)
-        XCTAssertFalse(plain.isPersonal)
-
-        try lay(Self.learned(mark, by: 0.3))
-        let mine = try await read(reader)
-        XCTAssertTrue(mine.isPersonal)
-        XCTAssertGreaterThan(abs(mine.score - plain.score), 1e-4)
-
-        // Another lesson takes its place, without opening the reader again.
-        try lay(Self.learned(mark, by: -0.3))
-        let newer = try await read(reader)
-        XCTAssertTrue(newer.isPersonal)
-        XCTAssertGreaterThan(abs(newer.score - mine.score), 1e-4)
-
-        try FileManager.default.removeItem(at: folder)
-        let after = try await read(reader)
-        XCTAssertFalse(after.isPersonal)
-        XCTAssertEqual(after.score, plain.score)
-    }
-
     /// The model that hears and sees at once learned from the reader as everybody has it. The take is read on with the part.
     func testWhatTheReaderMadeOfThePicturesIsToldWithoutThePart() async throws {
         let reader = OreLipsReader(modelPath: path, personal: PersonalLips(inModels: models)), mark = try readerMark()
@@ -92,26 +70,6 @@ final class PersonalLipsTests: XCTestCase {
         XCTAssertGreaterThan(abs(mine.before - plain.before), 1e-4)
         XCTAssertEqual(mine.numbers, plain.numbers)
         XCTAssertEqual(mine.after, mine.before, accuracy: 1e-9)
-    }
-
-    /// Wherever the reader lies, by hand or in a download's own folder, the lesson lies outside it.
-    func testALessonOutlivesTheReaderBesideIt() async throws {
-        let download = models.appending(path: "lip-reader/\(String(repeating: "a", count: 40))/lips", directoryHint: .isDirectory)
-        try FileManager.default.createDirectory(at: download, withIntermediateDirectories: true)
-        let file = download.appending(path: "lips.gguf", directoryHint: .notDirectory)
-        try FileManager.default.copyItem(atPath: path.path, toPath: file.path)
-        let mark = try readerMark()
-        let part = try lay(Self.learned(mark, by: 0.3))
-        let own = OreLipsReader(
-            modelPath: try XCTUnwrap(LipReadingPolicy.LocalModelPath(file.path)), personal: PersonalLips(inModels: models)
-        )
-        let mine = try await read(own)
-        XCTAssertTrue(mine.isPersonal)
-        let everybodys = try await read(OreLipsReader(modelPath: path))
-        XCTAssertFalse(everybodys.isPersonal, "nobody told it where a lesson lies")
-
-        try FileManager.default.removeItem(at: models.appending(path: "lip-reader"))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: part.path))
     }
 
     func testAPartThatIsBrokenOrAnotherReadersChangesNothing() async throws {

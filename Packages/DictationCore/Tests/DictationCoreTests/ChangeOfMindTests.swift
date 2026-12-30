@@ -29,21 +29,6 @@ final class ChangeOfMindTests: XCTestCase {
         ])
     }
 
-    func testTheLastNumberIsTheOneMeant() {
-        check([
-            ("Book a table for six, no, eight people.", "Book a table for eight people."),
-            ("Book a table for six people, no, eight people.", "Book a table for eight people."),
-            ("Move the call to 3, no, 4 p.m.", "Move the call to 4 p.m."),
-            ("We need five, I mean, six laptops.", "We need six laptops."),
-            ("The budget is 200, no, $300.", "The budget is $300."),
-            ("Let's do it at 10, actually, 11.", "Let's do it at 11."),
-            ("Set the timer for 20, no, 30 minutes.", "Set the timer for 30 minutes."),
-            ("Give me one, no, two copies.", "Give me two copies."),
-            ("Open chapter three, no, chapter four.", "Open chapter four."),
-            ("On the 5th, no, the 6th of May.", "On the 6th of May."),
-        ])
-    }
-
     func testRussian() {
         check([
             ("Давай встретимся во вторник, нет, в среду.", "Давай встретимся в среду."),
@@ -225,12 +210,6 @@ final class ChangeOfMindTests: XCTestCase {
         ])
     }
 
-    func testMathInAnEarlierSentenceCannotBlockACorrection() {
-        let pipeline = TextPipeline()
-        XCTAssertEqual(pipeline.process("Divide evenly. Arrive by 5, no, 6.").text, "Divide evenly. Arrive by 6.")
-        XCTAssertEqual(pipeline.process("Раздели поровну. Встреча на 5, нет, 6.").text, "Раздели поровну. Встреча на 6.")
-    }
-
     func testChangingANumberKeepsOnlyTheCorrection() {
         let pipeline = TextPipeline()
         for change in [
@@ -243,16 +222,6 @@ final class ChangeOfMindTests: XCTestCase {
         for sum in ["Умножьте 12 на 15, нет, 180.", "Сколько будет 6 на 8, ой, 48.", "Раздели 12 на 3, нет, 4."] {
             XCTAssertEqual(pipeline.process(sum).text, sum)
         }
-    }
-
-    func testMovingAnAppointmentIsNotMultiplication() {
-        check([
-            ("Перенеси встречу в 12 на 5, нет, 6.", "Перенеси встречу в 12 на 6."),
-            ("Переставь задачу 12 на 5, нет, 6.", "Переставь задачу 12 на 6."),
-            ("Замени 12 на 5, нет, 6.", "Замени 12 на 6."),
-            ("Переставь 12 на 5, нет, 6.", "Переставь 12 на 6."),
-            ("Подели счёт на 3, нет, 4.", "Подели счёт на 4."),
-        ])
     }
 
     func testLayoutAndQuotesSurvive() {

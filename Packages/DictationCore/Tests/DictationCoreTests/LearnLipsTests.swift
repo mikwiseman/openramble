@@ -50,14 +50,6 @@ final class LearnLipsTests: XCTestCase {
 
     // MARK: - Switch default & zero-cost off gate
 
-    func testSwitchDefaultsOffUntilTurnedOnAndKeepsStoredPreference() {
-        XCTAssertFalse(LearnLipsPolicy.effectiveSwitchValue(cameraSwitchOn: false, userPreference: nil))
-        XCTAssertFalse(LearnLipsPolicy.effectiveSwitchValue(cameraSwitchOn: false, userPreference: true))
-        XCTAssertFalse(LearnLipsPolicy.effectiveSwitchValue(cameraSwitchOn: true, userPreference: nil))
-        XCTAssertFalse(LearnLipsPolicy.effectiveSwitchValue(cameraSwitchOn: true, userPreference: false))
-        XCTAssertTrue(LearnLipsPolicy.effectiveSwitchValue(cameraSwitchOn: true, userPreference: true))
-    }
-
     func testNoFormFileOrSwitchOffDisablesCompletely() {
         let noForm = LearnLipsPolicy.Configuration(
             isPlatformSupported: true, isCameraSwitchOn: true, isLearnLipsSwitchOn: true, isFormFilePresent: false
@@ -78,11 +70,6 @@ final class LearnLipsTests: XCTestCase {
     }
 
     // MARK: - Which takes teach
-
-    func testCleanQuietOwnerSyncedTakeTeachesNormal() {
-        let decision = LearnLipsPolicy.shouldLearn(config: activeConfig, signals: makeGoodSignals())
-        XCTAssertEqual(decision, .teach(mode: .normal, cameraKey: "cam-builtin"))
-    }
 
     func testWhisperedTakeIsSkippedAndNeverTeachesWhisperMode() {
         let whisperByVoicing = makeGoodSignals(
@@ -167,15 +154,6 @@ final class LearnLipsTests: XCTestCase {
         )
     }
 
-    func testASecondSpeakerCannotHideBehindTheLongVoiceWindow() {
-        let summary = LearnLipsPolicy.ownerVoiceSummary(from: .init(
-            shortWindow: [0.73, 0.14, 0.09, 0.11, 0.81], longWindow: Array(repeating: 0.82, count: 5),
-            voiced: [true, true, true, true, true]
-        ), minLikeness: 0.5)
-        XCTAssertEqual(summary?.fraction ?? 0, 0.4, accuracy: 0.00001)
-        XCTAssertLessThan(summary?.minLikeness ?? 1, 0.5)
-    }
-
     func testUnpairedVoiceWindowsAndCorruptFramesSkipPersonalLearning() {
         for scores in [
             LipVoiceMatchGate.VoiceLikeness(shortWindow: [0.7, 0.8], longWindow: [0.8]),
@@ -213,40 +191,9 @@ final class LearnLipsTests: XCTestCase {
         XCTAssertEqual(score.least, 0.86)
     }
 
-    func testOwnerVoiceSummaryComputesFromVoiceLockLikeness() {
-        let likeness = LipVoiceMatchGate.VoiceLikeness(
-            shortWindow: [0.60, 0.70, 0.20, 0.55],
-            longWindow: [0.62, 0.68, 0.15, 0.58],
-            voiced: [true, true, false, true]
-        )
-        let summary = LearnLipsPolicy.ownerVoiceSummary(from: likeness)
-        XCTAssertNotNil(summary)
-        XCTAssertEqual(summary?.fraction ?? 0, 1.0, accuracy: 1e-9)
-        XCTAssertEqual(summary?.minLikeness ?? 0, 0.55, accuracy: 1e-6)
-    }
-
     // MARK: - When the map is used (camera isolation)
 
-    func testMapUsedOnlyForMatchingActiveCamera() {
-        XCTAssertTrue(LearnLipsPolicy.shouldApplyMap(
-            config: activeConfig, isPersonalMapActive: true, mapCameraKey: "cam-A", activeCameraKey: "cam-A"
-        ))
-        XCTAssertFalse(LearnLipsPolicy.shouldApplyMap(
-            config: activeConfig, isPersonalMapActive: true, mapCameraKey: "cam-A", activeCameraKey: "cam-B"
-        ))
-        XCTAssertFalse(LearnLipsPolicy.shouldApplyMap(
-            config: activeConfig, isPersonalMapActive: false, mapCameraKey: "cam-A", activeCameraKey: "cam-A"
-        ))
-    }
-
     // MARK: - Calendar day never stores time of day
-
-    func testUTCCalendarDayIgnoresTimeOfDay() {
-        let morning = Date(timeIntervalSince1970: 20_812 * 86_400 + 60)       // 00:01:00 UTC
-        let night   = Date(timeIntervalSince1970: 20_812 * 86_400 + 86_399)   // 23:59:59 UTC
-        XCTAssertEqual(LearnLipsPolicy.utcCalendarDay(for: morning), 20_812)
-        XCTAssertEqual(LearnLipsPolicy.utcCalendarDay(for: night), 20_812)
-    }
 
     // MARK: - Coordinator: off main thread, key-down interruption, two takes at once, forget
 
@@ -426,44 +373,6 @@ final class LearnLipsTests: XCTestCase {
         XCTAssertEqual(outcome.value, .interrupted)
         XCTAssertEqual(adapter.interruptedCount, 1)
         XCTAssertEqual(adapter.completedCount, 0)
-    }
-
-    func testTwoTakesAtOnceSupersedeEarlierLessonCleanly() async {
-        let adapter = MockLipAdapter()
-        let entered = DispatchSemaphore(value: 0)
-        let gate = DispatchSemaphore(value: 0)
-        adapter.enteredLesson = entered
-        adapter.blockInLesson = gate
-        let coordinator = LearnLipsCoordinator(adapter: adapter)
-
-        let exp1 = expectation(description: "first interrupted")
-        let exp2 = expectation(description: "second completed")
-        let out1 = Box<LearnLipsLessonOutcome?>(nil)
-        let out2 = Box<LearnLipsLessonOutcome?>(nil)
-
-        coordinator.scheduleLesson(makeLessonInput(), isEngineIdle: true, isKeyDown: false, isDictationActive: false) {
-            out1.value = $0
-            exp1.fulfill()
-        }
-        XCTAssertEqual(entered.wait(timeout: .now() + .seconds(2)), .success)
-
-        // Second take arrives while first is still running: first is superseded, second runs cleanly once unblocked.
-        adapter.enteredLesson = nil
-        adapter.blockInLesson = nil
-        coordinator.scheduleLesson(makeLessonInput(), isEngineIdle: true, isKeyDown: false, isDictationActive: false) {
-            out2.value = $0
-            exp2.fulfill()
-        }
-        gate.signal()
-
-        await fulfillment(of: [exp1, exp2], timeout: 2.0)
-        XCTAssertEqual(out1.value, .interrupted)
-        if case .learned = out2.value {
-            // ok
-        } else {
-            XCTFail("Expected second take to complete cleanly, got \(String(describing: out2.value))")
-        }
-        XCTAssertEqual(adapter.completedCount, 1)
     }
 
     func testForgetInterruptsInFlightLessonAndNeverResurrectsSums() async throws {

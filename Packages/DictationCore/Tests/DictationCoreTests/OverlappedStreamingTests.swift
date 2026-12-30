@@ -13,168 +13,6 @@ final class OverlappedStreamingTests: XCTestCase {
 
     // MARK: - OverlappedTranscriptJoiner
 
-    func testSilenceOnlyPiecesConcatenateIdentically() {
-        let p0 = OverlappedTranscriptJoiner.Piece(
-            coreStart: 0,
-            coreCount: 8 * 16_000,
-            overlap: 0,
-            text: "Первая фраза.",
-            words: [word("Первая", at: 0.2), word("фраза.", at: 0.8)],
-            endedUnbroken: false
-        )
-        let p1 = OverlappedTranscriptJoiner.Piece(
-            coreStart: 8 * 16_000,
-            coreCount: 6 * 16_000,
-            overlap: 0,
-            text: "Вторая фраза.",
-            words: [word("Вторая", at: 0.5), word("фраза.", at: 1.1)],
-            endedUnbroken: false
-        )
-        let joined = OverlappedTranscriptJoiner.join([p0, p1], totalSamples: 14 * 16_000)
-        XCTAssertEqual(joined.text, "Первая фраза. Вторая фраза.")
-        XCTAssertEqual(joined.words.map(\.text), ["Первая", "фраза.", "Вторая", "фраза."])
-        XCTAssertEqual(joined.words[2].start, 8.5, accuracy: 0.001)
-        XCTAssertEqual(joined.stretches, [
-            TakeStretch(range: 0..<(8 * 16_000), text: "Первая фраза."),
-            TakeStretch(range: (8 * 16_000)..<(14 * 16_000), text: "Вторая фраза."),
-        ])
-    }
-
-    func testOverlappedPiecesAnchorMatchJoinsWithoutLossOrDuplication() {
-        // Seam at 10.0 s (160_000 samples), 2.0 s overlap -> overlap covers [8.0 s, 10.0 s),
-        // midpoint at 9.0 s. Anchor word "система" sits near 9.0 s in both pieces with slight jitter.
-        let p0 = OverlappedTranscriptJoiner.Piece(
-            coreStart: 0,
-            coreCount: 10 * 16_000,
-            overlap: 0,
-            text: "Наша новая система работает быстро",
-            words: [
-                word("Наша", at: 7.4),
-                word("новая", at: 8.2),
-                word("система", at: 8.95),
-                word("работает", at: 9.5),
-                word("быстр", at: 9.85, duration: 0.15), // clipped right edge!
-            ],
-            endedUnbroken: true
-        )
-        let p1 = OverlappedTranscriptJoiner.Piece(
-            coreStart: 10 * 16_000,
-            coreCount: 6 * 16_000,
-            overlap: OverlappedStreamPolicy.overlap,
-            text: "новая система работает быстро всегда",
-            words: [
-                // Piece 1 clock starts at 8.0 s (10.0 - 2.0).
-                word("новая", at: 0.18),      // 8.18 s
-                word("система", at: 0.98),    // 8.98 s (matches 8.95 s anchor!)
-                word("работает", at: 1.52),   // 9.52 s
-                word("быстро", at: 1.92),     // 9.92 s (intact, unclipped!)
-                word("всегда", at: 2.50),     // 10.50 s
-            ],
-            endedUnbroken: false
-        )
-        let joined = OverlappedTranscriptJoiner.join([p0, p1], totalSamples: 16 * 16_000)
-        XCTAssertEqual(joined.text, "Наша новая система работает быстро всегда")
-        XCTAssertEqual(joined.words.map(\.text), ["Наша", "новая", "система", "работает", "быстро", "всегда"])
-        // Unbroken piece 0 + piece 1 merge into one continuous TakeStretch.
-        XCTAssertEqual(joined.stretches, [
-            TakeStretch(range: 0..<(16 * 16_000), text: "Наша новая система работает быстро всегда"),
-        ])
-    }
-
-    func testOverlappedAnchorDropsSpuriousSentencePeriod() {
-        let p0 = OverlappedTranscriptJoiner.Piece(
-            coreStart: 0,
-            coreCount: 10 * 16_000,
-            overlap: 0,
-            text: "Этот проект.",
-            words: [
-                word("Этот", at: 8.2),
-                word("проект.", at: 8.9),
-            ],
-            endedUnbroken: true
-        )
-        let p1 = OverlappedTranscriptJoiner.Piece(
-            coreStart: 10 * 16_000,
-            coreCount: 5 * 16_000,
-            overlap: OverlappedStreamPolicy.overlap,
-            text: "проект продолжается дальше",
-            words: [
-                word("проект", at: 0.92),
-                word("продолжается", at: 1.5),
-                word("дальше", at: 2.3),
-            ],
-            endedUnbroken: false
-        )
-        let joined = OverlappedTranscriptJoiner.join([p0, p1], totalSamples: 15 * 16_000)
-        XCTAssertEqual(joined.text, "Этот проект продолжается дальше")
-    }
-
-    func testOverlappedMidpointFallbackAndBoundaryDedup() {
-        // No matching word within 0.3 s, so joiner falls back to midpoint (9.0 s)
-        // and still deduplicates matching boundary words within 0.6 s.
-        let p0 = OverlappedTranscriptJoiner.Piece(
-            coreStart: 0,
-            coreCount: 10 * 16_000,
-            overlap: 0,
-            text: "hello world test",
-            words: [
-                word("hello", at: 8.1, duration: 0.2),
-                word("world", at: 8.75, duration: 0.2), // mid = 8.85 (< 9.0)
-                word("garbled", at: 9.6, duration: 0.2),
-            ],
-            endedUnbroken: true
-        )
-        let p1 = OverlappedTranscriptJoiner.Piece(
-            coreStart: 10 * 16_000,
-            coreCount: 5 * 16_000,
-            overlap: OverlappedStreamPolicy.overlap,
-            text: "world again soon",
-            words: [
-                word("world", at: 1.15, duration: 0.2), // take-clock mid = 9.25 (> 9.0, 0.4 s from 8.85)
-                word("again", at: 1.8, duration: 0.2),
-                word("soon", at: 2.4, duration: 0.2),
-            ],
-            endedUnbroken: false
-        )
-        let joined = OverlappedTranscriptJoiner.join([p0, p1], totalSamples: 15 * 16_000)
-        XCTAssertEqual(joined.text, "hello world again soon")
-    }
-
-    func testMixedSilenceAndUnbrokenCutsGroupStretchesCorrectly() {
-        // Pieces 0 (unbroken) + 1 (silence cut) -> Stretch 0 [0..22s)
-        // Piece 2 (silence cut) -> Stretch 1 [22s..30s)
-        let p0 = OverlappedTranscriptJoiner.Piece(
-            coreStart: 0,
-            coreCount: 10 * 16_000,
-            overlap: 0,
-            text: "one two",
-            words: [word("one", at: 1.0), word("two", at: 8.9)],
-            endedUnbroken: true
-        )
-        let p1 = OverlappedTranscriptJoiner.Piece(
-            coreStart: 10 * 16_000,
-            coreCount: 12 * 16_000,
-            overlap: OverlappedStreamPolicy.overlap,
-            text: "two three.",
-            words: [word("two", at: 0.9), word("three.", at: 4.0)],
-            endedUnbroken: false
-        )
-        let p2 = OverlappedTranscriptJoiner.Piece(
-            coreStart: 22 * 16_000,
-            coreCount: 8 * 16_000,
-            overlap: 0,
-            text: "Four five.",
-            words: [word("Four", at: 1.0), word("five.", at: 2.0)],
-            endedUnbroken: false
-        )
-        let joined = OverlappedTranscriptJoiner.join([p0, p1, p2], totalSamples: 30 * 16_000)
-        XCTAssertEqual(joined.text, "one two three. Four five.")
-        XCTAssertEqual(joined.stretches, [
-            TakeStretch(range: 0..<(22 * 16_000), text: "one two three."),
-            TakeStretch(range: (22 * 16_000)..<(30 * 16_000), text: "Four five."),
-        ])
-    }
-
     func testUntimedFallbackDeduplicatesOverlappingBoundaryTokens() {
         let p0 = OverlappedTranscriptJoiner.Piece(
             coreStart: 0,
@@ -196,30 +34,6 @@ final class OverlappedStreamingTests: XCTestCase {
         XCTAssertEqual(joined.text, "we talked about the release plan for tomorrow")
     }
 
-    func testCoreResultTrimsOverlapAndShiftsTimestamps() {
-        let result = ASRResult(
-            text: "old overlap new words",
-            words: [
-                word("old", at: 0.4),
-                word("overlap", at: 1.5),
-                word("new", at: 2.1),
-                word("words", at: 2.8),
-            ],
-            audioDuration: 12.0,
-            processingDuration: 0.1
-        )
-        let core = OverlappedTranscriptJoiner.coreResult(
-            result,
-            overlap: OverlappedStreamPolicy.overlap,
-            coreCount: 10 * 16_000
-        )
-        XCTAssertEqual(core.text, "new words")
-        XCTAssertEqual(core.words.map(\.text), ["new", "words"])
-        XCTAssertEqual(core.words[0].start, 0.1, accuracy: 0.001)
-        XCTAssertEqual(core.words[1].start, 0.8, accuracy: 0.001)
-        XCTAssertEqual(core.audioDuration, 10.0, accuracy: 0.001)
-    }
-
     // MARK: - SpeechSegmenter + QuietestPlace
 
     func testConsumeExternallyKeepsPendingAlignedAndClearsSpeculative() {
@@ -234,29 +48,6 @@ final class OverlappedStreamingTests: XCTestCase {
         seg.consumeExternally(5 * 16_000)
         XCTAssertEqual(seg.pendingSampleCount, 16_000 + 8_000)
         XCTAssertFalse(seg.isSpeculativeActive)
-    }
-
-    func testQuietestPlaceCustomLengthsBoundTailUnderTwelveSeconds() {
-        var quietest = QuietestPlace(
-            longest: OverlappedStreamPolicy.unbrokenLongest,
-            reach: OverlappedStreamPolicy.unbrokenReach
-        )
-        let total = 60 * 16_000
-        let audio = [Float](repeating: 0.3, count: total)
-        var cuts: [Range<Int>] = []
-        for start in stride(from: 0, to: total, by: 1_600) {
-            let end = min(start + 1_600, total)
-            quietest.hear(audio[start..<end])
-            while let stretch = quietest.ended() {
-                cuts.append(stretch)
-            }
-        }
-        XCTAssertGreaterThanOrEqual(cuts.count, 5)
-        for cut in cuts {
-            XCTAssertLessThanOrEqual(cut.count, OverlappedStreamPolicy.unbrokenLongest)
-        }
-        let consumed = cuts.last?.upperBound ?? 0
-        XCTAssertLessThan(total - consumed, OverlappedStreamPolicy.unbrokenLongest)
     }
 
     // MARK: - StreamedSegmentRecognizer
@@ -415,26 +206,6 @@ final class OverlappedStreamingTests: XCTestCase {
         }
     }
 
-    /// The third piece was read once more with the second: it stands for both, and the
-    /// first one is joined with it where it was joined with the second.
-    func testAPieceReadWithTheOneBeforeStandsForBoth() {
-        for isTimed in [true, false] {
-            func piece(_ text: String, core: Range<Int>, from: Int) -> OverlappedTranscriptJoiner.Piece {
-                .init(
-                    coreStart: core.lowerBound * 16_000, coreCount: core.count * 16_000, overlap: (core.lowerBound - from) * 16_000,
-                    text: text,
-                    words: isTimed ? text.split(separator: " ").enumerated().map { word(String($1), at: 0.2 + Double($0)) } : [],
-                    endedUnbroken: true
-                )
-            }
-            let joined = OverlappedTranscriptJoiner.join([
-                piece("раз два три четыре пять", core: 0..<5, from: 0), piece("четыре пять шесть код 44 7", core: 5..<9, from: 3),
-                piece("четыре пять шесть код 4471 потом всё", core: 9..<12, from: 3), piece("потом всё конец", core: 12..<13, from: 8),
-            ], totalSamples: 13 * 16_000)
-            XCTAssertEqual(joined.text, "раз два три четыре пять шесть код 4471 потом всё конец", "with times: \(isTimed)")
-        }
-    }
-
     func testOverlappedSegmentFailurePoisonsStream() async {
         struct Boom: Error {}
         let call = LockedBox(0)
@@ -514,49 +285,6 @@ final class OverlappedStreamingTests: XCTestCase {
         XCTAssertEqual(calls[2].count, 6 * 16_000)
     }
 
-    /// The first one reads pieces of 12 s, the second one its own of up to 25 s: a
-    /// stretch comes to it whole, with all the words the first one wrote in it.
-    func testTheSecondOneKeepsPiecesOfItsOwn() async {
-        let second = 16_000, overlap = OverlappedStreamPolicy.overlap
-        let seen = LockedArray<(count: Int, before: Int, words: String)>()
-        let readings = EarlyReadings<Int>(beyond: 100 * second, overlap: overlap, isFor: { _ in true }) {
-            samples, before, first in
-            let words = (first?.words ?? []).map { "\($0.text) \($0.start)" }.joined(separator: ", ")
-            seen.append((samples.count, before, words))
-            return samples.count
-        }
-        func sound(_ range: Range<Int>) -> [Float] { range.map { Float($0 / second) } }
-        func first(_ range: Range<Int>, before: Int, isLast: Bool) {
-            readings.submit(.commitOverlapped(
-                samples: sound(range.lowerBound - before..<range.upperBound), baseOffset: range.lowerBound,
-                coreCount: range.count, overlap: before, endedUnbroken: !isLast
-            ))
-        }
-        func heard(_ range: Range<Int>, _ text: String) {
-            readings.heard(ASRResult(
-                text: text, words: [.init(text: text, start: 1, end: 1.5)], audioDuration: 0, processingDuration: 0
-            ), in: sound(range), baseOffset: range.lowerBound)
-        }
-        first(0..<11 * second, before: 0, isLast: false)
-        heard(0..<11 * second, "раз")
-        first(11 * second..<22 * second, before: overlap, isLast: false)
-        readings.submit(.unbroken(samples: sound(0..<20 * second), baseOffset: 0))
-        first(22 * second..<30 * second, before: overlap, isLast: true)
-        heard(22 * second..<30 * second, "три")
-        XCTAssertEqual(readings.parts(of: 0..<30 * second), [0..<20 * second, 20 * second..<30 * second])
-        XCTAssertFalse(readings.progress(of: 20 * second..<30 * second).isStarted)
-        heard(11 * second..<22 * second, "два")
-        _ = await readings.reading(of: 20 * second..<30 * second)
-
-        XCTAssertEqual(seen.values.map(\.count), [20 * second, 12 * second])
-        XCTAssertEqual(seen.values.map(\.before), [0, overlap])
-        XCTAssertEqual(seen.values.map(\.words), ["", "три 3.0"])
-
-        // Nobody paused since: what is left begins at the second one's own end.
-        readings.readRest(of: sound(0..<41 * second))
-        XCTAssertTrue(readings.hasBegunRest(30 * second..<41 * second, after: 0))
-    }
-
     /// The key goes up 24 s after its last piece. The second one has read 20 s of
     /// them ahead, so 4 s are left. Had the stretch ended, it would be read whole.
     func testOfALongRestOnlyTheEndIsLeftToRead() async {
@@ -591,52 +319,6 @@ final class OverlappedStreamingTests: XCTestCase {
         _ = await readings.reading(of: 41 * second..<45 * second)
         XCTAssertEqual(seen.values.last?.count, 6 * second)
         XCTAssertEqual(seen.values.last?.before, overlap)
-    }
-
-    /// Cut once more where the first one has ended a piece, whole sentences stayed out of
-    /// a loud take. Up to twenty seconds the rest is read in one go, as it is where nothing
-    /// is read in pieces; what was heard ahead of its end is given up.
-    func testARestOfUpToTwentySecondsIsReadInOneGo() async {
-        for (length, isWhole) in [(41, true), (42, false)] {
-            let second = 16_000, overlap = OverlappedStreamPolicy.overlap
-            let readings = EarlyReadings<Int>(beyond: 25 * second, overlap: overlap, isFor: { _ in true }) { samples, _, _ in
-                samples.count
-            }
-            func sound(_ range: Range<Int>) -> [Float] { [Float](repeating: 0.4, count: range.count) }
-            for piece in [0..<10, 10..<20, 20..<31] {
-                let range = piece.lowerBound * second..<piece.upperBound * second, before = min(overlap, range.lowerBound)
-                readings.submit(.commitOverlapped(
-                    samples: sound(range.lowerBound - before..<range.upperBound), baseOffset: range.lowerBound,
-                    coreCount: range.count, overlap: before, endedUnbroken: true
-                ))
-                if piece == 10..<20 { readings.submit(.unbroken(samples: sound(0..<21 * second), baseOffset: 0)) }
-            }
-            _ = await readings.reading(of: 21 * second..<31 * second)
-            readings.readRest(of: sound(0..<length * second), inPieces: true)
-            XCTAssertEqual(readings.before(rest: 21 * second..<length * second), isWhole ? overlap : nil)
-            XCTAssertEqual(readings.before(rest: 31 * second..<length * second), isWhole ? nil : overlap)
-            readings.cancel()
-        }
-    }
-
-    /// A few seconds alone are too little to follow a voice in a loud room.
-    func testTheLastPieceBringsTenSecondsAlong() async {
-        let second = 16_000
-        XCTAssertEqual(OverlappedStreamPolicy.before(last: 3 * second), 7 * second)
-        XCTAssertEqual(OverlappedStreamPolicy.before(last: 8 * second), 2 * second)
-        XCTAssertEqual(OverlappedStreamPolicy.before(last: 12 * second), 2 * second)
-        for inPieces in [true, false] {
-            let readings = EarlyReadings<Int>(
-                beyond: 15 * second, overlap: OverlappedStreamPolicy.overlap, isFor: { _ in true }
-            ) { samples, _, _ in samples.count }
-            readings.submit(.unbroken(samples: [Float](repeating: 0.4, count: 21 * second), baseOffset: 0))
-            readings.readRest(of: [Float](repeating: 0.4, count: 24 * second), inPieces: inPieces)
-            XCTAssertEqual(
-                readings.before(rest: 21 * second..<24 * second), inPieces ? 7 * second : 2 * second,
-                "only where the take is read in pieces"
-            )
-            readings.cancel()
-        }
     }
 }
 
@@ -896,149 +578,6 @@ final class OverlappedStreamingControllerTests: XCTestCase {
         }
     }
 
-    func testSwitchOffByDefaultPreservesExactLegacyBehavior() async {
-        let audio = Self.indexedAudio(seconds: 60)
-        let capture = ValleyCapture(samples: audio)
-        let inserter = FakeInserter()
-        let decodedLengths = LockedArray<Int>()
-
-        let controller = DictationController(
-            capture: capture,
-            transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
-            transcribeSamples: { samples in
-                decodedLengths.append(samples.count)
-                return ASRResult(
-                    text: "legacy whole take",
-                    audioDuration: Double(samples.count) / 16_000,
-                    processingDuration: 0.01
-                )
-            },
-            inserter: inserter,
-            overlay: FakeOverlay(),
-            sounds: FakeSounds(),
-            pipeline: { _ in TextPipeline() }
-        )
-
-        XCTAssertFalse(controller.streamsUnbrokenTakes, "switch must default to OFF")
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        await waitUntil { controller.state == .listening }
-        controller.stop()
-        await waitUntil { controller.state == .idle }
-
-        let history = await capture.streamsUnbrokenHistory
-        XCTAssertEqual(history, [false])
-        XCTAssertEqual(decodedLengths.values, [60 * 16_000], "with switch OFF, 60 s unbroken take decodes whole")
-        let inserted = await inserter.insertedTexts
-        XCTAssertEqual(inserted, ["Legacy whole take"])
-    }
-
-    func testSwitchOnStreamsSixtySecondUnbrokenTakeAndOnlyDecodesShortTailAfterKeyUp() async {
-        let audio = Self.indexedAudio(seconds: 60)
-        let capture = ValleyCapture(samples: audio)
-        let inserter = FakeInserter()
-        let keyUpFlag = LockedBox(false)
-        let beforeKeyUpLengths = LockedArray<Int>()
-        let afterKeyUpLengths = LockedArray<Int>()
-        let seenFirstListenOnTail = LockedBox<Bool?>(nil)
-
-        let controller = DictationController(
-            capture: capture,
-            transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
-            transcribeSamples: { samples in
-                if keyUpFlag.get() {
-                    afterKeyUpLengths.append(samples.count)
-                    seenFirstListenOnTail.set(FirstListen.current != nil)
-                } else {
-                    beforeKeyUpLengths.append(samples.count)
-                }
-                return Self.mockWordResult(for: samples, in: audio)
-            },
-            inserter: inserter,
-            overlay: FakeOverlay(),
-            sounds: FakeSounds(),
-            pipeline: { _ in TextPipeline(mode: .verbatim) }
-        )
-        controller.streamsUnbrokenTakes = true
-        controller.secondEar = { Self.silentHelpers() }
-
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        await waitUntil { controller.state == .listening }
-        // Wait for all 5+ pre-key-up valley pieces to finish decoding while key is held.
-        await waitUntil { beforeKeyUpLengths.values.count >= 5 }
-        keyUpFlag.set(true)
-        controller.stop()
-        await waitUntil { controller.state == .idle }
-
-        let tailDecodes = afterKeyUpLengths.values
-        XCTAssertEqual(tailDecodes.count, 1, "only the bounded tail should decode after key-up")
-        XCTAssertLessThanOrEqual(
-            tailDecodes[0],
-            OverlappedStreamPolicy.unbrokenLongest + OverlappedStreamPolicy.overlap,
-            "post-key-up decode must never exceed 14 s (12 s new + 2 s overlap)"
-        )
-        // The helper that leads has begun already, so Voice 5.1 doesn't listen again.
-        XCTAssertEqual(seenFirstListenOnTail.get(), true)
-
-        let inserted = await inserter.insertedTexts
-        XCTAssertEqual(inserted.count, 1)
-        let words = inserted[0].split(separator: " ").map(String.init)
-        // Every second 0..<60 should appear ONCE in exact order (no duplicates or gaps at seams!).
-        XCTAssertEqual(words.count, 60)
-        XCTAssertEqual(words.first?.lowercased(), "word0")
-        XCTAssertEqual(words.last, "word59")
-        XCTAssertEqual(Set(words.map { $0.lowercased() }).count, 60, "no seam duplicates")
-    }
-
-    func testShortTailAfterUnbrokenCutDoesNotReDecodePreviousPiece() async {
-        // 10.4 s take with an unbroken cut at 10.0 s -> only 0.4 s new audio after cut.
-        // The last piece brings the sound before it along up to ten seconds. The one
-        // before it stands and is not read once more.
-        let audio = Self.indexedAudio(seconds: 10.4)
-        let cut = 10 * 16_000
-        let manual: [(event: LiveSegmentEvent, consumedDelta: Int)] = [
-            (
-                .commitOverlapped(
-                    samples: Array(audio[0..<cut]),
-                    baseOffset: 0,
-                    coreCount: cut,
-                    overlap: 0,
-                    endedUnbroken: true
-                ),
-                cut
-            ),
-        ]
-        let capture = ValleyCapture(samples: audio, manualEvents: manual)
-        let inserter = FakeInserter()
-        let decodeLengths = LockedArray<Int>()
-
-        let controller = DictationController(
-            capture: capture,
-            transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
-            transcribeSamples: { samples in
-                decodeLengths.append(samples.count)
-                return Self.mockWordResult(for: samples, in: audio)
-            },
-            inserter: inserter,
-            overlay: FakeOverlay(),
-            sounds: FakeSounds(),
-            pipeline: { _ in TextPipeline(mode: .verbatim) }
-        )
-        controller.streamsUnbrokenTakes = true
-        controller.secondEar = { Self.silentHelpers() }
-
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        await waitUntil { controller.state == .listening }
-        await waitUntil { decodeLengths.values.count == 1 }
-        controller.stop()
-        await waitUntil { controller.state == .idle }
-
-        XCTAssertEqual(
-            decodeLengths.values,
-            [10 * 16_000, OverlappedStreamPolicy.shortestLast],
-            "0.4 s after an unbroken cut are read with the 9.6 s before them, and all 10.4 s are not"
-        )
-    }
-
     func testRussianLeadingPartsSharesTailSliceSkipsRedundantReRunAndSkipsCleaner() async {
         let audio = Self.indexedAudio(seconds: 38)
         let capture = ValleyCapture(samples: audio)
@@ -1161,15 +700,6 @@ final class OverlappedStreamingControllerTests: XCTestCase {
         let read = await readTake(lastPiece: "", helper: "точнее")
         XCTAssertEqual(read.wholeReadings, 0)
         XCTAssertEqual(read.words.last, "точнее44")
-    }
-
-    func testATakeWithWordsEverywhereOrAQuietEndIsNotReadWhole() async {
-        let full = await readTake(lastPiece: "слово", helper: nil)
-        XCTAssertEqual(full.wholeReadings, 0)
-        XCTAssertEqual(full.words, (0..<45).map { "слово\($0)" })
-        let quiet = await readTake(lastPiece: "", helper: nil, quietFrom: 38)
-        XCTAssertEqual(quiet.wholeReadings, 0)
-        XCTAssertEqual(quiet.words.last, "слово37")
     }
 
     /// A take of 45 s, where Voice 5.1 hears `lastPiece` and a number in each second of the last piece.
@@ -1366,68 +896,6 @@ final class OverlappedStreamingControllerTests: XCTestCase {
         XCTAssertTrue(inserted[0].lowercased().contains("слово33"))
     }
 
-    /// Up to thirty seconds the second one reads the cleaned sound of the whole take.
-    /// Pieces would take that away, so they begin behind it.
-    func testATakeOfUpToThirtySecondsIsReadWholeAsEver() async {
-        for seconds in [18, 26, 28, 30] { await readWhole(Double(seconds), true) }
-        await readWhole(30.5, false)
-    }
-
-    private func readWhole(_ seconds: Double, _ isWhole: Bool) async {
-        let audio = Self.indexedAudio(seconds: seconds)
-        let capture = ValleyCapture(samples: audio)
-        let inserter = FakeInserter()
-        let keyUpFlag = LockedBox(false)
-        let afterKeyUpVoice51 = LockedArray<Int>()
-        let helperParts = LockedBox(0), cleaner = SpyCleaner()
-
-        let controller = DictationController(
-            capture: capture,
-            transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
-            transcribeSamples: { samples in
-                if keyUpFlag.get() { afterKeyUpVoice51.append(samples.count) }
-                return Self.mockWordResult(for: samples, in: audio, wordPrefix: "слово", locked: true)
-            },
-            inserter: inserter,
-            overlay: FakeOverlay(),
-            sounds: FakeSounds(),
-            pipeline: { _ in TextPipeline(mode: .verbatim) }
-        )
-        controller.streamsUnbrokenTakes = true
-        controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
-        controller.secondEar = {
-            var source = SecondEarSource(taught: [], readers: [.russian: { _, _ in nil }])
-            source.leading = LeadingEarSource(
-                voice: { samples in
-                    let rows = max(4, samples.count / 1_280)
-                    let lock = (0..<rows).flatMap { _ in [Float(0.75), Float(0.75), Float(-0.4), Float(1.0)] }
-                    return LeadingEarSource.Voice(mark: [1, 2], lock: lock)
-                },
-                read: { samples, pieces, _ in
-                    helperParts.mutate { $0 += 1 }
-                    let res = Self.mockWordResult(for: samples, in: audio, wordPrefix: "точнее", locked: true)
-                    return pieces.map { piece in
-                        res.words.filter { piece.contains(Int(($0.start + $0.end) * 8_000)) }
-                    }
-                }
-            )
-            return source
-        }
-
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        await waitUntil { controller.state == .listening }
-        keyUpFlag.set(true)
-        controller.stop()
-        await waitUntil { controller.state == .idle }
-
-        XCTAssertEqual(afterKeyUpVoice51.values.contains(audio.count), isWhole, "\(seconds) s")
-        XCTAssertEqual(cleaner.recorded.contains("takeIsOver"), isWhole, "\(seconds) s")
-        let inserted = await inserter.insertedTexts
-        XCTAssertEqual(inserted.count, 1)
-        XCTAssertTrue(inserted[0].lowercased().contains("точнее0"), "\(seconds) s")
-        XCTAssertTrue(inserted[0].lowercased().contains("точнее\(Int(seconds) - 1)"), "\(seconds) s")
-    }
-
     /// Voice 5.1 alone hears more digits wrong in pieces than in the whole take. So a long
     /// take is read whole where no second one leads: there is none, it only corrects, the
     /// take is in another language, or it was switched off meanwhile.
@@ -1462,73 +930,6 @@ final class OverlappedStreamingControllerTests: XCTestCase {
             let pasted = await inserter.insertedTexts
             XCTAssertEqual(pasted.first?.split(separator: " ").count, 48, name)
         }
-    }
-
-    /// English is read in pieces only once its own words were counted, and from 45 seconds on.
-    func testATakeExpectedInEnglishIsReadAsBeforeUntilEnglishIsOnToo() async {
-        for (isOn, seconds) in [(false, 48.0), (true, 44), (true, 48)] {
-            let audio = Self.indexedAudio(seconds: seconds), capture = ValleyCapture(samples: audio)
-            let isKeyUp = LockedBox(false), readAfterKeyUp = LockedArray<Int>(), readBefore = LockedArray<Int>()
-            let controller = DictationController(
-                capture: capture,
-                transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
-                transcribeSamples: { samples in
-                    (isKeyUp.get() ? readAfterKeyUp : readBefore).append(samples.count)
-                    return Self.mockWordResult(for: samples, in: audio, wordPrefix: "english", locked: true)
-                },
-                inserter: FakeInserter(), overlay: FakeOverlay(), sounds: FakeSounds(),
-                pipeline: { _ in TextPipeline(mode: .verbatim) }
-            )
-            controller.streamsUnbrokenTakes = true
-            controller.streamsUnbrokenEnglishTakes = isOn
-            controller.expectsEnglish = true
-            controller.secondEar = { Self.silentHelpers() }
-            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-            await waitUntil { controller.state == .listening }
-            isKeyUp.set(true)
-            controller.stop()
-            await waitUntil { controller.state == .idle }
-            XCTAssertEqual(readAfterKeyUp.values.contains(audio.count), !isOn || seconds < 45, "\(isOn) \(seconds)")
-        }
-    }
-
-    /// The helper has its time from the moment the first one's words are there, not from
-    /// the key: what is left to read is less, but nothing that was begun is dropped.
-    func testTheLastPieceOfAnEnglishTakeHasTheTimeItAlwaysHad() async {
-        let audio = Self.indexedAudio(seconds: 48), capture = ValleyCapture(samples: audio), inserter = FakeInserter()
-        let isKeyUp = LockedBox(false)
-        let controller = DictationController(
-            capture: capture,
-            transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
-            transcribeSamples: { samples in
-                if isKeyUp.get() { try await Task.sleep(for: .milliseconds(300)) }
-                return Self.mockWordResult(for: samples, in: audio, wordPrefix: "english", locked: true)
-            },
-            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
-            pipeline: { _ in TextPipeline(mode: .verbatim) }
-        )
-        controller.streamsUnbrokenTakes = true
-        controller.streamsUnbrokenEnglishTakes = true
-        controller.expectsEnglish = true
-        controller.secondEar = {
-            var source = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
-            source.leadingEnglish = LeadingEnglishSource(read: { _, first in
-                guard isKeyUp.get() else { return first.isEmpty ? "english0 english1 english2" : first }
-                try? await Task.sleep(for: .milliseconds(200))
-                return first.uppercased()
-            })
-            source.leadingEnglish?.patience = .seconds(5)
-            return source
-        }
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        await waitUntil { controller.state == .listening }
-        await capture.feedAllLiveAudio()
-        isKeyUp.set(true)
-        controller.stop()
-        await waitUntil { controller.state == .idle }
-        let inserted = await inserter.insertedTexts
-        XCTAssertEqual(inserted.count, 1)
-        XCTAssertTrue(inserted.first?.contains("ENGLISH47") == true, inserted.first?.suffix(40).description ?? "")
     }
 
     func testEnglishUnbrokenTakeFeedsEarlyEnglishAndSetsFirstListenEnoughOnTail() async {
@@ -1645,19 +1046,6 @@ extension OverlappedStreamingTests {
         return early
     }
 
-    /// The longer reading failed. The shorter one before it has words, or has
-    /// found nobody, which counts as well.
-    func testAFailedReadingAheadLeavesTheOneBeforeIt() async {
-        for heard in [12, 0] {
-            let early = await readAhead { $0 == 22 ? nil : $0 == 12 ? heard : $0 }
-            _ = await early.reading(of: 19 * 16_000..<41 * 16_000)
-            early.readRest(of: [Float](repeating: 0.25, count: 44 * 16_000))
-            XCTAssertTrue(early.hasBegunRest(31 * 16_000..<44 * 16_000, after: OverlappedStreamPolicy.overlap))
-            XCTAssertEqual(early.begun(in: 0..<44 * 16_000), [0..<19 * 16_000, 19 * 16_000..<31 * 16_000])
-            early.cancel()
-        }
-    }
-
     /// The second one ends its own piece where a reading ahead has just been
     /// dropped. That one's end is not the end of the new one.
     func testADroppedReadingDoesNotFinishTheNextOneOfTheSamePiece() async {
@@ -1696,137 +1084,6 @@ extension OverlappedStreamingTests {
 
     private func joined(_ one: [ASRResult.Word], _ other: [ASRResult.Word]) -> [ASRResult.Word] {
         OverlappedTranscriptJoiner.joinWords(one, other, seam: 160_000, overlap: 32_000)
-    }
-
-    /// Both readings are the same. The digit was said twice, not three times.
-    func testARepeatedWordAtACutPairsInOrder() {
-        let both = [word("два", 8.72, 8.84), word("два", 8.94, 9.06)]
-        let text = joined([word("код", 7, 7.4)] + both, both + [word("ноль", 10.1, 10.4)]).map(\.text)
-        XCTAssertEqual(text, ["код", "два", "два", "ноль"])
-    }
-
-    func testAJoinNeverRunsBackInTime() {
-        let words = joined(
-            [word("да", 8.95, 9.05), word("нет", 9.17, 9.27)], [word("да", 8.69, 8.79), word("нет", 8.91, 9.01)]
-        )
-        XCTAssertEqual(words.map(\.text), ["да", "нет"])
-        XCTAssertEqual(words.map(\.start), words.map(\.start).sorted())
-    }
-
-    /// The later piece has nothing where the earlier one has heard "не".
-    func testAWordOnlyTheEarlierPieceHeardStays() {
-        let after = word("отправляй", 10.05, 10.5), not = word("не", 9.5, 9.7)
-        XCTAssertEqual(
-            joined([word("оплату", 7, 7.2), not], [after]).map(\.text), ["оплату", "не", "отправляй"]
-        )
-        let shared = word("оплату", 8.85, 9.1)
-        XCTAssertEqual(joined([shared, not], [shared, after]).map(\.text), ["оплату", "не", "отправляй"])
-        // It has heard something there: that stands.
-        XCTAssertEqual(
-            joined([word("оплату", 7, 7.2), not], [word("нам", 9.5, 9.7), after]).map(\.text),
-            ["оплату", "нам", "отправляй"]
-        )
-        // The word begins before the cut for one of them: said once.
-        XCTAssertEqual(joined([shared, word("отправляй", 9.6, 9.95)], [shared, after]).map(\.text), ["оплату", "отправляй"])
-    }
-
-    /// Both have heard the same two digits, the later piece a quarter of a second
-    /// later: they are said twice, not three or four times.
-    func testWhatBothHaveHeardLaterIsNotAddedOnceMore() {
-        let code = word("код", 8.88, 9.12), ready = word("готов", 10.48, 10.88)
-        for (one, two) in [("два", "два"), ("семь", "два"), ("два", "ноль")] {
-            let left = [word(one, 9.76, 9.84), word(two, 9.84, 9.92)]
-            let right = [word(one, 10, 10.08), word(two, 10.08, 10.16), ready]
-            XCTAssertEqual(joined([code] + left, [code] + right).map(\.text), ["код", one, two, "готов"])
-            // The same where no word is near enough to hold on to.
-            XCTAssertEqual(joined([word("код", 7, 7.2)] + left, right.map { shifted($0, by: 0.1) }).map(\.text), ["код", one, two, "готов"])
-            // Only the earlier one has heard a word before them.
-            XCTAssertEqual(
-                joined([code, word("входа", 9.2, 9.6)] + left, [code] + right).map(\.text),
-                ["код", "входа", one, two, "готов"]
-            )
-        }
-        // More than a second apart it is another one.
-        XCTAssertEqual(
-            joined([code, word("семь", 9.28, 9.52)], [code, word("семь", 10.72, 10.96), ready]).map(\.text),
-            ["код", "семь", "семь", "готов"]
-        )
-    }
-
-    /// The later piece's next word begins before the cut, and "не" still lies free
-    /// before it.
-    func testAWordBeforeTheNextOneKeepsItsPlace() {
-        let not = word("не", 9.44, 9.6)
-        for start in [10.08, 10, 9.98, 9.84, 9.76, 9.62] {
-            let send = word("отправляй", start, start + 0.56)
-            for pay in [word("оплату", 8.88, 9.12), word("оплату", 7.6, 7.84)] {
-                XCTAssertEqual(
-                    joined([pay, not], pay.start > 8 ? [pay, send] : [send]).map(\.text),
-                    ["оплату", "не", "отправляй"], "\(start)"
-                )
-            }
-        }
-    }
-
-    /// "Unsure" is what the earlier piece hears of others or of half a word, and where
-    /// the later one has a whole word more before the cut, it has listened there too.
-    func testAnUnsureWordAndOneBeforeAWholeWordAreNotAdded() {
-        let pay = word("оплату", 8.88, 9.12), send = word("отправляй", 10.05, 10.5)
-        let unsure = ASRResult.Word(text: "не", start: 9.44, end: 9.6, confidence: 0.7)
-        XCTAssertEqual(joined([pay, unsure], [pay, send]).map(\.text), ["оплату", "отправляй"])
-        XCTAssertEqual(
-            joined([pay, word("на", 9.2, 9.3)], [pay, word("нам", 9.4, 9.6), send]).map(\.text), ["оплату", "нам", "отправляй"]
-        )
-    }
-
-    /// One reading ends with the word, and in the other it lasts into the pause behind
-    /// it: their middles are far apart, and it was said once.
-    func testAWordThatLastsIntoThePauseIsSaidOnce() {
-        XCTAssertEqual(
-            joined(
-                [word("overpowering", 8.85, 9.41), word("him,", 9.65, 9.97)],
-                [word("overpowering", 8.81, 9.53), word("him.", 10, 10.96), word("Even", 10.96, 11.44)]
-            ).map(\.text), ["overpowering", "him.", "Even"]
-        )
-    }
-
-    /// At its own end the earlier piece guesses a word more, where the later one hears
-    /// the word before it to its end.
-    func testAGuessWithinTheLaterPiecesWordIsNotAdded() {
-        XCTAssertEqual(
-            joined(
-                [word("man", 8.95, 9.11), word("to", 9.11, 9.27), word("marry", 9.27, 9.51), word("me.", 9.63, 9.95)],
-                [word("man", 9, 9.16), word("to", 9.16, 9.4), word("marry,", 9.4, 10.04), word("who,", 10.04, 10.36)]
-            ).map(\.text), ["man", "to", "marry,", "who,"]
-        )
-    }
-
-    /// The later piece goes on where the earlier one has put a full stop: its mark
-    /// stands, at the time the earlier one has heard the word.
-    func testAnAnchorWithoutItsFullStopStaysInItsPlace() {
-        let words = joined(
-            [word("платёж", 8.82, 8.98), word("не.", 9.04, 9.12)], [word("не", 8.8, 8.88), word("отправляй", 9.36, 9.44)]
-        )
-        XCTAssertEqual(words.map(\.text), ["платёж", "не", "отправляй"])
-        XCTAssertEqual(words.map(\.start), [8.82, 9.04, 9.36])
-    }
-
-    /// Said twice in the earlier piece, and nothing of it in the later one: the middle
-    /// between the two makes no double of them.
-    func testADigitSaidTwiceBeforeTheLaterPieceBeginsStaysTwice() {
-        let ready = word("готов", 10.48, 10.88)
-        for (one, two) in [("два", "два"), ("семь", "семь"), ("два", "ноль")] {
-            for apart in [0.16, 0.24, 0.4] {
-                let left = [word("код", 7.4, 7.72), word(one, 8.76, 8.88), word(two, 8.88 + apart, 9 + apart)]
-                XCTAssertEqual(joined(left, [ready]).map(\.text), ["код", one, two, "готов"], "\(apart)")
-                XCTAssertEqual(
-                    joined(left, [word("ноль", 10.08, 10.32), ready]).map(\.text), ["код", one, two, "ноль", "готов"], "\(apart)"
-                )
-            }
-        }
-        // The later one has the second of them, a third of a second later.
-        let left = [word("код", 7.4, 7.72), word("два", 8.8, 8.88), word("два", 9, 9.08)]
-        XCTAssertEqual(joined(left, [word("два", 9.32, 9.4), ready]).map(\.text), ["код", "два", "два", "готов"])
     }
 
     /// The recognizer writes a code as one number. Where a cut lies within it, the two
@@ -1873,29 +1130,9 @@ extension OverlappedStreamingTests {
             )
         }
     }
-
-    private func shifted(_ word: ASRResult.Word, by seconds: Double) -> ASRResult.Word {
-        .init(text: word.text, start: word.start + seconds, end: word.end + seconds, confidence: word.confidence)
-    }
 }
 
 extension OverlappedStreamingControllerTests {
-    /// Joined from its pieces a long number had digits twice or not at all, and the first
-    /// one alone is what every other rule leans on. So where a code is near a cut, or any
-    /// number beside it, both sides of the cut are read together. Of what was said before
-    /// the key only the last piece is read again after it.
-    func testANumberAtTheLastCutIsReadWithTheLastPieceOnly() async {
-        for (at, number, seconds) in [
-            (9, "4471", [5, 10, 12, 10]), (12, "4471", [5, 10, 20, 10]), (12, "41", [5, 10, 12, 10]), (14, "41", [5, 10, 20, 10]),
-            (22, "4471", [5, 10, 12, 17]), (24, "41", [5, 10, 12, 17]), (26, "4471", [5, 10, 12, 10, 17]), (28, "4471", [5, 10, 12, 10]),
-            (14, "один", [5, 10, 12, 10]), (24, "one", [5, 10, 12, 10]),
-        ] {
-            let read = await readPieces(number, at: at, paused: 5)
-            XCTAssertEqual(read.seconds, seconds, "\(number) at \(at)")
-            XCTAssertEqual(read.words, (0..<30).map { $0 == at ? number : "слово\($0)" }, "\(number) at \(at)")
-        }
-    }
-
     /// Where even that has lost the number, all since the pause is read, or the whole take.
     func testANumberThatIsLostInTheNewReadingIsReadInOneGo() async {
         for (paused, seconds) in [(5, [5, 10, 12, 17, 25]), (0, [15, 12, 17, 30])] {

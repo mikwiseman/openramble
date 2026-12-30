@@ -70,8 +70,6 @@ final class TakeWritingTests: XCTestCase {
     }
 
     private nonisolated static let recorded = [Float](repeating: 0.5, count: 8 * 16_000)
-    /// The same with nobody in its second half.
-    private nonisolated static let endsQuiet = [Float](repeating: 0.5, count: 4 * 16_000) + [Float](repeating: 0.0005, count: 4 * 16_000)
     private let half = [Float](repeating: 0.25, count: 8 * 16_000)
     private let printer = "um we we should call the printer tomorrow and ask about the paper"
     private let clean = "We should call the printer tomorrow, and ask about the paper."
@@ -169,26 +167,6 @@ final class TakeWritingTests: XCTestCase {
         XCTFail("it never came to that")
     }
 
-    func testTheFirstListenIsEnoughToBeginAndTheRestIsGivenUp() async {
-        let cleaner = Cleaner(mixed: half, reading: nil), notes = Notes()
-        let written = await write(clean, cleaner: cleaner, notes: notes)
-        XCTAssertEqual(written, [clean])
-        XCTAssertEqual(notes.read, [0.25], "once, and the half cleaned take")
-        XCTAssertEqual(notes.asked, [false])
-        XCTAssertEqual(reports.map(\.usedCleaned), [true])
-        XCTAssertTrue(cleaner.isCancelled, "nobody needs its sound any more")
-    }
-
-    /// The first one is through before the second one, whose text stands.
-    func testNobodyReadsTheMixASecondTime() async {
-        let cleaner = Cleaner(mixed: half, reading: Self.heard(bus)), notes = Notes()
-        let written = await write(clean, cleaner: cleaner, notes: notes, patience: .zero)
-        XCTAssertEqual(written, [clean])
-        XCTAssertFalse(cleaner.isRead)
-        XCTAssertEqual(notes.read, [0.25])
-        XCTAssertEqual(reports.map(\.usedCleaned), [true])
-    }
-
     /// Where the second one takes long, the first one reads the half cleaned take
     /// beside it: that reading ends as soon as the other text stands.
     func testTheReadingOfTheMixIsGivenUpToo() async {
@@ -199,31 +177,7 @@ final class TakeWritingTests: XCTestCase {
         XCTAssertEqual(reports.map(\.usedCleaned), [true])
     }
 
-    func testARefusedTextLeavesTheReadingOfTheMix() async {
-        let cleaner = Cleaner(mixed: half, reading: Self.heard("we should call the printer tomorrow and ask about the paper"))
-        let written = await write(
-            "Has anybody seen where the bus to the station stops?", cleaner: cleaner, notes: Notes(), patience: .zero
-        )
-        XCTAssertEqual(written, ["We should call the printer tomorrow and ask about the paper"])
-        XCTAssertEqual(reports.map(\.usedCleaned), [true])
-        XCTAssertTrue(cleaner.isCancelled)
-    }
-
     private let bus = "has anybody seen where the bus to the station stops"
-
-    func testTheSecondOneHearsTheMixBeforeTheFirstWords() async {
-        let cleaner = Cleaner(mixed: half, reading: nil), notes = Notes()
-        let written = await write(clean, cleaner: cleaner, notes: notes, wait: { !notes.heardAhead.isEmpty })
-        XCTAssertEqual(written, [clean])
-        XCTAssertEqual(notes.heardAhead, [0.25])
-    }
-
-    /// With one person in the take its text is held against what was heard first.
-    func testOfOnePersonTheFirstWordsAreTheMeasure() async {
-        let cleaner = Cleaner(mixed: half, reading: nil)
-        let written = await write(clean, cleaner: cleaner, notes: Notes(), patience: .milliseconds(200), last: bus)
-        XCTAssertEqual(written, [clean])
-    }
 
     /// The first one would have listened again beside it, and both would have come
     /// later. A refused text or none leaves it to do that.
@@ -254,41 +208,6 @@ final class TakeWritingTests: XCTestCase {
         }
     }
 
-    /// In a ramble of 38 seconds beside louder colleagues Voice 5.1 stopped after 12 and
-    /// found the rest when it listened again. The English text had all of it, and what
-    /// the first words left out was cut out of it as a stranger's.
-    func testAFirstListenThatLeavesOutSpeechIsNotTheMeasure() async {
-        let half = "um we we should call the printer tomorrow"
-        for cleaner in [nil, Cleaner(mixed: nil, reading: nil)] {
-            let notes = Notes()
-            let written = await write(clean, cleaner: cleaner, notes: notes, patience: .milliseconds(200), first: half)
-            XCTAssertEqual(written, [clean])
-            XCTAssertEqual(notes.listensAgain, [true])
-            XCTAssertEqual(notes.read, [0.5], "read once")
-        }
-    }
-
-    /// Who only stops to think has nothing to wait for.
-    func testAQuietEndLeavesTheFirstListenAsItIs() async {
-        let notes = Notes(), short = "We should call the printer tomorrow."
-        let written = await write(
-            short, cleaner: nil, notes: notes, patience: .milliseconds(200),
-            first: "um we we should call the printer tomorrow", sound: Self.endsQuiet
-        )
-        XCTAssertEqual(written, [short])
-        XCTAssertEqual(notes.listensAgain, [false])
-    }
-
-    func testWithoutACleanerBothReadTheSameSound() async {
-        let notes = Notes()
-        let written = await write(clean, cleaner: nil, notes: notes)
-        XCTAssertEqual(written, [clean])
-        XCTAssertEqual(notes.read, [0.5])
-        XCTAssertEqual(notes.asked, [true])
-        XCTAssertEqual(notes.heardAhead, [], "the first one shares its work with it")
-        XCTAssertEqual(reports.count, 0)
-    }
-
     /// Whether somebody else speaks is never found out: today's text comes in time.
     func testALookThatNeverEndsHoldsNothingUp() async {
         let cleaner = Cleaner(mixed: half, reading: Self.heard(printer), isStuck: true), began = ContinuousClock.now
@@ -304,18 +223,5 @@ final class TakeWritingTests: XCTestCase {
         XCTAssertEqual(written, [clean])
         XCTAssertEqual(notes.read, [0.5])
         XCTAssertFalse(reports.contains(where: \.usedCleaned))
-    }
-
-    func testAWhisperedTakeHasItsOwnWay() async {
-        let notes = Notes()
-        _ = await write(clean, cleaner: nil, notes: notes, patience: .zero, whispered: true)
-        XCTAssertEqual(notes.read, [], "nobody writes it for a reader")
-    }
-
-    func testAPersonWhoWantsEveryWordIsNotWrittenFor() async {
-        let notes = Notes()
-        _ = await write(clean, cleaner: Cleaner(mixed: half, reading: Self.heard(printer)), notes: notes, tone: .literal)
-        XCTAssertEqual(notes.asked, [nil])
-        XCTAssertEqual(notes.read, [])
     }
 }

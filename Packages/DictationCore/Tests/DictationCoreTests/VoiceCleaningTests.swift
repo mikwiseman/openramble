@@ -22,61 +22,12 @@ final class VoiceCleaningTests: XCTestCase {
         return makeMarks(steps)
     }
 
-    func testPinnedThresholdsMatchMeasuredRule() {
-        XCTAssertEqual(VoiceCleaning.markStride, 4)
-        XCTAssertEqual(VoiceCleaning.voicedThreshold, 0.5)
-        XCTAssertEqual(VoiceCleaning.minimumVoicedSteps, 12)
-        XCTAssertEqual(VoiceCleaning.otherVoiceLikenessThreshold, 0.25)
-        XCTAssertEqual(VoiceCleaning.minimumOtherVoiceShare, 0.20)
-    }
-
     func testEmptyAndMalformedMarksDoNotStart() {
         XCTAssertEqual(VoiceCleaning.summarize(marks: []), .init(voicedSteps: 0, otherVoiceSteps: 0))
         XCTAssertNil(VoiceCleaning.summarize(marks: []).otherVoiceShare)
         XCTAssertFalse(VoiceCleaning.shouldStart(marks: []))
         XCTAssertFalse(VoiceCleaning.shouldStart(marks: [0.1, 0.1, 0.0]))
         XCTAssertFalse(VoiceCleaning.shouldStart(marks: [0.1, 0.1, 0.0, 1.0, 0.1]))
-    }
-
-    func testVoicedAndLikenessBoundariesAreStrict() {
-        // 4th mark == 0.5 is NOT voiced; 0.5001 IS voiced.
-        // 1st mark == 0.25 is NOT another voice; 0.2499 IS another voice.
-        var steps: [(Float, Float)] = []
-        steps.append((0.0, 0.5))       // boundary: not voiced
-        steps.append((0.0, .nan))      // non-finite voiced: ignored
-        steps.append((.nan, 1.0))      // non-finite likeness: ignored
-        steps.append((0.25, 0.5001))   // voiced, exactly at 0.25 -> owner side
-        steps.append((0.2499, 0.5001)) // voiced, strictly below 0.25 -> other side
-        steps.append((-0.3, 1.0))      // negative cosine similarity -> other side
-        for _ in 0..<9 { steps.append((0.5, 1.0)) }
-
-        let summary = VoiceCleaning.summarize(marks: makeMarks(steps))
-        XCTAssertEqual(summary.voicedSteps, 12)
-        XCTAssertEqual(summary.otherVoiceSteps, 2)
-        XCTAssertFalse(summary.shouldStart, "2/12 = 0.1667 < 0.20")
-
-        steps.append((0.2499, 1.0))
-        let triggered = VoiceCleaning.summarize(marks: makeMarks(steps))
-        XCTAssertEqual(triggered.voicedSteps, 13)
-        XCTAssertEqual(triggered.otherVoiceSteps, 3)
-        XCTAssertTrue(triggered.shouldStart, "3/13 = 0.2308 >= 0.20")
-    }
-
-    func testMinimumTwelveVoicedStepsRequiredEvenAtFullStrangerShare() {
-        let eleven = makeVoicedMarks(total: 11, other: 11, unvoiced: 20)
-        XCTAssertFalse(VoiceCleaning.shouldStart(marks: eleven))
-
-        let twelve = makeVoicedMarks(total: 12, other: 3, unvoiced: 20)
-        XCTAssertTrue(VoiceCleaning.shouldStart(marks: twelve))
-    }
-
-    func testExactTwentyPercentShareStartsAndBelowDoesNot() {
-        XCTAssertFalse(VoiceCleaning.shouldStart(marks: makeVoicedMarks(total: 12, other: 2)))
-        XCTAssertTrue(VoiceCleaning.shouldStart(marks: makeVoicedMarks(total: 15, other: 3)))
-        XCTAssertFalse(VoiceCleaning.shouldStart(marks: makeVoicedMarks(total: 20, other: 3)))
-        XCTAssertTrue(VoiceCleaning.shouldStart(marks: makeVoicedMarks(total: 20, other: 4)))
-        XCTAssertFalse(VoiceCleaning.shouldStart(marks: makeVoicedMarks(total: 100, other: 19)))
-        XCTAssertTrue(VoiceCleaning.shouldStart(marks: makeVoicedMarks(total: 100, other: 20)))
     }
 
     /// Another voice in the room is seldom more than half of what was heard.

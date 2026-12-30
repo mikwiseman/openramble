@@ -1498,8 +1498,10 @@ final class ThreeMicCaptureTests: XCTestCase {
             }
             let urls = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
             let lengths = urls.compactMap { try? AVAudioFile(forReading: $0).length }
-            XCTAssertEqual(lengths.max(), AVAudioFramePosition(count), "count=\(count)")
-            XCTAssertEqual(provider.lastLiveSession?.flushes, 1, "count=\(count)")
+            // Red once on a very busy Mac, with no file to read. Next time it says which half was late.
+            let seen = "count=\(count), still writing: \(capture.hasPendingPreservation), \(urls.map(\.lastPathComponent))"
+            XCTAssertEqual(lengths.max(), AVAudioFramePosition(count), seen)
+            XCTAssertEqual(provider.lastLiveSession?.flushes, 1, seen)
         }
     }
 

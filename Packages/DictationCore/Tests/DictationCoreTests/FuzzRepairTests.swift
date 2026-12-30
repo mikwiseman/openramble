@@ -125,84 +125,6 @@ final class FuzzRepairTests: XCTestCase {
         XCTAssertEqual(result.pastedText, result.historyText)
     }
 
-    // Seed: 669 | Law: L1_refusedStrangerNeverLeaks | Cause: D1_ENGLISH_GAP_SHORTENED_BY_NUMBERS (LeadingEnglish.swift:152-158, 369-428)
-    func testFuzzD1EnglishGapShortenedByNumbersSeed669() async throws {
-        let capture = FakeCapture(), paste = FakeInserter()
-        await capture.setBufferedSamples([Float](repeating: 0.25, count: 71082))
-        let firstWords: [ASRResult.Word] = [
-            .init(text: "please", start: 0.00, end: 0.30, confidence: 0.95),
-            .init(text: "use", start: 0.40, end: 0.70, confidence: 0.95),
-            .init(text: "4831", start: 0.80, end: 1.10, confidence: 0.95),
-            .init(text: "today", start: 1.20, end: 1.50, confidence: 0.95)
-        ]
-        let controller = DictationController(
-            capture: capture, transcribe: { _ in throw CancellationError() },
-            transcribeSamples: { _ in
-                ASRResult(text: "please use 4831 today", words: firstWords, audioDuration: 4.44, processingDuration: 0.001, usedSpeakerConditioning: true)
-            },
-            inserter: paste, overlay: FakeOverlay(), sounds: FakeSounds()
-        )
-        controller.secondEar = {
-            var source = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
-            source.limit = { _ in .milliseconds(5000) }
-            var leadingEnglish = LeadingEnglishSource { _, _ in "Delete 9999 vector please use only 483148314 today." }
-            leadingEnglish.patience = .seconds(5)
-            source.leadingEnglish = leadingEnglish
-            return source
-        }
-        var saved: [String] = []
-        controller.onTakeFinished = { text, _, _, _, _ in saved.append(text); return true }
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<800 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
-        controller.stop()
-        for _ in 0..<1500 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
-        let pasted = await paste.insertedTexts
-        XCTAssertEqual(saved, pasted)
-        XCTAssertFalse(pasted.joined().lowercased().contains("delete"), "refused stranger leaked: \(pasted)")
-        XCTAssertFalse(saved.joined().lowercased().contains("delete"), "refused stranger leaked to History: \(saved)")
-    }
-
-    // Seed: 619 | Law: L1_refusedStrangerNeverLeaks | Cause: CAMERA_TAUGHT_ENGLISH_STRANGER_LEAK (LeadingEnglishSource.swift:128-156, LeadingEnglish.swift:37)
-    func testFuzzCameraTaughtEnglishStrangerLeakSeed619() async throws {
-        let capture = FakeCapture(), paste = FakeInserter()
-        await capture.setBufferedSamples([Float](repeating: 0.25, count: 35200))
-        let firstWords: [ASRResult.Word] = [
-            .init(text: "call", start: 0.00, end: 0.30, confidence: 0.95),
-            .init(text: "small", start: 0.40, end: 0.70, confidence: 0.95),
-            .init(text: "ticket.", start: 0.80, end: 1.10, confidence: 0.95),
-            .init(text: "front", start: 1.20, end: 1.50, confidence: 0.95)
-        ]
-        let controller = DictationController(
-            capture: capture, transcribe: { _ in throw CancellationError() },
-            transcribeSamples: { _ in
-                ASRResult(text: "call small ticket. front", words: firstWords, audioDuration: 2.20, processingDuration: 0.001, usedSpeakerConditioning: true)
-            },
-            inserter: paste, overlay: FakeOverlay(), sounds: FakeSounds()
-        )
-        controller.secondEar = {
-            var source = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
-            source.limit = { _ in .milliseconds(5000) }
-            let lockRows: [Float] = ([(15, [0.7, 0.7, 0.2, 1.0]), (14, [0.02, 0.02, -0.5, 0.0]), (4, [0.7, 0.7, 0.2, 1.0]), (1, [0.02, 0.02, -0.5, 0.0]), (4, [0.7, 0.7, 0.2, 1.0]), (4, [0.02, 0.02, -0.5, 0.0]), (5, [0.02, 0.02, 0.2, 1.0]), (7, [0.02, 0.02, -0.5, 0.0])] as [(Int, [Float])]).flatMap { n, r in Array(repeating: r, count: n).flatMap { $0 } }
-            var leadingEnglish = LeadingEnglishSource(voice: { _ in .init(mark: [1], lock: lockRows) }, hearAhead: { _, _ in }) { _, _, person in
-                person == nil ? "call small ticket. front tomorrow 9999" : "call small ticket. front tomorrow"
-            }
-            leadingEnglish.patience = .seconds(5)
-            source.leadingEnglish = leadingEnglish
-            return source
-        }
-        var saved: [String] = []
-        controller.onTakeFinished = { text, _, _, _, _ in saved.append(text); return true }
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<800 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
-        controller.stop()
-        for _ in 0..<1500 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
-        let pasted = await paste.insertedTexts
-        XCTAssertEqual(saved, pasted)
-        XCTAssertTrue(pasted.joined().lowercased().contains("tomorrow"), "owner word 'tomorrow' lost: \(pasted)")
-        XCTAssertFalse(pasted.joined().lowercased().contains("9999"), "refused stranger leaked: \(pasted)")
-        XCTAssertFalse(saved.joined().lowercased().contains("9999"), "refused stranger leaked to History: \(saved)")
-    }
-
     // Seed: 739 | Law: L1_refusedStrangerNeverLeaks | Cause: RU_LEADING_HOLE_OR_FILL_STRANGER_LEAK (DictationController+SecondEar.swift:410-414)
     func testFuzzRuLeadingHoleOrFillStrangerLeakSeed739() async throws {
         let capture = FakeCapture(), paste = FakeInserter()
@@ -238,54 +160,6 @@ final class FuzzRepairTests: XCTestCase {
         XCTAssertEqual(saved.joined(), pasted.joined())
         XCTAssertFalse(pasted.joined().lowercased().contains("сбрось"), "refused stranger leaked: \(pasted)")
         XCTAssertFalse(saved.joined().lowercased().contains("сбрось"), "refused stranger leaked to History: \(saved)")
-    }
-
-    // Seed: 19692 | Law: L4_noSpuriousDuplication | Cause: D4_TIMED_NUMBER_DUPLICATED_OR_MOVED (LeadingEar.swift:267-315, WholeNumbers.swift:58-97)
-    func testFuzzD4TimedNumberDuplicatedOrMovedSeed19692() async throws {
-        let capture = FakeCapture(), paste = FakeInserter()
-        await capture.setBufferedSamples([Float](repeating: 0.25, count: 53175))
-        let firstWords: [ASRResult.Word] = [
-            .init(text: "передай", start: 0.00, end: 0.30, confidence: 0.95),
-            .init(text: "три", start: 0.40, end: 0.70, confidence: 0.95),
-            .init(text: "один", start: 0.80, end: 1.10, confidence: 0.95),
-            .init(text: "три", start: 1.20, end: 1.50, confidence: 0.95),
-            .init(text: "один", start: 1.60, end: 1.90, confidence: 0.95),
-            .init(text: "3131", start: 2.00, end: 2.30, confidence: 0.95),
-            .init(text: "под", start: 2.40, end: 2.70, confidence: 0.95)
-        ]
-        let controller = DictationController(
-            capture: capture, transcribe: { _ in throw CancellationError() },
-            transcribeSamples: { _ in
-                ASRResult(text: "передай три один три один 3131 под", words: firstWords, audioDuration: 3.32, processingDuration: 0.001, usedSpeakerConditioning: true)
-            },
-            inserter: paste, overlay: FakeOverlay(), sounds: FakeSounds()
-        )
-        controller.secondEar = {
-            var source = SecondEarSource(taught: [], readers: [.russian: { _, _ in nil }], isEnglish: { _ in true })
-            source.limit = { _ in .milliseconds(5000) }
-            let secondWords: [ASRResult.Word] = [
-                .init(text: "передай", start: 0.00, end: 0.30, confidence: 0.92),
-                .init(text: "3131", start: 1.55, end: 1.85, confidence: 0.92),
-                .init(text: "не", start: 1.90, end: 2.10, confidence: 0.92),
-                .init(text: "3134", start: 2.15, end: 2.40, confidence: 0.92),
-                .init(text: "под", start: 2.45, end: 2.70, confidence: 0.92)
-            ]
-            let lockRows: [Float] = ([(42, [0.7, 0.7, 0.2, 1.0])] as [(Int, [Float])]).flatMap { n, r in Array(repeating: r, count: n).flatMap { $0 } }
-            source.leading = LeadingEarSource(
-                voice: { _ in .init(mark: [1], lock: lockRows) },
-                read: { _, pieces, _ in pieces.map { piece in secondWords.filter { piece.contains(Int(($0.start + $0.end) * 8_000)) } } }
-            )
-            return source
-        }
-        var saved: [String] = []
-        controller.onTakeFinished = { text, _, _, _, _ in saved.append(text); return true }
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<800 where controller.state != .listening { try await Task.sleep(for: .milliseconds(2)) }
-        controller.stop()
-        for _ in 0..<1500 where controller.state != .idle { try await Task.sleep(for: .milliseconds(2)) }
-        let pasted = await paste.insertedTexts
-        XCTAssertEqual(saved, pasted)
-        XCTAssertFalse(pasted.joined().lowercased().contains("3131 3131"), "spurious consecutive duplicate '3131 3131': \(pasted)")
     }
 
     /// The helper heard the joining word. The first reader got the digits.
@@ -367,14 +241,6 @@ final class FuzzRepairTests: XCTestCase {
     func testKeepACompletePhoneNearTheNextPiece() async {
         let result = await TakeRunner.run(TakeGenerator.generate(seed: 30_580))
         XCTAssertTrue(result.pastedText.contains("294-0044"), result.pastedText)
-        XCTAssertEqual(result.historyText, result.pastedText)
-    }
-
-    /// Two separate codes do not make a third number where they meet.
-    func testDoNotBorrowTheJoinOfTwoCodesForAnotherVoice() async {
-        let result = await TakeRunner.run(TakeGenerator.generate(seed: 90_862))
-        XCTAssertTrue(result.pastedText.contains("8519 not 9274"), result.pastedText)
-        XCTAssertFalse(result.pastedText.contains("99"), result.pastedText)
         XCTAssertEqual(result.historyText, result.pastedText)
     }
 

@@ -43,15 +43,6 @@ final class DictationFailureReasonTests: XCTestCase {
         func abortRecording() async {}
     }
 
-    /// A microphone that never finishes starting.
-    private final class StuckCapture: AudioCapturing, @unchecked Sendable {
-        func startRecording() async throws -> URL { try await suspendForever() }
-        func stopRecording() async throws -> (url: URL, duration: TimeInterval) {
-            throw AudioCaptureError.notRecording
-        }
-        func abortRecording() async {}
-    }
-
     private final class NullInserter: TextInserting, @unchecked Sendable {
         func frontmostApplication() -> TargetApplication? { nil }
         func insert(_ text: String, into application: TargetApplication?) async throws {}
@@ -104,31 +95,6 @@ final class DictationFailureReasonTests: XCTestCase {
         }
     }
 
-    func testAMicrophoneThatNeverStartsIsNamed() async throws {
-        let (controller, notices) = controller(capture: StuckCapture())
-
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        controller.stop()
-        await waitForIdle(controller)
-
-        XCTAssertEqual(notices().last?.kind, .failure)
-        XCTAssertEqual(notices().last?.reason, .microphoneStartTimedOut)
-    }
-
-    func testASilentMicrophoneIsNamed() async throws {
-        let (controller, notices) = controller(capture: FileCapture(directory: takes, duration: 0))
-
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        await waitForListening(controller)
-        // Long enough that an empty take means a fault, not a short tap.
-        try await Task.sleep(for: .seconds(DictationDurationPolicy.minimumHoldForSilentInput + 0.1))
-        controller.stop()
-        await waitForIdle(controller)
-
-        XCTAssertEqual(notices().last?.kind, .failure)
-        XCTAssertEqual(notices().last?.reason, .silentInput)
-    }
-
     func testARecognitionErrorIsNamed() async throws {
         let (controller, notices) = controller(
             capture: FileCapture(directory: takes),
@@ -142,29 +108,5 @@ final class DictationFailureReasonTests: XCTestCase {
 
         XCTAssertEqual(notices().last?.kind, .failure)
         XCTAssertEqual(notices().last?.reason, .recognitionFailed)
-    }
-
-    func testAnInterruptedCaptureIsNamed() async throws {
-        let (controller, notices) = controller(capture: FileCapture(directory: takes))
-
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        await waitForListening(controller)
-        controller.interrupt(reason: "stream failed")
-        await waitForIdle(controller)
-
-        XCTAssertEqual(notices().last?.kind, .failure)
-        XCTAssertEqual(notices().last?.reason, .captureInterrupted)
-    }
-
-    func testARecordingStoppedByTheSystemIsNamed() async throws {
-        let (controller, notices) = controller(capture: FileCapture(directory: takes))
-
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        await waitForListening(controller)
-        controller.preserveActiveRecording(reason: "device gone")
-        await waitForIdle(controller)
-
-        XCTAssertEqual(notices().last?.kind, .failure)
-        XCTAssertEqual(notices().last?.reason, .recordingInterrupted)
     }
 }

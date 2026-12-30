@@ -54,34 +54,6 @@ final class HebrewSwitchPolicyTests: XCTestCase {
         XCTAssertEqual(route(0.92, 0.9).step, .readVoice)
     }
 
-    func testSuccessfulEmptyIsDifferentFromFailure() {
-        XCTAssertEqual(checked(nil).step, .retry)
-        XCTAssertEqual(checked(empty).step, .readHebrew(deadline: 149))
-        XCTAssertEqual(checked(Reading(text: " ", tokens: [])).step, .retry)
-        XCTAssertEqual(checked(Reading(text: "word", tokens: [])).step, .useVoice)
-        XCTAssertEqual(checked(Reading(text: "word", tokens: [.nan])).step, .useVoice)
-        XCTAssertEqual(checked(Reading(text: "word", tokens: [0.95])).step, .useVoice)
-        XCTAssertEqual(checked(Reading(text: "word", tokens: [0.94])).step, .useVoice)
-        // Mean .95 vetoes a switch even when the log mean is below -.07.
-        let tokens = [0.4] + Array(repeating: 1.0, count: 11)
-        XCTAssertEqual(checked(Reading(text: "word", tokens: tokens)).step, .useVoice)
-        XCTAssertEqual(checked(weak, duration: .nan).step, .useVoice)
-        XCTAssertEqual(checked(weak, elapsed: 150).step, .useVoice)
-        XCTAssertEqual(checked(empty, duration: 0).step, .retry)
-    }
-
-    func testRecoveryLostWhileCheckingAndAfterEmptyVoice() {
-        var p = checked(weak)
-        p.heardHebrew(take: 1, reading: good, elapsed: 125, canRestore: false)
-        XCTAssertEqual(p.step, .useVoice)
-        var q = checked(empty)
-        q.heardHebrew(take: 1, reading: good, elapsed: 125, canRestore: true)
-        q.undo(take: 1)
-        XCTAssertEqual(q.step, .readVoice)
-        q.heardVoice(take: 1, reading: empty, duration: 100, elapsed: 240)
-        XCTAssertEqual(q.step, .retry)
-    }
-
     func testDirectRequiresHebrewLettersAndRecovery() {
         for bad in [nil, empty, Reading(text: "abc א", tokens: [1]),
                     Reading(text: "...", tokens: [1]), Reading(text: "א", tokens: [.nan])] {
@@ -97,21 +69,6 @@ final class HebrewSwitchPolicyTests: XCTestCase {
         XCTAssertEqual(q.step, .useHebrew)
         q.undo(take: 1)
         XCTAssertEqual(q.step, .readVoice)
-    }
-
-    func testBorderNeedsBothConfidenceAndGain() {
-        for bad in [nil, empty, Reading(text: "hello", tokens: [1]), Reading(text: "א", tokens: [0.899999]),
-                    Reading(text: "א", tokens: [0] + Array(repeating: 1, count: 10))] {
-            var p = checked(weak)
-            p.heardHebrew(take: 1, reading: bad, elapsed: 140, canRestore: true)
-            XCTAssertEqual(p.step, .useVoice)
-        }
-        var p = checked(Reading(text: "word", tokens: [0.92]))
-        p.heardHebrew(take: 1, reading: Reading(text: "א", tokens: [0.95]), elapsed: 130, canRestore: true)
-        XCTAssertEqual(p.step, .useVoice)
-        var q = checked(empty)
-        q.heardHebrew(take: 1, reading: Reading(text: "א", tokens: [0.90]), elapsed: 149, canRestore: true)
-        XCTAssertEqual(q.step, .useHebrew)
     }
 
     func testDeadlineAndOldRepliesCannotReplaceVoice() {

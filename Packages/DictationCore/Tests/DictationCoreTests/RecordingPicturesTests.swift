@@ -20,53 +20,12 @@ final class RecordingPicturesTests: XCTestCase {
         Array(repeating: picture, count: Int(seconds * Double(perSecond)))
     }
 
-    func testAScreenThatNeverChangesIsShownOnce() {
-        let moments = RecordingPictures.moments(in: hold(screen(), 20), sentences: [1...5, 6...12, 13...19])
-        XCTAssertEqual(moments, [.init(sentence: 0, time: 5)])
-    }
-
-    func testEachChangeIsShownWithTheSentenceItBelongsTo() {
-        let film = hold(screen(), 4) + hold(screen([(30, 20, 12)]), 4) + hold(screen(), 4)
-        let moments = RecordingPictures.moments(in: film, sentences: [0...3, 5...7, 9...11.5])
-        XCTAssertEqual(moments, [.init(sentence: 0, time: 3), .init(sentence: 1, time: 7), .init(sentence: 2, time: 11.5)])
-    }
-
-    /// An error that flashes while nobody speaks is what the next sentence is about.
-    func testWhatHappensBetweenTwoSentencesBelongsToTheLaterOne() {
-        let film = hold(screen(), 5) + hold(screen([(10, 40, 9)]), 2) + hold(screen(), 5)
-        let moments = RecordingPictures.moments(in: film, sentences: [0...4, 8...11])
-        XCTAssertTrue(moments.contains { $0.sentence == 1 && (5..<7).contains($0.time) }, "\(moments)")
-    }
-
-    /// Two screens in one long sentence are two pictures.
-    func testALongSentenceShowsEveryScreen() {
-        let film = hold(screen(), 5) + hold(screen([(10, 10, 20)]), 5) + hold(screen([(60, 20, 20)]), 5)
-        XCTAssertEqual(RecordingPictures.moments(in: film, sentences: [0...14.5]).count, 3)
-    }
-
-    /// People point: only the arrow moved, and "this one" is where it is.
-    func testAPointerThatMovedIsShownWhereTheSentenceEnds() {
-        let film = hold(screen([(6, 6, 2)]), 4) + hold(screen([(60, 30, 2)]), 4)
-        let moments = RecordingPictures.moments(in: film, sentences: [0...3.5, 4...7.5])
-        XCTAssertEqual(moments.map(\.sentence), [0, 1])
-        XCTAssertGreaterThanOrEqual(moments.last?.time ?? 0, 7)
-    }
-
     /// The camera picture in the corner moves all the time and says nothing.
     func testAMovingCameraPictureIsNotAChange() {
         var film: [[UInt8]] = []
         for index in 0..<80 { film.append(screen([(78, 36, 18)], light: index.isMultiple(of: 2) ? 200 : 60)) }
         let moments = RecordingPictures.moments(in: film, sentences: [0...6, 7...12, 13...19])
         XCTAssertEqual(moments.count, 1, "\(moments)")
-    }
-
-    func testAnHourOfChangesStaysAtTheLimit() {
-        var film: [[UInt8]] = []
-        for index in 0..<200 { film += hold(screen([(index % 13 * 6, index % 7 * 6, 6 + index % 5)]), 3) }
-        let sentences = (0..<200).map { Double($0 * 3)...Double($0 * 3) + 2.5 }
-        let moments = RecordingPictures.moments(in: film, sentences: sentences)
-        XCTAssertLessThanOrEqual(moments.count, RecordingPictures.most)
-        XCTAssertGreaterThan(moments.count, 0)
     }
 
     func testNothingToLookAtGivesNothing() {

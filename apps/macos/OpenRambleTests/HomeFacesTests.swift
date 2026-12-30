@@ -396,7 +396,9 @@ final class HomeFacesTests: XCTestCase {
         let state = try await makeState(downloader: harness.downloader)
         harness.downloader.release(throwing: .httpStatus(404))
         _ = state.turnOnLips()
-        try await waitUntil { state.voicePack.asked.isEmpty }
+        // An older look at the files can still be on its way when the list of wishes is empty.
+        try await waitUntil { if case .failed = state.lipsHelp { true } else { false } }
+        XCTAssertEqual(state.voicePack.asked, [])
         guard case let .failed(problem) = state.lipsHelp else { return XCTFail("\(state.lipsHelp)") }
         XCTAssertFalse(problem.isEmpty)
         state.fetchLipsModels()
@@ -427,8 +429,8 @@ final class HomeFacesTests: XCTestCase {
         let state = try await makeState(downloader: harness.downloader)
         harness.downloader.release(throwing: .httpStatus(404))
         state.switchOnModel(for: .english)
-        try await waitUntil { state.voicePack.asked.isEmpty }
-        XCTAssertNotNil(state.whisperGetsBetter?.problem)
+        try await waitUntil { state.whisperGetsBetter?.problem != nil }
+        XCTAssertEqual(state.voicePack.asked, [])
     }
 
     // MARK: The pictures

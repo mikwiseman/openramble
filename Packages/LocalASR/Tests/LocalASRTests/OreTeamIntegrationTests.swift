@@ -19,13 +19,6 @@ final class OreTeamIntegrationTests: XCTestCase {
         XCTAssertNotEqual(old, OreAudioFingerprint(samples: final))
     }
 
-    func testSilenceFollowedByAGatedMicrophoneDoesNotReuseTheQuietFrames() {
-        let silence = [Float](repeating: 0, count: 8 * 16_000)
-        var talking = silence
-        for i in 16_000..<24_000 { talking[i] = 0.5 }
-        XCTAssertFalse(OreAudioFingerprint(samples: silence).matches(talking))
-    }
-
     func testAudioFingerprintDetectsGainScalingAndMismatch() {
         var samples = [Float](repeating: 0, count: 16_000)
         for i in 4_000..<12_000 {

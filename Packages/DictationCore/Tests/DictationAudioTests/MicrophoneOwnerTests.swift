@@ -98,6 +98,13 @@ final class MicrophoneOwnerTests: XCTestCase {
 
     private func pause(_ seconds: TimeInterval = 0.05) { Thread.sleep(forTimeInterval: seconds) }
 
+    /// A busy Mac holds a test up for longer than the owner itself waits. Such a try says nothing
+    /// about the owner, so it returns `false` and there is another one.
+    private func untilInTime(_ oneTry: () throws -> Bool) rethrows {
+        for _ in 1...50 where try oneTry() { return }
+        XCTFail("this Mac held up every try")
+    }
+
     private func owner(
         keep: Duration = .seconds(60), moment: Duration = .milliseconds(10), limit: Duration = .seconds(5),
         ordinaryLimit: Duration = .seconds(5), slip: Duration = .zero, settling: Duration = .milliseconds(40)
@@ -177,18 +184,24 @@ final class MicrophoneOwnerTests: XCTestCase {
     /// The finger slips off the key, and the real press comes right behind it. Whoever waited for
     /// macOS then would lose the first word.
     func testThePressRightAfterASlipFindsTheOrdinaryMicrophoneAtOnce() {
-        let mac = Mac(), owner = owner(moment: .milliseconds(200), slip: .milliseconds(100))
-        owner.want(true)
-        XCTAssertNil(owner.aim(mac.microphone, wantsThree: true))
-        owner.sit().leave()
-        pause(0.08)
-        XCTAssertEqual(mac.asked, 0, "not yet")
-        XCTAssertNil(owner.aim(mac.microphone, wantsThree: true))
-        let take = owner.sit()
-        pause(0.25)
-        XCTAssertEqual(mac.asked, 0, "never under a take")
-        take.leave()
-        wait("asked at once after a real one") { mac.asked == 1 }
+        untilInTime {
+            let mac = Mac(), owner = owner(moment: .milliseconds(200), slip: .milliseconds(200))
+            owner.want(true)
+            XCTAssertNil(owner.aim(mac.microphone, wantsThree: true))
+            let slips = ContinuousClock.now
+            owner.sit().leave()
+            pause(0.08)
+            let asked = mac.asked, seat = owner.aim(mac.microphone, wantsThree: true)
+            guard ContinuousClock.now - slips < .milliseconds(200) else { return false }
+            XCTAssertEqual(asked, 0, "not yet")
+            XCTAssertNil(seat)
+            let take = owner.sit()
+            pause(0.25)
+            XCTAssertEqual(mac.asked, 0, "never under a take")
+            take.leave()
+            wait("asked at once after a real one") { mac.asked == 1 }
+            return true
+        }
     }
 
     /// A short word was a dictation, too.
@@ -305,41 +318,53 @@ final class MicrophoneOwnerTests: XCTestCase {
     /// macOS moves what asks for the three to the headset by itself. Let go meanwhile, it
     /// ended the app once.
     func testAHeadsetEndsThemOnceTheSoundHasMoved() throws {
-        let mac = Mac(), owner = owner(settling: .milliseconds(400))
-        getReady(owner, mac)
-        mac.headsetComes()
-        mac.headsetComes()
-        pause(0.01)
-        XCTAssertEqual(mac.closed, 0, "macOS is busy with it")
-        wait("given back") { mac.closed == 1 && mac.isOrdinary }
-        pause(0.1)
-        XCTAssertEqual(mac.closed, 1)
+        try untilInTime {
+            let mac = Mac(), owner = owner(settling: .milliseconds(200))
+            getReady(owner, mac)
+            let comes = ContinuousClock.now
+            mac.headsetComes()
+            mac.headsetComes()
+            pause(0.01)
+            let closed = mac.closed
+            guard ContinuousClock.now - comes < .milliseconds(200) else { return false }
+            XCTAssertEqual(closed, 0, "macOS is busy with it")
+            wait("given back") { mac.closed == 1 && mac.isOrdinary }
+            pause(0.1)
+            XCTAssertEqual(mac.closed, 1)
 
-        // Under a take they stay until it is over.
-        getReady(owner, mac)
-        let seat = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
-        mac.listen(true)
-        mac.headsetComes()
-        pause(0.1)
-        XCTAssertEqual(mac.closed, 1)
-        mac.listen(false)
-        seat.leave()
-        wait("right after it") { mac.closed == 2 }
-        XCTAssertEqual(mac.holes, 0)
+            // Under a take they stay until it is over.
+            getReady(owner, mac)
+            let seat = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
+            mac.listen(true)
+            mac.headsetComes()
+            pause(0.1)
+            XCTAssertEqual(mac.closed, 1)
+            mac.listen(false)
+            seat.leave()
+            wait("right after it") { mac.closed == 2 }
+            XCTAssertEqual(mac.holes, 0)
+            return true
+        }
     }
 
     /// The headset comes while somebody speaks, and the key comes up right after it: macOS still moves what asks.
     func testAHeadsetRightBeforeTheEndOfATake() throws {
-        let mac = Mac(), owner = owner(settling: .milliseconds(400))
-        getReady(owner, mac)
-        let seat = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
-        mac.listen(true)
-        mac.headsetComes()
-        mac.listen(false)
-        seat.leave()
-        pause(0.015)
-        XCTAssertEqual(mac.closed, 0, "macOS is busy with it")
-        wait("given back") { mac.closed == 1 && mac.isOrdinary }
+        try untilInTime {
+            let mac = Mac(), owner = owner(settling: .milliseconds(200))
+            getReady(owner, mac)
+            let seat = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
+            mac.listen(true)
+            let comes = ContinuousClock.now
+            mac.headsetComes()
+            mac.listen(false)
+            seat.leave()
+            pause(0.015)
+            let closed = mac.closed
+            guard ContinuousClock.now - comes < .milliseconds(200) else { return false }
+            XCTAssertEqual(closed, 0, "macOS is busy with it")
+            wait("given back") { mac.closed == 1 && mac.isOrdinary }
+            return true
+        }
     }
 
     /// A recording, a lesson, a dictation with no use for the three.
@@ -602,18 +627,24 @@ final class MicrophoneOwnerTests: XCTestCase {
 
     /// Our own input counts as listening for a moment longer than it does.
     func testTheLookAfterOneWhisperDoesntTakeTheNextOneForACall() throws {
-        let mac = Mac(), owner = MicrophoneOwner(patience: .milliseconds(20), moment: .milliseconds(400))
-        getReady(owner, mac)
-        try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true)).leave()
-        pause(0.15)
-        let second = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
-        mac.listen(true)
-        pause(0.22)
-        second.leave()
-        pause(0.06)
-        mac.listen(false)
-        pause()
-        XCTAssertEqual(mac.closed, 0)
+        try untilInTime {
+            let mac = Mac(), owner = MicrophoneOwner(patience: .milliseconds(20), moment: .milliseconds(400))
+            getReady(owner, mac)
+            try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true)).leave()
+            pause(0.15)
+            let second = try XCTUnwrap(owner.aim(mac.microphone, wantsThree: true))
+            mac.listen(true)
+            pause(0.22)
+            let ends = ContinuousClock.now
+            second.leave()
+            pause(0.06)
+            mac.listen(false)
+            // Its own look comes after a quarter of that moment.
+            guard ContinuousClock.now - ends < .milliseconds(100) else { return false }
+            pause()
+            XCTAssertEqual(mac.closed, 0)
+            return true
+        }
     }
 
     private final class Made: @unchecked Sendable {

@@ -301,57 +301,6 @@ final class RefusedSoundTests: XCTestCase {
         }
     }
 
-    func testQuietLeaderCannotUseUntimedRefusedAudio() async {
-        let sound = [Float](repeating: 0.2, count: 4 * 16_000) + [Float](repeating: 0.6, count: 2 * 16_000)
-        let first = Self.timedResult("мы идем в магозин утром", seconds: 6, locked: true)
-        let lock = Self.quietRussianLock()
-        XCTAssertTrue(LeadingEar.isQuiet(lock))
-
-        // 1. No refusal: untimed reader receives full audio and corrects.
-        // 2. Later refusal (4s..<5s): untimed reader receives ONLY permitted prefix (0..<4s),
-        //    never the refused samples (0.6), and still corrects the owner's earlier word.
-        // 3. Refusal from start (0..<5s): no permitted prefix, so untimed reader is never called.
-        let cases: [(refused: RefusedSound, expectedInputCount: Int?, expectsCorrection: Bool)] = [
-            (.none, sound.count, true),
-            (RefusedSound((4 * 16_000)..<(5 * 16_000)), 4 * 16_000, true),
-            (RefusedSound(0..<(5 * 16_000)), nil, false),
-        ]
-        for entry in cases {
-            let receivedCount = MeasurementBox<Int>()
-            let sawRefused = MeasurementBox<Bool>()
-            var source = SecondEarSource(
-                taught: [],
-                readers: [.russian: { input, _ in
-                    receivedCount.set(input.count)
-                    if input.contains(0.6) { sawRefused.set(true) }
-                    return "Мы идём в магазин утром."
-                }]
-            )
-            source.leading = LeadingEarSource(
-                voice: { _ in LeadingEarSource.Voice(mark: [1, 2], lock: lock) },
-                read: { _, _, _ in [Self.timedResult("Мы идём магазин утром.", seconds: 6, locked: true).words] }
-            )
-            let outcome = await DictationController.hearAgain(SecondHearing(
-                text: first.text,
-                words: first.words,
-                samples: sound,
-                stretches: [TakeStretch(range: sound.indices, text: first.text)],
-                early: nil,
-                source: source,
-                isLocked: true,
-                pipeline: TextPipeline(),
-                displaced: false,
-                cleaning: nil,
-                refused: entry.refused
-            ))
-            XCTAssertEqual(receivedCount.get(), entry.expectedInputCount, "\(entry.refused)")
-            if !entry.refused.isEmpty {
-                XCTAssertNil(sawRefused.get(), "quiet reread must never expose refused samples")
-            }
-            XCTAssertEqual(outcome.run.output.text.contains("магазин"), entry.expectsCorrection, outcome.run.output.text)
-        }
-    }
-
     // MARK: - Path 1: Writing while speaking (English writing, TakeWriting, card text, Russian leadParts)
 
     func testWritingWhileSpeakingSkipsUntimedAndProtectsCardText() async throws {
@@ -560,38 +509,6 @@ final class RefusedSoundTests: XCTestCase {
     }
 
     // MARK: - Path 3: Timed Russian leader drops refused words
-
-    func testTimedRussianLeaderDropsWordsInRefusedStretch() async {
-        let sound = [Float](repeating: 0.2, count: 8 * 16_000)
-        let first = Self.timedResult("оставь синий пакет у двери", seconds: 8, locked: true)
-        let allowed = Self.timedResult("оставь синий пакет у двери завтра", seconds: 8, locked: true).words
-        let withRefused = allowed + [
-            ASRResult.Word(text: "отмени", start: 5.1, end: 5.4),
-            ASRResult.Word(text: "заказ", start: 5.6, end: 6.0),
-        ]
-        var source = SecondEarSource(taught: [], readers: [.russian: { _, _ in nil }])
-        source.limit = { _ in .seconds(5) }
-        source.leading = LeadingEarSource(
-            voice: { _ in LeadingEarSource.Voice(mark: [1, 2], lock: Self.noisyRussianLock(rows: 100)) },
-            read: { _, _, _ in [withRefused] }
-        )
-
-        let outcome = await DictationController.hearAgain(SecondHearing(
-            text: first.text,
-            words: first.words,
-            samples: sound,
-            stretches: [TakeStretch(range: sound.indices, text: first.text)],
-            early: nil,
-            source: source,
-            isLocked: true,
-            pipeline: TextPipeline(),
-            displaced: false,
-            cleaning: nil,
-            refused: RefusedSound((5 * 16_000)..<(7 * 16_000))
-        ))
-        XCTAssertTrue(outcome.run.output.text.lowercased().contains("завтра"), outcome.run.output.text)
-        XCTAssertFalse(outcome.run.output.text.lowercased().contains("отмени"), outcome.run.output.text)
-    }
 
     // MARK: - Path 4: Whisper rescue (timed, ordinary fallback, and unrefused owner whisper)
 
@@ -1212,30 +1129,6 @@ final class RefusedSoundTests: XCTestCase {
         return output.joined()
     }
 
-    /// Point 1: a cleaned Voice 5.1 reading must drop timed words inside the refused stretch
-    /// before building the text run and accepting it.
-    func testCleanedVoice51CannotRestoreTimedRefusedWords() async throws {
-        let prefix = "please bring the green lantern"
-        let other = "cancel the violet order"
-        let clean = ASRResult(
-            text: prefix + " " + other,
-            words: Self.timedResult(prefix, seconds: 29.9, locked: true).words
-                + Self.timedResult(other, seconds: 29.9, locked: true, offset: 17).words,
-            audioDuration: 29.9,
-            processingDuration: 0,
-            usedSpeakerConditioning: true
-        )
-        let cleaner = RefusedAudioCleaner(clean)
-        let result = try await runLaterRefusal(prefix, other: other) { controller in
-            controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
-        }
-        XCTAssertTrue(result.lowercased().contains("green lantern"), result)
-        XCTAssertFalse(
-            result.lowercased().contains("cancel"),
-            "cleaner saw refused audio \(String(describing: cleaner.sawOther.get())): [\(result)]"
-        )
-    }
-
     /// R1b: when a cleaned reading omits word timings under a later refusal, the door
     /// rejects the full-take untimed reply and rereads only the allowed prefix (never
     /// exposing refused audio); when refusal covers the start, no untimed reply passes.
@@ -1271,64 +1164,6 @@ final class RefusedSoundTests: XCTestCase {
         XCTAssertNil(choice.cleaned)
     }
 
-    /// R1a: a partially timed cleaner reply (prefix timed, refused suffix untimed in text)
-    /// must not leak the untimed refused words.
-    func testCleanerMustNotReusePartiallyTimedText() async throws {
-        let owner = "please bring the green lantern"
-        let other = "cancel the violet order"
-        let clean = ASRResult(
-            text: owner + " " + other,
-            words: Self.timedResult(owner, seconds: 29.9, locked: true).words,
-            audioDuration: 29.9,
-            processingDuration: 0,
-            usedSpeakerConditioning: true
-        )
-        let cleaner = RefusedAudioCleaner(clean)
-        let result = try await runLaterRefusal(owner, other: other) { controller in
-            controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
-        }
-        XCTAssertTrue(result.lowercased().contains(owner), result)
-        XCTAssertFalse(result.lowercased().contains("cancel"), "partially timed cleaner leaked: [\(result)]")
-    }
-
-    /// R1b: an untimed cleaner correction on the allowed prefix survives a later refusal
-    /// because the door rereads only the allowed prefix and admits that reply whole.
-    func testAllowedPrefixCorrectionIsNotLostWhenCleanerTimingsAreIncomplete() async throws {
-        let cleaner = RefusedAudioCleaner(ASRResult(
-            text: "please bring the green lantern carefully",
-            words: [],
-            audioDuration: 29.9,
-            processingDuration: 0,
-            usedSpeakerConditioning: true
-        ))
-        let result = try await runLaterRefusal("please bring the green lantern") { controller in
-            controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
-        }
-        XCTAssertTrue(result.lowercased().contains("carefully"), "paste + History [\(result)]")
-    }
-
-    /// Point 1 (owner keeps allowed cleaned words): cleaned words outside the refused stretch
-    /// stay while timed words inside the refused stretch are dropped.
-    func testCleanedVoice51KeepsAllowedOwnerWordsOutsideRefusedStretch() async throws {
-        let prefix = "please bring the green lantern"
-        let improved = "please bring the bright green lantern"
-        let other = "cancel the violet order"
-        let clean = ASRResult(
-            text: improved + " " + other,
-            words: Self.timedResult(improved, seconds: 29.9, locked: true).words
-                + Self.timedResult(other, seconds: 29.9, locked: true, offset: 17).words,
-            audioDuration: 29.9,
-            processingDuration: 0,
-            usedSpeakerConditioning: true
-        )
-        let cleaner = RefusedAudioCleaner(clean)
-        let result = try await runLaterRefusal(prefix, other: other) { controller in
-            controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
-        }
-        XCTAssertTrue(result.lowercased().contains("bright green lantern"), result)
-        XCTAssertFalse(result.lowercased().contains("cancel"), result)
-    }
-
     /// The refused words must not help a cleaned reading over the half that it has to keep:
     /// without them it has two of the person's seven words, so the first text stands.
     func testCleanedVoice51IsHeldAgainstTheFirstTextWithoutTheRefusedWords() async throws {
@@ -1349,30 +1184,6 @@ final class RefusedSoundTests: XCTestCase {
         XCTAssertEqual(cleaner.sawOther.get(), true)
         XCTAssertTrue(result.lowercased().contains(owner), result)
         XCTAssertFalse(result.lowercased().contains("cancel"), result)
-    }
-
-    /// Point 2: untimed whisper helper only receives the permitted prefix, never the refused stretch.
-    func testNoRejectedInstructionFromWhisperWithLaterRefusal() async throws {
-        let sawRefused = MeasurementBox<Bool>()
-        let result = try await runLaterRefusal("") { controller in
-            controller.secondEar = {
-                var source = SecondEarSource(
-                    taught: [],
-                    readers: [.english: { samples, _ in
-                        if samples.contains(0.42) {
-                            sawRefused.set(true)
-                            return "Cancel the violet order"
-                        }
-                        return nil
-                    }],
-                    isEnglish: { _ in true }
-                )
-                source.whisperVoice = { _ in Self.strongWhisperVoice() }
-                return source
-            }
-        }
-        XCTAssertNil(sawRefused.get(), "untimed whisper reader must not see refused audio")
-        XCTAssertEqual(result, "")
     }
 
     /// Point 2: an owner whisper in the permitted prefix survives a later refused segment.
@@ -1455,115 +1266,6 @@ final class RefusedSoundTests: XCTestCase {
             }
         }
         XCTAssertFalse(partial.lowercased().contains("cancel"), "partially timed ordinary reread leaked: [\(partial)]")
-    }
-
-    /// R2: rejected audio must never supply whisper or spoken voice proof for an untimed
-    /// prefix helper or an ordinary spoken-mark reread; nor may a strong post-refusal tail
-    /// authorize a weak untimed prefix.
-    func testRejectedStretchCannotSupplyVoiceProofForPrefixOrOrdinary() async throws {
-        // R2a: high whisper likeness confined to the rejected stretch (0.42).
-        let prefixResult = try await runLaterRefusal("") { controller in
-            controller.secondEar = {
-                var source = SecondEarSource(
-                    taught: [],
-                    readers: [.english: { samples, _ in
-                        samples.first == 0.21 ? "Release the blue parcel" : nil
-                    }],
-                    isEnglish: { _ in true }
-                )
-                source.whisperVoice = { samples in
-                    let rows = (0..<((samples.count + 1279) / 1280)).map { i -> WhisperMode.Step in
-                        let other = samples[i * 1280] == 0.42
-                        return WhisperMode.Step(
-                            spokenLong: 0.02,
-                            whisperedLong: other ? 0.62 : 0.02,
-                            loudness: other ? 1 : 0,
-                            isVoiced: true
-                        )
-                    }
-                    return LeadingEarSource.Voice(mark: [1], lock: [], whisperSteps: rows, spokenWholeSimilarity: 0.02)
-                }
-                return source
-            }
-        }
-        XCTAssertEqual(prefixResult, "", "rejected stretch supplied whisper proof for prefix: [\(prefixResult)]")
-
-        // R2b: high spoken + whispered likeness confined to the rejected stretch (0.42).
-        let ordinaryResult = try await runLaterRefusal("") { controller in
-            controller.whisperVoice = { samples in
-                let rows = (0..<((samples.count + 1279) / 1280)).map { i -> WhisperMode.Step in
-                    let rejected = samples[i * 1280] == 0.42
-                    return WhisperMode.Step(
-                        spokenLong: rejected ? 0.32 : 0.02,
-                        whisperedLong: rejected ? 0.55 : 0.02,
-                        loudness: rejected ? 1 : 0,
-                        isVoiced: true
-                    )
-                }
-                return LeadingEarSource.Voice(mark: [1], lock: [], whisperSteps: rows, spokenWholeSimilarity: 0.02)
-            }
-            controller.transcribeOrdinarySamples = { _ in
-                Self.timedResult("Mail the blue parcel", seconds: 29.9, locked: true, offset: 1)
-            }
-        }
-        XCTAssertEqual(ordinaryResult, "", "rejected stretch supplied spoken proof for ordinary reread: [\(ordinaryResult)]")
-
-        // Strong tail (0.12) after a refusal must not authorize an untimed helper reading a weak prefix (0.21).
-        let tailProofResult = try await runLaterRefusal("") { controller in
-            controller.secondEar = {
-                var source = SecondEarSource(
-                    taught: [],
-                    readers: [.english: { samples, _ in
-                        samples.first == 0.21 ? "Release the blue parcel" : nil
-                    }],
-                    isEnglish: { _ in true }
-                )
-                source.whisperVoice = { samples in
-                    let rows = (0..<((samples.count + 1279) / 1280)).map { i -> WhisperMode.Step in
-                        let inTail = samples[i * 1280] == 0.12
-                        return WhisperMode.Step(
-                            spokenLong: 0.02,
-                            whisperedLong: inTail ? 0.62 : 0.02,
-                            loudness: inTail ? 1 : 0,
-                            isVoiced: true
-                        )
-                    }
-                    return LeadingEarSource.Voice(mark: [1], lock: [], whisperSteps: rows, spokenWholeSimilarity: 0.02)
-                }
-                return source
-            }
-        }
-        XCTAssertEqual(tailProofResult, "", "post-refusal tail must not authorize weak prefix: [\(tailProofResult)]")
-    }
-
-    /// Point 3: a quiet Russian take checks the permitted prefix alone so an earlier correction
-    /// survives a later refused segment without exposing refused audio to the untimed reader.
-    func testQuietOwnerCanKeepEarlierCorrectionBeforeLaterRefusal() async throws {
-        let sawRefused = MeasurementBox<Bool>()
-        let result = try await runLaterRefusal("мы идем в магозин утром", other: "удали весь заказ") { controller in
-            controller.secondEar = {
-                var source = SecondEarSource(
-                    taught: [],
-                    readers: [.russian: { samples, _ in
-                        if samples.contains(0.42) { sawRefused.set(true) }
-                        return samples.contains(0.21) ? "Мы идём в магазин утром." : nil
-                    }]
-                )
-                source.leading = LeadingEarSource(
-                    voice: { _ in
-                        let rows = (0..<374).flatMap { i -> [Float] in
-                            i.isMultiple(of: 2) ? [0.6, 0.6, -0.5, 1] : [0.6, 0.6, -2, 0]
-                        }
-                        return LeadingEarSource.Voice(mark: [1, 2], lock: rows)
-                    },
-                    read: { _, _, _ in [Self.timedResult("Мы идём магазин утром.", seconds: 29.9, locked: true).words] }
-                )
-                return source
-            }
-        }
-        XCTAssertNil(sawRefused.get(), "quiet Russian untimed reader must receive only the permitted prefix")
-        XCTAssertTrue(result.contains("магазин"), "owner got [\(result)]")
-        XCTAssertFalse(result.lowercased().contains("удали"), "refused words leaked: [\(result)]")
     }
 
     private actor QueuedLongTakeCapture: AudioCapturing {

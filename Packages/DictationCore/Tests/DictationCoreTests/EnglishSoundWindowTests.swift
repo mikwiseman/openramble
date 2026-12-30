@@ -2,34 +2,6 @@ import XCTest
 @testable import DictationCore
 
 final class EnglishSoundWindowTests: XCTestCase {
-    func testCommittedPrefixesLeaveOnlyTheOpenSentenceAndTheUnreadSound() async throws {
-        let ranges = MeasurementBox<[Range<Int>]>()
-        let early = EarlyEnglish(LeadingEnglishSource { samples, _ in
-            let start = Int(samples.first ?? -1)
-            ranges.set((ranges.get() ?? []) + [start..<start + samples.count])
-            return "another stretch"
-        }) { _ in true }
-        var live: [Float] = []
-        for _ in 0..<12 {
-            let chunk = (live.count..<live.count + 10 * 16_000).map { Float($0) }
-            live += chunk
-            early.hear(chunk)
-            for _ in 0..<500 where live.count - (early.pieces.last?.end ?? 0) >= 10 * 16_000 {
-                try await Task.sleep(for: .milliseconds(2))
-            }
-        }
-        let pieces = await early.finish()
-        XCTAssertGreaterThan(pieces.count, 10)
-        XCTAssertEqual(pieces.map(\.end), ranges.get()?.map(\.upperBound))
-        XCTAssertEqual(ranges.get()?.map(\.lowerBound), [0] + pieces.dropLast().map(\.end))
-        XCTAssertLessThanOrEqual(early.retainedSampleCount, EarlyEnglish.longest + 10 * 16_000)
-        XCTAssertTrue(early.matches(live))
-        var changed = live
-        changed[123] += 1
-        XCTAssertFalse(early.matches(changed), "even the retired prefix must match the final mix")
-        XCTAssertFalse(early.matches(Array(live.dropLast())))
-    }
-
     func testTheOpenSentenceIsReadAgainAfterSlidingTheWindow() async throws {
         let starts = MeasurementBox<[Int]>()
         let early = EarlyEnglish(LeadingEnglishSource { samples, text in

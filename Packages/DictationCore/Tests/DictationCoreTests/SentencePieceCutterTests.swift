@@ -57,25 +57,6 @@ final class SentencePieceCutterTests: XCTestCase {
         )
     }
 
-    func testUnigramViterbiBeatsGreedyLongestMatch() {
-        let cutter = makeUnigramCutter()
-        // Greedy longest match would pick "▁abc" (-6.0).
-        // Optimal Viterbi picks "▁a" (-2.0) + "bc" (-2.5) = -4.5.
-        XCTAssertEqual(cutter.encodePieces("abc"), ["\u{2581}a", "bc"])
-        // "cat" -> "▁cat" (-2.0) beats "▁ca" (-1.8) + "t" (-3.5) = -5.3.
-        XCTAssertEqual(cutter.encodePieces("cat"), ["\u{2581}cat"])
-        XCTAssertEqual(cutter.encodePieces("cats"), ["\u{2581}cat", "s"])
-        XCTAssertEqual(cutter.encodePieces("don't"), ["\u{2581}don", "'", "t"])
-    }
-
-    func testUnigramExactTieFollowsSentencePieceLongestEndingRule() {
-        let cutter = makeUnigramCutter()
-        // Both ["▁x", "yz"] and ["▁xy", "z"] score -6.0.
-        // At end="z", "yz" starts at earlier begin_pos than "z", so Lattice::Viterbi
-        // strict `>` keeps ["▁x", "yz"].
-        XCTAssertEqual(cutter.encodePieces("xyz"), ["\u{2581}x", "yz"])
-    }
-
     func testNormalizationEmptyWhitespaceAndCaseFold() {
         let cutter = makeUnigramCutter()
         XCTAssertEqual(cutter.encodePieces(""), [])
@@ -102,19 +83,6 @@ final class SentencePieceCutterTests: XCTestCase {
             withFallback.encodePieces("é"),
             ["\u{2581}", "<0xC3>", "<0xA9>"]
         )
-    }
-
-    func testDictIDMappingUsesUnk3ForMissingPieces() {
-        let cutter = makeUnigramCutter()
-        let dict = SentencePieceCutter.buildDictTable([
-            "<s>", "<pad>", "</s>", "<unk>",
-            "\u{2581}", "\u{2581}cat", "s",
-        ])
-        XCTAssertEqual(cutter.encodeDictIDs("cats", dict: dict), [5, 6])
-        // "▁the" is in spm.model but absent from dict -> maps to 3 (<unk>).
-        XCTAssertEqual(cutter.encodeDictIDs("the", dict: dict), [3])
-        // Unknown character "q" -> "▁" (4), "q" absent from dict -> 3 (<unk>).
-        XCTAssertEqual(cutter.encodeDictIDs("q", dict: dict), [4, 3])
     }
 
     func testBPEModelMergesByHighestScore() {

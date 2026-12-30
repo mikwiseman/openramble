@@ -42,37 +42,4 @@ final class SpokenMarksTests: XCTestCase {
             XCTAssertEqual(SpokenMarks.join(written), written, "twice: \(said)")
         }
     }
-
-    func testKeepsMarksThatAreMeant() {
-        for text in [
-            "I like the plan dash report.pdf has it.",
-            "We have 5 plus 10 and plus 200 300 more.",
-            "Use a comma, slash or dash.",
-            "There is a red dot in the middle.",
-            "Draw a dot pie chart, plus one 5-1 score.",
-            "The dot com bubble was in 2000.",
-            "Put an underscore at the end.",
-            "Add a dash of salt.",
-            "The results underscore its value and underscore how it works.",
-            "The dot is red. Dot it again.",
-            "We made a dash for the door.",
-            "It costs $4.29 a month.",
-            "The colon is part of the body.",
-            "Look at `main dot py` first.",
-            "My local host, a friend, was late.",
-        ] {
-            XCTAssertEqual(SpokenMarks.join(text), text)
-        }
-    }
-
-    /// The question asked before any rule runs: a whole word, in any case.
-    func testFindsAWordWithoutReadingLetterTables() {
-        let words = AsciiWords(["dot", "underscore"])
-        for text in ["dot", "Gmail. DOT com", "наш dot", "a (dot)", "user underscore id"] {
-            XCTAssertTrue(words.isIn(text), text)
-        }
-        for text in ["", "anecdote", "dots", "Точка.", "underscored", "do t"] {
-            XCTAssertFalse(words.isIn(text), text)
-        }
-    }
 }

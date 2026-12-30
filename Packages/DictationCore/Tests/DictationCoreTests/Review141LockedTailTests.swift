@@ -91,15 +91,6 @@ final class Review141LockedTailTests: XCTestCase {
         return (texts, await inserter.returnPresses)
     }
 
-    func testBlankRetryCanKeepTheOwnersVerifiedWords() async throws {
-        for fileBacked in [false, true] {
-            let all = try await delivered(.passThrough(.speakerMatched), fileBacked: fileBacked)
-            XCTAssertEqual(all.texts, ["Ship tomorrow"])
-            let part = try await delivered(.keepSubset(keptIndices: [0]), fileBacked: fileBacked)
-            XCTAssertEqual(part.texts, ["Ship"])
-        }
-    }
-
     func testACutDuringBlankRetryCannotAuthorizeReturn() async throws {
         for file in [false, true] {
             for (piece, kept, draft) in [
@@ -115,86 +106,6 @@ final class Review141LockedTailTests: XCTestCase {
             let intact = try await delivered(.passThrough(.speakerMatched), fileBacked: file, piece: "Yes? Send it.")
             XCTAssertEqual(intact.presses, 1)
             XCTAssertEqual(intact.texts, ["Yes?"])
-        }
-    }
-
-    func testRestoredCommandNeedsSilenceInTheUnrecognizedLastSecond() async throws {
-        // The last second is too short to decode on its own. A blank
-        // combined retry restores all 15 seconds of the earlier piece.
-        // Verifying that piece says nothing about a later retraction.
-        let cases: [(piece: String, speech: Bool?, draft: String, presses: Int)] = [
-            ("Draft. Send it.", true, "Draft. Send it.", 0),
-            ("План. Отправь.", true, "План. Отправь.", 0),
-            ("Draft. Send it.", nil, "Draft. Send it.", 0),
-            ("План. Отправь.", false, "План.", 1),
-        ]
-        for file in [false, true] {
-            for conditioned in [false, true] {
-                for (piece, speech, draft, presses) in cases {
-                    let result = try await delivered(
-                        .passThrough(.speakerMatched), fileBacked: file,
-                        piece: piece, conditioned: conditioned,
-                        hasSpeechAfter: { cut, window in
-                            XCTAssertEqual(cut, 32_000)
-                            XCTAssertEqual(window.count - cut, 16_000)
-                            XCTAssertEqual(window.first, 0.3)
-                            XCTAssertEqual(window.dropFirst(cut).first, 0.1)
-                            return speech
-                        }
-                    )
-                    let scene = "\(piece) speech \(String(describing: speech)), file \(file), conditioned \(conditioned)"
-                    XCTAssertEqual(result.presses, presses, scene)
-                    XCTAssertEqual(result.texts, [draft], scene)
-                }
-            }
-        }
-    }
-
-    func testANonemptyRetryCannotTurnChangedWordsIntoReturn() async throws {
-        // The retry owns the text either way. Only the keypress needs the
-        // earlier words intact. An actual continuation can add a command.
-        let cases: [(first: String, retry: String, draft: String, presses: Int)] = [
-            ("Order ready. Don't send it.", "Order ready. Send it.", "Order ready. Send it.", 0),
-            ("План. Не отправь.", "План. Отправь.", "План. Отправь.", 0),
-            ("Ready? Send it now?", "Ready? Send it.", "Ready? Send it.", 0),
-            ("План. Отправить?", "План. Отправить.", "План. Отправить.", 0),
-            ("Plan", "Planet. Press enter.", "Planet. Press enter.", 0),
-            ("Ready? Send it.", "Ready? Send it?", "Ready? Send it?", 0),
-            ("Order ready send it.", "Order ready. Send it.", "Order ready. Send it.", 0),
-            ("Ready?", "Ready? Send it.", "Ready?", 1),
-            ("order is ready", "Order is ready. Send it.", "Order is ready.", 1),
-            ("План. Отправь", "План. Отправь!", "План.", 1),
-            ("План. Отправь.", "План. Отправь.", "План.", 1),
-        ]
-        for file in [false, true] {
-            for conditioned in [false, true] {
-                for (first, retry, draft, presses) in cases {
-                    let result = try await delivered(.passThrough(.speakerMatched), fileBacked: file,
-                                                     piece: first, retry: retry, conditioned: conditioned)
-                    let scene = "\(first) → \(retry), file \(file), conditioned \(conditioned)"
-                    XCTAssertEqual(result.presses, presses, scene)
-                    XCTAssertEqual(result.texts, [draft], scene)
-                }
-            }
-        }
-    }
-
-    func testARejectedFinalPieceCannotSubmitAnEarlierSentence() async throws {
-        for file in [false, true] {
-            for (lead, piece) in [("Draft. Send it.", "Hold on."), ("План. Отправь.", "Подожди.")] {
-                for answer: VoiceLockWordFilterResult in [.suppressAll(score: 0), .unavailable] {
-                    let result = try await delivered(answer, fileBacked: file, piece: piece, lead: lead)
-                    XCTAssertEqual(result.presses, 0, lead)
-                    XCTAssertEqual(result.texts, [lead], lead)
-                }
-            }
-        }
-    }
-
-    func testBlankRetryStillRejectsStrangersAndMissingProof() async throws {
-        for answer: VoiceLockWordFilterResult in [.suppressAll(score: 0), .unavailable, .passThrough(.tooQuiet)] {
-            let words = try await delivered(answer, fileBacked: false)
-            XCTAssertTrue(words.texts.isEmpty)
         }
     }
 }

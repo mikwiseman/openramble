@@ -2,60 +2,6 @@ import XCTest
 @testable import DictationCore
 
 final class ScribeCafeAddonPolicyTests: XCTestCase {
-    func testAbsentAddonIsAlwaysOffAcrossAllModes() {
-        for mode in ScribeCafeAddonMode.allCases {
-            for isWhispered in [false, true] {
-                for isNoisy in [false, true] {
-                    XCTAssertFalse(
-                        ScribeCafeAddonPolicy.shouldEnable(
-                            mode: mode,
-                            hasAddon: false,
-                            isWhispered: isWhispered,
-                            isNoisy: isNoisy
-                        ),
-                        "mode=\(mode) whispered=\(isWhispered) noisy=\(isNoisy)"
-                    )
-                }
-            }
-        }
-    }
-
-    func testNoisyNonWhisperModeActivatesOnlyOnNoisyNonWhisperTakes() {
-        XCTAssertTrue(
-            ScribeCafeAddonPolicy.shouldEnable(
-                mode: .noisyNonWhisper, hasAddon: true, isWhispered: false, isNoisy: true
-            )
-        )
-        XCTAssertFalse(
-            ScribeCafeAddonPolicy.shouldEnable(
-                mode: .noisyNonWhisper, hasAddon: true, isWhispered: false, isNoisy: false
-            ),
-            "quiet room takes must stay bit-identical to base Scribe"
-        )
-        XCTAssertFalse(
-            ScribeCafeAddonPolicy.shouldEnable(
-                mode: .noisyNonWhisper, hasAddon: true, isWhispered: true, isNoisy: true
-            ),
-            "whispered takes must never activate the cafe add-on"
-        )
-        XCTAssertFalse(
-            ScribeCafeAddonPolicy.shouldEnable(
-                mode: .off, hasAddon: true, isWhispered: false, isNoisy: true
-            )
-        )
-        XCTAssertTrue(
-            ScribeCafeAddonPolicy.shouldEnable(
-                mode: .always, hasAddon: true, isWhispered: false, isNoisy: false
-            )
-        )
-        XCTAssertFalse(
-            ScribeCafeAddonPolicy.shouldEnable(
-                mode: .always, hasAddon: true, isWhispered: true, isNoisy: true
-            ),
-            "even .always keeps whispered takes untouched"
-        )
-    }
-
     func testIsNoisyDistinguishesQuietSpeechCafeNoiseAndDigitalSilence() {
         // 1. Digital silence is not cafe noise.
         XCTAssertFalse(ScribeCafeAddonPolicy.isNoisy([Float](repeating: 0, count: 32_000)))

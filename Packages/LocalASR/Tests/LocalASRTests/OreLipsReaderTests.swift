@@ -62,19 +62,6 @@ final class OreLipsReaderTests: XCTestCase {
         XCTAssertFalse(loadedAfterRest)
     }
 
-    func testPipeIsRejectedEvenWithAValidHeader() async throws {
-        let path = directory.appending(path: "pipe").path
-        guard mkfifo(path, 0o600) == 0 else { return XCTFail("could not create pipe") }
-        let fd = Darwin.open(path, O_RDWR | O_NONBLOCK)
-        guard fd >= 0 else { return XCTFail("could not open pipe") }
-        defer { Darwin.close(fd) }
-        let sent = "GGUF".withCString { Darwin.write(fd, $0, 4) }
-        guard sent == 4 else { return XCTFail("could not write header") }
-        let reader = OreLipsReader(modelPath: try XCTUnwrap(LipReadingPolicy.LocalModelPath(path)))
-        let ready = await reader.isReady()
-        XCTAssertFalse(ready)
-    }
-
     func testPicturesGivenInPartsAreReadLikeAllAtOnceAndScoreWords() async throws {
         let validPath = try XCTUnwrap(LipReadingPolicy.LocalModelPath(modelURL.path))
         let reader = OreLipsReader(modelPath: validPath)

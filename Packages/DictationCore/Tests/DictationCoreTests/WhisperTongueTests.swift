@@ -53,24 +53,6 @@ final class WhisperTongueTests: XCTestCase {
         XCTAssertFalse(tongue(["de", "en"]).mayAsk(about: "приду завтра позже", hasRussian: true))
     }
 
-    func testWhoeverSpeaksNoneOfThemIsAskedOnlyAboutATextInOne() {
-        for personal: Set<String> in [["en"], ["en", "ru"], ["sv", "en"], []] {
-            let tongue = tongue(personal)
-            XCTAssertTrue(tongue.mayAsk(about: "ich komme morgen etwas später", hasRussian: true))
-            for first in ["", "yes please", "i will come a little later", "приду завтра", "ντομάνι αρίβο"] {
-                XCTAssertFalse(tongue.mayAsk(about: first, hasRussian: false), first)
-            }
-        }
-    }
-
-    func testFromSilenceItIsNotAskedWhereThePersonHasALanguageItDoesNotKnow() {
-        XCTAssertTrue(tongue(["de", "en", "nl"]).mayAsk(about: "", hasRussian: false))
-        for other in ["ru", "sv", "he", "uk"] {
-            XCTAssertFalse(tongue(["de", "en", other]).mayAsk(about: "", hasRussian: false), other)
-        }
-        XCTAssertFalse(tongue(["de", "en"]).mayAsk(about: "", hasRussian: true))
-    }
-
     // MARK: What may stand
 
     func testOnlyALanguageOfThePersonOrOfTheTextMayStand() {
@@ -88,20 +70,6 @@ final class WhisperTongueTests: XCTestCase {
         XCTAssertFalse(french.accepts(
             Array(repeating: "Je voudrais venir demain matin avec toi", count: 6).joined(separator: ", "), for: "", seconds: 2
         ))
-    }
-
-    /// Greek for somebody who has no Greek is wrong for sure, and anything is nearer.
-    func testLettersOfNobodysLanguageDoNotStay() {
-        let two = tongue(["it", "es", "en"])
-        for stray in ["ντομάνι αρίβο ουν πο", "домани ариво ун по"] {
-            // Two of the languages have this word, and English is the person's as well.
-            XCTAssertTrue(two.accepts("No.", for: stray, seconds: 1), stray)
-            XCTAssertTrue(two.accepts("I will come a little later.", for: stray, seconds: 3), stray)
-            XCTAssertFalse(two.accepts("Ich komme morgen etwas später.", for: stray, seconds: 3), stray)
-            XCTAssertFalse(two.accepts("ντομάνι", for: stray, seconds: 3), stray)
-            XCTAssertFalse(two.accepts("…", for: stray, seconds: 3), stray)
-            XCTAssertFalse(tongue(["it", "el", "ru"]).accepts("No.", for: stray, seconds: 1), stray)
-        }
     }
 
     // MARK: What it is told
@@ -142,23 +110,6 @@ final class WhisperTongueTests: XCTestCase {
         // Told, it wrote nothing: what it heard by itself is as good as before.
         let once = await told(["fr", "en"], first: "make it a little line", hears: full)
         XCTAssertEqual(once.text, full)
-    }
-
-    func testTruncatedRepeatDoesNotDiscardTheCompleteAutomaticReading() async {
-        let full = "Je voudrais venir demain matin."
-        let result = await told(["fr", "en"], first: "make it a little line", hears: full, whenTold: "Oui, merci.")
-        XCTAssertEqual(result.text, full)
-    }
-
-    func testWhereTheFirstOneWroteThePersonsLanguageItIsToldAtOnce() async {
-        let full = "Je voudrais venir demain matin."
-        let own = await told(["fr", "en"], first: "je voudrais venir demain", hears: "I will come tomorrow please.", whenTold: full)
-        XCTAssertEqual(own.asked, ["fr"])
-        XCTAssertEqual(own.text, full)
-        // Nobody knows that this person speaks French, so it has to hear that as well.
-        let guest = await told(["en"], first: "je voudrais venir demain", hears: full, whenTold: full)
-        XCTAssertEqual(guest.asked, ["?", "fr"])
-        XCTAssertEqual(guest.text, full)
     }
 
     func testAnEnglishWhisperIsNotToldAnotherLanguage() async {

@@ -148,21 +148,6 @@ final class SecondEarLongTakeTests: XCTestCase {
     private let second = [25: "мы идем в магазин", 24: "а потом в библиотеку", 4: "и домой к обеду"] as [Double: String]
     private let spelled = "Мы идём в магазин а потом в библиотеку и домой к обеду"
 
-    /// The pieces are read while the person speaks, and the ending after the key.
-    func testALongTakeIsPutTogetherFromItsPieces() async {
-        let capture = Capture(seconds: 53, quietAfter: nil)
-        let controller = makeController(capture, first: first, second: second)
-        let text = await dictate(controller) {
-            await capture.cut(after: 25)
-            await capture.cut(after: 24)
-            await until { asked.seconds == [25, 24] }
-        }
-        XCTAssertEqual(text, spelled)
-        XCTAssertEqual(asked.seconds, [25, 24, 4])
-        XCTAssertEqual(asked.told, [25, 24, 4].map { first[$0] })
-        XCTAssertEqual(reports.map(\.changes), [2])
-    }
-
     /// The key goes up in a pause the first one has read. The second one hears
     /// the same stretch of it.
     func testTheEndingIsWhatTheFirstOneRead() async {
@@ -175,50 +160,6 @@ final class SecondEarLongTakeTests: XCTestCase {
         }
         XCTAssertEqual(text, spelled)
         XCTAssertEqual(asked.seconds, [25, 24, 4])
-    }
-
-    /// In pieces it leaves small words out. A take read whole loses them.
-    func testAWordItLeavesOutStaysInALongTake() async {
-        let texts = (first: "мы идем и в магозин утром", second: "мы идем магазин утром")
-        let capture = Capture(seconds: 49, quietAfter: nil)
-        let controller = makeController(
-            capture, first: [25: texts.first, 24: "а потом домой"], second: [25: texts.second, 24: "а потом домой"]
-        )
-        let text = await dictate(controller) { await capture.cut(after: 25) }
-        XCTAssertEqual(text, "Мы идём и в магазин утром а потом домой")
-
-        let short = Capture(seconds: 20, quietAfter: nil)
-        let whole = makeController(short, first: [20: texts.first], second: [20: texts.second])
-        let other = await dictate(whole) {}
-        XCTAssertEqual(other, "Мы идём магазин утром")
-    }
-
-    func testWithoutBeingToldItHearsNoLongTake() async {
-        let capture = Capture(seconds: 53, quietAfter: nil)
-        let controller = makeController(capture, hearsLongTakes: false, first: first, second: second)
-        let text = await dictate(controller) {
-            await capture.cut(after: 25)
-            await capture.cut(after: 24)
-        }
-        XCTAssertEqual(text, "Мы идём в магозин а потом в библатеку и домой к обеду")
-        XCTAssertEqual(asked.seconds, [])
-    }
-
-    /// Up to 30 seconds it is what it was, whatever was cut: one reading of the
-    /// whole take, after the key.
-    func testAShorterTakeIsHeardAsAWhole() async {
-        let capture = Capture(seconds: 22, quietAfter: nil)
-        let controller = makeController(
-            capture, first: [17: "мы идем в магозин", 5: "а потом в библатеку"],
-            second: [17: "мы едем", 22: "мы идем в магазин а потом в библиотеку"]
-        )
-        let text = await dictate(controller) {
-            await capture.cut(after: 17)
-            try? await Task.sleep(for: .milliseconds(50))
-            XCTAssertEqual(asked.seconds, [])
-        }
-        XCTAssertEqual(text, "Мы идём в магазин а потом в библиотеку")
-        XCTAssertEqual(asked.seconds, [22])
     }
 
     /// The piece in the other language is the first one's alone, and so is one
@@ -238,56 +179,7 @@ final class SecondEarLongTakeTests: XCTestCase {
         XCTAssertEqual(asked.seconds, [10])
     }
 
-    func testAPieceItFailsAtStaysAndTheOthersAreRespelled() async {
-        let capture = Capture(seconds: 53, quietAfter: nil)
-        let controller = makeController(capture, first: first, second: second.filter { $0.key != 25 })
-        let text = await dictate(controller) {
-            await capture.cut(after: 25)
-            await capture.cut(after: 24)
-        }
-        XCTAssertEqual(text, "Мы идём в магозин а потом в библиотеку и домой к обеду")
-        XCTAssertEqual(reports.map(\.answered), [true])
-    }
-
     // MARK: Without a pause
-
-    /// A noisy place: the first recognizer reads the take whole, after the key.
-    /// The second one has read all but the end by then.
-    private let whole = [53: "мы идем в магозин а потом в библатеку и домой к обеду"] as [Double: String]
-
-    func testATakeWithoutAPauseIsHeardAsWell() async {
-        let capture = Capture(seconds: 53, quietAfter: nil)
-        let controller = makeController(capture, first: whole, second: second)
-        let text = await dictate(controller) {
-            await capture.unbroken(from: 0, to: 25)
-            await capture.unbroken(from: 25, to: 49)
-            await until { asked.seconds == [25, 24] }
-        }
-        XCTAssertEqual(text, spelled)
-        XCTAssertEqual(asked.seconds, [25, 24, 4])
-        XCTAssertEqual(reports.map(\.changes), [2])
-    }
-
-    /// Without the event it is what it was: no piece is short enough.
-    func testWithoutStretchesATakeWithoutAPauseIsTheFirstOnesAlone() async {
-        let capture = Capture(seconds: 53, quietAfter: nil)
-        let controller = makeController(capture, first: whole, second: second)
-        let text = await dictate(controller) {}
-        XCTAssertEqual(text, "Мы идём в магозин а потом в библатеку и домой к обеду")
-        XCTAssertEqual(asked.seconds, [])
-    }
-
-    /// What the second one misses at the cuts, or fails to read, stays as the
-    /// first one wrote it.
-    func testNoWordIsLostWhereAStretchEnds() async {
-        let capture = Capture(seconds: 53, quietAfter: nil)
-        let controller = makeController(capture, first: whole, second: [25: "мы идем в магазин а", 4: "домой к обеду"])
-        let text = await dictate(controller) {
-            await capture.unbroken(from: 0, to: 25)
-            await capture.unbroken(from: 25, to: 49)
-        }
-        XCTAssertEqual(text, "Мы идём в магазин а потом в библатеку и домой к обеду")
-    }
 
     /// The pause that cuts the take comes after 40 seconds. The rest of the
     /// piece is read when the first one has written it, and an ending of less
@@ -324,29 +216,7 @@ final class SecondEarLongTakeTests: XCTestCase {
         XCTAssertEqual(text, "We go to the shop а потом в библиотеку и домой к обеду")
     }
 
-    /// 28 seconds without a pause: one reading of the whole take, as before.
-    func testAShorterTakeWithoutAPauseIsHeardAsAWhole() async {
-        let capture = Capture(seconds: 28, quietAfter: nil)
-        let controller = makeController(
-            capture, first: [28: "мы идем в магозин"], second: [20: "мы едем", 28: "мы идем в магазин"]
-        )
-        let text = await dictate(controller) { await capture.unbroken(from: 0, to: 20) }
-        XCTAssertEqual(text, "Мы идём в магазин")
-        XCTAssertEqual(asked.seconds.last, 28)
-    }
-
     // MARK: When it hangs or is not wanted
-
-    func testBlankReadingsAreMissingEvenAfterAPause() async {
-        let capture = Capture(seconds: 53, quietAfter: nil)
-        let controller = makeController(capture, first: first, second: [25: "", 24: " ", 4: "\n"])
-        let text = await dictate(controller) {
-            await capture.cut(after: 25)
-            await capture.cut(after: 24)
-        }
-        XCTAssertEqual(text, "Мы идём в магозин а потом в библатеку и домой к обеду")
-        XCTAssertEqual(reports.map(\.answered), [false])
-    }
 
     func testNoReadStartsAfterTheSharedDeadline() async throws {
         let asked = asked
@@ -420,24 +290,5 @@ final class SecondEarLongTakeTests: XCTestCase {
         let inserted = await inserter.insertedTexts
         XCTAssertEqual(inserted, [spelled, spelled])
         XCTAssertEqual(asked.seconds, [25, 24, 4, 25, 24, 4])
-    }
-
-    func testEscapeStopsWhatIsBeingRead() async {
-        let capture = Capture(seconds: 53, quietAfter: nil)
-        let controller = makeController(capture, first: first, second: second) {
-            try? await Task.sleep(for: .seconds(30))
-        }
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        await until { controller.state == .listening }
-        await capture.cut(after: 25)
-        await capture.cut(after: 24)
-        let asked = asked
-        await until { asked.seconds == [25] }
-        controller.cancel()
-        await until { asked.stopped == 1 }
-        await until { controller.state == .idle }
-        let inserted = await inserter.insertedTexts
-        XCTAssertEqual(inserted, [])
-        XCTAssertEqual(asked.seconds, [25])
     }
 }

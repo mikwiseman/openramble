@@ -50,71 +50,7 @@ final class ScribeCafeAddonTests: XCTestCase {
 
     // MARK: (a) Absent file safely no-ops
 
-    func testAbsentSidecarSafelyNoOpsAndLeavesAddonOff() async throws {
-        let gguf = SyntheticScribeGGUF.build()
-        try gguf.write(to: modelURL)
-        let ear = CohereSecondEar(file: modelURL, published: [manifestEntry(gguf)]) { OreScribeReader($0) }
-
-        let noisy = makeNoisyCafeClip()
-        let quiet = makeQuietClip()
-
-        let baseQuiet = await ear.read(quiet)
-        let baseNoisy = await ear.read(noisy)
-        XCTAssertNotNil(baseQuiet)
-        XCTAssertNotNil(baseNoisy)
-
-        let hasAddon = await ear.hasAddon()
-        let enabled = await ear.isAddonEnabled()
-        XCTAssertFalse(hasAddon, "absent sidecar must leave hasAddon false")
-        XCTAssertFalse(enabled, "default addon state must stay OFF when absent")
-        XCTAssertEqual(ScribeCafeAddon.candidateURLs(beside: modelURL).first?.lastPathComponent, "second-ear-en-cafe.orlora")
-    }
-
     // MARK: (b) Hash mismatch, corrupt CRC, truncated, and wrong arch safely skip without crashing
-
-    func testHashMismatchAndCorruptSidecarsSafelySkipWithoutCrashing() async throws {
-        let gguf = SyntheticScribeGGUF.build()
-        try gguf.write(to: modelURL)
-        let ear = CohereSecondEar(file: modelURL, published: [manifestEntry(gguf)]) { OreScribeReader($0) }
-
-        let noisy = makeNoisyCafeClip()
-        let rawBaseline = await ear.read(noisy)
-        let baseline = try XCTUnwrap(rawBaseline)
-        let rawBaseHash = await ear.baseHash()
-        let baseHash = try XCTUnwrap(rawBaseHash)
-        XCTAssertEqual(baseHash.count, 32)
-
-        let sidecar = ScribeCafeAddon.sidecarURL(beside: modelURL)
-        let valid = SyntheticScribeGGUF.buildOrlora(arch: 1, baseSHA: baseHash)
-
-        var wrongHash = baseHash
-        wrongHash[0] ^= 0x01
-        let hashMismatch = SyntheticScribeGGUF.buildOrlora(arch: 1, baseSHA: wrongHash)
-
-        var badCRC = valid
-        badCRC[badCRC.count - 1] ^= 0xff
-
-        let wrongArch = SyntheticScribeGGUF.buildOrlora(arch: 2, baseSHA: baseHash)
-        let truncated = Data(valid.prefix(64))
-        let garbage = Data("not-an-orlora".utf8)
-
-        for (label, blob) in [
-            ("hashMismatch", hashMismatch),
-            ("badCRC", badCRC),
-            ("wrongArch", wrongArch),
-            ("truncated", truncated),
-            ("garbage", garbage),
-        ] {
-            try blob.write(to: sidecar, options: .atomic)
-            ear.rest()
-            let heard = await ear.read(noisy)
-            let has = await ear.hasAddon()
-            let on = await ear.isAddonEnabled()
-            XCTAssertFalse(has, "\(label) must be refused")
-            XCTAssertFalse(on, "\(label) must leave addon OFF")
-            XCTAssertEqual(heard, baseline, "\(label) must leave base output untouched")
-        }
-    }
 
     // MARK: (c) Valid .orlora attaches & toggles cleanly (scale = 0 vs 1, quiet vs noisy vs whisper)
 

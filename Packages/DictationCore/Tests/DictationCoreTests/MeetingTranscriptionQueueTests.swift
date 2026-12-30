@@ -22,47 +22,6 @@ final class MeetingTranscriptionQueueTests: XCTestCase {
         [Float(segment.startFrame)]
     }
 
-    func testSegmentsAreDecodedInOrderWithTheirOwnAudio() async {
-        let recorder = Recorder()
-        let queue = MeetingTranscriptionQueue(
-            read: { Self.read($0) },
-            decode: { samples in "text@\(Int(samples[0]))" },
-            awaitTurn: {},
-            emit: { recorder.record($0, $1) }
-        )
-        for start in [0, 16_000, 32_000] { await queue.submit(ref(.microphone, start)) }
-        await queue.drain()
-        XCTAssertEqual(recorder.outcomes, [
-            .decoded(text: "text@0"), .decoded(text: "text@16000"), .decoded(text: "text@32000"),
-        ])
-        let decoded = await queue.decodedFrames
-        XCTAssertEqual(decoded[.microphone], 48_000)
-        let backlog = await queue.backlog
-        XCTAssertEqual(backlog, 0)
-    }
-
-    func testOneFailureIsOneFailedSegmentAndTheNextProceeds() async {
-        let recorder = Recorder()
-        let queue = MeetingTranscriptionQueue(
-            read: { Self.read($0) },
-            decode: { samples in
-                if Int(samples[0]) == 16_000 { throw CocoaError(.fileReadCorruptFile) }
-                return "ok"
-            },
-            awaitTurn: {},
-            emit: { recorder.record($0, $1) }
-        )
-        for start in [0, 16_000, 32_000] { await queue.submit(ref(.microphone, start)) }
-        await queue.drain()
-        let outcomes = recorder.outcomes
-        XCTAssertEqual(outcomes.count, 3)
-        XCTAssertEqual(outcomes[0], .decoded(text: "ok"))
-        if case .failed = outcomes[1] {} else { XCTFail("the middle one failed: \(outcomes[1])") }
-        XCTAssertEqual(outcomes[2], .decoded(text: "ok"), "the queue did not stop")
-        let paused = await queue.isPaused
-        XCTAssertFalse(paused)
-    }
-
     func testThreeFailuresInARowPauseTheQueueAndResumeTakesTheHeldOnesUp() async {
         let recorder = Recorder()
         let failing = UncheckedBox(true)

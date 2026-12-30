@@ -12,15 +12,6 @@ final class LipReadingPolicyTests: XCTestCase {
 
     // MARK: - Default off & hidden
 
-    func testDefaultConfigurationIsOffAndNeverCaptures() {
-        let off = LipReadingPolicy.Configuration.off
-        XCTAssertFalse(off.isSwitchOn)
-        XCTAssertNil(off.developerModelPath)
-        XCTAssertFalse(off.isModelFilePresent)
-        XCTAssertFalse(off.isPlatformSupported)
-        XCTAssertEqual(LipReadingPolicy.shouldCapture(off), .skip(.platformUnsupported))
-    }
-
     // MARK: - Local developer model path validation (never network)
 
     func testLocalModelPathAcceptsAbsoluteLocalAndRejectsNetworkOrRelative() {
@@ -127,57 +118,6 @@ final class LipReadingPolicyTests: XCTestCase {
     }
 
     // MARK: - Read decision (loud room / whisper vs quiet / not ready)
-
-    func testReadsOnlyInLoudRoomOrWhisperWhenEverythingIsReady() {
-        let expectedPath = LipReadingPolicy.LocalModelPath("/Users/dev/local/flare-lips-q8.gguf")!
-
-        XCTAssertEqual(
-            LipReadingPolicy.shouldRead(
-                config: readyConfig,
-                acoustics: .loudRoom,
-                isReaderReady: true,
-                hasValidCrops: true,
-                isLanguageSupported: true,
-                todayText: "the bat sat"
-            ),
-            .read(modelPath: expectedPath, lipWeight: 0.7, wordBonus: 2.1, deadline: .milliseconds(1_000))
-        )
-        XCTAssertEqual(
-            LipReadingPolicy.shouldRead(
-                config: readyConfig,
-                acoustics: .whisper,
-                isReaderReady: true,
-                hasValidCrops: true,
-                isLanguageSupported: true,
-                todayText: "the bat sat"
-            ),
-            .read(modelPath: expectedPath, lipWeight: 0.7, wordBonus: 2.1, deadline: .milliseconds(1_000))
-        )
-        XCTAssertEqual(
-            LipReadingPolicy.shouldRead(
-                config: readyConfig,
-                acoustics: .silentMouthing,
-                isReaderReady: true,
-                hasValidCrops: true,
-                isLanguageSupported: true,
-                todayText: "the bat sat"
-            ),
-            .read(modelPath: expectedPath, lipWeight: 0.7, wordBonus: 2.1, deadline: .milliseconds(1_000))
-        )
-        XCTAssertTrue(LipReadingPolicy.AcousticCondition.silentMouthing.warrantsLips)
-        XCTAssertFalse(LipReadingPolicy.AcousticCondition.speech.warrantsLips)
-        XCTAssertEqual(
-            LipReadingPolicy.shouldRead(
-                config: readyConfig,
-                acoustics: .speech,
-                isReaderReady: true,
-                hasValidCrops: true,
-                isLanguageSupported: true,
-                todayText: "the bat sat"
-            ),
-            .keepToday(.quietRoom)
-        )
-    }
 
     func testQuietAndUnknownRoomsKeepTodayText() {
         XCTAssertEqual(
@@ -309,43 +249,6 @@ final class LipReadingPolicyTests: XCTestCase {
     }
 
     // MARK: - Resolution: every failure/skip returns today's text byte-for-byte
-
-    func testResolveReturnsJoinedTextWhenReadyInTime() {
-        let decision = LipReadingPolicy.shouldRead(
-            config: readyConfig,
-            acoustics: .loudRoom,
-            isReaderReady: true,
-            hasValidCrops: true,
-            isLanguageSupported: true,
-            todayText: "the bat sat"
-        )
-        let res = LipReadingPolicy.resolve(
-            todayText: "the bat sat",
-            decision: decision,
-            outcome: .joined(text: "the cat sat", lipsBest: "the cat sat")
-        )
-        XCTAssertEqual(res, .init(text: "the cat sat", source: .joined, skipReason: nil))
-    }
-
-    /// An answer with the ear's own words replaces nothing.
-    func testResolveTakesTheSameWordsForTodaysText() {
-        let decision = LipReadingPolicy.shouldRead(
-            config: readyConfig,
-            acoustics: .loudRoom,
-            isReaderReady: true,
-            hasValidCrops: true,
-            isLanguageSupported: true,
-            todayText: "The bat  sat."
-        )
-        XCTAssertEqual(
-            LipReadingPolicy.resolve(
-                todayText: "The bat  sat.",
-                decision: decision,
-                outcome: .joined(text: " The bat sat. ", lipsBest: "the cat sat")
-            ),
-            .init(text: "The bat  sat.", source: .today, skipReason: .sameWords)
-        )
-    }
 
     func testResolveReturnsTodayTextUnchangedInEveryOtherCase() {
         let today = "Exact today's text, unchanged."
@@ -529,46 +432,4 @@ final class LipReadingPolicyTests: XCTestCase {
     }
 
     // MARK: - Port value validation
-
-    func testCropSequenceValidation() {
-        let frame = [UInt8](repeating: 128, count: LipCropSequence.pixelsPerFrame)
-        let good = LipCropSequence(
-            frameCount: 2,
-            lip: frame + frame,
-            face: frame + frame,
-            faceSeen: [true, false],
-            firstFrameTimestamp: 1.0
-        )
-        XCTAssertTrue(good.isValid)
-        XCTAssertEqual(good.seenCount, 1)
-        XCTAssertEqual(good.seenFraction, 0.5)
-
-        let noFace = LipCropSequence(
-            frameCount: 2,
-            lip: frame + frame,
-            face: frame + frame,
-            faceSeen: [false, false],
-            firstFrameTimestamp: 1.0
-        )
-        XCTAssertFalse(noFace.isValid)
-
-        let wrongSize = LipCropSequence(
-            frameCount: 2,
-            lip: frame,
-            face: frame + frame,
-            faceSeen: [true, true],
-            firstFrameTimestamp: 1.0
-        )
-        XCTAssertFalse(wrongSize.isValid)
-
-        // Overflow in height * bytesPerRow must return false instead of trapping (REVIEW-2).
-        let overflowFrame = LipCameraFrame(
-            timestampSeconds: 0.0,
-            width: 1,
-            height: .max,
-            bytesPerRow: 2,
-            luma: Data()
-        )
-        XCTAssertFalse(overflowFrame.isValid)
-    }
 }

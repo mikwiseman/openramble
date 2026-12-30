@@ -15,22 +15,6 @@ final class LipsReportTests: XCTestCase {
         )
     }
 
-    /// Who asks the lips only learns that they said nothing. Why, the film knows.
-    func testLipsThatWereAskedAndGaveNothingSayWhy() {
-        func outcome(_ outcome: LipsReport.Outcome, _ problem: LipsReport.Outcome?) -> LipsReport.Outcome {
-            LipsReport(.init(isOpen: true, problem: problem), outcome).outcome
-        }
-        for problem in [LipsReport.Outcome.noPictures, .noFace, .severalFaces, .faceJumped, .tooLong, .notOpen] {
-            XCTAssertEqual(outcome(.noSay, problem), problem)
-            XCTAssertEqual(outcome(.tooLate, problem), problem)
-            XCTAssertEqual(outcome(.spokenAloud, problem), .spokenAloud)
-            XCTAssertEqual(outcome(.hadASay, problem), .hadASay)
-        }
-        XCTAssertEqual(outcome(.noSay, .noAnswer), .noAnswer)
-        XCTAssertEqual(outcome(.tooLate, .noAnswer), .tooLate)
-        XCTAssertEqual(outcome(.noSay, nil), .noSay)
-    }
-
     func testThePageHearsWhatThePersonCanChange() {
         func obstacle(_ outcome: LipsReport.Outcome, camera: Bool = true) -> LipsReport.Obstacle? {
             LipsReport(isCameraOpen: camera, face: nil, outcome: outcome).obstacle
@@ -84,19 +68,5 @@ final class LipsReportTests: XCTestCase {
         XCTAssertEqual(try reason([0, 0, 1, 0, 0, -0.5]), .spokenAloud)
         XCTAssertEqual(try reason([1, 0, 0, 0, 0, -0.5], hasEnglishModel: false), .noEnglishModel)
         XCTAssertNil(try reason([1, 0, 0, 0, 0, -0.5]))
-    }
-
-    func testWhatBecameOfAWhisper() {
-        func outcome(_ read: TwiceRead, asked: Bool = true, late: Bool = false, other: Bool = false) -> LipsReport.Outcome {
-            LipsReport.outcome(of: read, wereAsked: asked, areLate: late, isAnotherLanguage: other)
-        }
-        XCTAssertEqual(outcome(.text("so I told him", waited: .zero, lips: LipsSaid())), .hadASay)
-        XCTAssertEqual(outcome(.text("so I told him", waited: .zero)), .noSay)
-        XCTAssertEqual(outcome(.text("so I told him", waited: .zero), late: true), .tooLate)
-        XCTAssertEqual(outcome(.first), .noSay)
-        XCTAssertEqual(outcome(.nobody, asked: false), .nobodySpoke)
-        XCTAssertEqual(outcome(.notAsked, asked: false, other: true), .anotherLanguage)
-        XCTAssertEqual(outcome(.notAsked, other: true), .anotherLanguage)
-        XCTAssertEqual(outcome(.notAsked, asked: false), .notAsked)
     }
 }

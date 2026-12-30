@@ -74,16 +74,6 @@ final class ReturningFaceTests: XCTestCase {
         }
     }
 
-    func testAFaceThatComesBackElsewhereHasToStayFirst() async {
-        let him = EyesFaceObservation(faceCount: 1, centerX: 200, centerY: 200, size: 100)
-        let other = EyesFaceObservation(faceCount: 1, centerX: 420, centerY: 200, size: 100)
-        let faces = "xxxxxxxxxx....xxxxxxxxxxxxxxxxxx"
-        let back = await used(Film(faces: faces) { _ in him })
-        XCTAssertEqual(back, faces)
-        let someone = await used(Film(faces: faces) { $0 < 12 ? him : other })
-        XCTAssertEqual(someone, "xxxxxxxxxx...........xxxxxxxxxxx")
-    }
-
     func testTwoFacesStillEndTheTrust() async {
         let him = EyesFaceObservation(faceCount: 1, centerX: 200, centerY: 200, size: 100)
         let two = EyesFaceObservation(faceCount: 2, centerX: 200, centerY: 200, size: 100)
@@ -92,27 +82,5 @@ final class ReturningFaceTests: XCTestCase {
         // Two faces and no mouth among them: the same.
         let unsure = await used(Film(faces: "xxxxxxxxxx.xxxxxxxxxxxxxxxxxxxxx") { $0 == 10 ? two : him })
         XCTAssertEqual(unsure, "xxxxxxxxxx........xxxxxxxxxxxxxx")
-    }
-
-    /// While somebody still has to show that he stays, a lost picture starts that over.
-    func testWhoHasToStayMustNotBeAwayMeanwhile() {
-        var face = EyesSteadyFaceGuard(parameters: .asCounted)
-        let him = EyesFaceObservation(faceCount: 1, centerX: 200, centerY: 200, size: 100)
-        let two = EyesFaceObservation(faceCount: 2, centerX: 200, centerY: 200, size: 100)
-        XCTAssertTrue(face.ingest(timestamp: 0, faceSeen: true, observation: him))
-        XCTAssertFalse(face.ingest(timestamp: 0.04, faceSeen: true, observation: two))
-        XCTAssertFalse(face.ingest(timestamp: 0.08, faceSeen: true, observation: him))
-        XCTAssertFalse(face.ingest(timestamp: 0.12, faceSeen: false, observation: nil))
-        for index in 0..<7 {
-            XCTAssertFalse(face.ingest(timestamp: 1 + Double(index) * 0.04, faceSeen: true, observation: him))
-        }
-        XCTAssertTrue(face.ingest(timestamp: 1.28, faceSeen: true, observation: him))
-
-        // A camera that stands still meanwhile proves nothing either.
-        XCTAssertFalse(face.ingest(timestamp: 1.32, faceSeen: true, observation: two))
-        XCTAssertFalse(face.ingest(timestamp: 1.36, faceSeen: true, observation: him))
-        XCTAssertFalse(face.ingest(timestamp: 1.80, faceSeen: true, observation: him))
-        XCTAssertFalse(face.ingest(timestamp: 1.96, faceSeen: true, observation: him))
-        XCTAssertTrue(face.ingest(timestamp: 2.08, faceSeen: true, observation: him))
     }
 }

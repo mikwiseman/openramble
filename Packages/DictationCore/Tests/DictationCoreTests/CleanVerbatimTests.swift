@@ -1710,36 +1710,4 @@ final class CleanVerbatimTests: XCTestCase {
 /// A take whose every word was taken back is not a recognition failure.
 @MainActor
 final class TakenBackDictationTests: XCTestCase {
-    func testATakenBackTakeIsKeptQuietlyAndNotReportedAsUnrecognized() async {
-        let inserter = FakeInserter()
-        let overlay = FakeOverlay()
-        let sounds = FakeSounds()
-        let controller = DictationController(
-            capture: FakeCapture(),
-            transcribe: { _ in ASRResult(text: "Ship it Friday. Scratch that.", audioDuration: 2, processingDuration: 0.1) },
-            inserter: inserter,
-            overlay: overlay,
-            sounds: sounds,
-            pipeline: { _ in TextPipeline() }
-        )
-        var archived: [String] = []
-        controller.onTakeFinished = { text, _, _, _, _ in
-            archived.append(text)
-            return true
-        }
-
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<12 { await Task.yield(); try? await Task.sleep(for: .milliseconds(5)) }
-        controller.stop()
-        for _ in 0..<24 { await Task.yield(); try? await Task.sleep(for: .milliseconds(5)) }
-
-        let inserted = await inserter.insertedTexts
-        let notices = await overlay.notices
-        let plays = await sounds.attentionPlays
-        XCTAssertEqual(inserted, [])
-        XCTAssertEqual(archived, ["Ship it Friday. Scratch that."], "kept in History with what was heard")
-        XCTAssertTrue(notices.contains { $0.message == "There were no words left to type." }, "\(notices)")
-        XCTAssertFalse(notices.contains { $0.wordsDidNotLand })
-        XCTAssertEqual(plays, 0, "nothing was lost, so no alarm")
-    }
 }

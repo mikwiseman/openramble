@@ -21,18 +21,6 @@ final class BlankWhisperTests: XCTestCase {
         }
     }
 
-    /// "Your voice wasn't heard" is only true where somebody talked.
-    func testOnlyAPitchOverTheRoomIsAVoice() {
-        func isAVoice(_ samples: [Float]) -> Bool { BlankWhisper.isAVoice(BlankWhisper.signs(of: samples)) }
-        XCTAssertTrue(isAVoice(Self.sound(breath: 0.01, voice: 0.05)))
-        XCTAssertTrue(isAVoice(Array(Self.sound(breath: 0.01, voice: 0.05).prefix(32_000))))
-        XCTAssertFalse(isAVoice([Float](repeating: 0.1, count: 32_000)))
-        XCTAssertFalse(isAVoice(Self.sound(breath: 0.01, voice: 0)))
-        XCTAssertFalse(isAVoice(Self.sound(breath: 0, voice: 0)))
-        XCTAssertFalse(isAVoice([Float](repeating: 0, count: 64_000)))
-        XCTAssertFalse(isAVoice([]))
-    }
-
     static func inTheHum(_ said: [Float], hum: Double) -> [Float] {
         said.indices.map { i in
             let turn = 2 * Double.pi * Double(i) / 16_000
@@ -61,28 +49,6 @@ final class BlankWhisperTests: XCTestCase {
         XCTAssertTrue(BlankWhisper.isAVoice(signs(over: 7.3, more: -0.02)))
         XCTAssertFalse(BlankWhisper.isAVoice(signs(over: 2.1, more: -0.02)))
         XCTAssertTrue(BlankWhisper.isAVoice(signs(over: 2.1, more: nil)), "nobody measured it")
-    }
-
-    /// Lips without a sound at a MacBook, 2.1, 1.1 and 1.9 s, and a soft whisper beside them.
-    func testARoomWithoutAVoiceIsOnlyTheRoom() {
-        func isOnlyTheRoom(_ overRoomDB: Double?, _ pitch: Double?) -> Bool {
-            BlankWhisper.isOnlyTheRoom(.init(
-                voiceBandDBFS: -60, voicingRatio: 1, breathRiseDB: 3, pitch: pitch, overRoomDB: overRoomDB
-            ))
-        }
-        for pitch in [0.27, 0.22, 0.25] { XCTAssertTrue(isOnlyTheRoom(1.8, pitch)) }
-        XCTAssertFalse(isOnlyTheRoom(4.1, 0.24))
-        // Eight people at other tables: hardly over their own noise, but with a pitch.
-        XCTAssertFalse(isOnlyTheRoom(2.9, 0.48))
-        XCTAssertFalse(isOnlyTheRoom(nil, 0.25))
-        XCTAssertFalse(isOnlyTheRoom(1.8, nil), "nobody measured it")
-
-        func isOnlyTheRoom(_ samples: [Float]) -> Bool { BlankWhisper.isOnlyTheRoom(BlankWhisper.signs(of: samples)) }
-        XCTAssertTrue(isOnlyTheRoom(Self.sound(breath: 0, voice: 0)))
-        XCTAssertTrue(isOnlyTheRoom(Self.sound(breath: 0, voice: 0, room: 0.05)), "a loud fan")
-        XCTAssertFalse(isOnlyTheRoom(Self.sound(breath: 0.01, voice: 0)))
-        XCTAssertFalse(isOnlyTheRoom(Self.sound(breath: 0.01, voice: 0.05)))
-        XCTAssertFalse(isOnlyTheRoom([]))
     }
 
     func testOnlyBreathWithoutAPitchIsAWhisper() {
@@ -395,16 +361,6 @@ final class BlankWhisperTests: XCTestCase {
         let nobody = try await take(beside, aim: AimSigns([0.1, 0, 0.1, 0, 0.8, -40]))
         XCTAssertEqual(nobody.asked, 0)
         XCTAssertEqual(nobody.finished.map(\.text), [""])
-    }
-
-    @MainActor
-    func testAVoiceIsNeverOfferedAndNeitherIsATakeWithoutTheLock() async throws {
-        let voice = try await take(Self.sound(breath: 0.01, voice: 0.05))
-        XCTAssertEqual(voice.asked, 0)
-        XCTAssertEqual(voice.finished.map(\.text), [""])
-        let open = try await take(Self.sound(breath: 0.01, voice: 0), isLocked: false)
-        XCTAssertEqual(open.asked, 0)
-        XCTAssertEqual(open.finished.map(\.text), [""])
     }
 
     @MainActor

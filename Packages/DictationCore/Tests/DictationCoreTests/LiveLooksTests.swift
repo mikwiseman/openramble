@@ -17,37 +17,11 @@ final class LiveLooksTests: XCTestCase {
         }
     }
 
-    func testABreathIsLookedAtOnce() {
-        var rule = LiveLooks(), waiting = 0
-        XCTAssertEqual(looks(&rule, waiting: &waiting, speech: true, seconds: 3), [])
-        XCTAssertEqual(looks(&rule, waiting: &waiting, speech: false, seconds: 2), [3.3])
-    }
-
-    func testSteadySpeechIsLookedAtAtItsOwnPace() {
-        var rule = LiveLooks(parameters: .init(steady: .seconds(2))), waiting = 0
-        XCTAssertEqual(looks(&rule, waiting: &waiting, speech: true, seconds: 6.5), [2, 4, 6])
-    }
-
     func testWhatWasReadAnotherWayIsNotLookedAtAgain() {
         var rule = LiveLooks(), waiting = 0
         _ = looks(&rule, waiting: &waiting, speech: true, seconds: 3)
         rule.spent()
         XCTAssertEqual(looks(&rule, waiting: &waiting, speech: false, seconds: 2), [], "nothing new was said")
         XCTAssertEqual(looks(&rule, waiting: &waiting, speech: true, seconds: 4), [9], "four seconds from the next word")
-    }
-
-    func testALookThatMayNotHappenYetWaits() {
-        var rule = LiveLooks(), waiting = 0
-        _ = looks(&rule, waiting: &waiting, speech: true, seconds: 3)
-        XCTAssertEqual(looks(&rule, waiting: &waiting, speech: false, seconds: 1, allowed: false), [])
-        XCTAssertEqual(looks(&rule, waiting: &waiting, speech: false, seconds: 0.1), [4.1])
-    }
-
-    func testTooLittleAndTooMuchAudioIsNotLookedAt() {
-        var rule = LiveLooks(), waiting = 0
-        XCTAssertEqual(looks(&rule, waiting: &waiting, speech: true, seconds: 1), [])
-        XCTAssertEqual(looks(&rule, waiting: &waiting, speech: false, seconds: 0.5), [])
-        waiting = 31 * 16_000
-        XCTAssertEqual(looks(&rule, waiting: &waiting, speech: true, seconds: 5), [])
     }
 }

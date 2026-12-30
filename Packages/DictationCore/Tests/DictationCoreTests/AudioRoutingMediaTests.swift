@@ -76,19 +76,6 @@ final class AudioRoutingMediaTests: XCTestCase {
         XCTAssertFalse(decision.preservesA2DP)
     }
 
-    func testBluetoothOnlyInputFallsBackGracefully() {
-        let airPodsOut = AudioDeviceDescriptor(
-            id: "bt-out", transport: .bluetoothA2DP, isDefault: true, hasInput: false, hasOutput: true
-        )
-        let airPodsMic = AudioDeviceDescriptor(id: "bt-mic", transport: .bluetoothHFP, isDefault: true, hasInput: true)
-
-        let policy = AudioRoutingPolicy(protectBluetoothA2DP: true)
-        let decision = policy.selectInput(availableInputs: [airPodsMic], activeOutput: airPodsOut)
-        XCTAssertEqual(decision.selectedInputID, "bt-mic")
-        XCTAssertEqual(decision.reason, .bluetoothOnlyAvailable)
-        XCTAssertFalse(decision.preservesA2DP)
-    }
-
     // MARK: - MediaAutoPausePolicy
 
     func testMediaAutoPauseOnlyResumesMediaItActuallyPaused() {

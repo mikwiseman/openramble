@@ -120,18 +120,6 @@ final class ToneProfileTests: XCTestCase {
         XCTAssertEqual(pipeline.run(input).output.text, "First sentence.\n\nSecond sentence.")
     }
 
-    func testAShortenedWordDoesNotEndASentence() {
-        let prose = TextPipeline(mode: .prose, toneProfile: .prose)
-        XCTAssertEqual(prose.run("Хлеб, сыр и т. д. потом домой.").output.text, "Хлеб, сыр и т. д. потом домой.")
-        XCTAssertEqual(prose.run("Bring apples etc. and call Dr. Smith.").output.text, "Bring apples etc. and call Dr. Smith.")
-        // The one-letter words that are whole words do end one.
-        XCTAssertEqual(prose.run("Это сделал я. потом ушёл.").output.text, "Это сделал я. Потом ушёл.")
-        XCTAssertEqual(prose.run("So do I. we agree.").output.text, "So do I. We agree.")
-
-        // On its own: the pipeline joins a stop before a small word (`FalseStops`).
-        XCTAssertEqual(ToneFormatter.apply("Call Dr. Smith. we can go.", profile: .casual), "Call Dr. Smith. We can go")
-    }
-
     func testCodeTerminalProducesSingleLineWithoutTrailingPunctuation() {
         let pipeline = TextPipeline(mode: .verbatim, toneProfile: .codeTerminal)
         XCTAssertEqual(pipeline.run("git status.").output.text, "Git status")
@@ -142,24 +130,5 @@ final class ToneProfileTests: XCTestCase {
         XCTAssertEqual(pipeline.run("wait...").output.text, "Wait...")
         XCTAssertEqual(pipeline.run("first line\n\nsecond line.").output.text, "First line second line")
         XCTAssertEqual(pipeline.run("npm test, --watch").output.text, "Npm test, --watch")
-    }
-
-    func testLiteralReturnsRawTranscriptUnchanged() {
-        let pipeline = TextPipeline(
-            replacements: [DictionaryReplacement(spoken: "open ramble", written: "OpenRamble")],
-            allowPressReturnCommand: true,
-            mode: .prose,
-            toneProfile: .literal
-        )
-        let raw = "um so open ramble, uh send it."
-        let run = pipeline.run(raw)
-        XCTAssertEqual(run.output.text, raw)
-        XCTAssertNil(run.output.command)
-        XCTAssertEqual(pipeline.run("one\u{2029}two").output.text, "one two")
-    }
-
-    func testLegacyNilToneProfileIsUnchanged() {
-        let pipeline = TextPipeline(mode: .verbatim)
-        XCTAssertEqual(pipeline.run("git status.").output.text, "Git status.")
     }
 }

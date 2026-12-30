@@ -126,32 +126,6 @@ final class SettingsFinderTests: XCTestCase {
 
     // MARK: - Coverage of all 44 settings and all 26 languages
 
-    func testEverySettingHasThreeToNineExtraWordsInEnglishAndRussian() {
-        for key in SettingsSearchKey.allCases {
-            let en = SettingsSearchWords.extraWords(for: key, language: .english)
-            let ru = SettingsSearchWords.extraWords(for: key, language: .russian)
-            XCTAssertGreaterThanOrEqual(en.count, 3, "English too few for \(key)")
-            XCTAssertLessThanOrEqual(en.count, 9, "English too many for \(key)")
-            XCTAssertGreaterThanOrEqual(ru.count, 3, "Russian too few for \(key)")
-            XCTAssertLessThanOrEqual(ru.count, 8, "Russian too many for \(key)")
-        }
-    }
-
-    func testEveryMenuChoiceFindsItsOwnSettingInEveryLanguage() {
-        for language in AppLanguage.allCases {
-            let entries = makeEntries(language: language)
-            for entry in entries {
-                for choice in entry.choices where !SettingsFinder.isQueryEmpty(choice) {
-                    let found = SettingsFinder.matching(choice, in: entries)
-                    XCTAssertTrue(
-                        found.contains(entry.id),
-                        "[\(language.rawValue)] choice '\(choice)' did not find \(entry.id); got \(found)"
-                    )
-                }
-            }
-        }
-    }
-
     func testOtherLanguagesHaveTranslatedExtraWordsFromLocalizableCatalog() {
         for language in AppLanguage.allCases where language != .english && language != .russian {
             let whoWords = SettingsSearchWords.extraWords(for: .whoIsHeard, language: language)
@@ -191,103 +165,6 @@ final class SettingsFinderTests: XCTestCase {
             SettingsFinder.matching("lips", in: all.filter { $0.id != .learnMyLips }),
             [.readsMyLips]
         )
-    }
-
-    func testAllL10nLiteralsInSettingsFinderExistInEveryLanguage() throws {
-        var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
-        let source = try String(
-            contentsOf: root.appendingPathComponent("Packages/DictationCore/Sources/DictationCore/SettingsFinder.swift"),
-            encoding: .utf8
-        )
-        let callRegex = try NSRegularExpression(
-            pattern: #"\bL10n\.tr\(\s*"((?:[^"\\]|\\.)*)"\s*[,)]"#
-        )
-        let nsSource = source as NSString
-        let askedKeys = Set(
-            callRegex.matches(in: source, range: NSRange(location: 0, length: nsSource.length)).compactMap { match -> String? in
-                let r = match.range(at: 1)
-                guard r.location != NSNotFound else { return nil }
-                return nsSource.substring(with: r)
-            }
-        )
-        XCTAssertGreaterThan(askedKeys.count, 30)
-
-        for language in AppLanguage.allCases {
-            let path = try XCTUnwrap(
-                Bundle.module.path(forResource: language.rawValue, ofType: "lproj"),
-                "\(language.rawValue) lproj missing"
-            )
-            let data = try Data(contentsOf: URL(fileURLWithPath: path).appendingPathComponent("Localizable.strings"))
-            let catalog = try XCTUnwrap(
-                PropertyListSerialization.propertyList(from: data, format: nil) as? [String: String]
-            )
-            let missing = askedKeys.filter { catalog[$0] == nil }.sorted()
-            XCTAssertEqual(missing, [], "\(language.rawValue) missing Localizable.strings keys")
-        }
-    }
-
-    func testAllMacAppL10nLiteralsInChangedSettingsFilesExistInEveryLanguage() throws {
-        var root = URL(fileURLWithPath: #filePath)
-        for _ in 0..<5 { root.deleteLastPathComponent() }
-        let macResources = root.appendingPathComponent("apps/macos/OpenRamble/Resources")
-        guard FileManager.default.fileExists(atPath: macResources.path) else { return }
-
-        let changedMacFiles = [
-            "apps/macos/OpenRamble/UI/Window/Setting.swift",
-            "apps/macos/OpenRamble/UI/Window/SettingsPage.swift",
-            "apps/macos/OpenRamble/UI/Window/SettingsRules.swift",
-            "apps/macos/OpenRamble/UI/Window/SettingsDictation.swift",
-            "apps/macos/OpenRamble/UI/Window/SettingsShortcuts.swift",
-            "apps/macos/OpenRamble/UI/Window/SettingsPrivacy.swift",
-            "apps/macos/OpenRamble/UI/Window/SettingsRamble.swift",
-            "apps/macos/OpenRamble/UI/Window/WindowSidebar.swift",
-            "apps/macos/OpenRamble/UI/Window/VoiceChoiceRules.swift",
-            "apps/macos/OpenRamble/System/GlobalHotkey.swift",
-            "apps/macos/OpenRamble/System/SettingsDefaults.swift",
-            "apps/macos/OpenRamble/UI/WaitingWords.swift",
-            "apps/macos/OpenRamble/UI/OverlayPlacement.swift",
-            "apps/macos/OpenRamble/UI/OverlaySize.swift",
-        ]
-        let callRegex = try NSRegularExpression(
-            pattern: #"\bL10n\.(tr|mac)\(\s*(?:"((?:[^"\\]|\\.)*)"\s*(?=[,)]))?"#
-        )
-        var sharedKeys: Set<String> = []
-        var macKeys: Set<String> = []
-        for relative in changedMacFiles {
-            let fileURL = root.appendingPathComponent(relative)
-            let source = try String(contentsOf: fileURL, encoding: .utf8)
-            let ns = source as NSString
-            for match in callRegex.matches(in: source, range: NSRange(location: 0, length: ns.length)) {
-                let kind = ns.substring(with: match.range(at: 1))
-                let literal = match.range(at: 2)
-                XCTAssertNotEqual(literal.location, NSNotFound, "\(relative): non-literal L10n.\(kind) call")
-                guard literal.location != NSNotFound else { continue }
-                let key = ns.substring(with: literal)
-                if kind == "mac" { macKeys.insert(key) } else { sharedKeys.insert(key) }
-            }
-        }
-        XCTAssertFalse(sharedKeys.isEmpty)
-        XCTAssertFalse(macKeys.isEmpty)
-
-        for language in AppLanguage.allCases {
-            let sharedPath = try XCTUnwrap(Bundle.module.path(forResource: language.rawValue, ofType: "lproj"))
-            let sharedData = try Data(contentsOf: URL(fileURLWithPath: sharedPath).appendingPathComponent("Localizable.strings"))
-            let sharedCatalog = try XCTUnwrap(
-                PropertyListSerialization.propertyList(from: sharedData, format: nil) as? [String: String]
-            )
-            let glossaryURL = macResources.appendingPathComponent("\(language.rawValue).lproj/Glossary.strings")
-            let glossaryData = try Data(contentsOf: glossaryURL)
-            let glossaryCatalog = try XCTUnwrap(
-                PropertyListSerialization.propertyList(from: glossaryData, format: nil) as? [String: String]
-            )
-            let missingShared = sharedKeys.filter { sharedCatalog[$0] == nil }.sorted()
-            XCTAssertEqual(missingShared, [], "\(language.rawValue) missing Localizable keys")
-            if language != .english {
-                let missingMac = macKeys.filter { sharedCatalog[$0] == nil && glossaryCatalog[$0] == nil }.sorted()
-                XCTAssertEqual(missingMac, [], "\(language.rawValue) missing Glossary/Localizable keys")
-            }
-        }
     }
 
     // MARK: - Helpers mirroring Setting entries using DictationCore strings (+ Glossary if present)

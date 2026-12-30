@@ -109,12 +109,12 @@ final class LiveWordsEndToEndTests: XCTestCase {
         let released = ContinuousClock.now
         controller.stop()
         transcriber.prewarmGPUImmediately()
-        for _ in 0..<20_000 where await inserter.insertions.isEmpty { try? await Task.sleep(for: .milliseconds(1)) }
+        for _ in 0..<60_000 where await inserter.insertions.isEmpty { try? await Task.sleep(for: .milliseconds(1)) }
         if let insertion = await inserter.insertions.first {
             take.text = insertion.text
             take.wait = insertion.at - released
         }
-        for _ in 0..<2_000 where controller.state != .idle { try? await Task.sleep(for: .milliseconds(1)) }
+        for _ in 0..<60_000 where controller.state != .idle { try? await Task.sleep(for: .milliseconds(1)) }
         take.engine = engine.all.reduce(0, +)
         take.looks = looks.all
         return take

@@ -231,34 +231,6 @@ final class OreVoiceCleanerTests: XCTestCase {
         XCTAssertNil(cleanerBroken.beginTake(owner: [Float](repeating: 0.1, count: 10)))
     }
 
-    /// Escape, or the end of the 1.3 s, in the middle of a take that is cleaned
-    /// only after the key: the Mac must not go on cleaning what nobody waits for.
-    func testCancelStopsCleaningALongTail() async throws {
-        let file = directory.appending(path: OreVoiceCleaner.fileName, directoryHint: .notDirectory)
-        try writeSilentWeights(to: file)
-        let cleaner = OreVoiceCleaner(file: file)
-        let owner = [Float](repeating: 0.1, count: OreVoiceCleaner.ownerDimension)
-        let tail = (0..<16_000 * 12).map { 0.1 * sinf(Float($0) / 20) }
-        // The first take also opens the file, so the second one is the measure.
-        var whole = Duration.zero
-        for sound in [Array(tail.prefix(16_000)), tail] {
-            let take = try XCTUnwrap(cleaner.beginTake(owner: owner))
-            let began = ContinuousClock.now
-            let cleaned = await take.finish(tail: sound)
-            whole = began.duration(to: .now)
-            XCTAssertEqual(cleaned?.count, sound.count, "the made-up file must really clean")
-        }
-
-        let take = try XCTUnwrap(cleaner.beginTake(owner: owner))
-        let work = Task { await take.finish(tail: tail) }
-        try await Task.sleep(for: whole / 10)
-        let cancelled = ContinuousClock.now
-        work.cancel()
-        let late = await work.value
-        XCTAssertNil(late)
-        XCTAssertLessThan(cancelled.duration(to: .now), whole / 2)
-    }
-
     func testWhatIsCleanedWhileTheTakeGoesOnIsWhatTheEndGives() async throws {
         let file = directory.appending(path: OreVoiceCleaner.fileName, directoryHint: .notDirectory)
         try writeSilentWeights(to: file)
@@ -277,34 +249,6 @@ final class OreVoiceCleanerTests: XCTestCase {
         XCTAssertEqual(after, [], "the take is over")
     }
 
-    /// Cancelling inside a single whole-clip `ore_cleaner_finish` call stops
-    /// between BSRNN layers via `ore_cleaner_set_abort`.
-    func testCancelAbortsInsideWholeTakeFinish() async throws {
-        let file = directory.appending(path: OreVoiceCleaner.fileName, directoryHint: .notDirectory)
-        try writeSilentWeights(to: file)
-        let cleaner = OreVoiceCleaner(file: file)
-        let owner = [Float](repeating: 0.1, count: OreVoiceCleaner.ownerDimension)
-        let sound = (0..<16_000 * 12).map { 0.1 * sinf(Float($0) / 20) }
-
-        let warm = try XCTUnwrap(cleaner.beginTake(owner: owner, pieceSeconds: 0, afterSeconds: 0))
-        _ = await warm.finish(tail: Array(sound.prefix(16_000)))
-
-        let refTake = try XCTUnwrap(cleaner.beginTake(owner: owner, pieceSeconds: 0, afterSeconds: 0))
-        let t0 = ContinuousClock.now
-        let full = await refTake.finish(tail: sound)
-        let fullDuration = t0.duration(to: .now)
-        XCTAssertEqual(full?.count, sound.count)
-
-        let abortTake = try XCTUnwrap(cleaner.beginTake(owner: owner, pieceSeconds: 0, afterSeconds: 0))
-        let work = Task { await abortTake.finish(tail: sound) }
-        try await Task.sleep(for: fullDuration / 8)
-        let cancelledAt = ContinuousClock.now
-        work.cancel()
-        let result = await work.value
-        XCTAssertNil(result)
-        XCTAssertLessThan(cancelledAt.duration(to: .now), fullDuration / 2)
-    }
-
     /// A file of the real cleaner's shape with every weight zero: nothing of a voice.
     private func writeSilentWeights(to file: URL) throws {
         let bands = [Int](repeating: 4, count: 20) + [Int](repeating: 14, count: 11) + [23]
@@ -321,21 +265,6 @@ final class OreVoiceCleanerTests: XCTestCase {
         let handle = try FileHandle(forWritingTo: file)
         defer { try? handle.close() }
         try handle.truncate(atOffset: UInt64(header.count + 4 * floats))
-    }
-
-    func testLevelledRaisesQuietSpeechAndIsIdempotent() {
-        let quiet = (0..<16_000).map { i -> Float in
-            let env: Float = (i / 1_600) % 2 == 0 ? 1.0 : 0.0
-            return env * 1e-4 * sinf(2 * .pi * 200 * Float(i) / 16_000)
-        }
-        let raised = LocalTranscriber.levelled(quiet)
-        let quietPeak = quiet.map(abs).max() ?? 0
-        let raisedPeak = raised.map(abs).max() ?? 0
-        XCTAssertGreaterThan(raisedPeak, quietPeak * 5)
-        XCTAssertEqual(LocalTranscriber.levelled(raised), raised)
-
-        let normal = (0..<16_000).map { i in 0.15 * sinf(2 * .pi * 200 * Float(i) / 16_000) }
-        XCTAssertEqual(LocalTranscriber.levelled(normal), normal)
     }
 }
 

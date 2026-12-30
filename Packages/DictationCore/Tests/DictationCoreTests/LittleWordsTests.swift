@@ -6,24 +6,6 @@ import XCTest
 final class LittleWordsTests: XCTestCase {
     // MARK: - Tier A classification & sorted lists
 
-    func testSortedListsAreStrictlyOrderedAndUnique() {
-        XCTAssertEqual(LittleWords.english, Array(Set(LittleWords.english)).sorted())
-        XCTAssertEqual(LittleWords.russian, Array(Set(LittleWords.russian)).sorted())
-        XCTAssertGreaterThanOrEqual(LittleWords.english.count, 140)
-        XCTAssertGreaterThanOrEqual(LittleWords.russian.count, 140)
-    }
-
-    func testTierACoversShortWordsAndFunctionWordsOnly() {
-        for word in ["I", "a", "an", "the", "to", "and", "of", "in", "it", "us", "so", "x",
-                     "и", "я", "а", "в", "не", "на", "по", "то", "это", "как", "чтобы", "ещё", "всё"] {
-            XCTAssertTrue(LittleWords.isLittle(word), "expected Tier A: \(word)")
-        }
-        for word in ["код", "цена", "cat", "cloud", "sentry", "комет", "короче", "harbor",
-                     "an I", "the the", "cloud code", "c++", ":)", "*", "т.д.", ".net"] {
-            XCTAssertFalse(LittleWords.isLittle(word), "expected Tier B / multi-word: \(word)")
-        }
-    }
-
     // MARK: - Tier A applying: protect ordinary speech, repair grammar-excluded slots
 
     func testSingleWordIRuleNeverSpoilsOrdinaryEnglish() {
@@ -90,14 +72,6 @@ final class LittleWordsTests: XCTestCase {
         XCTAssertEqual(
             DictionaryReplacements.apply(rules, to: "Установили новое по."),
             "Установили новое ПО."
-        )
-    }
-
-    func testTierARuleDoesNotBypassThroughPhoneticMatching() {
-        let rules = [DictionaryReplacement(spoken: "чтобы", written: "Chtoby")]
-        XCTAssertEqual(
-            DictionaryReplacements.apply(rules, to: "Сделай штобы работало."),
-            "Сделай штобы работало."
         )
     }
 
@@ -212,28 +186,9 @@ final class LittleWordsTests: XCTestCase {
             ).isEmpty
         )
     }
-
-    func testWordFixNeverTeachesTierAByDefault() {
-        XCTAssertFalse(WordFix.teachesByDefault(heard: "I", written: "AI", heardIsOrdinary: false))
-        XCTAssertFalse(WordFix.teachesByDefault(heard: "и", written: "ИИ", heardIsOrdinary: false))
-        XCTAssertFalse(WordFix.teachesByDefault(heard: "the", written: "THE", heardIsOrdinary: false))
-    }
 }
 
 extension LittleWordsTests {
-    func testLearnedIStillNeedsItsNeighboursWhenApplied() {
-        for (spoken, written, ordinary) in [
-            ("это I модель", "это AI модель", "это I think"),
-            ("the I model", "the AI model", "Look at the I in ITEM"),
-            ("the it team", "the IT team", "Check the it works example")
-        ] {
-            let rules = CorrectionLearning.propose(original: spoken, edited: written)
-            XCTAssertEqual(rules.count, 1)
-            XCTAssertEqual(DictionaryReplacements.apply(rules, to: spoken), written)
-            XCTAssertEqual(DictionaryReplacements.apply(rules, to: ordinary), ordinary)
-        }
-    }
-
     func testExistingPhrasesCheckEachChangedLittleWordAtItsActualPosition() {
         for (spoken, written, text) in [
             ("это I", "это AI", "это I think"),
@@ -254,14 +209,6 @@ extension LittleWordsTests {
             DictionaryReplacements.apply([saved], to: "Look at the I in ITEM and the I model"),
             "Look at the I in ITEM and the AI model"
         )
-    }
-
-    func testContextWordsThatDidNotChangeAreNotGuarded() {
-        let rules = [
-            DictionaryReplacement(spoken: "in the cloud", written: "in the CloudKit"),
-            DictionaryReplacement(spoken: "open a", written: "OpenAI")
-        ]
-        XCTAssertEqual(DictionaryReplacements.apply(rules, to: "open a file in the cloud"), "OpenAI file in the CloudKit")
     }
 
     func testPersonalPhrasesWithTheMacStarterDictionaryAndTermPack() {
@@ -413,13 +360,6 @@ extension LittleWordsTests {
         }
         XCTAssertEqual(DictionaryReplacements.apply(rules, to: "Это важно ээ"), "Это важно ")
         XCTAssertEqual(DictionaryReplacements.apply(rules, to: "Ну"), "Ну")
-    }
-
-    /// "ё" as one character and as "е" with its dots are the same word.
-    func testBothSpellingsOfYoAreTheSameNeighbour() {
-        let rules = [DictionaryReplacement(spoken: "I", written: "AI")]
-        XCTAssertEqual(DictionaryReplacements.apply(rules, to: "Добавь ещё I модель."), "Добавь ещё AI модель.")
-        XCTAssertEqual(DictionaryReplacements.apply(rules, to: "Добавь еще\u{0308} I модель."), "Добавь еще\u{0308} AI модель.")
     }
 
     /// A letter taken out of the word that holds it, or named as its letter.

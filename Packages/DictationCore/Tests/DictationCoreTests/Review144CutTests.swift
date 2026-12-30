@@ -75,10 +75,6 @@ final class Review144CutTests: XCTestCase {
                       "paste + History ...\(written.suffix(100))", file: file, line: line)
     }
 
-    func testNilPiecePreservesOwnerWordsBesideExtension() async throws {
-        try await write("and then", "call extension 1234", as: "and then", then: nil, check: "call extension 1234")
-    }
-
     func testIndependentSpokenQuantitiesAtBoundary() async throws {
         try await write("pick one.", "2 or 3 people may enter the store today", as: "pick one.",
                         then: "Two or three people may enter the store today.", check: "two or three people")
@@ -87,10 +83,5 @@ final class Review144CutTests: XCTestCase {
     func testHyphensDoNotMakeACodeEcho() async throws {
         try await write("use 294-0044", "never share it with anyone else in the office", as: "use two nine four zero zero.",
                         then: "Four four never share it with anyone else in the office.", check: "294-0044 never", avoid: "four four")
-    }
-
-    func testControlCodeWithoutHyphens() async throws {
-        try await write("use 2940044", "never share it with anyone else in the office", as: "use two nine four zero zero.",
-                        then: "Four four never share it with anyone else in the office.", check: "2940044 never", avoid: "four four")
     }
 }

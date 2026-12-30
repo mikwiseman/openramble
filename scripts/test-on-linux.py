@@ -4,11 +4,15 @@
     scripts/test-on-linux.py              all of them (four minutes, then two)
     scripts/test-on-linux.py Lips|Whisper only the classes or tests that fit
     scripts/test-on-linux.py --fixtures   write anew what the Rust side has to repeat
+    scripts/test-on-linux.py --compile    only compile both as a version does, and test nothing
 
 Needs Swift 6.2 or newer. Nearly all of their tests run here, the whole way of a take
 and the list of models among them, so most mistakes show before a Mac has to be found.
 Drawing, sound files, the camera and what Apple's own frameworks do are left out: the
 core on a Mac (`scripts/check.sh core`) and the night run those.
+
+A version is compiled with optimizing, and that refuses lines which a test build takes. So does
+an older Swift: the Intel Mac in CI has 6.1.2, which takes `--compile` too.
 
 It also asks if the text steps still write what core/conformance/fixtures holds, which
 the Rust side repeats.
@@ -200,9 +204,9 @@ def run(command: list[str], **options) -> subprocess.CompletedProcess:
     return subprocess.run(command, cwd=COPY, capture_output=True, text=True, errors="replace", **options)
 
 
-def build() -> None:
+def build(*what: str) -> None:
     # Without debug information: it takes four times the memory and twice the time.
-    built = run(["swift", "build", "--build-tests", "-Xswiftc", "-gnone"])
+    built = run(["swift", "build", *what, "-Xswiftc", "-gnone"])
     if built.returncode != 0:
         said = re.sub(r"\x1b\[[0-9;]*m", "", built.stdout + built.stderr).replace(f"{COPY}/", "")
         errors = list(dict.fromkeys(line for line in said.splitlines() if re.search(r"\.swift:\d+:\d+: error:", line)))
@@ -296,7 +300,12 @@ def main(arguments: list[str]) -> int:
         return 2
     begun = time.monotonic()
     lay_all()
-    build()
+    if arguments == ["--compile"]:
+        # In a folder of its own, because each Swift throws away what another one built.
+        build("-c", "release", "--target", "LocalASR", "--scratch-path", ".build/as-a-version")
+        print(f"Compiled as a version in {time.monotonic() - begun:.0f} s")
+        return 0
+    build("--build-tests")
     print(f"Built in {time.monotonic() - begun:.0f} s", flush=True)
     if arguments == ["--fixtures"]:
         print("Written anew: " + (", ".join(fixtures(keep=True)) or "nothing, they are as they were"))

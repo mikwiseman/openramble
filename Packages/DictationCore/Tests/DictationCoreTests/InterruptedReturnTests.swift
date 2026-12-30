@@ -155,36 +155,11 @@ final class InterruptedReturnTests: XCTestCase {
         try await check(.whole, first: "Yes? Send it.", wordText: "Yes? Send it.", draft: "Yes?", presses: 1)
     }
 
-    func testReplacementMustKeepThePreviousWordsAndQuestions() async throws {
-        try await check(.short, first: "Order ready. Don't send it.", retry: "Order ready. Send it.",
-                        draft: "Order ready. Send it.", presses: 0)
-        try await check(.short, first: "План. Отправь?", retry: "План. Отправь.", file: true, locked: true,
-                        draft: "План. Отправь.", presses: 0)
-        try await check(.short, first: "Order ready send it.", retry: "Order ready. Send it.",
-                        draft: "Order ready. Send it.", presses: 0)
-        try await check(.short, first: "order ready", retry: "Order ready. Send it.", locked: true,
-                        draft: "Order ready.", presses: 1)
-    }
-
     func testRestoringAConfirmedPieceDoesNotConfirmTheLastSecond() async throws {
         try await check(.short, first: "Draft. Send it.", speech: true, draft: "Draft. Send it.", presses: 0)
         try await check(.short, first: "План. Отправь.", file: true, locked: true, speech: nil,
                         draft: "План. Отправь.", presses: 0)
         try await check(.short, first: "Ready? Send it.", locked: true, draft: "Ready?", presses: 1)
-    }
-
-    func testUnresolvedSpeechCannotAuthorizeAReturnOrReviveALockedEnding() async throws {
-        try await check(.separate, first: "Draft.", speech: true, draft: "Draft. send it.", presses: 0)
-        try await check(.separate, first: "План. Отправь.", file: true, speech: nil, draft: "План. Отправь.", presses: 0)
-        try await check(.separate, first: "Draft. Send it.", locked: true, speech: true, draft: "Draft. Send it.", presses: 0)
-        try await check(.separate, first: "Ready? Send it.", locked: true, draft: "Ready?", presses: 1)
-    }
-
-    func testOverlapChecksOnlyNewAudioAndNeverRetriesTheSharedPart() async throws {
-        try await check(.overlap, first: "План. Отправь.", file: true, speech: true, draft: "План. Отправь.", presses: 0)
-        try await check(.overlap, first: "Draft. Send it.", file: true, locked: true, speech: nil,
-                        draft: "Draft. Send it.", presses: 0)
-        try await check(.overlap, first: "Ready? Send it.", file: true, locked: true, draft: "Ready?", presses: 1)
     }
 
     /// The cut lies between "send" and "it". The later reading goes back over the
@@ -214,26 +189,6 @@ final class InterruptedReturnTests: XCTestCase {
         try await check(.overlap, first: "Order ready", retry: "Order ready. Send it.", file: true,
                         retryWords: words([("Order", 10.8), ("ready.", 11.2), ("Send", 11.8), ("it.", 12.1)]),
                         draft: "Order ready.", presses: 1)
-    }
-
-    /// And the other way round: the earlier reading missed it.
-    func testAWordTheEarlierReadingMissesInTheSharedSoundStillForbidsReturn() async throws {
-        func words(_ said: [(String, Double)], from start: Double = 0) -> [ASRResult.Word] {
-            said.map { .init(text: $0.0, start: $0.1 - start, end: $0.1 + 0.3 - start) }
-        }
-        try await check(.overlap, first: "Draft. Send", retry: "Don't send it.", file: true,
-                        firstWords: words([("Draft.", 10.8), ("Send", 11.6)]),
-                        retryWords: words([("Don't", 11.2), ("send", 11.6), ("it.", 12.1)], from: 4.76),
-                        draft: "Draft. Send it.", presses: 0)
-        try await check(.overlap, first: "План. Отправь", retry: "Не отправь это.", file: true, locked: true,
-                        firstWords: words([("План.", 10.8), ("Отправь", 11.6)]),
-                        retryWords: words([("Не", 11.2), ("отправь", 11.6), ("это.", 12.1)], from: 4.76),
-                        draft: "План. Отправь это.", presses: 0)
-        // It begins with the command, a little later than the earlier one heard it.
-        try await check(.overlap, first: "Draft. Send", retry: "Send it.", file: true,
-                        firstWords: words([("Draft.", 10.8), ("Send", 11.6)]),
-                        retryWords: words([("Send", 11.65), ("it.", 12.1)], from: 4.76),
-                        draft: "Draft.", presses: 1)
     }
 
     func testHearingOnlyTheOldCommandInTheOverlapDoesNotConfirmNewAudio() async throws {

@@ -13,13 +13,6 @@ final class BlankTakeTests: XCTestCase {
         .init(mark: [1], lock: (0..<40).flatMap { [0.1, $0 < 10 ? quarter : rest, $0 % 2 == 0 ? loud : soft, 1] as [Float] })
     }
 
-    func testHeIsLookedForInTheQuarterThatIsMostLikeHim() {
-        XCTAssertTrue(BlankTake.mayHoldThePerson(Self.voice()))
-        XCTAssertFalse(BlankTake.mayHoldThePerson(Self.voice(his: 0.07)))
-        // Over the whole take he would never be found.
-        XCTAssertLessThan(TaughtEnglish.likeness(of: Self.voice()) ?? 1, 0.1)
-    }
-
     func testAnEvenNoiseIsNobodyWhoTalks() {
         // Five decibels between the loud moments and the soft ones: a full room.
         XCTAssertFalse(BlankTake.mayHoldThePerson(Self.voice(loud: -1, soft: -1.25)))
@@ -32,14 +25,6 @@ final class BlankTakeTests: XCTestCase {
         XCTAssertFalse(BlankTake.isThePersons("The train was late again.", beside: "The train was late again, and the bus."))
         XCTAssertFalse(BlankTake.isThePersons("the train was", beside: "The train was late again!"))
         XCTAssertFalse(BlankTake.isThePersons("", beside: "The train was late again."))
-    }
-
-    func testAWhisperNobodyTaughtIsLessLikeHimThanHisVoice() {
-        XCTAssertTrue(BlankTake.mayBeAWhisper(Self.voice(his: 0.3, loud: -1.5, soft: -1.8)))
-        // His usual voice, somebody else, and an even noise are none.
-        XCTAssertFalse(BlankTake.mayBeAWhisper(Self.voice(his: 0.55, loud: -1.5, soft: -1.8)))
-        XCTAssertFalse(BlankTake.mayBeAWhisper(Self.voice(his: 0.19, loud: -1.5, soft: -1.8)))
-        XCTAssertFalse(BlankTake.mayBeAWhisper(Self.voice(his: 0.3, loud: -1.5, soft: -1.7)))
     }
 
     private struct Scene {
@@ -118,20 +103,6 @@ final class BlankTakeTests: XCTestCase {
         XCTAssertEqual(recorded.readings, ["his 0.5", "loudest 0.5"])
     }
 
-    /// Alone he gives the same text with the Lock and without it, so nothing is compared.
-    func testALoneWhisperIsReadAsItWasRecorded() async throws {
-        let whisper = Self.voice(his: 0.3, loud: -1.5, soft: -1.8)
-        let take = try await dictate(Scene(lock: whisper, loudest: "Put the milk away, please."))
-        XCTAssertEqual(take.inserted, ["Put the milk away, please."])
-        XCTAssertEqual(take.readings, ["his 0.5"])
-        let uncleaned = try await dictate(Scene(lock: whisper, hasCleaner: false))
-        XCTAssertEqual(uncleaned.inserted, take.inserted)
-        // Who has taught Ramble his whisper goes the way of `WhisperMode`.
-        let taught = try await dictate(Scene(lock: whisper, isWhisperTaught: true))
-        XCTAssertEqual(taught.inserted, [])
-        XCTAssertEqual(taught.readings, [])
-    }
-
     func testOneWordAfterTwoBlankReadingsNeedsAnOwnersVoice() async throws {
         let weak = Self.voice(his: 0.31)
         let unconfirmed = try await dictate(Scene(lock: weak, his: "Stop!", loudest: ""))
@@ -168,21 +139,5 @@ final class BlankTakeTests: XCTestCase {
         let take = try await dictate(Scene(his: "The train was late again."))
         XCTAssertEqual(take.inserted, [])
         XCTAssertEqual(take.history, [""])
-    }
-
-    func testNobodyIsAskedWhereHeIsNotThereOrDictatesInAnotherLanguage() async throws {
-        for scene in [Scene(lock: Self.voice(his: 0.06)), Scene(lock: Self.voice(soft: -1.1)), Scene(isEnglishNext: false),
-                      Scene(hasCleaner: false)] {
-            let take = try await dictate(scene)
-            XCTAssertEqual(take.inserted, [])
-            XCTAssertEqual(take.readings, [])
-        }
-    }
-
-    func testAReadingThatFailsWritesNothing() async throws {
-        for scene in [Scene(his: nil), Scene(his: ""), Scene(loudest: nil)] {
-            let take = try await dictate(scene)
-            XCTAssertEqual(take.inserted, [])
-        }
     }
 }

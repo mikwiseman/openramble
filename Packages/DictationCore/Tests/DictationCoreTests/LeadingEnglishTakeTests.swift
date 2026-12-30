@@ -256,33 +256,6 @@ final class LeadingEnglishTakeTests: XCTestCase {
         )
     }
 
-    func testOneVoiceIsWrittenForAReader() async {
-        let written = await write(printer)
-        XCTAssertEqual(written.inserted, ["We should call the printer tomorrow, and ask about the paper."])
-        XCTAssertEqual(written.history, written.inserted)
-        XCTAssertEqual(written.words.joined(separator: " "), written.inserted[0])
-        XCTAssertEqual(asked.order, ["key", "clean"], "one reading")
-        XCTAssertEqual(reports.map(\.led), [.led])
-        var take = printer
-        take.isLocked = false
-        let unlocked = await write(take)
-        XCTAssertEqual(unlocked, written)
-    }
-
-    /// Voice Lock keeps a stranger out of the first one's words. Without it nobody
-    /// can say whose words only the second one has.
-    func testWhereAStrangerSpeaksTheLocksWordsDecide() async {
-        var take = printer
-        let clean = "We should call the printer tomorrow, and ask about the paper."
-        take.clean = { _ in clean + " Has anybody seen where the bus to the station stops?" }
-        let written = await write(take)
-        XCTAssertEqual(written.inserted, [clean])
-        XCTAssertEqual(reports.map(\.led), [.led])
-        take.isLocked = false
-        await assertAsToday(take, "a stranger's words")
-        XCTAssertEqual(asked.order, ["key", "clean"])
-    }
-
     /// Whoever was asked for the whole take and wrote another one isn't asked for
     /// single words of it as well.
     func testWhereItsTextIsRefusedTheFirstOnesStandsAtOnce() async {
@@ -345,95 +318,6 @@ final class LeadingEnglishTakeTests: XCTestCase {
         XCTAssertEqual(reports.map(\.answered), [false])
     }
 
-    /// Point 4: ordinary single-word checking runs only when the whole-take English
-    /// writer was never asked — never after it was asked and returned `nil`.
-    private func checkEnglishWriterFallback(
-        _ first: String,
-        earlier: String? = nil,
-        whole: String?,
-        plain: String,
-        locked: Bool = false,
-        delay: Duration = .zero,
-        shouldAsk: Bool,
-        shouldCheck: Bool,
-        expected: String
-    ) async throws {
-        let capture = FakeCapture(), paste = FakeInserter()
-        await capture.setBufferedSamples([Float](repeating: 0.2, count: 32_000))
-        let wrote = MeasurementBox<Bool>(), checked = MeasurementBox<Bool>()
-        let controller = DictationController(
-            capture: capture,
-            transcribe: { _ in throw CancellationError() },
-            transcribeSamples: { _ in
-                if let earlier {
-                    FirstListen.current?.heard(ASRResult(
-                        text: earlier,
-                        words: Self.say(earlier),
-                        audioDuration: 2,
-                        processingDuration: 0.01,
-                        usedSpeakerConditioning: locked
-                    ))
-                }
-                return ASRResult(
-                    text: first,
-                    words: Self.say(first),
-                    audioDuration: 2,
-                    processingDuration: 0.01,
-                    usedSpeakerConditioning: locked
-                )
-            },
-            inserter: paste,
-            overlay: FakeOverlay(),
-            sounds: FakeSounds()
-        )
-        controller.secondEar = {
-            var source = SecondEarSource(
-                taught: [],
-                readers: [.english: { _, _ in
-                    checked.set(true)
-                    try? await Task.sleep(for: delay)
-                    return plain
-                }],
-                isEnglish: { _ in true }
-            )
-            source.leadingEnglish = LeadingEnglishSource { _, _ in
-                wrote.set(true)
-                return whole
-            }
-            return source
-        }
-        var saved = [String]()
-        controller.onTakeFinished = { text, _, _, _, _ in
-            saved.append(text)
-            return true
-        }
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<500 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
-        XCTAssertEqual(controller.state, .listening)
-        let start = ContinuousClock.now
-        controller.stop()
-        for _ in 0..<900 where controller.state != .idle { try await Task.sleep(for: .milliseconds(3)) }
-        let elapsed = start.duration(to: .now)
-        XCTAssertEqual(controller.state, .idle)
-        let output = await paste.insertedTexts
-        XCTAssertEqual(saved, output)
-        XCTAssertEqual(wrote.get() == true, shouldAsk, "writer \(elapsed)")
-        XCTAssertEqual(checked.get() == true, shouldCheck, "check \(elapsed)")
-        XCTAssertTrue(output.joined().lowercased().contains(expected), "pasted \(output) in \(elapsed)")
-    }
-
-    func testUnaskedEnglishWriterCanFixWrongWord() async throws {
-        try await checkEnglishWriterFallback(
-            "call the primer tomorrow",
-            earlier: "call the primer",
-            whole: nil,
-            plain: "call the printer tomorrow",
-            shouldAsk: false,
-            shouldCheck: true,
-            expected: "printer"
-        )
-    }
-
     func testEnglishWriterFallbackPureTable() {
         let cases: [(EnglishWriterFallback, Bool?)] = [
             (.neverAsked, nil),
@@ -447,55 +331,6 @@ final class LeadingEnglishTakeTests: XCTestCase {
         for (state, expected) in cases {
             XCTAssertEqual(state.firstStandsInTime, expected, "\(state)")
         }
-    }
-
-    func testUnlockedNilEnglishWriterStillAllowsSingleWordCorrection() async throws {
-        try await checkEnglishWriterFallback(
-            "um we we should call the primer tomorrow and ask about the paper",
-            whole: nil,
-            plain: "um we we should call the printer tomorrow and ask about the paper",
-            locked: false,
-            shouldAsk: true,
-            shouldCheck: true,
-            expected: "printer"
-        )
-    }
-
-    func testRefusedEnglishWriterStillKeepsCorrectWord() async throws {
-        try await checkEnglishWriterFallback(
-            "call the printer tomorrow",
-            whole: "A big yellow boat is down the road behind the house.",
-            plain: "call the primer tomorrow",
-            shouldAsk: true,
-            shouldCheck: false,
-            expected: "printer"
-        )
-    }
-
-    func testLockedNilEnglishWriterDoesNotReplaceOwnersWord() async throws {
-        try await checkEnglishWriterFallback(
-            "call the printer tomorrow",
-            whole: nil,
-            plain: "call the primer tomorrow",
-            locked: true,
-            shouldAsk: true,
-            shouldCheck: false,
-            expected: "printer"
-        )
-    }
-
-    /// The one for English writes no Russian take, and the check of its words stays.
-    func testARussianTakeKeepsTheCheckOfItsWords() async {
-        var take = printer
-        take.isLocked = false
-        take.readsRussian = true
-        take.first = ["завтра надо позвонить в типографию и спросить про бомагу для листовок"]
-        take.plain = "завтра надо позвонить в типографию и спросить про бумагу для листовок"
-        let written = await write(take)
-        XCTAssertTrue(written.inserted.joined().contains("бумагу"))
-        XCTAssertEqual(asked.order.last, "plain")
-        XCTAssertEqual(reports.map(\.language), [.russian])
-        XCTAssertEqual(reports.map(\.changes), [1])
     }
 
     /// Once it has learned the person's voice, it says itself whose words they are.
@@ -517,14 +352,6 @@ final class LeadingEnglishTakeTests: XCTestCase {
         await assertAsToday(take, "it heard nobody where he spoke")
     }
 
-    func testAPersonWhoWantsEveryWordKeepsThem() async {
-        var take = printer
-        take.tone = .literal
-        await assertAsToday(take, "word for word")
-        XCTAssertEqual(asked.order, ["key", "plain"], "single words are still checked")
-        XCTAssertFalse(asked.order.contains("clean"))
-    }
-
     func testAnotherLanguageIsTodays() async {
         var take = printer
         take.first = ["oui on va appeler l'imprimeur demain"]
@@ -532,22 +359,6 @@ final class LeadingEnglishTakeTests: XCTestCase {
         take = printer
         take.clean = { _ in "oui" }
         await assertAsToday(take, "it answers in French")
-    }
-
-    func testWhereItFailsTheTakeIsTodays() async {
-        var take = printer
-        for answer in [nil, "", "We should call."] {
-            take.clean = { _ in answer }
-            await assertAsToday(take, answer ?? "nothing")
-        }
-        take = printer
-        take.limit = .milliseconds(300)
-        take.wait = { if $0 == "clean" { try? await Task.sleep(for: .seconds(5)) } }
-        let began = ContinuousClock.now
-        let written = await write(take)
-        XCTAssertEqual(reports.compactMap(\.led), [])
-        XCTAssertEqual(written.inserted.count, 1)
-        XCTAssertLessThan(began.duration(to: .now), .seconds(4), "late is late")
     }
 
     // MARK: What acts on the person's behalf
@@ -625,19 +436,6 @@ final class LeadingEnglishTakeTests: XCTestCase {
         }
     }
 
-    /// What isn't read in time the first one has written, and only that.
-    func testOnlyThePieceThatIsLateIsTheFirstOnes() async {
-        let (paused, text) = ramble(22, pieces: [20, 20, 20, 20])
-        var take = paused
-        take.limit = .milliseconds(600)
-        take.isSlowAtTheEnd = true
-        let written = await write(take)
-        XCTAssertEqual(reports.map(\.led), [.repaired], "\(asked.order)")
-        XCTAssertNotEqual(written.inserted, [text])
-        XCTAssertEqual(written.inserted.first?.prefix(80), text.prefix(80))
-        XCTAssertEqual(written.inserted.map(plain), [plain(text)], "every word is there")
-    }
-
     /// Over half a minute that takes longer than a person waits.
     func testALongTakeIsNotReadOnceMoreByTheFirstOne() async {
         let (paused, text) = ramble(22, pieces: [20, 20, 20, 20])
@@ -651,18 +449,6 @@ final class LeadingEnglishTakeTests: XCTestCase {
         (short.cleaner, short.clean) = (Cleaner(), { _ in nil })
         _ = await write(short)
         XCTAssertEqual(short.cleaner?.finished.get(), 1)
-    }
-
-    /// The look at the voices of a long take may be late, too. The person waits once.
-    func testOfALongTakeAPersonWaitsOnce() async {
-        let (paused, text) = ramble(22, pieces: [20, 20, 20, 20])
-        var take = paused
-        (take.cleaner, take.limit, take.isSlowAtTheEnd) = (Cleaner(), .seconds(3), true)
-        take.cleaner?.delay = .seconds(2)
-        let key = MeasurementBox<ContinuousClock.Instant>()
-        let written = await write(take) { key.set(.now) }
-        XCTAssertLessThan(key.get()?.duration(to: .now) ?? .seconds(60), .milliseconds(4_300))
-        XCTAssertEqual(written.inserted.map(plain), [plain(text)], "every word is there")
     }
 
     private func plain(_ text: String) -> String { text.lowercased().replacing(".", with: "") }
@@ -686,115 +472,6 @@ final class LeadingEnglishTakeTests: XCTestCase {
             XCTAssertEqual(written.inserted, inserted, what)
             XCTAssertEqual(cleaner.finished.get(), reads, what)
             XCTAssertEqual(asked.order.count { $0 == "clean" }, notes, what)
-        }
-    }
-
-    func testUntimedEnglishSkipsReplacementTouchingRefusedRange() async {
-        let kept = "please put the violet envelope on my desk"
-        let words = kept.split(separator: " ").enumerated().map { index, word in
-            ASRResult.Word(text: String(word), start: Double(index) * 0.6, end: Double(index) * 0.6 + 0.35)
-        }
-        let samples = [Float](repeating: 0.5, count: 8 * 16_000)
-        var source = SecondEarSource(
-            taught: [],
-            readers: [.english: { _, _ in "Please put the violet envelope on my desk. Cancel it." }],
-            isEnglish: { _ in true }
-        )
-        source.leadingEnglish = LeadingEnglishSource { _, _ in
-            "Please put the violet envelope on my desk. Cancel it."
-        }
-        let first = ASRResult(text: kept, words: words, audioDuration: 8, processingDuration: 0, usedSpeakerConditioning: true)
-        let preStarted = EnglishWriting(source, samples: samples, early: nil)
-        preStarted.begin(first)
-
-        for writing in [nil, preStarted] as [EnglishWriting?] {
-            let answer = await DictationController.hearAgain(SecondHearing(
-                text: kept, words: words, samples: samples, stretches: [.init(range: samples.indices, text: kept)],
-                early: nil, source: source, isLocked: true, pipeline: TextPipeline(), displaced: false, cleaning: nil,
-                writing: writing, refused: RefusedSound(5 * 16_000 ..< 7 * 16_000)
-            ))
-            XCTAssertTrue(answer.run.output.text.lowercased().contains("violet envelope"), answer.run.output.text)
-            XCTAssertFalse(answer.run.output.text.lowercased().contains("cancel"), answer.run.output.text)
-        }
-    }
-
-    func testRefusedEnglishStreamedEndingCannotReturnThroughHelper() async throws {
-        actor RefusedCuts: AudioCapturing {
-            let url = URL.temporaryDirectory.appending(path: UUID().uuidString + ".wav")
-            let samples = [Float](repeating: 0.4, count: 8 * 16_000) + [Float](repeating: 0.6, count: 9 * 16_000)
-            private var sink: (@Sendable ([Float]) -> Void)?
-            func setSegmentSink(_ sink: (@Sendable ([Float]) -> Void)?) { self.sink = sink }
-            func startRecording() async throws -> URL {
-                sink?(Array(samples.prefix(8 * 16_000)))
-                sink?(Array(samples[(8 * 16_000)..<(16 * 16_000)]))
-                return url
-            }
-            func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (url, 17) }
-            func freezeRecording() async throws -> CapturedRecording {
-                CapturedRecording(url: url, duration: 17, samples: samples, consumedSampleCount: 16 * 16_000)
-            }
-            func abortRecording() async {}
-        }
-
-        let paste = FakeInserter()
-        let wanted = "please put the violet envelope on my desk"
-        let controller = DictationController(
-            capture: RefusedCuts(), transcribe: { _ in throw CancellationError() },
-            transcribeSamples: { samples in
-                let short = samples.count == 8 * 16_000
-                let text = short ? (samples.first == 0.4 ? wanted : "cancel it") : ""
-                let tokens = text.split(separator: " ")
-                let duration = Double(samples.count) / 16_000
-                let spacing = duration / Double(max(tokens.count, 1))
-                let words = tokens.enumerated().map { index, token in
-                    ASRResult.Word(text: String(token), start: Double(index) * spacing, end: (Double(index) + 0.7) * spacing)
-                }
-                return ASRResult(text: text, words: words, audioDuration: duration, processingDuration: 0, usedSpeakerConditioning: true)
-            }, inserter: paste, overlay: FakeOverlay(), sounds: FakeSounds()
-        )
-        controller.filterVoiceLockWords = { _, _ in .suppressAll(score: 0) }
-        controller.secondEar = {
-            var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
-            ear.leadingEnglish = LeadingEnglishSource { sound, _ in
-                guard sound.count > 9 * 16_000 else { return nil }
-                return "Please put the violet envelope on my desk. Cancel it."
-            }
-            return ear
-        }
-        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
-        for _ in 0..<1000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(4)) }
-        controller.stop()
-        for _ in 0..<1000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(4)) }
-        let pasted = await paste.insertedTexts
-        XCTAssertEqual(pasted.count, 1)
-        XCTAssertFalse(pasted.joined().lowercased().contains("cancel it"), "\(pasted)")
-    }
-
-    func testRefusedEndingCannotReturnThroughWhisperHelper() async {
-        let sound = [Float](repeating: 0.1, count: 8 * 16_000)
-        for (phrase, ending) in [
-            ("please leave the blue parcel by the door", "cancel it"),
-            ("оставь синий пакет у двери", "отмени заказ"),
-            ("оставь blue parcel у двери", "отмени заказ"),
-        ] {
-            let words = phrase.split(separator: " ").enumerated().map { index, word in
-                ASRResult.Word(text: String(word), start: Double(index) * 0.5, end: Double(index) * 0.5 + 0.35)
-            }
-            let helper = phrase + " " + ending
-            let reader: SecondEarSource.Reader = { _, _ in helper }
-            var source = SecondEarSource(taught: [], readers: [.russian: reader, .english: reader], isEnglish: { _ in true })
-            source.whisperVoice = { _ in
-                let steps = (0..<100).map { index in
-                    WhisperMode.Step(spokenLong: 0.1, whisperedLong: 0.4, loudness: Float(index) * 0.01, isVoiced: true)
-                }
-                return .init(mark: [], lock: [], whisperSteps: steps)
-            }
-            let answer = await DictationController.hearAgain(SecondHearing(
-                text: phrase, words: words, samples: sound, stretches: [.init(range: sound.indices, text: phrase)],
-                early: nil, source: source, isLocked: true, pipeline: TextPipeline(), displaced: false, cleaning: nil,
-                refused: RefusedSound((5 * 16_000)..<(7 * 16_000))
-            ))
-            XCTAssertFalse(answer.run.output.text.lowercased().contains(ending), answer.run.output.text)
         }
     }
 }

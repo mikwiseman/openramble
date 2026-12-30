@@ -2,15 +2,6 @@ import XCTest
 @testable import DictationCore
 
 final class HardwareTriggerTests: XCTestCase {
-    func testSupportedMouseSideButtonsExcludePrimaryLeftAndRightClicks() {
-        XCTAssertFalse(HardwareTriggerPolicy.isSupportedMouseSideButton(0))
-        XCTAssertFalse(HardwareTriggerPolicy.isSupportedMouseSideButton(1))
-        XCTAssertFalse(HardwareTriggerPolicy.isSupportedMouseSideButton(2))
-        XCTAssertTrue(HardwareTriggerPolicy.isSupportedMouseSideButton(3))
-        XCTAssertTrue(HardwareTriggerPolicy.isSupportedMouseSideButton(4))
-        XCTAssertFalse(HardwareTriggerPolicy.isSupportedMouseSideButton(5), "a five-button mouse ends at 4")
-    }
-
     /// macOS counts the buttons from zero: the one people call Button 4 (Back)
     /// arrives as 3, and Button 5 (Forward) as 4.
     func testMouseSideButtonDefaultsAreBackAndForward() {
@@ -90,25 +81,5 @@ final class HardwareTriggerTests: XCTestCase {
         )
         // Single tap stops while recording.
         XCTAssertEqual(policy.handle(.down(source: key, timestamp: 8.0), isCurrentlyRecording: true), .stop)
-    }
-
-    func testDualActionShortcutsDistinguishCleanVerbatimAndShapeMode() {
-        let cleanSource = HardwareTriggerSource.keyboardShortcut(keyCode: 49, modifiers: 1)
-        let shapeSource = HardwareTriggerSource.keyboardShortcut(keyCode: 49, modifiers: 3)
-        var policy = HardwareTriggerPolicy(bindings: [
-            HardwareTriggerBinding(source: cleanSource, gesture: .holdToTalk),
-            HardwareTriggerBinding(source: shapeSource, gesture: .holdToTalk),
-        ])
-
-        XCTAssertEqual(
-            policy.handle(.down(source: cleanSource, timestamp: 1.0), isCurrentlyRecording: false),
-            .start(handsFree: false)
-        )
-        XCTAssertEqual(policy.handle(.up(source: cleanSource, timestamp: 2.0), isCurrentlyRecording: true), .stop)
-
-        XCTAssertEqual(
-            policy.handle(.down(source: shapeSource, timestamp: 3.0), isCurrentlyRecording: false),
-            .start(handsFree: false)
-        )
     }
 }

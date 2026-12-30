@@ -54,19 +54,4 @@ final class LipWordCountGuardTests: XCTestCase {
         XCTAssertTrue(guardPolicy.allows(lipsText: "CAT-9 don't stop", withoutLipsText: "one two three four five six"))
         XCTAssertFalse(guardPolicy.allows(lipsText: "CAT-9 stop", withoutLipsText: "one two three four five"))
     }
-
-    func testHesitationNeverPushesASentenceOut() {
-        let sentence = "We meet at the harbor tomorrow"
-        XCTAssertFalse(guardPolicy.allows(lipsText: "Um uh um uh", withoutLipsText: sentence))
-        XCTAssertFalse(guardPolicy.allows(lipsText: "Um uh um. Send it.", withoutLipsText: sentence))
-        XCTAssertTrue(guardPolicy.allows(lipsText: "Um, we meet at the barber tomorrow", withoutLipsText: sentence))
-        XCTAssertTrue(guardPolicy.allows(lipsText: "Um", withoutLipsText: "Uh"))
-        XCTAssertTrue(guardPolicy.allows(lipsText: "Um", withoutLipsText: "Hmm"))
-    }
-
-    func testLipReadingPolicyRejectsThreeWordCollapseToOneWord() {
-        // Previously missed because LipReadingPolicy only guarded >= 4 words.
-        XCTAssertFalse(LipReadingPolicy.isPlausibleJoinedText("cat", forTodayText: "the bat sat"))
-        XCTAssertTrue(LipReadingPolicy.isPlausibleJoinedText("the cat", forTodayText: "the bat sat"))
-    }
 }

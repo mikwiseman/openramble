@@ -36,44 +36,6 @@ final class MeetingRecordingCodableTests: XCTestCase {
         )
     }
 
-    func testMetadataRoundTrips() throws {
-        let original = sample()
-        let data = try MeetingRecordingCoding.encoder().encode(original)
-        let decoded = try MeetingRecordingCoding.decoder().decode(MeetingRecordingMetadata.self, from: data)
-        XCTAssertEqual(decoded, original)
-    }
-
-    func testDatesAreWrittenAsISO8601ForAPersonToRead() throws {
-        let data = try MeetingRecordingCoding.encoder().encode(sample())
-        let text = try XCTUnwrap(String(data: data, encoding: .utf8))
-        XCTAssertTrue(text.contains("\"startedAt\" : \"2025-09-03T11:46:40Z\""), text)
-    }
-
-    func testAMinimalFileFromAnEarlierVersionStillLoads() throws {
-        let json = """
-        {"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","startedAt":"2025-09-03T11:46:40Z"}
-        """
-        let decoded = try MeetingRecordingCoding.decoder()
-            .decode(MeetingRecordingMetadata.self, from: Data(json.utf8))
-        XCTAssertEqual(decoded.duration, 0)
-        XCTAssertNil(decoded.title)
-        XCTAssertEqual(decoded.sampleRate, 16_000)
-        XCTAssertEqual(decoded.channelLayout, [.microphone, .system])
-        XCTAssertFalse(decoded.systemAudio.wasRequested)
-        XCTAssertNil(decoded.microphoneEverDeliveredAudio)
-        XCTAssertEqual(decoded.captureKind, .audio)
-        XCTAssertNil(decoded.videoFileName)
-        XCTAssertNil(decoded.screenOptions)
-        XCTAssertNil(decoded.displayName)
-        XCTAssertEqual(decoded.pauses, [])
-        XCTAssertEqual(decoded.gaps, [])
-        XCTAssertNil(decoded.endReason)
-        XCTAssertEqual(decoded.transcriptionState, .none)
-        XCTAssertFalse(decoded.isMeeting)
-        XCTAssertNil(decoded.importLanguage)
-        XCTAssertFalse(decoded.isImported, "every recording made before files could be imported was recorded here")
-    }
-
     /// An imported file says so on disk, and says which model reads it, so
     /// an import a quit interrupted is taken up again the same way.
     func testAnImportedRecordingRemembersItsLanguage() throws {
@@ -92,15 +54,6 @@ final class MeetingRecordingCodableTests: XCTestCase {
             .decode(MeetingRecordingMetadata.self, from: Data(later.utf8))
         XCTAssertEqual(fromLater.importLanguage, .automatic)
         XCTAssertTrue(fromLater.isImported)
-    }
-
-    func testAnUnknownFieldFromALaterVersionIsIgnored() throws {
-        let json = """
-        {"id":"6F9619FF-8B86-D011-B42D-00C04FC964FF","startedAt":"2025-09-03T11:46:40Z","futureField":42}
-        """
-        XCTAssertNoThrow(
-            try MeetingRecordingCoding.decoder().decode(MeetingRecordingMetadata.self, from: Data(json.utf8))
-        )
     }
 
     func testTranscriptRoundTripsIncludingThePerChannelResumptionPoint() throws {

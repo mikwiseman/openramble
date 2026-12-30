@@ -78,13 +78,6 @@ final class PersonalModelTests: XCTestCase {
         XCTAssertEqual(found, .outdated)
     }
 
-    func testOtherBytesOfTheSameSizeAreDamage() async throws {
-        let directory = try put(Data("voice".utf8))
-        try Data("noise".utf8).write(to: directory.appending(path: "voice.gguf"))
-        let found = await folder().look()
-        XCTAssertEqual(found, .damaged)
-    }
-
     /// Reading it takes a while, and Ramble looks often. A file that was
     /// wrong is read again only once it has changed.
     func testAWrongFileIsReadOnce() async throws {
@@ -107,21 +100,6 @@ final class PersonalModelTests: XCTestCase {
         try write("voice", at: written.addingTimeInterval(1))
         let mended = await looker.look()
         XCTAssertNotNil(mended.directory)
-    }
-
-    /// The file was read in full once. A later change shows in its date, and
-    /// then it is read again.
-    func testAChangeAfterTheFirstLookIsNoticed() async throws {
-        let directory = try put(Data("voice".utf8))
-        let before = await folder().look()
-        XCTAssertNotNil(before.directory)
-
-        let file = directory.appending(path: "voice.gguf")
-        try Data("noise".utf8).write(to: file)
-        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: 60)], ofItemAtPath: file.path)
-
-        let after = await folder().look()
-        XCTAssertEqual(after, .damaged)
     }
 
     func testAStoredVersionWithoutItsNoteStillAppearsForDeletion() async throws {

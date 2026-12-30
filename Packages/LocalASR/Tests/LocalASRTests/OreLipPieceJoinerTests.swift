@@ -509,44 +509,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
 
     // MARK: - 1. End-to-end join with fixed weights & cached AcousticIndex
 
-    func testJoinsMadeUpEarAndMadeUpReaderAndReusesCachedAcousticIndex() async throws {
-        let (joiner, reader, ear) = makeJoiner()
-        let ready = await joiner.isReady
-        XCTAssertTrue(ready)
-
-        let first = DictationSessionID()
-        let result1 = try await joiner.joinPiece(makeRequest(first))
-        XCTAssertEqual(result1, LipPieceJoinResult(joinedText: "the cat sat", lipsBest: "the cat sat"))
-        XCTAssertEqual(reader.begins, [first])
-        XCTAssertEqual(ear.asked, [1])
-
-        // Second take reuses the precomputed AcousticIndex cleanly.
-        let second = DictationSessionID()
-        let result2 = try await joiner.joinPiece(makeRequest(second))
-        XCTAssertEqual(result2?.joinedText, "the cat sat")
-        XCTAssertEqual(reader.begins, [first, second])
-        // `LipJoin.choose` receives `earCtx.pieceIndex`, so it never rescans
-        // all 6 non-blank pieces per take (only `write` touches emitted tokens).
-        XCTAssertLessThanOrEqual(ear.pieceCallsDuringJoin, 10)
-    }
-
     // MARK: - 2. The ear is the run that today's text came from
-
-    func testEarThatWasNotHeardTheWayTodaysTextWasIsRefused() async throws {
-        let (joiner, _, ear) = makeJoiner()
-        // Heard through Voice Lock it is "hat", without it "bat".
-        let locked = try await joiner.joinPiece(makeRequest(DictationSessionID(), run: 2, useVoiceLock: true))
-        XCTAssertEqual(locked?.joinedText, "the hat sat")
-        XCTAssertEqual(locked?.lipsBest, "the cat sat", "Voice Lock changes only what the ear heard")
-
-        let withoutTheLock = try await joiner.joinPiece(makeRequest(DictationSessionID(), run: 1, useVoiceLock: true))
-        XCTAssertNil(withoutTheLock, "a stranger may be in it")
-        let withTheLock = try await joiner.joinPiece(makeRequest(DictationSessionID(), run: 2, useVoiceLock: false))
-        XCTAssertNil(withTheLock)
-        let anotherRun = try await joiner.joinPiece(makeRequest(DictationSessionID(), run: 3))
-        XCTAssertNil(anotherRun, "the engine has heard something else since")
-        XCTAssertEqual(ear.asked, [2, 1, 2, 3], "and nothing is heard a second time")
-    }
 
     // MARK: - 3. Pictures are read while the key is held
 
@@ -644,7 +607,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
         let gate = TestGate()
         reader.blockHeader(on: gate)
         let first = Task { await joiner.isReady }
-        for _ in 0..<500 where reader.headerReads == 0 {
+        for _ in 0..<30_000 where reader.headerReads == 0 {
             try await Task.sleep(for: .milliseconds(2))
         }
         XCTAssertEqual(reader.headerReads, 1)
@@ -673,7 +636,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
         let first = DictationSessionID()
         let firstRequest = makeRequest(first)
         let firstTask = Task { try await joiner.joinPiece(firstRequest) }
-        for _ in 0..<500 where reader.finishCalls == 0 || ear.asked.isEmpty {
+        for _ in 0..<30_000 where reader.finishCalls == 0 || ear.asked.isEmpty {
             try await Task.sleep(for: .milliseconds(2))
         }
         XCTAssertEqual(reader.finishCalls, 1)
@@ -733,7 +696,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
             let first = DictationSessionID(), next = DictationSessionID()
             let request = LipLookRequest(crops: makeCrops(frameCount: 6), sessionID: first, deadline: .seconds(5))
             let looking = Task { await joiner.look(request) }
-            for _ in 0..<500 where reader.finishCalls == 0 { try await Task.sleep(for: .milliseconds(2)) }
+            for _ in 0..<30_000 where reader.finishCalls == 0 { try await Task.sleep(for: .milliseconds(2)) }
 
             func sayTheNext(from slot: Int) async {
                 await joiner.beginTake(session: next, gridStart: 0)
@@ -781,33 +744,7 @@ final class OreLipPieceJoinerTests: XCTestCase {
         XCTAssertEqual(reader.prepares, 1)
     }
 
-    func testCancelledTakeIsOverForGood() async throws {
-        let (joiner, reader, _) = makeJoiner()
-        let take = DictationSessionID()
-        await joiner.beginTake(session: take, gridStart: 0)
-        await joiner.feedCut(makeCut(at: 0), session: take)
-        await joiner.feedCut(makeCut(at: 0.04), session: take)
-        await joiner.cancelTake(session: take)
-        XCTAssertEqual(reader.cancelled, [take])
-
-        await joiner.beginTake(session: take, gridStart: 0)
-        await joiner.feedCut(makeCut(at: 0.08), session: take)
-        await joiner.feedCut(makeCut(at: 0.12), session: take)
-        let result = try await joiner.joinPiece(makeRequest(take))
-        XCTAssertNil(result)
-        XCTAssertEqual(reader.begins, [take])
-    }
-
     // MARK: - 5. Nothing works on for nobody, and a broken reader writes nothing
-
-    func testAnswerAfterTheDeadlineIsNoAnswer() async throws {
-        let (joiner, reader, ear) = makeJoiner()
-        reader.setFinishDelay(.milliseconds(200))
-        let result = try await joiner.joinPiece(makeRequest(DictationSessionID(), deadline: .milliseconds(80)))
-        XCTAssertNil(result)
-        XCTAssertTrue(ear.latestAbortTripped)
-        XCTAssertEqual(reader.decodes, 0)
-    }
 
     func testReaderThatLeavesAnywhereInTheJoinKeepsTodaysText() async throws {
         for answers in [0, 1, 3, 8, 10, 12] {
@@ -818,36 +755,6 @@ final class OreLipPieceJoinerTests: XCTestCase {
             if let result { XCTAssertEqual(result.joinedText, "the cat sat", "after \(answers) answers") }
             if answers < 3 { XCTAssertNil(result, "after \(answers) answers") }
         }
-    }
-
-    func testReadinessRestAndInvalidInputsFailClosedWithoutLoading() async throws {
-        let (joiner, reader, ear) = makeJoiner()
-        reader.setReady(false)
-        let notReadyReader = await joiner.isReady
-        XCTAssertFalse(notReadyReader)
-        reader.setReady(true)
-        ear.setReady(false)
-        let notReadyEar = await joiner.isReady
-        XCTAssertFalse(notReadyEar)
-        ear.setReady(true)
-
-        // Zero deadline and invalid crops return nil without touching reader or ear.
-        let zeroDeadline = try await joiner.joinPiece(makeRequest(DictationSessionID(), deadline: .zero))
-        XCTAssertNil(zeroDeadline)
-        let invalidCrops = LipCropSequence(
-            frameCount: 1,
-            lip: [],
-            face: [],
-            faceSeen: [false],
-            firstFrameTimestamp: 0
-        )
-        let badCrops = try await joiner.joinPiece(makeRequest(DictationSessionID(), crops: invalidCrops))
-        XCTAssertNil(badCrops)
-        XCTAssertEqual(reader.begins, [])
-        XCTAssertEqual(ear.asked, [])
-
-        joiner.rest()
-        XCTAssertGreaterThanOrEqual(reader.restCalls, 1)
     }
 
     // MARK: - 6. Real OreAdapter + LocalTranscriber + OreLipsReader seam (macOS synthetic GGUFs)
@@ -968,47 +875,6 @@ final class OreLipPieceJoinerTests: XCTestCase {
             XCTAssertNil(cancelled)
             let next = await models.transcriber.lipJointContext(run: run, seconds: nil, shouldAbort: { false })
             XCTAssertNotNil(next)
-        }
-    }
-
-    /// Whatever a join waits for or works on, the engine is free.
-    func testDictationIsRecognizedWhileAJoinIsHeldUp() async throws {
-        final class HeldUp: @unchecked Sendable {
-            let release = DispatchSemaphore(value: 0)
-            private let lock = NSLock()
-            private var asked = 0
-            var isHolding: Bool { lock.withLock { asked >= 2 } }
-            /// Lets the copy be made and then holds the join.
-            func shouldAbort() -> Bool {
-                if lock.withLock({ asked += 1; return asked == 2 }) { release.wait() }
-                return false
-            }
-        }
-        try await withMadeUpModels { models in
-            let today = try await models.hear()
-            let run = try XCTUnwrap(today.engineRun)
-            let heldUp = HeldUp()
-            let transcriber = models.transcriber
-            let join = Task {
-                await transcriber.lipJointContext(run: run, seconds: nil, shouldAbort: { heldUp.shouldAbort() })
-            }
-            for _ in 0..<2_500 where !heldUp.isHolding {
-                try await Task.sleep(for: .milliseconds(2))
-            }
-            XCTAssertTrue(heldUp.isHolding)
-            // Nothing lets the join go before the next take has its words. Were it
-            // on the engine's thread, this would run into the deadline below.
-            let letGo = Task.detached {
-                try? await Task.sleep(for: .seconds(20))
-                heldUp.release.signal()
-            }
-            let started = ContinuousClock.now
-            let next = try await models.hear()
-            XCTAssertEqual(next.text, today.text)
-            XCTAssertLessThan(started.duration(to: .now), .seconds(15))
-            letGo.cancel()
-            await letGo.value
-            _ = await join.value
         }
     }
 

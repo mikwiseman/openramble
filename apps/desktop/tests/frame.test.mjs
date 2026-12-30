@@ -567,7 +567,7 @@ test("a screen reader hears the rows in their order, and how many there are", { 
 test("a recording without words says when it was, and trouble has the room of its line", { skip }, async () => {
   const page = await open("model=ready&recording=failed&recordings=1");
   const row = (id) => page.$eval(`.row[data-id="${id}"]`, (row) => ({ head: row.querySelector(".row-head").textContent, line: Boolean(row.querySelector(".row-line")), foot: row.querySelector(".row-place").textContent }));
-  for (const id of ["6F9619FF-8B86-4011-B42D-00C04FC964FF", "recording-0"]) assert.match((await row(id)).head, /2026.*[AP]M$/, id);
+  for (const id of ["6F9619FF-8B86-4011-B42D-00C04FC964FF", "recording-0"]) assert.match((await row(id)).head, /20\d\d.*[AP]M$/, id);
   const failed = await row("6F9619FF-8B86-4011-B42D-00C04FC964FF");
   assert.equal(failed.line, false);
   assert.match(failed.foot, /Transcription/);
@@ -655,7 +655,12 @@ test("a note over the Record button hides no row", { skip }, async () => {
   const page = await open("model=ready&many=300");
   await page.focus(".list");
   await page.keyboard.press("End");
-  await page.waitForSelector('.row[data-id="old-299"][aria-selected="true"]');
+  // Which two are the last changes with the calendar: one recording has a date, the rest an age.
+  await page.waitForFunction(() => {
+    const row = document.querySelector('.row[aria-selected="true"]');
+    return row && row.ariaPosInSet === row.ariaSetSize;
+  });
+  const above = await page.$$eval(".row", (rows) => rows.at(-2).dataset.id);
   const free = () => page.evaluate(() => Math.round((document.querySelector(".record-note") ?? document.querySelector(".record-pill")).getBoundingClientRect().top - document.querySelector('.row[aria-selected="true"]').getBoundingClientRect().bottom));
   const before = await free();
   assert.ok(before >= 0);
@@ -664,7 +669,7 @@ test("a note over the Record button hides no row", { skip }, async () => {
   await page.waitForTimeout(400);
   // It comes up by four pixels, and a slow machine is not done with that yet.
   await page.evaluate(() => Promise.all(document.querySelector(".record-note").getAnimations().map((one) => one.finished)));
-  assert.equal(await page.getAttribute('.row[aria-selected="true"]', "data-id"), "old-298");
+  assert.equal(await page.getAttribute('.row[aria-selected="true"]', "data-id"), above);
   assert.ok(Math.abs((await free()) - before) <= 2, `${await free()} and ${before}`);
 });
 

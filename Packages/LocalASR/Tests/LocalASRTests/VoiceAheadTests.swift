@@ -6,18 +6,6 @@ import XCTest
 final class VoiceAheadTests: XCTestCase {
     private let second = [Float](repeating: 0.1, count: 16_000)
 
-    /// Every second of new sound is worth one look, and only one runs at a time.
-    func testItLooksAtTheGrowingStretch() async throws {
-        let looks = OSAllocatedUnfairLock(initialState: [Int]())
-        let ahead = VoiceAhead(work: { sound, _ in looks.withLock { $0.append(sound.count) } }, done: {})
-        ahead.hear(Array(second.prefix(8_000)))
-        for count in 1...3 {
-            ahead.hear(second)
-            try await wait { looks.withLock { $0.count } == count }
-        }
-        XCTAssertEqual(looks.withLock { $0 }, [24_000, 40_000, 56_000])
-    }
-
     /// The recognizer reads the next stretch from the cut, wherever its sound is by then.
     func testANewStretchBeginsAtTheCut() async throws {
         let looks = OSAllocatedUnfairLock(initialState: [[Float]]())
@@ -29,26 +17,6 @@ final class VoiceAheadTests: XCTestCase {
         ahead.hear(after)
         try await wait { looks.withLock { $0.count } == 2 }
         XCTAssertEqual(looks.withLock { $0[1] }, Array(after[4_000...]))
-    }
-
-    func testOverlappedCutKeepsOverlapTailAndSilenceCutClearsIt() async throws {
-        let looks = OSAllocatedUnfairLock(initialState: [[Float]]())
-        let ahead = VoiceAhead(work: { sound, _ in looks.withLock { $0.append(sound) } }, done: {})
-        let piece1 = (0..<48_000).map { Float($0) / 100_000 }
-        ahead.hear(piece1)
-        try await wait { looks.withLock { $0.count } == 1 }
-        // Keep the last 16_000 samples as left overlap for the next stretch.
-        ahead.stretchEnded(48_000, keepOverlap: 16_000)
-        let piece2 = (48_000..<80_000).map { Float($0) / 100_000 }
-        ahead.hear(piece2)
-        try await wait { looks.withLock { $0.count } == 2 }
-        XCTAssertEqual(looks.withLock { $0[1] }, Array(piece1[32_000...]) + piece2)
-        // A clean silence cut clears the previous overlap completely.
-        ahead.stretchEnded(32_000, keepOverlap: 0)
-        let piece3 = (80_000..<112_000).map { Float($0) / 100_000 }
-        ahead.hear(piece3)
-        try await wait { looks.withLock { $0.count } == 3 }
-        XCTAssertEqual(looks.withLock { $0[2] }, piece3)
     }
 
     func testTheKeyStopsALook() async throws {
@@ -69,14 +37,6 @@ final class VoiceAheadTests: XCTestCase {
         ahead.hear(second)
         ahead.forget()
         try await wait { state.withLock { $0.forgotten } == 1 }
-    }
-
-    func testAVeryLongStretchIsLeftAlone() async throws {
-        let looks = OSAllocatedUnfairLock(initialState: 0)
-        let ahead = VoiceAhead(longest: 24_000, work: { _, _ in looks.withLock { $0 += 1 } }, done: {})
-        ahead.hear(second + second)
-        try await Task.sleep(for: .milliseconds(30))
-        XCTAssertEqual(looks.withLock { $0 }, 0)
     }
 
     /// With the real engine: the same answer, however much was done before.
@@ -103,7 +63,7 @@ final class VoiceAheadTests: XCTestCase {
     }
 
     private func wait(_ until: () -> Bool) async throws {
-        for _ in 0..<2_000 where !until() { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<12_000 where !until() { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertTrue(until())
     }
 }

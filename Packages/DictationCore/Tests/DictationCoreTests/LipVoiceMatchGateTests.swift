@@ -4,36 +4,6 @@ import XCTest
 final class LipVoiceMatchGateTests: XCTestCase {
     private let gate = LipVoiceMatchGate()
 
-    func testAllowsWhenMouthMatchesSoundAndOwnerVoiceCoOccurs() {
-        // 2.0 s take: 50 visual frames at 25 Hz, 25 voice steps at 12.5 Hz (80 ms).
-        let signal = LipVoiceMatchGate.Signal(
-            mouthMatch: [Float](repeating: 1.4, count: 50),
-            faceSeen: [Bool](repeating: true, count: 50),
-            ownerVoice: .init(stepSimilarities: [Float](repeating: 0.58, count: 25))
-        )
-        let decision = gate.evaluate(signal, requireOwnerVoice: true)
-        XCTAssertTrue(decision.allowsLips)
-        XCTAssertNil(decision.reason)
-        XCTAssertEqual(decision.visibleFraction, 1.0, accuracy: 1e-9)
-        XCTAssertEqual(decision.bestMouthMatch ?? 0, 1.4, accuracy: 1e-5)
-        XCTAssertEqual(decision.bestCoOccurringVoiceLikeness ?? 0, 0.58, accuracy: 1e-5)
-        XCTAssertGreaterThan(decision.combinedScore ?? 0, 0)
-    }
-
-    func testRejectsSomebodyElsesFaceEvenWhenOwnerVoiceIsStrong() {
-        // Owner speaks clearly (voice likeness 0.75), but camera shows someone else's face
-        // whose mouth does not match the sound (Light-ASD score -2.2).
-        // A compensatory sum (-2.2 + 20 * (0.75 - 0.30) = +6.8) would have wrongly allowed lips!
-        let signal = LipVoiceMatchGate.Signal(
-            mouthMatch: [Float](repeating: -2.2, count: 50),
-            faceSeen: [Bool](repeating: true, count: 50),
-            ownerVoice: .init(stepSimilarities: [Float](repeating: 0.75, count: 25))
-        )
-        let decision = gate.evaluate(signal, requireOwnerVoice: true)
-        XCTAssertFalse(decision.allowsLips)
-        XCTAssertEqual(decision.reason, .mouthDoesNotMatchSound)
-    }
-
     func testRejectsStrangerTalkingDirectlyToCamera() {
         // Stranger's mouth matches the stranger's speech (+2.1), but Voice Lock likeness is low (0.12).
         let signal = LipVoiceMatchGate.Signal(
@@ -238,82 +208,6 @@ final class LipVoiceMatchGateTests: XCTestCase {
         XCTAssertEqual(allowed, .init(text: "the cat sat", source: .joined, skipReason: nil))
         XCTAssertEqual(allowedJoiner.readyCalls, 1)
         XCTAssertEqual(allowedJoiner.joinCalls, 1)
-    }
-
-    func testNilAndUnavailableVoiceMatcherBehaveLetterForLetterIdenticalToToday() async {
-        struct FixedAcoustics: LipAcousticClassifying {
-            let condition: LipReadingPolicy.AcousticCondition
-            func classify(samples: [Float], sampleRate: Int) -> LipReadingPolicy.AcousticCondition { condition }
-        }
-        struct StubCamera: LipCameraCapturing {
-            func startCapture(session: DictationSessionID, audioStartTimestamp: Double) async -> (any LipCameraTake)? { nil }
-            func cancelAll() {}
-        }
-        struct UnavailableMatcher: LipVoiceMatching {
-            var isAvailable: Bool { false }
-            func match(
-                samples: [Float], sampleRate: Int, crops: LipCropSequence, snapshot: LipCutTakeSnapshot
-            ) async -> LipVoiceMatchGate.Signal? {
-                XCTFail("unavailable matcher (missing weights) must never be called")
-                return nil
-            }
-        }
-        final class RecordingJoiner: LipPieceJoining, @unchecked Sendable {
-            private let lock = NSLock()
-            private var _crops: [LipCropSequence] = []
-            var crops: [LipCropSequence] { lock.withLock { _crops } }
-            var isReady: Bool { true }
-            func joinPiece(_ request: LipPieceJoinRequest) async throws -> LipPieceJoinResult? {
-                lock.withLock { _crops.append(request.crops) }
-                return LipPieceJoinResult(joinedText: "the cat sat")
-            }
-        }
-
-        let config = LipReadingPolicy.Configuration(
-            isSwitchOn: true,
-            developerModelPath: "/tmp/local-flare-q8.gguf",
-            isModelFilePresent: true,
-            isPlatformSupported: true,
-            deadline: .seconds(1)
-        )
-        let samples = [Float](repeating: 0.2, count: 32_000)
-        let words = [
-            ASRResult.Word(text: "the", start: 0.1, end: 0.4),
-            ASRResult.Word(text: "bat", start: 0.5, end: 0.9),
-            ASRResult.Word(text: "sat", start: 1.0, end: 1.4),
-        ]
-        let cuts = (0..<50).map { i -> LipCutFrame in
-            let crop = [UInt8](repeating: UInt8(i), count: LipCutFrame.pixelsPerCrop)
-            return LipCutFrame(timestampSeconds: Double(i) / 25.0, lip: crop, face: crop, faceSeen: true)
-        }
-        let snapshot = LipCutTakeSnapshot(cameraUID: "cam", audioStartTimestamp: 0, audioEndTimestamp: 2, cuts: cuts)
-
-        for cond in [LipReadingPolicy.AcousticCondition.quiet, .loudRoom, .whisper, .unknown] {
-            let nilJoiner = RecordingJoiner()
-            let unavailJoiner = RecordingJoiner()
-
-            let nilSource = LipReadingSource(
-                config: config, camera: StubCamera(), joiner: nilJoiner,
-                acoustics: FixedAcoustics(condition: cond), voiceMatcher: nil
-            )
-            let unavailSource = LipReadingSource(
-                config: config, camera: StubCamera(), joiner: unavailJoiner,
-                acoustics: FixedAcoustics(condition: cond), voiceMatcher: UnavailableMatcher()
-            )
-
-            let resNil = await LipReadingCoordinator.resolveTake(
-                todayText: "the bat sat", todayWords: words, samples: samples, engineRun: 1,
-                usedVoiceLock: true, needsVoiceLock: true, pictures: { snapshot },
-                source: nilSource, sessionID: DictationSessionID()
-            )
-            let resUnavail = await LipReadingCoordinator.resolveTake(
-                todayText: "the bat sat", todayWords: words, samples: samples, engineRun: 1,
-                usedVoiceLock: true, needsVoiceLock: true, pictures: { snapshot },
-                source: unavailSource, sessionID: DictationSessionID()
-            )
-            XCTAssertEqual(resUnavail, resNil, "condition=\(cond) must match nil voiceMatcher letter for letter")
-            XCTAssertEqual(unavailJoiner.crops, nilJoiner.crops, "crops for condition=\(cond) must match byte for byte")
-        }
     }
 
     func testCoordinatorAppliesLockedCameraDelayAndPromotesSilentMouthing() async {

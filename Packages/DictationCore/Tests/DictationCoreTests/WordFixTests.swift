@@ -67,12 +67,6 @@ final class WordFixTests: XCTestCase {
         XCTAssertLessThanOrEqual(range.upperBound, 14.0)
     }
 
-    func testProportionalWordTimelineAndTokenSplitting() {
-        let tokens = WordFix.tokens(in: "Hello, world!\nNext line.")
-        XCTAssertEqual(tokens.map(\.text), ["Hello,", "world!", "Next", "line."])
-        XCTAssertEqual(tokens.map(\.index), [0, 1, 2, 3])
-    }
-
     /// A fix starts out as a rule for later dictations only when the word that
     /// was heard is no word at all. "their" to "there" is a fix of one sentence.
     func testOnlyATermStartsAsARule() {

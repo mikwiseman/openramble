@@ -6,8 +6,9 @@ import XCTest
 /// The recognizer Intel Macs ship with. It runs on Apple silicon too, on the
 /// engine's Arm kernels, so these tests run on either Mac.
 ///
-/// The tests that need a model are skipped without one, like the live tests
-/// of the other adapter:
+/// The tests that need a model take the one under `WAI_MODELS_ROOT`, as the
+/// end-to-end tests do, and a sentence by one of macOS's voices. Without a model
+/// they are skipped. Another model or another recording:
 ///
 /// ```
 /// OPENRAMBLE_TEST_MODEL_DIR=/path/to/revision \
@@ -749,15 +750,20 @@ final class OreAdapterTests: XCTestCase {
     }
 
     private func modelDirectory() throws -> URL {
-        guard let path = ProcessInfo.processInfo.environment["OPENRAMBLE_TEST_MODEL_DIR"], !path.isEmpty else {
-            throw XCTSkip("set OPENRAMBLE_TEST_MODEL_DIR to run the live engine tests")
+        let environment = ProcessInfo.processInfo.environment
+        if let path = environment["OPENRAMBLE_TEST_MODEL_DIR"], !path.isEmpty {
+            return URL(fileURLWithPath: path, isDirectory: true)
         }
-        return URL(fileURLWithPath: path, isDirectory: true)
+        guard let root = environment["WAI_MODELS_ROOT"], !root.isEmpty,
+              let installed = ModelInstallLayout.readyEngineDirectory(
+                  manifests: [try .bundled()], root: URL(fileURLWithPath: root, isDirectory: true))
+        else { throw XCTSkip("set WAI_MODELS_ROOT or OPENRAMBLE_TEST_MODEL_DIR to run the live engine tests") }
+        return installed
     }
 
     private func audioSamples() throws -> [Float] {
         guard let path = ProcessInfo.processInfo.environment["OPENRAMBLE_TEST_AUDIO"], !path.isEmpty else {
-            throw XCTSkip("set OPENRAMBLE_TEST_AUDIO to run the live engine tests")
+            return try SpeakerDiarizerWindowTests.synthesize("Checking work without the Internet", voice: "Samantha")
         }
         return try AudioFileReader().samples(from: URL(fileURLWithPath: path))
     }

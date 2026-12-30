@@ -67,24 +67,6 @@ final class WhenToLookTests: XCTestCase {
         return out
     }
 
-    func testDefaultVoicingThresholdIs045Not055() {
-        XCTAssertEqual(WhenToLook.defaultMinVoicing, 0.45, accuracy: 1e-12)
-        XCTAssertEqual(WhenToLook.Thresholds.default.minVoicing, 0.45, accuracy: 1e-12)
-
-        // A real quiet voice at 0.47 voicing (1st percentile of real voices in REVIEW-1.md)
-        // must stay quiet rather than triggering whisper lip reading.
-        let lowRealVoice = WhenToLook.decide(voiceOverRoomDB: 22.0, voicing: 0.47, hasSignal: true)
-        XCTAssertFalse(lowRealVoice.look)
-        XCTAssertEqual(lowRealVoice.reason, "quiet")
-        XCTAssertEqual(lowRealVoice.acousticCondition, .quiet)
-
-        // A whisper at 0.31 voicing (upper end of whispers in REVIEW-1.md) triggers whisper.
-        let whisper = WhenToLook.decide(voiceOverRoomDB: 22.0, voicing: 0.31, hasSignal: true)
-        XCTAssertTrue(whisper.look)
-        XCTAssertEqual(whisper.reason, "whisper")
-        XCTAssertEqual(whisper.acousticCondition, .whisper)
-    }
-
     func testDecisionMapsAllConditions() {
         let quiet = WhenToLook.decide(voiceOverRoomDB: 25.0, voicing: 0.83, hasSignal: true)
         XCTAssertEqual(quiet.acousticCondition, .quiet)

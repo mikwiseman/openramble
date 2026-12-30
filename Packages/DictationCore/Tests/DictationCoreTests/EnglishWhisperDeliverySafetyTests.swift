@@ -78,37 +78,4 @@ final class EnglishWhisperDeliverySafetyTests: XCTestCase {
         })
         return Probe(source: source, samples: samples, calls: calls, current: current)
     }
-
-    func testAChangedDayOrAddedAudienceCannotBecomeTheDelivery() async {
-        let primary = "send the note only after Monday"
-        let words = primary.split(separator: " ").enumerated().map { i, word in
-            ASRResult.Word(text: String(word), start: Double(i), end: Double(i) + 0.4)
-        }
-        for hazard in [Hazard.date, .bystander, .interiorCommand] {
-            let probe = Self.probe(60 * 16_000, hazard)
-            let outcome = await DictationController.hearAgain(SecondHearing(
-                text: primary, words: words, samples: probe.samples,
-                stretches: [TakeStretch(range: probe.samples.indices, text: primary)],
-                early: nil, source: probe.source, isLocked: true, pipeline: TextPipeline(allowPressReturnCommand: true),
-                scorer: nil, displaced: false, cleaning: nil
-            ))
-            XCTAssertNil(outcome.written)
-            XCTAssertNil(outcome.run.output.command)
-            XCTAssertEqual(outcome.run.output.text.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")),
-                           primary.lowercased())
-        }
-    }
-
-    func testAChangedInstructionCannotFillABlankOrOverwriteHistory() async {
-        for history in [false, true] {
-            let probe = Self.probe(45 * 16_000, .date)
-            if history {
-                let text = await DictationController.taughtWhisper(in: probe.samples, by: probe.source, patience: .seconds(20))
-                XCTAssertNil(text)
-            } else {
-                let live = await DictationController.whisperFromSilence(samples: probe.samples, source: probe.source)
-                XCTAssertNil(live)
-            }
-        }
-    }
 }

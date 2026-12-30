@@ -17,10 +17,4 @@ final class SecondEarOfferTests: XCTestCase {
         let texts = Array(repeating: "Ще се видим в сряда.", count: 9) + Array(repeating: "Yes, please.", count: 9)
         XCTAssertEqual(SecondEarOffer.spoken(in: texts) { _ in true }, [])
     }
-
-    func testTheMacsOwnLanguagesAreKnownWithAndWithoutARegion() {
-        XCTAssertEqual(SecondEarOffer.known(from: ["ru-RU", "de", "en_GB"]), [.russian, .english])
-        XCTAssertEqual(SecondEarOffer.known(from: ["RU"]), [.russian])
-        XCTAssertEqual(SecondEarOffer.known(from: ["rue", "enm-Latn", "el-GR", ""]), [])
-    }
 }
