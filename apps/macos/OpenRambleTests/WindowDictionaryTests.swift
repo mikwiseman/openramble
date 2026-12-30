@@ -127,6 +127,10 @@ final class WindowDictionaryTests: XCTestCase {
         let removal = DictionaryRemoval(row, words: words, texts: [])
         XCTAssertEqual(removal.back(into: [words[0], words[3]]), words)
         let part = DictionaryRemoval(row, only: words[2].id, words: words, texts: [])
+        let other = DictionaryList(words: words).rows.first { $0.written == "A1" }!
+        XCTAssertFalse(removal.affects(other), "removing a different row keeps the draft in the fields")
+        XCTAssertFalse(part.affects(other))
+        XCTAssertTrue(part.affects(row))
         XCTAssertEqual(part.words.map(\.entry), [words[2]])
         XCTAssertEqual(part.back(into: [words[0], words[1], words[3]]), words)
     }

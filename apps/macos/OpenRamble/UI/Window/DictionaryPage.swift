@@ -178,7 +178,7 @@ struct DictionaryPage: View {
             news = state.lastNotice?.message
             return
         }
-        stopEditing()
+        if let edited, taken.affects(edited) { stopEditing() }
         news = nil
         removal = taken
         AccessibilityNotification.Announcement(removedLine(taken)).post()

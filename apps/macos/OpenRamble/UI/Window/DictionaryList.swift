@@ -314,6 +314,11 @@ struct DictionaryRemoval: Equatable {
         }
     }
 
+    /// Only removing part of the row in the fields ends that edit.
+    func affects(_ row: DictionaryList.Row) -> Bool {
+        words.contains { row.has($0.entry) } || texts.contains { row.has($0.entry) }
+    }
+
     /// Each one at its old place. What was taught again meanwhile stays as it
     /// is now.
     func back(into now: [DictionaryReplacement]) -> [DictionaryReplacement] {
