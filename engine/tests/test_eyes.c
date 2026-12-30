@@ -1241,6 +1241,33 @@ int main(int argc, char ** argv) {
     rmdir(eyes_dir);
 #endif
 
+    // Non-finite or out-of-range poses in mouth cutter and patch sampler must zero output without UB.
+    {
+        uint8_t              tiny_img[64];
+        memset(tiny_img, 128, sizeof tiny_img);
+        ore_mouth_image_view tv = { tiny_img, 8, 8, 8, ORE_MOUTH_FMT_GRAY8 };
+        ore_mouth_pose       p_huge = { 4.0f, 4.0f, 1e6f, 0.5f };
+        ore_mouth_pose       p_nan  = { NAN, 4.0f, 1.0f, 0.0f };
+        uint8_t              cut_out[ORE_MOUTH_CUT_PIXELS];
+        memset(cut_out, 0x55, sizeof cut_out);
+        ore_mouth_cut_88x88(&tv, &p_huge, cut_out);
+        ore_mouth_cut_88x88_scalar(&tv, &p_nan, cut_out);
+        int all_zero = 1;
+        for (int i = 0; i < ORE_MOUTH_CUT_PIXELS; ++i) {
+            if (cut_out[i] != 0) { all_zero = 0; break; }
+        }
+        CHECK(all_zero, "mouth_cut: non-finite pose must zero output");
+        float patch[16];
+        for (int i = 0; i < 16; ++i) patch[i] = 1.0f;
+        ore_mouth_sample_patch_f32(&tv, &p_nan, 0.0f, 0.0f, 1.0f, 4, 4, patch);
+        ore_mouth_sample_patch_f32(&tv, &p_huge, 0.0f, 0.0f, 1e35f, 4, 4, patch);
+        int patch_ok = 1;
+        for (int i = 0; i < 16; ++i) {
+            if (patch[i] != 0.0f) { patch_ok = 0; break; }
+        }
+        CHECK(patch_ok, "mouth_cut: non-finite/overflowing patch sampler must zero output");
+    }
+
     printf("test_eyes: %d checks, %d failed (backends tested: %d%s)\n",
            g_checks, g_fails, n_backends, n_backends == 2 ? ", CPU+Metal" : ", CPU");
     return g_fails ? 1 : 0;
