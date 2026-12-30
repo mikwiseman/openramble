@@ -135,6 +135,12 @@ for the check.
     offers the latest English release from
     `https://mikwiseman.github.io/openramble/appcast.xml`. Turn Look for updates
     off and confirm scheduled network access stops.
+12b. On Apple silicon, compare fresh installs in separate test accounts
+    when both builds are available. In Settings → Advanced, Try new things
+    early starts off in a normal build and on in a manually installed early
+    build. Turn it off and reopen the early build. It must stay off.
+    Where Aim the microphones at me is available, check that it keeps its
+    own setting when you turn early access off.
 13. Press ⌃⌘R for the first time on a build that has never asked. Confirm the
     window opens and "Ready to record" appears once over the Record button.
     Cancel records nothing and it is asked again; Continue starts, macOS then
