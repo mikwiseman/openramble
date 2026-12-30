@@ -13,8 +13,9 @@ extension SpeakerClustering {
 
     /// When each word was said, counted from the start of its paragraph, for the
     /// paragraphs in which more than one voice speaks. Only there it matters, so
-    /// only these are read once more, 30 s at most at once: `read` gets the sound
-    /// and gives the words with their times.
+    /// only these are read once more, in the pieces of the first time: cut
+    /// elsewhere, one word of twenty is heard differently. `read` gets the sound
+    /// of a piece and gives the words with their times.
     public static func wordTimes(
         in utterances: [MeetingUtterance],
         segments: [DiarizationSegment],
@@ -24,13 +25,12 @@ extension SpeakerClustering {
     ) async -> [UUID: [WordTimestamp]] {
         var heard: [UUID: [WordTimestamp]] = [:]
         for said in utterances where channelsToDiarize.contains(said.channel) && voices(in: said, segments).count > 1 {
-            for start in stride(from: said.start, to: said.end, by: 30) {
-                let from = min(sound.count, Int(start * 16_000))
-                let to = min(sound.count, Int(min(said.end, start + 30) * 16_000))
-                guard from < to else { continue }
-                heard[said.id, default: []] += await read(Array(sound[from..<to])).map {
-                    let offset = start - said.start
-                    return WordTimestamp(text: $0.text, start: offset + $0.start, end: offset + $0.end)
+            let start = min(sound.count, Int(said.start * 16_000))
+            let paragraph = sound[start..<max(start, min(sound.count, Int(said.end * 16_000)))]
+            for piece in MeetingSegmentPolicy.pieces(of: paragraph, channel: said.channel) {
+                let offset = Double(piece.lowerBound - start) / 16_000
+                heard[said.id, default: []] += await read(Array(sound[piece])).map {
+                    WordTimestamp(text: $0.text, start: offset + $0.start, end: offset + $0.end)
                 }
             }
         }

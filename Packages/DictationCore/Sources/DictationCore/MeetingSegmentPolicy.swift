@@ -105,6 +105,21 @@ public struct MeetingSegmentPolicy: Sendable {
     /// they finally spoke.
     static let leadingSilence: Duration = .seconds(1)
 
+    /// The pieces of a sound that is there as a whole, cut as while it came in.
+    static func pieces(of sound: ArraySlice<Float>, channel: MeetingChannel) -> [Range<Int>] {
+        var policy = MeetingSegmentPolicy(
+            channel: channel, parameters: .capture(channel: channel), startFrame: sound.startIndex
+        )
+        var pieces: [MeetingSegmentRef] = []
+        for start in stride(from: sound.startIndex, to: sound.endIndex, by: 1_600) {
+            let block = sound[start..<min(sound.endIndex, start + 1_600)]
+            let peak = block.reduce(0) { max($0, abs($1)) }
+            if let piece = policy.observe(peak: peak, count: block.count) { pieces.append(piece) }
+        }
+        if let last = policy.flush() { pieces.append(last) }
+        return pieces.map { $0.startFrame..<$0.endFrame }
+    }
+
     /// Feed one frame of written audio. Returns the segment it completed, if
     /// this frame completed one.
     public mutating func observe(peak: Float, count: Int) -> MeetingSegmentRef? {

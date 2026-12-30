@@ -1,7 +1,8 @@
 // The app's own code over a recorded meeting:
 //   say cut MEETING.wav                       prints the pieces in which the app reads it, for read.c
 //   say READING.jsonl MEETING.turns OUT.json [WORDS-READ-AGAIN.jsonl | none]
-//   say again READING.jsonl MEETING.turns     prints what the app would read once more
+//   say again READING.jsonl MEETING.turns MEETING.wav
+//                                             prints what the app would read once more
 //
 // Built from the sources of DictationCore that it needs:
 //   cd Packages/DictationCore/Sources/DictationCore
@@ -45,25 +46,18 @@ func turns(_ path: String) throws -> [DiarizationTurnInput] {
     }
 }
 
-/// 16 kHz, one channel, 16 bits, cut as the other side of a live call is.
-func cut(_ path: String) throws {
-    let sound: [Int16] = try Data(contentsOf: URL(fileURLWithPath: path)).dropFirst(44).withUnsafeBytes {
-        Array($0.bindMemory(to: Int16.self))
+/// 16 kHz, one channel, 16 bits.
+func sound(_ path: String) throws -> [Float] {
+    try Data(contentsOf: URL(fileURLWithPath: path)).dropFirst(44).withUnsafeBytes {
+        $0.bindMemory(to: Int16.self).map { Float($0) / 32_768 }
     }
-    var policy = MeetingSegmentPolicy(channel: .system, parameters: .capture(channel: .system))
-    var pieces: [MeetingSegmentRef] = []
-    for start in stride(from: 0, to: sound.count, by: 1_600) {
-        let block = sound[start ..< min(sound.count, start + 1_600)]
-        let peak = block.map { abs(Float($0) / 32_768) }.max() ?? 0
-        if let piece = policy.observe(peak: peak, count: block.count) { pieces.append(piece) }
-    }
-    if let piece = policy.flush() { pieces.append(piece) }
-    for piece in pieces { print(piece.startFrame, piece.endFrame) }
 }
 
 var arguments = Array(CommandLine.arguments.dropFirst())
 if arguments.first == "cut" {
-    try cut(arguments[1])
+    for piece in MeetingSegmentPolicy.pieces(of: try sound(arguments[1])[...], channel: .system) {
+        print(piece.lowerBound, piece.upperBound)
+    }
     exit(0)
 }
 let showsAgain = arguments.first == "again"
@@ -81,9 +75,11 @@ said += assembler.flush()
 let voices = SpeakerClustering.cluster(turns: try turns(arguments[1]))
 
 if showsAgain {
+    let sound = try sound(arguments[2])
     for one in said where Set(voices.segments.filter { $0.end > one.start && $0.start < one.end }.map(\.speakerID)).count > 1 {
-        for start in stride(from: one.start, to: one.end, by: 30) {
-            print(Int(start * 16_000), Int(min(one.end, start + 30) * 16_000))
+        let paragraph = sound[Int(one.start * 16_000) ..< min(sound.count, Int(one.end * 16_000))]
+        for piece in MeetingSegmentPolicy.pieces(of: paragraph, channel: .system) {
+            print(piece.lowerBound, piece.upperBound)
         }
     }
 } else {

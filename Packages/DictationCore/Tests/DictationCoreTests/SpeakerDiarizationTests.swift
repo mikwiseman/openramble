@@ -124,25 +124,26 @@ final class SpeakerDiarizationTests: XCTestCase {
         ]).map(\.text), ["Who is it?", "It is me."])
     }
 
-    /// The engine takes 30 s at once, and one voice alone needs no reading.
+    /// One voice alone needs no reading, and nothing is cut in the middle of a word.
     func testOnlyParagraphsWithTwoVoicesAreReadAgain() async {
         let said = [
             MeetingUtterance(channel: .system, start: 0, end: 10, text: "One voice."),
             MeetingUtterance(channel: .system, start: 10, end: 45, text: "Two of them."),
             MeetingUtterance(channel: .microphone, start: 10, end: 45, text: "The person."),
         ]
+        var sound = [Float](repeating: 0.1, count: 44 * 16_000)
+        for frame in 21 * 16_000..<23 * 16_000 { sound[frame] = 0 }
         var lengths: [Int] = []
         let heard = await SpeakerClustering.wordTimes(in: said, segments: [
             DiarizationSegment(start: 0, end: 20, speakerID: "Speaker 1"),
             DiarizationSegment(start: 20, end: 45, speakerID: "Speaker 2"),
-        ], channelsToDiarize: [.system], sound: [Float](repeating: 0, count: 44 * 16_000)) { samples in
+        ], channelsToDiarize: [.system], sound: sound) { samples in
             lengths.append(samples.count / 16_000)
             return [WordTimestamp(text: "word", start: 1, end: 2)]
         }
-        XCTAssertEqual(lengths, [30, 4], "no more than there is")
-        XCTAssertEqual(heard, [said[1].id: [
-            WordTimestamp(text: "word", start: 1, end: 2), WordTimestamp(text: "word", start: 31, end: 32),
-        ]])
+        XCTAssertEqual(lengths, [11, 20, 2], "in the pause, after 20 s at the latest, and no more than there is")
+        XCTAssertEqual(heard[said[1].id]?.map { Int($0.start) }, [1, 13, 33])
+        XCTAssertEqual(heard.count, 1)
     }
 
     /// A call has the person on one side of the sound and the others on the next.
