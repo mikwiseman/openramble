@@ -175,7 +175,7 @@ final class AppStateScreenRecordingTests: XCTestCase {
             return await answers.first { _ in true } ?? false
         })
         let turnsOn = Task { try await capture.updateCameraEnabled(true) }
-        _ = await questions.first { _ in true }
+        for await _ in questions { break }
         try? await capture.stop()
         answer.yield(true)
 
