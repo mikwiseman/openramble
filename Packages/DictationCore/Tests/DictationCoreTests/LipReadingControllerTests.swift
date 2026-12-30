@@ -170,6 +170,7 @@ final class LipReadingControllerTests: XCTestCase {
     private final class ScriptedLipCamera: LipCameraCapturing, @unchecked Sendable {
         enum Mode: Sendable {
             case noPermission
+            case failedStart
             case noFace
             case normal(delaySeconds: Double, durationSeconds: Double)
             /// Never answers when the key comes up, until it is cancelled.
@@ -264,6 +265,8 @@ final class LipReadingControllerTests: XCTestCase {
             guard isCurrent else { return .empty }
             let cuts: [LipCutFrame]
             switch currentMode {
+            case .failedStart:
+                return .empty
             case .noPermission, .stuck:
                 cuts = []
             case .noFace:
@@ -1346,6 +1349,22 @@ final class LipReadingControllerTests: XCTestCase {
             ).withClock(deadlineClock)
         }
         return (controller, capture, joiner, inserter, clock)
+    }
+
+    /// The Mac returns a take before the camera starts. If startup fails, its snapshot
+    /// is empty. Looking at the camera will not help until it opens.
+    func testAFailedCameraIsNotReportedAsAMissingFace() async {
+        for failed in [true, false] {
+            let camera = ScriptedLipCamera(mode: failed ? .failedStart : .noFace)
+            let source = LipReadingSource(config: readyConfig, camera: camera, joiner: ScriptedLipJoiner())
+            let handle = LipTakeCaptureHandle(
+                sessionID: DictationSessionID(), source: source, sound: LipLiveSound(acoustics: source.acoustics)
+            )
+            _ = await handle.finish(audioEndTimestamp: source.nowSeconds() + 1)
+            let report = LipsReport(handle.sight, .spokenAloud)
+            XCTAssertEqual(report.isCameraOpen, !failed)
+            XCTAssertEqual(report.obstacle, failed ? .noCamera : .noFace)
+        }
     }
 
     func testAbandoningATakeCancelsAPendingCameraStart() async {
