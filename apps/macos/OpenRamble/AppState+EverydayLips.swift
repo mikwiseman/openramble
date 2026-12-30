@@ -25,7 +25,9 @@ extension AppState {
     }
 
     /// This Mac can teach them at all.
-    var canTeachLips: Bool { canTeachLipsForTests ?? (LipLessonProcess.program != nil) }
+    var canTeachLips: Bool { canTeachLipsForTests ?? (lipHelper != nil) }
+
+    private var lipHelper: URL? { lipHelperForTests ?? LipLessonProcess.program }
 
     /// It learns from dictations, and not only from lines that somebody reads.
     var canLearnLipsFromDictations: Bool { (learnsLipsFromDictationsForTests ?? Self.learnsLipsFromDictations) && canTeachLips }
@@ -38,7 +40,7 @@ extension AppState {
     /// Whoever is there to learn from the next dictation, or nobody.
     @discardableResult
     func syncEverydayLips() -> EverydayLips? {
-        guard lipsMayLearn == true, canLearnLipsFromDictations, keepsDictations, let program = LipLessonProcess.program, let lips = personalLips,
+        guard lipsMayLearn == true, canLearnLipsFromDictations, keepsDictations, let program = lipHelper, let lips = personalLips,
               let reader = LipReadingPolicy.LocalModelPath(lipReadingConfiguration().developerModelPath) else {
             // Without the reader, or while a recording has the camera, nothing is thrown away.
             if lipsMayLearn != true || !keepsDictations {
@@ -49,13 +51,15 @@ extension AppState {
         }
         if let everydayLips, everydayLips.reader == reader.path { return everydayLips }
         let eyes = OreLipEyes(modelPath: reader)
-        everydayLips = EverydayLips(reader: reader.path, lips: lips, defaults: defaults, surroundings: .init(
+        var surroundings = EverydayLips.Surroundings(
             look: { await eyes.look(at: $0, hearing: $1) }, rest: { eyes.rest() },
             said: { [weak self] id in self?.history.first { $0.id == id }?.text },
             night: { [weak self] in self?.nightForLips(beside: lips.root) ?? LessonNight() },
             start: { try LipLessonProcess(program: program, arguments: ["--lips"], job: $0, quality: .utility) },
             hasChanged: { [weak self] in self?.refreshLipLearningSummaryFromDiskIfNeeded() }
-        ))
+        )
+        lipSurroundingsForTests?(&surroundings)
+        everydayLips = EverydayLips(reader: reader.path, lips: lips, defaults: defaults, surroundings: surroundings)
         return everydayLips
     }
 

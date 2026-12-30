@@ -1,0 +1,126 @@
+name: Learn my lips on another Mac (a trial, not merged)
+
+# Builds the app's tests and the lesson helper once, so that another Mac can run EverydayLipsFilmTests
+# with a film that must never leave it (scripts/learn-my-lips-film.sh). No film comes here: the rehearsal has
+# drawn pictures and the voices of macOS, and shows only that everything goes its way.
+#
+# It belongs to one branch and starts when somebody changes the number in the file below. It isn't meant for main.
+on:
+  push:
+    branches: [claude/project-thread-kq6f8v]
+    paths:
+      - .github/workflows/learn-my-lips-trial.yml
+      - .github/learn-my-lips-trial.txt
+
+permissions:
+  contents: read
+
+concurrency:
+  group: learn-my-lips-trial
+  cancel-in-progress: true
+
+jobs:
+  products:
+    name: Test products for another Mac
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: ./scripts/ci/xcode.sh
+      - name: Which Xcode
+        id: xcode
+        run: |
+          xcodebuild -version
+          sw_vers
+          echo "$(sysctl -n hw.ncpu) cores, $(( $(sysctl -n hw.memsize) / 1073741824 )) GB"
+          echo "build=$(xcodebuild -version | sed -n 's/^Build version //p')" >> "$GITHUB_OUTPUT"
+      - run: ./scripts/pinned-xcodegen.sh >/dev/null
+      - name: The shared core for Swift
+        uses: ./.github/actions/shared-core
+        with:
+          platforms: macos
+
+      - name: Build the app's tests
+        run: |
+          cd apps/macos
+          XCODEGEN=$(../../scripts/pinned-xcodegen.sh)
+          "$XCODEGEN" generate
+          app() {
+            xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=arm64' \
+              CODE_SIGNING_ALLOWED=NO "$@"
+          }
+          app build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || {
+            grep -E "error:|BUILD" "$RUNNER_TEMP/build.log" | sort -u | head -60
+            exit 1
+          }
+          echo "PRODUCTS=$(app -showBuildSettings 2>/dev/null | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p' | head -1)" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: artifacts/lesson-helper-build
+          key: lesson-helper-mac-${{ steps.xcode.outputs.build }}-${{ hashFiles('Packages/LessonHelper/Package.swift', 'scripts/build-lesson-helper.sh') }}
+      - name: Build the lesson helper
+        run: ./scripts/build-lesson-helper.sh
+
+      # One tar, because an artifact forgets which files are programs. The helper lies as in the app: it
+      # looks for its kernels in ../Resources.
+      - name: Pack them
+        run: |
+          . scripts/lib/lesson-helper.sh
+          P="$RUNNER_TEMP/pack"
+          mkdir -p "$P/products" "$P/helper/Contents/MacOS" "$P/helper/Contents/Resources" "$RUNNER_TEMP/out"
+          put_lesson_helper_in artifacts/lesson-helper "$P/helper"
+          ls "$PRODUCTS"
+          find "$PRODUCTS" -maxdepth 1 \( -name '*.xctest' -o -name '*.framework' -o -name '*.bundle' -o -name '*.dylib' -o -name PackageFrameworks \) \
+            -exec cp -R {} "$P/products/" \;
+          tar -cf "$RUNNER_TEMP/out/learn-my-lips-products.tar" -C "$P" products helper
+          ls -lh "$RUNNER_TEMP/out"
+          # From here on only what was packed is there, as on the other Mac.
+          mv "$PRODUCTS" "$PRODUCTS.away"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: learn-my-lips-products
+          path: ${{ runner.temp }}/out/learn-my-lips-products.tar
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: The app's own tests of the lips, from what was packed
+        run: |
+          B="$RUNNER_TEMP/pack/products"
+          D="$(xcrun --sdk macosx --show-sdk-platform-path)/Developer"
+          red=0
+          for one in EverydayLipsTests LearnLipsAppTests LipReadingAppTests LipLessonTests LipsSessionTests ReadingLessonTests HomeFacesTests; do
+            env DYLD_FRAMEWORK_PATH="$D/Library/Frameworks:$B/PackageFrameworks:$B" DYLD_LIBRARY_PATH="$D/usr/lib:$B/PackageFrameworks:$B" \
+              "$(xcrun --find xctest)" -XCTest "OpenRambleTests.$one" "$B/OpenRambleTests.xctest" > "$RUNNER_TEMP/$one.log" 2>&1 < /dev/null \
+              || { red=1; grep -E "error:|failed|Fatal|dyld" "$RUNNER_TEMP/$one.log" | head -20; }
+            echo "$one: $(grep -E '^[[:space:]]*Executed' "$RUNNER_TEMP/$one.log" | tail -1)"
+          done
+          exit "$red"
+
+      # The same script that the other Mac runs, with public models and no film.
+      - name: The rehearsal
+        if: ${{ !cancelled() }}
+        timeout-minutes: 30
+        run: |
+          M="$RUNNER_TEMP/models"
+          mkdir -p "$M/voice" "$M/speakers"
+          get() { curl -fsSL --retry 3 -o "$1" "$2" && echo "$3  $1" | shasum -a 256 -c - > /dev/null; }
+          R=https://github.com/mikwiseman/openramble/releases/download
+          get "$M/voice/openramble-voice-v5-Q8_0.gguf" "$R/models-2e016d73/openramble-voice-v5-Q8_0.gguf" \
+            2e016d73aa546beb3577ef8787ddc6978ded961026af7a9e913e9f6b705d05ac
+          get "$M/lips.gguf" "$R/models-5f5d1398/lips.gguf" 5f5d13986d2175a6d869bb90d6fe9ac8bd08a7ddcbdb2fd598feb9f208aa61c2
+          python3 - Packages/LocalASR/Sources/LocalASR/Resources/diarization-model-manifest.json <<'P' > "$RUNNER_TEMP/speakers.txt"
+          import json, sys
+          m = json.load(open(sys.argv[1]))
+          for f in m["files"]:
+              print(f["path"], f"https://huggingface.co/{m['repository']}/resolve/{m['revision']}/{f['path']}", f["sha256"])
+          P
+          while read -r path url sum; do
+            mkdir -p "$M/speakers/$(dirname "$path")"
+            get "$M/speakers/$path" "$url" "$sum"
+          done < "$RUNNER_TEMP/speakers.txt"
+          status=0
+          ./scripts/learn-my-lips-film.sh --products "$RUNNER_TEMP/out/learn-my-lips-products.tar" --voice "$M/voice" --speakers "$M/speakers" \
+            --lips "$M/lips.gguf" --work "$RUNNER_TEMP" --load 100 --minutes 25 --log "$RUNNER_TEMP/rehearsal.log" rehearsal || status=$?
+          (( status == 0 )) || grep -avE '^LIPS |^Test ' "$RUNNER_TEMP/rehearsal.log" | tail -40 || true
+          exit "$status"

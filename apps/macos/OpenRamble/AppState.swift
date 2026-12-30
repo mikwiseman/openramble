@@ -2490,6 +2490,9 @@ public final class AppState {
     /// A test has no helper to learn with.
     var canTeachLipsForTests: Bool?
     var learnsLipsFromDictationsForTests: Bool?
+    /// Or it has one that doesn't lie in an app, and a Mac that nobody leaves alone for a night.
+    @ObservationIgnored var lipHelperForTests: URL?
+    @ObservationIgnored var lipSurroundingsForTests: ((inout EverydayLips.Surroundings) -> Void)?
     /// The six lines after which Ramble knows the person, until their page is left.
     var readingLesson: ReadingLesson?
     /// Where those lines are read into. The camera opens for nothing else then.
