@@ -1,0 +1,74 @@
+name: Recording apps
+
+# web/voices and apps/voices-mac are no part of Ramble. So a change of them starts these
+# two jobs and none of the Macs that ci.yml asks for, and Ramble waits for neither.
+# That they ask no server is read there, in "Network surface".
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - web/voices/**
+      - apps/voices-mac/**
+      - scripts/*voices*
+      - .github/workflows/recording-apps.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: recording-apps-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pages:
+    name: Recording app
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      # The runner's own Chrome, with a made-up room in place of a microphone.
+      - name: Walk through it
+        run: |
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --prefix "$RUNNER_TEMP/browser" --no-audit --no-fund playwright@1.63.0
+          NODE_PATH="$RUNNER_TEMP/browser/node_modules" CHROMIUM=$(command -v google-chrome) ./scripts/test-voices.sh
+
+  mac:
+    name: Recording apps for the Mac
+    # An Intel machine is free within minutes, and nothing here needs another.
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      # The same pages in the app's own window, with a made-up microphone and a
+      # made-up camera: this machine has neither.
+      - name: Walk through them
+        run: |
+          swift build --package-path apps/voices-mac --build-tests -Xswiftc -warnings-as-errors
+          swift test --skip-build --package-path apps/voices-mac
+
+      # Without the sounds, which come from other places.
+      - name: Build both apps, open them and keep a picture of each
+        run: |
+          for name in song-1 song-2 cafe talk-ru talk-en band goose colleagues; do touch "web/voices/sounds/$name.mp3"; done
+          look() {
+            codesign --verify --strict "$RUNNER_TEMP/$1.app"
+            open "$RUNNER_TEMP/$1.app"
+            sleep 20
+            pgrep -x Voices
+            screencapture -x "$RUNNER_TEMP/$2-mac.png"
+            pkill -x Voices
+          }
+          ./apps/voices-mac/build.sh "$RUNNER_TEMP"
+          look "Voices for Ramble" voices
+          ROUND=whisper ./apps/voices-mac/build.sh "$RUNNER_TEMP"
+          look "Whisper Round" whisper-round
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: voices-mac
+          path: ${{ runner.temp }}/*-mac.png
+          retention-days: 7
