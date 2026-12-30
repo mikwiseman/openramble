@@ -1,0 +1,78 @@
+name: The question on a Mac (a trial, not kept)
+
+on:
+  push:
+    branches: [claude/project-thread-af1epb]
+    paths: [.github/workflows/question-trial.yml]
+
+permissions:
+  contents: read
+
+# GitHub ends a job that waited a quarter of an hour for a Mac. The next one then tries again.
+jobs:
+  first:
+    name: First try
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: ./scripts/ci/xcode.sh
+      - uses: ./.github/actions/shared-core
+        with:
+          platforms: macos
+      - name: Build, test, draw
+        run: |
+          out="$RUNNER_TEMP/pictures"; mkdir -p "$out"
+          (cd apps/macos && "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null)
+          build=(xcodebuild -project apps/macos/OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO)
+          "${build[@]}" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "(error|warning):" "$RUNNER_TEMP/build.log" | sort -u | head -60; exit 1; }
+          grep -E "warning:.*" "$RUNNER_TEMP/build.log" | grep -i question | sort -u | head
+          products=$("${build[@]}" -showBuildSettings 2>/dev/null | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p' | head -1)
+          red=0
+          for one in AppStateQuestionTests OverlayModelWaitingTests OverlayModelTests OverlayContentTests AppStateWaitingWordsTests PrivacyInventoryTests LocalizationResourceTests LocalizationTests WindowPicturesTests/testTheCardsAfterATake; do
+            if RAMBLE_WINDOW_PICTURES="$out" xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" > "$RUNNER_TEMP/one.log" 2>&1
+            then echo "GREEN $one: $(grep -E 'Executed' "$RUNNER_TEMP/one.log" | tail -1)"; else red=1; echo "RED $one"; grep -E "error:|Executed" "$RUNNER_TEMP/one.log" | head -30; fi
+          done
+          exit $red
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: question-first
+          path: ${{ runner.temp }}/pictures
+          retention-days: 3
+  second:
+    name: Second try
+    needs: [first]
+    if: always() && !contains(needs.*.result, 'success') && !contains(needs.*.result, 'failure')
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: ./scripts/ci/xcode.sh
+      - uses: ./.github/actions/shared-core
+        with:
+          platforms: macos
+      - name: Build, test, draw
+        run: |
+          out="$RUNNER_TEMP/pictures"; mkdir -p "$out"
+          (cd apps/macos && "$(../../scripts/pinned-xcodegen.sh)" generate > /dev/null)
+          build=(xcodebuild -project apps/macos/OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=arm64' CODE_SIGNING_ALLOWED=NO)
+          "${build[@]}" build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || { grep -E "(error|warning):" "$RUNNER_TEMP/build.log" | sort -u | head -60; exit 1; }
+          grep -E "warning:.*" "$RUNNER_TEMP/build.log" | grep -i question | sort -u | head
+          products=$("${build[@]}" -showBuildSettings 2>/dev/null | sed -n 's/^ *BUILT_PRODUCTS_DIR = //p' | head -1)
+          red=0
+          for one in AppStateQuestionTests OverlayModelWaitingTests OverlayModelTests OverlayContentTests AppStateWaitingWordsTests PrivacyInventoryTests LocalizationResourceTests LocalizationTests WindowPicturesTests/testTheCardsAfterATake; do
+            if RAMBLE_WINDOW_PICTURES="$out" xcrun xctest -XCTest "OpenRambleTests.$one" "$products/OpenRambleTests.xctest" > "$RUNNER_TEMP/one.log" 2>&1
+            then echo "GREEN $one: $(grep -E 'Executed' "$RUNNER_TEMP/one.log" | tail -1)"; else red=1; echo "RED $one"; grep -E "error:|Executed" "$RUNNER_TEMP/one.log" | head -30; fi
+          done
+          exit $red
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: question-second
+          path: ${{ runner.temp }}/pictures
+          retention-days: 3
