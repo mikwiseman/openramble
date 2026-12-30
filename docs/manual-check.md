@@ -12,7 +12,9 @@ for the check.
    keyboard alone: say hello, let Ramble type, say a sentence, whisper one.
    Press Escape while you say the first sentence: only the sentence goes, the
    page stays. Close it with the cross while something is missing: Home asks
-   for that.
+   for that. "Not now" passes over one step, and "Finish setup…" in the menu
+   opens the list of what is missing. With a microphone that opens slowly, such
+   as AirPods, the page asks you to speak only once it hears you.
 2. Grant Microphone and Accessibility access. Confirm the state refreshes after
    returning from System Settings and the app never requests Input Monitoring.
 3. Download the model, cancel and resume once, then restart the app. Confirm
