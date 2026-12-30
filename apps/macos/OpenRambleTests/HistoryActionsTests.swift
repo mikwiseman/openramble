@@ -90,6 +90,26 @@ final class HistoryActionsTests: XCTestCase {
         XCTAssertEqual(state.activeText(for: fixed), fixed.text)
     }
 
+    func testWorkFromBeforeACorrectionCannotCoverItAfterDeleteAndUndo() async throws {
+        let state = try state(with: [words])
+        let entry = try XCTUnwrap(state.history.first)
+        state.fixWordInHistory(
+            entry: entry, WordCorrection(wordIndex: 5, spoken: "Anna", written: "Hanna", replaceAll: false, always: false)
+        )
+        state.deleteHistoryEntries([entry.id])
+        XCTAssertTrue(state.history.isEmpty)
+        // Work queued with the old words completes while the corrected take is set aside.
+        await state.shapeHistoryEntryAsync(entry, recipe: .bullets)
+        state.recordTranslatedText("Anna", in: "de", of: entry.text, for: entry.id)
+        XCTAssertEqual(state.putBackDeleted(), [entry.id])
+        let back = try XCTUnwrap(state.history.first)
+        XCTAssertTrue(back.text.contains("Hanna"))
+        XCTAssertNil(state.shapedRambles[entry.id])
+        XCTAssertNil(state.translations[entry.id])
+        XCTAssertTrue(state.copyHistoryEntry(back))
+        XCTAssertEqual(harness.copied.last, back.text)
+    }
+
     /// "Always" allows future spelling lessons. Remove the literal dictionary
     /// pairs before checking the habit, so a replacement can't stand in for it.
     func testWordsPutRightByHandShowHowThePersonWrites() throws {

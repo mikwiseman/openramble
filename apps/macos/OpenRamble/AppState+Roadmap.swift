@@ -417,9 +417,9 @@ extension AppState {
         return made.text
     }
 
-    /// Whether the words were not corrected while something was made of them.
+    /// The take must still be here and have the same words. Undo can bring it back corrected.
     private func stillSays(_ words: String, _ id: HistoryEntry.ID) -> Bool {
-        history.first { $0.id == id }?.text ?? words == words
+        history.first { $0.id == id }?.text == words
     }
 
     public func shapeHistoryEntry(_ entry: HistoryEntry, recipe: ShapeRecipe?) {
