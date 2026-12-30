@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Wie dicteert";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "“%@” laat het meeste weg van wat anderen zeggen. In het bewaarde geluid kunnen hun stemmen nog te horen zijn.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "“%@” laat het meeste weg van wat anderen zeggen, maar het gefluister van een ander kan in de tekst komen. In het bewaarde geluid kunnen hun stemmen nog te horen zijn.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Als je de regels hebt voorgelezen, gaat “%@” aan. In Instellingen kun je overschakelen naar “%@” of je stem verwijderen. Je stem blijft op deze Mac.";
 "My voice" = "Mijn stem";
 "Where the dictation window appears" = "Waar het dicteervenster verschijnt";
@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "“Nauwkeuriger Russisch” gebruikt dan een ander spraakmodel, TheWhisper";
 "Whisper in other languages" = "Fluisteren in andere talen";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "“Nauwkeuriger Engels” verstaat dan ook gefluister in het Italiaans, Duits, Frans en Spaans. Voeg eerst je gefluister toe";
-"Dictate without a sound" = "Dicteren zonder geluid";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Beweeg je lippen in het Engels, zonder geluid. Ramble raadt de woorden, en jij klikt als ze kloppen. Heeft “Liplezen” nodig";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Het andere optionele Russische model is TheWhisper large-v3-turbo © TheStage AI, met licentie CC BY 4.0, gemaakt van Whisper © OpenAI (MIT). We maakten het kleiner.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "De optionele liplezer is FLARE © Jing-Xuan Zhang en anderen, met licentie MIT. We maakten hem kleiner.";
 "Leave out other people’s whispers" = "Laat gefluister van anderen weg";
@@ -545,7 +543,9 @@
 "Microphone level" = "Microfoonniveau";
 "Your microphone is at %@. Turn it up, or come closer." = "Je microfoon staat op %@. Zet hem hoger of kom dichterbij.";
 "Turn it up" = "Zet hem hoger";
-"Too quiet to hear. Your microphone is at %@." = "Te zacht om te horen. Je microfoon staat op %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Te zacht om te horen. Je microfoon staat op %@. Zet hem hoger en probeer het opnieuw.";
+"Click where the words are and press ⌘Z." = "Klik waar de woorden staan en druk op ⌘Z.";
+"Your microphone is now at %@. Try again." = "Je microfoon staat nu op %@. Probeer het opnieuw.";
 "Hold %@ and speak, or whisper." = "Houd %@ ingedrukt en praat, of fluister.";
 "The camera is on only while you dictate, and no picture is saved." = "De camera staat alleen aan zolang je dicteert, en er wordt geen beeld bewaard.";
 "One download, %@." = "Eén download, %@.";
@@ -563,13 +563,14 @@
 "That was too long for lip reading. Try a shorter sentence." = "Dat was te lang om te liplezen. Probeer een kortere zin.";
 "Lip reading works only in English. Try again in English." = "Liplezen werkt alleen in het Engels. Probeer het opnieuw in het Engels.";
 "That was too quiet. Try again, closer to the Mac." = "Dat was te zacht. Probeer het opnieuw, dichter bij de Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Dat klonk niet als jij. Probeer het opnieuw, iets harder.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "“%@” herkende je stem niet. Kom dichterbij of zet het uit.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "“%@” herkende je stem niet. Kom dichterbij en probeer het opnieuw.";
+"Turn off “%@”" = "“%@” uitzetten";
 "Whisper softly in English and look at the camera." = "Fluister zachtjes in het Engels en kijk in de camera.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble kijkt ook naar je lippen, om je gefluister beter te verstaan als anderen praten.";
 "An experiment." = "Een experiment.";
 "Whisper this" = "Fluister dit";
 "Whisper this in English" = "Fluister dit in het Engels";
-"Lips alone aren’t enough yet. Whisper a little louder." = "Alleen lippen is nog niet genoeg. Fluister iets harder.";
 "Let Ramble learn my lips" = "Leer Ramble mijn lippen";
 "Hold %@ and read aloud." = "Houd %@ ingedrukt en lees hardop.";
 "Read this aloud" = "Lees dit hardop voor";
@@ -594,11 +595,12 @@
 "You can whisper now." = "Je kunt nu fluisteren.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Er is niets veranderd. Probeer het opnieuw, dichter bij de Mac en op een rustigere plek.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble kon dat niet van je lippen lezen. Probeer het opnieuw, iets duidelijker.";
+"The camera saw too little. Try again with more light." = "De camera zag te weinig. Probeer het opnieuw met meer licht.";
 "Nothing to write yet. Hold the key while you speak." = "Nog niets om op te schrijven. Houd de toets ingedrukt terwijl je praat.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble heeft geen woorden verstaan. Probeer het opnieuw, iets harder.";
 "English whispers come out best with “%@”." = "Engels gefluister lukt het best met ‘%@’.";
 "Aim the microphones at me" = "Microfoons op mij richten";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Als je binnen een minuut weer dicteert, hoort je MacBook meer van jou en minder van de kamer";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Als je binnen vijf minuten weer dicteert, hoort je MacBook meer van jou en minder van de kamer";
 "Without a sound it works only sometimes." = "Zonder geluid lukt het maar soms.";
 "“%@” is on." = "“%@” staat aan.";
 "“%@” is off." = "“%@” staat uit.";

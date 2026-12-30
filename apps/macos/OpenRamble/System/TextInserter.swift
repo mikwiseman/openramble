@@ -355,6 +355,8 @@ public protocol InputSystem: Sendable {
     func frontmostApplication() -> TargetApplication?
     /// How long ago the person last clicked, in seconds.
     func secondsSinceAClick() -> TimeInterval
+    /// How long ago a key was last pressed, by the person or by Ramble, in seconds.
+    func secondsSinceAKey() -> TimeInterval
     /// The same with the field that has the keyboard there, already read.
     func placeInFront() async -> TargetApplication?
     /// Which modifiers are clamped right now.
@@ -363,6 +365,8 @@ public protocol InputSystem: Sendable {
     func activate(_ target: TargetApplication) async -> Bool
     /// The key that types "v" with ⌘ held in the layout in use right now.
     func pasteKeyCode() async -> CGKeyCode
+    /// The same for "z".
+    func undoKeyCode() async -> CGKeyCode
     /// Press a key the way a keyboard does: the system delivers it to the key
     /// window, panels included (Spotlight, Raycast), which a post to a process
     /// would miss. ⌘V and Return take this one route, so a dictation never
@@ -378,6 +382,10 @@ public protocol InputSystem: Sendable {
 
 extension InputSystem {
     public func secondsSinceAClick() -> TimeInterval { .infinity }
+
+    public func secondsSinceAKey() -> TimeInterval { .infinity }
+
+    public func undoKeyCode() async -> CGKeyCode { CGKeyCode(kVK_ANSI_Z) }
 
     public func placeInFront() async -> TargetApplication? { frontmostApplication() }
 }
@@ -405,6 +413,10 @@ public struct SystemInput: InputSystem {
         [CGEventType.leftMouseDown, .leftMouseUp, .rightMouseDown]
             .map { CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: $0) }
             .min() ?? .infinity
+    }
+
+    public func secondsSinceAKey() -> TimeInterval {
+        CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown)
     }
 
     public func placeInFront() async -> TargetApplication? {
@@ -454,6 +466,10 @@ public struct SystemInput: InputSystem {
     public func pasteKeyCode() async -> CGKeyCode {
         // Text Input Sources are main-thread API on older systems.
         await MainActor.run { PasteKey.current() }
+    }
+
+    public func undoKeyCode() async -> CGKeyCode {
+        await MainActor.run { PasteKey.current(for: "z", ansi: CGKeyCode(kVK_ANSI_Z)) }
     }
 
     public func post(keyCode: CGKeyCode, flags: CGEventFlags) throws {
@@ -606,10 +622,11 @@ enum RemoteDesktop {
 /// key that types "v" with ⌘ held in the current layout, and the ANSI V key
 /// when no key does.
 enum PasteKey {
-    static func keyCode(translating characterFor: (CGKeyCode) -> String?) -> CGKeyCode {
-        let ansiV = CGKeyCode(kVK_ANSI_V)
-        if characterFor(ansiV) == "v" { return ansiV }
-        return (0..<128).map { CGKeyCode($0) }.first { characterFor($0) == "v" } ?? ansiV
+    static func keyCode(
+        for letter: String = "v", ansi: CGKeyCode = CGKeyCode(kVK_ANSI_V), translating characterFor: (CGKeyCode) -> String?
+    ) -> CGKeyCode {
+        if characterFor(ansi) == letter { return ansi }
+        return (0..<128).map { CGKeyCode($0) }.first { characterFor($0) == letter } ?? ansi
     }
 
     /// What each key types with ⌘ held, or other modifiers, from a layout's
@@ -639,9 +656,9 @@ enum PasteKey {
     }
 
     @MainActor
-    static func current() -> CGKeyCode {
-        guard let layoutData = currentLayoutData() else { return CGKeyCode(kVK_ANSI_V) }
-        return keyCode(translating: characters(in: layoutData))
+    static func current(for letter: String = "v", ansi: CGKeyCode = CGKeyCode(kVK_ANSI_V)) -> CGKeyCode {
+        guard let layoutData = currentLayoutData() else { return ansi }
+        return keyCode(for: letter, ansi: ansi, translating: characters(in: layoutData))
     }
 
     @MainActor
@@ -1117,6 +1134,25 @@ public struct TextInserter: TextInserting {
         if let currentSendItPolicy, !currentSendItPolicy().isEnabled(for: target) { return }
         try Task.checkCancellation()
         try system.post(keyCode: CGKeyCode(kVK_Return), flags: [])
+    }
+
+    public func hasTyped(since writtenAt: ContinuousClock.Instant) -> Bool {
+        system.secondsSinceAKey() < writtenAt.duration(to: .now) / .seconds(1)
+    }
+
+    /// Nothing is brought forward: whoever has gone somewhere else meanwhile stays there.
+    public func takeBack(from target: TargetApplication?, writtenAt: ContinuousClock.Instant) async throws {
+        try Task.checkCancellation()
+        guard let target else { throw TextInsertionError.targetUnavailable }
+        guard operationLane.tryAcquire() else { throw TextInsertionError.insertionInProgress }
+        defer { operationLane.release() }
+        try validateAccessibility()
+        let undoKey = await system.undoKeyCode()
+        try await waitUntilClicksAreReported()
+        try await waitForModifiersRelease()
+        try await validateTarget(target)
+        guard !hasTyped(since: writtenAt) else { throw TextInsertionError.targetChanged }
+        try system.post(keyCode: undoKey, flags: .maskCommand)
     }
 
     /// Bring the place where the dictation began to the front. `lookedAt` is the

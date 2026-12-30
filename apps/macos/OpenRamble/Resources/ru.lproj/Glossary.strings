@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Кто диктует";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "«%@» не записывает большую часть того, что говорят другие. В сохранённом звуке их голоса могут остаться.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "«%@» не записывает большую часть того, что говорят другие, но чужой шёпот может попасть в текст. В сохранённом звуке их голоса могут остаться.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Когда вы прочитаете строки, включится «%@». В Настройках можно выбрать «%@» или удалить свой голос. Он остаётся на этом Mac.";
 "My voice" = "Мой голос";
 "Where the dictation window appears" = "Где появляется окно диктовки";
@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "Тогда «Русский точнее» работает на другой речевой модели, TheWhisper";
 "Whisper in other languages" = "Шёпот на других языках";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "Тогда «Английский точнее» понимает и шёпот на итальянском, немецком, французском и испанском. Сначала добавьте свой шёпот";
-"Dictate without a sound" = "Диктовать без звука";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Шевелите губами по-английски, без звука. Ramble угадывает слова, а вы нажимаете, если всё верно. Нужно включить «Читать по губам»";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Другая необязательная русская модель — TheWhisper large-v3-turbo © TheStage AI, лицензия CC BY 4.0, создана на основе Whisper © OpenAI (MIT). Мы сделали её меньше.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Необязательная модель чтения по губам — FLARE © Jing-Xuan Zhang и другие, лицензия MIT. Мы сделали её меньше.";
 "Leave out other people’s whispers" = "Не записывать чужой шёпот";
@@ -545,7 +543,9 @@
 "Microphone level" = "Уровень микрофона";
 "Your microphone is at %@. Turn it up, or come closer." = "Микрофон стоит на %@. Прибавьте или говорите ближе.";
 "Turn it up" = "Прибавить";
-"Too quiet to hear. Your microphone is at %@." = "Слишком тихо, не слышно. Микрофон стоит на %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Слишком тихо, не слышно. Микрофон стоит на %@. Прибавьте и попробуйте ещё раз.";
+"Click where the words are and press ⌘Z." = "Щёлкните там, где стоят слова, и нажмите ⌘Z.";
+"Your microphone is now at %@. Try again." = "Теперь микрофон стоит на %@. Попробуйте ещё раз.";
 "Hold %@ and speak, or whisper." = "Держите %@ и говорите или шепчите.";
 "The camera is on only while you dictate, and no picture is saved." = "Камера включена, только пока вы диктуете, и ни один кадр не сохраняется.";
 "One download, %@." = "Одна загрузка, %@.";
@@ -563,13 +563,14 @@
 "That was too long for lip reading. Try a shorter sentence." = "Для чтения по губам это слишком длинно. Попробуйте фразу короче.";
 "Lip reading works only in English. Try again in English." = "Чтение по губам работает только на английском. Попробуйте ещё раз по-английски.";
 "That was too quiet. Try again, closer to the Mac." = "Слишком тихо. Попробуйте ещё раз, ближе к Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Не похоже на ваш голос. Попробуйте ещё раз, чуть громче.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "Режим «%@» не узнал ваш голос. Говорите ближе или выключите его.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "Режим «%@» не узнал ваш голос. Говорите ближе и попробуйте ещё раз.";
+"Turn off “%@”" = "Выключить «%@»";
 "Whisper softly in English and look at the camera." = "Тихо шепчите по-английски и смотрите в камеру.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble ещё и смотрит на ваши губы, чтобы лучше понимать шёпот, когда рядом говорят.";
 "An experiment." = "Эксперимент.";
 "Whisper this" = "Прошепчите";
 "Whisper this in English" = "Прошепчите по-английски";
-"Lips alone aren’t enough yet. Whisper a little louder." = "Одних губ пока мало. Шепчите чуть громче.";
 "Let Ramble learn my lips" = "Научить читать мои губы";
 "Hold %@ and read aloud." = "Держите %@ и читайте вслух.";
 "Read this aloud" = "Прочитайте это вслух";
@@ -594,11 +595,12 @@
 "You can whisper now." = "Теперь можно говорить шёпотом.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Ничего не изменилось. Попробуйте ещё раз, ближе к Mac и в более тихом месте.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble не смог прочитать это по губам. Попробуйте ещё раз, чуть отчётливее.";
+"The camera saw too little. Try again with more light." = "Камера увидела слишком мало. Попробуйте ещё раз при хорошем свете.";
 "Nothing to write yet. Hold the key while you speak." = "Пока нечего записать. Держите клавишу, пока говорите.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble не разобрал слов. Попробуйте ещё раз, чуть громче.";
 "English whispers come out best with “%@”." = "Шёпот на английском лучше всего выходит с «%@».";
 "Aim the microphones at me" = "Направлять микрофоны на меня";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Когда вы диктуете снова в течение минуты, MacBook слышит вас громче, а комнату тише";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Когда вы диктуете снова в течение пяти минут, MacBook слышит вас громче, а комнату тише";
 "Without a sound it works only sometimes." = "Без звука получается лишь иногда.";
 "“%@” is on." = "«%@» включено.";
 "“%@” is off." = "«%@» выключено.";

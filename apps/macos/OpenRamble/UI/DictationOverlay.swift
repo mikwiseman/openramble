@@ -88,6 +88,16 @@ protocol NoticeActionPresenting: AnyObject {
     var canTriggerNoticeAction: ((DictationSessionID) -> Bool)? { get set }
     var onNoticeAction: ((DictationSessionID) -> Void)? { get set }
     var onLouderMicrophone: (() -> Void)? { get set }
+    /// It was turned up somewhere else: there is nothing left to offer.
+    func endLouderOffer()
+}
+
+/// "Undo" beside words that Ramble wasn't sure of.
+@MainActor
+protocol TakeBackPresenting: AnyObject {
+    var onTakeBack: (() -> Void)? { get set }
+    /// It no longer works: the person has gone on.
+    func endTakeBack()
 }
 
 /// A quiet post-dictation offer card leading straight to `VoicePage`.
@@ -374,7 +384,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
         let hasNoticeAction = model.notice?.hasButton == true
         let hasVoiceOffer = model.voiceOffer != nil
         let showsWords = hasWaiting || !(model.livePreview ?? "").isEmpty
-        let hasButtons = hasWaiting || hasNoticeAction || hasVoiceOffer
+        let hasButtons = hasWaiting || hasNoticeAction || hasVoiceOffer || model.outcome == .unsure
         panel.ignoresMouseEvents = !hasButtons && model.pointedSwitch == nil
         let desired: NSWindow.SharingType = showsWords ? .none : .readOnly
         guard panel.sharingType != desired else { return }
@@ -554,6 +564,17 @@ extension DictationOverlay: NoticeActionPresenting {
         get { model.onLouderMicrophone }
         set { model.onLouderMicrophone = newValue }
     }
+
+    func endLouderOffer() { model.endLouderOffer() }
+}
+
+extension DictationOverlay: TakeBackPresenting {
+    var onTakeBack: (() -> Void)? {
+        get { model.onTakeBack }
+        set { model.onTakeBack = newValue }
+    }
+
+    func endTakeBack() { model.endTakeBack() }
 }
 
 extension DictationOverlay: VoiceOfferPresenting {
@@ -644,7 +665,12 @@ final class OverlayModel: ObservableObject {
         }
     }
     /// How a waiting take just ended.
-    @Published private(set) var outcome: TakeOutcome?
+    @Published private(set) var outcome: TakeOutcome? {
+        didSet {
+            guard (oldValue == .unsure) != (outcome == .unsure) else { return }
+            onWordsShownChange?()
+        }
+    }
     /// Quiet post-dictation offer to teach the person's voice or whisper.
     @Published private(set) var voiceOffer: VoiceOffer? {
         didSet {
@@ -667,6 +693,7 @@ final class OverlayModel: ObservableObject {
     var canTriggerNoticeAction: ((DictationSessionID) -> Bool)?
     var onNoticeAction: ((DictationSessionID) -> Void)?
     var onLouderMicrophone: (() -> Void)?
+    var onTakeBack: (() -> Void)?
     var onVoiceOfferAction: ((VoiceOfferKind) -> Void)?
     var onVoiceOfferNotNow: ((VoiceOfferKind) -> Void)?
     /// The switches this person has. They show themselves only while the pointer rests on the block.
@@ -864,15 +891,38 @@ final class OverlayModel: ObservableObject {
         self.outcome = outcome
         setVisible(true)
         announceContent()
-        let duration = outcomeDuration ?? outcome.duration
+        hideOutcome(after: outcomeDuration ?? outcome.duration)
+    }
+
+    private func hideOutcome(after duration: Duration) {
+        outcomeHide?.cancel()
         outcomeHide = Task { [weak self] in
             try? await Task.sleep(for: duration)
             guard let self, !Task.isCancelled else { return }
-            self.outcome = nil
-            self.outcomeHide = nil
-            self.lastAnnouncement = nil
-            if self.isAtRest, self.notice == nil { self.setVisible(self.restsVisible) }
+            endOutcome()
         }
+    }
+
+    private func endOutcome() {
+        clearOutcome()
+        lastAnnouncement = nil
+        if isAtRest, notice == nil { setVisible(restsVisible) }
+    }
+
+    /// Whoever has the pointer on "Undo" is about to press it.
+    func setTakeBackHovered(_ hovered: Bool) {
+        guard outcome == .unsure else { return }
+        if hovered { outcomeHide?.cancel() } else { hideOutcome(after: outcomeDuration ?? .seconds(3)) }
+    }
+
+    func triggerTakeBack() {
+        guard outcome == .unsure else { return }
+        endOutcome()
+        onTakeBack?()
+    }
+
+    func endTakeBack() {
+        if outcome == .unsure { endOutcome() }
     }
 
     private func clearOutcome() {
@@ -988,7 +1038,8 @@ final class OverlayModel: ObservableObject {
         setVisible(true)
         announceContent()
 
-        let duration = noticeDuration
+        // Something to read and to press needs longer than a line.
+        let duration = notice.offersLouderMicrophone ? noticeDuration * 2.5 : noticeDuration
         autoHide = Task { [weak self] in
             try? await Task.sleep(for: duration)
             // Deferred hiding belongs to its show. Cancellation check
@@ -1125,8 +1176,17 @@ final class OverlayModel: ObservableObject {
     func triggerNoticeAction() {
         guard let notice, notice.hasButton else { return }
         if let session = notice.readAgainSession, canTriggerNoticeAction?(session) == false { return }
+        closeNotice()
+        if let session = notice.readAgainSession { onNoticeAction?(session) } else { onLouderMicrophone?() }
+    }
+
+    func endLouderOffer() {
+        if notice?.offersLouderMicrophone == true { closeNotice() }
+    }
+
+    private func closeNotice() {
         cancelAutoHide()
-        self.notice = nil
+        notice = nil
         lastAnnouncement = nil
         if dismissAfterNotice {
             finishHiding()
@@ -1139,7 +1199,6 @@ final class OverlayModel: ObservableObject {
                 setVisible(restsVisible)
             }
         }
-        if let session = notice.readAgainSession { onNoticeAction?(session) } else { onLouderMicrophone?() }
     }
 
     /// Remove the panel.
@@ -1329,7 +1388,7 @@ struct OverlayView: View {
     /// holds; more than a line is a panel.
     @ViewBuilder
     private func onlyBlock(_ content: OverlayContent) -> some View {
-        let isInteractive = content.waiting != nil || content.noticeActionTitle != nil || content.voiceOffer != nil
+        let isInteractive = content.waiting != nil || content.noticeActionTitle != nil || content.voiceOffer != nil || content.outcome == .unsure
         let inner = Group {
             if let waiting = content.waiting {
                 waitingWords(waiting, voiceOffer: content.voiceOffer)
@@ -1511,6 +1570,11 @@ struct OverlayView: View {
                         .foregroundStyle(Bauspiel.Palette.ink)
                         .lineLimit(1)
                         .fixedSize()
+                    if content.outcome == .unsure {
+                        Button(L10n.mac("Undo")) { model.triggerTakeBack() }
+                            .buttonStyle(SoftButtonStyle(isOnCapsule: true))
+                            .fixedSize()
+                    }
                 } else {
                     Text(words)
                         .bauspiel(Bauspiel.Typography.body)
@@ -1523,6 +1587,7 @@ struct OverlayView: View {
             .padding(.trailing, 16)
             .padding(.vertical, content.titleIsLabel ? 0 : 12)
             .frame(minHeight: Bauspiel.Size.capsuleHeight)
+            .onHover { model.setTakeBackHovered($0) }
         }
     }
 

@@ -16,11 +16,11 @@ protocol VoiceProcessingRequest: AnyObject {
 /// So there is one rule: the three are on only while a take aims with them, or while nobody
 /// of ours listens. Asking takes macOS most of a second, so nobody asks at a press: the first
 /// word would be lost. Ramble asks when a take is over, while its words are written, whatever
-/// was said in it, and the next one within a minute finds them at once. A take that finds none
-/// has the ordinary microphone and begins as fast as ever. Nothing else asks: no recording that
-/// ends, no lesson, no switch in Settings.
+/// was said in it, and the next one within five minutes finds them at once. A take that finds
+/// none has the ordinary microphone and begins as fast as ever. Nothing else asks: no recording
+/// that ends, no lesson, no switch in Settings.
 /// They stay not a moment longer than until somebody wants the ordinary one: a take, a
-/// recording, a lesson, another program.
+/// recording, a lesson, another program. A headset that comes or goes ends them, too.
 ///
 /// Whoever sits down waits for a change that is under way, but not for ever. macOS runs on
 /// a lane of its own here, and where it holds something up the ordinary microphone goes on
@@ -35,9 +35,12 @@ final class MicrophoneOwner: @unchecked Sendable {
         var hasThree: @Sendable () -> Bool
         /// Whether anybody listens, in this app or another.
         var isInUse: @Sendable () -> Bool
-        /// Calls back each time somebody begins or ends. Returns what ends the calls.
-        var watch: @Sendable (@escaping @Sendable () -> Void) -> @Sendable () -> Void
+        /// Calls back each time somebody begins or ends, and when the Mac's sound goes to or
+        /// comes from another device. Returns what ends the calls.
+        var watch: @Sendable (@escaping @Sendable (Change) -> Void) -> @Sendable () -> Void
     }
+
+    enum Change: Sendable { case use, devices }
 
     /// One reader, from before it opens the microphone until it has closed it.
     final class Seat: @unchecked Sendable {
@@ -61,11 +64,19 @@ final class MicrophoneOwner: @unchecked Sendable {
     /// How long a take waits for the channels once macOS was asked, or for one channel
     /// once they are given back.
     static let patience: Duration = .milliseconds(300)
-    /// How long the three stay after a take: the next whisper begins at once then.
-    static let keep: Duration = .seconds(60)
-    /// After a take that came out with a hole, or no three channels. The second time it
-    /// is over until the app starts again: nobody may lose words to it.
+    /// How long the three stay after a take: the next whisper begins at once then, and has
+    /// lips. Nobody listens meanwhile, and whoever else begins to gets the ordinary one.
+    static let keep: Duration = .seconds(300)
+    /// macOS moves what asks to the new device by itself, on threads of its own. It is let go
+    /// only when that is over: both at once ended the app before.
+    static let untilDevicesSettle: Duration = .seconds(3)
+    /// After a take that came out with a hole. The second time it is over until the app
+    /// starts again: nobody may lose words to it.
     static let rest: Duration = .seconds(3_600)
+    /// After macOS was asked and didn't bring them. Nobody listened, so no word was lost, and
+    /// the next whisper needs them. So many times in a row, then it is over, too.
+    static let shortRest: Duration = .seconds(180)
+    static let mostRefusals = 5
     /// The longest a take that wants the three waits for a change that is under way: what macOS
     /// brings after it has begun to listen costs it more words than a late start.
     static let limit: Duration = .milliseconds(1_500)
@@ -77,6 +88,7 @@ final class MicrophoneOwner: @unchecked Sendable {
 
     private let lane = DispatchQueue(label: "is.waiwai.dictation.microphone-owner", qos: .userInteractive)
     private let patience: Duration, keep: Duration, moment: Duration, limit: Duration, ordinaryLimit: Duration, slip: Duration
+    private let settling: Duration
     private let now: @Sendable () -> ContinuousClock.Instant
     /// Making what asks is the slow part, and nobody hears it: so it is made before a press.
     private let makeReady: @Sendable (Bool) -> Void
@@ -100,18 +112,23 @@ final class MicrophoneOwner: @unchecked Sendable {
     private var isAway = false
     /// A take had a hole, or the Mac was locked: nobody goes on with these three.
     private var isOver = false
+    /// The Mac's sound has gone to another device, and macOS has moved everything to it by then. Who presses
+    /// before they are given back still has them.
+    private var leavesAt: ContinuousClock.Instant?
     private var turn = 0
-    private var failures = 0
+    /// Takes with a hole, and how often in a row macOS didn't bring the three.
+    private var holes = 0, refusals = 0
     private var restsUntil: ContinuousClock.Instant?
 
     init(
         patience: Duration = MicrophoneOwner.patience, keep: Duration = MicrophoneOwner.keep, moment: Duration = .seconds(1),
         limit: Duration = MicrophoneOwner.limit, ordinaryLimit: Duration = MicrophoneOwner.ordinaryLimit,
-        slip: Duration = MicrophoneOwner.slip, now: @escaping @Sendable () -> ContinuousClock.Instant = { .now },
-        makeReady: @escaping @Sendable (Bool) -> Void = { _ in }
+        slip: Duration = MicrophoneOwner.slip, settling: Duration = MicrophoneOwner.untilDevicesSettle,
+        now: @escaping @Sendable () -> ContinuousClock.Instant = { .now }, makeReady: @escaping @Sendable (Bool) -> Void = { _ in }
     ) {
         (self.patience, self.keep, self.moment, self.now) = (patience, keep, moment, now)
-        (self.limit, self.ordinaryLimit, self.slip, self.makeReady) = (limit, ordinaryLimit, slip, makeReady)
+        (self.limit, self.ordinaryLimit, self.slip) = (limit, ordinaryLimit, slip)
+        (self.settling, self.makeReady) = (settling, makeReady)
     }
 
     // MARK: - Sitting down
@@ -151,7 +168,7 @@ final class MicrophoneOwner: @unchecked Sendable {
             // It gave up waiting and listens already, so it has the hole of this change.
             if !press.answer(aiming > 0) {
                 news.withLock { unseen -= 1 }
-                if hadThree, request == nil { fail() }
+                if hadThree, request == nil { rest(afterAHole: true) }
             }
         }
         let isQuiet = press.wait(isStuck(for: limit) ? .zero : limit)
@@ -173,13 +190,14 @@ final class MicrophoneOwner: @unchecked Sendable {
               news.withLock({ unseen <= 0 }) else { return }
         turn += 1
         changing {
-            guard let asked = known.ask() else { return fail() }
+            guard let asked = known.ask() else { return rest(afterAHole: false) }
             (request, microphone) = (asked, known)
             guard isSettled(until: { known.hasThree() }) else {
                 close()
-                return fail()
+                return rest(afterAHole: false)
             }
-            stopWatching = known.watch { [weak self] in self?.somebodyCameOrWent() }
+            refusals = 0
+            stopWatching = known.watch { [weak self] in self?.heard($0) }
         }
         guard request != nil else { return }
         close(after: keep)
@@ -203,6 +221,7 @@ final class MicrophoneOwner: @unchecked Sendable {
         guard aiming == 0 else { return }
         // Whoever of ours came meanwhile hears a quiet microphone, and opens it again.
         if ordinary > 0 || isOver { return close() }
+        if leavesAt != nil { return leave() }
         close(after: isWanted ? keep : .zero)
         // macOS tells only of the first who listens and of the last who stops, so nobody told
         // of a call that came under the take, and it is quiet still.
@@ -242,14 +261,27 @@ final class MicrophoneOwner: @unchecked Sendable {
     func heardAHole() {
         lane.async { [self] in
             isOver = request != nil
-            fail()
-            // Told only after the take has left: nobody else would end it for a minute.
+            rest(afterAHole: true)
+            // Told only after the take has left: nobody else would end it for five minutes.
             if aiming == 0 { close() }
         }
     }
 
-    private func somebodyCameOrWent() {
-        lane.async { [self] in makeWay() }
+    private func heard(_ change: Change) {
+        lane.async { [self] in
+            guard change == .devices else { return makeWay() }
+            guard request != nil else { return }
+            leavesAt = now() + settling
+            leave()
+        }
+    }
+
+    /// Not while macOS still moves them, also where a take ends in just that moment.
+    private func leave() {
+        guard let leavesAt else { return }
+        lane.asyncAfter(deadline: .now() + max(.zero, leavesAt - now()) / .seconds(1)) { [self] in
+            if self.leavesAt == leavesAt, aiming == 0 { close() }
+        }
     }
 
     /// Whoever else listens gets the ordinary microphone back. Under a take of ours nothing
@@ -273,18 +305,21 @@ final class MicrophoneOwner: @unchecked Sendable {
             stopWatching?()
             request.close()
             _ = isSettled(until: { microphone?.hasThree() != true })
-            (self.request, microphone, stopWatching, isOver) = (nil, nil, nil, false)
+            (self.request, microphone, stopWatching, isOver, leavesAt) = (nil, nil, nil, false, nil)
         }
         if isWanted, mayTry { makeReady(true) }
     }
 
     // MARK: - Trying and waiting
 
-    private var mayTry: Bool { failures < 2 && restsUntil.map { now() >= $0 } ?? true }
+    private var mayTry: Bool {
+        holes < 2 && refusals < Self.mostRefusals && restsUntil.map { now() >= $0 } ?? true
+    }
 
-    private func fail() {
-        failures += 1
-        restsUntil = now() + Self.rest
+    private func rest(afterAHole: Bool) {
+        if afterAHole { holes += 1 } else { refusals += 1 }
+        let ends = now() + (afterAHole ? Self.rest : Self.shortRest)
+        restsUntil = max(ends, restsUntil ?? ends)
     }
 
     private func isSettled(until isDone: () -> Bool) -> Bool {

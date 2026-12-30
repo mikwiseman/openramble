@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Wer diktiert";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "„%@“ lässt das meiste weg, was andere sagen. In der Aufnahme können ihre Stimmen trotzdem zu hören sein.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "„%@“ lässt das meiste weg, was andere sagen, aber das Flüstern von jemand anderem kann in den Text geraten. In der Aufnahme können ihre Stimmen trotzdem zu hören sein.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Wenn du die Zeilen vorgelesen hast, geht „%@“ an. In den Einstellungen kannst du zu „%@“ wechseln oder deine Stimme löschen. Sie bleibt auf diesem Mac.";
 "My voice" = "Meine Stimme";
 "Where the dictation window appears" = "Wo das Diktatfenster erscheint";
@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "„Genaueres Russisch“ nutzt dann ein anderes Sprachmodell, TheWhisper";
 "Whisper in other languages" = "Flüstern in anderen Sprachen";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "„Genaueres Englisch“ versteht dann auch Flüstern auf Italienisch, Deutsch, Französisch und Spanisch. Füge zuerst dein Flüstern hinzu";
-"Dictate without a sound" = "Ohne Ton diktieren";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Beweg deine Lippen auf Englisch, ohne Ton. Ramble rät die Wörter, und du klickst, wenn sie stimmen. Braucht „Lippen lesen“";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Das andere optionale russische Modell ist TheWhisper large-v3-turbo © TheStage AI, lizenziert unter CC BY 4.0, entstanden aus Whisper © OpenAI (MIT). Wir haben es verkleinert.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Der optionale Lippenleser ist FLARE © Jing-Xuan Zhang und andere, lizenziert unter MIT. Wir haben ihn verkleinert.";
 "Leave out other people’s whispers" = "Flüstern von anderen weglassen";
@@ -545,7 +543,9 @@
 "Microphone level" = "Mikrofonpegel";
 "Your microphone is at %@. Turn it up, or come closer." = "Dein Mikrofon steht auf %@. Dreh es auf oder komm näher.";
 "Turn it up" = "Aufdrehen";
-"Too quiet to hear. Your microphone is at %@." = "Zu leise. Dein Mikrofon steht auf %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Zu leise. Dein Mikrofon steht auf %@. Dreh es auf und versuch es noch einmal.";
+"Click where the words are and press ⌘Z." = "Klick dorthin, wo die Worte stehen, und drück ⌘Z.";
+"Your microphone is now at %@. Try again." = "Dein Mikrofon steht jetzt auf %@. Versuch es noch einmal.";
 "Hold %@ and speak, or whisper." = "Halte %@ gedrückt und sprich oder flüstere.";
 "The camera is on only while you dictate, and no picture is saved." = "Die Kamera läuft nur, solange du diktierst, und kein Bild wird gespeichert.";
 "One download, %@." = "Ein Download, %@.";
@@ -563,13 +563,14 @@
 "That was too long for lip reading. Try a shorter sentence." = "Das war zu lang zum Lippenlesen. Versuch es mit einem kürzeren Satz.";
 "Lip reading works only in English. Try again in English." = "Lippenlesen klappt nur auf Englisch. Versuch es noch einmal auf Englisch.";
 "That was too quiet. Try again, closer to the Mac." = "Das war zu leise. Versuch es noch einmal, näher am Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Das klang nicht nach dir. Versuch es noch einmal, etwas lauter.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "„%@“ hat deine Stimme nicht erkannt. Komm näher oder schalte es aus.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "„%@“ hat deine Stimme nicht erkannt. Komm näher und versuch es noch einmal.";
+"Turn off “%@”" = "„%@“ ausschalten";
 "Whisper softly in English and look at the camera." = "Flüstere leise auf Englisch und schau in die Kamera.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble schaut auch auf deine Lippen, um dein Flüstern besser zu verstehen, wenn andere reden.";
 "An experiment." = "Ein Experiment.";
 "Whisper this" = "Flüstere das";
 "Whisper this in English" = "Flüstere das auf Englisch";
-"Lips alone aren’t enough yet. Whisper a little louder." = "Lippen allein reichen noch nicht. Flüstere etwas lauter.";
 "Let Ramble learn my lips" = "Ramble meine Lippen beibringen";
 "Hold %@ and read aloud." = "Halte %@ gedrückt und lies laut vor.";
 "Read this aloud" = "Lies das laut vor";
@@ -594,11 +595,12 @@
 "You can whisper now." = "Du kannst jetzt flüstern.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Nichts hat sich geändert. Versuch es noch einmal, näher am Mac und an einem ruhigeren Ort.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble konnte das nicht von deinen Lippen ablesen. Versuch es noch einmal, etwas deutlicher.";
+"The camera saw too little. Try again with more light." = "Die Kamera hat zu wenig gesehen. Versuch es noch einmal mit mehr Licht.";
 "Nothing to write yet. Hold the key while you speak." = "Noch nichts zu schreiben. Halte die Taste, solange du sprichst.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble hat keine Wörter verstanden. Versuch es noch einmal, etwas lauter.";
 "English whispers come out best with “%@”." = "Englisches Flüstern gelingt am besten mit „%@“.";
 "Aim the microphones at me" = "Mikrofone auf mich richten";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Wenn du innerhalb einer Minute wieder diktierst, hört dein MacBook mehr von dir und weniger vom Raum";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Wenn du innerhalb von fünf Minuten wieder diktierst, hört dein MacBook mehr von dir und weniger vom Raum";
 "Without a sound it works only sometimes." = "Ohne Ton klappt es nur manchmal.";
 "“%@” is on." = "„%@“ ist an.";
 "“%@” is off." = "„%@“ ist aus.";

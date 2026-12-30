@@ -1100,7 +1100,7 @@ public final class AppState {
     var waitingPresenter: (any WaitingWordsPresenting)? {
         overlay as? any WaitingWordsPresenting
     }
-    private var noticeActionPresenter: (any NoticeActionPresenting)? {
+    var noticeActionPresenter: (any NoticeActionPresenting)? {
         overlay as? any NoticeActionPresenting
     }
     var voiceOfferPresenter: (any VoiceOfferPresenting)? {
@@ -1181,6 +1181,9 @@ public final class AppState {
     func isPractice(_ session: DictationSessionID?) -> Bool {
         session.map { practice.sessions.contains($0) } ?? false
     }
+
+    /// The take that is said into a pad with an English sentence over it.
+    @ObservationIgnored var askedForEnglish: DictationSessionID?
 
     /// Whether the take that runs is for the pad.
     func practise(_ session: DictationSessionID, isForThePad: Bool) {
@@ -2299,7 +2302,7 @@ public final class AppState {
     private let screenRecordingShortcutMonitor: (any ShortcutMonitoring)?
     private let editSelectionShortcutMonitor: (any ShortcutMonitoring)?
     let intelligence: any OnDeviceIntelligenceServicing
-    private let inserter: any TextInserting
+    let inserter: any TextInserting
     let targetApplicationSnapshot: @Sendable () -> TargetApplication?
     private let clipboardRestoreReporter: ClipboardRestoreReporter?
     let overlay: any OverlayPresenting
@@ -2541,6 +2544,11 @@ public final class AppState {
     @ObservationIgnored var microphoneLevelDriver: any MicrophoneLevelDriving
     /// How far the microphone was turned up in the take that is running or just ended.
     @ObservationIgnored var takeLevel: MicrophoneLevel?
+    /// Watches how long words can still be taken back.
+    @ObservationIgnored var takeBackWatch: Task<Void, Never>?
+    /// Somebody just turned the microphone up, and this is what it did. Until the next dictation,
+    /// on every page that asked for it.
+    var louderMicrophone: String?
     @ObservationIgnored var openSoundInputSettings: @MainActor () -> Void = Permissions.openSoundInputSettings
     /// History could not keep the take (or its recording) now ending. Said
     /// inside the take's one notice, by `takeEndingNotice`.
@@ -3427,6 +3435,7 @@ public final class AppState {
             controller.knowsVoice = { [weak self] in self?.isVoiceLockActive ?? true }
             controller.isForRamble = { [weak self] in self?.whatWasAsked(in: $0, of: $1) }
             controller.onConfirmedLanguage = { [weak self] in self?.secondEars.last = $0 }
+            beginWithTheLastLanguage(controller)
             controller.onLips = { [weak self] inTime in
                 self?.lipsWereLate = !inTime
             }
@@ -3486,7 +3495,7 @@ public final class AppState {
             }
             controller.lipReading = { [weak self] in self?.lipReadingSource() }
             controller.isReadFromTheScreen = { [weak self] in self?.isReadingLines == true && self?.isPractice($0) == true }
-            controller.readsLipsWithoutASound = { [weak self] in self?.isTrying(.onlyLips) == true }
+            controller.readsLipsWithoutASound = { true }
             if let threeMicProvider {
                 controller.signsOfOneMicrophone = { samples in
                     await Task.detached(priority: .userInitiated) { threeMicProvider.signs(ofOneMicrophone: samples) }.value
@@ -3838,7 +3847,7 @@ public final class AppState {
                         message: L10n.mac("Your voice wasn’t heard. The recording stays only until you quit Ramble."),
                         wordsDidNotLand: true
                     )
-                    let notice = self.explainSilence(usual, .other) ?? usual
+                    let notice = self.explainSilence(usual, finished.wasTooQuiet ? .tooQuiet : .refused) ?? usual
                     if self.dictationState == .idle {
                         self.notify(notice)
                     } else if !isLate {
@@ -3949,6 +3958,10 @@ public final class AppState {
                 self?.takeEndingNotice(notice) ?? notice
             }
             controller.isOnlyTried = { [weak self] in self?.isPractice($0) == true }
+            controller.onUnsureWordsWritten = { [weak self, weak controller] in
+                self?.offerToTakeBack($0, from: $1, pastedAt: controller?.lastWordsWentInAt ?? .now)
+            }
+            controller.isAskedForEnglish = { [weak self] in self?.askedForEnglish == $0 }
             controller.explainSilence = { [weak self] usual, unheard in
                 self?.explainSilence(usual, unheard)
             }
@@ -5137,7 +5150,7 @@ public final class AppState {
                     whisperOwnerPlaceStore?.fileURL,
                     open == nil ? drafts?.indexURL : nil,
                 ].compactMap(\.self),
-            keys: [VoiceOfferStateStore.olderKey, GameRunner.nextStoryPreferenceKey],
+            keys: [VoiceOfferStateStore.olderKey, GameRunner.nextStoryPreferenceKey, Self.lastLanguageKey],
             for: .deleteAllHistory
         ) {
             let list = Result { try historyStore?.deleteAll() }
@@ -6626,7 +6639,11 @@ public final class AppState {
             self?.readAgainFromNotice(session: session)
         }
         noticeActionPresenter?.onLouderMicrophone = { [weak self] in
-            Task { await self?.turnUpMicrophone() }
+            Task {
+                await self?.turnUpMicrophone()
+                guard let told = self?.louderMicrophone else { return }
+                self?.waitingPresenter?.showOutcome(.louderMicrophone(told))
+            }
         }
         (overlay as? any SwitchMarksPresenting)?.onSwitchMark = { [weak self] in self?.turnFromTheWindow($0) }
         voiceOfferPresenter?.onVoiceOfferAction = { [weak self] kind in

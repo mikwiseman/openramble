@@ -552,8 +552,11 @@ struct InkButtonStyle: ButtonStyle {
 
 /// A secondary push on paper.
 struct SoftButtonStyle: ButtonStyle {
+    /// The small window is as light as a soft button in the dark, so there it takes one step more.
+    var isOnCapsule = false
+
     func makeBody(configuration: Configuration) -> some View {
-        BlockButton(configuration: configuration, kind: .soft)
+        BlockButton(configuration: configuration, kind: isOnCapsule ? .softOnCapsule : .soft)
     }
 }
 
@@ -566,7 +569,7 @@ struct QuietButtonStyle: ButtonStyle {
 
 /// Label and icon buttons share the same press, focus and hover treatment.
 private struct BlockButton: View {
-    enum Kind { case ink, soft, quiet, icon }
+    enum Kind { case ink, soft, softOnCapsule, quiet, icon }
 
     let configuration: ButtonStyleConfiguration
     let kind: Kind
@@ -635,6 +638,8 @@ private struct BlockButton: View {
             return pressed ? Bauspiel.Palette.ink3 : (isHovered ? Bauspiel.Palette.ink2 : Bauspiel.Palette.ink)
         case .soft, .icon:
             return pressed ? Bauspiel.Palette.soft3 : (isHovered ? Bauspiel.Palette.soft2 : Bauspiel.Palette.soft)
+        case .softOnCapsule:
+            return pressed || isHovered ? Bauspiel.Palette.divider : Bauspiel.Palette.soft3
         case .quiet:
             return pressed ? Bauspiel.Palette.soft2 : (isHovered ? Bauspiel.Palette.soft : .clear)
         }

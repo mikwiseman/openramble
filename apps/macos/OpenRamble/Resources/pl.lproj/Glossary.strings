@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Kto dyktuje";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "„%@” pomija większość tego, co mówią inni. W zapisanym dźwięku ich głosy nadal mogą być słyszalne.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "„%@” pomija większość tego, co mówią inni, ale szept kogoś innego może trafić do tekstu. W zapisanym dźwięku ich głosy nadal mogą być słyszalne.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Gdy przeczytasz tekst, włączy się „%@”. W Ustawieniach możesz wybrać „%@” albo usunąć swój głos. Zostaje on na tym Macu.";
 "My voice" = "Mój głos";
 "Where the dictation window appears" = "Gdzie pokazywać okno dyktowania";
@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "„Dokładniejszy rosyjski” używa wtedy innego modelu mowy, TheWhisper";
 "Whisper in other languages" = "Szept w innych językach";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "„Dokładniejszy angielski” rozumie wtedy także szept po włosku, niemiecku, francusku i hiszpańsku. Najpierw dodaj swój szept";
-"Dictate without a sound" = "Dyktowanie bez dźwięku";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Poruszaj wargami po angielsku, bez dźwięku. Ramble zgaduje słowa, a Ty klikasz, jeśli się zgadzają. Wymaga „Czytaj z ruchu warg”";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Drugi opcjonalny model rosyjski to TheWhisper large-v3-turbo © TheStage AI, licencja CC BY 4.0, utworzony z modelu Whisper © OpenAI (MIT). Zmniejszyliśmy go.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Opcjonalny model do czytania z ruchu warg to FLARE © Jing-Xuan Zhang i inni, licencja MIT. Zmniejszyliśmy go.";
 "Leave out other people’s whispers" = "Pomijaj szept innych osób";
@@ -545,7 +543,9 @@
 "Microphone level" = "Poziom mikrofonu";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofon jest ustawiony na %@. Zwiększ poziom albo mów bliżej.";
 "Turn it up" = "Zwiększ";
-"Too quiet to hear. Your microphone is at %@." = "Za cicho, nic nie słychać. Mikrofon jest ustawiony na %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Za cicho, nic nie słychać. Mikrofon jest ustawiony na %@. Zwiększ poziom i spróbuj jeszcze raz.";
+"Click where the words are and press ⌘Z." = "Kliknij tam, gdzie są słowa, i naciśnij ⌘Z.";
+"Your microphone is now at %@. Try again." = "Mikrofon jest teraz ustawiony na %@. Spróbuj jeszcze raz.";
 "Hold %@ and speak, or whisper." = "Przytrzymaj %@ i mów albo szepcz.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera działa tylko, gdy dyktujesz, i żaden obraz nie jest zapisywany.";
 "One download, %@." = "Jedno pobranie, %@.";
@@ -563,13 +563,14 @@
 "That was too long for lip reading. Try a shorter sentence." = "To było za długie, by czytać z ruchu warg. Spróbuj krótszego zdania.";
 "Lip reading works only in English. Try again in English." = "Czytanie z ruchu warg działa tylko po angielsku. Spróbuj jeszcze raz, po angielsku.";
 "That was too quiet. Try again, closer to the Mac." = "Było za cicho. Spróbuj jeszcze raz, bliżej Maca.";
-"That didn’t sound like you. Try again, a little louder." = "To nie brzmiało jak Ty. Spróbuj jeszcze raz, trochę głośniej.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "„%@” nie rozpoznało Twojego głosu. Mów bliżej albo wyłącz tę opcję.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "„%@” nie rozpoznało Twojego głosu. Mów bliżej i spróbuj jeszcze raz.";
+"Turn off “%@”" = "Wyłącz „%@”";
 "Whisper softly in English and look at the camera." = "Szepcz cicho po angielsku i patrz w kamerę.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble patrzy też na Twoje wargi, aby lepiej rozumieć Twój szept, gdy inni mówią.";
 "An experiment." = "Eksperyment.";
 "Whisper this" = "Wyszepcz to";
 "Whisper this in English" = "Wyszepcz to po angielsku";
-"Lips alone aren’t enough yet. Whisper a little louder." = "Same wargi jeszcze nie wystarczą. Szepcz trochę głośniej.";
 "Let Ramble learn my lips" = "Naucz Ramble moich ust";
 "Hold %@ and read aloud." = "Przytrzymaj %@ i czytaj na głos.";
 "Read this aloud" = "Przeczytaj to na głos";
@@ -594,11 +595,12 @@
 "You can whisper now." = "Możesz teraz szeptać.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Nic się nie zmieniło. Spróbuj ponownie bliżej Maca, w cichszym miejscu.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble nie zdołał odczytać tego z ruchu warg. Spróbuj jeszcze raz, trochę wyraźniej.";
+"The camera saw too little. Try again with more light." = "Kamera zobaczyła za mało. Spróbuj jeszcze raz przy lepszym świetle.";
 "Nothing to write yet. Hold the key while you speak." = "Na razie nie ma czego zapisać. Trzymaj klawisz, gdy mówisz.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nie wychwycił żadnych słów. Spróbuj jeszcze raz, trochę głośniej.";
 "English whispers come out best with “%@”." = "Szept po angielsku wychodzi najlepiej z „%@”.";
 "Aim the microphones at me" = "Skieruj mikrofony na mnie";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Gdy w ciągu minuty dyktujesz ponownie, MacBook słyszy Cię głośniej, a pokój ciszej";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Gdy w ciągu pięciu minut dyktujesz ponownie, MacBook słyszy Cię głośniej, a pokój ciszej";
 "Without a sound it works only sometimes." = "Bez dźwięku udaje się to tylko czasami.";
 "“%@” is on." = "„%@” jest włączone.";
 "“%@” is off." = "„%@” jest wyłączone.";

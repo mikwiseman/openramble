@@ -143,7 +143,7 @@ final class EarlyAccessTests: XCTestCase {
     func testEveryExperimentIsNamedInEveryLanguage() {
         XCTAssertEqual(Set(Experiment.all.map(\.id)).count, Experiment.all.count, "two share one switch")
         // Each is seen only in a copy that has its file, and has its words in every copy.
-        let known: [Experiment] = [.aimAtMe, .whisperOwner, .otherWhispers, .otherRussian, .onlyLips]
+        let known: [Experiment] = [.aimAtMe, .whisperOwner, .otherWhispers, .otherRussian]
         XCTAssertTrue(Set(Experiment.all.map(\.id)).isSubset(of: known.map(\.id)))
         for experiment in known {
             for language in AppLanguage.allCases {
@@ -221,7 +221,7 @@ final class EarlyAccessTests: XCTestCase {
         let chosen = EarlyAccess(isOn: true, choices: [Experiment.aimAtMe.id: true, Experiment.whisperOwner.id: true])
         for early in [EarlyAccess(), chosen] {
             XCTAssertEqual(
-                early.rows(of: [.aimAtMe, .whisperOwner, .onlyLips, .otherRussian], isMacBook: false).map(\.id),
+                early.rows(of: [.aimAtMe, .whisperOwner, .otherRussian], isMacBook: false).map(\.id),
                 [Experiment.otherRussian.id]
             )
         }
@@ -241,17 +241,6 @@ final class EarlyAccessTests: XCTestCase {
         XCTAssertFalse(name.isEmpty)
         XCTAssertFalse(name.contains("\0"))
         XCTAssertEqual(ThisMac.isMacBook, name.contains("MacBook"))
-    }
-
-    /// It works only sometimes. So nobody gets a guess of the lips without asking for it, the
-    /// switch stands there for whoever wants them, and their own yes stays.
-    func testDictatingWithoutASoundWaitsUntilSomebodySwitchesItOn() {
-        let early = EarlyAccess(isOn: true)
-        XCTAssertFalse(early.tries(.onlyLips))
-        XCTAssertEqual(early.rows(of: [.onlyLips], isMacBook: true).map(\.id), [Experiment.onlyLips.id])
-        EarlyAccess(isOn: true, choices: [Experiment.onlyLips.id: true]).save(in: harness.defaults)
-        XCTAssertEqual(EarlyAccess(in: harness.defaults, atRest: []).tries(.onlyLips), EarlyAccess.isOffered)
-        XCTAssertFalse(EarlyAccess().tries(.onlyLips, isOffered: true), "a normal version has no such guesses")
     }
 
     // MARK: - What worked

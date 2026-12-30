@@ -743,9 +743,12 @@ final class WindowPicturesTests: XCTestCase {
             stage.change { $0.go(to: .home) }
             try await stage.settle(for: false)
             world.state.takeLevel = level
-            let notice = try XCTUnwrap(world.state.explainSilence(nil, .other))
+            let notice = try XCTUnwrap(world.state.explainSilence(nil, .tooQuiet))
             world.state.notify(notice)
             try await see("\(name)-home", on: stage)
+            await world.state.turnUpMicrophone()
+            XCTAssertNotNil(world.state.louderMicrophone)
+            try await see("\(name)-home-louder", on: stage)
         }
     }
 
@@ -825,7 +828,7 @@ final class WindowPicturesTests: XCTestCase {
         for language in [AppLanguage.english, .russian] {
             L10n.shared.language = language
             let said = language == .russian ? "Встретимся у входа в семь." : "Let’s meet at the door at seven."
-            for name in ["voice", "only-me", "whisper", "russian", "lips", "unsure", "loud"] {
+            for name in ["voice", "only-me", "whisper", "russian", "lips", "unsure", "loud", "quiet"] {
                 let model = OverlayModel(announcer: FakeAnnouncer())
                 switch name {
                 case "voice": XCTAssertTrue(model.showVoiceOffer(VoiceOffer(kind: .voice)))
@@ -835,6 +838,13 @@ final class WindowPicturesTests: XCTestCase {
                 case "lips": model.setWaiting(WaitingWords(words: said, cause: .otherVoice, holdReason: .onlyLips))
                 case "unsure": model.setWaiting(WaitingWords(
                     words: said, cause: .otherVoice, holdReason: .unverifiedWhisper, teachesWhisper: true
+                ))
+                case "quiet": model.showNotice(DictationNotice(
+                    kind: .info,
+                    message: L10n.mac(
+                        "Too quiet to hear. Your microphone is at %@. Turn it up and try again.", MicrophoneLevel.share(0.32)
+                    ),
+                    wordsDidNotLand: true, offersLouderMicrophone: true
                 ))
                 default: model.showNotice(DictationNotice(
                     kind: .info, message: L10n.tr("Too noisy to be sure what you said. The recording is in Ramble."),
@@ -867,11 +877,17 @@ final class WindowPicturesTests: XCTestCase {
         let on = MainSwitch.allCases.map { SwitchMark(one: $0, isOn: true) }
         for language in [AppLanguage.english, .russian, .german, .hebrew] {
             L10n.shared.language = language
-            for name in ["alone", "off", "on", "one", "pointed", "writing", "paused", "said", "told", "not-you"] {
+            for name in [
+                "alone", "off", "on", "one", "pointed", "writing", "paused", "said", "told", "not-you", "undo", "louder",
+            ] {
                 let model = OverlayModel(announcer: FakeAnnouncer())
                 switch name {
                 case "said": model.showOutcome(.switched(off[0], hint: nil))
                 case "told": model.showOutcome(.switched(on[0], hint: MainSwitch.onlyMe.howToTurnOff()))
+                case "undo": model.showOutcome(.unsure)
+                case "louder": model.showOutcome(.louderMicrophone(
+                    L10n.mac("Your microphone is now at %@. Try again.", MicrophoneLevel.share(0.8))
+                ))
                 case "not-you": model.showOutcome(.switched(on[0], hint: MainSwitch.onlyMe.wasThatYou()))
                 case "writing":
                     model.show(.transcribing, elapsed: 14)

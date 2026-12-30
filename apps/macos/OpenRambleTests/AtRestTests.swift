@@ -141,7 +141,7 @@ final class AtRestTests: XCTestCase {
 
     // MARK: Helpers
 
-    private static let resting: [Experiment] = [.aimAtMe, .whisperOwner, .onlyLips]
+    private static let resting: [Experiment] = [.aimAtMe, .whisperOwner]
     private static let atRest = Set(resting.map(\.id))
     private static let wanted = Dictionary(uniqueKeysWithValues: resting.map { ($0.id, true) })
     private static let voice = [Float](repeating: 1 / 16, count: VoiceLockGate.embeddingDimension)

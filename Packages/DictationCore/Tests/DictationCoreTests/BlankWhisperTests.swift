@@ -33,6 +33,36 @@ final class BlankWhisperTests: XCTestCase {
         XCTAssertFalse(isAVoice([]))
     }
 
+    static func inTheHum(_ said: [Float], hum: Double) -> [Float] {
+        said.indices.map { i in
+            let turn = 2 * Double.pi * Double(i) / 16_000
+            return said[i] + Float(hum * (sin(turn * 117) + 0.6 * sin(turn * 234 + 1) + 0.4 * sin(turn * 351 + 2)))
+        }
+    }
+
+    /// The first whisper of an evening, 2 dB over a room that hums: Ramble called it somebody
+    /// else's voice, because the hum has a pitch. Whoever talks there has more of it than the hum.
+    func testTheHumOfTheRoomIsNobodysVoice() {
+        let whisper = BlankWhisper.signs(of: Self.inTheHum(Self.sound(breath: 0.004, voice: 0), hum: 0.003))
+        XCTAssertGreaterThan(whisper.pitch ?? 0, VoiceLockGate.defaultMostPitchOfAWhisper)
+        XCTAssertGreaterThan(whisper.breathRiseDB, VoiceLockGate.defaultMinWhisperBreathRiseDB)
+        XCTAssertTrue(BlankWhisper.isTheHumOfTheRoom(whisper), "\(whisper)")
+        XCTAssertFalse(BlankWhisper.isAVoice(whisper))
+        XCTAssertFalse(BlankWhisper.isOne(whisper), "its words aren't offered without the Lock for that")
+
+        let talk = BlankWhisper.signs(of: Self.inTheHum(Self.sound(breath: 0.004, voice: 0.02), hum: 0.003))
+        XCTAssertFalse(BlankWhisper.isTheHumOfTheRoom(talk), "\(talk)")
+        XCTAssertTrue(BlankWhisper.isAVoice(talk))
+
+        // Somebody who talks without a pause has no quiet part, and stands far over the room.
+        func signs(over: Double, more: Double?) -> VoiceLockWhisperSigns {
+            .init(voiceBandDBFS: -40, voicingRatio: 1, breathRiseDB: 9, pitch: 0.7, overRoomDB: over, pitchOverRoom: more)
+        }
+        XCTAssertTrue(BlankWhisper.isAVoice(signs(over: 7.3, more: -0.02)))
+        XCTAssertFalse(BlankWhisper.isAVoice(signs(over: 2.1, more: -0.02)))
+        XCTAssertTrue(BlankWhisper.isAVoice(signs(over: 2.1, more: nil)), "nobody measured it")
+    }
+
     /// Lips without a sound at a MacBook, 2.1, 1.1 and 1.9 s, and a soft whisper beside them.
     func testARoomWithoutAVoiceIsOnlyTheRoom() {
         func isOnlyTheRoom(_ overRoomDB: Double?, _ pitch: Double?) -> Bool {
@@ -104,15 +134,16 @@ final class BlankWhisperTests: XCTestCase {
     @MainActor
     private func take(
         _ samples: [Float], isLocked: Bool = true, words: String? = "meet me at nine", aim: AimSigns? = nil,
-        prepare: (DictationController) -> Void = { _ in }
+        app: String? = nil, prepare: (DictationController) -> Void = { _ in }
     ) async throws -> (controller: DictationController, asked: Int, finished: [FinishedTake], notices: [DictationNotice], pasted: [String]) {
         let capture = AimedCapture(samples, aim), inserter = FakeInserter(), overlay = FakeOverlay()
+        inserter.frontmost = app.map { TargetApplication(bundleIdentifier: $0, processIdentifier: 7, localizedName: "") }
         let nothing = ASRResult(text: "", audioDuration: 4, processingDuration: 0.01, usedSpeakerConditioning: isLocked)
         let controller = DictationController(
             capture: capture, transcribe: { _ in nothing }, transcribeSamples: { _ in nothing },
             inserter: inserter, overlay: overlay, sounds: FakeSounds()
         )
-        let asked = MeasurementBox<Int>(), isBeside = aim != nil
+        let asked = MeasurementBox<Int>(), isBeside = !BlankWhisper.isOne(samples)
         controller.readWithoutVoiceLock = { heard, besidePeople in
             XCTAssertEqual(heard, samples)
             XCTAssertEqual(besidePeople, isBeside)
@@ -157,6 +188,56 @@ final class BlankWhisperTests: XCTestCase {
         XCTAssertEqual(kept.text, notice.recoverableText)
         XCTAssertEqual(kept.holdReason, .unverifiedWhisper)
         XCTAssertEqual(kept.heldWhisper, whisper, "Ramble can learn it after the click")
+    }
+
+    /// The small network heard the whisper, and nobody talks beside it. So it goes in like every other dictation,
+    /// and one click takes it back. Nobody has said that it is the person's, so nothing learns from it.
+    @MainActor
+    func testTheOnlyWhisperInTheTakeGoesInAtOnce() async throws {
+        let whisper = Self.sound(breath: 0.01, voice: 0), sign = AimSigns([0.1, 0, 0, 0, 0.9, 0])?.ofOneMicrophone
+        var unsure = 0
+        let written = try await take(whisper, aim: sign) { $0.onUnsureWordsWritten = { _, _ in unsure += 1 } }
+        XCTAssertEqual(written.pasted.map { $0.lowercased().hasPrefix("meet me at") }, [true])
+        XCTAssertEqual(unsure, 1)
+        XCTAssertTrue(written.notices.isEmpty)
+        XCTAssertEqual(written.finished.map(\.holdReason), [nil])
+        XCTAssertEqual(written.finished.map(\.isOtherVoice), [false])
+        XCTAssertEqual(written.finished.map(\.heldWhisper), [nil])
+        XCTAssertEqual(written.finished.map(\.text), written.pasted)
+        // A colleague who talks softly has little pitch, too, but the network hears no whisper.
+        let soft = try await take(whisper, aim: AimSigns([0.09, 0, 0.9, 0, 0, 0]))
+        XCTAssertEqual(soft.pasted, [])
+        XCTAssertEqual(soft.finished.map(\.holdReason), [.unverifiedWhisper])
+        // With Rewrite a guess changes no text.
+        let rewrite = try await take(whisper, aim: sign) { $0.transformBeforeInsert = { _, _ in "Blue." } }
+        XCTAssertEqual(rewrite.pasted, [])
+        XCTAssertNotNil(rewrite.controller.pendingEditInstruction)
+    }
+
+    /// In a terminal a line break can run what stands before it. Words that Ramble isn't sure of bring none there, and
+    /// none into an app that it doesn't know.
+    @MainActor
+    func testAGuessRunsNothingInATerminal() async throws {
+        let whisper = Self.sound(breath: 0.01, voice: 0)
+        for (app, end) in [("com.apple.Terminal", ""), ("org.alacritty", ""), ("com.apple.Notes", "\n")] {
+            let take = try await take(
+                whisper, words: "meet me at nine new line", aim: AimSigns([0.1, 0, 0, 0, 0.9, 0])?.ofOneMicrophone, app: app
+            )
+            XCTAssertEqual(take.pasted.map { $0.lowercased() }, ["meet me at nine" + end], app)
+            XCTAssertEqual(take.finished.map(\.text), take.pasted, app)
+        }
+    }
+
+    /// Four or eight people who talk at once leave no more quiet than a fan does, and a whisper that is softer than
+    /// they are brings no pitch. Only the network tells the two rooms apart, and in one of them the words may be theirs.
+    @MainActor
+    func testAWhisperInACrowdWaitsAndOneBesideAFanDoesNot() async throws {
+        let whisper = Self.inTheHum(Self.sound(breath: 0.004, voice: 0), hum: 0.003)
+        for (signs, isWritten) in [([1.0, 0, 0, 0, 0, 0], false), ([0.4, 0.3, 0, 0, 0.3, 0], false), ([0, 1, 0, 0, 0, 0], true)] {
+            let take = try await take(whisper, aim: AimSigns(signs))
+            XCTAssertEqual(take.pasted.count, isWritten ? 1 : 0, "\(signs)")
+            XCTAssertEqual(take.finished.map(\.holdReason), [isWritten ? nil : .unverifiedWhisper], "\(signs)")
+        }
     }
 
     /// A line that is read from the screen brings its sound (`OneReading`), and Voice Lock doesn't

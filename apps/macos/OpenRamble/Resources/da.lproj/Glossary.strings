@@ -218,7 +218,7 @@
 
 /* Setting */
 "Who Ramble listens to" = "Hvem Ramble lytter til";
-"“%@” leaves out most of what others say. The saved sound can still have their voices." = "»%@« udelader det meste af det, andre siger. Deres stemmer kan stadig være på den gemte lyd.";
+"“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices." = "»%@« udelader det meste af det, andre siger, men en andens hvisken kan komme med i teksten. Deres stemmer kan stadig være på den gemte lyd.";
 "When you’ve read the lines, “%@” turns on. In Settings you can switch to “%@” or delete your voice. It stays on this Mac." = "Når du har læst linjerne, slås »%@« til. I Indstillinger kan du skifte til »%@« eller slette din stemme. Den bliver på denne Mac.";
 "My voice" = "Min stemme";
 "Where the dictation window appears" = "Hvor dikteringsvinduet vises";
@@ -475,8 +475,6 @@
 "“More accurate Russian” then uses another speech model, TheWhisper" = "»Mere præcist russisk« bruger så en anden talemodel, TheWhisper";
 "Whisper in other languages" = "Hvisk på andre sprog";
 "“More accurate English” then also understands whispers in Italian, German, French and Spanish. Add your whisper first" = "»Mere præcist engelsk« forstår så også hvisken på italiensk, tysk, fransk og spansk. Tilføj først din hvisken";
-"Dictate without a sound" = "Dikter uden lyd";
-"Move your lips in English, without a sound. Ramble guesses the words, and you click if they’re right. Needs “Read my lips”" = "Bevæg læberne på engelsk uden lyd. Ramble gætter ordene, og du klikker, hvis de er rigtige. Kræver »Aflæs mine læber«";
 "The other optional Russian model is TheWhisper large-v3-turbo © TheStage AI, licensed under CC BY 4.0, made from Whisper © OpenAI (MIT). We made it smaller." = "Den anden valgfri russiske model er TheWhisper large-v3-turbo © TheStage AI, licenseret under CC BY 4.0 og lavet ud fra Whisper © OpenAI (MIT). Vi har gjort den mindre.";
 "The optional lip reader is FLARE © Jing-Xuan Zhang and others, licensed under MIT. We made it smaller." = "Den valgfri model til læbeaflæsning er FLARE © Jing-Xuan Zhang m.fl., licenseret under MIT. Vi har gjort den mindre.";
 "Leave out other people’s whispers" = "Udelad andres hvisken";
@@ -545,7 +543,9 @@
 "Microphone level" = "Mikrofonens niveau";
 "Your microphone is at %@. Turn it up, or come closer." = "Din mikrofon står på %@. Skru op, eller kom tættere på.";
 "Turn it up" = "Skru op";
-"Too quiet to hear. Your microphone is at %@." = "For stille til at høre. Din mikrofon står på %@.";
+"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "For stille til at høre. Din mikrofon står på %@. Skru op, og prøv igen.";
+"Click where the words are and press ⌘Z." = "Klik der, hvor ordene står, og tryk på ⌘Z.";
+"Your microphone is now at %@. Try again." = "Din mikrofon står nu på %@. Prøv igen.";
 "Hold %@ and speak, or whisper." = "Hold %@ nede, og tal eller hvisk.";
 "The camera is on only while you dictate, and no picture is saved." = "Kameraet er kun tændt, mens du dikterer, og intet billede gemmes.";
 "One download, %@." = "Én download, %@.";
@@ -563,13 +563,14 @@
 "That was too long for lip reading. Try a shorter sentence." = "Det var for langt til læbeaflæsning. Prøv en kortere sætning.";
 "Lip reading works only in English. Try again in English." = "Læbeaflæsning virker kun på engelsk. Prøv igen på engelsk.";
 "That was too quiet. Try again, closer to the Mac." = "Det var for lavt. Prøv igen, tættere på din Mac.";
-"That didn’t sound like you. Try again, a little louder." = "Det lød ikke som dig. Prøv igen, lidt højere.";
+"“%@” didn’t recognize your voice. Come closer, or turn it off." = "»%@« genkendte ikke din stemme. Kom tættere på, eller slå det fra.";
+"“%@” didn’t recognize your voice. Come closer and try again." = "»%@« genkendte ikke din stemme. Kom tættere på, og prøv igen.";
+"Turn off “%@”" = "Slå »%@« fra";
 "Whisper softly in English and look at the camera." = "Hvisk stille på engelsk, og kig på kameraet.";
 "Ramble also looks at your lips, to understand your whisper better when others talk." = "Ramble ser også på dine læber for bedre at forstå din hvisken, når andre taler.";
 "An experiment." = "Et eksperiment.";
 "Whisper this" = "Hvisk dette";
 "Whisper this in English" = "Hvisk dette på engelsk";
-"Lips alone aren’t enough yet. Whisper a little louder." = "Læberne alene er ikke nok endnu. Hvisk lidt højere.";
 "Let Ramble learn my lips" = "Lær Ramble mine læber";
 "Hold %@ and read aloud." = "Hold %@ nede, og læs højt.";
 "Read this aloud" = "Læs dette højt";
@@ -594,11 +595,12 @@
 "You can whisper now." = "Nu kan du hviske.";
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Intet er ændret. Prøv igen tættere på Mac’en, et mere stille sted.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble kunne ikke aflæse det på dine læber. Prøv igen, lidt tydeligere.";
+"The camera saw too little. Try again with more light." = "Kameraet så for lidt. Prøv igen med mere lys.";
 "Nothing to write yet. Hold the key while you speak." = "Der er intet at skrive endnu. Hold tasten nede, mens du taler.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble opfangede ingen ord. Prøv igen, lidt højere.";
 "English whispers come out best with “%@”." = "Engelsk hvisken bliver bedst med »%@«.";
 "Aim the microphones at me" = "Ret mikrofonerne mod mig";
-"When you dictate again within a minute, your MacBook hears more of you and less of the room" = "Når du dikterer igen inden for et minut, hører din MacBook mere af dig og mindre af rummet";
+"When you dictate again within five minutes, your MacBook hears more of you and less of the room" = "Når du dikterer igen inden for fem minutter, hører din MacBook mere af dig og mindre af rummet";
 "Without a sound it works only sometimes." = "Uden lyd virker det kun nogle gange.";
 "“%@” is on." = "»%@« er slået til.";
 "“%@” is off." = "»%@« er slået fra.";

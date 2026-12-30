@@ -474,6 +474,35 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertNil(out.finished.first?.holdReason)
     }
 
+    // MARK: - Asked for an English sentence
+
+    /// The page says "Whisper this in English", and the last dictation was a Russian one. The second
+    /// one heard the sentence and wasn't sure of it: it counts all the same, and nothing is a guess.
+    func testAWhisperThatWasAskedForInEnglishIsNoGuess() async throws {
+        for isAsked in [false, true] {
+            var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+            ear.sureEnglish = { _ in
+                "meet me by the river after seven".split(separator: " ").map { .init(text: String($0), certainty: 0.5, start: 0, end: 0.1) }
+            }
+            ear.followingEnglish = { _, _ in "meet me by the river after seven" }
+            var reports: [LipsReport] = []
+            let out = try await runTake(
+                samples: Self.whisperNoise, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+                transcribeSamples: { _ in
+                    ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear,
+                configure: { controller in
+                    controller.expectsEnglish = false
+                    controller.isAskedForEnglish = { _ in isAsked }
+                    controller.onLipsReport = { reports.append($0) }
+                }
+            )
+            let words = out.typed.first ?? out.waiting ?? out.finished.last?.text
+            XCTAssertEqual(words?.contains("river") == true, isAsked, "\(out.typed), \(out.waiting ?? "")")
+        }
+    }
+
     // MARK: - Does not land
 
     func testAimedEnglishCannotSetAsideAnUnverifiedWhisper() async throws {
@@ -692,10 +721,14 @@ final class WhisperOwnerRuleTests: XCTestCase {
         ear.sureEnglish = { _ in
             "the other person spoke here".split(separator: " ").map { .init(text: String($0), certainty: 0.99, start: 0, end: 0.1) }
         }
-        // 0.42 is enough for a spoken voice and not for a whisper.
-        for (likeness, typed) in [(0.42, []), (0.6, ["The other person spoke here"])] as [(Float, [String])] {
+        // 0.42 is enough for a spoken voice and not for a whisper. Beside people who talk that one waits. Where
+        // it is the only sound in the room, it goes in.
+        let beside = BlankWhisperTests.sound(breath: 0.01, voice: 0.05), alone = BlankWhisperTests.sound(breath: 0.01, voice: 0)
+        for (likeness, samples, typed) in [
+            (0.42, beside, []), (0.6, beside, ["The other person spoke here"]), (0.42, alone, ["The other person spoke here"]),
+        ] as [(Float, [Float], [String])] {
             let out = try await runTake(
-                samples: (0..<32_000).map { 0.3 * sin(Float($0) * 0.08) }, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+                samples: samples, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
                 transcribeSamples: { _ in
                     ASRResult(text: "the other person spoke", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
                 },
@@ -880,18 +913,41 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    /// The same where nobody else is in the sound. An unsure whisper goes in there without a question, but not one that
+    /// Ramble has compared: it knows the person's whisper, or the judge has said no.
+    func testAWhisperThatIsUnlikeThePersonsWaitsAlsoWhereItIsTheOnlyOne() async throws {
+        let words = "Call him in march", judge = WhisperOwnerSource(judge: PretendJudge { _, _ in
+            WhisperOwnerAnswer(lands: false, score: 0.1, spoken: false, clearest: Self.clearestAudio)
+        })
+        for (likeness, own) in [(0.1, -20.0), (0.1, -45.0), (0.5, -45.0)] as [(Float, Double)] {
+            for (first, follows) in [("", words.lowercased()), ("call them in march", words.lowercased()), ("", nil)] as [(String, String?)] {
+                let out = try await colleagueTake(first: first, likeness: likeness, own: own, follows: follows, unlocked: words)
+                let isTheirs = likeness == 0.5, name = "\(likeness) \(own) \(first) \(follows ?? "-")"
+                XCTAssertEqual(out.typed, isTheirs ? [words] : [], name)
+                XCTAssertEqual(out.waiting, isTheirs ? nil : words, name)
+            }
+        }
+        for follows in [words.lowercased(), nil] {
+            let out = try await colleagueTake(first: "", judge: judge, follows: follows, unlocked: words)
+            XCTAssertEqual(out.typed, [], follows ?? "-")
+            XCTAssertEqual(out.waiting, words, follows ?? "-")
+        }
+    }
+
     /// A whisper beside others: `first` is what Voice Lock heard, `clear` what it hears in the
     /// judge's sound. The free English reading writes the neighbour, the other one follows the voice.
     private func colleagueTake(
         first: String, clear: String = "", isLate: Bool = false, likeness: Float? = nil, own: Double? = nil,
-        judge: WhisperOwnerSource? = nil
+        judge: WhisperOwnerSource? = nil, follows: String? = "call him in march", unlocked: String? = nil
     ) async throws -> RunOutcome {
         var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
         ear.limit = { _ in .seconds(10) }
         ear.sureEnglish = { _ in
             "so I told her that".split(separator: " ").map { .init(text: String($0), certainty: 0.9, start: 0, end: 0.1) }
         }
-        ear.followingEnglish = { _, _ in "call him in march" }
+        ear.followingEnglish = { _, _ in follows }
+        // With what is heard without the Lock, nobody else is in the sound.
+        let alone = (0..<4).flatMap { _ in BlankWhisperTests.sound(breath: 0.01, voice: 0) }
         if let likeness {
             let steps = Self.whisperSteps(spoken: 0.05, whispered: likeness, count: 80)
             ear.whisperVoice = { _ in
@@ -899,7 +955,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             }
         }
         return try await runTake(
-            samples: likeness == nil ? Self.whisperNoise : [Float](repeating: 0.01, count: 80 * 1_280),
+            samples: unlocked != nil ? alone : likeness == nil ? Self.whisperNoise : [Float](repeating: 0.01, count: 80 * 1_280),
             rawAudio: Self.raw48(frames: 96_000), signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
             transcribeSamples: { samples in
                 if isLate, samples == Self.clearestAudio { try? await Task.sleep(for: .seconds(4)) }
@@ -909,7 +965,10 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 )
             },
             secondEar: ear, whisperOwner: judge, ownLoudness: own, inputLevel: own == nil ? nil : -6,
-            configure: { $0.expectsEnglish = true }
+            configure: {
+                $0.expectsEnglish = true
+                if let unlocked { $0.readWithoutVoiceLock = { _, _ in unlocked } }
+            }
         )
     }
 
@@ -939,7 +998,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             for first in ["", "the other person spoke"] {
                 var counted: [TakeSigns] = []
                 let out = try await runTake(
-                    samples: (0..<32_000).map { 0.3 * sin(Float($0) * 0.08) }, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+                    samples: BlankWhisperTests.sound(breath: 0.01, voice: 0.05), signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
                     transcribeSamples: { _ in
                         ASRResult(text: first, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
                     },
@@ -983,7 +1042,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             ASRResult.Word(text: String(word), start: Double(index) * 0.3, end: Double(index) * 0.3 + 0.25, confidence: 0.9)
         }
         let out = try await runTake(
-            samples: (0..<32_000).map { 0.02 * sin(Float($0) * 0.08) }, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+            samples: BlankWhisperTests.sound(breath: 0.01, voice: 0.05), signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
             transcribeSamples: { _ in
                 ASRResult(
                     text: "send the blue file", words: words, audioDuration: 2, processingDuration: 0,
@@ -1056,8 +1115,9 @@ final class WhisperOwnerRuleTests: XCTestCase {
     }
 
     /// The network can be wrong about a clear whisper. Whatever it said of a take that Voice Lock
-    /// left blank, a whisper's words wait for a click, and a voice's are never shown.
-    func testABlankWhisperWaitsForAClickWhateverTheNetworkSaid() async throws {
+    /// left blank, a whisper's words are never lost: they go in where it heard one, too, and wait for a
+    /// click where it didn't. A voice's are never shown.
+    func testABlankWhisperIsNeverLostWhateverTheNetworkSaid() async throws {
         var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
         ear.sureEnglish = { _ in nil }
         for signs in [[0.4, 0, 0, 0, 0.6, -0.5], [0, 0, 0, 0, 1, -30], [1, 0, 0, 0, 0, -0.5], [0, 1, 0, 0, 0, 0], [0, 0, 0, 1, 0, 0]] {
@@ -1083,8 +1143,9 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 XCTAssertEqual(note.route, signs[4] > 0.5 ? .nobody : signs[0] == 1 ? .blank : .notAsked)
                 XCTAssertEqual(note.nobodyPercent, Int(signs[4] * 100))
                 XCTAssertEqual(try XCTUnwrap(note.pitchPercent) < 45, isWhisper)
-                XCTAssertEqual(out.typed, [], "\(signs)")
-                XCTAssertEqual(out.waiting?.hasPrefix("Call me at"), isWhisper ? true : nil, "\(signs)")
+                let isHeard = signs[0] + signs[1] >= 0.5
+                XCTAssertEqual(out.typed.map { $0.hasPrefix("Call me at") }, isWhisper && isHeard ? [true] : [], "\(signs)")
+                XCTAssertEqual(out.waiting?.hasPrefix("Call me at"), isWhisper && !isHeard ? true : nil, "\(signs)")
             }
         }
     }
@@ -1951,13 +2012,46 @@ final class WhisperOwnerRuleTests: XCTestCase {
     private struct OneSentence: LipPieceJoining {
         let says: String?
         var joined: String?
+        var sureness = -Double.infinity
         var isReady: Bool { true }
         func joinPiece(_: LipPieceJoinRequest) async throws -> LipPieceJoinResult? { joined.map { .init(joinedText: $0) } }
         func look(_: LipLookRequest) async -> LipReading? {
             says.map { says in
-                LipReading(sentence: says) { sentences in
+                LipReading(sentence: says, sureness: sureness) { sentences in
                     sentences.map { text in Array(repeating: text == says ? -0.1 : -4, count: text.split(separator: " ").count + 1) }
                 }
+            }
+        }
+    }
+
+    /// The same, and the lips are sure of their own sentence. That says nothing for the one that came back, and
+    /// what waits for a click sends no message.
+    func testLipsThatAreSureOfARejectedSentenceSendNothing() async throws {
+        let inserter = FakeInserter()
+        let out = try await runTake(
+            samples: Self.whisperNoise, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+            transcribeSamples: { _ in
+                ASRResult(
+                    text: "Please ship it on Friday. Send it.", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true
+                )
+            },
+            secondEar: Self.withLips(second: "sun the few flies", own: "call him in march"),
+            testInserter: inserter, pipeline: TextPipeline(allowPressReturnCommand: true),
+            configure: { Self.lookAtOneFace($0, says: "call him in march", joiner: SureSentence(says: "call him in march")) }
+        )
+        let typed = await inserter.insertedTexts, returns = await inserter.returnPresses
+        XCTAssertEqual(typed, [])
+        XCTAssertEqual(returns, 0)
+        XCTAssertEqual(out.waiting, "Please ship it on Friday.")
+    }
+
+    private struct SureSentence: LipPieceJoining {
+        let says: String
+        var isReady: Bool { true }
+        func joinPiece(_: LipPieceJoinRequest) async throws -> LipPieceJoinResult? { nil }
+        func look(_: LipLookRequest) async -> LipReading? {
+            LipReading(sentence: says, sureness: -0.2) { [says] sentences in
+                sentences.map { text in Array(repeating: text == says ? -0.1 : -4, count: text.split(separator: " ").count + 1) }
             }
         }
     }
@@ -2040,6 +2134,74 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(out.typed, ["Please ship it Friday."])
         let signs = try XCTUnwrap(counted.first)
         XCTAssertEqual(signs.counted(at: .now).lipWords, 0)
+    }
+
+    /// Words that go in without a question can be taken back, and a sent message can't. So they never press
+    /// Return, whoever vouches for them, and what is said to Ramble itself is only written.
+    func testWhatGoesInUnaskedNeverPressesReturn() async throws {
+        let alone = BlankWhisperTests.sound(breath: 0.01, voice: 0), beside = BlankWhisperTests.sound(breath: 0.01, voice: 0.05)
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in nil }
+        let doubt = DraftHoldSource(recordedLikeness: { _ in 0.42 }, spokenLikeness: { _ in 0.42 })
+        func take(
+            _ first: String, in sound: [Float], ear: SecondEarSource, hold: DraftHoldSource? = nil, unlocked: String? = nil, says: String? = nil
+        ) async throws -> (RunOutcome, unsure: Int) {
+            var unsure = 0
+            let out = try await runTake(
+                samples: sound, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+                transcribeSamples: { _ in
+                    ASRResult(text: first, audioDuration: 4, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear, draftHold: hold, pipeline: TextPipeline(allowPressReturnCommand: true),
+                configure: {
+                    $0.expectsEnglish = true
+                    $0.readWithoutVoiceLock = { _, _ in unlocked }
+                    $0.onUnsureWordsWritten = { _, _ in unsure += 1 }
+                    if let says { Self.lookAtOneFace($0, says: says, joiner: OneSentence(says: says, sureness: -0.2)) }
+                }
+            )
+            return (out, unsure)
+        }
+        // Nobody knows whose whisper it is, with words from Voice Lock and without.
+        for (first, hold, unlocked) in [("Please call me back. Send it.", doubt, nil), ("", nil, "Please call me back. Send it.")] as [(String, DraftHoldSource?, String?)] {
+            let (out, unsure) = try await take(first, in: alone, ear: ear, hold: hold, unlocked: unlocked)
+            XCTAssertEqual(out.typed.map { $0.hasPrefix("Please call me back.") }, [true], first)
+            XCTAssertEqual(out.returnPresses, 0, first)
+            XCTAssertEqual(unsure, 1, first)
+        }
+        // The lips are sure of another sentence, but it would take the command away, so the ear's stands. They
+        // don't vouch for that one: beside people who talk it waits.
+        let lost = Self.withLips(second: "sun the few flies", own: nil)
+        let (kept, unsure) = try await take("Please ship it on Friday. Send it.", in: beside, ear: lost, hold: doubt, says: "call him in march")
+        XCTAssertEqual(kept.typed, [])
+        XCTAssertEqual(kept.waiting?.hasPrefix("Please ship it on Friday."), true)
+        XCTAssertEqual([kept.returnPresses, unsure], [0, 0])
+        // A voice that is surely the person's still sends.
+        let sure = DraftHoldSource(recordedLikeness: { _ in 0.6 }, spokenLikeness: { _ in 0.6 })
+        let (sent, asked) = try await take("Please call me back. Send it.", in: alone, ear: ear, hold: sure)
+        XCTAssertEqual(sent.typed, ["Please call me back."])
+        XCTAssertEqual([sent.returnPresses, asked], [1, 0])
+    }
+
+    /// The same where the ears heard them and only their voice is in doubt.
+    func testUnsureWordsBringNoLineIntoATerminal() async throws {
+        let alone = BlankWhisperTests.sound(breath: 0.01, voice: 0)
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in nil }
+        for (app, end) in [("com.apple.Terminal", ""), ("com.apple.Notes", "\n")] {
+            let inserter = FakeInserter()
+            inserter.frontmost = TargetApplication(bundleIdentifier: app, processIdentifier: 7, localizedName: "")
+            _ = try await runTake(
+                samples: alone, signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+                transcribeSamples: { _ in
+                    ASRResult(text: "Please call me back. New line.", audioDuration: 4, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear, draftHold: DraftHoldSource(recordedLikeness: { _ in 0.42 }, spokenLikeness: { _ in 0.42 }),
+                testInserter: inserter, configure: { $0.expectsEnglish = true }
+            )
+            let texts = await inserter.insertedTexts
+            XCTAssertEqual(texts, ["Please call me back." + end], app)
+        }
     }
 
     /// The lips have answered, and only then the camera goes off or the key goes down for the
@@ -2413,7 +2575,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         for source in [ear, nil] {
             for likeness: Float in [0.42, 0.6] {
                 let out = try await runTake(
-                    samples: Self.normalTone, signs: AimSigns([1, 0, 0, 0, 0, 0]),
+                    samples: BlankWhisperTests.sound(breath: 0.01, voice: 0.05), signs: AimSigns([1, 0, 0, 0, 0, 0]),
                     transcribeSamples: { _ in
                         ASRResult(text: "please bring the blue folder", audioDuration: 2,
                                   processingDuration: 0, usedSpeakerConditioning: true)

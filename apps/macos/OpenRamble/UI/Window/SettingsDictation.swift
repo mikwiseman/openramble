@@ -157,7 +157,10 @@ struct HearsRow: View {
 
     var body: some View {
         let hint = state.isVoiceLockActive && state.diarizationModelState.isReady
-            ? L10n.mac("“%@” leaves out most of what others say. The saved sound can still have their voices.", HearsChoice.onlyMe.title())
+            ? L10n.mac(
+                "“%@” leaves out most of what others say, but someone else’s whisper can get in. The saved sound can still have their voices.",
+                HearsChoice.onlyMe.title()
+            )
             : nil
         SettingRow(title: Setting.whoIsHeard.title, hint: hint) {
             // What is true now: on without a voice, the lock leaves nobody out.
@@ -486,7 +489,7 @@ struct ReadsMyLipsRow: View {
         SettingRow(
             title: Setting.readsMyLips.title,
             hint: problem ?? help.words(refusal: state.lipsCameraRefusal)
-                ?? ReadsMyLipsCopy.hint(isSoundless: state.isTrying(.onlyLips), learns: state.canLearnLipsFromDictations && state.lipsMayLearn == true)
+                ?? ReadsMyLipsCopy.hint(learns: state.canLearnLipsFromDictations && state.lipsMayLearn == true)
         ) {
             if case let .fetching(download) = help {
                 RowProgress(name: Setting.readsMyLips.title, fraction: download.fraction, label: download.label)

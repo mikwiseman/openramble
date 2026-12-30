@@ -258,6 +258,8 @@ struct UnseenWaitingWords {
 enum TakeOutcome: Equatable {
     /// The words landed after waiting. `app` is where, when known.
     case pasted(into: String?)
+    /// Put in although Ramble wasn't sure of the words: they can be taken back.
+    case unsure
     /// The person chose Later, or pressed Escape. `chord` is the paste-last
     /// shortcut, when one is set. With no History copy the words last only
     /// until another take replaces them or Ramble quits.
@@ -266,6 +268,8 @@ enum TakeOutcome: Equatable {
     case knowsWhisper
     /// The person wanted a better model, and it is on its way.
     case modelComes
+    /// The microphone was turned up from here, and how far.
+    case louderMicrophone(String)
     /// One of the two switches was turned from somewhere else than its own place, by voice or in
     /// the menu. `hint` is worth a second line, once.
     case switched(SwitchMark, hint: String?)
@@ -274,8 +278,8 @@ enum TakeOutcome: Equatable {
     /// person before they quit, so it wears the needs-you sign.
     var glyph: StateGlyph {
         switch self {
-        case .pasted: return .pasted
-        case .kept(true, _), .knowsWhisper, .modelComes, .switched: return .kept
+        case .pasted, .unsure: return .pasted
+        case .kept(true, _), .knowsWhisper, .modelComes, .louderMicrophone, .switched: return .kept
         case .kept(false, _): return .attention
         }
     }
@@ -285,9 +289,9 @@ enum TakeOutcome: Equatable {
     /// "kept" would not be true.
     var title: String {
         switch self {
-        case .pasted: return LabelCase.text(L10n.mac("Pasted"))
+        case .pasted, .unsure: return LabelCase.text(L10n.mac("Pasted"))
         case .kept(true, _): return LabelCase.text(L10n.tr("Saved"))
-        case .kept(false, _), .knowsWhisper, .modelComes: return message
+        case .kept(false, _), .knowsWhisper, .modelComes, .louderMicrophone: return message
         case let .switched(mark, _): return mark.sentence
         }
     }
@@ -296,13 +300,14 @@ enum TakeOutcome: Equatable {
     var message: String {
         switch self {
         case let .pasted(app?): return L10n.tr("Pasted into %@.", app)
-        case .pasted(nil): return L10n.tr("Pasted.")
+        case .pasted(nil), .unsure: return L10n.tr("Pasted.")
         case let .kept(true, chord?): return L10n.mac("Saved in Ramble. %@ pastes it.", chord)
         case .kept(true, nil): return L10n.mac("Saved in Ramble.")
         case let .kept(false, chord?): return L10n.tr("%@ pastes it until you quit.", chord)
         case .kept(false, nil): return L10n.tr("You can paste it from the menu, until you quit Ramble.")
         case .knowsWhisper: return L10n.tr("Ramble knows your whisper too.")
         case .modelComes: return L10n.tr("Dictation keeps working while it downloads.")
+        case let .louderMicrophone(told): return told
         case let .switched(mark, hint): return [mark.sentence, hint].compactMap(\.self).joined(separator: " ")
         }
     }
@@ -311,7 +316,9 @@ enum TakeOutcome: Equatable {
     var duration: Duration {
         switch self {
         case .pasted: return .milliseconds(700)
-        case .kept, .knowsWhisper, .modelComes: return .seconds(3)
+        // To read a sentence and to see that it's wrong.
+        case .unsure: return .seconds(8)
+        case .kept, .knowsWhisper, .modelComes, .louderMicrophone: return .seconds(3)
         case .switched(_, hint: nil): return .seconds(2)
         case .switched: return .seconds(5)
         }

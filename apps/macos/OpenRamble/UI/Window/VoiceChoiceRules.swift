@@ -20,19 +20,11 @@ enum ReadsMyLipsCopy {
         L10n.mac("Camera pictures stay in memory on this Mac and are never saved.", language: language)
     }
 
-    // What the person does for them. Lips without any sound bring something only in an
-    // experiment (`Experiment.onlyLips`), and elsewhere nothing may sound as if they did.
+    // What the person does for them. Where nobody hears a sound, the lips are read alone (`OnlyLips`).
 
     /// On Home's card and in Settings. What it is comes first, then what to do.
-    static func how(isSoundless: Bool = false, language: AppLanguage? = nil) -> String {
-        "\(L10n.mac("An experiment.", language: language)) \(whisper(isSoundless: isSoundless, language: language))"
-    }
-
-    /// Lips alone are worth a try and no promise: most of what they say isn't read yet.
-    private static func whisper(isSoundless: Bool, language: AppLanguage?) -> String {
-        let how = L10n.mac("Whisper softly in English and look at the camera.", language: language)
-        guard isSoundless else { return how }
-        return "\(how) \(L10n.mac("Without a sound it works only sometimes.", language: language))"
+    static func how(language: AppLanguage? = nil) -> String {
+        "\(L10n.mac("An experiment.", language: language)) \(howToTry(language: language))"
     }
 
     /// Before they are turned on.
@@ -40,20 +32,27 @@ enum ReadsMyLipsCopy {
         L10n.mac("Ramble also looks at your lips, to understand your whisper better when others talk.", language: language)
     }
 
-    /// Where they are tried. `isSoundless`: the experiment is on.
-    static func howToTry(isSoundless: Bool = false, language: AppLanguage? = nil) -> String {
-        whisper(isSoundless: isSoundless, language: language)
+    /// Where they are tried. Lips alone are worth a try and no promise: most of what they say isn't
+    /// read yet.
+    static func howToTry(language: AppLanguage? = nil) -> String {
+        [
+            L10n.mac("Whisper softly in English and look at the camera.", language: language),
+            L10n.mac("Without a sound it works only sometimes.", language: language),
+        ].joined(separator: " ")
     }
 
-    /// Nothing was heard, and with the experiment nothing could be read either.
-    static func louder(isSoundless: Bool = false, language: AppLanguage? = nil) -> String {
-        isSoundless
-            ? L10n.mac("Ramble couldn’t read that from your lips. Try again, a bit more clearly.", language: language)
-            : L10n.mac("Lips alone aren’t enough yet. Whisper a little louder.", language: language)
+    /// Nothing was heard, and nothing could be read either.
+    static func clearer(language: AppLanguage? = nil) -> String {
+        L10n.mac("Ramble couldn’t read that from your lips. Try again, a bit more clearly.", language: language)
     }
 
-    static func hint(isSoundless: Bool = false, learns: Bool = false) -> String {
-        "\(how(isSoundless: isSoundless))\n\(privacyNote)" + (learns ? " \(Self.learns())" : "")
+    /// The camera gives fewer pictures in the dark, by itself, and a busy Mac loses some of them.
+    static func tooFewPictures(language: AppLanguage? = nil) -> String {
+        L10n.mac("The camera saw too little. Try again with more light.", language: language)
+    }
+
+    static func hint(learns: Bool = false) -> String {
+        "\(how())\n\(privacyNote)" + (learns ? " \(Self.learns())" : "")
     }
 
     // Dictations with the camera teach Ramble these lips (`EverydayLips`), once somebody has said yes.
