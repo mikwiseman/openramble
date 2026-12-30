@@ -103,7 +103,7 @@ struct RambleWindow: View {
         return {
             // Nothing was said in what is chosen: the Mac's own answer to a key
             // that has nothing to do.
-            guard state.copyItems(window.shownChoice(in: state)) else { return NSSound.beep() }
+            guard state.copyItems(window.shownChoice(in: state), recordingTab: window.recordingTab) else { return NSSound.beep() }
             AccessibilityNotification.Announcement(L10n.tr("Copied")).post()
         }
     }

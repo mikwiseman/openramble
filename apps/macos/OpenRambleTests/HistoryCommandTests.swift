@@ -198,6 +198,29 @@ final class HistoryCommandTests: XCTestCase {
         XCTAssertEqual(harness.copied.last, "Wir liefern am Freitag.")
     }
 
+    func testCopyInTheWindowTakesTheOpenRecordingTab() async throws {
+        let id = try recording("The full conversation.")
+        let state = harness.makeState(), model = WindowModel()
+        state.coverHistoryText = false
+        state.reloadRecordings()
+        var saved = try XCTUnwrap(state.recordings.first { $0.id == id })
+        let summary = MeetingSummary(overview: "A short account.", actionItems: [])
+        saved.summary = summary
+        try store.write(saved)
+        state.reloadRecordings()
+        let window = try await open(state, at: id, model: model)
+        model.recordingTab = .summary
+        XCTAssertTrue(window.firstResponder?.tryToPerform(#selector(NSText.copy(_:)), with: nil) == true)
+        try await waitUntil({ !self.harness.copied.isEmpty }, "the summary is copied")
+        XCTAssertEqual(harness.copied.last, summary.markdown)
+
+        state.dropMomentFlag(label: "Opening", at: 1, itemID: id)
+        XCTAssertTrue(state.copyItems([id], recordingTab: .moments))
+        XCTAssertTrue(try XCTUnwrap(harness.copied.last).contains("Opening"))
+        XCTAssertTrue(state.copyItems([id], recordingTab: .notes))
+        XCTAssertEqual(harness.copied.last, state.plainTranscript(id), "there is no Notes tab")
+    }
+
     // MARK: The window itself
 
     /// The window with one thing open in it, or on Home.
