@@ -180,6 +180,32 @@ final class AppStateScreenRecordingTests: XCTestCase {
         try await waitUntil { state.meetingState == .idle && !state.recordings.isEmpty }
     }
 
+    func testLosingTheScreenWhileAudioStartsEndsBothCaptures() async throws {
+        let state = try makeState()
+        defer { harness.tearDown() }
+        state.prepareScreenRecording()
+        try await waitForDisplayLoad(state)
+        let (gate, release) = AsyncStream.makeStream(of: Void.self)
+        defer { release.finish() }
+        var audioIsStarting = false
+        harness.meetingCapture.duringStart = {
+            audioIsStarting = true
+            for await _ in gate { break }
+        }
+        state.startScreenRecording()
+        try await waitUntil { audioIsStarting }
+        XCTAssertEqual(state.meetingState, .starting)
+        XCTAssertEqual(harness.screenCapture.startCount, 1)
+        harness.screenCapture.onFailure?("lost display")
+        try await waitUntil { self.harness.screenCapture.cameraEnded }
+        release.yield()
+        try await waitUntil { state.meetingState == .idle }
+        XCTAssertEqual(harness.screenCapture.stopCount, 1)
+        XCTAssertEqual(harness.meetingCapture.stopCount, 1)
+        XCTAssertEqual(state.recordings.count, 1)
+        XCTAssertNil(state.filmActivity)
+    }
+
     func testConfirmedQuitWhilePreparingTheScreenDoesNotStartAudio() async throws {
         let state = try makeState()
         defer { harness.tearDown() }

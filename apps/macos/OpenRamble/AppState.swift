@@ -6954,10 +6954,10 @@ public final class AppState {
             directory,
             options,
             { [weak self] message in
-                Task { @MainActor [weak self] in self?.screenRecordingFailed(message) }
+                Task { @MainActor [weak self] in self?.screenRecordingFailed(message, in: directory) }
             },
             { [weak self] updated in
-                guard let self else { return }
+                guard let self, self.screenRecordingDirectory == directory else { return }
                 self.screenRecordingOptions = updated
                 self.liveRecording?.screenOptions = updated
             }
@@ -7150,9 +7150,12 @@ public final class AppState {
         }
     }
 
-    private func screenRecordingFailed(_ message: String) {
+    private func screenRecordingFailed(_ message: String, in directory: URL) {
+        // The stream is already running while audio starts. Its delegate can also
+        // answer after a later recording has taken over the window.
+        guard screenRecordingDirectory == directory, pendingRelease != .stopping,
+              meetingState == .starting || meetingState == .recording || meetingState == .paused else { return }
         diagnostics.record(.recordingFailed)
-        guard meetingState == .recording || meetingState == .paused else { return }
         notify(DictationNotice(kind: .warning, topic: .recordingCutShort, message: L10n.tr("Screen recording stopped: %@", String(describing: message))))
         stopRecording()
     }

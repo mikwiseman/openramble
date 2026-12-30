@@ -1008,7 +1008,8 @@ final class AppHarness {
                     meetingCapture.prepare(directory: directory, includeSystemAudio: includeSystemAudio, onSegment: onSegment)
                     return meetingCapture
                 },
-                makeScreenRecordingCapture: { [screenCapture] directory, options, _, onBubbleChange in
+                makeScreenRecordingCapture: { [screenCapture] directory, options, onFailure, onBubbleChange in
+                    screenCapture.onFailure = onFailure
                     screenCapture.configure(directory: directory, options: options, onBubbleChange: onBubbleChange)
                     return screenCapture
                 },
@@ -1749,6 +1750,7 @@ final class FakeScreenRecordingCapture: ScreenRecordingCapturing {
     private(set) var stopCount = 0
     private(set) var cameraUpdates: [Bool] = []
     private(set) var cameraEnded = false
+    var onFailure: (@Sendable (String) -> Void)?
     var prepareError: Error?
     var startError: Error?
     var resumeError: Error?
