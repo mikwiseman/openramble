@@ -434,21 +434,34 @@ final class AppStateNextTakeTests: XCTestCase {
     func testTheKeyThatFinishesIsShownOnce() async throws {
         let overlay = DictationOverlay(announcer: FakeAnnouncer())
         harness.overlayOverride = overlay
+        await harness.capture.holdWake()
         let state = try await startHandsFree(on: TestSpeakers())
+        try await until("the wait for sound") { await harness.capture.isWaitingForWake }
+        state.cancelCurrentDictation()
+        await harness.capture.releaseWake()
+        try await until("the cancelled take") {
+            state.dictationState == .idle && !state.isHandsFreeActive && overlay.shownTake.state == .idle
+        }
+        XCTAssertNil(harness.defaults.object(forKey: "shownFinishKey"))
         func showsTheKey() async throws -> Bool {
             if !state.isHandsFreeActive { harness.monitor.onDoubleTap?() }
             try await until("the window") { overlay.shownTake.content.mark == .handsFree }
             let shows = overlay.shownTake.content.showsKeyCap
+            if shows {
+                try await until("the drawn key") {
+                    harness.defaults.stringArray(forKey: "shownFinishKey")?.contains(state.hotkey.rawValue) == true
+                }
+            }
             harness.monitor.onSingleTapWhileHandsFree?()
             try await until("the end") { state.dictationState == .idle && overlay.shownTake.handsFreeFinishKey == nil }
             return shows
         }
         var shows: [Bool] = []
-        for key in [state.hotkey, state.hotkey, .rightOption, .rightOption] {
+        for key in [state.hotkey, state.hotkey, .rightOption, .rightOption, state.hotkey] {
             state.hotkey = key
             shows.append(try await showsTheKey())
         }
-        XCTAssertEqual(shows, [true, false, true, false])
+        XCTAssertEqual(shows, [true, false, true, false, false])
     }
 
     func testSilenceEndsHandsFreeWhileThePreviousPausedTakeIsBeingWritten() async throws {

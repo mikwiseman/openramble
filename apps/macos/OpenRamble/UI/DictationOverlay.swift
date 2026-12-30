@@ -608,6 +608,7 @@ final class OverlayModel: ObservableObject {
     /// The key that finishes a hands-free take, while one runs.
     @Published private(set) var handsFreeFinishKey: String?
     private var teachesFinishKey = false
+    var onFinishKeyShown: ((DictationHotkey) -> Void)?
     /// True while hands-free dictation is paused via Spacebar.
     @Published private(set) var isRamblePaused = false
 
@@ -1173,6 +1174,9 @@ struct OverlayView: View {
             )
             .fixedSize(horizontal: width == nil, vertical: true)
             .glassBlock(content.usesPanel ? .panel : .capsule)
+            .onChange(of: content.showsKeyCap ? model.key : nil, initial: true) { _, key in
+                if let key { model.onFinishKeyShown?(key) }
+            }
             .animation(still ? nil : Bauspiel.Motion.move, value: outline(of: content))
             .accessibilityElement(children: content.hasButtons ? .contain : .ignore)
             .accessibilityLabel(model.accessibilityLabel)

@@ -2151,10 +2151,9 @@ public final class AppState {
 
     /// The window draws the key that finishes a take with the hands free once, and once more for
     /// another key. After that only With details and the pointer show it.
-    private func teachesFinishKey() -> Bool {
-        guard defaults.string(forKey: Keys.shownFinishKey) != hotkey.rawValue else { return false }
-        defaults.set(hotkey.rawValue, forKey: Keys.shownFinishKey)
-        return true
+    private var shownFinishKeys: [String] {
+        defaults.stringArray(forKey: Keys.shownFinishKey)
+            ?? defaults.string(forKey: Keys.shownFinishKey).map { [$0] } ?? []
     }
 
     /// Shows rolling partial text inside the dictation block while speaking.
@@ -3707,7 +3706,7 @@ public final class AppState {
                 // still live, which is otherwise indistinguishable from holding.
                 guard let self else { return }
                 (overlay as? any HandsFreePresenting)?.setHandsFree(
-                    finishKey: active ? hotkey.titleInSentence : nil, teaches: active && teachesFinishKey()
+                    finishKey: active ? hotkey.titleInSentence : nil, teaches: active && !shownFinishKeys.contains(hotkey.rawValue)
                 )
             }
             controller.onTranscriptionStall = { [weak self] in
@@ -6534,6 +6533,11 @@ public final class AppState {
         // learn only when words waited, and until then drew the default
         // Right ⌘ whatever key was set.
         waitingPresenter?.setWaiting(waitingWords, key: hotkey)
+        // The microphone can fail or the take can end before the first listening frame.
+        (overlay as? any TakeShowing)?.shownTake.onFinishKeyShown = { [weak self] key in
+            guard let self, !shownFinishKeys.contains(key.rawValue) else { return }
+            defaults.set(shownFinishKeys + [key.rawValue], forKey: Keys.shownFinishKey)
+        }
         lastTakeShortcutMonitor?.onPress = { [weak self] in
             self?.pasteLastTake()
         }
