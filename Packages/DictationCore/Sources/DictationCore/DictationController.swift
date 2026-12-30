@@ -6711,12 +6711,16 @@ public final class DictationController {
     /// that show while one speaks are everybody's, so they end with it.
     public func audienceChanged() {
         if state == .preparing || state == .listening {
-            streamedSegments?.cancelSpeculative()
+            streamedSegments?.cancel()
+            streamedSegments = nil
             earlyReadings?.cancel()
             endLiveWords()
+            onLivePreviewChange?(nil)
         }
         for index in nextTakes.indices {
-            nextTakes[index].stream?.cancelSpeculative()
+            nextTakes[index].stream?.cancel()
+            nextTakes[index].stream = nil
+            nextTakes[index].words = nil
             nextTakes[index].early?.cancel()
             nextTakes[index].live?.stop()
             nextTakes[index].live = nil
