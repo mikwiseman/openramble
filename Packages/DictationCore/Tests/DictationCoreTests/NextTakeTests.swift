@@ -203,6 +203,8 @@ final class NextTakeTests: XCTestCase {
     private func makeController(
         _ words: [String] = ["First.", "Second.", "Third."],
         captureFreezeDeadline: Duration = .seconds(10),
+        preparingStopDeadline: Duration = .milliseconds(500),
+        microphoneStartDeadline: Duration = .seconds(5),
         now: @escaping @Sendable () -> Date = { Date() },
         monotonicNow: @escaping @Sendable () -> ContinuousClock.Instant = { .now }
     ) -> DictationController {
@@ -223,6 +225,8 @@ final class NextTakeTests: XCTestCase {
             now: now,
             monotonicNow: monotonicNow,
             captureFreezeDeadline: captureFreezeDeadline,
+            preparingStopDeadline: preparingStopDeadline,
+            microphoneStartDeadline: microphoneStartDeadline,
             recoveryForegroundGrace: .seconds(20)
         )
         controller.onNotice = { [weak self] in self?.notices.append($0) }
@@ -1088,6 +1092,45 @@ final class NextTakeTests: XCTestCase {
             let shown = await overlay.notices
             XCTAssertEqual(shown.map(\.isOfEarlierTake), [endsUnderTheKey])
             XCTAssertEqual(shown.map(\.topic.outlastsTheNextTake), [true])
+        }
+    }
+
+    /// The reader cannot hand over until a held key comes up. A stalled start
+    /// must end that wait itself, also if the reader is still busy at release.
+    func testAStalledQueuedStartCannotHoldTheFirstPaste() async throws {
+        for released in [false, true] {
+            let gate = Gate()
+            let controller = makeController(
+                preparingStopDeadline: .milliseconds(100),
+                microphoneStartDeadline: released ? .seconds(5) : .milliseconds(150)
+            )
+            try await sayTheFirst(controller)
+            await capture.holdNextStart(until: gate)
+            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            try await until("second start") { await gate.isWaitedAt }
+            let second = try XCTUnwrap(controller.lastAdmission)
+            if released {
+                controller.stop(releasedAt: .now, pressedAt: .now - .seconds(1))
+            } else {
+                await recognizer.letWrite(1)
+            }
+            let limit = ContinuousClock.now + .seconds(1)
+            while controller.isTakeWaiting, ContinuousClock.now < limit {
+                try await Task.sleep(for: .milliseconds(2))
+            }
+            let stalled = controller.isTakeWaiting
+            await gate.open()
+            guard !stalled else {
+                controller.cancel()
+                await recognizer.letWrite(1)
+                return XCTFail("the second microphone never timed out")
+            }
+            try await until("containment") { await capture.contained.contains(second) }
+            if released { await recognizer.letWrite(1) }
+            try await until("the first paste") { controller.state == .idle }
+            XCTAssertEqual(inserter.pasted, ["First. > Letter"])
+            XCTAssertEqual(notices.map(\.reason), [.microphoneStartTimedOut])
+            XCTAssertTrue(controller.hasTakesLeftForRecovery)
         }
     }
 

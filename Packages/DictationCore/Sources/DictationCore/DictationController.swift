@@ -394,6 +394,7 @@ private struct NextTake {
     let turn = TakeTurn()
     var isHandsFree: Bool
     var microphone = Microphone.taken
+    var startWatchdog: Task<Void, Never>?
     var stream: StreamedSegmentRecognizer?
     /// What the recognizer made of it so far.
     var words: String?
@@ -2411,7 +2412,11 @@ public final class DictationController {
     /// The sweep skipped this file while the microphone or reader still needed it.
     private func leaveFailedCaptureForRecovery(_ session: DictationSessionID, file: RecordingDisposition? = nil) {
         guard isCurrent(session), let file = file ?? currentDisposition else { return }
-        if isRunningTakeDeleted {
+        keepForRecovery(file, session: session)
+    }
+
+    private func keepForRecovery(_ file: RecordingDisposition, session: DictationSessionID) {
+        if wasDeleted(session) {
             file.requestDelete()
         } else if file.keepInBackground() {
             leftForRecovery.append(file)
@@ -7129,6 +7134,7 @@ public final class DictationController {
         let take = nextTakes[index]
         microphoneOwner = take.session
         nextTakes[index].microphone = .opening
+        watchQueuedStart(at: index)
         let eyesTake = take.isOpen ? eyesSource().map { EyesTake(take.take, source: $0) } : nil
         let camera = (take.isOpen && eyesTake == nil) ? lipCamera() : nil
         let heard = launchCapture(
@@ -7145,10 +7151,32 @@ public final class DictationController {
         nextTakes[index].eyes = eyesTake
     }
 
+    /// The key can hold up the previous paste, so the start cannot wait for handover.
+    private func startDeadline(for take: NextTake) -> ContinuousClock.Instant {
+        let start = take.beganAt + microphoneStartDeadline
+        guard let stopped = take.stopped else { return start }
+        return min(start, stopped.released + preparingStopDeadline)
+    }
+
+    private func watchQueuedStart(at index: Int) {
+        guard case .opening = nextTakes[index].microphone else { return }
+        let session = nextTakes[index].session, deadline = startDeadline(for: nextTakes[index])
+        nextTakes[index].startWatchdog?.cancel()
+        nextTakes[index].startWatchdog = Task { [weak self] in
+            try? await Task.sleep(until: deadline)
+            guard !Task.isCancelled, let self,
+                  let index = self.nextTakes.firstIndex(where: { $0.session == session }),
+                  case .opening = self.nextTakes[index].microphone else { return }
+            self.queuedStartFailed(at: index, timedOut: true)
+        }
+    }
+
     private func microphoneAnswered(_ outcome: CaptureStartOutcome, nextTakeAt index: Int) {
         let session = nextTakes[index].session
         switch outcome {
         case let .started(url):
+            nextTakes[index].startWatchdog?.cancel()
+            nextTakes[index].startWatchdog = nil
             nextTakes[index].microphone = .open(url, since: now())
             if nextTakes[index].isOpen {
                 showListeningOnceAwake(session: session)
@@ -7156,26 +7184,35 @@ public final class DictationController {
                 closeMicrophone(ofNextTakeAt: index)
             }
         case .failed:
-            let take = nextTakes[index]
-            // Its key was up before its turn came, so it never began.
-            let cameTooLate = take.stopped != nil && capture.callOffStart(of: session)
-            if cameTooLate, let released = take.stopped?.released,
-               wasTapped(take.keyHold ?? take.beganAt.duration(to: released)) {
-                cancelNextTake(at: index)
-                return
-            }
-            // They are speaking into nothing, and hear of it now.
-            forgetNextTake(at: index)
-            // The failed microphone is no longer opening. Let the panel speak the failure now.
-            let writing = state == .transcribing || !nextTakes.isEmpty
-            tellPanel(writing ? .transcribing : nil, elapsed: nextTakes.last?.length ?? recordedLength, session: session)
-            let notice = cameTooLate
-                ? Self.microphoneCameTooLate
-                : Self.microphoneStopped(.lost, reason: .captureFailed)
-            onNotice?(notice)
-            if notice.wordsDidNotLand { soundDispatcher.submit(session: session) }
-            presentNotice(notice, session: session)
+            queuedStartFailed(at: index, timedOut: false)
         }
+    }
+
+    private func queuedStartFailed(at index: Int, timedOut: Bool) {
+        let take = nextTakes[index]
+        let session = take.session
+        // Its key was up before its turn came, so it never began.
+        let cameTooLate = take.stopped != nil && capture.callOffStart(of: session)
+        if cameTooLate, let released = take.stopped?.released,
+           wasTapped(take.keyHold ?? take.beganAt.duration(to: released)) {
+            cancelNextTake(at: index)
+            return
+        }
+        if timedOut {
+            keepForRecovery(take.disposition, session: session)
+            containRecording(session, url: nil)
+        }
+        // They are speaking into nothing, and hear of it now.
+        forgetNextTake(at: index)
+        // The failed microphone is no longer opening. Let the panel speak the failure now.
+        let writing = state == .transcribing || !nextTakes.isEmpty
+        tellPanel(writing ? .transcribing : nil, elapsed: nextTakes.last?.length ?? recordedLength, session: session)
+        let notice = cameTooLate || timedOut
+            ? Self.microphoneCameTooLate
+            : Self.microphoneStopped(.lost, reason: .captureFailed)
+        onNotice?(notice)
+        if notice.wordsDidNotLand { soundDispatcher.submit(session: session) }
+        presentNotice(notice, session: session)
     }
 
     /// The key of the next take is up. The microphone closes now, not when its
@@ -7183,6 +7220,7 @@ public final class DictationController {
     private func stopNextTake(at index: Int, releasedAt: ContinuousClock.Instant = .now) {
         guard nextTakes[index].isOpen else { return }
         nextTakes[index].stopped = (monotonicNow(), now(), releasedAt)
+        watchQueuedStart(at: index)
         // Its microphone may still wait for its turn. What is said until then isn't for Ramble.
         _ = capture.callOffStart(of: nextTakes[index].session)
         limitOptionalWork(nextTakes[index].take, from: releasedAt, hasCleaner: nextTakes[index].cleaner != nil)
@@ -7294,6 +7332,7 @@ public final class DictationController {
 
     private func forgetNextTake(at index: Int) {
         let take = nextTakes.remove(at: index)
+        take.startWatchdog?.cancel()
         take.disposition.endWork()
         take.take.cancel()
         stopHearing(take.session)
@@ -7337,6 +7376,7 @@ public final class DictationController {
         guard state == .idle, currentSession == nil, !nextTakes.isEmpty else { return }
         openNextMicrophone()
         let take = nextTakes.removeFirst()
+        take.startWatchdog?.cancel()
         reachRecognizer(take)
         currentTake = take.take
         currentDisposition = take.disposition
@@ -7376,7 +7416,7 @@ public final class DictationController {
         } else {
             armMicrophoneStartWatchdog(
                 session: take.session,
-                until: take.beganAt.advanced(by: microphoneStartDeadline)
+                until: startDeadline(for: take)
             )
             if take.stopped != nil { stopArrivedBeforeTheMicrophoneOpened(session: take.session) }
         }
