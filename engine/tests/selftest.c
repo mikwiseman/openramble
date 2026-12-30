@@ -607,6 +607,31 @@ static void test_gguf(const char * path) {
         }
     }
     CHECK(opened == 0, "reader: %d truncated files opened", opened);
+    // Misaligned F32 or F16 tensor data (odd offset or alignment=1) must be refused.
+    {
+        uint8_t mb[512];
+        for (uint32_t ttype = 0; ttype <= 1; ++ttype) {
+            size_t mn = 0;
+            memset(mb, 0, sizeof mb);
+            mn = put(mb, mn, "GGUF", 4);
+            mn = put_u32(mb, mn, 3);
+            mn = put_u64(mb, mn, 1);  // 1 tensor
+            mn = put_u64(mb, mn, 1);  // 1 kv: general.alignment = 1
+            mn = put_str(mb, mn, "general.alignment");
+            mn = put_u32(mb, mn, 4);  // u32
+            mn = put_u32(mb, mn, 32);
+            mn = put_str(mb, mn, "t.odd");
+            mn = put_u32(mb, mn, 1);
+            mn = put_u64(mb, mn, 4);
+            mn = put_u32(mb, mn, ttype);  // 0=F32, 1=F16
+            mn = put_u64(mb, mn, 1);      // odd offset 1 past 32-byte aligned data0
+            mn = ((mn + 31u) & ~(size_t) 31u) + 32u;
+            const char * merr = NULL;
+            ore_gguf *   mg   = ore_gguf_open_memory(mb, mn, &merr);
+            CHECK(mg == NULL, "reader: misaligned type %u tensor at odd offset opened", ttype);
+            if (mg) ore_gguf_close(mg);
+        }
+    }
     // A tensor that claims more data than the file holds.
     remove(path);
 }
