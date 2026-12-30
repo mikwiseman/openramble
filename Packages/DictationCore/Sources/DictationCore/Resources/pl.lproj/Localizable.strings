@@ -18,7 +18,6 @@
 "Accessibility" = "Dostępność";
 "Accessibility access" = "dostęp do funkcji dostępności";
 "Accessibility access needs repair" = "Dostęp do funkcji dostępności wymaga naprawy";
-"Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Dostępność dla Ramble została wyłączona, więc dyktowanie się zatrzymało. Włącz ją w Ustawieniach systemowych.";
 "Accessibility was turned off for Ramble. Turn it on in System Settings." = "Dostępność dla Ramble została wyłączona. Włącz ją w Ustawieniach systemowych.";
 "Activate, then press the keys you want" = "Aktywuj, a potem naciśnij wybrane klawisze";
 "Add" = "Dodaj";
@@ -48,15 +47,12 @@
 "Couldn't copy the dictation." = "Nie udało się skopiować dyktowania.";
 "Couldn't copy the transcript." = "Nie udało się skopiować transkrypcji.";
 "Couldn't delete the old version's recovery texts. " = "Nie udało się usunąć tekstów odzyskiwania ze starej wersji. ";
-"Couldn't handle the selected microphone's audio format: %@" = "Nie udało się obsłużyć formatu dźwięku wybranego mikrofonu: %@";
 "Couldn't move the recording to the Trash." = "Nie udało się przenieść nagrania do Kosza.";
-"Couldn’t pause the transcription that runs in the Terminal." = "Nie udało się wstrzymać transkrypcji, która działa w Terminalu.";
 "Couldn't pause the recording." = "Nie udało się wstrzymać nagrywania.";
 "Couldn’t bring back unfinished dictations: %@" = "Nie udało się odzyskać niedokończonych dyktowań: %@";
 "Couldn’t create the folders Ramble needs: %@" = "Nie udało się utworzyć folderów, których potrzebuje Ramble: %@";
 "Couldn't put the files in place: %@" = "Nie udało się umieścić plików na miejscu: %@";
 "Couldn't recognize that recording again." = "Nie udało się ponownie rozpoznać tego nagrania.";
-"Couldn't record audio: %@" = "Nie udało się nagrać dźwięku: %@";
 "Couldn't record audio: no free disk space." = "Nie udało się nagrać dźwięku: brak miejsca na dysku.";
 "Couldn’t record the others in the call: %@." = "Nie udało się nagrać rozmówców: %@.";
 "Couldn't rename the recording." = "Nie udało się zmienić nazwy nagrania.";
@@ -105,8 +101,6 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble przestał odzyskiwać niedokończone dyktowania";
 "Key %@" = "Klawisz %@";
 "Last %@" = "Ostatnie %@";
-"Ramble learned %@ words from your correction." = "Słowa zapamiętane przez Ramble z Twojej poprawki: %@.";
-"Ramble learned one word from your correction." = "Ramble zapamiętał jedno słowo z Twojej poprawki.";
 "Left Command" = "Lewy Command";
 "Left Control" = "Lewy Control";
 "Left Option" = "Lewy Option";
@@ -120,7 +114,6 @@
 "Microphone" = "Mikrofon";
 "Microphone Settings" = "Ustawienia mikrofonu";
 "Microphone access" = "dostęp do mikrofonu";
-"The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Mikrofon dla Ramble został wyłączony, więc dyktowanie się zatrzymało. Włącz go w Ustawieniach systemowych.";
 "The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again." = "Mikrofon dla Ramble został wyłączony. Włącz go w Ustawieniach systemowych, a potem otwórz Ramble ponownie.";
 "Microphone and Accessibility access" = "dostęp do mikrofonu i funkcji dostępności";
 "Move recording to Trash" = "Przenieś nagranie do Kosza";
@@ -175,8 +168,8 @@
 "Recording no longer on disk" = "Nagrania nie ma już na dysku";
 "Recording paused" = "Nagrywanie wstrzymane";
 "Recording screen" = "Nagrywanie ekranu";
-"Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription." = "Nagrywanie zatrzymano, bo nie udało się zapisać dźwięku na dysku. Dźwięk z pamięci zachowano do transkrypcji.";
-"Recording stopped unexpectedly." = "Nagrywanie nieoczekiwanie się zatrzymało.";
+" What you said until then is in Ramble." = " To, co zostało powiedziane do tej chwili, jest w Ramble.";
+"The microphone stopped." = "Mikrofon przestał działać.";
 "Recording stopped, waiting for the speech model to load" = "Nagrywanie zatrzymane, oczekiwanie na wczytanie modelu mowy";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "Nagrywanie zatrzymane: dalszy zapis stał się niemożliwy. Wszystko do tej chwili zachowano.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "Nagrywanie zatrzymane: na tym Macu zabrakło miejsca. Wszystko do tej chwili zachowano.";
@@ -238,7 +231,6 @@
 "Text inserted" = "Wstawiono tekst";
 "That dictation's audio is gone." = "Dźwięku tego dyktowania już nie ma.";
 "That folder didn't work: %@" = "Nie udało się użyć tego folderu: %@";
-"The Mac went to sleep, so recording had to stop." = "Mac przeszedł w stan uśpienia, więc nagrywanie zostało zatrzymane.";
 "Ramble couldn’t check which files are safe to delete, so it deleted nothing." = "Ramble nie mógł sprawdzić, które pliki można bezpiecznie usunąć, więc niczego nie usunął.";
 "The app has no bundle identifier." = "Aplikacja nie ma identyfikatora pakietu.";
 "The audio and transcript are still available." = "Dźwięk i transkrypcja są nadal dostępne.";
@@ -252,10 +244,8 @@
 "The file couldn't be opened." = "Nie udało się otworzyć pliku.";
 "The key you hold down while dictating" = "Klawisz przytrzymywany podczas dyktowania";
 "The microphone cut out for %@ s. Check the text." = "Mikrofon nie działał przez %@ s. Sprawdź tekst.";
-"The microphone or audio device was disconnected. Dictation stopped." = "Odłączono mikrofon lub urządzenie audio. Dyktowanie zatrzymane.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Z mikrofonu nie dociera dźwięk. Sprawdź, czy zestaw słuchawkowy jest podłączony do tego Maca.";
 "The microphone stopped (%@)." = "Mikrofon przestał działać (%@).";
-"The microphone stopped responding: %@" = "Mikrofon przestał odpowiadać: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Wybrany mikrofon nie jest podłączony. Dyktowanie używa mikrofonu domyślnego w systemie.";
 "The speech model didn’t start. Download it again: %@ MB." = "Model mowy się nie uruchomił. Pobierz go ponownie: %@ MB.";
 "The model's file list is corrupted: %@" = "Lista plików modelu jest uszkodzona: %@";
@@ -272,7 +262,6 @@
 "A newer Ramble saved this dictionary (format %@). Update Ramble to change it. Nothing is lost." = "Ten słownik zapisała nowsza wersja Ramble (format %@). Uaktualnij Ramble, aby go zmieniać. Nic nie zginęło.";
 "The rest of this recording is being transcribed. The audio is complete." = "Trwa transkrypcja reszty nagrania. Dźwięk jest kompletny.";
 "The speech model isn't ready yet." = "Model mowy nie jest jeszcze gotowy.";
-"The text was inserted, but the previous clipboard couldn't be restored." = "Tekst został wstawiony, ale nie udało się przywrócić poprzedniej zawartości schowka.";
 "The transcript can't be saved. The recording continues." = "Nie można zapisać transkrypcji. Nagrywanie trwa dalej.";
 "Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Ich dźwięk jest zapisany, więc nic nie zginęło. Ramble usunie go po siedmiu dniach.";
 "This Mac can't record other apps' audio" = "Ten Mac nie może nagrywać dźwięku innych aplikacji";
@@ -321,24 +310,14 @@
 "the device changed" = "zmieniło się urządzenie";
 "the emoji panel" = "panel emoji";
 "the files passed verification, but Core ML couldn't load the model: %@" = "pliki przeszły weryfikację, ale Core ML nie mógł wczytać modelu: %@";
-"Starting the microphone took too long. Dictation was stopped." = "Uruchamianie mikrofonu trwało zbyt długo. Dyktowanie zatrzymano.";
-" The recording couldn't be kept: %@" = " Nie udało się zachować nagrania: %@";
-" The recording couldn't be kept." = " Nie udało się zachować nagrania.";
-" The recording is kept on this Mac for a few days" = " Nagranie zostanie zachowane na tym Macu przez kilka dni";
 "Too short. Hold the key a little longer." = "Za krótko. Przytrzymaj klawisz trochę dłużej.";
-"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Mikrofon niczego nie nagrał. Sprawdź, czy wybrano właściwy mikrofon i czy nie jest wyciszony.";
-"The speech model is still getting ready. This dictation was kept." = "Model mowy jeszcze się przygotowuje. To dyktowanie zostało zachowane.";
-"Transcribing took too long and was stopped." = "Rozpoznawanie trwało zbyt długo i zostało zatrzymane.";
-"Nothing was recognized, so nothing was inserted." = "Nic nie rozpoznano, więc nic nie wstawiono.";
-"There were no words left to type." = "Nie zostały żadne słowa do wpisania.";
+"The microphone recorded nothing." = "Mikrofon niczego nie nagrał.";
 "There were no words left, so the old text was kept." = "Nie zostały żadne słowa, więc poprzedni tekst pozostał.";
 "Nothing new was recognized, so the text was kept." = "Nie rozpoznano nic nowego, więc tekst pozostał bez zmian.";
 "Nothing recognized" = "Nic nie rozpoznano";
-"Heard only silence from %@." = "Z urządzenia „%@” dochodziła tylko cisza.";
+"No sound from %@." = "Brak dźwięku z urządzenia „%@”.";
 "Still nothing recognized." = "Nadal nic nie rozpoznano.";
-"The text was inserted, but pressing Return failed." = "Tekst został wstawiony, ale nie udało się nacisnąć Return.";
-"Couldn't record audio." = "Nie udało się nagrać dźwięku.";
-"Couldn't transcribe speech." = "Nie udało się rozpoznać mowy.";
+"Couldn’t write this down." = "Nie udało się tego zapisać.";
 "The dictionary file couldn't be read: %@" = "Nie udało się odczytać pliku słownika: %@";
 "[couldn't transcribe this part]" = "[nie udało się rozpoznać tego fragmentu]";
 "No display found for recording" = "Nie znaleziono wyświetlacza do nagrywania";
@@ -358,10 +337,8 @@
 "Unfinished dictations: %@" = "Niedokończone dyktowania: %@";
 "Dictation keeps using the current model. Nothing was changed." = "Dyktowanie nadal korzysta z obecnego modelu. Nic nie zostało zmienione.";
 "The paste couldn't be confirmed in time. Your words are waiting and may already be in place." = "Nie udało się na czas potwierdzić wklejenia. Twoje słowa czekają i mogą już być na miejscu.";
-"A previous paste is still finishing. Your words are waiting." = "Poprzednie wklejanie jeszcze trwa. Twoje słowa czekają.";
-"The words couldn't be pasted. They are waiting." = "Nie udało się wkleić słów. Czekają.";
-"The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting." = "Nie udało się wkleić słów ani przywrócić poprzedniej zawartości schowka. Twoje słowa czekają.";
 "Copied. Press ⌘V to paste." = "Skopiowano. Naciśnij ⌘V, aby wkleić.";
+"If your words aren’t there, press ⌘V." = "Jeśli nie ma tam Twoich słów, naciśnij ⌘V.";
 "Typing works again." = "Wpisywanie znów działa.";
 "No text field. Click one, then tap %@." = "Brak pola tekstowego. Kliknij pole, a potem naciśnij %@.";
 "Not pasted." = "Nie wklejono.";
@@ -379,7 +356,6 @@
 "Getting ready" = "Przygotowuję się";
 "Writing it down" = "Zapisuję";
 "Paste" = "Wklej";
-"The previous clipboard couldn't be restored." = "Nie udało się przywrócić poprzedniej zawartości schowka.";
 "%@ pastes it until you quit." = "%@ wkleja je, dopóki nie zakończysz aplikacji.";
 "You can paste it from the menu, until you quit Ramble." = "Tekst możesz wkleić z menu, dopóki nie zakończysz Ramble.";
 "Allow Accessibility, so Ramble can type for you." = "Włącz Dostępność, aby Ramble mógł pisać za Ciebie.";
@@ -410,7 +386,6 @@
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Opcjonalny model hebrajski to Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licencja CC BY 4.0, wytrenowany na nagraniach ivrit.ai. Konwersja do GGUF: vladkens.";
 "Remove Hebrew?" = "Usunąć hebrajski?";
 "Dictation in other languages keeps working. To get Hebrew back, you download %@ MB again." = "Dyktowanie w innych językach nadal działa. Aby przywrócić hebrajski, trzeba ponownie pobrać %@ MB.";
-"macOS blocks typing right now, as in password fields. Your words are waiting." = "macOS blokuje teraz wpisywanie, tak jak w polach haseł. Twoje słowa czekają.";
 "Opens System Settings, where you can add the Hebrew keyboard." = "Otwiera Ustawienia systemowe, w których możesz dodać klawiaturę hebrajską.";
 "Hebrew is downloaded" = "Hebrajski jest pobrany";
 "Imported file" = "Zaimportowany plik";
@@ -481,8 +456,6 @@
 "Couldn’t change the settings for AI apps." = "Nie udało się zmienić ustawień dla aplikacji AI.";
 "Reconnect" = "Połącz ponownie";
 "Prompt copied" = "Skopiowano prompt";
-"No text field" = "Brak pola tekstowego";
-"Typing is blocked" = "Wpisywanie zablokowane";
 "Copied. No text field here. Press ⌘V to paste." = "Skopiowano. Brak tu pola tekstowego. Naciśnij ⌘V, aby wkleić.";
 "Copied. macOS blocks typing here. Press ⌘V to paste." = "Skopiowano. macOS blokuje tu wpisywanie. Naciśnij ⌘V, aby wkleić.";
 "Dismiss" = "Zamknij";
@@ -503,7 +476,6 @@
 "“Bullet point”" = "„Bullet point”";
 "“Send it”" = "„Send it”";
 "More" = "Więcej";
-"The speech model is still downloading." = "Model mowy jest jeszcze pobierany.";
 "Save" = "Zapisz";
 "Voice Lock" = "Voice Lock";
 "Start recording" = "Rozpocznij nagrywanie";
@@ -514,8 +486,6 @@
 "Copy last dictation" = "Kopiuj ostatnie dyktowanie";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Wkleja ostatnie dyktowanie do aktywnej aplikacji. Przytrzymaj Option, aby skopiować.";
 " The recording couldn’t be kept." = " Nie udało się zachować nagrania.";
-" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Twoje nagranie jest zapisane. Gdy następnym razem otworzysz Ramble, znajdziesz je w menu w pozycji „Odzyskane nagrania”.";
-"%@ is blocking paste" = "%@ blokuje wklejanie";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Nagrano w Ramble. Transkrypcja powstała na tym Macu.";
 "After that, Ramble works without the internet." = "Potem Ramble działa bez internetu.";
 "Allow microphone…" = "Pozwól używać mikrofonu…";
@@ -607,12 +577,8 @@
 "Stop and insert" = "Zatrzymaj i wstaw";
 "Stop and quit" = "Zatrzymaj i zakończ";
 "Stopped when Ramble quit." = "Zatrzymano przy zamykaniu Ramble.";
-"If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings." = "Jeśli uda się odzyskać to nagranie, znajdziesz je w menu w pozycji „Odzyskane nagrania”.";
 "The dictations and their audio are removed from this Mac." = "Dyktowania i ich nagrania zostaną usunięte z tego Maca.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Na ostatnim nagraniu nie ma dźwięku z Maca. Zezwól na dostęp w sekcji „Nagrywanie ekranu i dźwięku systemowego” i uruchom Ramble ponownie.";
-"The speech model is being deleted." = "Trwa usuwanie modelu mowy.";
-"The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Model przygotowuje się do pracy na tym Macu. Zwykle trwa to 20–40 sekund i dzieje się tylko raz.";
-"The speech model is still being checked." = "Pobrany model jest jeszcze weryfikowany.";
 "This copy of Ramble comes without the Terminal command." = "Ta kopia Ramble nie ma polecenia Terminala.";
 "This copy of Ramble comes without the plugin for AI apps." = "Ta kopia Ramble nie ma wtyczki do aplikacji AI.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Ten plik słownika wymaga nowszej wersji Ramble (format %@).";
@@ -734,15 +700,11 @@
 "I talk, Ramble types, and the room stays out of it." = "Ja mówię, Ramble pisze, a hałas w pokoju zostaje z boku.";
 "This is my voice on an ordinary day, at an ordinary pace." = "To mój głos w zwykły dzień, w zwykłym tempie.";
 "When someone else speaks, leave their words where they are." = "Gdy mówi ktoś inny, zostaw jego słowa tam, gdzie są.";
-" (Settings → Advanced → Show support folder)." = " (Ustawienia → Zaawansowane → Pokaż folder pomocniczy).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble nie odróżnia Twojego głosu od innych. Sprawdź „Mój głos” w Ustawieniach.";
-"Nothing was recognized. The recording stays only until you quit Ramble." = "Nic nie rozpoznano. Nagranie zniknie, gdy zakończysz Ramble.";
-"Nothing was recognized. The recording is in Ramble." = "Nic nie rozpoznano. Nagranie jest w Ramble.";
-"Too quiet to hear. The recording is in Ramble." = "Za cicho, nic nie słychać. Nagranie jest w Ramble.";
-"Too quiet to hear. The recording stays only until you quit Ramble." = "Za cicho, nic nie słychać. Nagranie zniknie, gdy zakończysz Ramble.";
-"Your voice wasn’t heard. The recording is in Ramble." = "Nie było słychać Twojego głosu. Nagranie jest w Ramble.";
+" The recording stays only until you quit Ramble." = " Nagranie zniknie, gdy zakończysz Ramble.";
+"Nothing recognized." = "Nic nie rozpoznano.";
+" The recording is in Ramble." = " Nagranie jest w Ramble.";
 "General" = "Ogólne";
-" The recording is in Ramble, where you can transcribe it again." = " Nagranie jest w Ramble. Tam możesz je ponownie transkrybować.";
 " Your recording is saved. You’ll find it in Ramble the next time you open it." = " Twoje nagranie jest zapisane. Znajdziesz je w Ramble, gdy następnym razem otworzysz aplikację.";
 "If Ramble can bring this recording back, you’ll find it in Ramble." = "Jeśli uda się odzyskać to nagranie, znajdziesz je w Ramble.";
 "%@ of 10 s" = "%@ z 10 s";
@@ -837,7 +799,6 @@
 "Your voice wasn't heard. Not pasted." = "Nie wykryto Twojego głosu. Nic nie wklejono.";
 
 /* LoudEmptyTake */
-"Too noisy to be sure what you said. The recording is in Ramble." = "Było za głośno, by dobrze Cię zrozumieć. Nagranie jest w Ramble.";
 "Read it again" = "Rozpoznaj ponownie";
 "Transcribe anyway" = "Transkrybuj mimo to";
 
@@ -846,13 +807,13 @@
 "Now the same, whispered. It takes about 12 seconds." = "Teraz to samo, szeptem. To zajmie około 12 sekund.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Twój głos jest zapisany. Swój szept możesz dodać także później, w Ustawieniach.";
 "Add your whisper, and Ramble understands it better when others talk." = "Dodaj swój szept, a Ramble będzie go lepiej rozumieć, gdy inni mówią.";
-"Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Nic nie zapisano: Ramble nie zna jeszcze Twojego szeptu. Nagranie jest w Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Szepczesz? Ramble robi mniej błędów, gdy zna Twój szept.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Szepczesz po angielsku? Lepszy model mowy robi mniej błędów.";
 "Whispering in Russian? You can try a second speech model." = "Szepczesz po rosyjsku? Możesz wypróbować drugi model mowy.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble nie ma pewności, czy to był Twój głos. Nie wklejono.";
+"That didn’t sound like you." = "To nie brzmiało jak Twój głos.";
 "Someone else was talking. Ramble can leave out most of that." = "Mówił ktoś jeszcze. Ramble może pominąć większość jego słów.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Mówił ktoś jeszcze. Dodaj swój głos, a Ramble będzie pomijać większość tego, co mówią inni.";
 "Only a guess from your lips. Not pasted." = "Tylko domysł z ruchu Twoich warg. Nie wklejono.";

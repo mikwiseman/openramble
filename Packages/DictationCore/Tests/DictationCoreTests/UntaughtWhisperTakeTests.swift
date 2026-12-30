@@ -175,7 +175,6 @@ final class UntaughtWhisperTakeTests: XCTestCase {
             hasWhisperedSample: false,
             anotherVoiceHeard: false,
             soundsWhispered: true,
-            isOverFullScreenTalk: false,
             isRecording: false
         )
 
@@ -183,12 +182,12 @@ final class UntaughtWhisperTakeTests: XCTestCase {
         XCTAssertEqual(VoiceOfferPolicy.evaluateAndRecord(context: context, state: &state, now: baseTime), .offer(.whisper))
         XCTAssertEqual(VoiceOfferPolicy.decide(context: context, state: state, now: baseTime + 60), .suppress(.rateLimitedToday))
         XCTAssertEqual(VoiceOfferPolicy.decide(context: context, state: state, now: baseTime + 86_399), .suppress(.rateLimitedToday))
-        state.recordNotNow(.whisper)
+        state.whisper.notNowCount += 1
 
         // Day 2: offers once more; second "Not now" silences forever.
         let day2 = baseTime + 86_400
         XCTAssertEqual(VoiceOfferPolicy.evaluateAndRecord(context: context, state: &state, now: day2), .offer(.whisper))
-        state.recordNotNow(.whisper)
+        state.whisper.notNowCount += 1
 
         XCTAssertEqual(VoiceOfferPolicy.decide(context: context, state: state, now: day2 + 86_400), .suppress(.dismissedTwice))
         XCTAssertEqual(VoiceOfferPolicy.decide(context: context, state: state, now: day2 + 30 * 86_400), .suppress(.dismissedTwice))
@@ -196,24 +195,56 @@ final class UntaughtWhisperTakeTests: XCTestCase {
 
     // MARK: - DictationController replaces empty-take notice and keeps History
 
-    /// The small window had something else to say, the question took too long, or
-    /// recordings aren't kept: what is said today is said then.
     @MainActor
-    func testTheNoticeOfTodayStandsWhereNothingIsOffered() async throws {
-        for (way, notice) in [
-            ("refused", "Too quiet to hear. The recording is in Ramble."),
-            ("slow", "Too quiet to hear. The recording is in Ramble."),
-            ("not kept", "Too quiet to hear. The recording stays only until you quit Ramble."),
-        ] {
+    func testAnEmptyTakeThatWasNoWhisperGetsTheUsualNotice() async throws {
+        let capture = FakeCapture()
+        let samples = makeAudio(stepDBFS: Array(repeating: -25.0, count: 30))
+        await capture.setBufferedSamples(samples)
+        let inserter = FakeInserter()
+        let overlay = FakeOverlay()
+        let sounds = FakeSounds()
+
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in ASRResult(text: "", audioDuration: 2.4, processingDuration: 0.01) },
+            transcribeSamples: { _ in ASRResult(text: "", audioDuration: 2.4, processingDuration: 0.01) },
+            inserter: inserter,
+            overlay: overlay,
+            sounds: sounds,
+            recoveryForegroundGrace: .seconds(20)
+        )
+        var reportedNotices: [DictationNotice] = []
+        controller.onNotice = { reportedNotices.append($0) }
+        controller.onTakeFinished = { _, _, _, _, _ in true }
+        var offeredCount = 0
+        controller.isUntaughtWhisper = { _, _, _ in false }
+        controller.offerWhisperLesson = { _ in offeredCount += 1 }
+
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        for _ in 0..<1000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        controller.stop()
+        for _ in 0..<1000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        for _ in 0..<200 {
+            if await !overlay.notices.isEmpty { break }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+
+        XCTAssertEqual(offeredCount, 0)
+        XCTAssertEqual(reportedNotices.map(\.topic), [.nothingRecognized])
+        let notices = await overlay.notices
+        XCTAssertEqual(notices.map(\.topic), [.nothingRecognized])
+    }
+
+    /// The question took too long, or recordings aren't kept.
+    @MainActor
+    func testTheUsualNoticeStandsWhereNobodyKnowsThatItWasAWhisper() async throws {
+        for way in ["slow", "not kept"] {
             let (controller, overlay, _) = try await emptyTake { controller in
                 controller.isUntaughtWhisper = { _, _, _ in
                     if way == "slow" { try? await Task.sleep(for: .seconds(30)) }
                     return true
                 }
-                controller.offerWhisperLesson = { _ in
-                    if way != "refused" { XCTFail("offered: \(way)") }
-                    return false
-                }
+                controller.offerWhisperLesson = { _ in XCTFail("offered: \(way)") }
                 controller.historyEndsWithApp = { way == "not kept" }
             }
             try await until { controller.state == .idle }
@@ -222,7 +253,7 @@ final class UntaughtWhisperTakeTests: XCTestCase {
                 try await Task.sleep(for: .milliseconds(5))
             }
             let said = await overlay.notices
-            XCTAssertEqual(said.map(\.message), [L10n.tr(notice)], way)
+            XCTAssertEqual(said.map(\.topic), [.nothingRecognized], way)
         }
     }
 

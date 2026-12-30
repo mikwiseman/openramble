@@ -193,14 +193,13 @@ private enum CaptureStartOutcome: Sendable {
 public enum Unheard: Sendable {
     /// The microphone gave no sound at all, which only a muted one explains.
     case deadSilent
-    /// Only the room, and the camera saw the person's face, or the lips were asked alone and
-    /// weren't clear enough (`OnlyLips`): they moved without a sound.
+    /// Only the room, and the camera saw the person's face: the lips may have moved without a sound.
     case onlyLips
     /// The camera saw them, but gave too few pictures a second to read their lips well.
     case tooFewPictures
     /// Nothing in the take was as loud as speech: a microphone that is turned down may be why.
     case tooQuiet
-    /// Somebody spoke, and Voice Lock didn't know them.
+    /// Something was said, and Voice Lock or the lips turned it down. No microphone helps there.
     case refused
     case other
 }
@@ -274,17 +273,18 @@ private struct LipTake {
             let said = await withTaskCancellationHandler { await reading.value } onCancel: { reading.cancel() }
             // Beside a whisper half of a face was enough for it.
             if said != nil, let pictures {
-                if LipReadingCoordinator.isSeen(in: await pictures.value, lasting: seconds, for: OnlyLips.mostlySeen) { return said }
+                if LipReadingCoordinator.isSeen(in: await pictures.value, lasting: seconds, for: OnlyLips.mostlySeen, fromOpening: true) { return said }
                 handle.lipsGaveNothing(.noFace)
                 return nil
             }
             // It was asked beside a whisper, whether this mouth made that sound, too. It didn't,
-            // and in a take without a sound nobody asks that.
-            guard said == nil, handle.sight.problem == .noSay, !Task.isCancelled else { return said }
+            // and in a take without a sound nobody asks that. Or the camera opened late: then half of the take has no
+            // face, which was too little beside a whisper.
+            guard said == nil, [.noSay, .noFace].contains(handle.sight.problem), !Task.isCancelled else { return said }
         }
         guard let pictures, handle.filmMayBeRead() else { return nil }
         let read = await LipReadingCoordinator.look(
-            at: { await pictures.value }, lasting: seconds, seen: OnlyLips.mostlySeen, source: source, sessionID: session, until: end
+            at: { await pictures.value }, lasting: seconds, seen: OnlyLips.mostlySeen, fromOpening: true, source: source, sessionID: session, until: end
         )
         if case let .failure(why) = read { handle.lipsGaveNothing(why) }
         return try? read.get()
@@ -374,8 +374,8 @@ private struct NextTake {
 
     /// Why its microphone fell silent before the key came up.
     enum Loss {
-        case preserve(String)
-        case interrupt(String)
+        case preserve(String, NoticeTopic)
+        case interrupt(String, NoticeTopic)
     }
 
     let take: TakeScope
@@ -452,13 +452,10 @@ public struct FinishedTake: Sendable {
     /// How long the sound is, in which the words have their times. Nil where that isn't told.
     public let duration: TimeInterval?
     public let isLate: Bool
-    /// `true` when `OtherVoice` / `DraftHoldRule` held this take behind a click instead of pasting it.
+    /// `true` when `OtherVoice` / `DraftHoldRule` left this take out: it is kept and wasn't pasted.
     public let isOtherVoice: Bool
-    /// Specific reason why `DraftHoldRule` held this take for 1-click review, when known.
+    /// Why `DraftHoldRule` left it out, when known.
     public let holdReason: DraftHoldReason?
-    /// The aimed sound of a whisper that waits for a click: once the person has put it in,
-    /// they may let Ramble learn their whisper from it (`WhisperFromTake`).
-    public let heldWhisper: [Float]?
     /// The take's sound at 16 kHz, for a take that is read from the screen (`OneReading`). Nil for
     /// every other one.
     public let sound: [Float]?
@@ -480,7 +477,6 @@ public struct FinishedTake: Sendable {
         isLate: Bool,
         isOtherVoice: Bool = false,
         holdReason: DraftHoldReason? = nil,
-        heldWhisper: [Float]? = nil,
         sound: [Float]? = nil
     ) {
         self.session = session
@@ -499,7 +495,6 @@ public struct FinishedTake: Sendable {
         self.isLate = isLate
         self.isOtherVoice = isOtherVoice || holdReason != nil
         self.holdReason = holdReason
-        self.heldWhisper = heldWhisper
         self.sound = sound
     }
 }
@@ -617,7 +612,7 @@ public final class DictationController {
     /// the currently active foreground session.
     public var onFinishedTake: (@MainActor (FinishedTake) -> Bool)?
     /// Whether a take is a line that the person reads from the screen, to teach Ramble their voice
-    /// (`OneReading`). `onFinishedTake` gets its sound, too, and its words never wait for a click:
+    /// (`OneReading`). `onFinishedTake` gets its sound, too, and its words are never left out:
     /// whose they are the lesson finds out.
     public var isReadFromTheScreen: (@MainActor (DictationSessionID) -> Bool)?
     /// A finished take whose words were written, for the numbers about whispers
@@ -704,7 +699,7 @@ public final class DictationController {
     public var readsLipsWithoutASound: (@MainActor () -> Bool)?
     /// What the small network says of a take that only one microphone heard, whether or not it aims the three.
     public var signsOfOneMicrophone: (@Sendable (_ samples: [Float]) async -> AimSigns?)?
-    /// What the English model hears in a whisper that would wait for a click, with how certain it is of each word.
+    /// What the English model hears in a whisper that would stay out, with how certain it is of each word.
     public var certainEnglish: (@Sendable (_ samples: [Float]) async -> [TwoReaders.Word]?)?
     /// How far the input of the microphone that just opened is turned up, in dB. The
     /// system may be slow to answer, so it is asked early, and no take waits for it.
@@ -773,7 +768,7 @@ public final class DictationController {
     /// why. Never asked about a touched key, nor where the message already says what to do.
     public var explainSilence: (@MainActor (_ usual: DictationNotice?, _ unheard: Unheard) -> DictationNotice?)?
 
-    /// Words were put in that Ramble isn't sure of. They no longer wait for a click, so the app
+    /// Words were put in that Ramble isn't sure of. Nobody was asked, so the app
     /// offers to take them back. Called once they have landed.
     public var onUnsureWordsWritten: (@MainActor (DictationSessionID, TargetApplication?) -> Void)?
     /// When the last words went into somebody's window. Whatever is typed there since is the person's.
@@ -812,15 +807,14 @@ public final class DictationController {
     public var isUntaughtWhisper: (
         @MainActor (_ samples: [Float], _ microphone: String?, _ inputLevel: Double?) async -> Bool
     )?
-    /// Offers the whisper lesson once such a take is over and nobody dictates. Where it
-    /// returns `false`, nothing was shown, and the notice of today comes instead.
-    public var offerWhisperLesson: (@MainActor (DictationSessionID) -> Bool)?
+    /// Such a take is over and nobody dictates: the app may offer the whisper lesson, in its own window.
+    public var offerWhisperLesson: (@MainActor (DictationSessionID) -> Void)?
     /// Whether Voice Lock is on and knows the person. Where it doesn't, the aimed microphones
     /// alone say who speaks to this Mac: the second one still reads an English whisper there,
-    /// and words that surely nobody said to it wait for a click. Nil changes nothing.
+    /// and words that surely nobody said to it stay out. Nil changes nothing.
     public var knowsVoice: (@MainActor () -> Bool)?
     /// Reads a take without Voice Lock. Asked for a whisper that the Lock left blank
-    /// (`BlankWhisper`), whose words then wait for a click. `besidePeople` where only the
+    /// (`BlankWhisper`), which then goes in or stays out. `besidePeople` where only the
     /// aimed microphones heard the whisper (`LoudEmptyTake.whisper`).
     public var readWithoutVoiceLock: (@Sendable (_ samples: [Float], _ besidePeople: Bool) async -> String?)?
     /// Why a take stayed blank under Voice Lock, for the local journal.
@@ -1598,9 +1592,7 @@ public final class DictationController {
             return
         }
         guard case let .started(startedURL) = outcome else {
-            if case let .failed(message) = outcome {
-                await fail(session: session, with: .capture(message))
-            }
+            await fail(session: session)
             return
         }
 
@@ -1885,12 +1877,51 @@ public final class DictationController {
     }
 
     private static var microphoneCameTooLate: DictationNotice {
-        DictationNotice(
-            kind: .failure,
-            message: L10n.tr("Starting the microphone took too long. Dictation was stopped."),
-            wordsDidNotLand: true,
-            reason: .microphoneStartTimedOut
+        microphoneStopped(.lost, reason: .microphoneStartTimedOut)
+    }
+
+    /// Where the sound of a dictation is that nobody wrote down.
+    private enum SoundPlace {
+        case inRamble(URL)
+        /// Left where the next start of the app finds it.
+        case nextStart
+        /// Nobody knows it, and it didn't become known in time.
+        case perhaps
+        case lost
+        /// The person deleted it.
+        case deleted
+
+        var url: URL? { if case let .inRamble(url) = self { url } else { nil } }
+    }
+
+    /// The one message about a dictation that failed: what happened, and where its sound is.
+    private static func notice(
+        _ topic: NoticeTopic, _ whatHappened: String, _ sound: SoundPlace, reason: DictationFailureReason?
+    ) -> DictationNotice {
+        // "Open Ramble" leads there.
+        let isShown = topic.button == .openRamble
+        let whereItIs = switch sound {
+        case .inRamble where isShown: ""
+        case .inRamble where topic == .notWrittenDown: L10n.tr(" The recording is in Ramble.")
+        case .inRamble: L10n.tr(" What you said until then is in Ramble.")
+        case .nextStart: L10n.tr(" Your recording is saved. You’ll find it in Ramble the next time you open it.")
+        case .perhaps: " " + L10n.tr("If Ramble can bring this recording back, you’ll find it in Ramble.")
+        case .lost: L10n.tr(" The recording couldn’t be kept.")
+        case .deleted: ""
+        }
+        let isLost = if case .lost = sound { !isShown } else { false }
+        return DictationNotice(
+            kind: .failure, topic: isLost ? .speechIsLost : topic, message: whatHappened + whereItIs,
+            recoveryAudio: sound.url, reason: reason
         )
+    }
+
+    private static func microphoneStopped(_ sound: SoundPlace, reason: DictationFailureReason) -> DictationNotice {
+        notice(.microphoneStopped, L10n.tr("The microphone stopped."), sound, reason: reason)
+    }
+
+    private static func notWrittenDown(_ sound: SoundPlace, reason: DictationFailureReason) -> DictationNotice {
+        notice(.notWrittenDown, L10n.tr("Couldn’t write this down."), sound, reason: reason)
     }
 
     /// Keeps the earlier of the current deadline and the new one.
@@ -2108,24 +2139,6 @@ public final class DictationController {
         disposer.submit(isOwnWhole ? copy : own)
     }
 
-    /// Whether a dictation that could not be finished ends up in the list of
-    /// dictations. With History off there is no list for it, and its sound
-    /// waits outside for a few days.
-    private var isUnfinishedListed: Bool { historyEndsWithApp?() == false }
-
-    /// Where the person finds a dictation whose sound could not be filed yet.
-    private var audioIsSaved: String {
-        isUnfinishedListed
-            ? L10n.tr(" Your recording is saved. You’ll find it in Ramble the next time you open it.")
-            : L10n.tr(" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings.")
-    }
-
-    private var possibleRecovery: String {
-        isUnfinishedListed
-            ? L10n.tr("If Ramble can bring this recording back, you’ll find it in Ramble.")
-            : L10n.tr("If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings.")
-    }
-
     /// Asks `isUntaughtWhisper`. What Voice Lock found is known already, so this takes a
     /// moment; whoever goes on dictating never waits for it.
     private func wasUntaughtWhisper(
@@ -2150,14 +2163,14 @@ public final class DictationController {
     /// The words of a whisper that Voice Lock left blank, written as every dictation is, or
     /// nothing. Whoever goes on dictating at once never waits for them.
     private func wordsOfABlankWhisper(
-        _ samples: [Float], signs: VoiceLockWhisperSigns, aim: AimSigns?, target: TargetApplication?,
+        _ samples: [Float], signs: VoiceLockWhisperSigns, aim: AimSigns?, isSoftVoice: Bool, target: TargetApplication?,
         session: DictationSessionID
     ) async -> TextPipeline.Run? {
         let route = readTwiceRoute.flatMap { $0.session == session ? $0.route : nil }
         var words: TextPipeline.Run?
         let isAlone = BlankWhisper.isOne(signs)
-        if nextTakes.isEmpty, canGoOn(session), isAlone || aim?.isWhisper == true {
-            words = await readBlankWhisper(samples, besidePeople: !isAlone, target: target, session: session)
+        if nextTakes.isEmpty, canGoOn(session), isAlone || isSoftVoice || aim?.isWhisper == true {
+            words = await readBlankWhisper(samples, besidePeople: !isAlone && !isSoftVoice, target: target, session: session)
         }
         if canGoOn(session) {
             onBlankTake?(WhisperNumbers(wasOffered: words != nil, route: route, aim: aim, signs: signs))
@@ -2165,18 +2178,20 @@ public final class DictationController {
         return words
     }
 
-    /// Whether a whisper that Voice Lock left blank goes in without a question: somebody whispered, and nobody talks.
-    /// Three microphones know that by themselves. Who has "Aim the microphones at me" off, or a Mac with one, has no
-    /// answer yet. There the English model is asked, which has just read it: it writes words for an empty room, too, but
-    /// it doubts them. Of a colleague's words it is as sure as of the person's, so it isn't asked where there may be a
-    /// voice. Otherwise, for other languages, and without that model, the network listens to the one microphone: it takes
-    /// no voice for a whisper, but misses the softest whispers. Neither knows whose whisper it is, so one that is nothing
-    /// like the person still waits.
-    /// All of them are asked only here, where the words would wait for a click.
+    /// Whether a whisper that Voice Lock left blank goes in, or stays in History. Three microphones and the voice know
+    /// that by themselves (`BlankWhisper.isProbablyThePerson`). Who has "Aim the microphones at me" off, or a Mac with
+    /// one, has no answer yet. There the English model is asked, which has just read it: it writes words for an empty
+    /// room, too, but it doubts them. Of a colleague's words it is as sure as of the person's, so it isn't asked where
+    /// there may be a voice. Otherwise, for other languages, and without that model, the network listens to the one
+    /// microphone: it takes no voice for a whisper, but misses the softest whispers. Neither knows whose whisper it is,
+    /// so one that is nothing like the person stays out.
+    /// All of them are asked only here, where the words would stay out.
     private func isOneWhisper(
         _ samples: [Float], signs: VoiceLockWhisperSigns, in recording: CapturedRecording
     ) async -> Bool {
-        if let aim = recording.aimSigns { return BlankWhisper.isTheOnlyOne(signs, aim: aim) }
+        if let aim = recording.aimSigns {
+            return await BlankWhisper.isProbablyThePerson(signs, aim: aim, voice: voiceMarksForLostWords?(samples))
+        }
         guard recording.pieceSigns.isEmpty, BlankWhisper.isOne(signs),
               await !BlankWhisper.isSomebodyElses(voiceMarksForLostWords?(samples)) else { return false }
         if let certainEnglish, !BlankWhisper.mayHoldAVoice(signs), samples.count <= SecondEarSource.longestTake {
@@ -2263,7 +2278,10 @@ public final class DictationController {
             guard canGoOn(session) else { return nil }
         }
         let isWritten = written.map { EmptyTakeFallback.hasSpokenContent($0.output.text) } == true
-        let report = LipsReport(film.sight, isWritten ? .onlyLips : said == nil ? film.sight.problem ?? .noAnswer : .notSure)
+        let report = LipsReport(
+            film.sight, isWritten ? .onlyLips : said == nil ? film.sight.problem ?? .noAnswer : .notSure,
+            alone: said.map { .init($0, expectsEnglish: ear.expectsEnglish) }
+        )
         lastSight = (session, report)
         onLipsReport?(report)
         return isWritten ? written : nil
@@ -2324,36 +2342,39 @@ public final class DictationController {
         if said == nil, state == .idle, nextTakes.isEmpty { onUnsureWordsWritten?(session, target) }
     }
 
-    /// Keeps a guess for the person's click. With Rewrite it is an instruction, and a click asks for that,
-    /// never pastes it over the selection.
-    /// - Parameter whisper: the sound of a whisper that Voice Lock left without a word.
-    private func hold(
-        _ guess: String, because reason: DraftHoldReason, whisper: [Float]? = nil, recording: CapturedRecording,
-        target: TargetApplication?, session: DictationSessionID
+    /// Not surely the person's, so nothing goes in and nobody is asked. The take is in History with its words, and one
+    /// short line says so. With Rewrite they are an instruction, and a guess changes no text.
+    private func stayOut(
+        _ text: String, words: [ASRResult.Word] = [], because reason: DraftHoldReason,
+        leftOutByLock: Bool = false, lockCouldNotCheck: Bool = false,
+        recording: CapturedRecording, target: TargetApplication?, session: DictationSessionID
     ) async {
-        let isInstruction = transformBeforeInsert != nil
-        if isInstruction { pendingEditInstruction = guess }
         guard let archive = await archiveTake(
-            text: isInstruction && historyEndsWithApp?() == true ? "" : guess, recording: recording, words: [], target: target,
-            wordsLeftOut: whisper != nil, lockCouldNotCheck: false, keepForRecoveryOnLoss: true, trackRetryFile: true,
-            session: session, isOtherVoice: true, holdReason: reason, blankWhisper: whisper
-        ) else {
-            if isInstruction { pendingEditInstruction = nil }
-            return
-        }
-        let isSaved = archive != .notKept
-        let notice = isInstruction
-            ? otherVoiceEditNotice(saved: isSaved, reason: reason) : otherVoiceNotice(text: guess, saved: isSaved, reason: reason)
-        await end(session, saying: notice, audioNotSaved: archive == .textOnly)
+            text: text, recording: recording, words: words, target: target, wordsLeftOut: leftOutByLock,
+            lockCouldNotCheck: lockCouldNotCheck, keepForRecoveryOnLoss: true, trackRetryFile: true,
+            session: session, isOtherVoice: true, holdReason: reason
+        ) else { return }
+        await end(
+            session, saying: Self.leftOut(because: reason, isKept: archive != .notKept), audioNotSaved: archive == .textOnly
+        )
     }
 
     private func canGoOn(_ session: DictationSessionID) -> Bool { shouldContinue(session) && !isRunningTakeDeleted }
 
+    /// The only message about a take that ended without one, because nobody knew yet where its sound is.
     private func reportLate(_ notice: DictationNotice, for session: DictationSessionID, file: RecordingDisposition) {
-        guard state == .idle, currentSession == nil, nextTakes.isEmpty, panel?.session == session,
-              file.state != .deleteRequested, deletedThrough.map({ session > $0 }) ?? true else { return }
+        guard file.state != .deleteRequested, deletedThrough.map({ session > $0 }) ?? true else { return }
+        // A later dictation has the window by now, and the ear.
+        let isNews = state == .idle && currentSession == nil && nextTakes.isEmpty && panel?.session == session
+        guard isNews || notice.kind == .failure else { return }
         onNotice?(notice)
-        if currentSession == nil { presentNotice(notice, session: session) }
+        guard isNews else {
+            if notice.topic.outlastsTheNextTake { presentNotice(notice, session: session) }
+            return
+        }
+        guard currentSession == nil else { return }
+        if notice.wordsDidNotLand { soundDispatcher.submit(session: session) }
+        presentNotice(notice, session: session)
     }
 
     /// The sweep skipped this file while the microphone or reader still needed it.
@@ -2376,13 +2397,13 @@ public final class DictationController {
         return true
     }
 
-    /// Move a proven-readable take into safekeeping and word the outcome.
+    /// Move a proven-readable take into safekeeping, and say where it is.
     /// A zero-header or still-draining file is left in Takes for launch-time
     /// repair instead of being advertised as a usable recovery recording.
     private func preserveForRetry(
         _ recording: CapturedRecording,
         session: DictationSessionID
-    ) async -> (saved: URL?, suffix: String) {
+    ) async -> SoundPlace {
         defer {
             pendingFiles[session] = nil
             if !isCurrent(session) { activeRecoveryTickets[session] = nil }
@@ -2415,8 +2436,8 @@ public final class DictationController {
                 saved = nil
             case .deleted:
                 saved = nil
-            case let .notCommitted(_, reason):
-                return (nil, L10n.tr(" The recording couldn't be kept: %@", String(describing: reason)))
+            case .notCommitted:
+                return .lost
             }
             if source.rebuiltFromPCM, saved != nil {
                 // The complete rebuilt WAV is now in Recovery. The original
@@ -2425,15 +2446,7 @@ public final class DictationController {
                 // is still being released.
                 disposer.submit(recording.url)
             }
-            return (
-                saved,
-                saved == nil
-                    ? L10n.tr(" The recording couldn’t be kept.")
-                    : isUnfinishedListed
-                        ? L10n.tr(" The recording is in Ramble, where you can transcribe it again.")
-                        : L10n.tr(" The recording is kept on this Mac for a few days")
-                            + L10n.tr(" (Settings → Advanced → Show support folder).")
-            )
+            return saved.map(SoundPlace.inRamble) ?? .lost
         } catch {
             let disposition = recording.disposition
             let onDisk = (try? await withTranscriptionDeadline(recoveryForegroundGrace) {
@@ -2443,20 +2456,20 @@ public final class DictationController {
             if (onDisk || timedOut), disposition.state != .deleteRequested {
                 leftForRecovery.append(disposition)
             }
-            if timedOut { return (nil, " " + possibleRecovery) }
-            return (nil, onDisk ? audioIsSaved : L10n.tr(" The recording couldn’t be kept."))
+            return timedOut ? .perhaps : onDisk ? .nextStart : .lost
         }
     }
 
+    /// The foreground waits only a moment for the disk. `nil` where that wasn't enough: then nothing is
+    /// said now, and `say` words the one message once it is known where the sound is, or can't be.
     private func preserveWithinForegroundGrace(
         _ recording: CapturedRecording,
-        session: DictationSessionID
-    ) async -> (saved: URL?, suffix: String) {
-        guard startHandover(recording, session: session) else { return (nil, "") }
+        session: DictationSessionID,
+        say: @escaping @MainActor (SoundPlace) -> DictationNotice
+    ) async -> SoundPlace? {
+        guard startHandover(recording, session: session) else { return .deleted }
         let background = Task { [weak self] in
-            guard let self else {
-                return (saved: URL?.none, suffix: L10n.tr(" The recording couldn’t be kept."))
-            }
+            guard let self else { return SoundPlace.lost }
             return await self.preserveForRetry(recording, session: session)
         }
         do {
@@ -2464,18 +2477,14 @@ public final class DictationController {
                 await background.value
             }
         } catch {
-            Task { [weak self, foreground = finalizationTask] in
-                let late = await background.value
+            Task { [weak self, foreground = finalizationTask, recordingPreserveDeadline] in
+                let sound = (try? await withTranscriptionDeadline(recordingPreserveDeadline) {
+                    await background.value
+                }) ?? .perhaps
                 await foreground?.value
-                let notice = DictationNotice(
-                    kind: late.saved == nil ? .warning : .info,
-                    message: late.suffix.trimmingCharacters(in: .whitespaces),
-                    recoveryAudio: late.saved, wordsDidNotLand: true
-                )
-                self?.reportLate(notice, for: session, file: recording.disposition)
+                self?.reportLate(say(sound), for: session, file: recording.disposition)
             }
-            let hint = activeRecoveryTickets[session] == nil ? "" : ". " + possibleRecovery
-            return (nil, " " + L10n.tr("Saving recording") + hint)
+            return nil
         }
     }
 
@@ -2487,6 +2496,7 @@ public final class DictationController {
     /// the person is given (`BlankWhisper.isAVoice`).
     /// `hadWords` says the recognizer wrote words before the lock took them
     /// out: that take was speech, however quiet, and is never called silence.
+    /// `keptOut` are those words. Where the lips say them, too, they were the person's.
     private func endWordlessTake(
         _ recording: CapturedRecording,
         samples: [Float]?,
@@ -2494,9 +2504,10 @@ public final class DictationController {
         session: DictationSessionID,
         leftOutByLock: Bool = false,
         hadWords: Bool = false,
+        keptOut: String? = nil,
         lockCouldNotCheck: Bool = false,
         isDoubted: Bool = false,
-        interruption: String? = nil,
+        interruption: DictationNotice? = nil,
         cleaner: (any VoiceCleanerTakeRunning)? = nil
     ) async {
         defer { cleaner?.cancel() }
@@ -2533,17 +2544,19 @@ public final class DictationController {
         let isRead = isReadFromTheScreen?(session) == true, sound = silent ? nil : heard
         let isEnglishExpected = currentTake?.expectsEnglish ?? expectsEnglish
         /// The person moved their lips and nobody was heard, or nobody knew whose words `heard` were.
-        func wasReadFromTheLips(besides heard: String? = nil, refusedAVoice: Bool = false, besideAVoice: Bool = false) async -> Bool {
+        func wasReadFromTheLips(
+            besides heard: String? = nil, refusedAVoice: Bool = false, besideAVoice: Bool = false, isTheirSoftVoice: Bool = false
+        ) async -> Bool {
             guard interruption == nil, !short, !isTouch, !isRead, let run = await wordsWithoutASound(
                 lasting: recording.duration, in: sound, besides: OnlyLips.Ear(
-                    text: heard, signs: recording.aimSigns, expectsEnglish: isEnglishExpected, refusedAVoice: refusedAVoice,
-                    isBesideAVoice: besideAVoice
+                    text: heard, signs: recording.aimSigns, expectsEnglish: isEnglishExpected, isTheirSoftVoice: isTheirSoftVoice,
+                    refusedAVoice: refusedAVoice, isBesideAVoice: besideAVoice
                 ),
                 target: target, session: session
             ) else { return false }
-            // With Rewrite it is an instruction, and a guess changes no text without a click.
+            // With Rewrite it is an instruction, and a guess changes no text.
             if transformBeforeInsert != nil {
-                await hold(run.output.text, because: .onlyLips, recording: recording, target: target, session: session)
+                await stayOut(run.output.text, because: .onlyLips, recording: recording, target: target, session: session)
             } else {
                 await write(run, unheardIn: recording, target: target, session: session)
             }
@@ -2558,22 +2571,18 @@ public final class DictationController {
             if short && !empty && !silent {
                 // A late microphone can leave less sound than the length of the press.
                 if !isHandsFree, recording.duration >= SilentTakePolicy.tap, heard?.isEmpty == false {
-                    let hint = DictationNotice(kind: .info, message: L10n.tr("Too short. Hold the key a little longer."))
+                    let hint = DictationNotice(kind: .info, topic: .tooShort, message: L10n.tr("Too short. Hold the key a little longer."))
                     await report(hint, session: session)
                 }
                 return await finishWithoutInsertion(session: session)
             }
-            let silence = short ? DictationNotice(
-                kind: .failure,
-                message: L10n.tr("The microphone recorded nothing. Check that the right microphone is chosen and not muted."),
-                reason: .silentInput
-            ) : DictationNotice(
-                kind: .warning,
-                message: microphoneName?().map { L10n.tr("Heard only silence from %@.", $0) }
-                    ?? L10n.tr("Nothing was recognized, so nothing was inserted."),
-                wordsDidNotLand: true
+            let silence = DictationNotice(
+                kind: short ? .failure : .warning, topic: .noSound,
+                message: microphoneName?().map { L10n.tr("No sound from %@.", $0) } ?? L10n.tr("The microphone recorded nothing."),
+                wordsDidNotLand: true, reason: short ? .silentInput : nil
             )
-            notice = explainSilence?(silence, empty || silent ? .deadSilent : .tooQuiet) ?? silence
+            let why = lipsWereUnclear(in: session) ? Unheard.refused : empty || silent ? .deadSilent : .tooQuiet
+            notice = explainSilence?(silence, why) ?? silence
         } else {
             let isTap = isEmptyTap(recording)
             var voiceWasRefused = leftOutByLock && !lockCouldNotCheck && hadWords, isOnlyTheRoom = false
@@ -2583,10 +2592,16 @@ public final class DictationController {
             if leftOutByLock, !lockCouldNotCheck, let heard, !heard.isEmpty {
                 let signs = await Task.detached(priority: .userInitiated) { BlankWhisper.signs(of: heard) }.value
                 isBesideAVoice = !isSoft && (BlankWhisper.isAVoice(signs) || BlankWhisper.isACrowd(signs, aim: recording.aimSigns))
+                let isWhisper = BlankWhisper.isOne(signs) || recording.aimSigns?.isWhisper == true
+                let isSoftVoice = !isWhisper && BlankWhisper.mayBeASoftVoice(aim: recording.aimSigns, isSoft: isSoft)
                 if !isTap, !isRead, interruption == nil, let run = await wordsOfABlankWhisper(
-                    heard, signs: signs, aim: recording.aimSigns, target: target, session: session
+                    heard, signs: signs, aim: recording.aimSigns, isSoftVoice: isSoftVoice, target: target, session: session
                 ) {
-                    if await wasReadFromTheLips(besides: run.output.text, besideAVoice: isBesideAVoice) { return }
+                    let softVoice = isSoftVoice ? await voiceMarksForLostWords?(heard) : nil
+                    if await wasReadFromTheLips(
+                        besides: run.output.text, besideAVoice: isBesideAVoice,
+                        isTheirSoftVoice: BlankWhisper.isLikeThePerson(softVoice)
+                    ) { return }
                     // The person wants their words, also where Ramble isn't sure of them. One click takes them back.
                     // Where it was compared with their whisper and is unlike it, somebody else whispered.
                     if transformBeforeInsert == nil, !isDoubted,
@@ -2596,8 +2611,9 @@ public final class DictationController {
                        ), canGoOn(session) {
                         return await write(run, unheardIn: recording, target: target, session: session)
                     }
-                    return await hold(
-                        run.output.text, because: .unverifiedWhisper, whisper: heard, recording: recording, target: target, session: session
+                    return await stayOut(
+                        run.output.text, because: isSoftVoice ? .veryQuietAmbiguous : .unverifiedWhisper,
+                        leftOutByLock: true, recording: recording, target: target, session: session
                     )
                 }
                 isOnlyTheRoom = BlankWhisper.isOnlyTheRoom(signs)
@@ -2605,9 +2621,13 @@ public final class DictationController {
             }
             // Also where Voice Lock refused a voice: a colleague's words don't take the person's from their lips.
             let wasWhispered = recording.aimSigns?.soundsWhispered == true
+            // An ear that found words says that the microphone isn't why nothing was written.
+            let foundWords = keptOut != nil
             // A voice that nobody could check is kept out like one that was refused.
             let wasKeptOut = voiceWasRefused || lockCouldNotCheck && hadWords
-            if await wasReadFromTheLips(refusedAVoice: wasKeptOut && !isSoft && !wasWhispered, besideAVoice: isBesideAVoice) { return }
+            if await wasReadFromTheLips(
+                besides: isSoft ? keptOut : nil, refusedAVoice: wasKeptOut && !isSoft && !wasWhispered, besideAVoice: isBesideAVoice
+            ) { return }
             guard shouldContinue(session) else {
                 await discard(recording.url, session: session)
                 await finishWithoutInsertion(session: session)
@@ -2679,12 +2699,12 @@ public final class DictationController {
                 // Escape: the take is thrown away, wherever its file is.
                 recording.disposition.requestDelete()
             }
-            // In a loud room nothing is gained by a microphone that hears all of it louder.
-            let unheard = isSoft
-                ? Unheard.tooQuiet : voiceWasRefused ? .refused : .other
-            let why = lockCouldNotCheck
-                ? L10n.tr("Ramble can’t tell your voice from others now. Look at “My voice” in Settings.")
-                : L10n.tr("Nothing was recognized, so nothing was inserted.")
+            // Of words that were turned down nobody is told that they were too quiet, also not where an ear
+            // found them in a soft take: louder ones would have been turned down as well. And in a loud room
+            // nothing is gained by a microphone that hears all of it louder.
+            let wasAStranger = voiceWasRefused && (foundWords || !isSoft), wasNotChecked = lockCouldNotCheck && hadWords
+            let wasTurnedDown = wasAStranger || wasNotChecked || lipsWereUnclear(in: session)
+            let unheard = wasTurnedDown ? Unheard.refused : isSoft ? .tooQuiet : .other
             func noticeFor(
                 _ source: Result<(url: URL, rebuiltFromPCM: Bool), any Error>,
                 kept: Bool
@@ -2693,21 +2713,20 @@ public final class DictationController {
                     return isTap ? nil : explainSilence?(nil, unheard)
                 }
                 let usual = usualNotice(source, kept: kept)
-                // A microphone that stood low is the better answer to a voice that wasn't heard.
-                guard kept, !isTap, !lockCouldNotCheck,
-                      usual?.readAgainSession == nil || usual?.message == refusal else { return usual }
-                // Where a voice was refused it may have been theirs, and "Transcribe again" helps more.
-                let wereUnclear = voiceWasRefused ? false : lipsWereUnclear(in: session)
-                let onlyLips = isOnlyTheRoom && sawTheFace(in: session) || wereUnclear
+                // It may have been theirs, and then a microphone doesn't help. Except where only the Lock heard anything.
+                guard kept, !isTap, !lockCouldNotCheck, usual?.topic != .notYou || voiceWasRefused && !wasAStranger else { return usual }
                 let sawTooLittle = voiceWasRefused ? false : sawTooFewPictures(in: session)
+                let onlyLips = !wasTurnedDown && isOnlyTheRoom && sawTheFace(in: session)
                 return explainSilence?(usual, sawTooLittle ? .tooFewPictures : onlyLips ? .onlyLips : unheard) ?? usual
             }
-            let refusal = L10n.tr("Your voice wasn’t heard. The recording is in Ramble.")
             func usualNotice(
                 _ source: Result<(url: URL, rebuiltFromPCM: Bool), any Error>,
                 kept: Bool
             ) -> DictationNotice? {
-                if LoudEmptyTake.shouldShowCard(
+                let isBarredByLock = leftOutByLock && !lockCouldNotCheck
+                // With History off the app says it, with how long the recording stays.
+                if kept, isBarredByLock, isTap || voiceWasRefused && historyOff { return nil }
+                let wasSomebodyElse = voiceWasRefused || LoudEmptyTake.shouldShowCard(
                     kept: kept,
                     leftOutByLock: leftOutByLock,
                     lockCouldNotCheck: lockCouldNotCheck,
@@ -2715,64 +2734,48 @@ public final class DictationController {
                     historyEndsWithApp: historyOff,
                     isOnlyTheRoom: isOnlyTheRoom,
                     cleanedMixVoice: mixVoice
-                ) {
+                )
+                // Often it was somebody else, so this is said without a sound. Now and then Voice Lock
+                // doesn't know its own person, and History reads it again without the Lock.
+                if kept, wasSomebodyElse { return Self.notYou() }
+                let whereItIs = switch source {
+                case let .failure(error):
+                    error is RecordingFinalizationTimeout || error is TranscriptionTimeout
+                        ? " " + L10n.tr("If Ramble can bring this recording back, you’ll find it in Ramble.")
+                        : L10n.tr(" The recording couldn’t be kept.")
+                case .success where !kept:
+                    L10n.tr(" Your recording is saved. You’ll find it in Ramble the next time you open it.")
+                case .success:
+                    historyOff ? L10n.tr(" The recording stays only until you quit Ramble.") : L10n.tr(" The recording is in Ramble.")
+                }
+                // That goes on with every take, and only the person can end it.
+                if wasNotChecked {
+                    let why = L10n.tr("Ramble can’t tell your voice from others now. Look at “My voice” in Settings.")
                     return DictationNotice(
-                        kind: .info,
-                        message: L10n.tr("Too noisy to be sure what you said. The recording is in Ramble."),
-                        wordsDidNotLand: false,
-                        readAgainSession: session
+                        kind: .warning, topic: .voiceNotChecked, message: kept ? why : why + whereItIs, wordsDidNotLand: true
                     )
                 }
-                if kept, leftOutByLock, !lockCouldNotCheck {
-                    // With History off the app says it, with how long the recording stays.
-                    if isTap || (voiceWasRefused && historyOff) { return nil }
-                    // Often it was somebody else, so this is said without a sound. Now and then
-                    // Voice Lock doesn't know its own person, and one click reads it without the Lock.
-                    if voiceWasRefused {
-                        return DictationNotice(
-                            kind: .info,
-                            message: refusal,
-                            wordsDidNotLand: false,
-                            readAgainSession: session
-                        )
-                    }
-                }
-                let message: String
-                switch source {
-                case let .failure(error):
-                    let timedOut = error is RecordingFinalizationTimeout || error is TranscriptionTimeout
-                    message = why + (timedOut ? " " + possibleRecovery : L10n.tr(" The recording couldn’t be kept."))
-                case .success where !kept:
-                    message = why + audioIsSaved
-                case .success where lockCouldNotCheck:
-                    message = why
-                case .success where isQuiet || isOnlyTheRoom:
-                    message = historyEndsWithApp?() == true
-                        ? L10n.tr("Too quiet to hear. The recording stays only until you quit Ramble.")
-                        : L10n.tr("Too quiet to hear. The recording is in Ramble.")
-                case .success:
-                    message = historyEndsWithApp?() == true
-                        ? L10n.tr("Nothing was recognized. The recording stays only until you quit Ramble.")
-                        : L10n.tr("Nothing was recognized. The recording is in Ramble.")
-                }
-                return DictationNotice(kind: lockCouldNotCheck ? .warning : .info, message: message, wordsDidNotLand: true)
+                return DictationNotice(
+                    kind: lockCouldNotCheck ? .warning : .info, topic: wasSomebodyElse ? .notYou : .nothingRecognized,
+                    message: (wasSomebodyElse ? Self.notYouSentence : L10n.tr("Nothing recognized.")) + whereItIs,
+                    wordsDidNotLand: true
+                )
             }
             if let arrived {
                 let kept = keepWordlessTake(
                     arrived, of: recording, leftOutByLock: leftOutByLock, lockCouldNotCheck: lockCouldNotCheck,
-                    voiceWasRefused: voiceWasRefused, wasTooQuiet: isQuiet || isOnlyTheRoom,
+                    voiceWasRefused: voiceWasRefused, wasTooQuiet: !foundWords && isQuiet || isOnlyTheRoom,
                     microphone: microphone, target: target, session: session, since: started, isLate: false
                 )
                 // The card says that the recording is in History, so it has to stay there.
                 if kept, !lockCouldNotCheck, !isTap, !historyOff, interruption == nil, let heard,
                    await wasUntaughtWhisper(heard, microphone: microphone, session: session),
                    shouldContinue(session), nextTakes.isEmpty {
-                    let today = noticeFor(arrived, kept: kept)
+                    let said = isOnlyTried?(session) == true ? noticeFor(arrived, kept: kept) : Self.notYou()
                     await finishWithoutInsertion(session: session)
                     guard state == .idle, currentSession == nil, nextTakes.isEmpty, !isRunningTakeDeleted else { return }
-                    if offerWhisperLesson?(session) != true, let today {
-                        reportLate(today, for: session, file: recording.disposition)
-                    }
+                    offerWhisperLesson?(session)
+                    if let said { reportLate(said, for: session, file: recording.disposition) }
                     return
                 }
                 guard let answer = noticeFor(arrived, kept: kept) else {
@@ -2790,25 +2793,23 @@ public final class DictationController {
                     await foreground?.value
                     let kept = keepWordlessTake(
                         late, of: recording, leftOutByLock: leftOutByLock, lockCouldNotCheck: lockCouldNotCheck,
-                        voiceWasRefused: voiceWasRefused, wasTooQuiet: isQuiet || isOnlyTheRoom,
+                        voiceWasRefused: voiceWasRefused, wasTooQuiet: !foundWords && isQuiet || isOnlyTheRoom,
                         microphone: microphone, target: target, session: session, since: started, isLate: true
                     )
-                    if let answer = noticeFor(late, kept: kept) {
+                    // One take, one message: where it was interrupted, that was said already.
+                    if interruption == nil, let answer = noticeFor(late, kept: kept) {
                         reportLate(answer, for: session, file: recording.disposition)
                     }
                 }
-                if leftOutByLock, !lockCouldNotCheck {
+                guard let interruption else {
                     await finishWithoutInsertion(session: session)
-                    if state == .idle, nextTakes.isEmpty, !isRunningTakeDeleted,
+                    if leftOutByLock, !lockCouldNotCheck, state == .idle, nextTakes.isEmpty, !isRunningTakeDeleted,
                        let heard, !heard.isEmpty {
                         onTakeFinishedAudio?(session, heard, nil)
                     }
                     return
                 }
-                notice = DictationNotice(
-                    kind: lockCouldNotCheck ? .warning : .info,
-                    message: why + " " + L10n.tr("Saving recording"), wordsDidNotLand: true
-                )
+                notice = interruption
             }
             guard shouldContinue(session) else {
                 await discard(recording.url, session: session)
@@ -2816,9 +2817,7 @@ public final class DictationController {
                 return
             }
         }
-        let outcome = interruption.map {
-            DictationNotice(kind: .failure, message: $0, reason: .recordingInterrupted)
-        } ?? notice
+        let outcome = interruption ?? notice
         await report(outcome, session: session)
         await cleanup(session: session)
         // Whatever the person was told: the lessons learn from what the Lock left out.
@@ -2826,6 +2825,24 @@ public final class DictationController {
            state == .idle, nextTakes.isEmpty, !isRunningTakeDeleted, let heard, !heard.isEmpty {
             onTakeFinishedAudio?(session, heard, outcome)
         }
+    }
+
+    private static var notYouSentence: String { L10n.tr("That didn’t sound like you.") }
+
+    /// Voice Lock left the take out. Its sound is in Ramble, where it can be read again without the Lock.
+    public static func notYou() -> DictationNotice {
+        DictationNotice(kind: .info, topic: .notYou, message: notYouSentence, wordsDidNotLand: false)
+    }
+
+    /// What is said of words that Ramble has and doesn't write. Often they were somebody else's, so it makes no sound.
+    private static func leftOut(because reason: DraftHoldReason, isKept: Bool) -> DictationNotice {
+        let isAGuess = reason == .onlyLips
+        let why = isAGuess ? DraftHoldRule.noticeMessage(for: reason) : notYouSentence
+        return DictationNotice(
+            kind: isKept ? .info : .warning, topic: isAGuess ? .nothingRecognized : .notYou,
+            message: why + (isKept ? "" : L10n.tr(" Your recording is saved. You’ll find it in Ramble the next time you open it.")),
+            wordsDidNotLand: false, reason: isKept ? nil : .storage, isOtherVoice: true, holdReason: reason
+        )
     }
 
     private func isEmptyTap(_ recording: CapturedRecording) -> Bool {
@@ -3539,12 +3556,7 @@ public final class DictationController {
                 if let expectedURL = activeRecordingURL {
                     containRecording(session, url: expectedURL)
                 }
-                let notice = DictationNotice(
-                    kind: .failure,
-                    message: L10n.tr("Couldn't record audio.") + " " + possibleRecovery,
-                    wordsDidNotLand: true,
-                    reason: .stopTimedOut
-                )
+                let notice = Self.microphoneStopped(.perhaps, reason: .stopTimedOut)
                 await report(notice, session: session)
                 await cleanup(session: session)
                 return nil
@@ -3554,8 +3566,9 @@ public final class DictationController {
                     return nil
                 }
                 onStageFailure?(.captureFreeze, freezeStarted.duration(to: .now), false)
-                if currentDisposition?.state == .keepInBackground { leaveFailedCaptureForRecovery(session) }
-                await fail(session: session, with: .capture(String(describing: error)))
+                let isLeft = currentDisposition?.state == .keepInBackground
+                if isLeft { leaveFailedCaptureForRecovery(session) }
+                await fail(session: session, isLeft ? .perhaps : .lost)
                 return nil
             }
             return await withTheSigns(of: recording, in: session)
@@ -4002,12 +4015,7 @@ public final class DictationController {
                 }
                 recordStageFailure(true)
                 leaveFailedCaptureForRecovery(session, file: recording.disposition)
-                let notice = DictationNotice(
-                    kind: .failure,
-                    message: L10n.tr("Couldn't record audio.") + " " + possibleRecovery,
-                    wordsDidNotLand: true,
-                    reason: .recordingFinishTimedOut
-                )
+                let notice = Self.microphoneStopped(.perhaps, reason: .recordingFinishTimedOut)
                 await report(notice, session: session)
                 await cleanup(session: session)
                 return nil
@@ -4024,20 +4032,14 @@ public final class DictationController {
                 // kill, fencing, and recovery if that load is genuinely wedged.
                 recording.disposition.keepInBackground()
                 currentDisposition?.keepInBackground()
-                let (saved, suffix) = await preserveWithinForegroundGrace(recording, session: session)
+                let say = { @MainActor in Self.notWrittenDown($0, reason: .modelNotReady) }
+                let sound = await preserveWithinForegroundGrace(recording, session: session, say: say)
                 guard shouldContinue(session) else {
-                    await discard(saved ?? recording.url, session: session)
+                    await discard(sound?.url ?? recording.url, session: session)
                     await finishWithoutInsertion(session: session)
                     return nil
                 }
-                let notice = DictationNotice(
-                    kind: .failure,
-                    message: (saved == nil ? L10n.tr("Preparing the speech model") + "."
-                        : L10n.tr("The speech model is still getting ready. This dictation was kept.")) + suffix,
-                    recoveryAudio: saved,
-                    reason: .modelNotReady
-                )
-                await report(notice, session: session)
+                if let sound { await report(say(sound), session: session) }
                 await cleanup(session: session)
                 return nil
             } catch is TranscriptionTimeout {
@@ -4052,19 +4054,14 @@ public final class DictationController {
                 onTranscriptionStall?()
                 recording.disposition.keepInBackground()
                 currentDisposition?.keepInBackground()
-                let (saved, suffix) = await preserveWithinForegroundGrace(recording, session: session)
+                let say = { @MainActor in Self.notWrittenDown($0, reason: .transcriptionStalled) }
+                let sound = await preserveWithinForegroundGrace(recording, session: session, say: say)
                 guard shouldContinue(session) else {
-                    await discard(saved ?? recording.url, session: session)
+                    await discard(sound?.url ?? recording.url, session: session)
                     await finishWithoutInsertion(session: session)
                     return nil
                 }
-                let notice = DictationNotice(
-                    kind: .failure,
-                    message: L10n.tr("Transcribing took too long and was stopped.") + suffix,
-                    recoveryAudio: saved,
-                    reason: .transcriptionStalled
-                )
-                await report(notice, session: session)
+                if let sound { await report(say(sound), session: session) }
                 await cleanup(session: session)
                 return nil
             } catch {
@@ -4081,19 +4078,14 @@ public final class DictationController {
                 recordStageFailure(false)
                 recording.disposition.keepInBackground()
                 currentDisposition?.keepInBackground()
-                let (saved, suffix) = await preserveWithinForegroundGrace(recording, session: session)
+                let say = { @MainActor in Self.notWrittenDown($0, reason: .recognitionFailed) }
+                let sound = await preserveWithinForegroundGrace(recording, session: session, say: say)
                 guard shouldContinue(session) else {
-                    await discard(saved ?? recording.url, session: session)
+                    await discard(sound?.url ?? recording.url, session: session)
                     await finishWithoutInsertion(session: session)
                     return nil
                 }
-                let notice = DictationNotice(
-                    kind: .failure,
-                    message: DictationError.recognition(String(describing: error)).userMessage + suffix,
-                    recoveryAudio: saved,
-                    reason: .recognitionFailed
-                )
-                await report(notice, session: session)
+                if let sound { await report(say(sound), session: session) }
                 await cleanup(session: session)
                 return nil
             }
@@ -4401,7 +4393,7 @@ public final class DictationController {
         }
         // An English whisper aimed by the small network is read by the second one, too.
         var isReadTwice = false, heardNobody = false, staysBlank = false, byMouth = false
-        /// They are sure of that sentence. Where it would wait for a click, it goes in at once.
+        /// They are sure of that sentence. Where it would stay out, it goes in.
         var lipsAreSure = false, isInUnasked = false
         /// The sentence that the lips had a say in, and the one without them.
         var lipSentence: (with: String, without: String?)?
@@ -4482,7 +4474,7 @@ public final class DictationController {
         if !isReadTwice, lips(for: session)?.reading != nil { endLips(for: session) }
         if isReadTwice {
             // The lips had their say beside the second one. Asked again, for words spoken
-            // aloud, they would also open the door to a whisper that waits for a click.
+            // aloud, they would also open the door to a whisper that stays out.
             endLips(for: session)
             // A punctuation-only first reading is blank here as well as in readTwice.
             if !EmptyTakeFallback.hasSpokenContent(effectiveText) { (effectiveText, effectiveWords) = ("", []) }
@@ -4593,7 +4585,7 @@ public final class DictationController {
         // OthersOnly and end-of-take review share one consistent decision path.
         let draftHold = draftHoldSource?(currentTake?.microphone ?? voiceReading?.microphone, voiceReading?.level)
         // Voice Lock heard none of the person's words. What the English model heard there while it
-        // followed their voice, or a mouth that is only known, waits for a click, unless the
+        // followed their voice, or a mouth that is only known, stays out, unless the
         // judge knows the whisper and its sound has words: in 9 of 19 such whispers more than half
         // of the words were wrong, and it also follows a colleague while the person is silent.
         // The same after a dictation in another language, where English was only a guess.
@@ -4715,8 +4707,8 @@ public final class DictationController {
                 if draftHold != nil || whisperOutcomeAtHold != .today || (othersOnlyDetected && !isUnlikeThePerson),
                    !isEmpty(effectiveText) {
                     // Unified DraftHoldRule / WhisperOwnerRule: never silently erase
-                    // non-empty words; hold them as a reviewable local draft instead.
-                    // What waits for a click already goes on waiting.
+                    // non-empty words; keep them in History instead.
+                    // What stays out already goes on doing so.
                     othersOnlyDetected = true
                 } else {
                     (suppressedByVoiceLock, wereOthers) = (true, true)
@@ -4776,7 +4768,7 @@ public final class DictationController {
             (recoveredText, effectiveText, effectiveWords) = (text, text, [])
         }
         // Not `spoken` and not `lands`: if today's text is empty, read `clearest`
-        // so the take can wait for a click instead of being thrown away.
+        // so its words can be kept instead of being thrown away.
         if primaryIntact, whisperOutcomeAtHold == .holdUnverifiedWhisper, !suppressedByVoiceLock,
            isEmpty(effectiveText), seen == nil, looked == nil, !mayBeQuiet,
            let clearest = whisperOwnerState?.answer?.usableClearest {
@@ -4817,8 +4809,10 @@ public final class DictationController {
             let cleaner = takeCleaner(for: session)
             await endWordlessTake(
                 recording, samples: bufferedSamples, target: insertionTarget, session: session,
-                leftOutByLock: true, hadWords: suppressedByVoiceLock || !refused.isEmpty, lockCouldNotCheck: lockCouldNotCheck,
-                isDoubted: isUnlikeThePerson || wereOthers || whisperOwnerState?.answer != nil, cleaner: cleaner
+                leftOutByLock: true, hadWords: suppressedByVoiceLock || !refused.isEmpty,
+                keptOut: suppressedByVoiceLock && !lockCouldNotCheck && !isEmpty(effectiveText) ? effectiveText : nil, lockCouldNotCheck: lockCouldNotCheck,
+                // What the small network made of it is weighed there once more, together with the voice.
+                isDoubted: isUnlikeThePerson || wereOthers && !heardNobody || whisperOwnerState?.answer != nil, cleaner: cleaner
             )
             return
         }
@@ -5519,12 +5513,7 @@ public final class DictationController {
                     target: insertionTarget, wordsLeftOut: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
                     keepForRecoveryOnLoss: true, trackRetryFile: false, session: session
                 ) else { return false }
-                let notice = DictationNotice(
-                    kind: .info,
-                    message: L10n.tr("There were no words left to type."),
-                    wordsDidNotLand: false
-                )
-                await end(session, saying: notice, audioNotSaved: archive == .textOnly)
+                await end(session, saying: nil, audioNotSaved: archive == .textOnly)
                 return false
             }
             guard !processed.text.isEmpty else {
@@ -5688,6 +5677,7 @@ public final class DictationController {
             }
             let notice = DictationNotice(
                 kind: .failure,
+                topic: .editFailed,
                 message: L10n.tr("Couldn't edit the selection: %@", error.localizedDescription),
                 wordsDidNotLand: true
             )
@@ -5696,15 +5686,15 @@ public final class DictationController {
 
         var finalOutput = processed
         let transformed = transformBeforeInsert != nil
-        /// Whether the mouth that spared this take a click was forgotten since. "Forget"
-        /// counts until the words go in: from then on only the voice can spare the click.
+        /// Whether the mouth that vouched for this take was forgotten since. "Forget"
+        /// counts until the words go in: from then on only the voice can vouch for it.
         func mouthWasForgotten() -> Bool {
             guard byMouth, aboutMouth?.mouth.isThePersons() == false else { return false }
             (byMouth, othersOnlyDetected) = (false, true)
             return true
         }
-        /// Whether the instruction waits for a click instead of changing the text.
-        func holdsTheInstruction() async -> Bool {
+        /// Whether the instruction is left out, because it may be somebody else's.
+        func leavesOutTheInstruction() async -> Bool {
             let editAcceptedFromCamera = !cameraOff && ((usedCleanedReading && cleaning?.lips != nil) || helperRun != nil || byMouth)
             let editSpoken = audioFallback != nil ? plain.text : effectiveText
             let editInstruction = audioFallback?.output.text ?? processed.text
@@ -5726,26 +5716,12 @@ public final class DictationController {
                 cachedAudioSummary: whisperOwnerAudioSummary,
                 in: scope
             ) {
-                guard canHold(recording, session: session) else {
-                    recording.disposition.requestDelete()
-                    await finishWithoutInsertion(session: session)
-                    return true
-                }
                 endLips(for: session)
                 if audioFallback != nil { (effectiveWords, wordsLeftOut) = (plain.words, plain.leftOut) }
-                pendingEditInstruction = editInstruction
-                guard let archive = await archiveTake(
-                    text: historyEndsWithApp?() == true ? "" : editInstruction,
-                    recording: recording, words: effectiveWords,
-                    target: insertionTarget, wordsLeftOut: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
-                    keepForRecoveryOnLoss: true, trackRetryFile: true, session: session,
-                    isOtherVoice: true, holdReason: holdReason
-                ) else {
-                    pendingEditInstruction = nil
-                    return true
-                }
-                let notice = otherVoiceEditNotice(saved: archive != .notKept, reason: holdReason)
-                await end(session, saying: notice, audioNotSaved: archive == .textOnly)
+                await stayOut(
+                    editInstruction, words: effectiveWords, because: holdReason, leftOutByLock: wordsLeftOut,
+                    lockCouldNotCheck: lockCouldNotCheck, recording: recording, target: insertionTarget, session: session
+                )
                 return true
             }
             return false
@@ -5754,7 +5730,7 @@ public final class DictationController {
             if let transform = transformBeforeInsert {
                 transformBeforeInsert = nil
                 _ = mouthWasForgotten()
-                if await holdsTheInstruction() { return false }
+                if await leavesOutTheInstruction() { return false }
                 do {
                     guard audioFallback == nil else { throw CancellationError() }
                     let rewritten = try await transform(processed.text, insertionTarget)
@@ -5778,42 +5754,29 @@ public final class DictationController {
         }
         guard await editTheSelection() else { return }
 
-        func holdOtherVoice(
-            text: String, words: [ASRResult.Word], wordsLeftOut: Bool, reason: DraftHoldReason = .bystanderSuspect
-        ) async {
-            guard canHold(recording, session: session) else {
-                recording.disposition.requestDelete()
-                await finishWithoutInsertion(session: session)
-                return
-            }
+        func leaveOut(_ reason: DraftHoldReason) async {
             endLips(for: session)
-            guard let archive = await archiveTake(
-                text: text, recording: recording, words: words,
-                target: insertionTarget, wordsLeftOut: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
-                keepForRecoveryOnLoss: true, trackRetryFile: true, session: session,
-                isOtherVoice: true, holdReason: reason
-            ) else { return }
-            let notice = otherVoiceNotice(text: text, saved: archive != .notKept, reason: reason)
-            await end(session, saying: notice, audioNotSaved: archive == .textOnly)
+            await stayOut(
+                finalOutput.text, words: effectiveWords, because: reason, leftOutByLock: wordsLeftOut,
+                lockCouldNotCheck: lockCouldNotCheck, recording: recording, target: insertionTarget, session: session
+            )
         }
 
         var fromEyes: Bool { (usedCleanedReading && cleaning?.lips != nil) || helperRun != nil || byMouth }
-        /// Whether what would wait for a click is still the sentence that the lips are sure of.
+        /// Whether what would be left out is still the sentence that the lips are sure of.
         func isSaidByTheLips(_ spoken: String) -> Bool {
             guard lipsAreSure, !cameraOff else { return false }
             return lipSentence?.with == spoken
         }
-        /// Whether it goes in all the same, with a way back: the lips are sure of it, or it is the only whisper in the
-        /// take. Not where something says that it was somebody else.
+        /// Whether it goes in all the same, with a way back: the lips are sure of it, or it is probably the person's.
+        /// Not where something says that it was somebody else. Without "Only me" everybody's words are welcome.
         func goesInUnasked(_ spoken: String, despite reason: DraftHoldReason) async -> Bool {
-            if isSaidByTheLips(spoken) { return true }
-            guard reason == .unverifiedWhisper, whisperOwnerState?.answer == nil, !isUnlikeThePerson, !isNobodys, let samples = bufferedSamples,
-                  !samples.isEmpty else { return false }
-            let aim = recording.aimSigns
-            guard await Task.detached(priority: .userInitiated, operation: {
-                BlankWhisper.isTheOnlyOne(BlankWhisper.signs(of: samples), aim: aim)
-            }).value else { return false }
-            // What waited anyway was not compared with the person's whisper yet.
+            if isSaidByTheLips(spoken) || knowsVoice?() == false { return true }
+            guard reason == .unverifiedWhisper, whisperOwnerState?.answer == nil, !isUnlikeThePerson, let aim = recording.aimSigns,
+                  let samples = bufferedSamples, !samples.isEmpty else { return false }
+            let signs = await Task.detached(priority: .userInitiated) { BlankWhisper.signs(of: samples) }.value
+            guard await BlankWhisper.isProbablyThePerson(signs, aim: aim, voice: voiceMarksForLostWords?(samples)) else { return false }
+            // What was in doubt anyway was not compared with the person's whisper yet.
             return onlySecondHeard ? await !isSomebodyElses() : true
         }
         var checkedOtherVoice = false
@@ -5841,9 +5804,7 @@ public final class DictationController {
                 ) {
                     isInUnasked = await goesInUnasked(effectiveText, despite: holdReason)
                     if isInUnasked { return true }
-                    await holdOtherVoice(
-                        text: finalOutput.text, words: effectiveWords, wordsLeftOut: wordsLeftOut, reason: holdReason
-                    )
+                    await leaveOut(holdReason)
                     return false
                 }
             }
@@ -5971,7 +5932,7 @@ public final class DictationController {
             // Even the language callback can turn the camera off or forget the mouth.
             if mouthWasForgotten() {
                 acceptedFromCamera = false
-                if transformed, await holdsTheInstruction() { return }
+                if transformed, await leavesOutTheInstruction() { return }
             }
             if let fallback = audioFallback {
                 // Never paste the raw instruction in place of an edit.
@@ -6012,9 +5973,7 @@ public final class DictationController {
                ) {
                 isInUnasked = await goesInUnasked(finalSpoken, despite: holdReason)
                 if !isInUnasked {
-                    await holdOtherVoice(
-                        text: finalOutput.text, words: effectiveWords, wordsLeftOut: wordsLeftOut, reason: holdReason
-                    )
+                    await leaveOut(holdReason)
                     return
                 }
             }
@@ -6036,7 +5995,7 @@ public final class DictationController {
                await scope.inTime(upTo: .milliseconds(150), { await check() }) == true,
                !cameraOff, cleaner?.isOwnerValid == true, let current = secondEar?(), maySuppressEnglish(current),
                otherVoiceWaits?() == true, scope.remaining() > .zero, !Task.isCancelled {
-                await holdOtherVoice(text: finalOutput.text, words: effectiveWords, wordsLeftOut: wordsLeftOut)
+                await leaveOut(.bystanderSuspect)
                 return
             }
             // A camera cannot defeat another-speaker review. Choose only after the
@@ -6065,7 +6024,7 @@ public final class DictationController {
             }
             // And so can the wait for the voice above.
             if acceptedFromCamera, mouthWasForgotten() {
-                if transformed { if await holdsTheInstruction() { return } } else if !(await holdAnotherVoice()) { return }
+                if transformed { if await leavesOutTheInstruction() { return } } else if !(await holdAnotherVoice()) { return }
             }
             if isInUnasked {
                 run = Self.asAGuess(TextPipeline.Run(output: finalOutput, provenance: run.provenance), for: insertionTarget)
@@ -6233,7 +6192,7 @@ public final class DictationController {
             scope: scope
         ) {
         case .pasteFromClearest:
-            // The judge can be wrong. A sentence that waits for a click goes in for its yes only
+            // The judge can be wrong. A sentence that stays out goes in for its yes only
             // where words were heard in the sound it calls the person's, and those are the text then.
             return whisperOwnerState?.heardNobody == true
                 || (othersOnlyDetected && whisperOwnerState?.usedClearest != true) ? .unverifiedWhisper : nil
@@ -6241,7 +6200,7 @@ public final class DictationController {
             return .unverifiedWhisper
         case .today:
             // Forgetting the voice meanwhile releases neither the words of the judge's
-            // sound nor those that already waited for a click.
+            // sound nor those that already stay out.
             if whisperOwnerState?.usedClearest == true || (othersOnlyDetected && draftHold == nil),
                !acceptedFromCamera { return .unverifiedWhisper }
         }
@@ -6329,10 +6288,12 @@ public final class DictationController {
         text: String, recording: CapturedRecording, words: [ASRResult.Word],
         target: TargetApplication?, wordsLeftOut: Bool, lockCouldNotCheck: Bool,
         keepForRecoveryOnLoss: Bool, trackRetryFile: Bool, session: DictationSessionID,
-        isOtherVoice: Bool = false, holdReason: DraftHoldReason? = nil, blankWhisper: [Float]? = nil, lockTookWords: Bool? = nil
+        isOtherVoice: Bool = false, holdReason: DraftHoldReason? = nil, lockTookWords: Bool? = nil
     ) async -> ArchiveResult? {
         let microphone = currentTake?.microphone
-        let wantsHistory = (onFinishedTake != nil || onTakeFinished != nil) && !isRunningTakeDeleted && historyEndsWithApp?() != true
+        // With History off, what was left out stays like every take without words: its sound, until Ramble quits.
+        let historyOff = historyEndsWithApp?() == true, onlySound = isOtherVoice && historyOff
+        let wantsHistory = (onFinishedTake != nil || onTakeFinished != nil) && !isRunningTakeDeleted && (!historyOff || onlySound)
         let source: (url: URL, rebuiltFromPCM: Bool)? = wantsHistory
             ? (try? await recoverySourceURL(for: recording))
             : nil
@@ -6345,28 +6306,27 @@ public final class DictationController {
         let kept = withExtendedLifetime(recording) {
             handOverFinishedTake(FinishedTake(
                 session: session,
-                text: text,
+                text: onlySound ? "" : text,
                 audio: isRunningTakeDeleted ? recording.url : (source?.url ?? recording.url),
                 hasWholeAudio: !wantsHistory || isRunningTakeDeleted || source != nil,
                 target: target,
                 leftOutByLock: wordsLeftOut,
                 lockTookWords: lockTookWords,
                 lockCouldNotCheck: lockCouldNotCheck,
+                voiceWasRefused: onlySound && holdReason != .onlyLips,
                 microphone: microphone,
-                words: words.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) },
+                words: onlySound ? [] : words.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) },
                 duration: recording.duration,
                 isLate: false,
                 isOtherVoice: isOtherVoice,
                 holdReason: holdReason,
-                heldWhisper: holdReason == .unverifiedWhisper && !isRunningTakeDeleted
-                    ? blankWhisper ?? (recording.aimSigns?.isWhisper == true ? recording.samples : nil) : nil,
                 sound: sound(of: recording, for: session)
             ))
         }
         let deletedBeforeCleanup = recording.disposition.state == .deleteRequested
         let cleanedUpMissingAudio: Bool
         pendingRecoveryFile = nil
-        if keepForRecoveryOnLoss, historyLost(kept) {
+        if keepForRecoveryOnLoss, historyLost(kept) || onlySound && kept != true && !isRunningTakeDeleted {
             if trackRetryFile { pendingRecoveryFile = recording.disposition }
             leaveForRecovery(recording, rebuiltFromPCM: source?.rebuiltFromPCM == true, session: session)
             cleanedUpMissingAudio = false
@@ -6506,20 +6466,11 @@ public final class DictationController {
         return said
     }
 
-    private static func withAudioNotSaved(_ notice: DictationNotice?) -> DictationNotice {
-        let message = L10n.tr("Couldn't save the audio.")
-        guard let notice else {
-            return DictationNotice(kind: .warning, message: message, wordsDidNotLand: false, reason: .storage)
-        }
-        return DictationNotice(
-            kind: notice.kind == .info ? .warning : notice.kind, message: notice.message + " " + message,
-            recoverableText: notice.recoverableText, recoveryAudio: notice.recoveryAudio,
-            wordsDidNotLand: notice.wordsDidNotLand,
-            reason: notice.recoverableText != nil ? notice.reason : (notice.reason ?? .storage),
-            insertionFailure: notice.insertionFailure,
-            isOtherVoice: notice.isOtherVoice,
-            holdReason: notice.holdReason
-        )
+    /// The words are what somebody wanted, so a missing sound is nothing to tell them. The journal hears of it.
+    private static func withAudioNotSaved(_ notice: DictationNotice?) -> DictationNotice? {
+        guard var notice, notice.recoverableText == nil, notice.reason == nil else { return notice }
+        notice.reason = .storage
+        return notice
     }
 
     /// How an insertion attempt left its take.
@@ -6653,12 +6604,13 @@ public final class DictationController {
 
     /// The system edge did not return, so we cannot truthfully claim either
     /// success or failure: a synchronous event post may have crossed its
-    /// irreversible boundary before the watchdog fired. Keep a copy and tell
-    /// the person exactly that, while freeing the next dictation immediately.
+    /// irreversible boundary before the watchdog fired. Whoever is told to
+    /// paste has the words twice then, so they look first.
     private func insertionTimeoutNotice(text: String) -> DictationNotice {
         return DictationNotice(
             kind: .warning,
-            message: L10n.tr("The paste couldn't be confirmed in time. Your words are waiting and may already be in place."),
+            topic: .mayBeThere,
+            message: L10n.tr("If your words aren’t there, press ⌘V."),
             recoverableText: text,
             wordsDidNotLand: true
         )
@@ -6668,71 +6620,18 @@ public final class DictationController {
     ///
     /// The general denial thread would lie twice here: it would say “the text is not
     /// inserted" when it is in place, and would save a second copy of the dictated
-    /// to disk. The private tool does not add up what is said without reason.
+    /// to disk. The person looks at the text and presses Return, so only the journal hears of it.
     private func returnFailureNotice() -> DictationNotice {
-        DictationNotice(
-            kind: .warning,
-            message: L10n.tr("The text was inserted, but pressing Return failed.")
-        )
-    }
-
-    /// The words are held for 1-click review, as far as the sound tells. They wait
-    /// like those that could not be pasted.
-    private func otherVoiceNotice(
-        text: String, saved: Bool, reason: DraftHoldReason = .bystanderSuspect
-    ) -> DictationNotice {
-        pendingRecovery = RecoveredDictation(text: text)
-        return DictationNotice(
-            kind: .info,
-            message: DraftHoldRule.noticeMessage(for: reason),
-            recoverableText: text,
-            wordsDidNotLand: true,
-            reason: saved ? nil : .storage,
-            isOtherVoice: true,
-            holdReason: reason
-        )
-    }
-
-    /// A spoken edit instruction held for review waits behind Retry so the
-    /// raw instruction never enters ordinary paste.
-    private func otherVoiceEditNotice(
-        saved: Bool, reason: DraftHoldReason = .bystanderSuspect
-    ) -> DictationNotice {
-        DictationNotice(
-            kind: .info,
-            message: DraftHoldRule.noticeMessage(for: reason),
-            wordsDidNotLand: true,
-            reason: saved ? nil : .storage,
-            isOtherVoice: true,
-            holdReason: reason
-        )
+        DictationNotice(kind: .warning, topic: .returnNotPressed)
     }
 
     /// The text was recognized, but it was not possible to insert it - we save it so that it does not disappear.
+    /// Why it failed goes along for the card (`WaitingWords`), which offers what works now.
     private func insertionFailureNotice(_ error: Error, text: String) -> DictationNotice {
-        let message: String
-        if let insertion = error as? TextInsertionError {
-            switch insertion {
-            case .secureInputActive:
-                // Sent and read by nobody while typing is protected. The
-                // words wait, and a tap copies them for the person's own ⌘V.
-                message = L10n.tr("macOS blocks typing right now, as in password fields. Your words are waiting.")
-            case .insertionInProgress:
-                message = L10n.tr("A previous paste is still finishing. Your words are waiting.")
-            case .clipboardRestoreFailed:
-                // Nothing was pasted and what the person had copied is gone:
-                // both are theirs to know.
-                message = L10n.tr("The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting.")
-            default:
-                message = L10n.tr("The words couldn't be pasted. They are waiting.")
-            }
-        } else {
-            message = L10n.tr("The words couldn't be pasted. They are waiting.")
-        }
-
         return DictationNotice(
             kind: .warning,
-            message: message,
+            topic: .notPasted,
+            message: L10n.tr("Not pasted."),
             recoverableText: text,
             wordsDidNotLand: true,
             reason: (error as? TextInsertionError)?.failureReason ?? .pasteFailed,
@@ -6866,15 +6765,17 @@ public final class DictationController {
     /// This is not a cancellation: the user did not click anything and continues to talk.
     /// Therefore, we stop immediately and explain the reason, and do not wait until he
     /// finishes a phrase that there is nowhere to write down.
-    public func interrupt(reason message: String) {
+    public func interrupt(reason message: String, topic: NoticeTopic = .microphoneStopped) {
         guard let session = currentSession else { return }
-        interrupt(session: session, reason: message)
+        interrupt(session: session, reason: message, topic: topic)
     }
 
     /// Token-scoped live failure delivery. Validation happens at the final
     /// MainActor mutation point, after every observer/queue hop.
-    public func interrupt(session: DictationSessionID, reason message: String) {
-        if loseNextTake(session, to: .interrupt(message)) { return }
+    public func interrupt(
+        session: DictationSessionID, reason message: String, topic: NoticeTopic = .microphoneStopped
+    ) {
+        if loseNextTake(session, to: .interrupt(message, topic)) { return }
         guard isCurrent(session) else { return }
         guard state == .preparing || state == .listening else { return }
         guard finalizationTask == nil else { return }
@@ -6885,7 +6786,10 @@ public final class DictationController {
         endCleaner(for: session)
         leaveFailedCaptureForRecovery(session)
         markStopRequested()
-        let notice = DictationNotice(kind: .failure, message: message, reason: .captureInterrupted)
+        // Nobody closed its file, so only the next start can say what is in it.
+        let notice = state == .listening && topic == .microphoneStopped
+            ? Self.notice(topic, message, .perhaps, reason: .captureInterrupted)
+            : DictationNotice(kind: .failure, topic: topic, message: message, reason: .captureInterrupted)
         containRecording(session, url: activeRecordingURL)
         let task = Task { [weak self] in
             guard let self else { return }
@@ -6905,16 +6809,18 @@ public final class DictationController {
 
     /// The microphone of one take disappeared. Token-scoped like `interrupt`:
     /// the report hops threads, and a late one must not end the next take.
-    public func preserveActiveRecording(session: DictationSessionID, reason message: String) {
-        if loseNextTake(session, to: .preserve(message)) { return }
+    public func preserveActiveRecording(
+        session: DictationSessionID, reason message: String, topic: NoticeTopic = .microphoneStopped
+    ) {
+        if loseNextTake(session, to: .preserve(message, topic)) { return }
         guard isCurrent(session) else { return }
-        preserveActiveRecording(reason: message)
+        preserveActiveRecording(reason: message, topic: topic)
     }
 
     /// System permission or device disappeared while recording.
     /// Close the WAV and save it for an explicit Retry/Delete without trying
     /// recognize or insert into an already untrusted system state.
-    public func preserveActiveRecording(reason message: String) {
+    public func preserveActiveRecording(reason message: String, topic: NoticeTopic = .microphoneStopped) {
         guard state == .preparing || state == .listening else { return }
         if state == .preparing {
             guard finalizationTask == nil, let session = currentSession else { return }
@@ -6924,7 +6830,7 @@ public final class DictationController {
             endCleaner(for: session)
             leaveFailedCaptureForRecovery(session)
             markStopRequested()
-            let notice = DictationNotice(kind: .failure, message: message, reason: .recordingInterrupted)
+            let notice = DictationNotice(kind: .failure, topic: topic, message: message, reason: .recordingInterrupted)
             containRecording(session, url: activeRecordingURL)
             let task = Task { [weak self] in
                 guard let self else { return }
@@ -6983,38 +6889,27 @@ public final class DictationController {
                 return
             }
 
-            let notice: DictationNotice
             if let recording,
                !DictationDurationPolicy.isWorthTranscribing(duration: recording.duration) {
                 await self.endWordlessTake(
-                    recording, samples: recording.samples, target: self.targetApplication,
-                    session: session, interruption: message
+                    recording, samples: recording.samples, target: self.targetApplication, session: session,
+                    interruption: DictationNotice(
+                        kind: .failure, topic: topic, message: message, reason: .recordingInterrupted
+                    )
                 )
                 return
-            } else {
-                var saved: URL?
-                var suffix = L10n.tr(" The recording couldn't be kept.")
-                if let recording {
-                    let outcome = await self.preserveWithinForegroundGrace(
-                        recording,
-                        session: session
-                    )
-                    saved = outcome.saved
-                    suffix = outcome.suffix
-                    guard !Task.isCancelled else {
-                        await self.discard(saved ?? recording.url, session: session)
-                        await self.cleanup(session: session)
-                        return
-                    }
-                }
-                notice = DictationNotice(
-                    kind: .failure,
-                    message: message + suffix,
-                    recoveryAudio: saved,
-                    reason: .recordingInterrupted
-                )
             }
-            await self.report(notice, session: session)
+            let say = { @MainActor in Self.notice(topic, message, $0, reason: .recordingInterrupted) }
+            var sound: SoundPlace? = .lost
+            if let recording {
+                sound = await self.preserveWithinForegroundGrace(recording, session: session, say: say)
+                guard !Task.isCancelled else {
+                    await self.discard(sound?.url ?? recording.url, session: session)
+                    await self.cleanup(session: session)
+                    return
+                }
+            }
+            if let sound { await self.report(say(sound), session: session) }
             await self.cleanup(session: session)
         }
         finalizationTask = task
@@ -7049,13 +6944,12 @@ public final class DictationController {
         )
     }
 
-    private func fail(session: DictationSessionID, with error: DictationError) async {
+    private func fail(session: DictationSessionID, _ sound: SoundPlace = .lost) async {
         // There is no reason to show the failure of a canceled session: the person has already closed it, but
         // the message would fall on top of the one that is going now.
         guard isCurrent(session), !cancellationRequested else { return }
 
-        let notice = DictationNotice(kind: .failure, message: error.userMessage, reason: error.failureReason)
-        await report(notice, session: session)
+        await report(Self.microphoneStopped(sound, reason: .captureFailed), session: session)
         await cleanup(session: session)
     }
 
@@ -7212,7 +7106,7 @@ public final class DictationController {
             } else {
                 closeMicrophone(ofNextTakeAt: index)
             }
-        case let .failed(message):
+        case .failed:
             let take = nextTakes[index]
             // Its key was up before its turn came, so it never began.
             let cameTooLate = take.stopped != nil && capture.callOffStart(of: session)
@@ -7223,10 +7117,9 @@ public final class DictationController {
             }
             // They are speaking into nothing, and hear of it now.
             forgetNextTake(at: index)
-            let error = DictationError.capture(message)
             let notice = cameTooLate
                 ? Self.microphoneCameTooLate
-                : DictationNotice(kind: .failure, message: error.userMessage, reason: error.failureReason)
+                : Self.microphoneStopped(.lost, reason: .captureFailed)
             onNotice?(notice)
             if notice.wordsDidNotLand { soundDispatcher.submit(session: session) }
             presentNotice(notice, session: session)
@@ -7429,8 +7322,8 @@ public final class DictationController {
             if take.stopped != nil { stopArrivedBeforeTheMicrophoneOpened(session: take.session) }
         }
         switch take.loss?.reason {
-        case let .preserve(message): preserveActiveRecording(session: take.session, reason: message)
-        case let .interrupt(message): interrupt(session: take.session, reason: message)
+        case let .preserve(message, topic): preserveActiveRecording(session: take.session, reason: message, topic: topic)
+        case let .interrupt(message, topic): interrupt(session: take.session, reason: message, topic: topic)
         case nil: break
         }
     }
@@ -7684,8 +7577,11 @@ public final class DictationController {
         )
     }
 
-    /// What became of a take is said, also when a later one has the panel.
+    /// What became of a take is told to the panel, also when a later one has it. Then the panel keeps
+    /// silent, or says it once that one is over (`NoticeTopic.outlastsTheNextTake`).
     private func presentNotice(_ notice: DictationNotice, session: DictationSessionID) {
+        var notice = notice
+        notice.isOfEarlierTake = panel.map { $0.session > session } ?? false || nextTakes.contains { $0.session > session }
         let (owner, revision) = nextPanelCommand(session)
         overlayDispatcher.submit(.notice(notice, owner, revision))
     }
@@ -7718,25 +7614,6 @@ public final class DictationController {
         return difference >= .zero ? difference : nil
     }
 
-}
-
-/// Errors that the user sees.
-///
-/// Insertion failure is not included here intentionally: the text at this moment is already recognized and
-/// remains in memory, and the person should be told not “failed”, but how to get
-/// it via Copy/Retry. This does `insertionFailureNotice`.
-public enum DictationError: Error, Sendable, Equatable {
-    case capture(String)
-    case recognition(String)
-
-    public var userMessage: String {
-        switch self {
-        case .capture:
-            return L10n.tr("Couldn't record audio.")
-        case .recognition:
-            return L10n.tr("Couldn't transcribe speech.")
-        }
-    }
 }
 
 public enum DictationFailureStage: String, Codable, Sendable {

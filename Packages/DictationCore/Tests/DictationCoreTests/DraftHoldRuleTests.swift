@@ -399,7 +399,7 @@ final class DraftHoldRuleTests: XCTestCase {
         XCTAssertEqual(held.finished.first?.text, "Да, отлично")
         XCTAssertEqual(held.finished.first?.isOtherVoice, true)
         XCTAssertEqual(held.finished.first?.holdReason, .shortUtteranceUncertain)
-        XCTAssertEqual(held.waiting, "Да, отлично")
+        XCTAssertNil(held.waiting, "nobody is asked")
         XCTAssertEqual(held.notices.first?.holdReason, .shortUtteranceUncertain)
 
         let pasted = try await runController(
@@ -444,7 +444,7 @@ final class DraftHoldRuleTests: XCTestCase {
         XCTAssertEqual(held.typed, [], "unverified whisper must never auto-paste")
         XCTAssertEqual(held.finished.first?.holdReason, .unverifiedWhisper)
         XCTAssertEqual(held.finished.first?.text, "See you all at the station on friday")
-        XCTAssertEqual(held.waiting, "See you all at the station on friday")
+        XCTAssertNil(held.waiting, "nobody is asked")
     }
 
     func testControllerHoldsUnprovenChangedMicWithoutFailingOpen() async throws {
@@ -459,7 +459,7 @@ final class DraftHoldRuleTests: XCTestCase {
         )
         XCTAssertEqual(heldNoScore.typed, [])
         XCTAssertEqual(heldNoScore.finished.first?.holdReason, .microphoneChanged)
-        XCTAssertEqual(heldNoScore.waiting, "See you all at the station on friday")
+        XCTAssertNil(heldNoScore.waiting, "nobody is asked")
 
         let heldBorderline = try await runController(
             text: Self.normalWords,
@@ -494,7 +494,7 @@ final class DraftHoldRuleTests: XCTestCase {
         XCTAssertEqual(held.typed, [])
         XCTAssertEqual(held.finished.first?.holdReason, .veryQuietAmbiguous)
         XCTAssertEqual(held.finished.first?.text, "See you all at the station on friday")
-        XCTAssertEqual(held.waiting, "See you all at the station on friday")
+        XCTAssertNil(held.waiting, "nobody is asked")
     }
 
     func testControllerRoutesOthersOnlyToHoldInsteadOfErasingWhenDraftHoldActive() async throws {
@@ -521,7 +521,7 @@ final class DraftHoldRuleTests: XCTestCase {
         XCTAssertEqual(held.finished.first?.text, "The numbers for next week", "words must NEVER be erased")
         XCTAssertEqual(held.finished.first?.isOtherVoice, true)
         XCTAssertEqual(held.finished.first?.holdReason, .bystanderSuspect)
-        XCTAssertEqual(held.waiting, "The numbers for next week")
+        XCTAssertNil(held.waiting, "nobody is asked")
     }
 
     func testControllerDraftHoldExcludesWordFilterRejectedAudio() async throws {

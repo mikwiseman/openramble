@@ -382,11 +382,7 @@ enum WelcomeTrialRules {
     /// Why nothing stands in the pad. Where the recording of an ordinary take went is
     /// no matter here: what is only tried out isn't kept.
     static func missed(_ notice: DictationNotice) -> String {
-        let isQuiet = notice.message == L10n.tr("Too quiet to hear. The recording is in Ramble.")
-            || notice.message == L10n.tr("Too quiet to hear. The recording stays only until you quit Ramble.")
-        if isQuiet { return tooQuiet }
-        return notice.kind == .info && !notice.isOtherVoice && !notice.offersLouderMicrophone
-            ? noWords : notice.message
+        notice.kind == .info && !notice.isOtherVoice && !notice.offersLouderMicrophone ? noWords : notice.message
     }
 
     /// Why nothing stands in the pad after a try, and what to do another way. `nil` as

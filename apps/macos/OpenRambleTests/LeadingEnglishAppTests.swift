@@ -77,11 +77,8 @@ final class LeadingEnglishAppTests: XCTestCase {
 
     /// Nobody has to know that a whisper can be taught: the first one says so, once.
     func testTheFirstWhisperOffersTheLessonOnce() async throws {
-        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(60))
-        harness.overlayOverride = overlay
         let state = try await started()
         state.voiceLockEnabled = false
-        state.isOverFullScreenTalk = { false }
         var now = Date(timeIntervalSince1970: 1_798_272_000)
         state.voiceOfferClock = { now }
         state.voiceOfferCountVoices = { _ in SpeakerVoiceCounts(voiced: 60, one: 60, mixed: 0) }
@@ -92,28 +89,29 @@ final class LeadingEnglishAppTests: XCTestCase {
         await harness.capture.setBufferedSamples(Self.sound(whispered: false))
         _ = try await dictate(state)
         await theOfferIsDecided(state)
-        XCTAssertNil(overlay.shownTake.voiceOffer)
+        XCTAssertNil(state.homeOffer)
 
         // Without the speaker model the lesson can't begin, and the one offer waits.
         await harness.capture.setBufferedSamples(Self.sound(whispered: true))
         _ = try await dictate(state)
         await theOfferIsDecided(state)
-        XCTAssertEqual(state.voiceOfferState.firstWhisper.shownCount, 0)
+        XCTAssertNil(state.homeOffer)
         try harness.installDiarizationModelMarker()
         await state.refreshModelState()
         XCTAssertTrue(state.diarizationModelState.isReady)
 
         let inserted = try await dictate(state)
         XCTAssertEqual(inserted, clean)
-        try await waitUntil { overlay.shownTake.voiceOffer?.kind == .firstWhisper }
+        try await waitUntil { state.homeOffer?.kind == .firstWhisper }
+        state.homeOfferWasSeen()
         XCTAssertEqual(state.voiceOfferState.firstWhisper.shownCount, 1)
-        overlay.shownTake.triggerVoiceOfferAction()
+        state.openVoiceOffer(.firstWhisper)
         XCTAssertNil(state.pendingVoiceLockExtraMark, "the voice comes first")
 
         now += 30 * 86_400
         _ = try await dictate(state)
         await theOfferIsDecided(state)
-        XCTAssertNil(overlay.shownTake.voiceOffer)
+        XCTAssertNil(state.homeOffer)
         XCTAssertEqual(state.voiceOfferState.firstWhisper.shownCount, 1)
     }
 
@@ -121,11 +119,8 @@ final class LeadingEnglishAppTests: XCTestCase {
     /// two are a whisper. The worst a mistake can do is this one question: every sentence
     /// is written as it was heard.
     func testASoftWhisperOffersTheLessonTheSecondTimeAndChangesNoWord() async throws {
-        let overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(60))
-        harness.overlayOverride = overlay
         let state = try await started()
         state.voiceLockEnabled = false
-        state.isOverFullScreenTalk = { false }
         var now = Date(timeIntervalSince1970: 1_798_272_000)
         state.voiceOfferClock = { now }
         state.voiceOfferCountVoices = { _ in SpeakerVoiceCounts(voiced: 60, one: 60, mixed: 0) }
@@ -143,6 +138,7 @@ final class LeadingEnglishAppTests: XCTestCase {
             XCTAssertEqual(inserted, clean)
             XCTAssertEqual(state.history.first?.text, clean)
             await theOfferIsDecided(state)
+            state.homeOfferWasSeen()
             now += 60
             return state.voiceOfferState.firstWhisper.shownCount
         }
@@ -157,7 +153,7 @@ final class LeadingEnglishAppTests: XCTestCase {
         XCTAssertEqual(shown, 0, "the last one was more than an hour ago")
         shown = try await offers(after: soft)
         XCTAssertEqual(shown, 1)
-        XCTAssertEqual(overlay.shownTake.voiceOffer?.kind, .firstWhisper)
+        XCTAssertEqual(state.homeOffer?.kind, .firstWhisper)
         now += 30 * 86_400
         for sound in [soft, soft, soft] {
             shown = try await offers(after: sound)

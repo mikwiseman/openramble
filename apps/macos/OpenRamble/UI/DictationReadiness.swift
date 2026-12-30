@@ -1,3 +1,4 @@
+import DictationCore
 import LocalASR
 
 /// Why pressing a key now won't start anything.
@@ -15,48 +16,37 @@ enum DictationReadiness {
     /// The order is the same as the onboarding order: first permissions, then
     /// model, then warming up. A person is called the first thing that holds him, not
     /// all three at once - a list of three items in the panel for four seconds does not
-    /// read.
+    /// read. Where waiting is all there is to do, nobody needs to know what for.
     static func reason(
         accessibilityGranted: Bool,
         microphoneGranted: Bool,
         modelState: ModelState,
         isEngineReady: Bool,
         engineWasReadyBefore: Bool = false
-    ) -> String? {
-        guard accessibilityGranted else {
-            return L10n.mac("Dictation needs Accessibility access. Open Ramble.")
-        }
-        guard microphoneGranted else {
-            return L10n.mac("No microphone")
-        }
+    ) -> (topic: NoticeTopic, message: String)? {
+        guard accessibilityGranted else { return (.typingIsOff, typingIsOff) }
+        guard microphoneGranted else { return (.microphoneIsOff, L10n.tr("The microphone is off for Ramble.")) }
 
+        let isLoading = (NoticeTopic.modelIsLoading, L10n.mac("The speech model is still getting ready."))
         switch modelState {
-        case .notInstalled:
-            return L10n.mac("The speech model isn’t downloaded yet. Open Ramble.")
-        case .downloading:
-            return L10n.tr("The speech model is still downloading.")
-        case .verifying:
-            return L10n.tr("The speech model is still being checked.")
-        case .deleting:
-            return L10n.tr("The speech model is being deleted.")
+        case .notInstalled, .deleting:
+            return (.modelIsMissing, L10n.mac("The speech model isn’t downloaded yet."))
+        case .downloading, .verifying:
+            return isLoading
         case .repairRequired, .failed:
-            return L10n.mac("The speech model needs repair. Open Ramble.")
+            return (.modelIsBroken, L10n.mac("The speech model needs repair."))
         case .ready:
             break
         }
 
-        guard isEngineReady || engineWasReadyBefore else {
-            // The most offensive case: everything is installed, everything is issued, and still
-            // silence. We name the deadline - otherwise it’s unclear whether to wait a second or
-            // restart the application.
-            //
-            // Only the FIRST warm-up blocks. Once the engine has ever been
-            // ready, an unloaded engine (residency gave its memory back) must
-            // not stop the press: recording starts instantly and the reload
-            // rides under the voice.
-            return L10n.tr("The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once.")
-        }
+        // Only the FIRST warm-up blocks. Once the engine has ever been
+        // ready, an unloaded engine (residency gave its memory back) must
+        // not stop the press: recording starts instantly and the reload
+        // rides under the voice.
+        guard isEngineReady || engineWasReadyBefore else { return isLoading }
 
         return nil
     }
+
+    static var typingIsOff: String { L10n.mac("Dictation needs Accessibility access.") }
 }

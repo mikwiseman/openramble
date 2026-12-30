@@ -37,13 +37,10 @@ final class HistoryAudioSafetyTests: XCTestCase {
         XCTAssertEqual(archivedTexts, ["Ship it Friday."])
         XCTAssertEqual(audioAvailableFlags, [false], "History must be told whole audio is unavailable")
         let notices = await overlay.notices
-        XCTAssertEqual(notices.count, 1, "Expected one quiet notice when audio could not be saved: \(notices)")
-        XCTAssertEqual(notices.first?.kind, .warning)
-        XCTAssertEqual(notices.first?.message, "Couldn't save the audio.")
-        XCTAssertEqual(notices.first?.wordsDidNotLand, false)
+        XCTAssertEqual(notices, [], "the words are in, and nobody has to do anything")
     }
 
-    func testUnwritableAudioAfterCleanupEmptyMergesIntoOneNotice() async throws {
+    func testUnwritableAudioAfterCleanupEmptySaysNothing() async throws {
         let capture = UnwritableAudioCapture(samples: samples)
         let inserter = FakeInserter()
         let overlay = FakeOverlay()
@@ -69,12 +66,10 @@ final class HistoryAudioSafetyTests: XCTestCase {
 
         XCTAssertEqual(archivedTexts, ["Ship it Friday. Scratch that."])
         let notices = await overlay.notices
-        XCTAssertEqual(notices.count, 1, "Expected one merged notice: \(notices)")
-        XCTAssertEqual(notices.first?.kind, .warning)
-        XCTAssertEqual(notices.first?.message, "There were no words left to type. Couldn't save the audio.")
+        XCTAssertEqual(notices, [])
     }
 
-    func testUnwritableAudioWithFailedInsertionMergesIntoOneNotice() async throws {
+    func testUnwritableAudioWithFailedInsertionIsOneNotice() async throws {
         let capture = UnwritableAudioCapture(samples: samples)
         let inserter = FakeInserter()
         await inserter.setError(.accessibilityPermissionDenied)
@@ -104,9 +99,8 @@ final class HistoryAudioSafetyTests: XCTestCase {
         XCTAssertEqual(archivedTexts, ["Ship it Friday."])
         XCTAssertEqual(audioAvailableFlags, [false], "History must be told whole audio is unavailable")
         let notices = await overlay.notices
-        XCTAssertEqual(notices.count, 1, "Expected one merged notice: \(notices)")
+        XCTAssertEqual(notices.map(\.topic), [.notPasted])
         XCTAssertEqual(notices.first?.kind, .warning)
-        XCTAssertEqual(notices.first?.message, "The words couldn't be pasted. They are waiting. Couldn't save the audio.")
         XCTAssertEqual(notices.first?.wordsDidNotLand, true)
         XCTAssertEqual(notices.first?.recoverableText, "Ship it Friday.")
     }

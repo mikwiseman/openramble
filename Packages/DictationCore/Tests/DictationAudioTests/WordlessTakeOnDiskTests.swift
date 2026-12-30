@@ -14,7 +14,7 @@ import XCTest
 final class WordlessTakeOnDiskTests: XCTestCase {
     private var directory: URL!
     private var archived: [AVAudioFramePosition?] = []
-    private var notices: [String] = []
+    private var notices: [NoticeTopic] = []
     private var failures: [DictationFailureStage] = []
 
     override func setUp() async throws {
@@ -53,10 +53,8 @@ final class WordlessTakeOnDiskTests: XCTestCase {
         try await waitUntil(.seconds(60)) { !self.archived.isEmpty }
         XCTAssertEqual(archived, [32_001], "History gets the whole take")
         XCTAssertEqual(failures, [], "a slow disk did not lose the take")
-        XCTAssertEqual(notices, [
-            "Nothing was recognized, so nothing was inserted. Saving recording",
-            "Nothing was recognized. The recording is in Ramble."
-        ], "no claim the take was lost")
+        try await waitUntil(.seconds(60)) { !self.notices.isEmpty }
+        XCTAssertEqual(notices, [.nothingRecognized], "said once, and no claim the take was lost")
         try await waitUntil(.seconds(60)) {
             !FileManager.default.fileExists(atPath: self.directory.appending(path: "take.wav").path)
         }
@@ -74,10 +72,8 @@ final class WordlessTakeOnDiskTests: XCTestCase {
         try await waitUntil(.seconds(60)) { !self.failures.isEmpty }
         XCTAssertEqual(failures, [.readableFile])
         XCTAssertEqual(archived, [])
-        XCTAssertEqual(notices, [
-            "Nothing was recognized, so nothing was inserted. Saving recording",
-            "Nothing was recognized, so nothing was inserted. If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings."
-        ])
+        try await waitUntil(.seconds(60)) { !self.notices.isEmpty }
+        XCTAssertEqual(notices, [.nothingRecognized])
         // The writer finishes after everyone gave up on it; its file stays.
         let take = directory.appending(path: "take.wav")
         try await waitUntil(.seconds(60)) {
@@ -144,7 +140,7 @@ final class WordlessTakeOnDiskTests: XCTestCase {
             self?.archived.append(try? AVAudioFile(forReading: url).length)
             return true
         }
-        controller.onNotice = { [weak self] in self?.notices.append($0.message) }
+        controller.onNotice = { [weak self] in self?.notices.append($0.topic) }
         controller.onStageFailure = { [weak self] stage, _, _ in self?.failures.append(stage) }
         return controller
     }
@@ -156,7 +152,6 @@ final class WordlessTakeOnDiskTests: XCTestCase {
         let released = ContinuousClock.now
         controller.stop()
         try await waitUntil(.seconds(60)) { controller.state == .idle }
-        try await waitUntil(.seconds(60)) { !self.notices.isEmpty }
         return released
     }
 

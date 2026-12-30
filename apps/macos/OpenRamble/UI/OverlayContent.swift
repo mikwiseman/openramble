@@ -11,7 +11,8 @@ import Foundation
 /// it listens. Short waits at either end use only a sign, without a flash of text.
 ///
 /// When the words cannot land the capsule grows into a panel to hold them, in
-/// full, with the reason and the one action that works now. See `WaitingWords`.
+/// full, with the one action that works now. See `WaitingWords`. What else it
+/// says at all, `NoticeTopic` decides.
 struct OverlayContent: Equatable {
     /// What a notice is.
     enum Tone: Equatable {
@@ -97,10 +98,8 @@ struct OverlayContent: Equatable {
     var isSample = false
     /// The switches this person has, on or off. The block shows them while the pointer rests on it.
     var switches: [SwitchMark] = []
-    /// Button title on an actionable notice card (e.g. "Transcribe again"), or `nil`.
+    /// The button under a notice ("Turn it up"), or `nil`.
     var noticeActionTitle: String? = nil
-    /// Quiet post-dictation offer to teach the person's voice or whisper, or `nil`.
-    var voiceOffer: VoiceOffer? = nil
 
     /// Takes shorter than or equal to this show the sign and state alone;
     /// takes longer than this show the running `M:SS` timer.
@@ -146,7 +145,6 @@ struct OverlayContent: Equatable {
         // One short sentence, about a switch: the capsule is as wide as it.
         if case .switched(_, hint: nil) = outcome { return nil }
         if let waiting { return waiting.isCopied ? 356 : 384 }
-        if voiceOffer != nil { return 356 }
         if let livePreview, !livePreview.isEmpty { return 360 }
         if noticeActionTitle != nil { return 320 }
         if title != nil, !titleIsLabel { return 320 }
@@ -157,7 +155,10 @@ struct OverlayContent: Equatable {
     var usesPanel: Bool { panelWidth != nil }
 
     /// Somebody speaks, or just did, and nothing else has to be said.
-    var isTake: Bool { waiting == nil && voiceOffer == nil && outcome == nil && tone == nil }
+    var isTake: Bool { waiting == nil && outcome == nil && tone == nil }
+
+    /// Something in it can be pressed.
+    var hasButtons: Bool { waiting != nil || noticeActionTitle != nil || outcome == .unsure }
 
     /// The one sign the capsule shows.
     var glyph: StateGlyph? {
@@ -214,7 +215,6 @@ struct OverlayContent: Equatable {
         key: DictationHotkey = SettingsDefaults.hotkey,
         isPaused: Bool = false,
         size: DictationOverlaySize = .normal,
-        voiceOffer: VoiceOffer? = nil,
         switches: [SwitchMark] = []
     ) -> OverlayContent {
         // How the waiting ended is the last word on it.
@@ -245,24 +245,12 @@ struct OverlayContent: Equatable {
         // them in History before its microphone opens.
         if let waiting, state == .idle || state == .inserting {
             let label = waiting.accessibilityLabel(keyName: key.title, key: key.shortTitle)
-            let attachedOffer = (waiting.isCopied && !waiting.isLesson && waiting.note == nil) ? voiceOffer : nil
             return OverlayContent(
                 accessibilityLabel: label,
                 // Copied words are already safe on the clipboard, so speak
                 // calmly; uncopied words need immediate attention.
                 voice: .speech(label, urgent: !waiting.isCopied),
-                waiting: waiting,
-                voiceOffer: attachedOffer
-            )
-        }
-
-        // Quiet post-dictation offer when the small window is otherwise at rest.
-        if let voiceOffer, state == .idle || state == .inserting {
-            return OverlayContent(
-                title: voiceOffer.message,
-                accessibilityLabel: voiceOffer.message,
-                voice: .speech(voiceOffer.accessibilityAnnouncement, urgent: false),
-                voiceOffer: voiceOffer
+                waiting: waiting
             )
         }
 

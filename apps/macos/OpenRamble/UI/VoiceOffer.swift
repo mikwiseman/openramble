@@ -1,34 +1,26 @@
 import DictationCore
 import Foundation
 
-/// One quiet offer shown in the small dictation window after a finished take,
-/// leading straight to `VoicePage` (spoken voice or whisper lesson), or fetching the
-/// better model for a language.
+/// One quiet line on Home after a finished take, leading straight to `VoicePage`
+/// (spoken voice or whisper lesson), or fetching the better model for a language. The
+/// small window offers nothing.
 struct VoiceOffer: Equatable, Sendable {
-    let id: UUID
     let kind: VoiceOfferKind
     let message: String
     let actionTitle: String
-    let dismissTitle: String
 
     init(
-        id: UUID = UUID(),
         kind: VoiceOfferKind,
         knowsVoice: Bool = false,
-        wasWritten: Bool = false,
         megabytes: Int = 0,
         language: AppLanguage = L10n.shared.language
     ) {
-        self.id = id
         self.kind = kind
-        // "Nothing was written" is about an empty take. These words were just put in.
-        let said = kind == .whisper && wasWritten ? VoiceOfferKind.firstWhisper : kind
         // What it costs stands beside the button, not behind it.
-        message = VoiceOfferCopy.message(for: said, language: language) + (
+        message = VoiceOfferCopy.message(for: kind, language: language) + (
             kind.model != nil ? " " + Self.size(megabytes, language: language) : ""
         )
         actionTitle = Self.actionTitle(for: kind, knowsVoice: knowsVoice, language: language)
-        dismissTitle = L10n.tr("Not now", language: language)
     }
 
     /// "One download, 995 MB."
@@ -59,7 +51,4 @@ struct VoiceOffer: Equatable, Sendable {
         }
         return L10n.mac("Add my whisper…", language: language)
     }
-
-    /// Read once by VoiceOver when the offer appears.
-    var accessibilityAnnouncement: String { message }
 }

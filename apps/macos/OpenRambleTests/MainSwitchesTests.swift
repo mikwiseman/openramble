@@ -14,7 +14,7 @@ final class MainSwitchesTests: XCTestCase {
 
     override func setUp() async throws {
         harness = try AppHarness()
-        overlay = DictationOverlay(announcer: FakeAnnouncer(), offerDuration: .seconds(60))
+        overlay = DictationOverlay(announcer: FakeAnnouncer())
         harness.overlayOverride = overlay
         try harness.installModelMarker()
         try harness.installDiarizationModelMarker()
@@ -194,8 +194,8 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertEqual(still.count, 1)
     }
 
-    /// What waits for a click, because it doesn't sound like them, turns nothing either.
-    func testASentenceThatWaitsForAClickTurnsNothing() async throws {
+    /// What stays out of the text, because it doesn't sound like them, turns nothing either.
+    func testASentenceThatStaysOutTurnsNothing() async throws {
         harness.defaults.set(true, forKey: "otherVoiceWaits")
         harness.activeInputDeviceUIDOverride = { _ in "mic" }
         let state = try await makeState()
@@ -204,8 +204,9 @@ final class MainSwitchesTests: XCTestCase {
         try speaks(0.6, to: state)
         try await say("Ramble, everyone.", to: state)
         XCTAssertTrue(state.isOn(.onlyMe))
-        XCTAssertEqual(state.waitingWords?.words, "Ramble, everyone.")
+        XCTAssertNil(state.waitingWords, "nothing is asked")
         XCTAssertEqual(state.history.map(\.text), ["Ramble, everyone."])
+        XCTAssertEqual(state.history.first?.isOtherVoice, true)
         let written = await harness.inserter.insertedTexts
         XCTAssertEqual(written, [])
     }
@@ -367,17 +368,13 @@ final class MainSwitchesTests: XCTestCase {
 
     // MARK: In the menu
 
-    func testTheMenuSaysOnceHowToTurnItOff() async throws {
+    func testTheTickInTheMenuIsTheAnswer() async throws {
         let state = try await makeState()
-        XCTAssertNil(state.turnFromTheMenu(.onlyMe, on: true))
-        let told = SwitchMark(one: .onlyMe, isOn: true)
-        XCTAssertEqual(overlay.shownTake.outcome, .switched(told, hint: MainSwitch.onlyMe.howToTurnOff()))
-        await overlay.dismiss()
-        overlay.shownTake.show(.preparing, elapsed: 0)
-        overlay.shownTake.hide()
-        XCTAssertNil(state.turnFromTheMenu(.onlyMe, on: false))
-        XCTAssertNil(state.turnFromTheMenu(.onlyMe, on: true))
-        XCTAssertNil(overlay.shownTake.outcome, "the tick is the answer")
+        for isOn in [true, false] {
+            XCTAssertNil(state.turnFromTheMenu(.onlyMe, on: isOn))
+            XCTAssertEqual(state.isOn(.onlyMe), isOn)
+            XCTAssertFalse(overlay.shownTake.isVisible)
+        }
     }
 
     func testTheMenuHasBothWhereThisMacCan() async throws {
@@ -514,17 +511,13 @@ final class MainSwitchesTests: XCTestCase {
     }
 
     func testWhatIsSaidAboutThem() {
-        let original = L10n.shared.language
-        defer { L10n.shared.language = original }
-        L10n.shared.language = .english
-        let on = TakeOutcome.switched(SwitchMark(one: .onlyMe, isOn: true), hint: nil)
-        XCTAssertEqual(on.title, "“Only me” is on.")
-        XCTAssertEqual(on.message, "“Only me” is on.")
-        let off = TakeOutcome.switched(SwitchMark(one: .lips, isOn: false), hint: nil)
-        XCTAssertEqual(off.title, "“Read my lips” is off.")
-        let told = TakeOutcome.switched(SwitchMark(one: .onlyMe, isOn: true), hint: MainSwitch.onlyMe.howToTurnOff())
-        XCTAssertEqual(told.message, "“Only me” is on. To turn it off, say “Ramble, everyone”.")
-        XCTAssertGreaterThan(told.duration, on.duration, "there is more to read")
+        let mark = SwitchMark(one: .lips, isOn: true), more = LipsQuestion.alsoOnlyMe()
+        let on = TakeOutcome.switched(mark, hint: nil), told = TakeOutcome.switched(mark, hint: more)
+        XCTAssertNotEqual(mark.sentence, SwitchMark(one: .lips, isOn: false).sentence)
+        for outcome in [on, told] { XCTAssertEqual(outcome.title, mark.sentence) }
+        XCTAssertEqual(on.message, mark.sentence)
+        XCTAssertEqual(told.message, mark.sentence + " " + more)
+        XCTAssertEqual([on.topic, told.topic], [.switched, .switchedWithMore], "there is more to read")
     }
 
     // MARK: Offered
@@ -533,16 +526,13 @@ final class MainSwitchesTests: XCTestCase {
         let state = try await makeState()
         state.voiceOfferCountVoices = { _ in SpeakerVoiceCounts(voiced: 60, one: 35, mixed: 0) }
         state.evaluateVoiceOfferAfterTake(samples: MadeUpVoice.samples(seconds: 3, seed: 7), notice: nil)
-        try await waitUntil { self.overlay.shownTake.voiceOffer?.kind == .onlyMe }
-        XCTAssertEqual(overlay.shownTake.voiceOffer?.actionTitle, HearsChoice.onlyMe.title())
+        try await waitUntil { state.shownHomeOffer?.kind == .onlyMe }
+        XCTAssertEqual(state.homeOffer?.actionTitle, HearsChoice.onlyMe.title())
 
-        overlay.shownTake.triggerVoiceOfferAction()
+        state.openVoiceOffer(.onlyMe)
         XCTAssertTrue(state.isOn(.onlyMe))
+        XCTAssertNil(state.homeOffer)
         XCTAssertNil(state.requestedPlace, "the person stays where they are")
-        XCTAssertEqual(
-            overlay.shownTake.outcome,
-            .switched(SwitchMark(one: .onlyMe, isOn: true), hint: MainSwitch.onlyMe.howToTurnOff())
-        )
     }
 
     func testWhoHasJustTurnedItOffIsNotAskedThatDay() async throws {
@@ -552,16 +542,11 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertNil(state.turn(.onlyMe, on: false))
         state.evaluateVoiceOfferAfterTake(samples: MadeUpVoice.samples(seconds: 3, seed: 7), notice: nil)
         try await waitUntil { state.voiceOfferTask == nil }
-        XCTAssertNil(overlay.shownTake.voiceOffer)
+        XCTAssertNil(state.homeOffer)
 
         now += 86_401
         state.evaluateVoiceOfferAfterTake(samples: MadeUpVoice.samples(seconds: 3, seed: 7), notice: nil)
-        try await waitUntil { self.overlay.shownTake.voiceOffer?.kind == .onlyMe }
-        overlay.shownTake.dismissVoiceOfferAsNotNow()
-        now += 30 * 86_400
-        state.evaluateVoiceOfferAfterTake(samples: MadeUpVoice.samples(seconds: 3, seed: 7), notice: nil)
-        try await waitUntil { state.voiceOfferTask == nil }
-        XCTAssertNil(overlay.shownTake.voiceOffer, "one “Not now” is an answer")
+        try await waitUntil { state.homeOffer?.kind == .onlyMe }
     }
 
     // MARK: Helpers
@@ -570,7 +555,6 @@ final class MainSwitchesTests: XCTestCase {
 
     private func makeState(knowsVoice: Bool = true) async throws -> AppState {
         let state = harness.makeState()
-        state.isOverFullScreenTalk = { false }
         state.voiceOfferClock = { [weak self] in self?.now ?? .distantPast }
         await state.refreshModelState()
         try await waitUntil { state.isEngineReady }

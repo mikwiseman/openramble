@@ -65,20 +65,17 @@ struct MenuContent: View {
         case let .take(index):
             let takes = state.menuTakes
             if takes.indices.contains(index) {
-                let waiting = index == 0 ? state.heldMenuTake : nil
                 // One row with no quoted words: click pastes the dictation that waits,
                 // Option-click copies it. It isn't always the last one.
                 let paste = index == 0 ? L10n.tr("Paste last dictation") : L10n.tr("Paste")
                 Button(paste) {
                     if NSEvent.modifierFlags.contains(.option) {
                         state.copyTake(at: index)
-                    } else if let waiting {
-                        state.pasteHeldMenuTake(waiting)
                     } else {
                         state.pasteTake(at: index)
                     }
                 }
-                .shortcutColumn(index == 0 && waiting == nil ? state.lastTakeShortcut : nil)
+                .shortcutColumn(index == 0 ? state.lastTakeShortcut : nil)
                 .optionAlternate {
                     Button(index == 0 ? L10n.tr("Copy last dictation") : L10n.tr("Copy")) { state.copyTake(at: index) }
                 }

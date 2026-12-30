@@ -11,9 +11,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
         hasWhisperedSample: Bool = false,
         anotherVoiceHeard: Bool = true,
         soundsWhispered: Bool = false,
-        isOverFullScreenTalk: Bool = false,
-        isRecording: Bool = false,
-        isOverlayBusy: Bool = false
+        isRecording: Bool = false
     ) -> VoiceOfferPolicy.Context {
         VoiceOfferPolicy.Context(
             canTellVoices: canTellVoices,
@@ -21,9 +19,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
             hasWhisperedSample: hasWhisperedSample,
             anotherVoiceHeard: anotherVoiceHeard,
             soundsWhispered: soundsWhispered,
-            isOverFullScreenTalk: isOverFullScreenTalk,
-            isRecording: isRecording,
-            isOverlayBusy: isOverlayBusy
+            isRecording: isRecording
         )
     }
 
@@ -33,9 +29,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
         hasWhisperedSample: Bool = false,
         anotherVoiceHeard: Bool = false,
         soundsWhispered: Bool = true,
-        isOverFullScreenTalk: Bool = false,
-        isRecording: Bool = false,
-        isOverlayBusy: Bool = false
+        isRecording: Bool = false
     ) -> VoiceOfferPolicy.Context {
         VoiceOfferPolicy.Context(
             canTellVoices: canTellVoices,
@@ -43,9 +37,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
             hasWhisperedSample: hasWhisperedSample,
             anotherVoiceHeard: anotherVoiceHeard,
             soundsWhispered: soundsWhispered,
-            isOverFullScreenTalk: isOverFullScreenTalk,
-            isRecording: isRecording,
-            isOverlayBusy: isOverlayBusy
+            isRecording: isRecording
         )
     }
 
@@ -126,7 +118,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
             VoiceOfferPolicy.evaluateAndRecord(context: voiceContext(), state: &state, now: day1),
             .offer(.voice)
         )
-        state.recordNotNow(.voice)
+        state.voice.notNowCount += 1
         XCTAssertEqual(state.voice.notNowCount, 1)
 
         // After one "Not now", still allowed once on the next day.
@@ -134,7 +126,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
             VoiceOfferPolicy.evaluateAndRecord(context: voiceContext(), state: &state, now: day2),
             .offer(.voice)
         )
-        state.recordNotNow(.voice)
+        state.voice.notNowCount += 1
         XCTAssertEqual(state.voice.notNowCount, 2)
         XCTAssertEqual(state.voice.shownCount, 2)
 
@@ -159,47 +151,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
         )
     }
 
-    // MARK: - Never over a full-screen talk or while something records
-
-    func testNeverOverFullScreenTalkAndDoesNotSpendOfferSlot() {
-        var state = VoiceOfferState()
-        XCTAssertEqual(
-            VoiceOfferPolicy.evaluateAndRecord(
-                context: voiceContext(isOverFullScreenTalk: true),
-                state: &state,
-                now: baseTime
-            ),
-            .suppress(.fullScreenTalk)
-        )
-        XCTAssertEqual(
-            VoiceOfferPolicy.evaluateAndRecord(
-                context: whisperContext(isOverFullScreenTalk: true),
-                state: &state,
-                now: baseTime
-            ),
-            .suppress(.fullScreenTalk)
-        )
-        XCTAssertEqual(state, VoiceOfferState(), "suppressed checks must not burn a slot or day")
-
-        // Immediately eligible once the full-screen talk ends.
-        XCTAssertEqual(
-            VoiceOfferPolicy.decide(context: voiceContext(), state: state, now: baseTime),
-            .offer(.voice)
-        )
-    }
-
-    func testNeverWhenOverlayIsBusyAndDoesNotSpendOfferSlot() {
-        var state = VoiceOfferState()
-        XCTAssertEqual(
-            VoiceOfferPolicy.evaluateAndRecord(
-                context: voiceContext(isOverlayBusy: true),
-                state: &state,
-                now: baseTime
-            ),
-            .suppress(.overlayBusy)
-        )
-        XCTAssertEqual(state, VoiceOfferState())
-    }
+    // MARK: - Never while something records
 
     // MARK: - SpeakerVoiceCounts signal (without a taught voice)
 
@@ -406,7 +358,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
     private func everybody(_ change: (inout VoiceOfferPolicy.Context) -> Void = { _ in }) -> VoiceOfferPolicy.Context {
         var context = VoiceOfferPolicy.Context(
             canTellVoices: true, hasTaughtVoice: true, hasWhisperedSample: true, anotherVoiceHeard: true,
-            soundsWhispered: false, isOverFullScreenTalk: false, isRecording: false, isOnlyMe: false
+            soundsWhispered: false, isRecording: false, isOnlyMe: false
         )
         change(&context)
         return context
@@ -423,8 +375,6 @@ final class VoiceOfferPolicyTests: XCTestCase {
         XCTAssertEqual(decide { $0.isOnlyMe = true }, .suppress(.alreadyTaught), "it is on")
         XCTAssertEqual(decide { $0.hasTaughtVoice = false }, .offer(.voice), "the voice comes first")
         XCTAssertEqual(decide { $0.anotherVoiceHeard = false }, .suppress(.alreadyTaught))
-        XCTAssertEqual(decide { $0.isOverFullScreenTalk = true }, .suppress(.fullScreenTalk))
-        XCTAssertEqual(decide { $0.isOverlayBusy = true }, .suppress(.overlayBusy))
     }
 
     func testNotNowIsAnAnswerAboutOnlyMe() {
@@ -434,7 +384,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
             VoiceOfferPolicy.decide(context: everybody(), state: state, now: baseTime + 3_600), .suppress(.rateLimitedToday)
         )
         XCTAssertEqual(VoiceOfferPolicy.decide(context: everybody(), state: state, now: baseTime + 86_400), .offer(.onlyMe))
-        state.recordNotNow(.onlyMe)
+        state.onlyMe.notNowCount += 1
         XCTAssertEqual(
             VoiceOfferPolicy.decide(context: everybody(), state: state, now: baseTime + 86_400), .suppress(.dismissedTwice)
         )
@@ -535,7 +485,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
 
         state = VoiceOfferState()
         XCTAssertEqual(ask(0), .offer(model))
-        state.recordNotNow(model)
+        if language == .english { state.betterEnglish.notNowCount += 1 } else { state.betterRussian.notNowCount += 1 }
         XCTAssertEqual(ask(30), .suppress(.dismissedTwice), "one no is an answer")
 
         state = VoiceOfferState()
@@ -559,7 +509,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
     func testOneModelIsNoAnswerAboutTheOther() {
         var state = VoiceOfferState(), context = whisperContext(hasTaughtVoice: true)
         state.recordShown(.betterEnglish, at: baseTime)
-        state.recordNotNow(.betterEnglish)
+        state.betterEnglish.notNowCount += 1
         context.lacksModel = .russian
         XCTAssertEqual(
             VoiceOfferPolicy.decide(context: context, state: state, now: baseTime), .suppress(.rateLimitedToday)
@@ -592,8 +542,6 @@ final class VoiceOfferPolicyTests: XCTestCase {
             VoiceOfferCopy.message(for: .voice, language: .russian),
             "Рядом говорил кто-то ещё. Добавьте свой голос, и Ramble не будет записывать большую часть чужих слов."
         )
-        XCTAssertFalse(VoiceOfferCopy.message(for: .whisper, language: .english).isEmpty)
-        XCTAssertFalse(VoiceOfferCopy.message(for: .whisper, language: .russian).isEmpty)
         let english = VoiceOfferCopy.message(for: .firstWhisper, language: .english)
         XCTAssertEqual(english, "Whispering? Ramble makes fewer mistakes once it knows your whisper.")
         XCTAssertEqual(
@@ -647,13 +595,12 @@ final class VoiceOfferPolicyTests: XCTestCase {
         for _ in 0..<12_000 where delivered.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
         for _ in 0..<12_000 where await overlay.notices.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
 
-        let said = L10n.tr("Your voice wasn’t heard. The recording is in Ramble.")
         let notices = await overlay.notices
-        XCTAssertEqual(notices.map(\.message), [said])
+        XCTAssertEqual(notices.map(\.topic), [.notYou])
         XCTAssertEqual(delivered.count, 1)
         XCTAssertEqual(delivered.first?.stateAtCallback, .idle)
         XCTAssertEqual(delivered.first?.count, samples.count)
-        XCTAssertEqual(delivered.first?.notice?.message, said)
+        XCTAssertEqual(delivered.first?.notice?.topic, .notYou)
         XCTAssertTrue(VoiceOfferSignal.soundsWhispered(samples: samples))
     }
 

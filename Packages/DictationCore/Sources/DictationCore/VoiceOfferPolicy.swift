@@ -40,8 +40,8 @@ public struct SpeakerVoiceCounts: Codable, Sendable, Equatable {
     }
 }
 
-/// What Ramble can offer right after a finished dictation: a voice lesson, or the
-/// download that whispers gain most from.
+/// What Ramble can offer on its Home page after a finished dictation: a voice lesson, or the
+/// download that whispers gain most from. The small window offers nothing.
 public enum VoiceOfferKind: String, Codable, Sendable, Equatable, CaseIterable {
     /// No voice is taught yet, and another voice was clearly heard over or
     /// beside the person.
@@ -260,6 +260,7 @@ public struct WhispersHeard: Sendable, Equatable {
 public struct VoiceOfferState: Codable, Sendable, Equatable {
     public struct Counter: Codable, Sendable, Equatable {
         public var shownCount: Int
+        /// "Not now" on the cards of earlier versions. Such an answer still counts.
         public var notNowCount: Int
         public var lastShownAt: Date?
 
@@ -333,8 +334,8 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
         }
     }
 
-    /// A lesson was read. Its own page asks for the whisper next, so the small
-    /// window doesn't ask again on the same day.
+    /// A lesson was read. Its own page asks for the whisper next, so Home
+    /// doesn't ask again on the same day.
     public mutating func recordLesson(at now: Date) {
         voice.lastShownAt = now
     }
@@ -371,27 +372,10 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
             betterRussian.lastShownAt = now
         }
     }
-
-    public mutating func recordNotNow(_ kind: VoiceOfferKind) {
-        switch kind {
-        case .voice:
-            voice.notNowCount += 1
-        case .whisper:
-            whisper.notNowCount += 1
-        case .onlyMe:
-            onlyMe.notNowCount += 1
-        case .firstWhisper:
-            firstWhisper.notNowCount += 1
-        case .betterEnglish:
-            betterEnglish.notNowCount += 1
-        case .betterRussian:
-            betterRussian.notNowCount += 1
-        }
-    }
 }
 
-/// Pure policy deciding when Ramble offers to teach the person's voice or
-/// whisper right after a finished dictation.
+/// Pure policy deciding when Home offers to teach the person's voice or
+/// whisper after a finished dictation.
 ///
 /// Rules:
 /// - Voice offer: another voice was clearly heard and no voice is taught yet.
@@ -406,9 +390,8 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
 /// - At most once a day (`minimumInterval = 86_400` s), measured via the
 ///   explicit `now` clock parameter.
 /// - At most three times in all per offer kind, the first whisper once.
-/// - Never again after "Not now" twice for that offer kind.
-/// - Never over a full-screen talk, while something records, or while the
-///   small window is busy with another notice.
+/// - Never again for whoever answered "Not now" twice while it still was a card.
+/// - Never while something records.
 public enum VoiceOfferPolicy {
     /// Minimum time between any two offers (24 hours: at most once a day).
     public static let minimumInterval: TimeInterval = 86_400
@@ -431,7 +414,7 @@ public enum VoiceOfferPolicy {
     ) -> Bool {
         canTellVoices && writesEnglish && !hasWhisperedSample && (!hasTaughtVoice || isOnlyMe)
     }
-    /// Number of explicit "Not now" clicks after which that offer never returns.
+    /// Number of "Not now" clicks after which that offer never returns.
     public static let maxNotNowDismissals = 2
 
     /// About a download one "Not now" is an answer, and about a switch that is always in sight.
@@ -445,9 +428,7 @@ public enum VoiceOfferPolicy {
         public var hasWhisperedSample: Bool
         public var anotherVoiceHeard: Bool
         public var soundsWhispered: Bool
-        public var isOverFullScreenTalk: Bool
         public var isRecording: Bool
-        public var isOverlayBusy: Bool
         /// The take passed `mayOfferFirstWhisper`.
         public var isFirstWhisper: Bool
         /// Whether only the person's own voice is written.
@@ -461,9 +442,7 @@ public enum VoiceOfferPolicy {
             hasWhisperedSample: Bool,
             anotherVoiceHeard: Bool,
             soundsWhispered: Bool,
-            isOverFullScreenTalk: Bool,
             isRecording: Bool,
-            isOverlayBusy: Bool = false,
             isFirstWhisper: Bool = false,
             isOnlyMe: Bool = true,
             lacksModel: SecondEar.Language? = nil
@@ -473,9 +452,7 @@ public enum VoiceOfferPolicy {
             self.hasWhisperedSample = hasWhisperedSample
             self.anotherVoiceHeard = anotherVoiceHeard
             self.soundsWhispered = soundsWhispered
-            self.isOverFullScreenTalk = isOverFullScreenTalk
             self.isRecording = isRecording
-            self.isOverlayBusy = isOverlayBusy
             self.isFirstWhisper = isFirstWhisper
             self.isOnlyMe = isOnlyMe
             self.lacksModel = lacksModel
@@ -486,9 +463,7 @@ public enum VoiceOfferPolicy {
         case cannotTellVoices
         case alreadyTaught
         case noSignal
-        case fullScreenTalk
         case recording
-        case overlayBusy
         case rateLimitedToday
         case maxOffersReached
         case dismissedTwice
@@ -541,8 +516,6 @@ public enum VoiceOfferPolicy {
         let model = context.soundsWhispered ? context.lacksModel.map(VoiceOfferKind.init(better:)) : nil
         guard context.canTellVoices || model != nil else { return .suppress(.cannotTellVoices) }
         guard !context.isRecording else { return .suppress(.recording) }
-        guard !context.isOverFullScreenTalk else { return .suppress(.fullScreenTalk) }
-        guard !context.isOverlayBusy else { return .suppress(.overlayBusy) }
         // First the model that hears whispers better, and then the lesson that it learns from.
         if let model {
             return canOffer(model, state: state, now: now).map(Decision.suppress) ?? .offer(model)
@@ -598,14 +571,9 @@ public enum VoiceOfferCopy {
             return L10n.tr(
                 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say.", language: language
             )
-        case .whisper:
-            return L10n.tr(
-                "Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble.",
-                language: language
-            )
         case .onlyMe:
             return L10n.tr("Someone else was talking. Ramble can leave out most of that.", language: language)
-        case .firstWhisper:
+        case .whisper, .firstWhisper:
             return L10n.tr("Whispering? Ramble makes fewer mistakes once it knows your whisper.", language: language)
         case .betterEnglish:
             return L10n.tr("Whispering in English? A better speech model makes fewer mistakes.", language: language)

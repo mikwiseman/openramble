@@ -40,6 +40,12 @@ final class AppStateEmptyTakeTests: XCTestCase {
         try await waitUntil { state.dictationState == .idle && state.lastNotice != nil }
     }
 
+    private func nothing(_ whereItIs: String) -> String { L10n.tr("Nothing recognized.") + whereItIs }
+
+    private func noSound(from microphone: String?) -> String {
+        microphone.map { L10n.tr("No sound from %@.", $0) } ?? L10n.tr("The microphone recorded nothing.")
+    }
+
     /// Room noise, well under the speech floor.
     private let quiet = [Float](repeating: 0.001, count: 16_000)
 
@@ -53,7 +59,8 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertEqual(entry.text, "")
         XCTAssertNotNil(state.historyAudioURL(for: entry), "with its audio, to play and recognize again")
         XCTAssertEqual(state.lastNotice?.kind, .info)
-        XCTAssertEqual(state.lastNotice?.message, "Nothing was recognized. The recording is in Ramble.")
+        XCTAssertEqual(state.lastNotice?.topic, .nothingRecognized)
+        XCTAssertEqual(state.lastNotice?.message, nothing(L10n.tr(" The recording is in Ramble.")))
         let journal = String(decoding: state.diagnostics.snapshot().data, as: UTF8.self)
         XCTAssertTrue(journal.contains("dictationUnrecognized"), "the kept take is counted, numbers only")
     }
@@ -85,8 +92,7 @@ final class AppStateEmptyTakeTests: XCTestCase {
         try await dictate(state)
 
         XCTAssertEqual(
-            state.lastNotice?.message,
-            "Nothing was recognized. The recording stays only until you quit Ramble."
+            state.lastNotice?.message, nothing(L10n.tr(" The recording stays only until you quit Ramble."))
         )
         let held = try XCTUnwrap(state.history.first)
         XCTAssertEqual(state.history.map(\.text), [""])
@@ -118,7 +124,7 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertTrue(state.history.isEmpty)
         XCTAssertEqual(
             state.lastNotice?.message,
-            "Nothing was recognized, so nothing was inserted. Your recording is saved. You’ll find it in Ramble the next time you open it.",
+            nothing(L10n.tr(" Your recording is saved. You’ll find it in Ramble the next time you open it.")),
             "never points at a row that is not there"
         )
         let journal = String(decoding: state.diagnostics.snapshot().data, as: UTF8.self)
@@ -134,9 +140,9 @@ final class AppStateEmptyTakeTests: XCTestCase {
     }
 
     /// The voice is known and the small model that compares voices is not
-    /// here. The take is held back as the lock promises, the person hears why,
+    /// here. The take is held back as the lock promises, the person hears of it,
     /// and its sound is not lost, whether History is on or off.
-    func testALockWithoutItsModelHoldsTheTakeAndSaysWhy() async throws {
+    func testALockWithoutItsModelHoldsTheTakeAndSaysSo() async throws {
         for retention in [HistoryRetention.forever, .never] {
             harness.tearDown()
             harness = try AppHarness()
@@ -155,11 +161,12 @@ final class AppStateEmptyTakeTests: XCTestCase {
 
             let inserted = await harness.inserter.insertedTexts
             XCTAssertEqual(inserted, [])
-            let said = try XCTUnwrap(state.lastNotice?.message)
-            XCTAssertTrue(said.hasPrefix("Ramble can’t tell your voice from others now. Look at “My voice” in Settings."), said)
+            let said = try XCTUnwrap(state.lastNotice)
+            XCTAssertEqual(said.topic, .voiceNotChecked, "nobody can say whose voice it was")
+            XCTAssertEqual(said.kind, .warning, "Home shows it until it is put right")
+            XCTAssertTrue(said.hasButton, "it opens the page that puts it right")
             XCTAssertEqual(state.history.map(\.text), retention == .never ? [] : [""])
             if retention == .never {
-                XCTAssertTrue(said.hasSuffix("you’ll find it in the menu under Recovered Recordings."), said)
                 let take = try AppPaths(root: harness.root).takes().appending(path: "test-take.wav")
                 XCTAssertTrue(FileManager.default.fileExists(atPath: take.path))
             }
@@ -205,10 +212,8 @@ final class AppStateEmptyTakeTests: XCTestCase {
 
         XCTAssertTrue(state.history.isEmpty, "silence is not kept")
         let name = chosen?.name ?? AudioInputDevices.recordingName(of: nil)
-        XCTAssertEqual(
-            state.lastNotice?.message,
-            name.map { "Heard only silence from \($0)." } ?? "Nothing was recognized, so nothing was inserted."
-        )
+        XCTAssertEqual(state.lastNotice?.topic, .noSound)
+        XCTAssertEqual(state.lastNotice?.message, noSound(from: name))
         XCTAssertEqual(state.lastNotice?.kind, .warning)
         let journal = String(decoding: state.diagnostics.snapshot().data, as: UTF8.self)
         XCTAssertTrue(journal.contains("dictationWarning"), "silence is counted as the warning it is")
@@ -234,7 +239,7 @@ final class AppStateEmptyTakeTests: XCTestCase {
 
         try await dictate(state)
 
-        XCTAssertEqual(state.lastNotice?.message, "Heard only silence from \(chosen.name).")
+        XCTAssertEqual(state.lastNotice?.message, noSound(from: chosen.name))
     }
 
     /// Chosen and then pulled out, it is no longer what the take heard
@@ -253,7 +258,7 @@ final class AppStateEmptyTakeTests: XCTestCase {
         try await dictate(state)
 
         let fallback = try XCTUnwrap(AudioInputDevices.recordingName(of: nil))
-        XCTAssertEqual(state.lastNotice?.message, "Heard only silence from \(fallback).")
+        XCTAssertEqual(state.lastNotice?.message, noSound(from: fallback))
     }
 
     private func seedWordlessTake(text: String = "", voiceLockDeviceKey: String? = nil) throws -> AppState {

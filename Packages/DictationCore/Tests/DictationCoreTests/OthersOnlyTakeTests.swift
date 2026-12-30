@@ -120,6 +120,17 @@ final class OthersOnlyTakeTests: XCTestCase {
         }
     }
 
+    /// Words that were called others' in a soft take. The notice says that a voice was heard.
+    func testASoftVoiceOfOthersIsNotCalledTooQuiet() async throws {
+        let soft = Self.sound.map { $0 / 2 }
+        var notices: [DictationNotice] = []
+        try await take(like: 0.2, own: -20, sound: soft) { $0.onNotice = { notices.append($0) } }
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted, [])
+        XCTAssertEqual(leftOut.count, 1)
+        XCTAssertEqual(notices.map(\.topic), [.notYou])
+    }
+
     func testWithoutAWhisperLessonItIsSoForEnglishWords() async throws {
         try await take(like: 0.17, own: -20, knowsWhisper: false)
         let inserted = await inserter.insertedTexts

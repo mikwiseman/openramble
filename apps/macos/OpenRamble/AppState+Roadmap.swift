@@ -322,7 +322,9 @@ extension AppState {
     /// and starts hands-free recording immediately when ready.
     public func beginContinueLastTake(entry: HistoryEntry? = nil) {
         guard let target = entry ?? latestContinuableEntry else {
-            notify(DictationNotice(kind: .info, message: L10n.tr("There is no recent dictation to continue.")))
+            notify(DictationNotice(
+                kind: .info, topic: .nothingToContinue, message: L10n.tr("There is no recent dictation to continue.")
+            ))
             return
         }
         // Armed only together with its own take: left armed, it would swallow
@@ -544,6 +546,7 @@ extension AppState {
             persistMomentFlags()
             notify(DictationNotice(
                 kind: .info,
+                topic: .bookmarked,
                 message: L10n.tr("Bookmark added at %@.", flag.formattedTimestamp)
             ))
             return flag

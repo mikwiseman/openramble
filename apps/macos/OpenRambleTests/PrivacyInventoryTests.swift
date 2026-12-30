@@ -208,6 +208,7 @@ final class PrivacyInventoryTests: XCTestCase {
         )
 
         harness.defaults.set(2, forKey: GameRunner.nextStoryPreferenceKey)
+        harness.defaults.set(true, forKey: AppState.historyWasDamagedKey)
         harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
         harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
         harness.defaults.set(true, forKey: AppState.learnsYourLipsKey)
@@ -300,6 +301,7 @@ final class PrivacyInventoryTests: XCTestCase {
         XCTAssertFalse(fm.fileExists(atPath: placeURL.path))
         XCTAssertEqual(state.voiceOfferState, VoiceOfferState())
         XCTAssertNil(harness.defaults.object(forKey: GameRunner.nextStoryPreferenceKey))
+        XCTAssertNil(harness.defaults.object(forKey: AppState.historyWasDamagedKey))
         XCTAssertTrue(fm.fileExists(atPath: personalRoot.path))
         XCTAssertTrue(fm.fileExists(atPath: support.appending(path: "ramble-stats.json").path))
         XCTAssertTrue(fm.fileExists(atPath: support.appending(path: WhispersAndLipsStore.fileName).path))

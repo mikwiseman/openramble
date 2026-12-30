@@ -1567,131 +1567,64 @@ final class VoiceCleanerAppTests: XCTestCase {
         return state
     }
 
-    func testWordsOfAnotherVoiceWaitForAClick() async throws {
+    func testWordsOfAnotherVoiceStayOutAndNobodyIsAsked() async throws {
         let state = try await takeThatMayBeSomebodyElses(recorded: 0.1, cleaned: 0.2)
-        let words = "See you all at the station on friday"
-        var typed = await harness.inserter.insertedTexts
+        let typed = await harness.inserter.insertedTexts
         XCTAssertTrue(typed.isEmpty)
-        XCTAssertEqual(state.waitingWords?.words, words)
-        XCTAssertEqual(state.waitingWords?.cause, .otherVoice)
-        XCTAssertEqual(state.history.map(\.text), [words], "in History at once")
-        XCTAssertTrue(harness.copied.isEmpty, "the clipboard is the person's")
-
-        state.performWaitingAction()
-        try await waitUntil { state.waitingWords == nil && state.dictationState == .idle }
-        for _ in 0..<30_000 where await harness.inserter.insertedTexts.isEmpty { try await Task.sleep(for: .milliseconds(2)) }
-        typed = await harness.inserter.insertedTexts
-        XCTAssertEqual(typed, [words])
-        XCTAssertEqual(state.history.count, 1)
-    }
-
-    func testPasteLastCanOnlyShowTheHeldWordsAgain() async throws {
-        harness.copiedDismissDelay = .milliseconds(150)
-        let state = try await takeThatMayBeSomebodyElses(recorded: 0.1, cleaned: 0.2)
-        let held = try XCTUnwrap(state.waitingWords)
-        harness.copyMonitor.onPress?()
-        XCTAssertEqual(state.dictationState, .idle)
-        try await waitUntil { state.waitingWords == nil }
-        harness.copyMonitor.onPress?()
-        XCTAssertEqual(state.waitingWords, held)
-        state.keepWaitingWordsForLater()
-        state.pasteLastTake()
-        XCTAssertEqual(state.waitingWords, held)
-        let typed = await harness.inserter.insertedTexts
-        XCTAssertEqual(typed, [])
-        XCTAssertTrue(harness.copied.isEmpty)
-    }
-
-    func testFailedClicksStillNeedAClick() async throws {
-        let state = try await takeThatMayBeSomebodyElses(recorded: 0.1, cleaned: 0.2)
-        let held = try XCTUnwrap(state.waitingWords)
-        for error in [TextInsertionError.pasteNotRead, .clipboardRestoreFailed, .clipboardWriteFailed] {
-            await harness.inserter.setError(error)
-            state.performWaitingAction()
-            XCTAssertEqual(state.dictationState, .inserting)
-            try await waitUntil { state.dictationState == .idle }
-            XCTAssertEqual(state.waitingWords, held)
-            XCTAssertFalse(held.keyActs)
-            harness.copyMonitor.onPress?()
-            XCTAssertEqual(state.dictationState, .idle)
-        }
-        XCTAssertTrue(harness.copied.isEmpty)
-        await harness.inserter.setError(nil)
-        state.performWaitingAction()
-        try await waitUntil { state.dictationState == .idle }
-        let typed = await harness.inserter.insertedTexts
-        XCTAssertEqual(typed, [held.words])
-    }
-
-    func testUnsavedWordsWaitThroughAnOwnersTakeAndAFailedClick() async throws {
-        harness.defaults.set(HistoryRetention.never.rawValue, forKey: "historyRetention")
-        let state = try await takeThatMayBeSomebodyElses(recorded: 0.1, cleaned: 0.2)
-        let held = try XCTUnwrap(state.waitingWords)
-        XCTAssertTrue(held.isUnsavedHold)
-        XCTAssertEqual(state.heldMenuTake, held)
-        XCTAssertFalse(held.leavesByItself)
-        XCTAssertFalse(held.canKeepForLater)
-        XCTAssertEqual(held.note, "These words aren’t saved. Paste or delete them before you quit Ramble.")
-        harness.monitor.onEscape?()
-        XCTAssertEqual(state.waitingWords, held)
-        XCTAssertEqual(state.prepareForTermination(confirmStop: { true }) { _ in XCTFail() }, .terminateCancel)
-
-        state.cleanerLikenessOfSound = { _, _ in 0.7 }
-        harness.transcription.text = "Meet me at the green door"
-        let own = try await dictate(state, audio: Self.makeTone(seconds: 3))
-        let words = try XCTUnwrap(own)
-        XCTAssertEqual(state.waitingWords, held)
-        XCTAssertEqual(state.lastTakeText, words)
-        XCTAssertEqual(state.menuTakes.first, words)
-        XCTAssertNil(state.heldMenuTake)
-        XCTAssertNil(state.menuTake, "The row is the owner's newest words, and the card has its own buttons.")
-        harness.copyMonitor.onPress?()
-        try await waitUntil { state.dictationState == .idle }
-        await harness.inserter.setError(.clipboardWriteFailed)
-        state.performWaitingAction()
-        try await waitUntil { state.dictationState == .idle }
-        XCTAssertEqual(state.waitingWords, held)
-        await harness.inserter.setError(nil)
-        state.performWaitingAction()
-        try await waitUntil { state.dictationState == .idle }
-        let typed = await harness.inserter.insertedTexts
-        XCTAssertEqual(typed, [words, words, held.words])
-        XCTAssertTrue(harness.copied.isEmpty)
-        XCTAssertEqual(state.lastTakeText, words)
         XCTAssertNil(state.waitingWords)
-        XCTAssertTrue(state.history.isEmpty)
-        XCTAssertTrue(harness.makeState().history.isEmpty)
+        XCTAssertNil(state.lastTakeText)
+        XCTAssertTrue(state.menuTakes.isEmpty)
+        XCTAssertEqual(state.history.map(\.text), ["See you all at the station on friday"], "in History at once")
+        XCTAssertEqual(state.history.first?.isOtherVoice, true)
+        XCTAssertTrue(harness.copied.isEmpty, "the clipboard is the person's")
+        try await waitUntil { state.lastNotice?.topic == .notYou }
     }
 
-    func testEachUnsavedHoldHasItsOwnDelete() async throws {
-        harness.defaults.set(HistoryRetention.never.rawValue, forKey: "historyRetention")
-        let block = RecordingWaitingOverlay()
-        harness.overlayOverride = block
-        let state = try await takeThatMayBeSomebodyElses(recorded: 0.1, cleaned: 0.2)
-        let first = try XCTUnwrap(state.waitingWords)
+    /// "Paste last dictation" and "Copy last dictation" mean the person's own words, whatever
+    /// somebody else said after them.
+    func testTheLastDictationStaysThePersonsOwn() async throws {
+        let state = try await takeThatMayBeSomebodyElses(recorded: 0.7, cleaned: 0.7)
+        let own = "See you all at the station on friday"
+        XCTAssertEqual(state.lastTakeText, own)
+        state.cleanerLikenessOfSound = { _, _ in 0.1 }
+        harness.transcription.text = "Violet lanterns arrive at Copper Harbor"
         harness.monitor.onPress?()
         try await waitUntil { state.dictationState == .listening }
         harness.monitor.onRelease?()
         try await waitUntil { state.dictationState == .idle }
-        let second = try XCTUnwrap(state.waitingWords)
-        XCTAssertEqual(first.words, second.words)
-        XCTAssertNotEqual(first, second)
-        block.onWaitingDelete?(first)
-        XCTAssertEqual(state.waitingWords, second)
-        block.onWaitingDelete?(second)
-        XCTAssertEqual(state.waitingWords, first)
+        XCTAssertEqual(state.history.count, 2)
+        XCTAssertEqual(state.history.first?.isOtherVoice, true)
+        XCTAssertEqual(state.menuTakes, [own])
+        XCTAssertNil(state.menuTake)
+
         harness.copyMonitor.onPress?()
-        XCTAssertEqual(state.dictationState, .idle)
-        state.clearHistory()
+        try await waitUntil { state.dictationState == .idle && !state.isRecoveryOperationActive }
+        let typed = await harness.inserter.insertedTexts
+        XCTAssertEqual(typed, [own, own])
+        state.copyLastDictation()
+        XCTAssertEqual(harness.copied, [own])
+    }
+
+    /// With History off the words are said nowhere. Their sound stays until Ramble quits, as it
+    /// does where nothing was recognized, and nothing stops the person from quitting.
+    func testWithHistoryOffOnlyTheSoundStaysUntilQuit() async throws {
+        harness.defaults.set(HistoryRetention.never.rawValue, forKey: "historyRetention")
+        let state = try await takeThatMayBeSomebodyElses(recorded: 0.1, cleaned: 0.2)
         XCTAssertNil(state.waitingWords)
         XCTAssertNil(state.lastTakeText)
-        XCTAssertTrue(state.history.isEmpty)
+        XCTAssertEqual(state.history.map(\.text), [""])
+        let sound = try XCTUnwrap(state.historyAudioURL(for: try XCTUnwrap(state.history.first)))
+        XCTAssertNotEqual(state.prepareForTermination(confirmStop: { true }) { _ in }, .terminateCancel)
+        state.forgetWhatStaysUntilQuit()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sound.path))
+        XCTAssertTrue(harness.makeState().history.isEmpty)
+        let typed = await harness.inserter.insertedTexts
+        XCTAssertTrue(typed.isEmpty)
         XCTAssertTrue(harness.copied.isEmpty)
     }
 
-    func testTheKeyOverWordsOfAnotherVoiceDictates() async throws {
+    func testTheKeyAfterWordsOfAnotherVoiceDictates() async throws {
         let state = try await takeThatMayBeSomebodyElses(recorded: 0.1, cleaned: 0.2)
-        XCTAssertNotNil(state.waitingWords)
         harness.monitor.onPress?()
         try await waitUntil { state.dictationState == .listening }
         XCTAssertNil(state.waitingWords)
@@ -1722,7 +1655,7 @@ final class VoiceCleanerAppTests: XCTestCase {
         XCTAssertEqual(typed.count, 1)
     }
 
-    func testWordsOfAnotherVoiceWaitWhenSpellingHelpersAreOff() async throws {
+    func testWordsOfAnotherVoiceStayOutWhenSpellingHelpersAreOff() async throws {
         harness.defaults.set(true, forKey: "otherVoiceWaits")
         let cleaner = try ScriptedCleaner(file: cleanerURL())
         let state = try await enrolledState(enabled: true, cleaner: cleaner)
@@ -1740,11 +1673,12 @@ final class VoiceCleanerAppTests: XCTestCase {
 
         let typed = await harness.inserter.insertedTexts
         XCTAssertTrue(typed.isEmpty)
-        XCTAssertEqual(state.waitingWords?.cause, .otherVoice)
-        XCTAssertEqual(state.waitingWords?.words, "Violet lanterns arrive at Copper Harbor")
+        XCTAssertNil(state.waitingWords)
+        XCTAssertEqual(state.history.map(\.text), ["Violet lanterns arrive at Copper Harbor"])
+        XCTAssertEqual(state.history.first?.isOtherVoice, true)
     }
 
-    func testHeldEditInstructionRequiresClickToRewriteSelection() async throws {
+    func testAnInstructionOfAnotherVoiceRewritesNothing() async throws {
         harness.defaults.set(true, forKey: "otherVoiceWaits")
         harness.permissions.accessibilityGranted = true
         harness.permissions.microphoneGranted = true
@@ -1766,24 +1700,17 @@ final class VoiceCleanerAppTests: XCTestCase {
         try await waitUntil { state.dictationState == .idle }
 
         XCTAssertNil(harness.intelligence.lastRewrite)
-        var typed = await harness.inserter.insertedTexts
+        let typed = await harness.inserter.insertedTexts
         XCTAssertTrue(typed.isEmpty)
         XCTAssertNil(state.lastTakeText)
         XCTAssertTrue(state.menuTakes.isEmpty)
-        XCTAssertEqual(state.waitingWords?.cause, .otherVoice)
-        XCTAssertEqual(state.waitingWords?.action, .retry)
-        XCTAssertEqual(state.waitingWords?.keyActs, false)
-        XCTAssertEqual(state.waitingWords?.words, "Replace the whole selection with blue")
-
-        state.performWaitingAction()
-        try await waitUntil { !state.isRecoveryOperationActive && state.dictationState == .idle }
-        XCTAssertEqual(harness.intelligence.lastRewrite?.text, "Copper Harbor opens on Tuesday")
-        XCTAssertEqual(harness.intelligence.lastRewrite?.instruction, "Replace the whole selection with blue")
-        typed = await harness.inserter.insertedTexts
-        XCTAssertEqual(typed, ["Blue."])
+        XCTAssertNil(state.waitingWords)
+        XCTAssertNil(state.controller?.pendingEditInstruction)
+        XCTAssertEqual(state.history.map(\.text), ["Replace the whole selection with blue"])
+        XCTAssertEqual(state.history.first?.isOtherVoice, true)
     }
 
-    func testListenRequestGetsHeldOutcomeAndRefusedListenDoesNotStealLaterDictation() async throws {
+    func testAListenRequestLearnsThatItsWordsStayedOut() async throws {
         harness.defaults.set(true, forKey: "otherVoiceWaits")
         harness.permissions.accessibilityGranted = true
         harness.permissions.microphoneGranted = true
@@ -1806,32 +1733,24 @@ final class VoiceCleanerAppTests: XCTestCase {
         }
         defer { harness.keyboardNotifications.removeObserver(observer) }
 
-        // Way 1: accepted listen request ends in a hold -> correlated .held(entryID:), still in History.
+        // Accepted listen request ends with somebody else's words -> correlated .held(entryID:), still in History.
         let req1 = UUID().uuidString
         harness.transcription.text = "Violet lanterns arrive at Copper Harbor"
         await harness.capture.setBufferedSamples(Self.makeTone(seconds: 3))
         harness.keyboardNotifications.post(name: Notification.Name(LocalNotice.listenRequest), object: req1)
         try await waitUntil { state.dictationState == .listening }
         state.controller?.stopHandsFree()
-        try await waitUntil { state.dictationState == .idle && state.waitingWords != nil }
+        try await waitUntil { state.dictationState == .idle && !state.history.isEmpty }
+        XCTAssertNil(state.waitingWords)
         let heldEntry = try XCTUnwrap(state.history.first)
         XCTAssertEqual(heldEntry.isOtherVoice, true)
         XCTAssertEqual(heldEntry.text, "Violet lanterns arrive at Copper Harbor")
         let req1Outcomes = payloads.withLock { $0 }.compactMap { LocalNotice.decodeListenOutcome($0, for: req1) }
         XCTAssertEqual(req1Outcomes, [.held(entryID: heldEntry.id)])
 
-        // Way 2: listen requested while the held card is visible is refused immediately and gets nothing later.
-        let req2 = UUID().uuidString
-        harness.keyboardNotifications.post(name: Notification.Name(LocalNotice.listenRequest), object: req2)
-        try await waitUntil {
-            payloads.withLock { $0 }.compactMap { LocalNotice.decodeListenOutcome($0, for: req2) } == [.refused]
-        }
-
         state.cleanerLikenessOfSound = { _, _ in 0.7 }
         harness.transcription.text = "Fold the emerald map for Tuesday"
         _ = try await dictate(state, audio: Self.makeTone(seconds: 3))
-        let allReq2Outcomes = payloads.withLock { $0 }.compactMap { LocalNotice.decodeListenOutcome($0, for: req2) }
-        XCTAssertEqual(allReq2Outcomes, [.refused], "refused listen must never receive a later dictation")
         let allReq1Outcomes = payloads.withLock { $0 }.compactMap { LocalNotice.decodeListenOutcome($0, for: req1) }
         XCTAssertEqual(allReq1Outcomes, [.held(entryID: heldEntry.id)], "settled listen must not receive a later dictation")
     }
@@ -1888,7 +1807,7 @@ final class VoiceCleanerAppTests: XCTestCase {
         XCTAssertEqual(allOutcomes, [.completed(entryID: entry.id)])
     }
 
-    func testContinueDoesNotRewriteTheOwnersSavedTakeWithAHold() async throws {
+    func testContinueDoesNotAddAnotherVoicesWordsToTheOwnersSavedTake() async throws {
         harness.defaults.set(true, forKey: "otherVoiceWaits")
         harness.permissions.accessibilityGranted = true
         harness.permissions.microphoneGranted = true
@@ -1913,7 +1832,7 @@ final class VoiceCleanerAppTests: XCTestCase {
         state.beginContinueLastTake(entry: starred)
         try await waitUntil { state.dictationState == .listening }
         state.controller?.stopHandsFree()
-        try await waitUntil { state.dictationState == .idle && state.waitingWords != nil }
+        try await waitUntil { state.dictationState == .idle && state.history.count == 2 }
 
         XCTAssertEqual(state.history.count, 2, "held take must be saved separately, not appended")
         let preserved = try XCTUnwrap(state.history.first { $0.id == original.id })
@@ -1927,82 +1846,6 @@ final class VoiceCleanerAppTests: XCTestCase {
         XCTAssertNotEqual(held.id, original.id)
         XCTAssertEqual(held.text, "Violet lanterns arrive at Copper Harbor")
         XCTAssertEqual(held.isOtherVoice, true)
-    }
-
-    func testDeletingNewestUnsavedHoldKeepsMiddleOwnersTakeForCopyLast() async throws {
-        harness.defaults.set(HistoryRetention.never.rawValue, forKey: "historyRetention")
-        harness.defaults.set(true, forKey: "otherVoiceWaits")
-        let cleaner = try ScriptedCleaner(file: cleanerURL())
-        let state = try await enrolledState(enabled: true, cleaner: cleaner)
-        state.cleanerMarksOfSound = { _, _ in Self.marks(voiced: 15, other: 4) }
-        state.cleanerReadSound = { _, _, _ in throw CancellationError() }
-
-        // 1. Hold Violet (older than the owner's upcoming take).
-        state.cleanerLikenessOfSound = { _, _ in 0.1 }
-        harness.transcription.text = "Violet lanterns arrive at Copper Harbor"
-        await harness.capture.setBufferedSamples(Self.makeTone(seconds: 3))
-        harness.monitor.onPress?()
-        try await waitUntil { state.dictationState == .listening }
-        harness.monitor.onRelease?()
-        try await waitUntil { state.dictationState == .idle }
-        let violet = try XCTUnwrap(state.waitingWords)
-        XCTAssertEqual(violet.words, "Violet lanterns arrive at Copper Harbor")
-
-        // 2. Owner's Fold lands in the document.
-        state.cleanerLikenessOfSound = { _, _ in 0.7 }
-        harness.transcription.text = "Fold the emerald map for Tuesday"
-        _ = try await dictate(state, audio: Self.makeTone(seconds: 3))
-        XCTAssertEqual(state.lastTakeText, "Fold the emerald map for Tuesday")
-
-        // 3. Hold Olive (newest take).
-        state.cleanerLikenessOfSound = { _, _ in 0.1 }
-        harness.transcription.text = "Olive ribbons belong by the window"
-        await harness.capture.setBufferedSamples(Self.makeTone(seconds: 3))
-        harness.monitor.onPress?()
-        try await waitUntil { state.dictationState == .listening }
-        harness.monitor.onRelease?()
-        try await waitUntil { state.dictationState == .idle }
-        let olive = try XCTUnwrap(state.waitingWords)
-        XCTAssertEqual(olive.words, "Olive ribbons belong by the window")
-
-        // 4. Delete Olive -> Violet card returns, but Fold remains Last Take for Copy Last.
-        state.discardWaitingWords(olive)
-        XCTAssertEqual(state.waitingWords, violet)
-        XCTAssertNil(state.heldMenuTake)
-        XCTAssertEqual(state.lastTakeText, "Fold the emerald map for Tuesday")
-        XCTAssertEqual(state.menuTakes, ["Fold the emerald map for Tuesday"])
-        state.copyTake(at: 0)
-        XCTAssertEqual(harness.copied.last, "Fold the emerald map for Tuesday")
-        state.copyLastDictation()
-        XCTAssertEqual(harness.copied.last, "Fold the emerald map for Tuesday")
-    }
-
-    func testCopyThenMenuPasteInsertsOnFirstClickWhileShortcutStaysGuarded() async throws {
-        let state = try await takeThatMayBeSomebodyElses(recorded: 0.1, cleaned: 0.2)
-        let words = "See you all at the station on friday"
-        XCTAssertEqual(state.waitingWords?.cause, .otherVoice)
-
-        state.copyWaitingWords()
-        XCTAssertEqual(state.waitingWords?.isCopied, true)
-        XCTAssertEqual(harness.copied, [words])
-        let menuHeld = try XCTUnwrap(state.heldMenuTake)
-        XCTAssertEqual(state.menuTake, 0)
-
-        // The keyboard shortcut still only reopens the card and does not paste.
-        harness.copyMonitor.onPress?()
-        XCTAssertEqual(state.dictationState, .idle)
-        var typed = await harness.inserter.insertedTexts
-        XCTAssertTrue(typed.isEmpty)
-
-        // Re-copy on Home and immediately choose Paste last dictation from the menu: one click pastes.
-        state.copyWaitingWords()
-        let heldAfterCopy = try XCTUnwrap(state.heldMenuTake)
-        XCTAssertEqual(heldAfterCopy, menuHeld)
-        state.pasteHeldMenuTake(heldAfterCopy)
-        try await waitUntil { !state.isRecoveryOperationActive && state.dictationState == .idle }
-        typed = await harness.inserter.insertedTexts
-        XCTAssertEqual(typed, [words])
-        XCTAssertNil(state.waitingWords)
     }
 
     /// A second style can explain the sound without identifying the speaker.
@@ -2077,7 +1920,7 @@ final class VoiceCleanerAppTests: XCTestCase {
         harness.monitor.onRelease?()
         try await waitUntil { state.dictationState == .idle }
 
-        XCTAssertEqual(state.waitingWords?.cause, .otherVoice)
+        XCTAssertEqual(state.history.first?.isOtherVoice, true)
         XCTAssertEqual(scoreCalls.withLock { $0 }, 2, "cleaning and hold must share one recorded/cleaned score pair")
     }
 

@@ -18,7 +18,6 @@
 "Accessibility" = "Accessibility";
 "Accessibility access" = "funkcijai „Accessibility”";
 "Accessibility access needs repair" = "„Accessibility” atļauja ir jālabo";
-"Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Lietotnei Ramble tika izslēgta „Accessibility” atļauja, tāpēc diktēšana apstājās. Ieslēdziet to lietotnē „System Settings”.";
 "Accessibility was turned off for Ramble. Turn it on in System Settings." = "Lietotnei Ramble tika izslēgta „Accessibility” atļauja. Ieslēdziet to lietotnē „System Settings”.";
 "Activate, then press the keys you want" = "Aktivizējiet un nospiediet vajadzīgos taustiņus";
 "Add" = "Pievienot";
@@ -48,15 +47,12 @@
 "Couldn't copy the dictation." = "Neizdevās nokopēt diktātu.";
 "Couldn't copy the transcript." = "Neizdevās nokopēt atšifrējumu.";
 "Couldn't delete the old version's recovery texts. " = "Neizdevās izdzēst vecās versijas atkopšanas tekstus. ";
-"Couldn't handle the selected microphone's audio format: %@" = "Neizdevās apstrādāt atlasītā mikrofona audio formātu: %@";
 "Couldn't move the recording to the Trash." = "Neizdevās pārvietot ierakstu uz atkritni.";
-"Couldn’t pause the transcription that runs in the Terminal." = "Neizdevās pauzēt atšifrēšanu, kas notiek terminālī.";
 "Couldn't pause the recording." = "Neizdevās pauzēt ierakstu.";
 "Couldn’t bring back unfinished dictations: %@" = "Neizdevās atkopt nepabeigtos diktātus: %@";
 "Couldn’t create the folders Ramble needs: %@" = "Neizdevās izveidot Ramble vajadzīgās mapes: %@";
 "Couldn't put the files in place: %@" = "Neizdevās novietot failus vietā: %@";
 "Couldn't recognize that recording again." = "Neizdevās atkārtoti atpazīt šo ierakstu.";
-"Couldn't record audio: %@" = "Neizdevās ierakstīt skaņu: %@";
 "Couldn't record audio: no free disk space." = "Neizdevās ierakstīt skaņu: diskā nav brīvas vietas.";
 "Couldn’t record the others in the call: %@." = "Neizdevās ierakstīt sarunbiedrus: %@.";
 "Couldn't rename the recording." = "Neizdevās pārdēvēt ierakstu.";
@@ -105,8 +101,6 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble vairs neatkopj nepabeigtos diktātus";
 "Key %@" = "Taustiņš %@";
 "Last %@" = "Pēdējos %@";
-"Ramble learned %@ words from your correction." = "Vārdi, ko Ramble iemācījās no jūsu labojuma: %@.";
-"Ramble learned one word from your correction." = "Ramble iemācījās vienu vārdu no jūsu labojuma.";
 "Left Command" = "Kreisais Command";
 "Left Control" = "Kreisais Control";
 "Left Option" = "Kreisais Option";
@@ -120,7 +114,6 @@
 "Microphone" = "Mikrofons";
 "Microphone Settings" = "Mikrofona iestatījumi";
 "Microphone access" = "mikrofonam";
-"The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Lietotnei Ramble tika izslēgts mikrofons, tāpēc diktēšana apstājās. Ieslēdziet to lietotnē „System Settings”.";
 "The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again." = "Lietotnei Ramble tika izslēgts mikrofons. Ieslēdziet to lietotnē „System Settings” un tad atveriet Ramble vēlreiz.";
 "Microphone and Accessibility access" = "mikrofonam un funkcijai „Accessibility”";
 "Move recording to Trash" = "Pārvietot ierakstu uz atkritni";
@@ -175,8 +168,8 @@
 "Recording no longer on disk" = "Ieraksta vairs nav diskā";
 "Recording paused" = "Ieraksts pauzēts";
 "Recording screen" = "Notiek ekrāna ierakstīšana";
-"Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription." = "Ierakstīšana apturēta, jo audio neizdevās saglabāt diskā. Atmiņā esošais audio ir saglabāts atšifrēšanai.";
-"Recording stopped unexpectedly." = "Ierakstīšana negaidīti apstājās.";
+" What you said until then is in Ramble." = " Tas, ko līdz tam pateicāt, ir lietotnē Ramble.";
+"The microphone stopped." = "Mikrofons apstājās.";
 "Recording stopped, waiting for the speech model to load" = "Ierakstīšana apturēta, gaida runas modeļa ielādi";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "Ierakstīšana apturēta: ierakstu vairs nevarēja rakstīt diskā. Viss līdz tam brīdim ir saglabāts.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "Ierakstīšana apturēta: šajā Mac beidzās vieta. Viss līdz tam brīdim ir saglabāts.";
@@ -238,7 +231,6 @@
 "Text inserted" = "Teksts ievietots";
 "That dictation's audio is gone." = "Šī diktāta audio vairs nav.";
 "That folder didn't work: %@" = "Šo mapi neizdevās izmantot: %@";
-"The Mac went to sleep, so recording had to stop." = "Mac pārgāja miega režīmā, tāpēc ierakstīšana bija jāaptur.";
 "Ramble couldn’t check which files are safe to delete, so it deleted nothing." = "Ramble nevarēja pārbaudīt, kurus failus drīkst droši dzēst, tāpēc neizdzēsa neko.";
 "The app has no bundle identifier." = "Lietotnei nav pakotnes identifikatora.";
 "The audio and transcript are still available." = "Audio un atšifrējums joprojām ir pieejami.";
@@ -252,10 +244,8 @@
 "The file couldn't be opened." = "Failu neizdevās atvērt.";
 "The key you hold down while dictating" = "Taustiņš, ko turat nospiestu diktēšanas laikā";
 "The microphone cut out for %@ s. Check the text." = "Mikrofons nedarbojās %@ s. Pārbaudiet tekstu.";
-"The microphone or audio device was disconnected. Dictation stopped." = "Mikrofons vai audio ierīce ir atvienota. Diktēšana apturēta.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "No mikrofona nepienāk skaņa. Pārbaudiet, vai austiņas ir pievienotas šim Mac.";
 "The microphone stopped (%@)." = "Mikrofons apstājās (%@).";
-"The microphone stopped responding: %@" = "Mikrofons pārstāja reaģēt: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Izvēlētais mikrofons nav pievienots. Diktēšanai tiek izmantots sistēmas noklusējuma mikrofons.";
 "The speech model didn’t start. Download it again: %@ MB." = "Runas modelis nesāka darboties. Lejupielādējiet to vēlreiz: %@ MB.";
 "The model's file list is corrupted: %@" = "Modeļa failu saraksts ir bojāts: %@";
@@ -272,7 +262,6 @@
 "A newer Ramble saved this dictionary (format %@). Update Ramble to change it. Nothing is lost." = "Šo vārdnīcu saglabāja jaunāka Ramble versija (formāts %@). Lai to mainītu, atjauniniet Ramble. Nekas nav zudis.";
 "The rest of this recording is being transcribed. The audio is complete." = "Ieraksta atlikusī daļa vēl tiek atšifrēta. Audio ir pilnīgs.";
 "The speech model isn't ready yet." = "Runas modelis vēl nav gatavs.";
-"The text was inserted, but the previous clipboard couldn't be restored." = "Teksts ievietots, bet iepriekšējo starpliktuves saturu neizdevās atjaunot.";
 "The transcript can't be saved. The recording continues." = "Atšifrējumu nevar saglabāt. Ierakstīšana turpinās.";
 "Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "To skaņa ir saglabāta, tāpēc nekas nav zudis. Ramble to izdzēsīs pēc septiņām dienām.";
 "This Mac can't record other apps' audio" = "Šis Mac nevar ierakstīt citu lietotņu skaņu";
@@ -321,24 +310,14 @@
 "the device changed" = "mainījās ierīce";
 "the emoji panel" = "emocijzīmju paneli";
 "the files passed verification, but Core ML couldn't load the model: %@" = "faili izturēja pārbaudi, bet Core ML nevarēja ielādēt modeli: %@";
-"Starting the microphone took too long. Dictation was stopped." = "Mikrofona ieslēgšana aizņēma pārāk ilgu laiku. Diktēšana apturēta.";
-" The recording couldn't be kept: %@" = " Ierakstu neizdevās saglabāt: %@";
-" The recording couldn't be kept." = " Ierakstu neizdevās saglabāt.";
-" The recording is kept on this Mac for a few days" = " Ieraksts dažas dienas tiek glabāts šajā Mac";
 "Too short. Hold the key a little longer." = "Par īsu. Turiet taustiņu nospiestu mazliet ilgāk.";
-"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Mikrofons neko neierakstīja. Pārbaudiet, vai ir izvēlēts pareizais mikrofons un tas nav izslēgts.";
-"The speech model is still getting ready. This dictation was kept." = "Runas modelis vēl gatavojas. Šis diktāts ir saglabāts.";
-"Transcribing took too long and was stopped." = "Atpazīšana aizņēma pārāk ilgu laiku un tika apturēta.";
-"Nothing was recognized, so nothing was inserted." = "Nekas netika atpazīts, tāpēc nekas netika ievietots.";
-"There were no words left to type." = "Nepalika vārdu, ko uzrakstīt.";
+"The microphone recorded nothing." = "Mikrofons neko neierakstīja.";
 "There were no words left, so the old text was kept." = "Nepalika neviena vārda, tāpēc vecais teksts ir saglabāts.";
 "Nothing new was recognized, so the text was kept." = "Nekas jauns netika atpazīts, tāpēc teksts palika nemainīts.";
 "Nothing recognized" = "Nekas nav atpazīts";
-"Heard only silence from %@." = "No ierīces „%@” bija dzirdams tikai klusums.";
+"No sound from %@." = "No ierīces „%@” nav skaņas.";
 "Still nothing recognized." = "Joprojām nekas nav atpazīts.";
-"The text was inserted, but pressing Return failed." = "Teksts ievietots, bet taustiņu Return neizdevās nospiest.";
-"Couldn't record audio." = "Neizdevās ierakstīt skaņu.";
-"Couldn't transcribe speech." = "Neizdevās atpazīt runu.";
+"Couldn’t write this down." = "To neizdevās pierakstīt.";
 "The dictionary file couldn't be read: %@" = "Vārdnīcas failu neizdevās nolasīt: %@";
 "[couldn't transcribe this part]" = "[šo daļu neizdevās atšifrēt]";
 "No display found for recording" = "Ierakstīšanai nav atrasts displejs";
@@ -358,10 +337,8 @@
 "Unfinished dictations: %@" = "Nepabeigti diktāti: %@";
 "Dictation keeps using the current model. Nothing was changed." = "Diktēšanai joprojām tiek izmantots pašreizējais modelis. Nekas netika mainīts.";
 "The paste couldn't be confirmed in time. Your words are waiting and may already be in place." = "Ielīmēšanu neizdevās laikus apstiprināt. Jūsu vārdi gaida un, iespējams, jau ir vietā.";
-"A previous paste is still finishing. Your words are waiting." = "Iepriekšējā ielīmēšana vēl tiek pabeigta. Jūsu vārdi gaida.";
-"The words couldn't be pasted. They are waiting." = "Vārdus neizdevās ielīmēt. Tie gaida.";
-"The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting." = "Vārdus neizdevās ielīmēt, un iepriekšējo starpliktuves saturu neizdevās atjaunot. Jūsu vārdi gaida.";
 "Copied. Press ⌘V to paste." = "Nokopēts. Lai ielīmētu, nospiediet ⌘V.";
+"If your words aren’t there, press ⌘V." = "Ja jūsu vārdu tur nav, nospiediet ⌘V.";
 "Typing works again." = "Rakstīšana atkal darbojas.";
 "No text field. Click one, then tap %@." = "Nav teksta lauka. Noklikšķiniet laukā un nospiediet taustiņu %@.";
 "Not pasted." = "Nav ielīmēts.";
@@ -379,7 +356,6 @@
 "Getting ready" = "Gatavojos";
 "Writing it down" = "Pierakstu";
 "Paste" = "Ielīmēt";
-"The previous clipboard couldn't be restored." = "Iepriekšējo starpliktuves saturu neizdevās atjaunot.";
 "%@ pastes it until you quit." = "%@ to ielīmē, līdz aizverat lietotni.";
 "You can paste it from the menu, until you quit Ramble." = "To var ielīmēt no izvēlnes, līdz aizverat Ramble.";
 "Allow Accessibility, so Ramble can type for you." = "Atļaujiet „Accessibility”, lai Ramble varētu rakstīt jūsu vietā.";
@@ -410,7 +386,6 @@
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Papildu ivrita modelis ir Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licence CC BY 4.0, apmācīts ar ivrit.ai audio. GGUF konvertēšana: vladkens.";
 "Remove Hebrew?" = "Vai noņemt ivritu?";
 "Dictation in other languages keeps working. To get Hebrew back, you download %@ MB again." = "Diktēšana citās valodās turpinās darboties. Lai atgūtu ivritu, būs vēlreiz jālejupielādē %@ MB.";
-"macOS blocks typing right now, as in password fields. Your words are waiting." = "macOS šobrīd neļauj rakstīt, kā tas ir paroļu laukos. Jūsu vārdi gaida.";
 "Opens System Settings, where you can add the Hebrew keyboard." = "Atver „System Settings”, kur var pievienot ivrita tastatūru.";
 "Hebrew is downloaded" = "Ivrits ir lejupielādēts";
 "Imported file" = "Importēts fails";
@@ -481,8 +456,6 @@
 "Couldn’t change the settings for AI apps." = "Neizdevās mainīt MI lietotņu iestatījumus.";
 "Reconnect" = "Savienot vēlreiz";
 "Prompt copied" = "Uzvedne nokopēta";
-"No text field" = "Nav teksta lauka";
-"Typing is blocked" = "Rakstīšana ir bloķēta";
 "Copied. No text field here. Press ⌘V to paste." = "Nokopēts. Šeit nav teksta lauka. Lai ielīmētu, nospiediet ⌘V.";
 "Copied. macOS blocks typing here. Press ⌘V to paste." = "Nokopēts. macOS šeit neļauj rakstīt. Lai ielīmētu, nospiediet ⌘V.";
 "Dismiss" = "Aizvērt";
@@ -503,7 +476,6 @@
 "“Bullet point”" = "„Bullet point”";
 "“Send it”" = "„Send it”";
 "More" = "Vairāk";
-"The speech model is still downloading." = "Runas modelis vēl tiek lejupielādēts.";
 "Save" = "Saglabāt";
 "Voice Lock" = "Voice Lock";
 "Start recording" = "Sākt ierakstu";
@@ -514,8 +486,6 @@
 "Copy last dictation" = "Kopēt pēdējo diktātu";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Ielīmē pēdējo diktātu aktīvajā lietotnē. Turiet Option, lai to nokopētu.";
 " The recording couldn’t be kept." = " Ierakstu neizdevās saglabāt.";
-" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Jūsu ieraksts ir saglabāts. Nākamreiz atverot Ramble, atradīsiet to izvēlnē pie „Atkoptie ieraksti”.";
-"%@ is blocking paste" = "%@ bloķē ielīmēšanu";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Ierakstīts ar Ramble. Šis atšifrējums izveidots šajā Mac.";
 "After that, Ramble works without the internet." = "Pēc tam Ramble darbojas bez interneta.";
 "Allow microphone…" = "Atļaut mikrofonu…";
@@ -607,12 +577,8 @@
 "Stop and insert" = "Apturēt un ievietot";
 "Stop and quit" = "Apturēt un iziet";
 "Stopped when Ramble quit." = "Apturēts, kad Ramble beidza darbu.";
-"If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings." = "Ja Ramble izdosies atkopt šo ierakstu, atradīsiet to izvēlnē pie „Atkoptie ieraksti”.";
 "The dictations and their audio are removed from this Mac." = "Diktāti un to audio tiks izdzēsti no šī Mac.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Pēdējā ierakstā nebija dzirdams nekas no tā, ko atskaņo šis Mac. Atļaujiet Ramble sadaļā „Screen & System Audio Recording” un restartējiet lietotni.";
-"The speech model is being deleted." = "Runas modelis tiek dzēsts.";
-"The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Runas modelis tiek sagatavots šim Mac. Parasti tas aizņem 20–40 sekundes un notiek tikai vienreiz.";
-"The speech model is still being checked." = "Runas modelis vēl tiek pārbaudīts.";
 "This copy of Ramble comes without the Terminal command." = "Šajā Ramble kopijā nav termināļa komandas.";
 "This copy of Ramble comes without the plugin for AI apps." = "Šajā Ramble kopijā nav spraudņa MI lietotnēm.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Šim vārdnīcas failam vajadzīga jaunāka Ramble versija (formāts %@).";
@@ -734,15 +700,11 @@
 "I talk, Ramble types, and the room stays out of it." = "Es runāju, Ramble raksta, un telpas troksnis paliek ārpusē.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Tā ir mana balss parastā dienā, parastā tempā.";
 "When someone else speaks, leave their words where they are." = "Kad runā kāds cits, atstāj viņa vārdus tur, kur tie ir.";
-" (Settings → Advanced → Show support folder)." = " (Iestatījumi → Papildu → Rādīt atbalsta mapi).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble tagad nevar atšķirt jūsu balsi no citām. Iestatījumos apskatiet „Mana balss”.";
-"Nothing was recognized. The recording stays only until you quit Ramble." = "Nekas netika atpazīts. Ieraksts paliks tikai līdz brīdim, kad iziesiet no Ramble.";
-"Nothing was recognized. The recording is in Ramble." = "Nekas netika atpazīts. Ieraksts ir lietotnē Ramble.";
-"Too quiet to hear. The recording is in Ramble." = "Pārāk klusu, nevar dzirdēt. Ieraksts ir lietotnē Ramble.";
-"Too quiet to hear. The recording stays only until you quit Ramble." = "Pārāk klusu, nevar dzirdēt. Ieraksts paliks tikai līdz brīdim, kad iziesiet no Ramble.";
-"Your voice wasn’t heard. The recording is in Ramble." = "Jūsu balss netika sadzirdēta. Ieraksts ir lietotnē Ramble.";
+" The recording stays only until you quit Ramble." = " Ieraksts paliks tikai līdz brīdim, kad iziesiet no Ramble.";
+"Nothing recognized." = "Nekas netika atpazīts.";
+" The recording is in Ramble." = " Ieraksts ir lietotnē Ramble.";
 "General" = "Vispārīgi";
-" The recording is in Ramble, where you can transcribe it again." = " Ieraksts ir lietotnē Ramble, kur to var atšifrēt vēlreiz.";
 " Your recording is saved. You’ll find it in Ramble the next time you open it." = " Jūsu ieraksts ir saglabāts. Nākamreiz atverot Ramble, atradīsiet to tur.";
 "If Ramble can bring this recording back, you’ll find it in Ramble." = "Ja Ramble izdosies atkopt šo ierakstu, atradīsiet to lietotnē Ramble.";
 "%@ of 10 s" = "%@ no 10 s";
@@ -837,7 +799,6 @@
 "Your voice wasn't heard. Not pasted." = "Jūsu balss nebija dzirdama. Nav ielīmēts.";
 
 /* LoudEmptyTake */
-"Too noisy to be sure what you said. The recording is in Ramble." = "Bija pārāk skaļš, lai droši saprastu, ko teicāt. Ieraksts ir lietotnē Ramble.";
 "Read it again" = "Atpazīt vēlreiz";
 "Transcribe anyway" = "Tomēr atšifrēt";
 
@@ -846,13 +807,13 @@
 "Now the same, whispered. It takes about 12 seconds." = "Tagad to pašu, čukstot. Tas aizņems apmēram 12 sekundes.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Jūsu balss ir saglabāta. Arī čukstus varat pievienot vēlāk iestatījumos.";
 "Add your whisper, and Ramble understands it better when others talk." = "Pievienojiet savus čukstus, un Ramble tos sapratīs labāk, kad citi runā.";
-"Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Nekas netika uzrakstīts: Ramble vēl nepazīst jūsu čukstus. Ieraksts ir lietotnē Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Čukstat? Ramble kļūdās retāk, kad pazīst jūsu čukstus.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Čukstat angliski? Labāks runas modelis kļūdās retāk.";
 "Whispering in Russian? You can try a second speech model." = "Čukstat krieviski? Varat izmēģināt otru runas modeli.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble nav drošs, ka tas bijāt jūs. Nav ielīmēts.";
+"That didn’t sound like you." = "Tas neizklausījās pēc jūsu balss.";
 "Someone else was talking. Ramble can leave out most of that." = "Runāja kāds cits. Ramble var nepierakstīt lielāko daļu no tā.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Runāja kāds cits. Pievienojiet savu balsi, un Ramble nepierakstīs lielāko daļu no tā, ko saka citi.";
 "Only a guess from your lips. Not pasted." = "Tikai minējums pēc jūsu lūpām. Nav ielīmēts.";

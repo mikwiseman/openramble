@@ -549,7 +549,7 @@ final class DictationControllerTests: XCTestCase {
         }
 
         XCTAssertEqual(controller.state, .idle)
-        XCTAssertTrue(notices.contains { $0.message.contains("in the menu under Recovered Recordings") })
+        XCTAssertEqual(notices.map(\.topic), [.microphoneStopped])
         let fileURL = milestone.fileURL
         XCTAssertTrue(FileManager.default.fileExists(atPath: fileURL.path))
 
@@ -593,7 +593,8 @@ final class DictationControllerTests: XCTestCase {
         }
 
         XCTAssertEqual(controller.state, .idle)
-        XCTAssertTrue(notices.contains { $0.message.hasSuffix("you’ll find it in Ramble.") }, "\(notices)")
+        for _ in 0..<600 where notices.isEmpty { try? await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(notices.map(\.topic), [.notWrittenDown], "also where nobody knows what becomes of its sound")
 
         // Let the deliberately cancellation-deaf fake finish so the test does
         // not leave an unstructured waiter behind.
@@ -634,8 +635,7 @@ final class DictationControllerTests: XCTestCase {
             try? await Task.sleep(for: .milliseconds(2))
         }
 
-        let said = try XCTUnwrap(notices.last?.message)
-        XCTAssertTrue(said.hasSuffix(" The recording is in Ramble, where you can transcribe it again."), said)
+        XCTAssertEqual(notices.map(\.topic), [.notWrittenDown])
         let recoveryURL = try XCTUnwrap(notices.last?.recoveryAudio)
         XCTAssertEqual(try Data(contentsOf: recoveryURL), Data("complete".utf8))
         // Raw cleanup is deliberately non-gating: its durable delete intent
@@ -1065,10 +1065,6 @@ final class DictationControllerTests: XCTestCase {
         // nine causes, and a report has to say which.
         XCTAssertEqual(notices.last?.reason, .pasteUnreadWhileTypingProtected)
         XCTAssertEqual(notices.last?.recoverableText, controller.pendingRecovery?.text)
-        XCTAssertTrue(
-            notices.contains { $0.message.contains("macOS blocks typing right now") },
-            "\u{041F}\u{043E}\u{043B}\u{044C}\u{0437}\u{043E}\u{0432}\u{0430}\u{0442}\u{0435}\u{043B}\u{044E} \u{043D}\u{0443}\u{0436}\u{043D}\u{043E} \u{043E}\u{0431}\u{044A}\u{044F}\u{0441}\u{043D}\u{0438}\u{0442}\u{044C}, \u{043F}\u{043E}\u{0447}\u{0435}\u{043C}\u{0443} \u{0442}\u{0435}\u{043A}\u{0441}\u{0442} \u{043D}\u{0435} \u{0432}\u{0441}\u{0442}\u{0430}\u{0432}\u{0438}\u{043B}\u{0441}\u{044F}"
-        )
     }
 
     /// ⌘V went out, but no application ever read the clipboard: nothing was
@@ -1306,10 +1302,7 @@ final class DictationControllerTests: XCTestCase {
         XCTAssertEqual(notice.kind, .warning)
         XCTAssertTrue(notice.wordsDidNotLand)
         XCTAssertEqual(notice.recoverableText, "Lost both")
-        XCTAssertEqual(
-            notice.message,
-            L10n.tr("The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting.")
-        )
+        XCTAssertEqual(notice.insertionFailure, .clipboardRestoreFailed)
     }
 
     private func waitForPaste(

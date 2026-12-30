@@ -1,7 +1,6 @@
 /* Words only the Mac app says, read before the shared Localizable table.
    English is the key itself. */
 
-"No microphone" = "Bez mikrofonu";
 "Writing" = "Zapisuji";
 "Ready. Hold %@ and speak." = "Připraveno. Podržte %@ a mluvte.";
 "Listening. Press %@ to finish." = "Poslouchám. Pro ukončení stiskněte %@.";
@@ -9,7 +8,6 @@
 "only your microphone" = "jen váš mikrofon";
 "not your microphone" = "bez vašeho mikrofonu";
 "no sound coming in" = "nepřichází žádný zvuk";
-"Pasted" = "Vloženo";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Stáhnout · %@ MB";
@@ -39,9 +37,7 @@
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Soubor s vašimi diktováními byl poškozený. Ramble obnovil, co se dalo. Diktování bez textu lze rozpoznat znovu.";
-"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Váš hlas nebylo slyšet. Nahrávka zůstane jen do ukončení Ramble.";
 "This dictation couldn’t be saved." = "Toto diktování se nepodařilo uložit.";
-"These words aren’t saved. Paste or delete them before you quit Ramble." = "Tato slova nejsou uložená. Vložte je nebo smažte, než Ramble ukončíte.";
 "Saved in Ramble." = "Uloženo v Ramble.";
 "It is no longer in Ramble." = "Tohle už v Ramble není.";
 
@@ -65,9 +61,10 @@
 "Ready · Only me · Hold %@" = "Připraveno · Jen já · Podržte %@";
 
 /* DictationReadiness */
-"Dictation needs Accessibility access. Open Ramble." = "Diktování potřebuje oprávnění Zpřístupnění. Otevřete Ramble.";
-"The speech model isn’t downloaded yet. Open Ramble." = "Řečový model ještě není stažený. Otevřete Ramble.";
-"The speech model needs repair. Open Ramble." = "Řečový model je třeba opravit. Otevřete Ramble.";
+"Dictation needs Accessibility access." = "Diktování potřebuje oprávnění Zpřístupnění.";
+"The speech model isn’t downloaded yet." = "Řečový model ještě není stažený.";
+"The speech model needs repair." = "Řečový model je třeba opravit.";
+"The speech model is still getting ready." = "Řečový model se ještě připravuje.";
 
 /* WaitingWords */
 "Saved in Ramble. %@ pastes it." = "Uloženo v Ramble. %@ text vloží.";
@@ -556,9 +553,9 @@
 "Microphone level" = "Úroveň mikrofonu";
 "Your microphone is at %@. Turn it up, or come closer." = "Mikrofon je na %@. Zesilte ho, nebo mluvte blíž.";
 "Turn it up" = "Zesílit";
-"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Moc potichu, není slyšet. Mikrofon je na %@. Zesilte ho a zkuste to znovu.";
+"Too quiet to hear." = "Moc potichu, není slyšet.";
 "Click where the words are and press ⌘Z." = "Klikněte tam, kde jsou slova, a stiskněte ⌘Z.";
-"Your microphone is now at %@. Try again." = "Mikrofon je teď na %@. Zkuste to znovu.";
+"Microphone at %@. Try again." = "Mikrofon je na %@. Zkuste to znovu.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera běží, jen když diktujete, a žádný obrázek se neukládá.";
 "One download, %@." = "Jedno stažení, %@.";
 "Do you often whisper in English?" = "Šeptáte často anglicky?";
@@ -628,6 +625,10 @@
 "Uses the camera to understand your whisper in English." = "Pomocí kamery rozumí vašemu šepotu v angličtině.";
 "To turn it off, say “%@”." = "Vypnete to slovy „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble si není jistý, že jste to byli vy. Klikněte raději na „%@“ v Ramble.";
-"If you paste it, Ramble also learns your whisper." = "Když to vložíte, Ramble se naučí i váš šepot.";
+"What you had copied before is gone." = "To, co jste předtím zkopírovali, je pryč.";
 "Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble se učí, jak se pohybují vaše rty. Ukládá jen čísla a jen na tomto Macu.";
 "May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Smí se Ramble učit, jak se pohybují vaše rty? Ukládá jen čísla a jen na tomto Macu.";
+"Recording stopped early. Check the text." = "Nahrávání skončilo předčasně. Zkontrolujte text.";
+"Recording stopped because audio couldn’t be saved to disk." = "Nahrávání se zastavilo, protože zvuk nešlo uložit na disk.";
+"The microphone was disconnected." = "Mikrofon se odpojil.";
+"No audio is arriving from the microphone." = "Z mikrofonu nepřichází žádný zvuk.";

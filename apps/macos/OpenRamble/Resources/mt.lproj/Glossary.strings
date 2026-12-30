@@ -1,7 +1,6 @@
 /* Words only the Mac app says, read before the shared Localizable table.
    English is the key itself. */
 
-"No microphone" = "L-ebda mikrofonu";
 "Writing" = "Qed nikteb";
 "Ready. Hold %@ and speak." = "Lest. Żomm %@ u tkellem.";
 "Listening. Press %@ to finish." = "Qed nisma'. Agħfas %@ biex tispiċċa.";
@@ -9,7 +8,6 @@
 "only your microphone" = "il-mikrofonu tiegħek biss";
 "not your microphone" = "mingħajr il-mikrofonu tiegħek";
 "no sound coming in" = "mhu ġej l-ebda ħoss";
-"Pasted" = "Imwaħħal";
 
 /* A push names its size after a middle dot, never a dash. */
 "Download · %@ MB" = "Niżżel · %@ MB";
@@ -39,9 +37,7 @@
 
 /* AppState */
 "The file with your dictations was damaged. Ramble brought back what it could. Dictations without words can be recognized again." = "Il-fajl bid-dettaturi tiegħek kellu l-ħsara. Ramble irkupra dak li seta’. Id-dettaturi mingħajr kliem jistgħu jingħarfu mill-ġdid.";
-"Your voice wasn’t heard. The recording stays only until you quit Ramble." = "Leħnek ma nstemax. Ir-reġistrazzjoni tibqa’ biss sakemm toħroġ minn Ramble.";
 "This dictation couldn’t be saved." = "Din id-dettatura ma setgħetx tiġi ssejvjata.";
-"These words aren’t saved. Paste or delete them before you quit Ramble." = "Dan il-kliem mhux issejvjat. Waħħlu jew ħassru qabel toħroġ minn Ramble.";
 "Saved in Ramble." = "Issejvjat f’Ramble.";
 "It is no longer in Ramble." = "Dan m’għadux f’Ramble.";
 
@@ -65,9 +61,10 @@
 "Ready · Only me · Hold %@" = "Lest · Jien biss · Żomm %@";
 
 /* DictationReadiness */
-"Dictation needs Accessibility access. Open Ramble." = "Id-dettatura teħtieġ aċċess għal Accessibility. Iftaħ Ramble.";
-"The speech model isn’t downloaded yet. Open Ramble." = "Il-mudell tad-diskors għadu ma tniżżilx. Iftaħ Ramble.";
-"The speech model needs repair. Open Ramble." = "Il-mudell tad-diskors irid jissewwa. Iftaħ Ramble.";
+"Dictation needs Accessibility access." = "Id-dettatura teħtieġ aċċess għal Accessibility.";
+"The speech model isn’t downloaded yet." = "Il-mudell tad-diskors għadu ma tniżżilx.";
+"The speech model needs repair." = "Il-mudell tad-diskors irid jissewwa.";
+"The speech model is still getting ready." = "Il-mudell tad-diskors għadu qed jitħejja.";
 
 /* WaitingWords */
 "Saved in Ramble. %@ pastes it." = "Issejvjat f’Ramble. %@ iwaħħlu.";
@@ -556,9 +553,9 @@
 "Microphone level" = "Livell tal-mikrofonu";
 "Your microphone is at %@. Turn it up, or come closer." = "Il-mikrofonu tiegħek qiegħed fuq %@. Għollih, jew ersaq eqreb.";
 "Turn it up" = "Għollih";
-"Too quiet to hear. Your microphone is at %@. Turn it up and try again." = "Baxx wisq biex jinstema’. Il-mikrofonu tiegħek qiegħed fuq %@. Għollih u erġa’ pprova.";
+"Too quiet to hear." = "Baxx wisq biex jinstema’.";
 "Click where the words are and press ⌘Z." = "Ikklikkja fejn hemm il-kliem u agħfas ⌘Z.";
-"Your microphone is now at %@. Try again." = "Il-mikrofonu tiegħek issa qiegħed fuq %@. Erġa’ pprova.";
+"Microphone at %@. Try again." = "Il-mikrofonu qiegħed fuq %@. Erġa’ pprova.";
 "The camera is on only while you dictate, and no picture is saved." = "Il-kamera tkun mixgħula biss waqt li tiddetta, u l-ebda stampa ma tiġi ssejvjata.";
 "One download, %@." = "Tniżżila waħda, %@.";
 "Do you often whisper in English?" = "Tfesfes ta’ spiss bl-Ingliż?";
@@ -628,6 +625,10 @@
 "Uses the camera to understand your whisper in English." = "Juża l-kamera biex jifhem it-tpespis tiegħek bl-Ingliż.";
 "To turn it off, say “%@”." = "Biex titfih, għid “%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble mhux ċert li kont int. Minflok ikklikkja fuq “%@” f’Ramble.";
-"If you paste it, Ramble also learns your whisper." = "Jekk twaħħalha, Ramble jitgħallem ukoll it-tpespis tiegħek.";
+"What you had copied before is gone." = "Dak li kont ikkupjajt qabel intilef.";
 "Ramble learns how your lips move. It keeps only numbers, only on this Mac." = "Ramble jitgħallem kif jiċċaqalqu xufftejk. Iżomm biss numri, u fuq dan il-Mac biss.";
 "May Ramble learn how your lips move? It keeps only numbers, only on this Mac." = "Ramble jista’ jitgħallem kif jiċċaqalqu xufftejk? Iżomm biss numri, u fuq dan il-Mac biss.";
+"Recording stopped early. Check the text." = "Ir-reġistrazzjoni waqfet qabel iż-żmien. Iċċekkja t-test.";
+"Recording stopped because audio couldn’t be saved to disk." = "Ir-reġistrazzjoni waqfet għax l-awdjo ma setax jiġi ssejvjat fuq id-diska.";
+"The microphone was disconnected." = "Il-mikrofonu ġie skonnettjat.";
+"No audio is arriving from the microphone." = "Ma qed jasal l-ebda awdjo mill-mikrofonu.";

@@ -18,7 +18,6 @@
 "Accessibility" = "Zpřístupnění";
 "Accessibility access" = "oprávnění Zpřístupnění";
 "Accessibility access needs repair" = "Oprávnění Zpřístupnění je třeba opravit";
-"Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Zpřístupnění je pro Ramble vypnuté, a proto se diktování zastavilo. Zapněte ho v Nastavení systému.";
 "Accessibility was turned off for Ramble. Turn it on in System Settings." = "Zpřístupnění je pro Ramble vypnuté. Zapněte ho v Nastavení systému.";
 "Activate, then press the keys you want" = "Aktivujte a stiskněte požadované klávesy";
 "Add" = "Přidat";
@@ -48,15 +47,12 @@
 "Couldn't copy the dictation." = "Diktování se nepodařilo zkopírovat.";
 "Couldn't copy the transcript." = "Přepis se nepodařilo zkopírovat.";
 "Couldn't delete the old version's recovery texts. " = "Nepodařilo se smazat texty pro obnovu ze starší verze. ";
-"Couldn't handle the selected microphone's audio format: %@" = "Nepodařilo se zpracovat formát zvuku vybraného mikrofonu: %@";
 "Couldn't move the recording to the Trash." = "Nahrávku se nepodařilo přesunout do koše.";
-"Couldn’t pause the transcription that runs in the Terminal." = "Přepis, který běží v Terminálu, se nepodařilo pozastavit.";
 "Couldn't pause the recording." = "Nahrávání se nepodařilo pozastavit.";
 "Couldn’t bring back unfinished dictations: %@" = "Nedokončená diktování se nepodařilo obnovit: %@";
 "Couldn’t create the folders Ramble needs: %@" = "Nepodařilo se vytvořit složky, které Ramble potřebuje: %@";
 "Couldn't put the files in place: %@" = "Soubory se nepodařilo umístit: %@";
 "Couldn't recognize that recording again." = "Nahrávku se nepodařilo znovu rozpoznat.";
-"Couldn't record audio: %@" = "Zvuk se nepodařilo nahrát: %@";
 "Couldn't record audio: no free disk space." = "Zvuk se nepodařilo nahrát: na disku není volné místo.";
 "Couldn’t record the others in the call: %@." = "Ostatní v hovoru se nepodařilo nahrát: %@.";
 "Couldn't rename the recording." = "Nahrávku se nepodařilo přejmenovat.";
@@ -105,8 +101,6 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble přestal obnovovat nedokončená diktování";
 "Key %@" = "Klávesa %@";
 "Last %@" = "Posledních %@";
-"Ramble learned %@ words from your correction." = "Počet slov, která se Ramble naučil z vaší opravy: %@.";
-"Ramble learned one word from your correction." = "Ramble se z vaší opravy naučil jedno slovo.";
 "Left Command" = "Levý Command";
 "Left Control" = "Levý Control";
 "Left Option" = "Levý Option";
@@ -120,7 +114,6 @@
 "Microphone" = "Mikrofon";
 "Microphone Settings" = "Nastavení mikrofonu";
 "Microphone access" = "přístup k mikrofonu";
-"The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Mikrofon je pro Ramble vypnutý, a proto se diktování zastavilo. Zapněte ho v Nastavení systému.";
 "The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again." = "Mikrofon je pro Ramble vypnutý. Zapněte ho v Nastavení systému a pak Ramble znovu otevřete.";
 "Microphone and Accessibility access" = "přístup k mikrofonu a oprávnění Zpřístupnění";
 "Move recording to Trash" = "Přesunout nahrávku do koše";
@@ -175,8 +168,8 @@
 "Recording no longer on disk" = "Nahrávka už na disku není";
 "Recording paused" = "Nahrávání pozastaveno";
 "Recording screen" = "Nahrává se obrazovka";
-"Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription." = "Nahrávání se zastavilo, protože zvuk nešlo uložit na disk. Zvuk uchovaný v paměti zůstal pro přepis.";
-"Recording stopped unexpectedly." = "Nahrávání se nečekaně zastavilo.";
+" What you said until then is in Ramble." = " Co jste do té doby řekli, je v Ramble.";
+"The microphone stopped." = "Mikrofon přestal nahrávat.";
 "Recording stopped, waiting for the speech model to load" = "Nahrávání zastaveno, čeká se na načtení řečového modelu";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "Nahrávání se zastavilo: nešlo dál zapisovat. Vše do té chvíle zůstalo uložené.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "Nahrávání se zastavilo: na Macu došlo místo. Vše do té chvíle zůstalo uložené.";
@@ -238,7 +231,6 @@
 "Text inserted" = "Text vložen";
 "That dictation's audio is gone." = "Zvuk tohoto diktování už není k dispozici.";
 "That folder didn't work: %@" = "Tuto složku nelze použít: %@";
-"The Mac went to sleep, so recording had to stop." = "Mac přešel do režimu spánku, a tak se nahrávání muselo zastavit.";
 "Ramble couldn’t check which files are safe to delete, so it deleted nothing." = "Ramble nedokázal zjistit, které soubory je bezpečné smazat, a proto nic nesmazal.";
 "The app has no bundle identifier." = "Aplikace nemá identifikátor balíčku.";
 "The audio and transcript are still available." = "Zvuk i přepis jsou stále k dispozici.";
@@ -252,10 +244,8 @@
 "The file couldn't be opened." = "Soubor se nepodařilo otevřít.";
 "The key you hold down while dictating" = "Klávesa, kterou při diktování držíte";
 "The microphone cut out for %@ s. Check the text." = "Mikrofon na %@ s vypadl. Zkontrolujte text.";
-"The microphone or audio device was disconnected. Dictation stopped." = "Mikrofon nebo zvukové zařízení se odpojilo. Diktování se zastavilo.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Z mikrofonu nepřichází žádný zvuk. Zkontrolujte, že jsou sluchátka připojená k tomuto Macu.";
 "The microphone stopped (%@)." = "Mikrofon přestal fungovat (%@).";
-"The microphone stopped responding: %@" = "Mikrofon přestal reagovat: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Vybraný mikrofon není připojený. Diktování používá výchozí mikrofon systému.";
 "The speech model didn’t start. Download it again: %@ MB." = "Model řeči se nespustil. Stáhněte ho znovu: %@ MB.";
 "The model's file list is corrupted: %@" = "Seznam souborů modelu je poškozený: %@";
@@ -272,7 +262,6 @@
 "A newer Ramble saved this dictionary (format %@). Update Ramble to change it. Nothing is lost." = "Tento slovník uložila novější verze Ramble (formát %@). Abyste ho mohli měnit, aktualizujte Ramble. Nic se neztratilo.";
 "The rest of this recording is being transcribed. The audio is complete." = "Zbytek nahrávky se ještě přepisuje. Zvuk je kompletní.";
 "The speech model isn't ready yet." = "Řečový model ještě není připravený.";
-"The text was inserted, but the previous clipboard couldn't be restored." = "Text se vložil, ale předchozí obsah schránky se nepodařilo obnovit.";
 "The transcript can't be saved. The recording continues." = "Přepis nelze uložit. Nahrávání pokračuje.";
 "Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Jejich zvuk je uložený, takže se nic neztratilo. Ramble ho po sedmi dnech smaže.";
 "This Mac can't record other apps' audio" = "Tento Mac neumí nahrávat zvuk jiných aplikací";
@@ -321,24 +310,14 @@
 "the device changed" = "zařízení se změnilo";
 "the emoji panel" = "panel emotikonů";
 "the files passed verification, but Core ML couldn't load the model: %@" = "soubory prošly ověřením, ale Core ML model nenačetl: %@";
-"Starting the microphone took too long. Dictation was stopped." = "Zapnutí mikrofonu trvalo příliš dlouho. Diktování bylo zastaveno.";
-" The recording couldn't be kept: %@" = " Nahrávku se nepodařilo uchovat: %@";
-" The recording couldn't be kept." = " Nahrávku se nepodařilo uchovat.";
-" The recording is kept on this Mac for a few days" = " Nahrávka zůstane na tomto Macu několik dní";
 "Too short. Hold the key a little longer." = "Moc krátké. Podržte klávesu o něco déle.";
-"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Mikrofon nic nenahrál. Zkontrolujte, že je vybraný správný mikrofon a není ztlumený.";
-"The speech model is still getting ready. This dictation was kept." = "Řečový model se ještě připravuje. Toto diktování zůstalo uložené.";
-"Transcribing took too long and was stopped." = "Přepis trval příliš dlouho a byl zastaven.";
-"Nothing was recognized, so nothing was inserted." = "Nic se nerozpoznalo, takže se nic nevložilo.";
-"There were no words left to type." = "Nezbyla žádná slova k napsání.";
+"The microphone recorded nothing." = "Mikrofon nic nenahrál.";
 "There were no words left, so the old text was kept." = "Nezbyla žádná slova, a proto zůstal dosavadní text.";
 "Nothing new was recognized, so the text was kept." = "Nic nového se nerozpoznalo, takže text zůstal beze změny.";
 "Nothing recognized" = "Nic nerozpoznáno";
-"Heard only silence from %@." = "Ze zařízení „%@“ přicházelo jen ticho.";
+"No sound from %@." = "Ze zařízení „%@“ nejde žádný zvuk.";
 "Still nothing recognized." = "Stále nic nerozpoznáno.";
-"The text was inserted, but pressing Return failed." = "Text se vložil, ale stisknutí klávesy Return se nezdařilo.";
-"Couldn't record audio." = "Zvuk se nepodařilo nahrát.";
-"Couldn't transcribe speech." = "Řeč se nepodařilo přepsat.";
+"Couldn’t write this down." = "Tohle se nepodařilo zapsat.";
 "The dictionary file couldn't be read: %@" = "Soubor slovníku se nepodařilo přečíst: %@";
 "[couldn't transcribe this part]" = "[tuto část se nepodařilo přepsat]";
 "No display found for recording" = "Nenašel se žádný monitor pro záznam";
@@ -358,10 +337,8 @@
 "Unfinished dictations: %@" = "Nedokončená diktování: %@";
 "Dictation keeps using the current model. Nothing was changed." = "Diktování dál používá stávající model. Nic se nezměnilo.";
 "The paste couldn't be confirmed in time. Your words are waiting and may already be in place." = "Vložení se nepodařilo včas potvrdit. Vaše slova čekají a možná už jsou na místě.";
-"A previous paste is still finishing. Your words are waiting." = "Předchozí vkládání se ještě dokončuje. Vaše slova čekají.";
-"The words couldn't be pasted. They are waiting." = "Slova se nepodařilo vložit. Čekají.";
-"The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting." = "Slova se nepodařilo vložit a předchozí obsah schránky se nepodařilo obnovit. Vaše slova čekají.";
 "Copied. Press ⌘V to paste." = "Zkopírováno. Vložte stisknutím ⌘V.";
+"If your words aren’t there, press ⌘V." = "Pokud tam vaše slova nejsou, stiskněte ⌘V.";
 "Typing works again." = "Psaní zase funguje.";
 "No text field. Click one, then tap %@." = "Žádné textové pole. Klikněte do nějakého a stiskněte %@.";
 "Not pasted." = "Nevloženo.";
@@ -379,7 +356,6 @@
 "Getting ready" = "Připravuji";
 "Writing it down" = "Zapisuji";
 "Paste" = "Vložit";
-"The previous clipboard couldn't be restored." = "Předchozí obsah schránky se nepodařilo obnovit.";
 "%@ pastes it until you quit." = "%@ ho vloží, dokud aplikaci neukončíte.";
 "You can paste it from the menu, until you quit Ramble." = "Text můžete vložit z nabídky, dokud Ramble neukončíte.";
 "Allow Accessibility, so Ramble can type for you." = "Povolte Zpřístupnění, aby Ramble mohl psát za vás.";
@@ -410,7 +386,6 @@
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Volitelný model pro hebrejštinu je Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licence CC BY 4.0, trénovaný na zvukových datech ivrit.ai. Převod do GGUF: vladkens.";
 "Remove Hebrew?" = "Odstranit hebrejštinu?";
 "Dictation in other languages keeps working. To get Hebrew back, you download %@ MB again." = "Diktování v jiných jazycích funguje dál. Pokud budete chtít hebrejštinu zpátky, stáhnete znovu %@ MB.";
-"macOS blocks typing right now, as in password fields. Your words are waiting." = "macOS teď blokuje psaní, stejně jako v polích pro heslo. Vaše slova čekají.";
 "Opens System Settings, where you can add the Hebrew keyboard." = "Otevře Nastavení systému, kde můžete přidat hebrejskou klávesnici.";
 "Hebrew is downloaded" = "Hebrejština je stažená";
 "Imported file" = "Importovaný soubor";
@@ -481,8 +456,6 @@
 "Couldn’t change the settings for AI apps." = "Nastavení pro AI aplikace se nepodařilo změnit.";
 "Reconnect" = "Znovu propojit";
 "Prompt copied" = "Zadání zkopírováno";
-"No text field" = "Žádné textové pole";
-"Typing is blocked" = "Psaní je zablokované";
 "Copied. No text field here. Press ⌘V to paste." = "Zkopírováno. Tady není textové pole. Vložte stisknutím ⌘V.";
 "Copied. macOS blocks typing here. Press ⌘V to paste." = "Zkopírováno. macOS tady blokuje psaní. Vložte stisknutím ⌘V.";
 "Dismiss" = "Zavřít";
@@ -503,7 +476,6 @@
 "“Bullet point”" = "„Bullet point“";
 "“Send it”" = "„Send it“";
 "More" = "Další";
-"The speech model is still downloading." = "Řečový model se ještě stahuje.";
 "Save" = "Uložit";
 "Voice Lock" = "Voice Lock";
 "Start recording" = "Spustit nahrávání";
@@ -514,8 +486,6 @@
 "Copy last dictation" = "Zkopírovat poslední diktování";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Vloží poslední diktování do aktivní aplikace. Podržením Option jej zkopírujete.";
 " The recording couldn’t be kept." = " Nahrávku se nepodařilo uchovat.";
-" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Vaše nahrávka je uložená. Až Ramble příště otevřete, najdete ji v nabídce pod „Obnovené nahrávky“.";
-"%@ is blocking paste" = "%@ blokuje vkládání";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Nahráno v Ramble. Tento přepis vznikl na tomto Macu.";
 "After that, Ramble works without the internet." = "Potom už Ramble funguje bez internetu.";
 "Allow microphone…" = "Povolit mikrofon…";
@@ -607,12 +577,8 @@
 "Stop and insert" = "Zastavit a vložit";
 "Stop and quit" = "Zastavit a ukončit";
 "Stopped when Ramble quit." = "Zastaveno při ukončení Ramble.";
-"If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings." = "Pokud se tuto nahrávku podaří obnovit, najdete ji v nabídce pod „Obnovené nahrávky“.";
 "The dictations and their audio are removed from this Mac." = "Diktování i jejich nahrávky se z tohoto Macu odstraní.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Poslední nahrávka nezachytila nic z toho, co Mac přehrává. Povolte Ramble v části „Záznam obrazovky a systémového zvuku“ a restartujte aplikaci.";
-"The speech model is being deleted." = "Řečový model se maže.";
-"The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Model se připravuje pro tento Mac. Obvykle to trvá 20–40 sekund a stane se to jen jednou.";
-"The speech model is still being checked." = "Stažený model se ještě ověřuje.";
 "This copy of Ramble comes without the Terminal command." = "Tato kopie Ramble neobsahuje příkaz pro Terminál.";
 "This copy of Ramble comes without the plugin for AI apps." = "Tato kopie Ramble neobsahuje plugin pro AI aplikace.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Tento soubor slovníku vyžaduje novější verzi Ramble (formát %@).";
@@ -734,15 +700,11 @@
 "I talk, Ramble types, and the room stays out of it." = "Já mluvím, Ramble píše a okolní hluk zůstává venku.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Tohle je můj hlas v běžný den a běžným tempem.";
 "When someone else speaks, leave their words where they are." = "Když mluví někdo jiný, nech jeho slova být.";
-" (Settings → Advanced → Show support folder)." = " (Nastavení → Pokročilé → Zobrazit složku podpory).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble teď váš hlas nerozezná od ostatních. Podívejte se v Nastavení na „Můj hlas“.";
-"Nothing was recognized. The recording stays only until you quit Ramble." = "Nic se nerozpoznalo. Nahrávka zůstane jen do ukončení Ramble.";
-"Nothing was recognized. The recording is in Ramble." = "Nic se nerozpoznalo. Nahrávka je v Ramble.";
-"Too quiet to hear. The recording is in Ramble." = "Moc potichu, není slyšet. Nahrávka je v Ramble.";
-"Too quiet to hear. The recording stays only until you quit Ramble." = "Moc potichu, není slyšet. Nahrávka zůstane jen do ukončení Ramble.";
-"Your voice wasn’t heard. The recording is in Ramble." = "Váš hlas nebylo slyšet. Nahrávka je v Ramble.";
+" The recording stays only until you quit Ramble." = " Nahrávka zůstane jen do ukončení Ramble.";
+"Nothing recognized." = "Nic se nerozpoznalo.";
+" The recording is in Ramble." = " Nahrávka je v Ramble.";
 "General" = "Obecné";
-" The recording is in Ramble, where you can transcribe it again." = " Nahrávka je v Ramble. Tam ji můžete přepsat znovu.";
 " Your recording is saved. You’ll find it in Ramble the next time you open it." = " Vaše nahrávka je uložená. Najdete ji v Ramble, až ho příště otevřete.";
 "If Ramble can bring this recording back, you’ll find it in Ramble." = "Pokud se tuto nahrávku podaří obnovit, najdete ji v Ramble.";
 "%@ of 10 s" = "%@ z 10 s";
@@ -837,7 +799,6 @@
 "Your voice wasn't heard. Not pasted." = "Váš hlas nebylo slyšet. Nic se nevložilo.";
 
 /* LoudEmptyTake */
-"Too noisy to be sure what you said. The recording is in Ramble." = "Bylo moc hlučno, nebylo vám dobře rozumět. Nahrávka je v Ramble.";
 "Read it again" = "Rozpoznat znovu";
 "Transcribe anyway" = "Přesto přepsat";
 
@@ -846,13 +807,13 @@
 "Now the same, whispered. It takes about 12 seconds." = "Teď totéž šeptem. Zabere to asi 12 sekund.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Váš hlas je uložený. Svůj šepot můžete přidat i později v Nastavení.";
 "Add your whisper, and Ramble understands it better when others talk." = "Přidejte svůj šepot a Ramble mu bude lépe rozumět, když mluví ostatní.";
-"Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Nic se nezapsalo: Ramble ještě nezná váš šepot. Nahrávka je v Ramble.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šeptáte? Jakmile Ramble pozná váš šepot, dělá méně chyb.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Šeptáte anglicky? Lepší řečový model dělá méně chyb.";
 "Whispering in Russian? You can try a second speech model." = "Šeptáte rusky? Můžete vyzkoušet druhý řečový model.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble si není jistý, že jste to byli vy. Nevloženo.";
+"That didn’t sound like you." = "Neznělo to jako váš hlas.";
 "Someone else was talking. Ramble can leave out most of that." = "Mluvil i někdo jiný. Ramble může většinu jeho slov vynechat.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Mluvil i někdo jiný. Přidejte svůj hlas a Ramble bude vynechávat většinu toho, co říkají ostatní.";
 "Only a guess from your lips. Not pasted." = "Jen odhad z vašich rtů. Nevloženo.";

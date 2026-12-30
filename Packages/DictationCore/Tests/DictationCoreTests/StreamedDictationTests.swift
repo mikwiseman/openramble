@@ -307,7 +307,7 @@ final class StreamedDictationTests: XCTestCase {
             XCTAssertEqual(inserted, ["One whole take."])
             XCTAssertNil(controller.pendingRecovery)
             let expected = message.map {
-                [DictationNotice(kind: .info, message: $0, wordsDidNotLand: false)]
+                [DictationNotice(kind: .info, topic: .cutOut, message: $0, wordsDidNotLand: false)]
             } ?? []
             XCTAssertEqual(notices, expected, "\(gap)")
         }
@@ -325,19 +325,18 @@ final class StreamedDictationTests: XCTestCase {
             if !pasteFailed {
                 controller.amendTakeNotice = { notice in
                     XCTAssertNil(notice)
-                    return DictationNotice(kind: .warning, message: "Not kept.")
+                    return DictationNotice(kind: .warning, topic: .notSaved)
                 }
             }
 
             await run(controller)
 
-            let expected = pasteFailed ? "The words couldn't be pasted. They are waiting." : "Not kept."
-            XCTAssertEqual(notices.map(\.message), [expected])
+            XCTAssertEqual(notices.map(\.topic), [pasteFailed ? .notPasted : .notSaved])
             XCTAssertEqual(controller.pendingRecovery?.text, pasteFailed ? "One whole take." : nil)
         }
     }
 
-    func testLostAudioLeavesTheDraftWaitingForReview() async {
+    func testLostAudioChangesNothingAboutATakeLeftOut() async {
         let samples = [Float](repeating: 0.5, count: 5 * 16_000)
         let capture = StreamingCapture(samples: samples, segments: [], lostAudio: .seconds(3))
         let inserter = FakeInserter()
@@ -352,8 +351,8 @@ final class StreamedDictationTests: XCTestCase {
 
         let inserted = await inserter.insertedTexts
         XCTAssertTrue(inserted.isEmpty)
-        XCTAssertEqual(controller.pendingRecovery?.text, "One whole take.")
-        XCTAssertEqual(notices.map(\.message), [DraftHoldRule.noticeMessage(for: .microphoneChanged)])
+        XCTAssertNil(controller.pendingRecovery)
+        XCTAssertEqual(notices.map(\.holdReason), [.microphoneChanged])
     }
 
     /// Audio the device skipped reaches the speed report with the take.

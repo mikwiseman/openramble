@@ -57,7 +57,7 @@ extension AppState {
         guard readingLesson == nil, canReadLines, let folder = diarizationModelDirectory,
               let reading = OneReading(known: activeVoiceLockProfile, gate: voiceLockGate) else { return }
         cancelVoiceOfferCheck()
-        voiceOfferPresenter?.dismissVoiceOffer()
+        homeOffer = nil
         stopVoiceLockTeaching()
         let isFirst = !knowsVoice, input = preferredInputDeviceID
         let level = Task { await Self.inputLevel(of: input) }

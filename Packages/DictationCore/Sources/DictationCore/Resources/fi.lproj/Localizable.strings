@@ -18,7 +18,6 @@
 "Accessibility" = "Käyttöapu";
 "Accessibility access" = "Käyttöapu";
 "Accessibility access needs repair" = "Käyttöapu-oikeus pitää korjata";
-"Accessibility was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Ramblen Käyttöapu laitettiin pois päältä, joten sanelu pysähtyi. Laita se päälle Järjestelmäasetuksissa.";
 "Accessibility was turned off for Ramble. Turn it on in System Settings." = "Ramblen Käyttöapu laitettiin pois päältä. Laita se päälle Järjestelmäasetuksissa.";
 "Activate, then press the keys you want" = "Aktivoi ja paina sitten haluamiasi näppäimiä";
 "Add" = "Lisää";
@@ -48,15 +47,12 @@
 "Couldn't copy the dictation." = "Sanelua ei voitu kopioida.";
 "Couldn't copy the transcript." = "Tekstimuunnosta ei voitu kopioida.";
 "Couldn't delete the old version's recovery texts. " = "Vanhan version palautustekstejä ei voitu poistaa. ";
-"Couldn't handle the selected microphone's audio format: %@" = "Valitun mikrofonin äänimuotoa ei voitu käsitellä: %@";
 "Couldn't move the recording to the Trash." = "Tallennetta ei voitu siirtää roskakoriin.";
-"Couldn’t pause the transcription that runs in the Terminal." = "Päätteessä käynnissä olevaa tekstiksi muuntamista ei voitu keskeyttää.";
 "Couldn't pause the recording." = "Tallennusta ei voitu keskeyttää.";
 "Couldn’t bring back unfinished dictations: %@" = "Keskeneräisiä saneluja ei voitu palauttaa: %@";
 "Couldn’t create the folders Ramble needs: %@" = "Ramblen tarvitsemia kansioita ei voitu luoda: %@";
 "Couldn't put the files in place: %@" = "Tiedostoja ei voitu siirtää paikoilleen: %@";
 "Couldn't recognize that recording again." = "Tallennetta ei voitu tunnistaa uudelleen.";
-"Couldn't record audio: %@" = "Äänitys ei onnistunut: %@";
 "Couldn't record audio: no free disk space." = "Äänitys ei onnistunut: levyllä ei ole tilaa.";
 "Couldn’t record the others in the call: %@." = "Muita puhelussa ei voitu tallentaa: %@.";
 "Couldn't rename the recording." = "Tallennetta ei voitu nimetä uudelleen.";
@@ -105,8 +101,6 @@
 "Ramble stopped bringing back unfinished dictations" = "Ramble ei enää palauta keskeneräisiä saneluja";
 "Key %@" = "Näppäin %@";
 "Last %@" = "Viimeiset %@";
-"Ramble learned %@ words from your correction." = "Ramble oppi korjauksestasi %@ sanaa.";
-"Ramble learned one word from your correction." = "Ramble oppi korjauksestasi yhden sanan.";
 "Left Command" = "Vasen Command";
 "Left Control" = "Vasen Control";
 "Left Option" = "Vasen Option";
@@ -120,7 +114,6 @@
 "Microphone" = "Mikrofoni";
 "Microphone Settings" = "Mikrofoniasetukset";
 "Microphone access" = "Mikrofoni";
-"The microphone was turned off for Ramble, so dictation stopped. Turn it on in System Settings." = "Ramblen mikrofoni laitettiin pois päältä, joten sanelu pysähtyi. Laita se päälle Järjestelmäasetuksissa.";
 "The microphone was turned off for Ramble. Turn it on in System Settings, then open Ramble again." = "Ramblen mikrofoni laitettiin pois päältä. Laita se päälle Järjestelmäasetuksissa ja avaa Ramble sitten uudelleen.";
 "Microphone and Accessibility access" = "Mikrofoni ja Käyttöapu";
 "Move recording to Trash" = "Siirrä tallenne roskakoriin";
@@ -175,8 +168,8 @@
 "Recording no longer on disk" = "Tallennetta ei enää ole levyllä";
 "Recording paused" = "Tallennus keskeytetty";
 "Recording screen" = "Tallennetaan näyttöä";
-"Recording stopped because audio couldn't be saved to disk. The audio held in memory was kept for transcription." = "Tallennus pysähtyi, koska ääntä ei voitu tallentaa levylle. Muistissa ollut ääni säilytettiin tekstiksi muuntamista varten.";
-"Recording stopped unexpectedly." = "Tallennus pysähtyi odottamatta.";
+" What you said until then is in Ramble." = " Siihen asti sanomasi on Ramblessa.";
+"The microphone stopped." = "Mikrofoni pysähtyi.";
 "Recording stopped, waiting for the speech model to load" = "Tallennus lopetettu, odotetaan puhemallin käynnistymistä";
 "Recording stopped: it could no longer be written. Everything up to that moment was kept." = "Tallennus pysähtyi: sitä ei voitu enää kirjoittaa levylle. Kaikki siihen asti tallennettu säilytettiin.";
 "Recording stopped: this Mac ran out of space. Everything up to that moment was kept." = "Tallennus pysähtyi: Macin tila loppui. Kaikki siihen asti tallennettu säilytettiin.";
@@ -238,7 +231,6 @@
 "Text inserted" = "Teksti sijoitettu";
 "That dictation's audio is gone." = "Sanelun ääntä ei enää ole.";
 "That folder didn't work: %@" = "Kansiota ei voitu käyttää: %@";
-"The Mac went to sleep, so recording had to stop." = "Mac meni nukkumaan, joten tallennus piti lopettaa.";
 "Ramble couldn’t check which files are safe to delete, so it deleted nothing." = "Ramble ei voinut tarkistaa, mitkä tiedostot voi poistaa turvallisesti, joten se ei poistanut mitään.";
 "The app has no bundle identifier." = "Apilla ei ole nipun tunnistetta.";
 "The audio and transcript are still available." = "Ääni ja tekstimuunnos ovat yhä saatavilla.";
@@ -252,10 +244,8 @@
 "The file couldn't be opened." = "Tiedostoa ei voitu avata.";
 "The key you hold down while dictating" = "Näppäin, jota pidät painettuna sanellessasi";
 "The microphone cut out for %@ s. Check the text." = "Mikrofonin ääni katkesi %@ sekunniksi. Tarkista teksti.";
-"The microphone or audio device was disconnected. Dictation stopped." = "Mikrofoni tai äänilaite irrotettiin. Sanelu pysäytettiin.";
 "No audio is arriving from the microphone. Check that your headset is connected to this Mac." = "Mikrofonista ei tule ääntä. Tarkista, että kuulokemikrofoni on liitetty tähän Maciin.";
 "The microphone stopped (%@)." = "Mikrofoni pysähtyi (%@).";
-"The microphone stopped responding: %@" = "Mikrofoni lakkasi vastaamasta: %@";
 "The microphone you chose isn't connected. Dictation is using the system default." = "Valitsemasi mikrofoni ei ole liitettynä. Sanelu käyttää järjestelmän oletusmikrofonia.";
 "The speech model didn’t start. Download it again: %@ MB." = "Puhemalli ei käynnistynyt. Lataa se uudelleen: %@ Mt.";
 "The model's file list is corrupted: %@" = "Mallin tiedostoluettelo on vioittunut: %@";
@@ -272,7 +262,6 @@
 "A newer Ramble saved this dictionary (format %@). Update Ramble to change it. Nothing is lost." = "Tämän sanaston on tallentanut uudempi Ramble (muoto %@). Päivitä Ramble, niin voit muuttaa sitä. Mitään ei ole kadonnut.";
 "The rest of this recording is being transcribed. The audio is complete." = "Tallenteen loppua muunnetaan tekstiksi. Ääni on kokonainen.";
 "The speech model isn't ready yet." = "Puhemalli ei ole vielä valmis.";
-"The text was inserted, but the previous clipboard couldn't be restored." = "Teksti sijoitettiin, mutta leikepöydän aiempaa sisältöä ei voitu palauttaa.";
 "The transcript can't be saved. The recording continues." = "Tekstimuunnosta ei voi tallentaa. Tallennus jatkuu.";
 "Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Niiden ääni on tallessa, joten mitään ei ole kadonnut. Ramble poistaa sen seitsemän päivän kuluttua.";
 "This Mac can't record other apps' audio" = "Tämä Mac ei voi tallentaa muiden appien ääntä";
@@ -321,24 +310,14 @@
 "the device changed" = "laite vaihtui";
 "the emoji panel" = "emojipaneeli";
 "the files passed verification, but Core ML couldn't load the model: %@" = "tiedostot läpäisivät tarkistuksen, mutta Core ML ei voinut avata mallia: %@";
-"Starting the microphone took too long. Dictation was stopped." = "Mikrofonin käynnistys kesti liian kauan. Sanelu pysäytettiin.";
-" The recording couldn't be kept: %@" = " Ääntä ei voitu säilyttää: %@";
-" The recording couldn't be kept." = " Ääntä ei voitu säilyttää.";
-" The recording is kept on this Mac for a few days" = " Ääni säilyy tällä Macilla muutaman päivän";
 "Too short. Hold the key a little longer." = "Liian lyhyt. Pidä näppäintä pohjassa vähän pidempään.";
-"The microphone recorded nothing. Check that the right microphone is chosen and not muted." = "Mikrofoni ei tallentanut mitään. Tarkista, että oikea mikrofoni on valittu eikä sitä ole mykistetty.";
-"The speech model is still getting ready. This dictation was kept." = "Puhemalli valmistautuu vielä. Tämä sanelu on tallessa.";
-"Transcribing took too long and was stopped." = "Tekstiksi muuntaminen kesti liian kauan ja pysäytettiin.";
-"Nothing was recognized, so nothing was inserted." = "Mitään ei tunnistettu, joten mitään ei sijoitettu.";
-"There were no words left to type." = "Kirjoitettavia sanoja ei jäänyt.";
+"The microphone recorded nothing." = "Mikrofoni ei tallentanut mitään.";
 "There were no words left, so the old text was kept." = "Sanoja ei jäänyt, joten vanha teksti säilytettiin.";
 "Nothing new was recognized, so the text was kept." = "Mitään uutta ei tunnistettu, joten teksti säilytettiin.";
 "Nothing recognized" = "Mitään ei tunnistettu";
-"Heard only silence from %@." = "Laitteelta ”%@” tuli vain hiljaisuutta.";
+"No sound from %@." = "Laitteelta ”%@” ei tule ääntä.";
 "Still nothing recognized." = "Vieläkään mitään ei tunnistettu.";
-"The text was inserted, but pressing Return failed." = "Teksti sijoitettiin, mutta Return-näppäimen painaminen epäonnistui.";
-"Couldn't record audio." = "Äänitys ei onnistunut.";
-"Couldn't transcribe speech." = "Puhetta ei voitu muuntaa tekstiksi.";
+"Couldn’t write this down." = "Tätä ei saatu kirjoitettua.";
 "The dictionary file couldn't be read: %@" = "Sanastotiedostoa ei voitu lukea: %@";
 "[couldn't transcribe this part]" = "[tätä kohtaa ei voitu muuntaa tekstiksi]";
 "No display found for recording" = "Tallennettavaa näyttöä ei löytynyt";
@@ -358,10 +337,8 @@
 "Unfinished dictations: %@" = "Keskeneräiset sanelut: %@";
 "Dictation keeps using the current model. Nothing was changed." = "Sanelu käyttää edelleen nykyistä mallia. Mitään ei muutettu.";
 "The paste couldn't be confirmed in time. Your words are waiting and may already be in place." = "Sijoittamista ei voitu vahvistaa ajoissa. Sanasi odottavat ja saattavat olla jo paikallaan.";
-"A previous paste is still finishing. Your words are waiting." = "Edellisen tekstin sijoittaminen on vielä kesken. Sanasi odottavat.";
-"The words couldn't be pasted. They are waiting." = "Sanoja ei voitu sijoittaa. Ne odottavat.";
-"The words couldn't be pasted, and the previous clipboard couldn't be restored. Your words are waiting." = "Sanoja ei voitu sijoittaa, eikä leikepöydän aiempaa sisältöä voitu palauttaa. Sanasi odottavat.";
 "Copied. Press ⌘V to paste." = "Kopioitu. Sijoita painamalla ⌘V.";
+"If your words aren’t there, press ⌘V." = "Jos sanasi eivät ole siellä, paina ⌘V.";
 "Typing works again." = "Kirjoittaminen toimii taas.";
 "No text field. Click one, then tap %@." = "Ei tekstikenttää. Klikkaa kenttää ja napauta sitten %@.";
 "Not pasted." = "Ei sijoitettu.";
@@ -379,7 +356,6 @@
 "Getting ready" = "Valmistellaan";
 "Writing it down" = "Kirjoitetaan";
 "Paste" = "Sijoita";
-"The previous clipboard couldn't be restored." = "Leikepöydän aiempaa sisältöä ei voitu palauttaa.";
 "%@ pastes it until you quit." = "%@ sijoittaa sen niin kauan kuin appi on auki.";
 "You can paste it from the menu, until you quit Ramble." = "Voit sijoittaa sen valikosta, kunnes lopetat Ramblen.";
 "Allow Accessibility, so Ramble can type for you." = "Salli Käyttöapu, jotta Ramble voi kirjoittaa puolestasi.";
@@ -410,7 +386,6 @@
 "The optional Hebrew model is Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, licensed under CC BY 4.0, trained on ivrit.ai audio. GGUF conversion by vladkens." = "Valinnainen heprean malli on Parakeet TDT 0.6B v3 Hebrew © Yakov Kolani, lisenssi CC BY 4.0, koulutettu ivrit.ai-äänellä. GGUF-muunnos: vladkens.";
 "Remove Hebrew?" = "Poistetaanko heprea?";
 "Dictation in other languages keeps working. To get Hebrew back, you download %@ MB again." = "Sanelu muilla kielillä toimii edelleen. Jos haluat heprean takaisin, lataat %@ Mt uudelleen.";
-"macOS blocks typing right now, as in password fields. Your words are waiting." = "macOS estää juuri nyt kirjoittamisen, kuten salasanakentissä. Sanasi odottavat.";
 "Opens System Settings, where you can add the Hebrew keyboard." = "Avaa Järjestelmäasetukset, joissa voit lisätä heprean näppäimistön.";
 "Hebrew is downloaded" = "Heprea on ladattu";
 "Imported file" = "Tuotu tiedosto";
@@ -481,8 +456,6 @@
 "Couldn’t change the settings for AI apps." = "Tekoälyappien asetuksia ei voitu muuttaa.";
 "Reconnect" = "Yhdistä uudelleen";
 "Prompt copied" = "Kehote kopioitu";
-"No text field" = "Ei tekstikenttää";
-"Typing is blocked" = "Kirjoittaminen on estetty";
 "Copied. No text field here. Press ⌘V to paste." = "Kopioitu. Tässä ei ole tekstikenttää. Sijoita painamalla ⌘V.";
 "Copied. macOS blocks typing here. Press ⌘V to paste." = "Kopioitu. macOS estää kirjoittamisen tässä. Sijoita painamalla ⌘V.";
 "Dismiss" = "Sulje";
@@ -503,7 +476,6 @@
 "“Bullet point”" = "”Bullet point”";
 "“Send it”" = "”Send it”";
 "More" = "Lisää";
-"The speech model is still downloading." = "Puhemallia ladataan vielä.";
 "Save" = "Tallenna";
 "Voice Lock" = "Voice Lock";
 "Start recording" = "Aloita tallennus";
@@ -514,8 +486,6 @@
 "Copy last dictation" = "Kopioi viimeisin sanelu";
 "Pastes the last dictation into the app in front. Hold Option to copy it instead." = "Sijoittaa viimeisimmän sanelun aktiiviseen appiin. Jos haluat vain kopioida sen, pidä Option-näppäintä painettuna.";
 " The recording couldn’t be kept." = " Ääntä ei voitu säilyttää.";
-" Your recording is saved. The next time you open Ramble, you’ll find it in the menu under Recovered Recordings." = " Tallenteesi on tallessa. Kun avaat Ramblen seuraavan kerran, löydät sen valikosta kohdasta Palautetut tallenteet.";
-"%@ is blocking paste" = "%@ estää sijoittamisen";
 "> Recorded with Ramble. This transcript was produced on this Mac." = "> Tallennettu Ramblella. Tämä tekstimuunnos tehtiin tällä Macilla.";
 "After that, Ramble works without the internet." = "Sen jälkeen Ramble toimii ilman internetyhteyttä.";
 "Allow microphone…" = "Salli mikrofoni…";
@@ -607,12 +577,8 @@
 "Stop and insert" = "Lopeta ja sijoita";
 "Stop and quit" = "Pysäytä ja lopeta";
 "Stopped when Ramble quit." = "Pysähtyi, kun Ramble lopetettiin.";
-"If Ramble can bring this recording back, you’ll find it in the menu under Recovered Recordings." = "Jos Ramble saa tämän tallenteen palautettua, löydät sen valikosta kohdasta Palautetut tallenteet.";
 "The dictations and their audio are removed from this Mac." = "Sanelut ja niiden ääni poistetaan tältä Macilta.";
 "The last recording heard nothing from what this Mac plays. Allow Ramble under Screen & System Audio Recording, then relaunch the app." = "Edellinen tallenne ei saanut Macin toistamaa ääntä. Salli Ramble kohdassa ”Näytön ja järjestelmän äänen tallennus” ja avaa appi uudelleen.";
-"The speech model is being deleted." = "Puhemallia poistetaan.";
-"The speech model is getting ready for this Mac. This usually takes 20–40 seconds, and happens only once." = "Puhemallia valmistellaan tälle Macille. Tämä kestää yleensä 20–40 sekuntia ja tehdään vain kerran.";
-"The speech model is still being checked." = "Puhemallia tarkistetaan vielä.";
 "This copy of Ramble comes without the Terminal command." = "Tässä Ramblen kopiossa ei ole Päätteen komentoa.";
 "This copy of Ramble comes without the plugin for AI apps." = "Tässä Ramblen kopiossa ei ole laajennusta tekoälyapeille.";
 "This dictionary file needs a newer version of Ramble (format %@)." = "Tämä sanastotiedosto vaatii Ramblen uudemman version (muoto %@).";
@@ -734,15 +700,11 @@
 "I talk, Ramble types, and the room stays out of it." = "Minä puhun, Ramble kirjoittaa ja huoneen melu jää ulkopuolelle.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Tämä on ääneni tavallisena päivänä, tavallisella nopeudella.";
 "When someone else speaks, leave their words where they are." = "Kun joku muu puhuu, jätä hänen sanansa pois.";
-" (Settings → Advanced → Show support folder)." = " (Asetukset → Lisäasetukset → Näytä tukikansio).";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble ei juuri nyt erota ääntäsi muista. Katso asetuksista kohta ”Oma ääni”.";
-"Nothing was recognized. The recording stays only until you quit Ramble." = "Mitään ei tunnistettu. Sanelu säilyy vain, kunnes lopetat Ramblen.";
-"Nothing was recognized. The recording is in Ramble." = "Mitään ei tunnistettu. Sanelu on tallessa Ramblessa.";
-"Too quiet to hear. The recording is in Ramble." = "Liian hiljaista kuulla. Sanelu on tallessa Ramblessa.";
-"Too quiet to hear. The recording stays only until you quit Ramble." = "Liian hiljaista kuulla. Sanelu säilyy vain, kunnes lopetat Ramblen.";
-"Your voice wasn’t heard. The recording is in Ramble." = "Ääntäsi ei kuulunut. Sanelu on tallessa Ramblessa.";
+" The recording stays only until you quit Ramble." = " Sanelu säilyy vain, kunnes lopetat Ramblen.";
+"Nothing recognized." = "Mitään ei tunnistettu.";
+" The recording is in Ramble." = " Sanelu on tallessa Ramblessa.";
 "General" = "Yleiset";
-" The recording is in Ramble, where you can transcribe it again." = " Tallenne on Ramblessa, ja voit muuntaa sen siellä uudelleen tekstiksi.";
 " Your recording is saved. You’ll find it in Ramble the next time you open it." = " Tallenteesi on tallessa. Löydät sen Ramblesta, kun avaat apin seuraavan kerran.";
 "If Ramble can bring this recording back, you’ll find it in Ramble." = "Jos Ramble saa tämän tallenteen palautettua, löydät sen Ramblesta.";
 "%@ of 10 s" = "%@ / 10 s";
@@ -837,7 +799,6 @@
 "Your voice wasn't heard. Not pasted." = "Ääntäsi ei kuulunut. Tekstiä ei sijoitettu.";
 
 /* LoudEmptyTake */
-"Too noisy to be sure what you said. The recording is in Ramble." = "Melua oli liikaa, eikä puheestasi saanut varmasti selvää. Tallenne on Ramblessa.";
 "Read it again" = "Tunnista uudelleen";
 "Transcribe anyway" = "Muunna silti tekstiksi";
 
@@ -846,13 +807,13 @@
 "Now the same, whispered. It takes about 12 seconds." = "Nyt sama kuiskaten. Tämä kestää noin 12 sekuntia.";
 "Your voice is saved. You can add your whisper later in Settings, too." = "Äänesi on tallennettu. Voit lisätä myös kuiskauksesi myöhemmin asetuksissa.";
 "Add your whisper, and Ramble understands it better when others talk." = "Lisää kuiskauksesi, niin Ramble ymmärtää sitä paremmin, kun muut puhuvat.";
-"Nothing was written: Ramble doesn’t know your whisper yet. The recording is in Ramble." = "Mitään ei kirjoitettu: Ramble ei vielä tunne kuiskaustasi. Tallenne on Ramblessa.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Kuiskaatko? Ramble tekee vähemmän virheitä, kun se tuntee kuiskauksesi.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Kuiskaatko englanniksi? Parempi puhemalli tekee vähemmän virheitä.";
 "Whispering in Russian? You can try a second speech model." = "Kuiskaatko venäjäksi? Voit kokeilla toista puhemallia.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble ei ole varma, olitko se sinä. Ei sijoitettu.";
+"That didn’t sound like you." = "Se ei kuulostanut sinulta.";
 "Someone else was talking. Ramble can leave out most of that." = "Joku muu puhui. Ramble voi jättää suurimman osan siitä pois.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Joku muu puhui. Lisää äänesi, niin Ramble jättää pois suurimman osan muiden puheesta.";
 "Only a guess from your lips. Not pasted." = "Pelkkä arvaus huuliltasi. Ei sijoitettu.";

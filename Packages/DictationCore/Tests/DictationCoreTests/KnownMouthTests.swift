@@ -9,11 +9,11 @@ final class KnownMouthTests: XCTestCase {
 
     private func mayCount(
         _ lips: String, locked: String = "", english: String = "", following: String? = nil, likeness: Double = 0.1,
-        sureness: Double = -.infinity, after seconds: Int = 0
+        sureness: Double = -.infinity, othersWereLouder: Bool = false, after seconds: Int = 0
     ) -> Bool {
         mouth.mayCount(
             lips: lips, locked: locked, english: english, following: following, likeness: likeness, sureness: sureness,
-            now: start + .seconds(seconds)
+            othersWereLouder: othersWereLouder, now: start + .seconds(seconds)
         )
     }
 
@@ -33,6 +33,40 @@ final class KnownMouthTests: XCTestCase {
         XCTAssertFalse(mayCount("bivo ruka kopa dalu", locked: heard, sureness: -0.2))
         XCTAssertTrue(mayCount("bivo ruka kopa dalu", locked: "bivo ruka kopa", sureness: -0.2))
         XCTAssertTrue(mayCount("bivo ruka kopa dalu", locked: heard, sureness: -0.2), "and it is believed as before")
+    }
+
+    /// A colleague who is far louder than the whisper: every ear hears only them, in every dictation. That says nothing
+    /// about the mouth, and nothing but the lips has the person's words.
+    func testSureLipsGoOnCountingUnderAVeryLoudColleague() {
+        XCTAssertTrue(mayCount("tovi peka davo luma", locked: "tovi peka davo luma"))
+        let heard = "send the new files"
+        for _ in 0..<5 {
+            XCTAssertTrue(mayCount("bivo ruka kopa dalu", following: heard, sureness: -0.2, othersWereLouder: true))
+            XCTAssertTrue(mayCount("bivo ruka kopa dalu", locked: heard, english: "bring two chairs", sureness: -0.2, othersWereLouder: true))
+        }
+        // The colleague in the picture is still told by what is heard.
+        XCTAssertFalse(mayCount("bivo ruka kopa dalu", english: "bivo ruka kopa dalu", following: heard, sureness: -0.2, othersWereLouder: true))
+        // And where nobody was louder, twice is enough, as before.
+        for _ in 0..<2 { XCTAssertTrue(mayCount("bivo ruka kopa dalu", locked: heard, sureness: -0.2)) }
+        XCTAssertFalse(mayCount("bivo ruka kopa dalu", locked: heard, sureness: -0.2))
+    }
+
+    /// Whoever opens Ramble for the first time beside a very loud colleague has shown it no mouth yet.
+    func testUnderAVeryLoudColleagueSureLipsNeedNoMouthThatIsKnown() {
+        let heard = "send the new files"
+        func counts(_ sureness: Double, isLoud: Bool = true, lips: String = "bivo ruka kopa dalu") -> Bool {
+            mayCount(lips, english: "bring two chairs", following: heard, sureness: sureness, othersWereLouder: isLoud)
+        }
+        XCTAssertTrue(counts(-0.32))
+        XCTAssertFalse(counts(-0.33), "a guess")
+        XCTAssertFalse(counts(-0.1, isLoud: false), "an ear heard the person, and the lips say something else")
+        XCTAssertFalse(counts(-0.1, lips: "bivo ruka"), "two short words can be anybody's")
+        XCTAssertFalse(mayCount("send the new files", english: heard, following: "bring two", sureness: -0.1, othersWereLouder: true), "the colleague's")
+        XCTAssertFalse(mayCount("send the new files", english: heard, sureness: -0.1, othersWereLouder: true), "nobody followed the person's voice")
+        XCTAssertFalse(mayCount("seven new fish", english: heard, sureness: -0.1, othersWereLouder: true), "the colleague's, misread")
+        XCTAssertFalse(mouth.isKnown(now: start), "and nothing is learned from it")
+        _ = mouth.forgotten()
+        XCTAssertFalse(counts(-0.1), "who had the mouth forgotten")
     }
 
     func testLipsThatGuessAndEarsThatHearNothingDoubtNoMouth() {
