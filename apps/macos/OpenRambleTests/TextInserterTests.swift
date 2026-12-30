@@ -9,6 +9,7 @@ final class TextInserterTests: XCTestCase {
     private var pasteboard: FakePasteboard!
     private var inserter: TextInserter!
     private var visit: WritingVisit!
+    private var before: WordsBefore!
 
     private let target = TargetApplication(
         bundleIdentifier: "com.apple.TextEdit",
@@ -21,6 +22,7 @@ final class TextInserterTests: XCTestCase {
         system = FakeInputSystem(log: log)
         pasteboard = FakePasteboard(log: log)
         visit = WritingVisit()
+        before = WordsBefore()
         inserter = TextInserter(
             system: system,
             pasteboard: pasteboard,
@@ -28,7 +30,8 @@ final class TextInserterTests: XCTestCase {
             readFloor: .zero,
             readLimit: .seconds(1),
             operationLane: TextInsertionLane(),
-            visit: visit
+            visit: visit,
+            before: before
         )
         system.setFrontmost(target)
     }
@@ -62,6 +65,72 @@ final class TextInserterTests: XCTestCase {
             XCTFail("the words are in another app")
         } catch {}
         XCTAssertTrue(system.postedKeys.isEmpty)
+    }
+
+    // MARK: - A sentence begun again
+
+    private let half = "I will send you the report.", whole = "I will send you the report by Friday."
+
+    /// The full stop is Ramble's own, and it goes. What the person has already stays.
+    func testASentenceBegunAgainGoesOnBehindItsWords() async throws {
+        _ = try await inserter.insertGoingOn("Hi Anna. " + half, into: target)
+        let marks = try await inserter.insertGoingOn(whole, into: target)
+        XCTAssertEqual(pasteboard.writtenTexts.last, " by Friday.")
+        XCTAssertEqual(system.typedKeys, [.erase])
+        XCTAssertEqual(marks.rest, " by Friday.")
+
+        // And once more, from words of both.
+        _ = try await inserter.insertGoingOn("The report by Friday or Monday", into: target)
+        XCTAssertEqual(pasteboard.writtenTexts.last, " or Monday")
+        XCTAssertEqual(system.typedKeys, [.erase, .erase])
+    }
+
+    /// Without "Add a space after each dictation" people type it themselves.
+    func testASpaceTypedInBetweenIsKnown() async throws {
+        _ = try await inserter.insertGoingOn(half, into: target)
+        before.hear(aSpace: true)
+        _ = try await inserter.insertGoingOn(whole, into: target)
+        XCTAssertEqual(pasteboard.writtenTexts.last, " by Friday.")
+        XCTAssertEqual(system.typedKeys, [.erase, .erase])
+    }
+
+    /// Whatever else has happened, the words go in as they were said.
+    func testNothingIsTakenAwayWhereSomebodyElseMayHaveWritten() async throws {
+        let mail = TargetApplication(bundleIdentifier: "com.apple.mail", processIdentifier: 7, localizedName: "Mail")
+        let cases: [(String, () async throws -> Void)] = [
+            ("a letter", { [before] in before!.hear(aSpace: false); before!.hear(aSpace: true) }),
+            ("a key that nobody heard", { [system] in system!.typeALetter(at: .now + .milliseconds(200)) }),
+            ("a click", { [system, target] in system!.click(target) }),
+            ("Return", { [inserter, target] in try await inserter!.pressReturn(into: target) }),
+            ("Undo", { [inserter, target] in try await inserter!.takeBack(from: target, writtenAt: .now) }),
+            ("everything deleted", { [inserter] in inserter!.forgetTheWordsBefore() }),
+            ("another app", { [system] in system!.setFrontmost(mail) }),
+        ]
+        for (what, happens) in cases {
+            setUp()
+            _ = try await inserter.insertGoingOn(half, into: target)
+            try await happens()
+            _ = try await inserter.insertGoingOn(whole, into: what == "another app" ? mail : target)
+            XCTAssertEqual(pasteboard.writtenTexts, [half, whole], what)
+            XCTAssertTrue(system.typedKeys.isEmpty, what)
+        }
+    }
+
+    func testAnotherFieldOfTheSameAppIsAnotherPlace() async throws {
+        nonisolated(unsafe) var isThere = true
+        var first = target
+        first.hasOriginalFocus = { isThere }
+        _ = try await inserter.insertGoingOn(half, into: first)
+        isThere = false
+        _ = try await inserter.insertGoingOn(whole, into: target)
+        XCTAssertEqual(pasteboard.writtenTexts, [half, whole])
+    }
+
+    /// The person asked for just these words.
+    func testWordsPastedAgainGoInWhole() async throws {
+        _ = try await inserter.insertGoingOn(half, into: target)
+        try await inserter.insert(whole, into: target)
+        XCTAssertEqual(pasteboard.writtenTexts, [half, whole])
     }
 
     // MARK: - Failures before writing to buffer

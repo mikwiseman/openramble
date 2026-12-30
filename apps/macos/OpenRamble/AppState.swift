@@ -488,7 +488,10 @@ public struct AppEnvironment {
         let restoreReporter = ClipboardRestoreReporter()
         let visit = WritingVisit()
         let activeApplication = ActiveApplicationSnapshot(visit: visit)
-        var inserter = TextInserter(restoreReporter: restoreReporter, visit: visit)
+        let before = WordsBefore()
+        var inserter = TextInserter(restoreReporter: restoreReporter, visit: visit, before: before)
+        let keys = GlobalHotkeyMonitor()
+        keys.onKey = { before.hear(aSpace: $0) }
         inserter.currentSendItPolicy = { SendItTargetPolicy.saved(in: .standard) }
         let sharedMicrophoneFeed = SharedMicrophoneFeed()
         #if arch(arm64) && RAMBLE_THREE_MIC_TRIAL
@@ -503,7 +506,7 @@ public struct AppEnvironment {
             paths: .standard(),
             permissions: SystemPermissions(),
             accessibilityManager: SystemAccessibilityManager(),
-            hotkeyMonitor: GlobalHotkeyMonitor(),
+            hotkeyMonitor: keys,
             // Carbon hot keys, all three: the one kind of shortcut that still
             // fires while typing is protected, and that the app in front does
             // not also receive. Record used to be an event monitor: ⌃⌘R
@@ -5302,6 +5305,7 @@ public final class AppState {
         unseenWaitingWords = UnseenWaitingWords()
         invalidatePendingPaste()
         controller?.releaseDeliveredWords()
+        inserter.forgetTheWordsBefore()
         lastDictation = nil
         recoveredText = nil
         wordsKeptOnlyHere = []

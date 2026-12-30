@@ -178,7 +178,7 @@ final class FakeInputSystem: InputSystem, @unchecked Sendable {
     func setPasteKeyCode(_ keyCode: CGKeyCode) { withLock { pasteKey = keyCode } }
     func setUndoKeyCode(_ keyCode: CGKeyCode) { withLock { undoKey = keyCode } }
     /// The person types a letter.
-    func typeALetter() { withLock { keyAt = .now } }
+    func typeALetter(at time: ContinuousClock.Instant = .now) { withLock { keyAt = time } }
 
     // MARK: Observation
 
