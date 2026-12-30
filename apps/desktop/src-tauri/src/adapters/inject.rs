@@ -880,6 +880,15 @@ fn paste_checked(
     }
     sent?;
 
+    #[cfg(target_os = "linux")]
+    if types_through_the_portal() {
+        let (text, target) = (text.to_owned(), target.clone());
+        std::thread::spawn(move || {
+            if super::linux_portal::hands_were_in_the_way() {
+                let _ = paste(&text, &target);
+            }
+        });
+    }
     #[cfg(windows)]
     let target_window = target.window;
     *previous = Some(std::thread::spawn(move || {

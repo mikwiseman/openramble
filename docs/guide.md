@@ -234,6 +234,8 @@ The installer is not signed yet, so Windows warns when you start it the first ti
 - That needs a desktop that can lend an app keys, such as GNOME 48 or newer. KDE Plasma can too, but nobody has tried Ramble there yet. Ramble says so when yours cannot: sign in to an X11 session then, or press Record in Ramble's window and copy the words.
 - If you do not let Ramble paste, it copies the words and you press Ctrl+V.
 - On Wayland the words go where the cursor is when they are ready, so stay in that window until they are there. The terminals kitty, Alacritty and foot do not take them, because they do not tell Ramble that they are terminals: copy the words from Ramble's window there.
+- With a Russian or another layout without Latin letters, GNOME's terminals (Console and Ptyxis) paste nothing there, also when you press Ctrl+Shift+V yourself. The words wait in Ramble's History.
+- On Wayland, pressing another key while you hold the dictation keys ends the dictation: GNOME no longer says then whether you still hold them, and the microphone must not stay open. What you said until then is written.
 - In an **X11** session the key works at once: hold the right Ctrl.
 - Some clipboard managers, such as Clipman in Xfce, can keep dictated text although Ramble marks it as private.
 

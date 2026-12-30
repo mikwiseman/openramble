@@ -16,7 +16,7 @@ use gtk::glib::variant::{FromVariant, ObjectPath, ToVariant, Variant};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
-use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::sync::{Condvar, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 /// Who asks. The desktop keeps what the person allowed under this name.
@@ -322,104 +322,132 @@ struct Repeat {
 }
 
 /// A repeat may come so much later than it should, on a computer that is busy.
-const LATE: Duration = Duration::from_millis(250);
+const LATE: Duration = Duration::from_millis(125);
+
+/// Nobody lets go of a chord and presses it anew in so short a time.
+const TWICE: Duration = Duration::from_millis(200);
 
 impl Repeat {
-    /// GNOME tells about a held key again and again, and about its release only
-    /// when the last key of the chord goes up before the others. When a Ctrl goes
-    /// up first, all that can be noticed is that it repeats no more.
+    /// GNOME tells about a held key again and again, and not always about its
+    /// release: nothing when a Ctrl goes up before the last key of the chord, or
+    /// when a picture of the screen was begun in the hold. All that can be noticed
+    /// then is that it repeats no more. Another key ends the repeats too, and with
+    /// them the hold: better that than a microphone that stays open.
     fn of_this_desktop() -> Option<Self> {
         const KEYBOARD: &str = "org.gnome.desktop.peripherals.keyboard";
         gio::SettingsSchemaSource::default()?.lookup(KEYBOARD, true)?;
         let keyboard = gio::Settings::new(KEYBOARD);
         let millis = |name| Duration::from_millis(u64::from(keyboard.uint(name)));
-        (is_gnome() && keyboard.boolean("repeat")).then(|| Repeat {
+        (gnome_answers() && keyboard.boolean("repeat")).then(|| Repeat {
             after: millis("delay"),
             every: millis("repeat-interval"),
         })
     }
 }
 
-/// Asks who is there, and not what the desktop is called: that is not told to a
-/// program that was started in an unusual way.
-fn is_gnome() -> bool {
+/// Asks GNOME for something small. It answers between two repeats of a key, so
+/// while it stands still this waits. Any other desktop answers nothing.
+fn gnome_answers() -> bool {
     let nothing = gio::Cancellable::NONE;
-    let Ok(bus) = gio::bus_get_sync(gio::BusType::Session, nothing) else {
-        return false;
-    };
-    let has_owner = bus.call_sync(
-        Some("org.freedesktop.DBus"),
-        "/org/freedesktop/DBus",
-        "org.freedesktop.DBus",
-        "NameHasOwner",
-        Some(&("org.gnome.Shell",).to_variant()),
-        None,
-        gio::DBusCallFlags::NONE,
-        limit(ANSWER),
-        nothing,
-    );
-    has_owner.is_ok_and(|answer| answer.get() == Some((true,)))
+    let version = ("org.gnome.Shell", "ShellVersion").to_variant();
+    gio::bus_get_sync(gio::BusType::Session, nothing).is_ok_and(|bus| {
+        bus.call_sync(
+            Some("org.gnome.Shell"),
+            "/org/gnome/Shell",
+            "org.freedesktop.DBus.Properties",
+            "Get",
+            Some(&version),
+            None,
+            gio::DBusCallFlags::NO_AUTO_START,
+            limit(START),
+            nothing,
+        )
+        .is_ok()
+    })
+}
+
+#[derive(Clone, Copy)]
+struct Down {
+    since: Instant,
+    /// When the desktop last told about the keys.
+    last: Instant,
+    /// When it answered, asked in a silence since then.
+    awake: Option<Instant>,
 }
 
 /// Makes one press and one release of all that the desktop tells about a hold.
 struct Hold {
     /// Unknown where only the desktop says when a hold ends.
     repeat: Option<Repeat>,
-    /// Since when the keys are down, and when they were last heard of.
-    down: Option<(Instant, Instant)>,
+    down: Option<Down>,
 }
 
 impl Hold {
-    /// When a hold that nothing more is heard of is over.
+    /// How long to wait for the next repeat.
     fn until(&self) -> Option<Instant> {
-        let ((since, last), repeat) = (self.down?, self.repeat?);
-        let next = if last == since {
+        let (down, repeat) = (self.down?, self.repeat?);
+        let next = if down.last == down.since {
             repeat.after
         } else {
             repeat.every
         };
-        Some(last + next + LATE)
+        let due = down.last + next;
+        Some(down.awake.map_or(due, |awake| awake.max(due)) + LATE)
     }
 
     /// Whether another press, while the keys are down, is only a repeat.
     fn is_repeat(&self, at: Instant) -> bool {
-        let Some((((since, last), repeat), until)) = self.down.zip(self.repeat).zip(self.until())
-        else {
+        let Some(((down, repeat), until)) = self.down.zip(self.repeat).zip(self.until()) else {
             // Only the desktop says there when a hold ends.
             return true;
         };
-        // Sooner than any repeat it is a second press, and hands-free begins.
-        at <= until && (last > since || at + LATE >= since + repeat.after)
+        // Sooner than the first repeat it is a second press, and hands-free begins.
+        let repeats = down.last > down.since || at + LATE >= down.since + repeat.after;
+        at <= down.last + TWICE || (repeats && at <= until)
     }
 
     /// `true` is a press, `false` a release.
     fn hear(&mut self, is_pressed: bool, at: Instant) -> Vec<(bool, Instant)> {
         match (self.down, is_pressed) {
-            (Some((since, _)), true) if self.is_repeat(at) => {
-                self.down = Some((since, at));
+            (Some(Down { since, .. }), true) if self.is_repeat(at) => {
+                self.down = Some(Down {
+                    since,
+                    last: at,
+                    awake: None,
+                });
                 vec![]
             }
-            (before, true) => {
-                self.down = Some((at, at));
-                let missed = before.map(|(_, last)| (false, last));
-                missed.into_iter().chain([(true, at)]).collect()
+            (_, true) => {
+                let mut moves = self.over();
+                self.down = Some(Down {
+                    since: at,
+                    last: at,
+                    awake: None,
+                });
+                moves.push((true, at));
+                moves
             }
-            (Some(_), false) => self.end(at),
-            (None, false) => vec![],
+            (_, false) => self.down.take().map(|_| (false, at)).into_iter().collect(),
         }
     }
 
-    fn end(&mut self, at: Instant) -> Vec<(bool, Instant)> {
-        self.down.take().map(|_| (false, at)).into_iter().collect()
+    /// Nothing was heard until [`Hold::until`]. Either the keys are up, or the
+    /// desktop stands still and cannot tell: `ask` waits for it, and says when it
+    /// was awake. If it is and still tells nothing, the keys are up.
+    fn silence(&mut self, ask: impl FnOnce() -> Instant) -> Vec<(bool, Instant)> {
+        match &mut self.down {
+            Some(down) if down.awake.is_none() => {
+                down.awake = Some(ask());
+                vec![]
+            }
+            _ => self.over(),
+        }
     }
 
-    /// Nothing was heard until [`Hold::until`], or nothing will be.
-    fn silence(&mut self) -> Vec<(bool, Instant)> {
-        self.down
-            .take()
-            .map(|(_, last)| (false, last))
-            .into_iter()
-            .collect()
+    /// The keys are up since they were last heard of.
+    fn over(&mut self) -> Vec<(bool, Instant)> {
+        let down = self.down.take();
+        down.map(|down| (false, down.last)).into_iter().collect()
     }
 }
 
@@ -514,8 +542,18 @@ fn is_name_of_a_key(word: &str) -> bool {
 /// The way to the thread that listens.
 static LINE: Mutex<Option<Sender<Heard>>> = Mutex::new(None);
 
-/// Whether the keys are down, and since when that is so.
-static HANDS: Mutex<Option<(bool, Instant)>> = Mutex::new(None);
+/// What is known of the keys.
+#[derive(Clone, Copy, PartialEq)]
+enum Hands {
+    Down,
+    /// The desktop said so, and when.
+    Up(Instant),
+    /// It told nothing more since then. They are up, or another key was pressed.
+    Quiet(Instant),
+}
+
+static HANDS: Mutex<Option<Hands>> = Mutex::new(None);
+static HANDS_MOVED: Condvar = Condvar::new();
 
 fn locked<T>(what: &'static Mutex<T>) -> MutexGuard<'static, T> {
     what.lock().unwrap_or_else(|error| error.into_inner())
@@ -535,9 +573,10 @@ pub fn listen(
         repeat: Repeat::of_this_desktop(),
         down: None,
     };
-    let mut tell = |moves: Vec<(bool, Instant)>| {
+    let mut tell = |moves: Vec<(bool, Instant)>, up: fn(Instant) -> Hands| {
         for (is_pressed, at) in moves {
-            *locked(&HANDS) = Some((is_pressed, at));
+            *locked(&HANDS) = Some(if is_pressed { Hands::Down } else { up(at) });
+            HANDS_MOVED.notify_all();
             on_key(is_pressed, at);
         }
     };
@@ -566,7 +605,7 @@ pub fn listen(
                 at,
             }) => (path, name, body, at),
             Ok(Heard::Choose { done }) => {
-                tell(hold.silence());
+                tell(hold.over(), Hands::Quiet);
                 // A desktop asks once about each id. Those that the person had
                 // stay theirs when they change their mind.
                 let before = keys.take().map(|keys| keys.id.clone());
@@ -579,14 +618,26 @@ pub fn listen(
                 continue;
             }
             Err(_) => {
-                tell(hold.silence());
+                let ask = || {
+                    gnome_answers();
+                    Instant::now()
+                };
+                tell(hold.silence(ask), Hands::Quiet);
                 continue;
             }
         };
         let Some(mine) = &mut keys else { continue };
         match name.as_str() {
-            "Activated" if mine.are_in(&body) => tell(hold.hear(true, at)),
-            "Deactivated" if mine.are_in(&body) => tell(hold.hear(false, at)),
+            "Activated" if mine.are_in(&body) => tell(hold.hear(true, at), Hands::Quiet),
+            "Deactivated" if mine.are_in(&body) => {
+                tell(hold.hear(false, at), Hands::Up);
+                // A Ctrl was down all through a silence. One key alone is in the
+                // way of nothing.
+                if mine.name.contains('+') {
+                    *locked(&HANDS) = Some(Hands::Up(at));
+                    HANDS_MOVED.notify_all();
+                }
+            }
             // Chosen anew in the settings of the desktop.
             "ShortcutsChanged" => {
                 let changed = body.and_then(|body| body.get::<(ObjectPath, Variant)>());
@@ -598,7 +649,7 @@ pub fn listen(
             }
             // The portal has ended, and forgotten. Asking starts it again.
             "Closed" | "NameOwnerChanged" if mine.are_over(&path, &body) => {
-                tell(hold.silence());
+                tell(hold.over(), Hands::Quiet);
                 let id = mine.id.clone();
                 drop(keys.take());
                 keys = settle(bind(id));
@@ -678,31 +729,50 @@ pub fn ask_to_type() {
 /// How long a hand takes to leave a chord, after its last key went up.
 const HANDS_OFF: Duration = Duration::from_millis(200);
 
-/// A Ctrl or a Super that the person holds makes another shortcut of the paste.
-/// They hold them for the next dictation, and these words wait for its end.
-fn wait_for_the_hands() {
-    loop {
-        let wait = match *locked(&HANDS) {
-            Some((true, _)) => HANDS_OFF,
-            Some((false, since)) => HANDS_OFF.saturating_sub(since.elapsed()),
-            None => Duration::ZERO,
-        };
-        if wait.is_zero() {
-            return;
-        }
-        std::thread::sleep(wait);
+/// How long the hands still need. A Ctrl or a Super that the person holds makes
+/// another shortcut of the paste, and the paste is the end of their hold. They
+/// hold them for the next dictation, and these words wait for its end.
+fn hands_need() -> Duration {
+    match *locked(&HANDS) {
+        Some(Hands::Down) => HANDS_OFF,
+        Some(Hands::Up(at) | Hands::Quiet(at)) => HANDS_OFF.saturating_sub(at.elapsed()),
+        None => Duration::ZERO,
     }
+}
+
+/// Whether the keys were still down when something was typed just now, and made
+/// another shortcut of it. That is known only when they go up, so this waits for
+/// it: until the next press at the latest, and not for ever.
+pub fn hands_were_in_the_way() -> bool {
+    const LONGEST_HOLD: Duration = Duration::from_secs(120);
+    let is_quiet = |hands: &mut Option<Hands>| matches!(hands, Some(Hands::Quiet(_)));
+    let hands = locked(&HANDS);
+    if !matches!(*hands, Some(Hands::Quiet(_))) {
+        return false;
+    }
+    let waited = HANDS_MOVED.wait_timeout_while(hands, LONGEST_HOLD, is_quiet);
+    let (hands, _) = waited.unwrap_or_else(|error| error.into_inner());
+    matches!(*hands, Some(Hands::Up(_)))
 }
 
 /// Lends `typing` the way to press a key, by its number in the Linux kernel.
 pub fn with_keyboard(
     typing: impl FnOnce(&dyn Fn(i32, bool) -> Result<(), InjectError>) -> Result<(), InjectError>,
 ) -> Result<(), InjectError> {
-    wait_for_the_hands();
-    if !may_type() {
-        return Err(InjectError::Keystroke("it is not allowed yet".into()));
-    }
-    let keyboard = Keyboard::borrow(Some(ANSWER)).map_err(|refused| {
+    let keyboard = loop {
+        while !hands_need().is_zero() {
+            std::thread::sleep(hands_need());
+        }
+        if !may_type() {
+            return Err(InjectError::Keystroke("it is not allowed yet".into()));
+        }
+        let keyboard = Keyboard::borrow(Some(ANSWER));
+        // It takes a moment, and the next hold may have begun in it.
+        if hands_need().is_zero() {
+            break keyboard;
+        }
+    };
+    let keyboard = keyboard.map_err(|refused| {
         // It was taken back, and the window says so.
         if !matches!(refused, Refused::ByTheDesktop(_)) {
             keep(TYPING_KEPT, None);
@@ -719,6 +789,15 @@ mod tests {
     /// What a hold makes of what the desktop tells, `(is it a press, when)` in
     /// milliseconds, with GNOME's own times for a repeat.
     fn heard(told: &[(bool, u64)], repeats: bool) -> Vec<(bool, u128)> {
+        heard_through(told, repeats, 0..0)
+    }
+
+    /// The same on a desktop that stands still for a while.
+    fn heard_through(
+        told: &[(bool, u64)],
+        repeats: bool,
+        still: std::ops::Range<u64>,
+    ) -> Vec<(bool, u128)> {
         let begin = Instant::now();
         let millis = Duration::from_millis;
         let mut hold = Hold {
@@ -729,15 +808,19 @@ mod tests {
             down: None,
         };
         let mut moves = vec![];
+        let answers = |asked: Instant| {
+            let is_still = asked >= begin + millis(still.start);
+            asked.max(begin + millis(if is_still { still.end } else { 0 }))
+        };
         for (is_pressed, at) in told {
             let at = begin + millis(*at);
-            if hold.until().is_some_and(|until| until < at) {
-                moves.extend(hold.silence());
+            while let Some(until) = hold.until().filter(|until| *until < at) {
+                moves.extend(hold.silence(|| answers(until)));
             }
             moves.extend(hold.hear(*is_pressed, at));
         }
-        if hold.until().is_some() {
-            moves.extend(hold.silence());
+        while let Some(until) = hold.until() {
+            moves.extend(hold.silence(|| answers(until)));
         }
         let since = |at: Instant| at.duration_since(begin).as_millis();
         moves.into_iter().map(|(is, at)| (is, since(at))).collect()
@@ -764,14 +847,29 @@ mod tests {
         assert_eq!(heard(&told, true), [(down, 0), (up, 930)]);
     }
 
+    /// Seen on a real Ubuntu that stood still for three seconds.
+    #[test]
+    fn a_desktop_that_stands_still_ends_no_hold() {
+        let (down, up) = (true, false);
+        let told = [0, 500, 530, 3886, 3916, 3950, 8510].map(|at| (down, at));
+        let mut told = told.to_vec();
+        told.splice(6..6, (3980..8500).step_by(30).map(|at| (down, at)));
+        let holds = [(down, 0), (up, 8510)];
+        assert_eq!(heard_through(&told, true, 540..3880), holds);
+        // The desktop was awake, and what it told came late for another reason:
+        // then these are two holds, and never quick presses that begin hands-free.
+        let holds = [(down, 0), (up, 530), (down, 3886), (up, 8510)];
+        assert_eq!(heard(&told, true), holds);
+    }
+
     #[test]
     fn two_quick_presses_stay_two() {
         let (down, up) = (true, false);
         let told = [(down, 0), (up, 80), (down, 200), (up, 260)];
         assert_eq!(heard(&told, true), told.map(|(is, at)| (is, at.into())));
         // Ctrl went up first both times, so neither release was told.
-        let holds = [(down, 0), (up, 0), (down, 200), (up, 200)];
-        assert_eq!(heard(&[(down, 0), (down, 200)], true), holds);
+        let holds = [(down, 0), (up, 0), (down, 250), (up, 250)];
+        assert_eq!(heard(&[(down, 0), (down, 250)], true), holds);
     }
 
     #[test]
