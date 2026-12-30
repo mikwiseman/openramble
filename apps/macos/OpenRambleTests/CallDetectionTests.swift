@@ -134,13 +134,14 @@ final class CallDetectionTests: XCTestCase {
     @MainActor
     func testAClickBesideTheOfferIsForTheAppBelow() {
         let offer = CallDetectionBanner(), question = StillRecordingBanner()
+        let before = NSApplication.shared.windows
         offer.show(appName: nil, onRecord: {}, onDismiss: {})
         question.show(.question(callEnded: false, onKeepGoing: {}, onStop: {}))
         defer {
             offer.close()
             question.close()
         }
-        let panels = NSApplication.shared.windows.compactMap { $0 as? ButtonsPanel }.filter(\.isVisible)
+        let panels = NSApplication.shared.windows.filter { !before.contains($0) }.compactMap { $0 as? ButtonsPanel }
         XCTAssertEqual(panels.count, 2)
         for panel in panels {
             let glass = panel.frame.insetBy(dx: FloatingPanel.margin, dy: FloatingPanel.margin)
