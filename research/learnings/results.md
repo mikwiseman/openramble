@@ -83,7 +83,7 @@ We stopped on that first false admission, before trying any target speech. This 
 
 ## Who said what in a meeting
 
-**One voice is many voices to a computer, and a paragraph is not one person.** 31 December, [test and tools](../who-said-what-2026-12/README.md). On eight recorded English meetings of four people about 30 of 100 words stood under the wrong name in 0.79.1. Four people had become 96 to 239 voices, and a paragraph with two people in it got one name. Joining stray bits of a voice to their person and parting a paragraph where somebody else takes over leaves 5.1 of 100 on the four meetings that were read only once, after the rules were chosen. The times of the words matter: parting by the length of the words alone leaves 13.1. Repeat with Russian meetings and with real calls, which were not measured.
+**One voice is many voices to a computer, and a paragraph is not one person.** 31 December, [test and tools](../who-said-what-2026-12/README.md). On eight recorded English meetings of four people about 30 of 100 words stood under the wrong name in 0.79.1. Four people had become 96 to 239 voices, and a paragraph with two people in it got one name. Joining stray bits of a voice to their person and parting a paragraph where somebody else takes over leaves 5.3 of 100 on the four meetings that were read only once, after the rules were chosen (29.0 before). The times of the words matter: parting by the length of the words alone leaves 13.1. A paragraph that is read once more for its times has to be cut in the same pauses as before, or one word of twenty is heard differently. Repeat with Russian meetings and with real calls, which were not measured.
 
 ## When two recognizers disagree
 
