@@ -261,7 +261,7 @@ private struct DictionaryForm: View {
     @FocusState private var focus: Field?
 
     var body: some View {
-        let advice = draft.advice(words: words, texts: texts)
+        let advice = self.advice
         VStack(alignment: .leading, spacing: 8) {
             DictionaryColumns(isTop: true) {
                 DictionaryField(title: L10n.tr("You say"), text: $draft.said, lines: 1, place: .said, focus: $focus)
@@ -303,6 +303,10 @@ private struct DictionaryForm: View {
         .onChange(of: edited?.id) { _, id in if id != nil { focus = .written } }
     }
 
+    private var advice: DictionaryDraft.Advice {
+        edited?.advice(on: draft, words: words, texts: texts) ?? draft.advice(words: words, texts: texts)
+    }
+
     private func hint(_ advice: DictionaryDraft.Advice) -> String? {
         switch advice {
         case .empty: isAsked ? L10n.mac("Write what you say and what Ramble should write for it.") : nil
@@ -320,7 +324,7 @@ private struct DictionaryForm: View {
 
     private func submit() {
         if let edited, draft == edited.draft { return cancel() }
-        let advice = draft.advice(words: words, texts: texts)
+        let advice = self.advice
         guard advice.canAdd else {
             isAsked = true
             switch advice {

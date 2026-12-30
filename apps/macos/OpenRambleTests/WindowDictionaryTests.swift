@@ -65,6 +65,21 @@ final class WindowDictionaryTests: XCTestCase {
         XCTAssertTrue(DictionaryDraft.Advice.changes(from: "x").canAdd)
     }
 
+    /// Another way to say a word, or its new spelling, can be somebody else's phrase. The form says so before that goes.
+    func testAChangedRowSaysWhatItTakesFromAnother() throws {
+        let words = [word("add res", "Adres"), word("Adres", "Adres"), word("cloud", "Claude")]
+        let texts = [text("address", "123 Example Street")]
+        let row = try XCTUnwrap(DictionaryList(words: words, texts: texts).rows.first { $0.written == "Adres" })
+        func advice(_ said: String, _ written: String) -> DictionaryDraft.Advice {
+            row.advice(on: DictionaryDraft(said: said, written: written), words: words.filter { !row.has($0) }, texts: texts)
+        }
+        XCTAssertEqual(advice("add res", "Address"), .changes(from: "123 Example Street"), "the word itself")
+        XCTAssertEqual(advice("add res, cloud", "Adres"), .changes(from: "Claude"), "another way to say it")
+        XCTAssertEqual(advice("add res, a dress", "Adres"), .ready)
+        XCTAssertEqual(advice("", "Adres"), .listens)
+        XCTAssertEqual(advice("add res", ""), .needsWritten)
+    }
+
     func testASentenceNamesATextByItsStart() {
         XCTAssertEqual(DictionaryDraft.glimpse("Best regards,\nAnna"), "Best regards, Anna")
         XCTAssertEqual(DictionaryDraft.glimpse("one two three", upTo: 4), "one…")

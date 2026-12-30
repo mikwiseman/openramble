@@ -254,6 +254,18 @@ extension DictionaryList.Row {
         return said.map { DictionaryDraft(said: $0, written: changed.written) }
     }
 
+    /// What the form says of a changed row. Every way it is said, and the word itself, may belong to another entry,
+    /// which would go then.
+    func advice(
+        on changed: DictionaryDraft, words: [DictionaryReplacement], texts: [VoiceSnippet]
+    ) -> DictionaryDraft.Advice {
+        for entry in entries(of: changed) {
+            let advice = entry.advice(words: words, texts: texts)
+            if case .changes = advice { return advice }
+        }
+        return changed.advice(words: words, texts: texts)
+    }
+
     /// Whether an entry of the word store is a part of this row.
     func has(_ entry: DictionaryReplacement) -> Bool {
         guard case let .word(group) = content else { return false }
