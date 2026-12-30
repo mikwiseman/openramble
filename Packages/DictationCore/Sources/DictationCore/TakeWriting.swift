@@ -70,7 +70,11 @@ final class TakeWriting: @unchecked Sendable {
             let looksOnWhisper = !isRussian(first.text)
             starting = Task(priority: .userInitiated) { [reading, isWhispered, hearsOthers, eyes] in
                 if first.usedSpeakerConditioning, await isWhispered() { return reading.cancel(looksOn: looksOnWhisper) }
-                if let answer = await asking?.value, eyes?.reads.isRevoked != true, answer.choice != .today { return reading.cancel() }
+                if let answer = await asking?.value, eyes?.reads.isRevoked != true, answer.choice != .today {
+                    // Where the mouth has no say, the Lock reads the same sound a moment later. Cut off
+                    // here, it was the recorded one, with everybody in it.
+                    return reading.cancel(leavesSound: true)
+                }
                 let hasOthers = await hearsOthers()
                 reading.begin(first, isFinal: isMeasure && !hasOthers)
             }
