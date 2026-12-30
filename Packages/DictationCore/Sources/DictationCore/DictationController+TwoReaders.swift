@@ -207,13 +207,16 @@ extension DictationController {
         }
         if isGuess { begins() }
         if isUntaught, let looking, var look, let listeners = source.lipListeners {
-            let ears = await withTheVoice(second) ?? withoutLips(second)
+            let voice = await withTheVoice(second) ?? withoutLips(second)
+            // A few words in another language stay as they are, unless the lips say it better. Without a camera nobody
+            // would have asked the second one.
+            let ears = unasked ?? voice, heard = unasked == nil ? voice.words(orFirst: recognized.text) : recognized.text
             let free = second.map(\.text).joined(separator: " "), own = followed
             let seen = LipLook(mouth: look.mouth, read: { await looking.value })
             look.sawNobody = { camera.currentValue == false }
             let said = await look.decide(in: scope, upTo: .zero, orWhileSeen: look.left() ?? .zero) {
                 await listeners.sentenceOfSomebodyNew(
-                    free: free, following: own, ears: ears.words(orFirst: recognized.text), look: seen,
+                    free: free, following: own, ears: heard, look: seen,
                     othersWereLouder: signs.othersWereLouder, in: samples
                 )
             }

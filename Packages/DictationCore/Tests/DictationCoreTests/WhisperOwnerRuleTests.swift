@@ -2077,6 +2077,27 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(alone.typed, [Self.written(mine)])
     }
 
+    /// Two German words after an English dictation, beside others. The English model writes English for them, too. A
+    /// camera that saw nobody changes nothing about whose words stand.
+    func testACameraThatSawNobodyLeavesAnotherLanguageAlone() async throws {
+        for hasCamera in [false, true] {
+            var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { !$0.contains("Bitte") })
+            (ear.sureEnglish, ear.lipListeners) = { ($0.sureEnglish, $0.lipListeners) }(Self.withLips(second: "please send it today", own: nil))
+            ear.followingAWhisper = { _, _, _ in "please send it today" }
+            let out = try await runTake(
+                samples: Self.whisperNoise, signs: AimSigns([1, 0, 0, 0, 0, -6]),
+                transcribeSamples: { _ in ASRResult(text: "Bitte nicht", audioDuration: 2, processingDuration: 0) },
+                secondEar: ear,
+                configure: { controller in
+                    controller.expectsEnglish = true
+                    controller.knowsVoice = { false }
+                    if hasCamera { Self.lookAtOneFace(controller, says: "", joiner: OneSentence(says: nil), isLocked: false) }
+                }
+            )
+            XCTAssertEqual(out.typed, ["Bitte nicht"], "camera: \(hasCamera)")
+        }
+    }
+
     private struct OneFace: LipCameraCapturing {
         private struct Take: LipCameraTake {
             let sessionID: DictationSessionID
