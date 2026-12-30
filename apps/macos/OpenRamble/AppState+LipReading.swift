@@ -82,6 +82,7 @@ extension AppState {
     /// The person wants their lips read, and everything that this needs comes along.
     /// - Returns: Where they go first, as in `lipsNeedFirst`.
     func turnOnLips() -> WindowRequest? {
+        guard !hasUnreadableVoiceProfile else { return .page(.teachVoice) }
         lipsWereAskedFor = true
         readsMyLips = true
         // Also where the switch was on already, and something beside it was off.

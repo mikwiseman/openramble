@@ -922,6 +922,9 @@ public final class AppState {
     }
     /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
     public internal(set) var voiceLockProfile: VoiceLockProfile?
+    /// Whether `voice-lock-profile.json` exists on disk and could not be read.
+    /// Keep camera and switch checks from reopening the file on every redraw.
+    private(set) var hasUnreadableVoiceProfile = false
     /// Active Voice Lock teaching UI state (used by the page that teaches the voice).
     /// A test can put one here.
     public internal(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle {
@@ -3185,6 +3188,7 @@ public final class AppState {
             if deletionProblems[.forgetMyVoice] != .stuck {
                 voiceLockProfiles = vlStore.loadAll()
                 voiceLockProfile = vlStore.load()
+                hasUnreadableVoiceProfile = voiceLockProfiles.isEmpty && FileManager.default.fileExists(atPath: vlStore.fileURL.path)
             }
             // Names only: with the cleaner off no folder is looked at for it.
             let cleanerOwnerURL = vlStore.fileURL.deletingLastPathComponent()
@@ -10005,6 +10009,7 @@ public final class AppState {
         // lesson begins anew.
         voiceLockProfiles = [:]
         voiceLockProfile = nil
+        hasUnreadableVoiceProfile = false
         usualVoices = [:]
         voiceOfferState = VoiceOfferState()
         lessons?.forgetRecord()
@@ -10656,6 +10661,7 @@ public final class AppState {
             return false
         }
         voiceLockProfile = profile
+        hasUnreadableVoiceProfile = false
         voicePack.updatePlan()
         return true
     }

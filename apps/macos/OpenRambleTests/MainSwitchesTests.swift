@@ -103,6 +103,33 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertNil(state.lipReadingSource())
     }
 
+    /// Even with "Only me" still switched on in preferences, an unreadable voice profile keeps
+    /// Voice Lock inactive, keeps the camera shut, and sends "Read my lips" to re-teach the voice.
+    func testUnreadableVoiceProfileKeepsLipsRestingEvenWhenOnlyMePrefIsOn() async throws {
+        harness.lipReadingBuildEnabled = true
+        let kept = try AppPaths(root: harness.root).support().appending(path: "voice-lock-profile.json")
+        try Data("broken".utf8).write(to: kept)
+        let state = try await makeState(knowsVoice: false)
+        XCTAssertTrue(state.hasUnreadableVoiceProfile)
+        state.voiceLockEnabled = true
+        state.readsMyLips = true
+        XCTAssertFalse(state.isOn(.onlyMe))
+        XCTAssertTrue(state.lipsRest)
+        XCTAssertFalse(state.isOn(.lips))
+        XCTAssertNil(state.lipReadingSource())
+
+        state.voiceLockEnabled = false
+        state.readsMyLips = false
+        XCTAssertEqual(state.turn(.lips, on: true), .page(.teachVoice))
+        XCTAssertFalse(state.readsMyLips)
+        XCTAssertEqual(state.turnOnLips(), .page(.teachVoice))
+        XCTAssertFalse(state.readsMyLips)
+
+        let voice = VoiceLockProfile(embedding: Self.voice, enrolledSeconds: 15, sampleCount: 1, enrolledDeviceUID: "mic")
+        XCTAssertTrue(state.saveVoice(voice))
+        XCTAssertFalse(state.hasUnreadableVoiceProfile)
+    }
+
     /// Before the camera opens and anything is downloaded, Home says so.
     func testTheLipsAskOnHomeFirst() async throws {
         harness.lipReadingBuildEnabled = true
