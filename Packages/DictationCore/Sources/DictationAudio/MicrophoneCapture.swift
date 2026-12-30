@@ -313,6 +313,7 @@ final class RecordingWriterCloseContainment: @unchecked Sendable {
 
     private let lock = NSLock()
     private let maximumOutstanding: Int
+    private var waiting: [UUID] = []
     private var reservations: Set<RecordingWriterCloseReservation> = []
     private var inlineOperations: Set<RecordingWriterCloseReservation> = []
     private var active: Job?
@@ -323,9 +324,11 @@ final class RecordingWriterCloseContainment: @unchecked Sendable {
         self.maximumOutstanding = maximumOutstanding
     }
 
-    func reserve() -> RecordingWriterCloseReservation? {
+    func reserve() -> RecordingWriterCloseReservation? { reserve(for: nil) }
+
+    private func reserve(for turn: UUID?) -> RecordingWriterCloseReservation? {
         lock.withLock {
-            guard occupiedCountLocked < maximumOutstanding else { return nil }
+            guard waiting.first == turn, occupiedCountLocked < maximumOutstanding else { return nil }
             let reservation = RecordingWriterCloseReservation(id: UUID())
             reservations.insert(reservation)
             return reservation
@@ -340,8 +343,13 @@ final class RecordingWriterCloseContainment: @unchecked Sendable {
         while isWanted: @Sendable () -> Bool = { true }
     ) async -> RecordingWriterCloseReservation? {
         let end = ContinuousClock.now + patience
-        while isWanted() {
-            if let reservation = reserve() { return reservation }
+        // The next poll can belong to a newer take. Keep the order across sleeps,
+        // and give up the place on cancellation and timeout as well as success.
+        let turn = UUID()
+        lock.withLock { waiting.append(turn) }
+        defer { lock.withLock { waiting.removeAll { $0 == turn } } }
+        while !Task.isCancelled, isWanted() {
+            if let reservation = reserve(for: turn) { return reservation }
             guard ContinuousClock.now < end, (try? await Task.sleep(for: .milliseconds(5))) != nil else { return nil }
         }
         return nil
