@@ -86,6 +86,12 @@ final class EnglishEyesRuleTests: XCTestCase {
         }
     }
 
+    func testAShortSentenceFiveTimesInARowIsALoopToo() {
+        XCTAssertTrue(Rule.loops(String(repeating: "I will do it. ", count: 5)))
+        XCTAssertTrue(Rule.loops("Well then " + String(repeating: "please close the door ", count: 5)))
+        XCTAssertFalse(Rule.loops(String(repeating: "I will do it. ", count: 4)), "people do say things four times")
+    }
+
     func testOnlyATakeWithACameraIsHeldToWhatAnybodyCanSay() async {
         let fast = "I can hear the sound and I can hear the room"
         let source = LeadingEnglishSource { _, _ in fast }

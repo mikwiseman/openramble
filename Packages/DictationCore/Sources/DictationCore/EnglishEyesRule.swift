@@ -58,6 +58,7 @@ enum EnglishEyesRule {
             counts[word, default: 0] += 1
             if counts[word, default: 0] * 5 > words.count * 2 { return true }
         }
+        if goesInCircles(words) { return true }
         guard words.count >= 24 else { return false }
         var kept: [[Unicode.Scalar]] = []
         for word in words where !CleanVerbatim.hesitationSounds.contains(String(String.UnicodeScalarView(word))) {
@@ -69,7 +70,7 @@ enum EnglishEyesRule {
                 }
             }
         }
-        return kept.count * 2 < words.count || goesInCircles(words)
+        return kept.count * 2 < words.count
     }
 
     /// Whether four to twelve words come five times in a row.
