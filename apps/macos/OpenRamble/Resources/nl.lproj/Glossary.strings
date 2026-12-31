@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "Opname gestopt omdat audio niet op schijf kon worden bewaard.";
 "The microphone was disconnected." = "De microfoon is losgekoppeld.";
 "No audio is arriving from the microphone." = "Er komt geen audio van de microfoon.";
+"An AI app" = "Een AI-app";
+"%@ asks:" = "%@ vraagt:";
+"Answer" = "Antwoorden";
+"Tap %@ to answer." = "Druk kort op %@ om te antwoorden.";
+"%@ has your answer." = "%@ heeft je antwoord.";

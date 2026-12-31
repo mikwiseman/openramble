@@ -65,6 +65,8 @@ struct WaitingWords: Equatable {
     /// The words, as they would have been pasted.
     var words: String
     var cause: Cause
+    /// Nobody asked to put a failed reply in the front window or on the clipboard.
+    var isAnswer = false
     /// The words are on the clipboard and wait for the person's own ⌘V.
     var isCopied = false
     /// An automatic copy can be interrupted before the person sees it.
@@ -97,6 +99,7 @@ struct WaitingWords: Equatable {
     }
 
     var action: Action {
+        if isAnswer { return .copy }
         if editFailure != nil { return .retry }
         if case .typingProtected = cause { return .copy }
         return .paste
@@ -247,6 +250,8 @@ enum TakeOutcome: Equatable {
     /// One of the two switches was turned from somewhere else than its own place, by voice or in
     /// the menu. `hint` is worth a second line, once.
     case switched(SwitchMark, hint: String?)
+    /// An AI app asked, and has the answer now. It stands in no window, so the words are shown once.
+    case answered(String, words: String)
 
     /// Whether it is drawn, and how long.
     var topic: NoticeTopic {
@@ -257,6 +262,7 @@ enum TakeOutcome: Equatable {
         case .louderMicrophone: .louderMicrophone
         case .switched(_, hint: nil): .switched
         case .switched: .switchedWithMore
+        case .answered: .answered
         }
     }
 
@@ -271,6 +277,7 @@ enum TakeOutcome: Equatable {
         case .pasted, .unsure, .kept: nil
         case let .louderMicrophone(told): told
         case let .switched(mark, _): mark.sentence
+        case .answered: message
         }
     }
 
@@ -285,6 +292,7 @@ enum TakeOutcome: Equatable {
         case .kept(false, nil): return L10n.tr("You can paste it from the menu, until you quit Ramble.")
         case let .louderMicrophone(told): return told
         case let .switched(mark, hint): return [mark.sentence, hint].compactMap(\.self).joined(separator: " ")
+        case let .answered(name, _): return L10n.mac("%@ has your answer.", name)
         }
     }
 }

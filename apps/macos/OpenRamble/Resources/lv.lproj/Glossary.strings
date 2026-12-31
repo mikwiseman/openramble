@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "Ierakstīšana apturēta, jo audio neizdevās saglabāt diskā.";
 "The microphone was disconnected." = "Mikrofons ir atvienots.";
 "No audio is arriving from the microphone." = "No mikrofona nepienāk skaņa.";
+"An AI app" = "MI lietotne";
+"%@ asks:" = "%@ jautā:";
+"Answer" = "Atbildēt";
+"Tap %@ to answer." = "Lai atbildētu, nospiediet taustiņu %@.";
+"%@ has your answer." = "%@ saņēma jūsu atbildi.";

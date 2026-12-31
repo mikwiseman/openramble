@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "Запис зупинено: звук не вдалося зберегти на диск.";
 "The microphone was disconnected." = "Мікрофон від’єднано.";
 "No audio is arriving from the microphone." = "Звук із мікрофона не надходить.";
+"An AI app" = "Програма ШІ";
+"%@ asks:" = "%@ запитує:";
+"Answer" = "Відповісти";
+"Tap %@ to answer." = "Натисніть %@, щоб відповісти.";
+"%@ has your answer." = "Відповідь передано: %@.";

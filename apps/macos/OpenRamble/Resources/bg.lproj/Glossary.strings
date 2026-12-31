@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "Записът спря, защото звукът не можа да се запише на диска.";
 "The microphone was disconnected." = "Връзката с микрофона прекъсна.";
 "No audio is arriving from the microphone." = "От микрофона не пристига звук.";
+"An AI app" = "ИИ приложение";
+"%@ asks:" = "%@ пита:";
+"Answer" = "Отговор";
+"Tap %@ to answer." = "Натиснете %@, за да отговорите.";
+"%@ has your answer." = "%@ получи отговора ви.";
