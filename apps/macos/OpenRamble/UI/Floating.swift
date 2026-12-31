@@ -19,6 +19,14 @@ enum Floating {
         if #available(macOS 27.0, *) { return true }
         return false
     }()
+
+    /// Shadow opacities for a floating paper sheet (`paperWithEdge`).
+    /// Inside macOS 26 glass in the dark the glass lifts it; on macOS 14 and 15
+    /// (and when glass is off) dark paper still needs a real shadow over dark surfaces.
+    static func paperShadow(scheme: ColorScheme, isOnGlass: Bool) -> (near: Double, wide: Double) {
+        if scheme == .light { return (0.05, 0.06) }
+        return isOnGlass ? (0, 0) : (0.28, 0.36)
+    }
 }
 
 extension EnvironmentValues {
@@ -58,7 +66,7 @@ private struct Floats<Outline: InsettableShape>: ViewModifier {
             content
                 .background {
                     if isOnGlass {
-                        paperWithEdge(paper ?? Bauspiel.Palette.raised)
+                        paperWithEdge(paper ?? Bauspiel.Palette.raised, isOnGlass: true)
                             // In the dark no shade lifts it, so it is as light as the glass beside it.
                             .overlay { if scheme == .dark { outline.fill(Bauspiel.Palette.wellHi) } }
                     } else {
@@ -69,16 +77,16 @@ private struct Floats<Outline: InsettableShape>: ViewModifier {
                 // from the list to the page.
                 .glassEffect(isOnGlass ? Glass.identity : Glass.regular.tint(tint).interactive(answersPress), in: outline)
         } else {
-            content.background { paperWithEdge(tint ?? Bauspiel.Palette.raised) }
+            content.background { paperWithEdge(tint ?? Bauspiel.Palette.raised, isOnGlass: false) }
         }
     }
 
-    private func paperWithEdge(_ colour: Color) -> some View {
-        let shade = scheme == .light ? 1.0 : 0
+    private func paperWithEdge(_ colour: Color, isOnGlass: Bool) -> some View {
+        let shadow = Floating.paperShadow(scheme: scheme, isOnGlass: isOnGlass)
         return outline
             .fill(colour)
-            .shadow(color: .black.opacity(0.05 * shade), radius: 1, y: 1)
-            .shadow(color: .black.opacity(0.06 * shade), radius: 10, y: 6)
+            .shadow(color: .black.opacity(shadow.near), radius: 1, y: 1)
+            .shadow(color: .black.opacity(shadow.wide), radius: 10, y: 6)
             .overlay {
                 outline.strokeBorder(
                     contrast == .increased ? Bauspiel.Palette.edge : Bauspiel.Palette.hairline,
