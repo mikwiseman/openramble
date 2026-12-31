@@ -12,7 +12,7 @@ import Observation
 /// it or open `WhatsNewSheet` — never on a timer.
 enum WhatsNew {
     static let key = "lastSeenReleaseMilestone"
-    static let currentMilestone = "0.75"
+    static let currentMilestone = "0.80"
 
     /// Hardware and language capabilities used to filter which release cards
     /// apply to this Mac.
@@ -30,6 +30,7 @@ enum WhatsNew {
     }
 
     enum Feature: String, CaseIterable, Equatable, Hashable, Identifiable, Sendable {
+        case smallWindow
         case englishModel
         case russianModel
         case cafeVoiceLock
@@ -51,12 +52,13 @@ enum WhatsNew {
             switch self {
             case .englishModel: .english
             case .russianModel: .russian
-            case .cafeVoiceLock, .whisper, .voiceControls, .voiceNoteVsMeeting: nil
+            case .smallWindow, .cafeVoiceLock, .whisper, .voiceControls, .voiceNoteVsMeeting: nil
             }
         }
 
         var symbol: String {
             switch self {
+            case .smallWindow: "capsule"
             case .englishModel, .russianModel: "text.badge.checkmark"
             case .cafeVoiceLock: "person.wave.2"
             case .whisper: "waveform"
@@ -67,6 +69,7 @@ enum WhatsNew {
 
         func title(language: AppLanguage = L10n.shared.language, hasSystemAudio: Bool = true) -> String {
             switch self {
+            case .smallWindow: Setting.windowSize.title(language: language)
             case .englishModel: SecondEarWords.title(for: [.english])
             case .russianModel: SecondEarWords.title(for: [.russian])
             case .cafeVoiceLock: HearsChoice.onlyMe.title(language: language)
@@ -81,6 +84,12 @@ enum WhatsNew {
         ///   sound, so nothing is said about a meeting there.
         func summary(language: AppLanguage = L10n.shared.language, hasSystemAudio: Bool = true) -> String {
             switch self {
+            case .smallWindow:
+                L10n.mac(
+                    "The default size of the dictation window is now “%@”. Point at the window while you talk to see more.",
+                    SettingsDefaults.overlaySize.title(language: language),
+                    language: language
+                )
             case .englishModel:
                 SecondEarWords.writesEnglish
             case .russianModel:
@@ -110,7 +119,7 @@ enum WhatsNew {
             switch self {
             case .voiceControls: "⇧⌘K"
             case .voiceNoteVsMeeting: "⌘N"
-            case .englishModel, .russianModel, .cafeVoiceLock, .whisper: nil
+            case .smallWindow, .englishModel, .russianModel, .cafeVoiceLock, .whisper: nil
             }
         }
 
@@ -151,7 +160,7 @@ enum WhatsNew {
 
     /// Hardware- and language-filtered features shown in `WhatsNewSheet`.
     static func features(for context: Context) -> [Feature] {
-        var list = context.models.map(Feature.init)
+        var list = [Feature.smallWindow] + context.models.map(Feature.init)
         // The café speaks no Hebrew, see `canVisitCafe`.
         if context.canTellVoices, context.language != .hebrew {
             list.append(.cafeVoiceLock)
@@ -204,9 +213,9 @@ extension AppState {
         WhatsNew.features(for: whatsNewContext)
     }
 
-    /// Whether the card on Home leads to a whisper now. It comes once a whisper can be tried,
-    /// and nothing else stands in its place before: a card that turns into another one, or
-    /// goes while the speech model starts, is only noise. All that is new stays in the Help menu.
+    /// Whether the card on Home stands there now. It comes once a dictation can be tried, and
+    /// nothing else stands in its place before: a card that turns into another one, or goes
+    /// while the speech model starts, is only noise. All that is new stays in the Help menu.
     var offersWhatsNew: Bool {
         showsWhatsNewCard && aroundFacts.isReady && (isEngineReady || hasEngineBeenReady)
     }
@@ -264,6 +273,8 @@ final class LocalDemoAudioCapture: @unchecked Sendable {
     private var room = ReedWind()
     private var currentWind: Double = 0
     private var closed = false
+    /// The microphone is open once its first sound is here. Set before it listens.
+    var onFirstSound: (@Sendable () -> Void)?
     private let result = AsyncStream<[Float]>.makeStream(bufferingPolicy: .bufferingOldest(1))
 
     init(source: any MeetingAudioSource, maxSeconds: Int = 8) {
@@ -302,10 +313,10 @@ final class LocalDemoAudioCapture: @unchecked Sendable {
     }
 
     private func add(_ block: [Float]) {
-        let full: Bool = lock.withLock {
-            guard !closed else { return false }
+        let (isFirst, full): (Bool, Bool) = lock.withLock {
+            guard !closed else { return (false, false) }
             let limit = maxSeconds * 16_000
-            let added = block.prefix(max(0, limit - samples.count))
+            let added = block.prefix(max(0, limit - samples.count)), isFirst = samples.isEmpty && !added.isEmpty
             samples.append(contentsOf: added)
             if !added.isEmpty {
                 let sumSq = added.reduce(Float.zero) { $0 + $1 * $1 }
@@ -314,8 +325,9 @@ final class LocalDemoAudioCapture: @unchecked Sendable {
                 currentLoudness = ReedField.loudness(decibels: db)
                 currentWind = room.blow(decibels: db, for: Double(added.count) / 16_000)
             }
-            return samples.count >= limit
+            return (isFirst, samples.count >= limit)
         }
+        if isFirst { onFirstSound?() }
         if full { finish() }
     }
 

@@ -59,12 +59,14 @@ struct TranslationRequest: Equatable {
     let id = UUID()
     let text: String
     let language: String
+    /// What was said, as it is now.
+    let original: String
 }
 
 /// Translates with what macOS keeps on this Mac. Ramble asks no server.
 struct TranslatesHere: ViewModifier {
     @Binding var request: TranslationRequest?
-    let done: @MainActor (_ words: String, _ language: String) -> Void
+    let done: @MainActor (_ words: String, _ request: TranslationRequest) -> Void
     let failed: @MainActor () -> Void
 
     /// macOS can do it from version 15 on.
@@ -103,7 +105,7 @@ private struct TranslationSessionBox: @unchecked Sendable {
 @available(macOS 15.0, *)
 private struct SystemTranslation: ViewModifier {
     @Binding var request: TranslationRequest?
-    let done: @MainActor (_ words: String, _ language: String) -> Void
+    let done: @MainActor (_ words: String, _ request: TranslationRequest) -> Void
     let failed: @MainActor () -> Void
     @State private var configuration: TranslationSession.Configuration?
 
@@ -122,7 +124,7 @@ private struct SystemTranslation: ViewModifier {
                 guard !Task.isCancelled else { return }
                 await MainActor.run {
                     request = nil
-                    if let words { done(words, wanted.language) } else { failed() }
+                    if let words { done(words, wanted) } else { failed() }
                 }
             }
     }

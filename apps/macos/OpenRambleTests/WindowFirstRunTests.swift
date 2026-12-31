@@ -234,7 +234,7 @@ final class WindowFirstRunTests: XCTestCase {
     /// button is what it is there for.
     func testTheCardIsLowEnoughForASmallWindow() {
         let state = harness.makeState(), window = WindowModel()
-        for language in [AppLanguage.english, .russian] {
+        for language in AppLanguage.allCases {
             L10n.shared.language = language
             let card = WhatsNewCard(state: state, window: window).frame(width: 620)
             let height = NSHostingView(rootView: card).fittingSize.height
@@ -243,9 +243,9 @@ final class WindowFirstRunTests: XCTestCase {
         }
     }
 
-    /// One press leads to the whisper itself, once this Mac can do it, and nothing else
-    /// stands there before. What was new earlier is in the Help menu.
-    func testTheCardLeadsToTheWhisperAndOnlyOnce() async throws {
+    /// It comes once this Mac can write, and nothing else stands there before. What was new
+    /// earlier is in the Help menu.
+    func testTheCardComesWhenRambleIsReadyAndOnlyOnce() async throws {
         harness.permissions.microphoneGranted = true
         harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
         harness.defaults.set("0.70", forKey: WhatsNew.key)
@@ -259,7 +259,11 @@ final class WindowFirstRunTests: XCTestCase {
         for _ in 0..<30_000 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(2)) }
         XCTAssertTrue(state.offersWhatsNew)
 
-        state.markWhatsNewSeen()
+        let window = WindowModel()
+        WhatsNewCard(state: state, window: window).openSettings()
+        XCTAssertEqual(window.page, .settings)
+        XCTAssertEqual(window.pointedSetting, .windowSize)
+        XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), WhatsNew.currentMilestone)
         XCTAssertFalse(state.offersWhatsNew)
         let next = harness.makeState()
         XCTAssertTrue(next.isPastTheFirstRun())
@@ -312,6 +316,15 @@ final class WindowFirstRunTests: XCTestCase {
         XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), "0.99")
     }
 
+    func testWhatsNewNamesTheDefaultSizeAsItAppearsInSettings() {
+        for language in AppLanguage.allCases {
+            let card = WhatsNew.Feature.smallWindow
+            let size = SettingsDefaults.overlaySize.title(language: language)
+            XCTAssertEqual(card.title(language: language), Setting.windowSize.title(language: language))
+            XCTAssertTrue(card.summary(language: language).contains(size), "\(language)")
+        }
+    }
+
     func testWhatsNewCardsAreHardwareAndLanguageFiltered() {
         let fullEnglish = WhatsNew.Context(
             language: .english, canTellVoices: true, knowsVoice: false, voiceModelReady: false,
@@ -319,14 +332,14 @@ final class WindowFirstRunTests: XCTestCase {
         )
         XCTAssertEqual(
             WhatsNew.features(for: fullEnglish),
-            [.cafeVoiceLock, .whisper, .voiceControls, .voiceNoteVsMeeting]
+            [.smallWindow, .cafeVoiceLock, .whisper, .voiceControls, .voiceNoteVsMeeting]
         )
 
         var fullRussian = fullEnglish
         fullRussian.language = .russian
         XCTAssertEqual(
             WhatsNew.features(for: fullRussian),
-            [.cafeVoiceLock, .whisper, .voiceControls, .voiceNoteVsMeeting]
+            [.smallWindow, .cafeVoiceLock, .whisper, .voiceControls, .voiceNoteVsMeeting]
         )
 
         // Mac without diarization hardware hides Café Voice Lock.
@@ -334,23 +347,23 @@ final class WindowFirstRunTests: XCTestCase {
         noVoiceLock.canTellVoices = false
         XCTAssertEqual(
             WhatsNew.features(for: noVoiceLock),
-            [.whisper, .voiceControls, .voiceNoteVsMeeting]
+            [.smallWindow, .whisper, .voiceControls, .voiceNoteVsMeeting]
         )
 
         // The café speaks no Hebrew, and voice controls know English and Russian only.
         var hebrew = fullEnglish
         hebrew.language = .hebrew
-        XCTAssertEqual(WhatsNew.features(for: hebrew), [.whisper, .voiceNoteVsMeeting])
+        XCTAssertEqual(WhatsNew.features(for: hebrew), [.smallWindow, .whisper, .voiceNoteVsMeeting])
         var german = fullEnglish
         german.language = .german
-        XCTAssertEqual(WhatsNew.features(for: german), [.cafeVoiceLock, .whisper, .voiceNoteVsMeeting])
+        XCTAssertEqual(WhatsNew.features(for: german), [.smallWindow, .cafeVoiceLock, .whisper, .voiceNoteVsMeeting])
 
         // The model of a language comes first, and only where it can be had and isn't yet.
         var canHaveMore = german
         canHaveMore.models = [.russian, .english]
         XCTAssertEqual(
             WhatsNew.features(for: canHaveMore),
-            [.russianModel, .englishModel, .cafeVoiceLock, .whisper, .voiceNoteVsMeeting]
+            [.smallWindow, .russianModel, .englishModel, .cafeVoiceLock, .whisper, .voiceNoteVsMeeting]
         )
 
         // Before macOS 14.2 nothing records this Mac's sound.

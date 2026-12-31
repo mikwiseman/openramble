@@ -121,20 +121,18 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertEqual(LipsQuestion.First(.tryIt(.reading), knowsVoice: true), .threeWhispers)
     }
 
-    /// In a low window the pictures give way first and then the numbers. The words, which are longer
-    /// in most languages than in English, never do.
-    func testInALowWindowThePicturesGoBeforeTheNumbersAndTheWordsStay() {
+    /// In a low window the pictures give way. The words, which are longer in most languages than in
+    /// English, never do, and neither do the numbers.
+    func testInALowWindowThePicturesGiveWay() {
         func fit(_ room: CGFloat, above: CGFloat = 52, cards: CGFloat = 130, numbers: Bool = true) -> HomeFit {
             HomeFit(room: room, above: above, cards: cards, hasNumbers: numbers)
         }
         let numbers = HomeLayout.overNumbers + WindowSize.pill
         let all = 52 + 130 + HomeFaces.underPicture + HomeFaces.tallest + numbers
         XCTAssertEqual(fit(all).picture, HomeFaces.tallest)
-        XCTAssertTrue(fit(all).showsNumbers)
         XCTAssertEqual(fit(all - 40).picture, HomeFaces.tallest - 40)
         XCTAssertNil(fit(all - 80).picture, "it would show nothing")
-        XCTAssertTrue(fit(all - 80).showsNumbers)
-        XCTAssertFalse(fit(52 + 130 + numbers - 1).showsNumbers)
+        XCTAssertNil(fit(52 + 130).picture)
         XCTAssertEqual(fit(all - numbers, numbers: false).picture, HomeFaces.tallest, "nobody said anything yet")
     }
 
@@ -150,7 +148,6 @@ final class HomeFacesTests: XCTestCase {
         // A sentence of two lines, and words of three.
         let fit = HomeFit(room: room, above: 82, cards: cards, hasNumbers: true)
         XCTAssertNotNil(fit.picture)
-        XCTAssertTrue(fit.showsNumbers)
     }
 
     // MARK: Learning the lips

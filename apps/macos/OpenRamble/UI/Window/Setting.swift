@@ -245,7 +245,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .learnMyLips:
             [L10n.mac("Personalize on this Mac", language: language), LearnMyLipsCopy.whatIsKept(language: language)]
         case .windowSize:
-            [L10n.mac("It gets bigger when you need to do something.", language: language)]
+            [L10n.mac("It gets bigger when you point at it, or when you need to do something.", language: language)]
         case .handsFreeEnd:
             [L10n.mac("Only when you don’t hold the key", language: language)]
         case .quieterSound:

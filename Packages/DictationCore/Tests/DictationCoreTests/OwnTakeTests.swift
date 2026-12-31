@@ -169,6 +169,9 @@ final class OwnTakeTests: XCTestCase {
         XCTAssertTrue(archived.isEmpty, "Take A's file has not arrived yet")
         XCTAssertTrue(draftStore.loadAll().isEmpty, "Take A's own draft finished at foreground completion")
 
+        let aDismissed = await waitUntil { await overlay.dismissCount == 1 }
+        XCTAssertTrue(aDismissed)
+
         // Take B begins and saves a crash-recovery checkpoint.
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         let bListening = await waitUntil { controller.state == .listening }
@@ -218,6 +221,13 @@ final class OwnTakeTests: XCTestCase {
         XCTAssertEqual(archived.last?.isLate, false)
         XCTAssertEqual(archived.last?.text, "Second take words")
         XCTAssertTrue(draftStore.loadAll().isEmpty, "Take B's draft is cleanly finished when B ends")
+
+        // The second dismissal follows every command from the late file.
+        let bDismissed = await waitUntil { await overlay.dismissCount == 2 }
+        XCTAssertTrue(bDismissed)
+        let notices = await overlay.notices
+        XCTAssertEqual(notices.map(\.topic), [.nothingRecognized])
+        XCTAssertEqual(notices.map(\.isOfEarlierTake), [true])
     }
 
     // MARK: - Point 3 (FINDINGS): Late work from Take A can end Take B's recovery or cleaning

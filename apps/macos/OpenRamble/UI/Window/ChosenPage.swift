@@ -43,26 +43,27 @@ struct ChosenPage: View {
 
     /// The newest first, wherever they stand in the list.
     private func things(_ ids: Set<UUID>) -> [ChosenThing] {
-        let all = state.history.filter { ids.contains($0.id) }.map(ChosenThing.dictation)
+        let all = state.history.filter { ids.contains($0.id) }.map { ChosenThing.dictation($0, words: state.shownText(for: $0)) }
             + state.recordings.filter { ids.contains($0.id) }.map(ChosenThing.recording)
         return all.sorted { $0.date > $1.date }
     }
 }
 
 private enum ChosenThing: Identifiable {
-    case dictation(HistoryEntry)
+    /// The words are the version that is read, and that Copy takes.
+    case dictation(HistoryEntry, words: String)
     case recording(MeetingRecordingMetadata)
 
     var id: UUID {
         switch self {
-        case let .dictation(entry): entry.id
+        case let .dictation(entry, _): entry.id
         case let .recording(recording): recording.id
         }
     }
 
     var date: Date {
         switch self {
-        case let .dictation(entry): entry.date
+        case let .dictation(entry, _): entry.date
         case let .recording(recording): recording.startedAt
         }
     }
@@ -71,7 +72,7 @@ private enum ChosenThing: Identifiable {
 
     var facts: String {
         switch self {
-        case let .dictation(entry): SaidLine.dictation(entry)
+        case let .dictation(entry, _): SaidLine.dictation(entry)
         case let .recording(recording): SaidLine.recording(recording, people: nil, isNote: false)
         }
     }
@@ -79,7 +80,7 @@ private enum ChosenThing: Identifiable {
     /// Three lines are shown of it, and a long one is not laid out for them.
     var beginning: String {
         switch self {
-        case let .dictation(entry): entry.text.isEmpty ? entry.wordlessTitle : String(entry.text.prefix(400))
+        case let .dictation(entry, words): words.isEmpty ? entry.wordlessTitle : String(words.prefix(400))
         case let .recording(recording): RecordingTime.title(of: recording)
         }
     }

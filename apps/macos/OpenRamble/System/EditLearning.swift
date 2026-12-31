@@ -137,6 +137,7 @@ final class EditLearningWatcher {
     private let reader: any FocusedFieldReading
     private let checkOffsets: [Duration]
     private var watch: Task<Void, Never>?
+    var isWatching: Bool { watch != nil }
 
     init(
         reader: any FocusedFieldReading = SystemFocusedFieldReader(),
