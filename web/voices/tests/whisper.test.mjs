@@ -82,7 +82,7 @@ describe("the rooms", () => {
   });
   test("the papers name the film, and the free tick leaves it out", () => {
     const text = JSON.stringify(words.paper.parts);
-    for (const part of [/the film of my face/, /no other app/, /never published/, /deleted as soon as the comparison is counted, and never later than one year/, /That is a voiceprint/, /Nothing else is taught with my recordings/, /gets used to my voice and my lips/, /An app may keep a copy on the Mac/, /in the USA/, /Washington State/, /nor my face is used to find out who I am/]) assert.match(text, part);
+    for (const part of [/the film of my face/, /no other app/, /never published/, /deleted as soon as the comparison is counted, and never later than one year/, /That is a voiceprint/, /Nothing else is taught with my recordings/, /gets used to me from sentence to sentence/, /An app may keep a copy on the Mac/, /in the USA/, /Washington State/, /nor my face is used to find out who I am/]) assert.match(text, part);
     assert.match(words.agree, /film of my face, to the voiceprint, and to sending my whispers to companies in the USA/);
     assert.match(words.publish, /The film is never published/);
     assert.match(words.frontHow, /camera films your face/);
