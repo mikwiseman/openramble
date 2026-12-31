@@ -99,7 +99,9 @@ pub fn place_of(command: &str) -> Place {
         "microphone" | "microphones" | "microphone_name" | "voice_lock_status" | "platform_surface"
         | "retry_dictation" | "lesson_in_a_cafe" | "voice_game_story" | "voice_game_over_the_goose"
         | "play_recording" | "play_dictation" | "pause_recording"
-        | "recording_loudness" | "delete_meeting" | "flag_meeting" | "fix_word" | "save_picture" => Place::Own,
+        | "recording_loudness" | "delete_meeting" | "flag_meeting" | "fix_word" | "save_picture"
+        // A person reads what the desktop asks for as long as they like.
+        | "ask_desktop" => Place::Own,
 
         _ => Place::Line(Line::Files),
     }

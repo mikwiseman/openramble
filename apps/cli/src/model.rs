@@ -7,16 +7,20 @@ use std::path::Path;
 
 use ramble_model::{Manifest, ManifestFile};
 
-const MANIFESTS: [(&str, &str); 10] = [
+const MANIFESTS: [(&str, &str); 11] = [
     (
         "the Voice v5 Q8_0 manifest",
         include_str!("../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json"),
     ),
     (
-        "the Voice v5 Q4_plus_heads manifest",
+        "the Voice v5 Q4_careful manifest",
         include_str!(
             "../../../Packages/LocalASR/Sources/LocalASR/Resources/model-manifest-ios.json"
         ),
+    ),
+    (
+        "the Voice v5 Q4_plus_heads manifest",
+        include_str!("../../../web/ramble/model-manifest.json"),
     ),
     (
         "the Voice v5.2 Q8_0 manifest",
@@ -129,6 +133,13 @@ mod tests {
             "2e016d73aa546beb3577ef8787ddc6978ded961026af7a9e913e9f6b705d05ac"
         );
         assert_eq!(source_v5_q8, "the Voice v5 Q8_0 manifest");
+        let (v5_q4c, source_v5_q4c) = expected("openramble-voice-v5-Q4_careful.gguf").unwrap();
+        assert_eq!(v5_q4c.byte_count, 489487844);
+        assert_eq!(
+            v5_q4c.sha256,
+            "39a5c29e02fa8f1a49162e4a3d97485912e93b0aeaeeb7e7c5c1420069573fe2"
+        );
+        assert_eq!(source_v5_q4c, "the Voice v5 Q4_careful manifest");
         let (v5_q4h, source_v5_q4h) = expected("openramble-voice-v5-Q4_plus_heads.gguf").unwrap();
         assert_eq!(v5_q4h.byte_count, 489487844);
         assert_eq!(

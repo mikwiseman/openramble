@@ -4,6 +4,7 @@
 import { app, attempt, copyWaiting, getSecondEar, getVoiceLock, invoke, line, refresh, startDownload, tell, VOICE_LOCK_BYTES } from "./app.js";
 import { copyPill, pill, progress } from "./controls.js";
 import { attribute, make, own, write } from "./dom.js";
+import { askPill } from "./key-choice.js";
 
 /** What a "Not now" was about: a download of this size. */
 const PUT_AWAY = "openramble.modelLater";
@@ -123,6 +124,7 @@ export function needCard(frame, need) {
         acts(act(isMissing ? "voice.downloadNew" : "voice.retry", startDownload), quiet("take.later", putNewerAway)),
       );
     },
+    ask: () => show(words(say.say(need.notice)), acts(askPill())),
     keyStopped: () => show(words(say.say("notice.keyStopped")), acts(act("tray.quit", () => attempt("quit")))),
     voiceModel() {
       show(
