@@ -1255,8 +1255,52 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 }
             )
             XCTAssertEqual(told.map(\.outcome), [result])
-            XCTAssertEqual(told.first?.isCameraOpen, hasCamera, "\(result)")
+            // A busy machine writes such a take before the camera has answered, and then nobody says that there was none.
+            if told.first?.isCameraKnown == true { XCTAssertEqual(told.first?.isCameraOpen, hasCamera, "\(result)") }
         }
+    }
+
+    /// Spoken aloud, nobody waits for the camera. The journal said that there was none then.
+    func testACameraThatHasNotAnsweredIsNotCalledMissing() async throws {
+        struct Slow: LipCameraCapturing {
+            struct Take: LipCameraTake {
+                let sessionID: DictationSessionID
+                let answers: ReadyLatch<Bool>
+                var cuts: AsyncStream<LipCutFrame> { AsyncStream { $0.finish() } }
+                func finish(audioEndTimestamp: Double) async -> LipCutTakeSnapshot {
+                    _ = await answers.wait(upTo: .seconds(20))
+                    return .empty
+                }
+                func cancel() async { answers.resolve(true) }
+            }
+            let answers: ReadyLatch<Bool>
+            func startCapture(session: DictationSessionID, audioStartTimestamp: Double) async -> (any LipCameraTake)? {
+                Take(sessionID: session, answers: answers)
+            }
+            func cancelAll() {}
+        }
+        let answers = ReadyLatch<Bool>()
+        defer { answers.resolve(true) }
+        var told: [LipsReport] = []
+        let out = try await runTake(
+            samples: Self.whisperNoise, signs: AimSigns([0, 0, 1, 0, 0, -0.5]),
+            transcribeSamples: { _ in
+                ASRResult(text: "send the blue file", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+            },
+            secondEar: Self.withLips(second: "send the new file", own: nil),
+            configure: { controller in
+                Self.lookAtOneFace(controller, says: "send the blue file")
+                let withCamera = controller.lipReading
+                controller.lipReading = {
+                    withCamera?().map {
+                        LipReadingSource(config: $0.config, camera: Slow(answers: answers), joiner: $0.joiner, isVoiceLockOn: { true })
+                    }
+                }
+                controller.onLipsReport = { told.append($0) }
+            }
+        )
+        XCTAssertEqual(out.typed.count, 1, "its words don't wait for the camera")
+        XCTAssertEqual(told.map(\.line), ["lips camera=unknown face=unknown result=spoken-aloud"])
     }
 
     /// The words go in without the lips where the Mac has no time for them, and that is told:

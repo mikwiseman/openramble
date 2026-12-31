@@ -40,6 +40,8 @@ public struct LipsReport: Sendable, Equatable {
     /// What the camera saw. `face` is how much of the take showed one, `pictures` how many came
     /// in a second: few of them where it's dark. Nil while that isn't known.
     struct Sight: Sendable, Equatable {
+        /// False while the camera hasn't answered. A take that is written very fast ends before that.
+        var isKnown = true
         var isOpen = false
         var face: Double?
         var pictures: Int?
@@ -63,6 +65,8 @@ public struct LipsReport: Sendable, Equatable {
     }
 
     public let isCameraOpen: Bool
+    /// Nobody may say "no camera" where it only hadn't answered yet.
+    public private(set) var isCameraKnown = true
     public let face: Double?
     public let pictures: Int?
     public let outcome: Outcome
@@ -83,20 +87,21 @@ public struct LipsReport: Sendable, Equatable {
             isCameraOpen: sight.isOpen, face: sight.face, pictures: sight.pictures,
             outcome: wereAsked || missedCamera ? sight.problem ?? outcome : outcome
         )
-        (self.alone, opened) = (alone, sight.opened)
+        (self.alone, opened, isCameraKnown) = (alone, sight.opened, sight.isKnown || sight.isOpen)
     }
 
     /// Nil without a camera, too.
     public var facePercent: Int? { isCameraOpen ? face.map { Int(($0 * 100).rounded()) } : nil }
 
     public var line: String {
-        let face = facePercent.map { "\($0)%" } ?? "unknown"
+        let face = isCameraKnown && !isCameraOpen ? "no" : facePercent.map { "\($0)%" } ?? "unknown"
+        let camera = isCameraOpen ? "open" : isCameraKnown ? "no" : "unknown"
         let pictures = pictures.map { " pictures=\($0)/s" } ?? ""
         let opened = isCameraOpen ? opened.map { " opened=\(String(format: "%.1f", $0))s" } ?? "" : ""
         let alone = alone.map {
             " sure=\(String(format: "%.2f", $0.sureness)) different=\($0.words)\($0.expectsEnglish ? "" : " last=not-english")"
         } ?? ""
-        return "lips camera=\(isCameraOpen ? "open" : "no") face=\(isCameraOpen ? face : "no")\(pictures)\(opened) result=\(outcome.rawValue)\(alone)"
+        return "lips camera=\(camera) face=\(face)\(pictures)\(opened) result=\(outcome.rawValue)\(alone)"
     }
 
     /// What the person can change, so that the lips have a say the next time.
@@ -157,7 +162,7 @@ public struct LipsReport: Sendable, Equatable {
         case .severalFaces: .severalFaces
         case .faceJumped: .moved
         case .tooLate, .notOpen: .tooBusy
-        case .notAsked, .noAnswer, .noSay: isCameraOpen ? nil : .noCamera
+        case .notAsked, .noAnswer, .noSay: isCameraOpen || !isCameraKnown ? nil : .noCamera
         }
     }
 

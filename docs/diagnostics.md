@@ -80,9 +80,10 @@ the tail recognition call: `melMilliseconds`, `encodeMilliseconds`, and
 before, no words, audio, frames, or device names can enter the journal.
 
 After 0.75.0, a dictation with the camera also writes `dictationLips`: whether
-the camera opened (`cameraOpen`), how much of the time it saw a face
-(`facePercent`), how many pictures came in a second (`picturesPerSecond`), and what
-became of the lips (`result`): `had-a-say`, `asked-no-say`, `too-late`,
+the camera opened (`cameraOpen`, left out where the words were written before it
+had answered), how much of the time it saw a face (`facePercent`), how many
+pictures came in a second (`picturesPerSecond`), and what became of the lips
+(`result`): `had-a-say`, `asked-no-say`, `too-late`,
 `another-language`, `no-english-model`, `spoken-aloud`, `nobody-spoke`, `not-aimed`
 (a long take, or not the MacBook's own microphones) or `not-asked`. Where they were
 asked and had nothing to say, `result` is the reason: `no-pictures`, `no-face` (not

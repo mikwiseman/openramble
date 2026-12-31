@@ -227,6 +227,8 @@ final class EnglishWritingTests: XCTestCase {
         await read(1)
         XCTAssertIdentical(readings.english, live, "until it is joined, today's way")
         live.hear(sound(0.5, 18))
+        // Whoever hears the joined sound takes over from this one, also in the middle of a reading.
+        await read(2)
         readings.submit(.joined(samples: sound(0.25, 24), baseOffset: 0))
         await read(4)
         let before = heard.first.count
