@@ -305,7 +305,7 @@
     "web.unreached": "A letöltés nem sikerült. Ellenőrizze a kapcsolatot, és próbálja újra.",
     "web.busy": "A beszédmodell kiszolgálója most nem működik. Próbálja újra később.",
     "web.damaged": "A beszédmodell sérült. Töltse le újra.",
-    "web.memory": "Kevés a memória a beszédmodellhez. Zárja be ezt a lapot, és nyissa meg újra az oldalt.",
+    "web.memory": "Kevés a memória a beszédmodellhez. Szabadítson fel memóriát, majd ezen a lapon válassza az „Újra” lehetőséget.",
     "web.broken": "Valami hiba történt. Próbálja újra.",
     "web.unreadable": "Ebben a fájlban nincs olyan hang, amelyet a Ramble be tudna olvasni.",
     "web.old": "Ez a böngésző nem tudja futtatni a Ramble-t. Az app igen.",
