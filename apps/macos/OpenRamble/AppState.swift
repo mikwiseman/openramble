@@ -155,6 +155,8 @@ public struct AppEnvironment {
     /// at other people’s windows, so there is a seam: “turned off means we can’t read” otherwise
     /// there is nothing to prove, but you will have to prove it in the README.
     public var focusedFieldReader: any FocusedFieldReading
+    /// The clipboard, whose names an answer by voice spells right.
+    public var copiedText: any CopiedTextReading
     /// Where the inserter reports a clipboard it could not put back.
     public var clipboardRestoreReporter: ClipboardRestoreReporter
     /// One-release upgrade cleanup for voice files staged by the retired MCP
@@ -332,6 +334,7 @@ public struct AppEnvironment {
         localTranscriber: (any DictationRecognizing)? = nil,
         importRecognizer: (any DictationRecognizing)? = nil,
         focusedFieldReader: any FocusedFieldReading = SystemFocusedFieldReader(),
+        copiedText: any CopiedTextReading = SystemCopiedText(),
         clipboardRestoreReporter: ClipboardRestoreReporter,
         cleanupLegacyAgentStaging: @escaping @Sendable () throws -> Void = {},
         makeMeetingCapture: @escaping MeetingCaptureFactory = { directory, device, includeSystemAudio, onLevels, onSegment, onFailure in
@@ -436,6 +439,7 @@ public struct AppEnvironment {
         self.localTranscriber = localTranscriber
         self.importRecognizer = importRecognizer
         self.focusedFieldReader = focusedFieldReader
+        self.copiedText = copiedText
         self.clipboardRestoreReporter = clipboardRestoreReporter
         self.cleanupLegacyAgentStaging = cleanupLegacyAgentStaging
         self.makeMeetingCapture = makeMeetingCapture
@@ -2552,6 +2556,35 @@ public final class AppState {
     /// on every page that asked for it.
     var louderMicrophone: String?
     @ObservationIgnored var openSoundInputSettings: @MainActor () -> Void = Permissions.openSoundInputSettings
+    /// Whoever copies a message and answers by voice says its names, so the recognizer listens for them until the take
+    /// ends. It is only a hint: no word is replaced for it. Nothing of the clipboard is kept or logged.
+    ///
+    /// Read beside the take, never in front of it, and once at a time: the application that the text was copied in may be
+    /// slow to hand it over.
+    private func readCopiedNames() {
+        // Every paste of Ramble reads the clipboard, to put it back. If this macOS asks the person about that, it has
+        // asked by then, and does not ask in the middle of their first words.
+        guard lastDictation != nil, !isReadingCopiedText else { return }
+        isReadingCopiedText = true
+        let own = history.prefix(30).map { String($0.text.prefix(2_000)) }
+        Task { [weak self, copiedText] in
+            let names = await Task.detached(priority: .userInitiated) {
+                copiedText.text().map { NamesInText.hints(from: $0, writtenByRamble: own) } ?? []
+            }.value
+            guard let self else { return }
+            self.isReadingCopiedText = false
+            guard self.dictationState != .idle, names != self.copiedNames else { return }
+            self.copiedNames = names
+            self.publishVocabulary()
+        }
+    }
+
+    private func forgetCopiedNames() {
+        guard !copiedNames.isEmpty else { return }
+        copiedNames = []
+        publishVocabulary()
+    }
+
     /// History could not keep the take (or its recording) now ending. Said
     /// inside the take's one notice, by `takeEndingNotice`.
     @ObservationIgnored private var takeSaveNotice: TakeSaveNotice?
@@ -2569,6 +2602,10 @@ public final class AppState {
     let editWatcher: EditLearningWatcher
     private let focusedFieldReader: any FocusedFieldReading
     @ObservationIgnored var activeFieldContextTerms: [String] = []
+    private let copiedText: any CopiedTextReading
+    /// The names in what the person copied, for this take only.
+    @ObservationIgnored private(set) var copiedNames: [String] = []
+    @ObservationIgnored private var isReadingCopiedText = false
 
     /// Whether to learn from edits of inserted text. Only the field is read
     /// where the application itself inserted it, and only in the first half a minute.
@@ -2732,6 +2769,7 @@ public final class AppState {
                 ?? SettingsDefaults.detailedLogging
         )
         focusedFieldReader = environment.focusedFieldReader
+        copiedText = environment.copiedText
         editWatcher = EditLearningWatcher(reader: environment.focusedFieldReader)
         // No key = disabled: `bool(forKey:)` returns false. This
         // reads someone else's window and therefore requires an explicit opt-in.
@@ -3594,6 +3632,7 @@ public final class AppState {
                         self.reloadPendingRecoveryDrafts()
                     }
                     self?.clearFieldContext()
+                    self?.forgetCopiedNames()
                     self?.clearRepoContext()
                     self?.mediaPlaybackController.handleDictationEnded()
                     self?.continuingHistoryEntryID = nil
@@ -3630,6 +3669,7 @@ public final class AppState {
                     )
                     self?.noteTakeLevel()
                     self?.captureFieldContextIfEnabled()
+                    self?.readCopiedNames()
                     self?.refreshRepoContext(for: self?.controller?.takeTarget)
                     self?.warmEngineUnderVoice()
                 }

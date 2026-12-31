@@ -227,6 +227,27 @@ final class HostOnlyPasteboardTests: XCTestCase {
         XCTAssertTrue(board.types?.contains(HostOnlyPasteboard.concealedType) == true)
     }
 
+    /// The names of a copied message help to spell the answer. What a password manager or Ramble put there, a file, and
+    /// what still lies on the iPhone are left alone.
+    func testOnlyOrdinaryTextIsLookedAtForNames() throws {
+        let copied = SystemCopiedText(name: boardName)
+        XCTAssertNil(copied.text())
+        board.prepareForNewContents(with: .currentHostOnly)
+        board.setString("Please ask Quintero about it", forType: .string)
+        XCTAssertEqual(copied.text(), "Please ask Quintero about it")
+
+        for mark in [HostOnlyPasteboard.concealedType, .fileURL, .init("com.apple.is-remote-clipboard")] {
+            board.prepareForNewContents(with: .currentHostOnly)
+            let item = NSPasteboardItem()
+            item.setString("Please ask Quintero about it", forType: .string)
+            item.setString("", forType: mark)
+            XCTAssertTrue(board.writeObjects([item]))
+            XCTAssertNil(copied.text(), mark.rawValue)
+        }
+        try pasteboard.copyHostOnly("A dictation about Quintero")
+        XCTAssertNil(copied.text())
+    }
+
     /// A materializable file-promise representation is preserved like any other type.
     func testScenario012() throws {
         let promise = NSPasteboard.PasteboardType("com.apple.pasteboard.promised-file-content-type")
