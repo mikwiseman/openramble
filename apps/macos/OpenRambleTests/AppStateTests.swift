@@ -1922,6 +1922,10 @@ final class AppStateTests: XCTestCase {
         try await dictateOnce(state)
 
         XCTAssertNotNil(state.lastSpeed, "performance diagnostics stay available in memory")
+        // The window goes away in its own turn, which may come after the text.
+        for _ in 0..<200 where await overlay.dismissCount == 0 {
+            try await Task.sleep(for: .milliseconds(5))
+        }
         let dismissCount = await overlay.dismissCount
         XCTAssertGreaterThan(dismissCount, 0, "successful insertion dismisses instead of showing a result banner")
     }
