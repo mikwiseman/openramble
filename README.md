@@ -10,7 +10,7 @@
 <a id="noisy-rooms"></a>
 ## When somebody talks over you, Ramble still hears you
 
-We compared Ramble with eleven other AI models that turn speech into text. All of them got the same recordings, and we counted the mistakes. Here somebody talks over you:
+We compared Ramble with twelve other AI models that turn speech into text. All of them got the same recordings, and we counted the mistakes. Here somebody talks over you:
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/numbers/talk-over-night.svg">
@@ -64,7 +64,7 @@ On Windows, without a graphics card, it needs half the time of transcribe.cpp. [
 
 Hold the same key and whisper. There is nothing to switch on.
 
-- **In English** Ramble offers a better model after your first whisper, once: 995 MB, on a Mac with Apple silicon and 16 GB of memory. It is Cohere Transcribe 2.0, which we taught whispered speech. Your text then comes a moment later.
+- **In English** Ramble offers a better model after a whisper, up to twice: 995 MB, on a Mac with Apple silicon and 16 GB of memory. It is Cohere Transcribe 2.0, which we taught whispered speech. Your text then comes a moment later.
 - **While others talk,** turn on **Only me** on Home. A MacBook with Apple silicon can also aim its three microphones at you: that is an experiment, **Aim the microphones at me** in Settings → Advanced. The first dictation after a pause has the usual microphone, the next ones within five minutes have all three.
 - **Read my lips** on Home is an experiment, too: only for English, and off until you turn it on. It turns on the aimed microphones, and **Only me** if Ramble knows your voice. No picture is saved.
 
@@ -119,7 +119,7 @@ An [automatic check](scripts/check-network-surface.sh) fails the build if any ot
 | Model | Size | Licence | Where it comes from |
 |---|---:|---|---|
 | OpenRamble Voice 5.1 `Q8_0` (Mac, Windows, Linux) | 894 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
-| OpenRamble Voice 5.1 `Q4_plus_heads` (browser, and older versions on iPhone and Android) | 489 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
+| OpenRamble Voice 5.1 `Q4_plus_heads` (browser, and older versions on iPhone and Android) | 489 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`); GitHub fallback on phones |
 | OpenRamble Voice 5.1 `Q4_careful` (iPhone from 1.15.0, Android from 1.14.0) | 489 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
 | Speaker model (Mac, iPhone) | 14 MB | MIT / CC BY 4.0 | Hugging Face (`FluidInference/speaker-diarization-coreml`) |
 | Speaker model (Windows, Linux, Android) | 7 MB | CC BY 4.0 | Hugging Face (`FluidInference/speaker-diarization-coreml`) |
@@ -159,7 +159,7 @@ The source code also includes a sound cleaner and "Learn from my dictations", wh
 
 **A lesson of your lips (`Models/PersonalLips`).** No version offers it yet. Only if you read sixteen lines for **Let Ramble learn my lips**, Ramble learns how your lips move. While you read, it keeps what the lip reader made of each moment: numbers, about 5 MB, never a picture or a sound. They are deleted when the lesson ends or you leave the page. What was learned stays (about 19 MB, mode `0600`, left out of backups) until you choose **Delete what it learned…** beside **Read my lips** in Settings, or **Delete all**.
 
-**Whispers and lips, as numbers (`whispers-and-lips.json`).** For the page **Your numbers** the Mac counts how many dictations and words you whispered on each day and, only where Ramble reads your lips, since which day, in how many dictations and how many words came out differently because of them. For the last 56 dictations read from the lips it keeps the day, the number of words, how many of those changed, and which row of the library it was, so that a click can open it. No word, sound or picture is in the file (mode `0600`, left out of backups). It is not sent anywhere, not even to your other devices. Like your daily totals, from which that page draws the days and the year, it stays when you delete a dictation or all of them. While **Keep my dictations** is on **Never**, none of these numbers is counted. The hours, the pace and the words you say most are counted anew from the dictations you still have each time you open it, and are never saved.
+**Whispers and lips, as numbers (`whispers-and-lips.json`).** For the page **Numbers** the Mac counts how many dictations and words you whispered on each day and, only where Ramble reads your lips, since which day, in how many dictations and how many words came out differently because of them. For the last 56 dictations read from the lips it keeps the day, the number of words, how many of those changed, and which row of the library it was, so that a click can open it. No word, sound or picture is in the file (mode `0600`, left out of backups). It is not sent anywhere, not even to your other devices. Like your daily totals, from which that page draws the days and the year, it stays when you delete a dictation or all of them. While **Keep my dictations** is on **Never**, none of these numbers is counted. The hours, the pace and the words you say most are counted anew from the dictations you still have each time you open it, and are never saved.
 
 **Voice and whisper offers (`voice-offer-state.json`).** Ramble can check for another speaker on this Mac while **Everyone** is selected, and offer a voice lesson on Home, or **Only me** if it knows your voice. The check does not enroll a voice. To avoid repeated prompts, Ramble keeps offer counts and last-shown dates in `voice-offer-state.json` (mode `0600`, left out of backups, migrated once from earlier app settings; capped at once a day, three times per offer, once when it first notices you whispering with the English model on, at most twice about each download that English or Russian whispers gain from, which one "Not now" ends, the same for **Only me**, which also waits a day after you turned it off, and otherwise stopped after "Not now" twice). No sound, words or voice print are kept, and both **Delete my voice** and **Delete all** remove it.
 
