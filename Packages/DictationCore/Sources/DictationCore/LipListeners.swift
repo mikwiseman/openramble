@@ -173,7 +173,7 @@ public struct LipListeners: Sendable {
         let took = before.flatMap { before in look.left().map { before - $0 } } ?? .zero
         // Nothing is left to choose then. The lips are waited for only to vouch for the person.
         let isSettled = earsAgree || isAlone && own.map { LipTeam.isNearly(second, $0) } == true
-            && 2 * LipTeam.words(second).count >= ears.count
+            && 2 * LipTeam.words(second).count > ears.count
         // Asked before this take has its say about the mouth.
         let isThePersons = look.mouth.isThePersons()
         if isSettled, isProven, !ears.isEmpty, isThePersons { return earsAgree ? Said(text: second, byMouth: false) : nil }

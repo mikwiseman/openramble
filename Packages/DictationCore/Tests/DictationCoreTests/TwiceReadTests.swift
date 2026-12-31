@@ -249,12 +249,13 @@ final class TwiceReadTests: XCTestCase {
 
     /// Alone in the room somebody turns away for the end, and the English model stops there.
     func testWhereNobodySawTheMouthTheEnglishModelLosesNoWords() async throws {
-        let all = "call him in march but do not tell him yet"
-        let read = try await read(
-            all, source(hears: "call him in march", likeness: 0.4, following: "call him in march"),
-            longLook(["call him in march", ""]), signs: [0, 1, 0, 0, 0, 0], samples: 224_000
-        )
-        XCTAssertEqual(LipTeam.words(read.words(orFirst: all) ?? ""), LipTeam.words(all))
+        for all in ["call him in march but do not tell him yet", "call him in march but not before noon"] {
+            let read = try await read(
+                all, source(hears: "call him in march", likeness: 0.4, following: "call him in march"),
+                longLook(["call him in march", ""]), signs: [0, 1, 0, 0, 0, 0], samples: 224_000
+            )
+            XCTAssertEqual(LipTeam.words(read.words(orFirst: all) ?? ""), LipTeam.words(all))
+        }
     }
 
     /// Over 18 seconds a hand and a turned head made the reader guess, and its guesses replaced a sentence that the
