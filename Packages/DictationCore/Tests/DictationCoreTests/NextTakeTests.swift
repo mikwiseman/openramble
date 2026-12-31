@@ -22,8 +22,12 @@ private actor QueueCapture: AudioCapturing {
     private var slowFreeze = Duration.zero
     /// Seconds in the take with this number, the first one being 1.
     private var lengths: [Int: TimeInterval] = [:]
-    private var whispers: [Int: [Float]] = [:]
-    func whisper(_ samples: [Float], in number: Int) { whispers[number] = samples }
+    private var whispers: [Int: ([Float], AimSigns?)] = [:]
+    func whisper(
+        _ samples: [Float], in number: Int, signs: AimSigns? = AimSigns([0.1, 0, 0, 0, 0.9, 0])?.ofOneMicrophone
+    ) {
+        whispers[number] = (samples, signs)
+    }
     private var variedSound = false
     func varySound() { variedSound = true }
 
@@ -82,9 +86,9 @@ private actor QueueCapture: AudioCapturing {
         }
         closed.append(session)
         let number = opened.firstIndex(of: session)! + 1
-        if let whisper = whispers[number] {
+        if let (whisper, signs) = whispers[number] {
             var recording = CapturedRecording(url: expectedURL, duration: 4, samples: whisper)
-            recording.aimSigns = AimSigns([0.1, 0, 0, 0, 0.9, 0])?.ofOneMicrophone
+            recording.aimSigns = signs
             return recording
         }
         let seconds = lengths[number] ?? 2
@@ -1894,5 +1898,134 @@ extension NextTakeTests {
         XCTAssertEqual(kept, ["", "Second.", "Third."])
         XCTAssertEqual(inserter.pasted, (waiting ? [] : ["Second. > Chat"]) + ["Third. > Notes"])
         XCTAssertFalse(panel.rule.isShown)
+    }
+}
+
+private final class DelayedLikenessCleaner: VoiceCleanerTakeRunning {
+    func hear(_: [Float]) {}
+    func finish(plainSamples _: [Float], plainResult _: ASRResult) async -> CleanedTakeReading? { nil }
+    func likeness(of samples: [Float]) async -> Float? {
+        // The score comes back after the text, well within its 150 ms allowance.
+        try? await Task.sleep(for: .milliseconds(15))
+        return samples.first == 1 ? 0.08 : 0.85
+    }
+    func cancel() {}
+}
+
+extension NextTakeTests {
+    /// Stop the second take before the first reader returns. The first can
+    /// skip an improvement to its text, but still has to check whose it is.
+    func testReleasingTheNextTakeStillChecksWhoSpoke() async throws {
+        enum Check: CaseIterable { case draft, question, edit, cleaner, whisper, otherWhisper, othersOnly }
+        for check in Check.allCases {
+            let first = Gate(), capture = QueueCapture()
+            await capture.varySound()
+            if check == .otherWhisper {
+                var samples = BlankWhisperTests.sound(breath: 0.01, voice: 0)
+                samples[0] = 1
+                await capture.whisper(samples, in: 1, signs: AimSigns([0, 1, 0, 0, 0, 0]))
+            }
+            if check == .othersOnly { await capture.setLength(6.4, ofTake: 1) }
+            inserter = QueueInserter()
+            let controller = DictationController(
+                capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+                transcribeSamples: { samples in
+                    let isFirst = samples.first == 1
+                    if isFirst { await first.pass() }
+                    return ASRResult(
+                        text: isFirst ? "Meet at the station on Friday." : "Second.",
+                        audioDuration: Double(samples.count) / 16_000, processingDuration: 0,
+                        usedSpeakerConditioning: true
+                    )
+                },
+                inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+                recoveryForegroundGrace: .seconds(20)
+            )
+            controller.isEnglish = { _ in true }
+            if check == .othersOnly {
+                controller.takeMicrophone = { "desk" }
+                controller.voiceSampleDate = { _ in Date(timeIntervalSince1970: 1_000) }
+                controller.inputLevel = { -6 }
+                controller.ownLoudness = { _, _ in -3 }
+            }
+            if check == .whisper || check == .otherWhisper || check == .othersOnly {
+                var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+                ear.whisperVoice = { samples in
+                    guard samples.first == 1 else { return nil }
+                    let step = WhisperMode.Step(
+                        spokenLong: 0.1, whisperedLong: check == .whisper ? 0.8 : 0.1,
+                        loudness: 0, isVoiced: true
+                    )
+                    let steps = Array(repeating: step, count: samples.count / 1_280)
+                    return LeadingEarSource.Voice(mark: [], lock: [], whisperSteps: steps)
+                }
+                controller.secondEar = { ear }
+            }
+            if check != .othersOnly && check != .otherWhisper {
+                controller.otherVoiceWaits = { true }
+                if check == .cleaner {
+                    controller.voiceCleaner = { VoiceCleanerSource { DelayedLikenessCleaner() } }
+                } else {
+                    controller.draftHoldSource = { _, _ in
+                        DraftHoldSource(
+                            analyzeAudio: { _ in
+                                DraftHoldAudioSummary(rmsDBFS: -20, voicedSeconds: 2, isWhisperAudio: false)
+                            },
+                            recordedLikeness: { samples in
+                                if check == .whisper { return 0.8 }
+                                return await DelayedLikenessCleaner().likeness(of: samples)
+                            },
+                            spokenLikeness: { _ in 0.22 }
+                        )
+                    }
+                }
+            }
+            if check == .edit {
+                controller.transformBeforeInsert = { _, _ in XCTFail("edited"); return "Rewritten." }
+            }
+            var kept: [FinishedTake] = []
+            controller.onFinishedTake = { kept.append($0); return true }
+            if check == .question {
+                var asker = TargetApplication(bundleIdentifier: nil, processIdentifier: 777, localizedName: "Question")
+                asker.takesWords = { _ in XCTFail("answered") }
+                controller.begin(handsFree: false, isEnabled: true, isModelReady: true, destination: { asker })
+            } else {
+                press(controller)
+            }
+            try await until("first microphone") { controller.state == .listening }
+            release(controller)
+            try await until("first reader") { await first.isWaitedAt }
+            press(controller, in: "Chat")
+            try await until("second microphone") { await capture.opened.count == 2 }
+            inserter.setHeld(false)
+            let up = ContinuousClock.now
+            controller.stop(releasedAt: up, pressedAt: up - .seconds(2))
+            try await until("second release") { await capture.closed.count == 2 }
+            await first.open()
+            try await until("both endings") { controller.state == .idle && !controller.isTakeWaiting }
+            XCTAssertEqual(inserter.pasted, ["Second. > Chat"], "\(check)")
+            if check == .othersOnly {
+                XCTAssertEqual(kept.first?.text, "", "\(check)")
+            } else {
+                XCTAssertEqual(kept.first?.isOtherVoice, true, "\(check)")
+            }
+        }
+    }
+}
+
+extension NextTakeTests {
+    func testSpeakerReviewEndsOnEscapeOrItsOwnDeadline() async {
+        for escape in [true, false] {
+            let clock = HandClock(), gate = Gate(), scope = TakeScope(clock: clock)
+            scope.endOptionalWaits()
+            let answer = Task {
+                await scope.checkSpeaker { await gate.pass(); return true }
+            }
+            await clock.hasSleeper(until: clock.start + .milliseconds(150))
+            if escape { scope.cancel() } else { clock.advance(by: .milliseconds(150)) }
+            let value = await answer.value
+            XCTAssertNil(value)
+            await gate.open()
+        }
     }
 }

@@ -5417,7 +5417,7 @@ public final class DictationController {
                         // finite score. A refusal holds the original, never the edit.
                         if let check {
                             let left = max(.zero, min(.milliseconds(10), ContinuousClock.now.duration(to: due)))
-                            if let score = await check.answer(in: scope, upTo: left), score.isFinite {
+                            if let score = await check.answer(in: scope, upTo: scope.remaining(upTo: left)), score.isFinite {
                                 whose = check
                                 if score >= OtherVoice.leastLikeness, ContinuousClock.now < due { whispered = (run, proposal) }
                             }
@@ -6361,7 +6361,7 @@ public final class DictationController {
             }
             var whisperActive = isWhisperModeActive
             if !whisperActive, let rawSamples, !rawSamples.isEmpty, let helper, helper.whisperVoice != nil {
-                whisperActive = await Self.isWhispered(rawSamples, by: helper, refused: refused)
+                whisperActive = await Self.isWhispered(rawSamples, by: helper, refused: refused, forReview: true)
             }
             let isWhisper = whisperActive || (audioSummary?.isWhisperAudio == true)
             let recordedLikeness: Float?

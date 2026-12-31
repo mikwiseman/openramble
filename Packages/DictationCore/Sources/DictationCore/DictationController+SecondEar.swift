@@ -795,10 +795,12 @@ extension DictationController {
     /// Whether the owner whispers this take, as far as the whispered mark can
     /// tell in time on allowed sound alone.
     static func isWhispered(
-        _ samples: [Float], by source: SecondEarSource?, refused: RefusedSound = .none
+        _ samples: [Float], by source: SecondEarSource?, refused: RefusedSound = .none, forReview: Bool = false
     ) async -> Bool {
         guard let source, let whisperVoice = source.whisperVoice,
-              let voice = await wholeVoice(of: samples, by: whisperVoice, for: source, refused: refused)
+              let voice = await wholeVoice(
+                  of: samples, by: whisperVoice, for: source, refused: refused, forReview: forReview
+              )
         else { return false }
         return WhisperMode.assess(hasWhisperedMark: true, steps: voice.whisperSteps).isActive
     }
@@ -811,7 +813,8 @@ extension DictationController {
     ) async -> Bool {
         guard let listener else { return false }
         if let voice = await Self.wholeVoice(
-            of: samples, by: listener, in: scope, limit: Self.whisperPatience, refused: refused
+            of: samples, by: listener, in: scope, limit: Self.whisperPatience, refused: refused,
+            forReview: retryUntil == nil
         ) {
             return WhisperMode.isUnlikeThePerson(voice.whisperSteps)
         }
@@ -836,7 +839,7 @@ extension DictationController {
         _ samples: [Float], heard text: String, own: Double, by source: SecondEarSource?, refused: RefusedSound
     ) async -> Bool {
         guard let source, let listener = source.whisperVoice ?? source.leadingEnglish?.voice,
-              let voice = await wholeVoice(of: samples, by: listener, for: source, refused: refused)
+              let voice = await wholeVoice(of: samples, by: listener, for: source, refused: refused, forReview: true)
         else { return false }
         return OthersOnly.holds(
             voice, samples: SecondReadingDoor(refused).allowedAudio(in: samples), own: own,
@@ -847,27 +850,26 @@ extension DictationController {
     /// What the Lock knows of a take: found once, however many ask.
     private static func wholeVoice(
         of samples: [Float], by listener: @escaping LeadingEarSource.Listener, for source: SecondEarSource,
-        refused: RefusedSound
+        refused: RefusedSound, forReview: Bool
     ) async -> LeadingEarSource.Voice? {
         await wholeVoice(
             of: samples, by: listener, in: source.scope ?? TakeScope(),
-            limit: source.limit(min(samples.count, SecondEarSource.longestTake)), refused: refused
+            limit: source.limit(min(samples.count, SecondEarSource.longestTake)), refused: refused,
+            forReview: forReview
         )
     }
 
     private static func wholeVoice(
         of samples: [Float], by listener: @escaping LeadingEarSource.Listener, in scope: TakeScope,
-        limit: Duration, refused: RefusedSound
+        limit: Duration, refused: RefusedSound, forReview: Bool
     ) async -> LeadingEarSource.Voice? {
         let door = SecondReadingDoor(refused)
         let allowed = door.allowedAudio(in: samples)
         guard !allowed.isEmpty, samples.count <= longestWhisper else { return nil }
-        return await scope.whisperVoice(
-            samples: allowed,
-            ranges: door.allowedRanges(in: samples.indices),
-            limit: limit,
-            by: listener
-        )
+        let ranges = door.allowedRanges(in: samples.indices)
+        let voice = await scope.whisperVoice(samples: allowed, ranges: ranges, limit: limit, by: listener)
+        guard forReview, voice == nil else { return voice }
+        return await scope.reviewVoice(samples: allowed, ranges: ranges, by: listener)
     }
 
     /// How long a person waits at most for the second model's words of a take that

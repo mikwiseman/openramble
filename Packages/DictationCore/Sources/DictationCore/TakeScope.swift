@@ -23,6 +23,7 @@ public final class TakeScope: @unchecked Sendable {
         let id: UUID
         let task: Task<LeadingEarSource.Voice?, Never>
         var isDone = false
+        var reviewed = false
         var result: LeadingEarSource.Voice?
         var waiters: [UUID: CheckedContinuation<LeadingEarSource.Voice?, Never>] = [:]
     }
@@ -99,9 +100,24 @@ public final class TakeScope: @unchecked Sendable {
         _ work: @escaping @Sendable () async -> T?
     ) async -> T? {
         let now = clock.now
-        let budget = remaining(upTo: limit, now: now)
-        guard budget > .zero else { return nil }
-        let cutoff = now + budget
+        return await wait(until: now + remaining(upTo: limit, now: now), optional: true, work)
+    }
+
+    /// The next key may cut short a second reading, never the check of
+    /// whose words we are about to type. Escape still ends both.
+    func checkSpeaker<T: Sendable>(
+        upTo limit: Duration = .milliseconds(150),
+        _ work: @escaping @Sendable () async -> T?
+    ) async -> T? {
+        await wait(until: clock.now + limit, optional: false, work)
+    }
+
+    private func wait<T: Sendable>(
+        until cutoff: ContinuousClock.Instant, optional: Bool,
+        _ work: @escaping @Sendable () async -> T?
+    ) async -> T? {
+        let budget = clock.now.duration(to: cutoff)
+        guard isAlive, budget > .zero else { return nil }
         let task = Task { [clock] in
             try? await withTranscriptionDeadline(budget, sleep: {
                 try await clock.sleep(until: cutoff, tolerance: .zero)
@@ -110,8 +126,10 @@ public final class TakeScope: @unchecked Sendable {
                 return await work()
             }
         }
-        let token = addOptionalWait { task.cancel() }
-        defer { removeOptionalWait(token) }
+        let token = optional ? addOptionalWait { task.cancel() } : addCancelHandler { task.cancel() }
+        defer {
+            if optional { removeOptionalWait(token) } else { removeCancelHandler(token) }
+        }
         let result = await withTaskCancellationHandler {
             await task.value
         } onCancel: {
@@ -143,6 +161,21 @@ public final class TakeScope: @unchecked Sendable {
             whisperChecks[key] = WhisperCheck(id: checkID, task: created)
         }
         return await awaitWhisper(key)
+    }
+
+    /// Only the final speaker review can retry an interrupted scan. Share
+    /// the result with later checks of exactly the same allowed sound.
+    func reviewVoice(
+        samples: [Float], ranges: [Range<Int>], by listener: @escaping LeadingEarSource.Listener
+    ) async -> LeadingEarSource.Voice? {
+        guard isAlive, remaining() == .zero, lock.withLock({
+            guard let check = whisperChecks[ranges], check.isDone, !check.reviewed else { return false }
+            whisperChecks[ranges]?.reviewed = true
+            return true
+        }) else { return nil }
+        let voice = await checkSpeaker { await listener(samples) }
+        lock.withLock { whisperChecks[ranges]?.result = voice }
+        return voice
     }
 
     /// Joins an already-started `whisperVoice` task for `ranges` without
@@ -179,7 +212,7 @@ public final class TakeScope: @unchecked Sendable {
 
     private func finishWhisper(key: [Range<Int>], id: UUID, value: LeadingEarSource.Voice?) {
         let waiters: [CheckedContinuation<LeadingEarSource.Voice?, Never>] = lock.withLock {
-            guard var check = whisperChecks[key], check.id == id else { return [] }
+            guard var check = whisperChecks[key], check.id == id, !check.isDone else { return [] }
             check.isDone = true
             check.result = value
             let waiting = Array(check.waiters.values)
