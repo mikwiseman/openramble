@@ -6912,6 +6912,11 @@ public final class AppState {
         return status.camera.isGranted && status.microphone.isGranted
     }
 
+    /// Live camera permission state without publishing changes to the setup panel or prompting.
+    var isCameraAuthorized: Bool {
+        readScreenCapturePermissionState().camera.isGranted
+    }
+
     /// Re-read TCC state after returning from System Settings. This is kept
     /// separate from the regular dictation permission poll because the screen
     /// flow is only alive while its panel is open.

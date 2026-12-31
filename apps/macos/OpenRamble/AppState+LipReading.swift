@@ -578,7 +578,7 @@ extension AppState {
         // A line that is read from the screen only shows whose mouth it is (`ReadingLesson`). What
         // is said into another app while its page is open is none.
         let isRead = isReadingForLips && readingPad?.isEditorFocused == true
-        guard isLipReadingSwitchActive, cameraMayOpen,
+        guard isLipReadingSwitchActive, cameraMayOpen, isCameraAuthorized,
               isRead || !isReadingLines && lipsMaySee && isTrying(.aimAtMe) else { return nil }
         // Never run the legacy post-hoc lip reader when Eyes is active for the take.
         if EyesHintsPolicy.shouldOpenCamera(eyesHintsConfiguration()) == .capture { return nil }
