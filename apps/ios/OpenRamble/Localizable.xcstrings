@@ -11168,7 +11168,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopieert het zodra het klaar is. Het klembord blijft op deze %@."
+            "value": "Kopieert dictaten die je in de app opneemt alleen naar het klembord van deze %@."
           }
         },
         "pl": {
@@ -18792,7 +18792,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elk dictaat bewaart zijn opname. Tik op een woord om dat moment te horen."
+            "value": "Open een bewaard dictaat met geluid en tik op een woord om het te horen."
           }
         },
         "pl": {
@@ -24378,7 +24378,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ik praat, Ramble typt en de kamer blijft erbuiten."
+            "value": "Ik praat, Ramble typt en het geroezemoes komt niet in de tekst."
           }
         },
         "pl": {
@@ -28886,7 +28886,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Er zijn nog geen dictaten."
+            "value": "Er is geen bewaarde tekst beschikbaar."
           }
         },
         "pl": {
@@ -45777,7 +45777,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tik op “Voeg nieuw toetsenbord toe” en kies Ramble."
+            "value": "Tik op “Voeg toetsenbord toe” en kies Ramble."
           }
         },
         "pl": {
@@ -48283,7 +48283,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kan die audio niet lezen."
+            "value": "Ramble kon het bestand niet openen of het dictaat niet bewaren."
           }
         },
         "pl": {
@@ -52151,7 +52151,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "De woorden van je meest recente dictaat."
+            "value": "Het laatste bewaarde dictaat met tekst."
           }
         },
         "pl": {
@@ -58999,7 +58999,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schrijft de woorden uit een audiobestand op, op dit apparaat. Het bestand wordt in Ramble bewaard als dictaat."
+            "value": "Zet spraak uit een audiobestand op dit apparaat om in tekst. Hiervoor moet Ramble het dictaat kunnen bewaren."
           }
         },
         "pl": {
