@@ -195,7 +195,7 @@ An M4 Pro took 9.4 minutes for today's lesson in the finished helper. With the s
 lie up to a third apart. Not measured: a whole lesson from end to end, the Swift one on a Mac, and what a dictation waits meanwhile.
 
 **Into the model file.** The matrices are written anew in the file's 8 bits. What a lesson changed by less than half a step gets lost. After three steps of training
-that is a seventh of what was won on one sentence; after the 800 of a whole lesson it wasn't measured apart, but every reading that chose this lesson was from a written file.
+that is between a seventh and a third of what was won on one sentence; after the 800 of a whole lesson it wasn't measured apart, but every reading that chose this lesson was from a written file.
 
     python3 thin.py cost LESSONS.jsonl WAVDIR MODEL.gguf
     MODEL=... CLIP=... TEXT=... python3 -m unittest -v test_thin

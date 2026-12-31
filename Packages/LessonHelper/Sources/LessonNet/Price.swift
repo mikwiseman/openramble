@@ -19,9 +19,12 @@ struct Price {
     /// The logarithm in a cell that was left out.
     private static let skipped = -50.0
 
+    /// Where the prices of a clip come from: the network that decides, the sound's side of it, and the words' side.
+    typealias Sides = (judge: Judge, heard: MLXArray, past: MLXArray)
+
     let net: SpeechNet
     let pieces: [Int]
-    let past: MLXArray
+    let past: MLXArray?
     /// The cells that matter; all of them until the first time is over.
     private(set) var cells: [Int32]?
 
@@ -30,10 +33,21 @@ struct Price {
         past = try net.past(pieces)
     }
 
+    /// For a lesson that also changes the network that decides, so that nothing of it is known before.
+    init(taught net: SpeechNet, pieces: [Int]) { (self.net, self.pieces, past) = (net, pieces, nil) }
+
     /// - Returns: the price, and its slope for what the encoder gave, [frames, 1024].
     mutating func callAsFunction(_ encoded: MLXArray) -> (price: Double, slope: MLXArray) {
-        let frames = encoded.dim(0), rows = pieces.count + 1, durations = net.durations
-        let use = table(net.heard(encoded), frames: frames).walked()
+        let judge = net.judge, past = past!
+        let (price, slopes) = callAsFunction([encoded]) { (judge, judge.heard($0[0]), past) }
+        return (price, slopes[0])
+    }
+
+    /// - Parameter numbers: what the price has a slope for; the first is what the encoder gave.
+    /// - Returns: the price, and its slope for each of them.
+    mutating func callAsFunction(_ numbers: [MLXArray], _ sides: @escaping ([MLXArray]) -> Sides) -> (price: Double, slopes: [MLXArray]) {
+        let frames = numbers[0].dim(0), rows = pieces.count + 1, durations = net.durations
+        let use = table(sides(numbers), frames: frames).walked()
         let all = 0..<(frames * rows)
         if cells == nil { cells = all.filter { use.passed($0) > Self.near }.map(Int32.init) }
 
@@ -44,21 +58,21 @@ struct Price {
         let far = MLXArray(
             passed.flatMap { cell in (0..<durations).map { Float(arcs.duration[cell * durations + $0]) } }, [passed.count, durations])
         let me = self
-        let slope = grad { (encoded: MLXArray) -> MLXArray in
-            let logs = me.logarithms(me.net.heard(encoded), places)
-            return -((logs.blank * blank).sum() + (logs.piece * piece).sum() + (logs.durations * far).sum())
-        }(encoded)
-        eval(slope)
-        return (-use.chance, slope)
+        let (_, slopes) = vjp({ numbers in
+            let logs = me.logarithms(sides(numbers), places)
+            return [-((logs.blank * blank).sum() + (logs.piece * piece).sum() + (logs.durations * far).sum())]
+        }, primals: numbers, cotangents: [MLXArray(Float(1))])
+        eval(slopes)
+        return (-use.chance, slopes)
     }
 
-    private func table(_ heard: MLXArray, frames: Int) -> Cells {
+    private func table(_ sides: Sides, frames: Int) -> Cells {
         let rows = pieces.count + 1, durations = net.durations
         var out = Cells(frames: frames, rows: rows, durations: durations, filledWith: Self.skipped)
-        eval(heard)
+        eval(sides.heard, sides.past)
         let cells = cells ?? (0..<Int32(frames * rows)).map { $0 }
         for start in stride(from: 0, to: cells.count, by: Self.few) {
-            let now = Array(cells[start..<min(start + Self.few, cells.count)]), logs = logarithms(heard, now)
+            let now = Array(cells[start..<min(start + Self.few, cells.count)]), logs = logarithms(sides, now)
             eval(logs.blank, logs.piece, logs.durations)
             let (blank, piece) = (logs.blank.asArray(Float.self), logs.piece.asArray(Float.self))
             let far = logs.durations.asArray(Float.self)
@@ -73,9 +87,9 @@ struct Price {
         return out
     }
 
-    private func logarithms(_ heard: MLXArray, _ cells: [Int32]) -> (blank: MLXArray, piece: MLXArray, durations: MLXArray) {
+    private func logarithms(_ sides: Sides, _ cells: [Int32]) -> (blank: MLXArray, piece: MLXArray, durations: MLXArray) {
         let rows = Int32(pieces.count + 1), next = pieces.map(Int32.init) + [0]
-        let scores = net.decide(heard[MLXArray(cells.map { $0 / rows })], past[MLXArray(cells.map { $0 % rows })])
+        let scores = sides.judge.decide(sides.heard, sides.past, MLXArray(cells.map { $0 / rows }), MLXArray(cells.map { $0 % rows }))
         let logs = scores.pieces - logSumExp(scores.pieces, axis: -1, keepDims: true) - Self.sigma
         let after = MLXArray(cells.map { next[Int($0 % rows)] }).expandedDimensions(axis: 1)
         return (

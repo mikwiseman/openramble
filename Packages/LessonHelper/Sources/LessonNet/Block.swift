@@ -10,13 +10,14 @@ struct Listening {
     let curve: MLXArray
 }
 
-/// One of the encoder's 32 blocks, computed as in engine/src/ore_encoder.c, one
-/// clip at a time. What goes in and comes out is [frames, 1024]. Only one thing
-/// differs: the engine rounds values to 8 bits before it multiplies them.
+/// One of the encoder's 32 blocks, computed as in engine/src/ore_encoder.c. What
+/// goes in and comes out is [frames, 1024], or [clips, frames, 1024] for some
+/// clips at once. Only one thing differs: the engine rounds values to 8 bits
+/// before it multiplies them.
 struct Block {
     private struct Forward {
         let norm: Norm
-        let up, down: Table
+        var up, down: Table
 
         init(_ weights: Weights, _ place: String, _ name: String) throws {
             norm = try Norm(weights, place + "norm_" + name)
@@ -58,13 +59,13 @@ struct Block {
     }
 
     private let lock: Lock
-    private let first, second: Forward
+    private var first, second: Forward
     private let attentionNorm, soundNorm, lastNorm: Norm
-    private let query, key, value, out, up, down: Table
+    private var query, key, value, out, up, down: Table
     /// How much each row looks for a value, and for a distance, whatever it says.
     private let valueWish, distanceWish: MLXArray
     /// What the attention knows of the distances from far ahead to far behind: [heads, distances, width].
-    private let distances: MLXArray
+    private var distances: MLXArray
     /// How much the frames beside a frame count, [9, 1024], then a scale and a shift.
     private let taps, scale, shift: MLXArray
     private let heads: Int
@@ -100,8 +101,33 @@ struct Block {
         eval(distances, taps, self.scale, shift)
     }
 
+    /// The tables that a thin one can stand beside, in the order `taught` takes them.
+    static let tables = [
+        "ff1.linear1", "ff1.linear2", "attn.linear_q", "attn.linear_k", "attn.linear_v", "attn.linear_out", "attn.linear_pos",
+        "conv.pointwise1", "conv.pointwise2", "ff2.linear1", "ff2.linear2",
+    ]
+
+    /// This block with a thin table beside each of its own, for a clip of so many frames.
+    /// - Parameter waves: `waves(longest:width:)`.
+    func taught(_ thin: [Thin], frames: Int, waves: MLXArray) -> Block {
+        var it = self
+        for (table, thin) in zip([\Block.first.up, \.first.down, \.query, \.key, \.value, \.out], thin) { it[keyPath: table] = .taught(it[keyPath: table], thin) }
+        for (table, thin) in zip([\Block.up, \.down, \.second.up, \.second.down], thin[7...]) { it[keyPath: table] = .taught(it[keyPath: table], thin) }
+        // The distances were looked up once for all clips. What the thin table adds is only needed for those of this one.
+        let around = Self.around(waves.dim(0), frames)
+        let more = thin[6](waves[around]).reshaped(around.count, heads, -1).swappedAxes(0, 1)
+        it.distances = distances[0..., around] + more.asType(distances.dtype)
+        return it
+    }
+
+    /// The places of the distances frames - 1 ... -(frames - 1) among `count` of them.
+    private static func around(_ count: Int, _ frames: Int) -> Range<Int> {
+        let middle = (count + 1) / 2
+        return (middle - frames)..<(middle + frames - 1)
+    }
+
     /// Waves of many lengths for each distance, from the farthest ahead to the farthest behind.
-    private static func waves(longest: Int, width: Int) -> MLXArray {
+    static func waves(longest: Int, width: Int) -> MLXArray {
         let distances = stride(from: longest - 1, to: -longest, by: -1)
         let speeds = stride(from: 0, to: width, by: 2).map { exp(-log(10000) / Double(width) * Double($0)) }
         let numbers = distances.flatMap { far in
@@ -110,36 +136,39 @@ struct Block {
         return MLXArray(numbers, [2 * longest - 1, width])
     }
 
-    func callAsFunction(_ input: MLXArray, _ who: Listening?) -> MLXArray {
+    /// - Parameter real: which frames of clips of unlike length hold sound, [clips, frames].
+    func callAsFunction(_ input: MLXArray, _ who: Listening?, real: MLXArray? = nil) -> MLXArray {
         var x = who.map { lock(input, $0) } ?? input
         x = x + first(x) * Float(0.5)
-        x = x + attend(attentionNorm(x))
-        x = x + blend(soundNorm(x))
+        x = x + attend(attentionNorm(x), real)
+        x = x + blend(soundNorm(x), real)
         return lastNorm(x + second(x) * Float(0.5))
     }
 
     /// Each frame looks up what matters to it in all others.
-    private func attend(_ x: MLXArray) -> MLXArray {
-        let (frames, width) = (x.dim(0), x.dim(1))
-        let parted = { (y: MLXArray) in y.reshaped(frames, heads, -1).swappedAxes(0, 1) }
+    private func attend(_ x: MLXArray, _ real: MLXArray?) -> MLXArray {
+        let clips = Array(x.shape.dropLast(2)), (frames, width) = (x.dim(-2), x.dim(-1))
+        let parted = { (y: MLXArray) in y.reshaped(clips + [frames, heads, -1]).swappedAxes(-3, -2) }
         let (q, k, v) = (parted(query(x)), parted(key(x)), parted(value(x)))
         // This clip needs the distances frames - 1 ... -(frames - 1). Row i, column j then is the
         // distance frames - 1 - j; wanted is i - k for value k, and the padding moves it there.
-        let middle = (distances.dim(1) + 1) / 2
-        let around = distances[0..., (middle - frames)..<(middle + frames - 1)]
+        let around = distances[0..., Self.around(distances.dim(1), frames)]
         var near = matmul(q + distanceWish, around.swappedAxes(1, 2))
-        near = padded(near, widths: [0, 0, [1, 0]]).reshaped(heads, 2 * frames, frames)[0..., 1...]
-            .reshaped(heads, frames, 2 * frames - 1)[0..., 0..., 0..<frames]
-        let score = (matmul(q + valueWish, k.swappedAxes(1, 2)) + near) * (1 / Float(width / heads).squareRoot())
-        return out(matmul(softmax(score, axis: -1, precise: true), v).swappedAxes(0, 1).reshaped(frames, width))
+        near = padded(near, widths: [IntOrPair](repeating: 0, count: near.ndim - 1) + [[1, 0]]).reshaped(clips + [heads, 2 * frames, frames])
+        near = near[.ellipsis, 1..., 0...].reshaped(clips + [heads, frames, 2 * frames - 1])[.ellipsis, 0..<frames]
+        var score = (matmul(q + valueWish, k.swappedAxes(-2, -1)) + near) * (1 / Float(width / heads).squareRoot())
+        if let real { score = which(real.reshaped(clips + [1, 1, frames]), score, MLXArray(Float(-6e4)).asType(score.dtype)) }
+        return out(matmul(softmax(score, axis: -1, precise: true), v).swappedAxes(-3, -2).reshaped(clips + [frames, width]))
     }
 
     /// Each frame takes in the four before and the four after it.
-    private func blend(_ x: MLXArray) -> MLXArray {
-        let parts = split(up(x), parts: 2, axis: -1), frames = x.dim(0), count = taps.dim(0)
-        let gated = padded(parts[0] * sigmoid(parts[1]), widths: [[count / 2, count / 2], 0])
-        var sum = gated[0..<frames] * taps[0]
-        for i in 1..<count { sum = sum + gated[i..<(i + frames)] * taps[i] }
+    private func blend(_ x: MLXArray, _ real: MLXArray?) -> MLXArray {
+        let parts = split(up(x), parts: 2, axis: -1), frames = x.dim(-2), count = taps.dim(0)
+        var gated = parts[0] * sigmoid(parts[1])
+        if let real { gated = gated * real.expandedDimensions(axis: -1).asType(gated.dtype) }
+        gated = padded(gated, widths: [IntOrPair](repeating: 0, count: x.ndim - 2) + [[count / 2, count / 2], 0])
+        var sum = gated[.ellipsis, 0..<frames, 0...] * taps[0]
+        for i in 1..<count { sum = sum + gated[.ellipsis, i..<(i + frames), 0...] * taps[i] }
         return down(swish(sum * scale + shift))
     }
 }

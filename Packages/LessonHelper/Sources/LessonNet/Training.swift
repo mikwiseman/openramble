@@ -71,13 +71,15 @@ extension Pupil {
 
     /// Lessons of like length together, at most 60 seconds and 70,000 cells of the loss, in a new order every pass.
     /// Clips are computed one by one; what counts is how many make one step.
-    static func batches(_ lessons: [(seconds: Double, pieces: Int)], _ dice: inout SplitMix) -> [[Int]] {
+    static func batches(
+        _ lessons: [(seconds: Double, pieces: Int)], _ dice: inout SplitMix, seconds: Double = 60, cells: Double = 70_000
+    ) -> [[Int]] {
         let places = lessons.map { $0.seconds * Double.random(in: 0.8...1.25, using: &dice) }
         var out: [[Int]] = [], now: [Int] = []
         for index in lessons.indices.sorted(by: { places[$0] < places[$1] }) {
             let all = now + [index], count = Double(all.count)
             let longest = all.map { lessons[$0].seconds }.max()!, rows = Double(all.map { lessons[$0].pieces }.max()! + 1)
-            if !now.isEmpty, count * longest > 60 || count * longest * 12.5 * rows > 70_000 {
+            if !now.isEmpty, count * longest > seconds || count * longest * 12.5 * rows > cells {
                 out.append(now)
                 now = []
             }

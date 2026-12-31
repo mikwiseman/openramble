@@ -122,15 +122,15 @@ extension SpeechNet {
     /// The likeliest piece at every step, as decode_greedy in engine/src/ore_decoder.c. The app writes
     /// with the engine; this is here to see that the network is the same.
     fileprivate func write(_ encoded: MLXArray) throws -> [Int] {
-        let heard = heard(encoded), frames = heard.dim(0)
+        let heard = judge.heard(encoded), frames = heard.dim(0)
         var state = TextState(layers: 2, width: 640), out: [Int] = [], (frame, still) = (0, 0)
-        var past = side(read(MLXArray.zeros([1, 640]), &state))
+        var past = judge.side(read(MLXArray.zeros([1, 640]), &state))
         while frame < frames {
-            let scores = decide(heard[frame..<(frame + 1)], past)
+            let scores = judge.decide(heard, past, MLXArray([Int32(frame)]), MLXArray([Int32(0)]))
             let piece = argMax(scores.pieces).item(Int.self), far = argMax(scores.durations).item(Int.self)
             if piece != blank {
                 out.append(piece)
-                past = side(read(try meaning(of: piece), &state))
+                past = judge.side(read(try meaning(of: piece), &state))
                 eval(past)
             }
             still += 1
@@ -140,7 +140,7 @@ extension SpeechNet {
     }
 }
 
-private func samples(_ file: URL) throws -> [Float] {
+func samples(_ file: URL) throws -> [Float] {
     let bytes = [UInt8](try FileHandle(forReadingFrom: file).readToEnd() ?? Data())
     var at = 12
     while String(decoding: bytes[at..<(at + 4)], as: UTF8.self) != "data" {

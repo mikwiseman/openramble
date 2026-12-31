@@ -8,6 +8,8 @@ enum Table {
     case packed(MLXArray, steps: MLXArray, lows: MLXArray)
     /// Opened to floats, because a common processor needs hours for the other. Already turned over.
     case open(MLXArray)
+    /// Another one, with a thin one beside it that a lesson teaches.
+    indirect case taught(Table, Thin)
 
     func callAsFunction(_ x: MLXArray) -> MLXArray {
         switch self {
@@ -15,7 +17,31 @@ enum Table {
             quantizedMM(x, weight, scales: steps, biases: lows, transpose: true, groupSize: 32, bits: 8)
         case let .open(weight):
             matmul(x, weight)
+        case let .taught(table, thin):
+            table(x) + thin(x).asType(x.dtype)
         }
+    }
+}
+
+/// A thin table: what enters becomes 8 values, and those become what is added to what the whole table gives.
+/// In whole floats, because it is little work and its slopes are small.
+struct Thin {
+    static let rank = 8
+    /// The share of what enters that a lesson leaves out, other values every time.
+    static let share: Float = 0.1
+
+    /// [8, in] and [out, 8].
+    let down, up: MLXArray
+    /// What is left out: the same on the way there and on the way back. Nil outside of a lesson.
+    var key: MLXArray?
+
+    func callAsFunction(_ x: MLXArray) -> MLXArray {
+        callAsFunction(x, stays: key.map { MLXRandom.bernoulli(1 - Self.share, x.shape, key: $0) })
+    }
+
+    func callAsFunction(_ x: MLXArray, stays: MLXArray?) -> MLXArray {
+        let x = x.asType(.float32), seen = stays.map { x * $0 / (1 - Self.share) } ?? x
+        return matmul(matmul(seen, down.transposed()), up.transposed())
     }
 }
 
