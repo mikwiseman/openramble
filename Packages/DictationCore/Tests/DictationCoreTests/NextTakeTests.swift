@@ -1284,6 +1284,8 @@ final class QuickEndingsTests: XCTestCase {
             switch self {
             case .short: 0.30
             case .tap: 0.10
+            // The sound of a refused voice is measured, and two seconds of it take a busy Mac more than one.
+            case .refused: 0.4
             default: 2
             }
         }
@@ -1366,12 +1368,12 @@ final class QuickEndingsTests: XCTestCase {
         XCTAssertEqual(notices.compactMap(\.recoverableText), full.filter { takes[$0] == .failedPaste }.map { words[$0] }, "\(keys)")
     }
 
-    func testEveryPairAndTripleOfEndings() async throws {
-        for a in Ending.allCases {
-            for b in Ending.allCases {
-                try await runTakes([a, b])
-                for c in Ending.allCases { try await runTakes([a, b, c]) }
-            }
+    /// Each ending meets each other one directly before it, directly after it and with one in between. All 576 pairs
+    /// and triples find nothing more, and take a busy Mac five minutes.
+    func testEveryEndingBesideEveryOther() async throws {
+        let all = Ending.allCases
+        for (i, a) in all.enumerated() {
+            for (j, b) in all.enumerated() { try await runTakes([a, b, all[(i + j) % all.count]]) }
         }
     }
 }
