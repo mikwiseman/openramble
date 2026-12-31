@@ -279,10 +279,10 @@
     <string name="walk_title">Procházka</string>
     <string name="walk_pause_note">Přestane poslouchat, dokud nebudete pokračovat.</string>
     <string name="walk_flag_note">Označí tento okamžik v nahrávce.</string>
-    <string name="walk_last_flag">Poslední značka: %1$s</string>
+    <string name="walk_last_flag">Poslední záložka: %1$s</string>
     <string name="walk_finish_note">Přestane poslouchat a zapíše vaše slova.</string>
-    <string name="moment_flag">Značka</string>
-    <string name="flags_count">Značky: %1$d</string>
+    <string name="moment_flag">Záložka</string>
+    <string name="flags_count">Záložky: %1$d</string>
     <string name="history_flagged">Označené</string>
     <string name="stats_title">Vaše čísla</string>
     <string name="take_parts">Části: %1$d</string>
