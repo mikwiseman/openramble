@@ -26,7 +26,7 @@ jobs:
         run: |
           python3 -m venv v && v/bin/pip -q install mlx==0.33.0 numpy
           cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Release -DORE_METAL=OFF > /dev/null
-          cmake --build engine/build --config Release --parallel 3 > build.log 2>&1 || { tail -40 build.log; exit 1; }
+          cmake --build engine/build --config Release --parallel 3 --target ore-cli > build.log 2>&1 || { tail -40 build.log; exit 1; }
           # The models that the app ships, by the app's own lists.
           v/bin/python - <<'P' > where
           import json
