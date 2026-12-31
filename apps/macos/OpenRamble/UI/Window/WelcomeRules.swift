@@ -283,6 +283,17 @@ enum WelcomeTrialRules {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// Whether the scratchpad editor should claim keyboard focus when entering
+    /// dictation mode or returning from another app such as System Settings.
+    static func shouldFocusPad(
+        mode: Mode,
+        isCovered: Bool,
+        hasSentence: Bool = false,
+        isEditorFocused: Bool = false
+    ) -> Bool {
+        mode == .dictation && !isCovered && !hasSentence && !isEditorFocused
+    }
+
     static func lead(
         mode: Mode,
         hasSentence: Bool,

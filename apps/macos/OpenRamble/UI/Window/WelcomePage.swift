@@ -292,9 +292,14 @@ struct WelcomeTryItView: View {
         .onAppear {
             if dare == .lips { state.isPadAsking = true }
             if dare?.line != nil { state.readingPad = focusAnchor }
-            if mode == .dictation {
-                padFocused = true
+            focusPadIfNeeded(evenWithSentence: true)
+        }
+        .onChange(of: mode) { _, newMode in
+            if newMode == .dictation {
+                localTrial.cancel()
+                focusPadIfNeeded(evenWithSentence: true)
             }
+            observeTrialTake()
         }
         .onDisappear {
             if dare == .lips { state.isPadAsking = false }
@@ -309,6 +314,14 @@ struct WelcomeTryItView: View {
             observeTrialTake()
         }
         .onChange(of: padFocused) { _, _ in
+            observeTrialTake()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            focusPadIfNeeded()
+            observeTrialTake()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            focusPadIfNeeded()
             observeTrialTake()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
@@ -338,10 +351,8 @@ struct WelcomeTryItView: View {
             revealedSentence = nil
             if covered { liveTail = LiveTail() }
         }
-        .onChange(of: isCovered) { _, covered in
-            if !covered, mode == .dictation, !hasSentence {
-                padFocused = true
-            }
+        .onChange(of: isCovered) { _, _ in
+            focusPadIfNeeded()
         }
         .onChange(of: isListening) { _, listening in
             guard listening else { return }
@@ -682,6 +693,17 @@ struct WelcomeTryItView: View {
             .buttonStyle(.pill(.soft, height: 28))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func focusPadIfNeeded(evenWithSentence: Bool = false) {
+        if WelcomeTrialRules.shouldFocusPad(
+            mode: mode,
+            isCovered: isCovered,
+            hasSentence: evenWithSentence ? false : hasSentence,
+            isEditorFocused: focusAnchor.isEditorFocused
+        ) {
+            padFocused = true
+        }
     }
 
     @discardableResult

@@ -26,6 +26,17 @@ final class AroundPageTests: XCTestCase {
         XCTAssertTrue(full.announcesFailure(isAgain: true))
     }
 
+    /// Granting Accessibility after reaching the practice box switches it into
+    /// dictation mode; the editor must take focus so the next key hold lands in
+    /// the box instead of disappearing silently.
+    func testGrantingTypingLaterFocusesThePracticeBox() {
+        XCTAssertFalse(WelcomeTrialRules.shouldFocusPad(mode: .voiceNote, isCovered: false))
+        XCTAssertTrue(WelcomeTrialRules.shouldFocusPad(mode: .dictation, isCovered: false))
+        XCTAssertFalse(WelcomeTrialRules.shouldFocusPad(mode: .dictation, isCovered: true))
+        XCTAssertFalse(WelcomeTrialRules.shouldFocusPad(mode: .dictation, isCovered: false, hasSentence: true))
+        XCTAssertFalse(WelcomeTrialRules.shouldFocusPad(mode: .dictation, isCovered: false, isEditorFocused: true))
+    }
+
     func testWhoeverComesToRambleIsShownAround() {
         let window = WindowModel()
         window.carryOut(.page(.welcome))
