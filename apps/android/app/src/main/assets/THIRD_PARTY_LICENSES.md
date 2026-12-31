@@ -1031,7 +1031,7 @@ An optional download beside the English model and the lip reader. New numbers of
 - Speaker, title, address and licence of every talk: `TALKS.tsv` beside the file.
 - `sees.ormouth` (`11611136` bytes, SHA-256
   `62c2fa32695ac00f93598bed76ce8f396dcc110889197233e6c32dce695362d8`): named by
-  `seeing-layers-manifest.json`. A version that offers it downloads it only for
+  `seeing-layers-manifest.json`. Versions after 0.80 download it only for
   somebody who turned on "Read my lips", from
   <https://huggingface.co/mikwiseman/openramble-seeing-layers> or the GitHub
   release `models-62c2fa32`.

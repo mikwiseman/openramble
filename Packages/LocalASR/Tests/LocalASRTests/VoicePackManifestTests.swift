@@ -77,10 +77,9 @@ final class VoicePackManifestTests: XCTestCase {
     /// exact revision and with a second address. It fails until the files are
     /// uploaded and their revisions stand in the manifests.
     func testThePublishedModelsHaveTheirAddresses() throws {
-        // The layers that see the lips join them once their file is uploaded. Nothing changes here then.
         XCTAssertEqual(
-            VoicePackManifests.published.subtracting([.seeingLayers]),
-            [.englishHelper, .russianHelper, .otherRussianHelper, .lipReader]
+            VoicePackManifests.published,
+            [.englishHelper, .russianHelper, .otherRussianHelper, .lipReader, .seeingLayers]
         )
         try VoicePackManifests.requireReleaseAddresses()
         let all = try VoicePackManifests.allBundled()
@@ -112,12 +111,11 @@ final class VoicePackManifestTests: XCTestCase {
         }
     }
 
-    /// The layers that see the lips are finished and wait for their address: until then no Mac offers them, and
-    /// with it every Mac does that has room for both models.
+    /// With their address every Mac offers the layers that see the lips that has room for both models, and without it none.
     func testTheSeeingLayersAreOfferedOnlyOnceTheyArePublished() async throws {
         var manifests = try VoicePackManifests.allBundled()
         let bundled = await Self.canDownloadLayers(manifests)
-        XCTAssertEqual(bundled, VoicePackManifests.published.contains(.seeingLayers))
+        XCTAssertTrue(bundled)
 
         manifests[.seeingLayers] = Self.waitingManifest(for: .seeingLayers)
         let waiting = await Self.canDownloadLayers(manifests)
