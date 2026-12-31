@@ -853,7 +853,7 @@ extension EverydayLipsFilmTests {
         let model = try XCTUnwrap(LipReadingPolicy.LocalModelPath(app.lipReadingConfiguration().developerModelPath))
         let reader = app.resolvedLipJoiner(for: model), other = try Self.floats(folder.appending(path: plan.other))
 
-        var count = [String: Int](), all = 0, films = 0, before: LipSight?, slowest = 0, place = 0
+        var count = [String: Int](), all = 0, films = 0, before: LipSight?, slowest = 0, from = 0
         for (number, take) in plan.takes.enumerated() {
             let own = try Self.floats(folder.appending(path: try XCTUnwrap(take.sound))), seconds = Double(own.count) / 16_000
             let snapshot = try await Self.cut(try await scene(of: take))
@@ -866,8 +866,8 @@ extension EverydayLipsFilmTests {
             }
             films += 1
             // Somebody else, as loud as the person.
-            let theirs = Array(other[place..<place + own.count])
-            place += own.count
+            let theirs = Array(other[from..<from + own.count])
+            from += own.count
             func power(_ x: [Float]) -> Float { (x.reduce(0) { $0 + $1 * $1 } / Float(x.count)).squareRoot() }
             let gain = power(own) / max(power(theirs), 1e-6), both = zip(own, theirs).map { ($0 + gain * $1) * 0.5 }
 

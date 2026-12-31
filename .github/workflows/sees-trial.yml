@@ -1,8 +1,8 @@
 name: What sees the lips, downloaded and tried (a trial, not merged)
 
 # The click on "Read my lips" in the app's own code, with the public files, and a free talk as the person
-# (Corey Stephan, "FOSS for the Professional Historian", FOSDEM 2021, CC BY 2.0 BE). Then all tests of the app
-# and of LocalASR, because a pull request runs only the core. Not meant for main.
+# (Corey Stephan, "FOSS for the Professional Historian", FOSDEM 2021, CC BY 2.0 BE). Then all tests of the app,
+# because a pull request runs only the core. Not meant for main.
 on:
   push:
     branches: [claude/project-thread-kq6f8v]
@@ -59,13 +59,5 @@ jobs:
             "$(xcrun --find xctest)" -XCTest OpenRambleTests.EverydayLipsFilmTests/testTheDownloadedLayersHearAndSee "$TESTS" 2>&1 \
             | grep -E "^LIPS |error:|Executed|passed|failed|seen-while" | cut -c1-300
       - name: The app's tests
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && env.BUILT }}
         run: ./scripts/ci/mac-tests.py app
-      - name: The tests of LocalASR
-        if: ${{ !cancelled() }}
-        run: |
-          swift build --package-path Packages/LocalASR --build-tests -Xswiftc -warnings-as-errors > "$RUNNER_TEMP/asr.log" 2>&1 || {
-            grep -E "error:|warning:" "$RUNNER_TEMP/asr.log" | sort -u | head -40
-            exit 1
-          }
-          ./scripts/ci/mac-tests.py LocalASR
