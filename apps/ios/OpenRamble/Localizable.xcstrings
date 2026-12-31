@@ -11138,7 +11138,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kimásolja, amint elkészült. A vágólap ezen az %@ eszközön marad."
+            "value": "Az appban rögzített diktálásokat csak ezen az %@ eszközön másolja a vágólapra."
           }
         },
         "it": {
@@ -18762,7 +18762,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Minden diktálás megőrzi a hangját. Koppintson bármelyik szóra, és meghallgathatja azt a pillanatot."
+            "value": "Nyisson meg egy hanggal együtt mentett diktálást, és koppintson egy szóra a meghallgatásához."
           }
         },
         "it": {
@@ -28856,7 +28856,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Még nincs diktálás."
+            "value": "Nincs elérhető mentett szöveg."
           }
         },
         "it": {
@@ -48253,7 +48253,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ezt a hangot nem sikerült beolvasni."
+            "value": "A Ramble nem tudta megnyitni a fájlt vagy menteni a diktálást."
           }
         },
         "it": {
@@ -52121,7 +52121,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A legutóbbi diktálás szövege."
+            "value": "A legutóbbi olyan mentett diktálás, amelyhez szöveg is tartozik."
           }
         },
         "it": {
@@ -58969,7 +58969,7 @@
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ezen az eszközön leírja a hangfájlban elhangzott szavakat. A fájl diktálásként megmarad a Ramble-ben."
+            "value": "Ezen az eszközön leírja a hangfájlban elhangzott szavakat. Ehhez a Ramble-nek el kell mentenie a diktálást."
           }
         },
         "it": {
