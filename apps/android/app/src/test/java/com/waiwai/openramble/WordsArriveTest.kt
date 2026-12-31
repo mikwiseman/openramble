@@ -349,10 +349,18 @@ class WordsArriveTest {
     @Test
     fun whatVoiceLockLeftOutStaysUntilTheAppIsClosed() {
         lockToAnotherVoice()
-        val app = app()
+        val copied = mutableListOf<String>()
+        val app = app(copies = true, onCopy = { copied += it })
         app.dictate()
         until("left out") { app.store.takes.value.singleOrNull()?.voiceLockSuppressed == true && app.isDone() }
         val id = app.store.takes.value.single().id
+        val result = app.ui.value.stageResult!!
+        assertEquals(id, result.id)
+        assertTrue(copied.isEmpty())
+        assertNull("Show text must not say Copied", app.ui.value.lastCopiedTakeId)
+        onMain { app.copyTake(result) }
+        assertEquals(listOf(result.text), copied)
+        assertEquals(id, app.ui.value.lastCopiedTakeId)
         onMain { app.startRecording(); app.discardRecording() }
         assertTrue("it can be tried again", app.store.audioFileFor(app.store.take(id)!!)!!.exists())
         assertTrue(app().store.takes.value.isEmpty())
@@ -394,6 +402,7 @@ class WordsArriveTest {
         onMain { next.isOnScreen = false; next.settings.setAutoCopy(true) }
         next.dictate()
         until("copied") { next.ui.value.notice == Notice.Copied && next.isDone() }
+        assertEquals(next.ui.value.stageResult!!.id, next.ui.value.lastCopiedTakeId)
         assertTrue(next.store.takes.value.isEmpty())
     }
 

@@ -147,3 +147,24 @@ test("a button says it as briefly as its language allows", () => {
   };
   assert.deepEqual(faults(long), []);
 });
+
+test("the Android keyboard picker uses the same translated name as Settings", () => {
+  const manifest = read("apps/android/app/src/main/AndroidManifest.xml");
+  const service = manifest.match(/<service\b[^>]*OpenRambleImeService"[^>]*>/)?.[0];
+  assert.match(service, /android:label="@string\/settings_keyboard_name"/);
+});
+
+// A microphone recording is a dictation. With Keep set to Never, even at
+// the time limit, the words are offered for copying without a History entry.
+test("neither Stop nor the time limit promises to save a recording", () => {
+  const saves = {
+    en: /kept|keeps/iu,
+  };
+  const promises = [];
+  for (const [code, verb] of Object.entries(saves)) {
+    for (const id of ["live.endsSoon", "window.stop"]) {
+      if (verb.test(tables.desktop[code][id])) promises.push(`${code} ${id}`);
+    }
+  }
+  assert.deepEqual(promises, []);
+});

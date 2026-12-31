@@ -17,7 +17,7 @@
     "web.unreached": "Download failed. Check your connection and try again.",
     "web.busy": "The server with the speech model is not working right now. Try again later.",
     "web.damaged": "The speech model is damaged. Download it again.",
-    "web.memory": "There is too little memory for the speech model. Close this tab and open the page again.",
+    "web.memory": "There is too little memory for the speech model. Free some memory, then choose “Try again” in this tab.",
     "web.broken": "Something went wrong. Try again.",
     "web.unreadable": "This file has no sound Ramble can read.",
     "web.old": "This browser can’t run Ramble. The app can.",

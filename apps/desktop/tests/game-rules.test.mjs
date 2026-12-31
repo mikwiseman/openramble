@@ -482,6 +482,15 @@ test("Whisper round keeps the goose asleep and never loses because of missed ASR
   assert.deepEqual(over.bonusCount, { id: "whisperEndCaught", values: { n: 19 } });
 });
 
+test("the goose can wake up on every page", { skip: !allWords }, () => {
+  const view = rules.viewOf({ round: "whisper", scene: "over", outcome: { slept: 0, totalPages: 6 } });
+  assert.equal(view.count.values.n, 0);
+  for (const language of ["en"]) {
+    const words = allWords[language];
+    assert.equal(words[view.h1], `${words.whisperWoke}.`);
+  }
+});
+
 test("Two Languages round shows language pair tag, switch counts and screen reader summary", () => {
   const set = {
     id: "tuesday",

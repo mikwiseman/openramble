@@ -82,7 +82,7 @@
   "whisperEndAll": "The goose slept through all of it.",
   "whisperEndCaught": "Ramble even caught {n} whispered words.",
   "whisperEndCount": "You whispered {n} of {of} pages without waking the goose.",
-  "whisperEndSome": "The goose slept through most of it.",
+  "whisperEndSome": "The goose opened one eye.",
   "whisperFront": "Can you read without waking the goose?",
   "whisperFrontText": "Six short pages. Say each one aloud once, then whisper it so the goose sleeps on. It takes about two minutes.",
   "whisperHint.nudge": "Whisper the words above, softly.",

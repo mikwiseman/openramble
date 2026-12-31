@@ -500,7 +500,8 @@ test("a recording that will end by itself says so in its last minute", { skip },
   await page.clock.fastForward(530_000);
   assert.equal(await count(page, ".live-warnings .note"), 0);
   await page.clock.fastForward(12_000);
-  assert.equal(await text(page, ".live-warnings"), "This recording stops by itself at 10:00. It is kept.");
+  const warning = await page.evaluate(async () => (await import("/window/app.js")).app.say.say("live.endsSoon", { time: "10:00" }));
+  assert.equal(await text(page, ".live-warnings"), warning);
   await page.clock.fastForward(61_000);
   await isOn(page, "dictation");
 });
@@ -749,6 +750,15 @@ test("a recording that was cut at ten minutes says so", { skip }, async () => {
   await recorder(page, "(one) => one.stop()");
   await isOn(page, "dictation");
   await shows(page, ".record-note", "Stopped at 10 minutes. Typed what you said.");
+});
+
+test("at the time limit, Never still tells you to copy the words", { skip }, async () => {
+  const page = await record("silent=1&never=1", { before: bends });
+  await page.evaluate(() => (window.bends.library_record = (taken, { action }) => ({ ...taken, truncated: action === "finish" })));
+  const copyHint = await page.evaluate(async () => (await import("/window/app.js")).app.say.say("live.unkept"));
+  await recorder(page, "(one) => one.stop()");
+  await page.waitForSelector(".live-left .live-said");
+  assert.ok((await text(page, ".live-left")).includes(copyHint));
 });
 
 test("a page that fails does not keep the others from hearing the news", { skip }, async () => {

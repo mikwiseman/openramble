@@ -3,8 +3,6 @@
     <!-- ===== Names: the same in every language ===== -->
     <!-- The app's name. -->
     <string name="app_name" translatable="false">Ramble</string>
-    <!-- The voice keyboard's name in Android's list of keyboards. -->
-    <string name="ime_name" translatable="false">Ramble keyboard</string>
 
     <!-- ===== Actions ===== -->
     <!-- Read by TalkBack: the back button. -->
@@ -414,15 +412,15 @@
     <string name="file_shown_once_note">The sound and the words are deleted when you close this.</string>
 
     <!-- ===== Walk, flags, recipes for a take, writing styles, files and statistics ===== -->
-    <!-- A flag marks a moment of a recording; “moment_flag” is both the button and the mark. Walk is a full-screen page with three big buttons. In the counts the number comes last, so it fits any number. -->
+    <!-- A bookmark marks a moment of a recording; “moment_flag” is both the button and the mark. Walk is a full-screen page with three big buttons. In the counts the number comes last, so it fits any number. -->
     <string name="walk_title">Walk Mode</string>
     <string name="walk_pause_note">Stops listening until you continue.</string>
     <string name="walk_flag_note">Marks this moment in the recording.</string>
-    <string name="walk_last_flag">Last flag: %1$s</string>
+    <string name="walk_last_flag">Last bookmark: %1$s</string>
     <string name="walk_finish_note">Stops and writes the words down.</string>
-    <string name="moment_flag">Flag</string>
-    <string name="flags_count">Flags: %1$d</string>
-    <string name="history_flagged">Flagged</string>
+    <string name="moment_flag">Bookmark</string>
+    <string name="flags_count">Bookmarks: %1$d</string>
+    <string name="history_flagged">Bookmarked</string>
     <string name="stats_title">Your numbers</string>
     <string name="take_parts">Parts: %1$d</string>
     <string name="shape_note">Your original text does not change.</string>

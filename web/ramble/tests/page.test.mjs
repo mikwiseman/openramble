@@ -536,7 +536,8 @@ test("too little memory is named", async () => {
   const empty = () => 'export default async () => { throw new RangeError("Out of memory"); };';
   const other = await another({ "engine.js": empty, "engine-relaxed.js": empty });
   await stage("stopped", other);
-  assert.match(await other.textContent("#small"), /too little memory.*Close this tab/);
+  assert.match(await other.textContent("#small"), /too little memory/);
+  assert.ok((await other.textContent("#small")).includes(await other.textContent("#again")));
   await other.done();
 });
 
