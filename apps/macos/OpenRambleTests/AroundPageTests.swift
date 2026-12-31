@@ -110,6 +110,28 @@ final class AroundPageTests: XCTestCase {
         XCTAssertEqual(window.welcomeStage, .setup)
     }
 
+    /// Closing the window mid-setup and reopening Welcome resumes at the same
+    /// scene instead of repeating Start and Say hello, while navigating away
+    /// or closing a single-scene trial still starts fresh.
+    func testClosingTheWindowMidSetupResumesWhereThePersonStopped() {
+        let window = WindowModel()
+        window.carryOut(.page(.welcome))
+        window.around = AroundWalk(at: .wait)
+        window.close()
+        XCTAssertEqual(window.page, .home)
+
+        window.carryOut(.page(.welcome))
+        XCTAssertEqual(window.page, .welcome)
+        XCTAssertEqual(window.welcomeStage, .around)
+        XCTAssertEqual(window.around.scene, .wait)
+
+        // Closing a single-scene trial never resumes it as a first-run walk.
+        window.carryOut(.tryIt(.lips))
+        window.close()
+        window.carryOut(.page(.welcome))
+        XCTAssertEqual(window.around.scene, .hello)
+    }
+
     func testWhatCanBeTriedOpensRightThereAndLeadsBack() {
         let window = WindowModel()
         window.openSettings(.dictation)
