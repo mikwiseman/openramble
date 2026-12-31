@@ -53,6 +53,8 @@ final class InPlaceDictation {
     private(set) var wordsArrived = 0
     /// The microphone went away in the middle of a take.
     @ObservationIgnored var onLost: (() -> Void)?
+    /// Words finished after the keyboard left the field they were spoken for.
+    @ObservationIgnored var onUnplaced: ((String, UUID) -> Void)?
 
     /// Shorter than this is a slip of the thumb, not a take.
     static let shortestTake: TimeInterval = 0.5
@@ -77,7 +79,7 @@ final class InPlaceDictation {
     @ObservationIgnored private var opening: Task<Void, any Error>?
     @ObservationIgnored private var idleMonitor: Task<Void, Never>?
     @ObservationIgnored private var take: Running?
-    @ObservationIgnored private var isAway = true
+    @ObservationIgnored private(set) var isAway = true
     /// The take was let go of while its microphone was still opening.
     @ObservationIgnored private var letGo = false
 
@@ -140,7 +142,9 @@ final class InPlaceDictation {
         let departing = take?.id
         Task {
             if let departing, take?.id == departing {
-                _ = await finish()
+                if case let .words(text, id) = await finish() {
+                    onUnplaced?(text, id)
+                }
             } else if phase == .starting, letGo, microphone.isOpening {
                 await microphone.stop()
             } else {
