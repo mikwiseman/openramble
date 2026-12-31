@@ -51,7 +51,7 @@ It has no network, and it writes nowhere but in the folder it was given.
 1. While lips are read and the person has said yes, take `ore_lips_rows` after a film was encoded and before the next begins. Give each word of
    the ear's text the pictures in which it was said: 25 a second, counted from the first picture, with the camera's delay taken off.
 2. Once it is clear that the dictation is the owner's, write `EyeNumbers.data` with `PersonalFilePrivacy.writeOutOfBackup`. Never before.
-3. Keep the newest 15 minutes or so, and delete a file when its dictation is deleted.
+3. Keep the newest 30 minutes or so, because about half of them can teach, and delete a file when its dictation is deleted.
 4. When the Mac is idle and on power, as for the voice, start the helper with these files, the ear's text of each and the folder
    `Models/PersonalLips`.
 
@@ -82,8 +82,14 @@ one comes. Sixteen lines make a lesson, about two and a half minutes. Then the h
 
 ## From everyday dictations
 
-No version does this yet (`AppState.learnsLipsFromDictations`): nobody is asked, and nothing is kept. It waits until a real Mac has shown that it
-learns. README and docs/privacy.md get their paragraphs back with it.
+No version does this yet (`AppState.learnsLipsFromDictations`): nobody is asked, and nothing is kept. It waits until people's own
+dictations have shown that it helps. README and docs/privacy.md get their paragraphs back with it.
+
+`EverydayLipsFilmTests` goes the whole way with the real app and a film (`scripts/learn-my-lips-film.sh`). On 31 December 2026 it ran on two Macs, on one
+with drawn pictures and on one with a real face. Everything that has to be refused was refused: another face, no face, one's own face at another
+sentence, another voice. The numbers stayed and went as they should. But the first lesson, from the few minutes that it begins with, passed its
+exam and read new sentences no better, so that run is red. One person can't say what a lesson is worth; ten people did (the table in the research above). It says that
+a pass of the exam after so few minutes is no gain yet.
 
 There is no switch for it. The question before **Read my lips** says that Ramble learns how the lips move, and whoever turned them on without it is
 asked once on Home (`AppState.lipsMayLearn`). A no stays a no, and **Learn my lips** in Settings asks again. Without a yes nothing is kept.
@@ -93,7 +99,7 @@ asked once on Home (`AppState.lipsMayLearn`). A no stays a no, and **Learn my li
    (`FinishedTake.mayTeachLips`) and the mouth was in the picture for nine tenths of it (`LipLessonFilm`).
 2. The voice doesn't say whose face it was. So the reader looks once more, with the film and with nothing to see, and only where the film makes
    the heard words clearly likelier the numbers stay (`LipWitness`).
-3. They lie in `Models/PersonalLips/dictations` (`LipLessonShelf`), the newest 15 minutes, and go with their dictation.
+3. They lie in `Models/PersonalLips/dictations` (`LipLessonShelf`), the newest 30 minutes, and go with their dictation.
 4. A lesson comes with 3 minutes, and again with 3 new ones, once a day at most: Mac on power, nobody at it for ten minutes, half a gigabyte free
    (`LipLessonNight`). It stands still while somebody dictates and ends when the power goes.
 5. **Delete what it learned…**, behind the three dots beside **Read my lips**, and **Delete all** end it and take the numbers, what was learned and the yes. **Delete my voice** leaves them, as it

@@ -80,6 +80,15 @@ English model's file is 1.0. A processor alone is too slow for it.
 Seconds on a smaller Mac than the one above. Real whispers at a desk: every room here is computed.
 Talking aloud beside colleagues. Any language but English.
 
+## Trying it at a real desk
+
+`trial/` leads one person through ten minutes at their own Mac with Ramble 0.79.0 or newer: twelve made-up sentences, each whispered twice
+while somebody talks on a phone beside them, once with the model and once without, in an order nobody sees. `trial.py` lays the file where Ramble
+looks for it before a take and takes it away before the next one, reads from the Mac's own log whether the model was asked, counts the wrong
+words, and takes the file out again at the end, also when its window is closed. What counts as a difference was written down before the first
+whisper: five wrong words of 100, and two more sentences better than worse, or the other way round. Nothing leaves the Mac. The model's file
+has to lie beside the script and isn't in this repository.
+
 ## The programs
 
 `mouth_file.py` turns what PyTorch learned into the engine's file. `one-on-a-mac.sh` builds `one_bench.c` on a Mac and times readings with and without

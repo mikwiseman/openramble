@@ -1021,6 +1021,42 @@ reads an English whisper from the camera (`OreLipsReader.swift`).
   SOFTWARE.
 ```
 
+### Small layers that let the English model see the lips
+
+An optional download beside the English model and the lip reader. New numbers of WaiWai, LLC, that carry what the lip reader (FLARE, above) sees into the English model (Cohere Transcribe 2.0, above). Taught on 930 recorded talks out of the 1,418 named in `TALKS.tsv`, whose pictures were cut to the mouth and whose sound was cut, mixed, turned into whispers and put into computed rooms. No picture and no sound of them is in the file. The recordings come as they are, without warranties, and nobody named here endorses OpenRamble.
+
+- FOSDEM, Brussels, and its speakers, <https://video.fosdem.org/>, CC BY 2.0 BE.
+- media.ccc.de, Chaos Computer Club, and its speakers, <https://media.ccc.de/>, CC BY 4.0 and CC BY 3.0 (also AT and DE).
+- DebConf, the Debian video team and its speakers, <https://meetings-archive.debian.net/pub/debian-meetings/>, under the Debian meetings licence, whose notice stands below.
+- Speaker, title, address and licence of every talk: `TALKS.tsv` beside the file.
+- `sees.ormouth` (`11611136` bytes, SHA-256
+  `62c2fa32695ac00f93598bed76ce8f396dcc110889197233e6c32dce695362d8`): named by
+  `seeing-layers-manifest.json`. A version that offers it downloads it only for
+  somebody who turned on "Read my lips", from
+  <https://huggingface.co/mikwiseman/openramble-seeing-layers> or the GitHub
+  release `models-62c2fa32`.
+
+```
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this work, to deal in the work without restriction,
+including without limitation the rights to use, copy, transform,
+adapt, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the work, and to permit persons to whom the work is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be
+distributed with all copies, transformations and adaptations of the
+work or substantial portions thereof.
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE WORK OR THE USE OR OTHER
+DEALINGS IN THE WORK.
+```
+
 ### Other files for the English model
 
 Other packings of the optional English model above, and add-ons for it.

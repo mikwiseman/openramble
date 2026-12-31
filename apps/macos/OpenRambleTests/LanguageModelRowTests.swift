@@ -381,7 +381,127 @@ final class LanguageModelRowTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: mine), Data("lips".utf8))
     }
 
+    // MARK: What lets the English model see the lips
+
+    /// They come last, by themselves, and no row says that they come or that they didn't.
+    func testTheSeeingLayersComeBehindBothModelsAndNothingIsSaidOfThem() async throws {
+        let pack = try await makeLips()
+        pack.installMissing(only: [.lipReader])
+        pack.switchOn(.english)
+        XCTAssertEqual(pack.asked, [[.lipReader], [.englishHelper]])
+        try await waitUntil { self.downloads.names == ["reader.bin"] }
+        downloads.deliver("reader.bin")
+        try await waitUntil { self.downloads.names.last == "english.bin" }
+        XCTAssertEqual(pack.asked, [[.englishHelper]], "beside one of the two they do nothing")
+        XCTAssertEqual(pack.comesAlongWithTheLips, [.seeingLayers])
+        downloads.deliver("english.bin")
+
+        try await waitUntil { self.downloads.names.last == "layers.bin" }
+        XCTAssertEqual(pack.asked, [[.seeingLayers]])
+        // The store tells of the models a moment after their files are there.
+        try await waitUntil { pack.summary.phase == .ready && pack.model(for: .english) == .on(isManaged: true) }
+        downloads.fail("layers.bin")
+        try await waitUntil { pack.asked == [] }
+        XCTAssertEqual(pack.summary.phase, .ready, "the lips are read as before")
+        XCTAssertEqual(pack.summary.removableItems, [.lipReader])
+        XCTAssertNil(pack.readyFiles[.seeingLayers])
+        XCTAssertEqual(pack.comesAlongWithTheLips, [], "nobody is asked again")
+
+        let tries = downloads.count
+        pack.fetchSeeingLayers()
+        try await waitUntil { self.downloads.count == tries + 1 }
+        downloads.deliver("layers.bin")
+        try await waitUntil { pack.readyFiles[.seeingLayers] != nil && pack.asked == [] }
+        XCTAssertEqual(pack.summary.phase, .ready)
+        try await waitUntil { pack.summary.removableItems == [.lipReader, .seeingLayers] }
+        XCTAssertEqual(downloads.names, ["reader.bin", "english.bin", "layers.bin"], "nothing came twice")
+    }
+
+    /// Whoever has both models gets them alone, and only while the lips are on.
+    func testTheSeeingLayersComeAloneAndGoWithTheLipReader() async throws {
+        let pack = try await makeLips()
+        let isOn = Noted(false)
+        pack.computePlan = { VoiceBundlePlan(onlyMyVoice: false, readsMyLips: isOn.value) }
+        try await fetchBothModels(for: pack, isOn: isOn)
+        isOn.value = false
+        pack.fetchSeeingLayers()
+        XCTAssertEqual(pack.asked, [])
+
+        isOn.value = true
+        pack.fetchSeeingLayers()
+        try await waitUntil { self.downloads.names.last == "layers.bin" }
+        downloads.deliver("layers.bin")
+        try await waitUntil { pack.readyFiles[.seeingLayers] != nil && pack.asked == [] }
+        XCTAssertEqual(downloads.names, ["english.bin", "reader.bin", "layers.bin"])
+        XCTAssertEqual(pack.comesAlongWithTheLips, [])
+        let file = try XCTUnwrap(pack.readyFiles[.seeingLayers])
+
+        pack.removeInstalled()
+        try await waitUntil { pack.readyFiles[.lipReader] == nil && pack.readyFiles[.seeingLayers] == nil }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertNotNil(pack.readyFiles[.englishHelper], "the English model has a switch of its own")
+    }
+
+    /// Settings can delete the lip reader while they are on their way, and so can the switch of the English model.
+    func testTheSeeingLayersStopWithEitherModel() async throws {
+        for removes in [VoiceBundleItem.lipReader, .englishHelper] {
+            let pack = try await makeLips(folder: "Models-\(removes)")
+            let isOn = Noted(false)
+            pack.computePlan = { VoiceBundlePlan(onlyMyVoice: false, readsMyLips: isOn.value) }
+            try await fetchBothModels(for: pack, isOn: isOn)
+            let before = downloads.count
+            isOn.value = true
+            pack.fetchSeeingLayers()
+            try await waitUntil { self.downloads.count == before + 1 }
+            if removes == .lipReader { pack.removeInstalled() } else { pack.switchOff(.english) }
+            XCTAssertEqual(pack.asked, [])
+            try await waitUntil { pack.readyFiles[removes] == nil }
+            try await Task.sleep(for: .milliseconds(50))
+            XCTAssertNil(pack.readyFiles[.seeingLayers])
+            XCTAssertEqual(pack.asked, [])
+            XCTAssertEqual(downloads.count, before + 1)
+        }
+    }
+
+    /// As long as their manifest has no address, nothing asks for them.
+    func testSeeingLayersWithoutAnAddressAreNeverAskedFor() async throws {
+        let pack = try await makeLips(hasLayers: false)
+        let isOn = Noted(true)
+        pack.computePlan = { VoiceBundlePlan(onlyMyVoice: false, readsMyLips: isOn.value) }
+        try await fetchBothModels(for: pack, isOn: isOn)
+        pack.fetchSeeingLayers()
+        XCTAssertEqual(pack.asked, [])
+        XCTAssertEqual(pack.comesAlongWithTheLips, [])
+        XCTAssertEqual(downloads.names, ["english.bin", "reader.bin"])
+        try await waitUntil { pack.summary.removableItems == [.lipReader] }
+    }
+
     // MARK: Helpers
+
+    /// A MacBook on which the lips are on.
+    private func makeLips(hasLayers: Bool = true, folder: String = "Models") async throws -> VoicePackController {
+        let pack = try await makePack(layers: hasLayers ? .published : .waiting, folder: folder)
+        pack.isMacBook = true
+        pack.computePlan = { VoiceBundlePlan(onlyMyVoice: false, readsMyLips: true) }
+        pack.updatePlan()
+        return pack
+    }
+
+    /// The English model first, then the lip reader. Afterwards the lips are off if they were.
+    private func fetchBothModels(for pack: VoicePackController, isOn: Noted<Bool>) async throws {
+        let was = isOn.value
+        pack.switchOn(.english)
+        try await waitUntil { self.downloads.names.last == "english.bin" }
+        downloads.deliver("english.bin")
+        try await waitUntil { pack.readyFiles[.englishHelper] != nil && pack.asked == [] }
+        isOn.value = true
+        pack.installMissing(only: [.lipReader])
+        // Nobody wants the lips any more when their reader arrives.
+        isOn.value = was
+        try await waitUntil { self.downloads.names.last == "reader.bin" }
+        downloads.deliver("reader.bin")
+        try await waitUntil { pack.readyFiles[.lipReader] != nil && pack.asked == [] }
+    }
 
     /// Downloads one, changes its byte and has it read again.
     private func damage(_ language: SecondEar.Language, _ name: String, in pack: VoicePackController) async throws -> URL {
@@ -416,26 +536,33 @@ final class LanguageModelRowTests: XCTestCase {
         if let root { try? FileManager.default.removeItem(at: root) }
     }
 
+    /// Whether the layers that see the lips have an address.
+    private enum Layers { case absent, waiting, published }
+
     /// As in the app, no switch can be clicked before the first look at the disk.
-    private func makePack(wishes: UserDefaults? = nil) async throws -> VoicePackController {
+    private func makePack(
+        wishes: UserDefaults? = nil, layers: Layers = .absent, folder: String = "Models"
+    ) async throws -> VoicePackController {
         let sample = root.appending(path: "sample")
         try Data([0]).write(to: sample)
         let sum = try ModelVerifier().sha256(of: sample, path: "sample")
-        func manifest(_ name: String) -> ModelManifest {
+        func manifest(_ name: String, isPublished: Bool = true) -> ModelManifest {
             ModelManifest(
-                modelID: "test-\(name)", repository: "example/\(name)", revision: String(repeating: "a", count: 40),
+                modelID: "test-\(name)", repository: "example/\(name)",
+                revision: isPublished ? String(repeating: "a", count: 40) : ModelManifest.placeholderRevision,
                 runtimeVersion: "test", quantization: "test", license: "MIT",
-                files: [.init(path: "\(name).bin", byteCount: 1, sha256: sum)]
+                files: [.init(path: "\(name).bin", byteCount: 1, sha256: sum)], isPlaceholder: !isPublished
             )
         }
+        var manifests: [VoiceBundleItem: ModelManifest] = [
+            .russianHelper: manifest("russian"), .englishHelper: manifest("english"), .lipReader: manifest("reader"),
+            .cleaner: manifest("cleaner"),
+        ]
+        if layers != .absent { manifests[.seeingLayers] = manifest("layers", isPublished: layers == .published) }
         let pack = VoicePackController()
         pack.wishes = wishes
         pack.open(VoicePackStore(
-            modelsRoot: root.appending(path: "Models"),
-            manifests: [
-                .russianHelper: manifest("russian"), .englishHelper: manifest("english"), .lipReader: manifest("reader"),
-                .cleaner: manifest("cleaner"),
-            ],
+            modelsRoot: root.appending(path: folder), manifests: manifests,
             downloader: downloads, retryDelay: .zero, memory: 16 << 30
         ))
         await pack.refresh()

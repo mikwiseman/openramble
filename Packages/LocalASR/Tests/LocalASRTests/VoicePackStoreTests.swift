@@ -70,6 +70,7 @@ final class VoicePackStoreTests: XCTestCase {
         let lipsMineBytes = payload(seed: 7, size: 8 * 1024)
         let lipsSyncBytes = payload(seed: 8, size: 4 * 1024)
         let readerBytes = payload(seed: 9, size: 40 * 1024)
+        let layersBytes = payload(seed: 10, size: 10 * 1024)
 
         let rev = String(repeating: "a", count: 40)
 
@@ -135,12 +136,23 @@ final class VoicePackStoreTests: XCTestCase {
             files: [.init(path: "lips.gguf", byteCount: Int64(readerBytes.count), sha256: sha256(readerBytes))]
         )
 
+        let layersManifest = ModelManifest(
+            modelID: "seeing-layers-v1-test",
+            repository: "openramble/seeing-layers-test",
+            revision: rev,
+            runtimeVersion: "ore-scribe-v1",
+            quantization: "F16",
+            license: "Apache-2.0",
+            files: [.init(path: "sees.ormouth", byteCount: Int64(layersBytes.count), sha256: sha256(layersBytes))]
+        )
+
         let manifests: [VoiceBundleItem: ModelManifest] = [
             .cleaner: cleanerManifest,
             .englishHelper: englishManifest,
             .russianHelper: russianManifest,
             .lips: lipsManifest,
             .lipReader: readerManifest,
+            .seeingLayers: layersManifest,
         ]
 
         let routes: [String: LocalLoopbackHTTPServer.Route] = [
@@ -163,6 +175,7 @@ final class VoicePackStoreTests: XCTestCase {
             "/lipReader/lips.gguf": .init(
                 data: readerBytes, etag: "\"reader-v1\"", corruptByteIndex: corruptLipReaderByteIndex
             ),
+            "/seeingLayers/sees.ormouth": .init(data: layersBytes, etag: "\"layers-v1\""),
         ]
 
         let payloads: [String: Data] = [
@@ -175,6 +188,7 @@ final class VoicePackStoreTests: XCTestCase {
             "mouth.ormine": lipsMineBytes,
             "ore_sync.bin": lipsSyncBytes,
             "lips.gguf": readerBytes,
+            "sees.ormouth": layersBytes,
         ]
 
         return FixtureSet(manifests: manifests, routes: routes, payloads: payloads)
@@ -800,6 +814,85 @@ final class VoicePackStoreTests: XCTestCase {
         _ = await store.remove([.lipReader])
         _ = await store.removeAllManaged()
         XCTAssertEqual(try Data(contentsOf: mine), Data("lips".utf8))
+    }
+
+    /// What lets the English model see the lips. Whoever has the lip reader loads these alone.
+    func testTheSeeingLayersComeAloneAndGoWithTheLipReader() async throws {
+        let fixtures = makeFixtures()
+        let server = try LocalLoopbackHTTPServer(routes: fixtures.routes)
+        defer { server.stop() }
+        let store = makeStore(server: server, manifests: fixtures.manifests)
+        _ = await store.install([.lipReader])
+        XCTAssertEqual(server.requests.map(\.path), ["/lipReader/lips.gguf"], "they aren't in the same download")
+
+        let outcome = await store.install([.lipReader, .seeingLayers])
+        XCTAssertEqual(outcome, .completed)
+        XCTAssertEqual(server.requests.map(\.path), ["/lipReader/lips.gguf", "/seeingLayers/sees.ormouth"])
+        let ready = await store.readyPrimaryFile(for: .seeingLayers)
+        let file = try XCTUnwrap(ready)
+        XCTAssertEqual(file.lastPathComponent, "sees.ormouth")
+        XCTAssertEqual(try Data(contentsOf: file), fixtures.payloads["sees.ormouth"])
+
+        let gone = await store.remove([.lipReader, .seeingLayers])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertEqual(gone.states[.seeingLayers], .notInstalled)
+        XCTAssertEqual(gone.leftovers, [])
+    }
+
+    func testSeeingLayersPutThereByHandStayAndAreNotLoadedAgain() async throws {
+        let fixtures = makeFixtures()
+        let server = try LocalLoopbackHTTPServer(routes: fixtures.routes)
+        defer { server.stop() }
+        let mine = modelsRoot.appending(path: VoicePackStore.seeingLayersFile, directoryHint: .notDirectory)
+        try FileManager.default.createDirectory(at: mine.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("layers".utf8).write(to: mine)
+        let store = makeStore(server: server, manifests: fixtures.manifests)
+        let found = await store.refresh()
+        XCTAssertEqual(found.states[.seeingLayers], .ready(isManagedDownload: false))
+        let file = await store.readyPrimaryFile(for: .seeingLayers)
+        XCTAssertEqual(file?.path, mine.path)
+        let outcome = await store.install([.seeingLayers])
+        XCTAssertEqual(outcome, .nothingToInstall)
+        XCTAssertEqual(server.requestCount, 0)
+        _ = await store.remove([.lipReader, .seeingLayers])
+        _ = await store.removeAllManaged()
+        XCTAssertEqual(try Data(contentsOf: mine), Data("layers".utf8))
+    }
+
+    /// The row of the lips counts them where something is deleted. It says nothing while they come, and
+    /// nothing if they don't.
+    func testARowKeepsQuietAboutWhatLiesBesideIt() {
+        func row(
+            _ state: VoiceBundleItemState, _ batch: VoicePackBatchProgress? = nil, failure: String? = nil
+        ) -> VoiceBundleSummary {
+            VoicePackSnapshot(
+                states: [.lipReader: .ready(isManagedDownload: true), .seeingLayers: state],
+                byteCounts: [.lipReader: 430_000_000, .seeingLayers: 12_000_000],
+                canDownload: [.lipReader: true, .seeingLayers: true],
+                activeBatchProgress: batch, batchFailure: failure, batchItems: [.seeingLayers]
+            )
+            .only([.lipReader], beside: .seeingLayers)
+            .summary(for: VoiceBundlePlan(onlyMyVoice: false, readsMyLips: true))
+        }
+        func batch(isVerifying: Bool) -> VoicePackBatchProgress {
+            VoicePackBatchProgress(activeItem: .seeingLayers, receivedBytes: 1, totalBytes: 12_000_000, isVerifying: isVerifying)
+        }
+        for quiet in [
+            row(.notInstalled), row(.downloading(receivedBytes: 1, totalBytes: 12_000_000), batch(isVerifying: false)),
+            row(.verifying, batch(isVerifying: true)), row(.failed("No internet"), failure: "No internet"),
+            row(.notInstalled, failure: "No internet"), row(.repairRequired("bad"), failure: "bad"),
+            row(.ready(isManagedDownload: false)),
+        ] {
+            XCTAssertEqual(quiet.phase, .ready)
+            XCTAssertFalse(quiet.showsQuietRow)
+            XCTAssertEqual(quiet.removableItems, [.lipReader])
+            XCTAssertEqual(quiet.removableMegabytes, 430)
+        }
+        let here = row(.ready(isManagedDownload: true))
+        XCTAssertEqual(here.phase, .ready)
+        XCTAssertEqual(here.removableItems, [.lipReader, .seeingLayers])
+        XCTAssertEqual(here.removableMegabytes, 442)
+        XCTAssertTrue(here.removableComesBack)
     }
 
     func testRemoveExtraModelsAlsoDeletesVoiceCleanerOwnerFile() async throws {

@@ -21,15 +21,17 @@ final class VoicePackController {
     private(set) var asked: [[VoiceBundleItem]] = [] { didSet { keepWishes() } }
     /// What is being stopped or deleted.
     private var leaving: Set<VoiceBundleItem> = []
-    /// Why a language's model did not come, for its row.
+    /// Why a language's model did not come, for its row. The layers have none, and nobody reads theirs.
     private(set) var problems: [VoiceBundleItem: String] = [:]
 
     /// The files that follow "Only me" and "Read my lips", as one row.
     private static let helpers: [VoiceBundleItem] = [.cleaner, .lips, .lipReader]
+    /// What comes behind the lips and goes with them, and is named nowhere (`SeeingLayersRule`).
+    private static let layers: [VoiceBundleItem] = [.seeingLayers]
 
     /// Of the helpers alone. A language's model has its own row and its own switch.
     var summary: VoiceBundleSummary {
-        let helpers = offered.only(Set(Self.helpers))
+        let helpers = offered.only(Set(Self.helpers), beside: .seeingLayers)
         let wait = asked.first { !Set(Self.helpers).isDisjoint(with: $0) && $0 != fetched }
         return (wait.map(helpers.waiting) ?? helpers).summary(for: obtainable, formatError: ModelStatus.message(for:))
     }
@@ -250,7 +252,35 @@ final class VoicePackController {
     func removeInstalled() {
         guard asked.allSatisfy(Set(Self.helpers).isDisjoint(with:)) else { return }
         onExtraModelsRemoved()
-        remove(Self.helpers) { [weak self] in self?.onExtraModelsRemoved() }
+        stopSeeingLayers()
+        remove(Self.helpers + Self.layers) { [weak self] in self?.onExtraModelsRemoved() }
+    }
+
+    // MARK: What lets the English model see the lips
+
+    /// What the click that turns the lips on downloads beside the models that their card names.
+    /// Whoever agreed to it once and didn't get it isn't asked again before Ramble starts anew.
+    var comesAlongWithTheLips: [VoiceBundleItem] {
+        guard problems[.seeingLayers] == nil,
+              SeeingLayersRule.comeAlong(here: Set(readyFiles.keys), canDownload: offered.canDownload) else { return [] }
+        return Self.layers
+    }
+
+    /// Fetches it once both models are here. Without it the lips are read as before, so nothing
+    /// is said about it, also if it doesn't come. The next click on the lips tries again.
+    func fetchSeeingLayers() {
+        updatePlan()
+        // By the files and not by the states: an older message of the store can still come in when a
+        // download is over, and then the layers would never come.
+        guard store != nil, !asked.contains(Self.layers), leaving.isDisjoint(with: SeeingLayersRule.models + Self.layers),
+              SeeingLayersRule.isTheirTurn(in: plan, here: Set(readyFiles.keys), canDownload: offered.canDownload)
+        else { return }
+        asked.append(Self.layers)
+        goOn()
+    }
+
+    func stopSeeingLayers() {
+        giveUp { $0 == Self.layers }
     }
 
     // MARK: A language's model
@@ -271,6 +301,7 @@ final class VoicePackController {
         let item = item(for: language)
         problems[item] = nil
         giveUp { $0 == [item] }
+        if SeeingLayersRule.models.contains(item) { stopSeeingLayers() }
         remove([item]) {}
     }
 
@@ -308,11 +339,14 @@ final class VoicePackController {
             // Switched off and on again meanwhile, it still has its turn before it.
             if !self.isGivenUp { self.asked.removeAll { $0 == next } }
             self.fetched = nil
-            for item in next where item.language != nil { self.problems[item] = Self.problem(of: outcome) }
+            for item in next where item.language != nil || Self.layers.contains(item) {
+                self.problems[item] = Self.problem(of: outcome)
+            }
             await self.syncReadyFiles(from: store)
             if self.readyFiles[.lipReader] != beforeReader { self.onLipReader(self.readyFiles[.lipReader] != nil) }
             await self.onFilesChanged(self.readyFiles[.lips] != beforeLips)
             self.fetching = nil
+            if !Set(next).isDisjoint(with: SeeingLayersRule.models) { self.fetchSeeingLayers() }
             self.goOn()
         }
     }

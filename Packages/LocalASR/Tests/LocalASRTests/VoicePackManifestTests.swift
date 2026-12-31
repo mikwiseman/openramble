@@ -4,8 +4,8 @@ import XCTest
 @testable import LocalASR
 
 /// Verifies the bundled voice-pack manifests (cleaner, English helper with its
-/// Voice Lock, the two Russian helpers, camera lips, and the lip reader) and the release gate that
-/// refuses placeholder addresses.
+/// Voice Lock, the two Russian helpers, camera lips, the lip reader, and the layers that see the lips)
+/// and the release gate that refuses placeholder addresses.
 final class VoicePackManifestTests: XCTestCase {
     func testAllBundledHelperManifestsDecodeWithExpectedFilesAndSizes() throws {
         let all = try VoicePackManifests.allBundled()
@@ -50,6 +50,13 @@ final class VoicePackManifestTests: XCTestCase {
         XCTAssertEqual(VoiceBundleSummary.megabytes(reader.totalByteCount), 430)
         XCTAssertEqual(reader.files[0].sha256, "5f5d13986d2175a6d869bb90d6fe9ac8bd08a7ddcbdb2fd598feb9f208aa61c2")
         XCTAssertEqual(reader.license, "MIT")
+
+        // The one file that was taught beside that reader and that English model.
+        let layers = try XCTUnwrap(all[.seeingLayers])
+        XCTAssertEqual(layers.files.map(\.path), ["sees.ormouth"])
+        XCTAssertEqual(layers.files[0].byteCount, 11_611_136)
+        XCTAssertEqual(layers.files[0].sha256, "62c2fa32695ac00f93598bed76ce8f396dcc110889197233e6c32dce695362d8")
+        XCTAssertEqual(layers.mirror?.releaseTag, "models-62c2fa32")
     }
 
     func testPlaceholderManifestsAreClearlyMarkedAndNeverProduceDownloadURLs() throws {
@@ -70,7 +77,11 @@ final class VoicePackManifestTests: XCTestCase {
     /// exact revision and with a second address. It fails until the files are
     /// uploaded and their revisions stand in the manifests.
     func testThePublishedModelsHaveTheirAddresses() throws {
-        XCTAssertEqual(VoicePackManifests.published, [.englishHelper, .russianHelper, .otherRussianHelper, .lipReader])
+        // The layers that see the lips join them once their file is uploaded. Nothing changes here then.
+        XCTAssertEqual(
+            VoicePackManifests.published.subtracting([.seeingLayers]),
+            [.englishHelper, .russianHelper, .otherRussianHelper, .lipReader]
+        )
         try VoicePackManifests.requireReleaseAddresses()
         let all = try VoicePackManifests.allBundled()
         for item in VoicePackManifests.published {
@@ -85,12 +96,47 @@ final class VoicePackManifestTests: XCTestCase {
     func testAnUnpublishedItemWithAnAddressFailsTheRelease() throws {
         let offered: Set<VoiceBundleItem> = [.cleaner, .englishHelper, .russianHelper, .otherRussianHelper, .lipReader]
         var manifests = try VoicePackManifests.allBundled()
-        for item in offered { manifests[item] = Self.publishedManifest(for: item) }
-        try VoicePackManifests.validateForRelease(manifests, published: offered)
-        manifests[.lips] = Self.publishedManifest(for: .lips)
-        XCTAssertThrowsError(try VoicePackManifests.validateForRelease(manifests, published: offered)) { error in
-            XCTAssertEqual(error as? VoicePackManifests.ReleaseValidationError, .offeredTooEarly([.lips]))
+        for item in VoiceBundleItem.allCases {
+            manifests[item] = offered.contains(item) ? Self.publishedManifest(for: item) : Self.waitingManifest(for: item)
         }
+        try VoicePackManifests.validateForRelease(manifests, published: offered)
+        for early in [VoiceBundleItem.lips, .seeingLayers] {
+            var others = manifests
+            others[early] = Self.publishedManifest(for: early)
+            XCTAssertThrowsError(try VoicePackManifests.validateForRelease(others, published: offered)) { error in
+                XCTAssertEqual(error as? VoicePackManifests.ReleaseValidationError, .offeredTooEarly([early]))
+            }
+            XCTAssertThrowsError(try VoicePackManifests.validateForRelease(manifests, published: offered.union([early]))) { error in
+                XCTAssertEqual(error as? VoicePackManifests.ReleaseValidationError, .placeholderManifests([early]))
+            }
+        }
+    }
+
+    /// The layers that see the lips are finished and wait for their address: until then no Mac offers them, and
+    /// with it every Mac does that has room for both models.
+    func testTheSeeingLayersAreOfferedOnlyOnceTheyArePublished() async throws {
+        var manifests = try VoicePackManifests.allBundled()
+        let bundled = await Self.canDownloadLayers(manifests)
+        XCTAssertEqual(bundled, VoicePackManifests.published.contains(.seeingLayers))
+
+        manifests[.seeingLayers] = Self.waitingManifest(for: .seeingLayers)
+        let waiting = await Self.canDownloadLayers(manifests)
+        XCTAssertFalse(waiting)
+        manifests[.seeingLayers] = Self.publishedManifest(for: .seeingLayers)
+        for (isAppleSilicon, memory, isOffered) in [(true, UInt64(16) << 30, true), (true, 8 << 30, false), (false, 16 << 30, false)] {
+            let offered = await Self.canDownloadLayers(manifests, isAppleSilicon: isAppleSilicon, memory: memory)
+            XCTAssertEqual(offered, isOffered)
+        }
+    }
+
+    private static func canDownloadLayers(
+        _ manifests: [VoiceBundleItem: ModelManifest], isAppleSilicon: Bool = true, memory: UInt64 = 16 << 30
+    ) async -> Bool {
+        let store = VoicePackStore(
+            modelsRoot: FileManager.default.temporaryDirectory.appending(path: "no-models-\(UUID().uuidString)"),
+            manifests: manifests, downloader: URLSessionModelDownloader(), isAppleSilicon: isAppleSilicon, memory: memory
+        )
+        return await store.currentSnapshot().canDownload[.seeingLayers] == true
     }
 
     /// A release without real public addresses and SHA-256 checksums must fail.
@@ -144,6 +190,16 @@ final class VoicePackManifestTests: XCTestCase {
         XCTAssertTrue(testing.allows(loopback))
         XCTAssertFalse(testing.allows(URL(string: "http://127.0.0.1:8081/wesep-cleaner-8bit.bin")!))
         XCTAssertFalse(testing.allows(URL(string: "https://huggingface.co/mikwiseman/test/resolve/abc/file.bin")!))
+    }
+
+    /// The same without an address.
+    private static func waitingManifest(for item: VoiceBundleItem) -> ModelManifest {
+        let real = publishedManifest(for: item)
+        return ModelManifest(
+            modelID: real.modelID, repository: real.repository, revision: ModelManifest.placeholderRevision,
+            runtimeVersion: real.runtimeVersion, quantization: real.quantization, license: real.license,
+            files: real.files, isPlaceholder: true
+        )
     }
 
     private static func publishedManifest(for item: VoiceBundleItem) -> ModelManifest {
@@ -220,6 +276,16 @@ final class VoicePackManifestTests: XCTestCase {
                 quantization: "Q8_0",
                 license: "MIT",
                 files: [.init(path: "lips.gguf", byteCount: 429_905_088, sha256: sha)]
+            )
+        case .seeingLayers:
+            return ModelManifest(
+                modelID: "seeing-layers-en",
+                repository: "mikwiseman/openramble-seeing-layers",
+                revision: rev,
+                runtimeVersion: "ore 1.0",
+                quantization: "F16",
+                license: "Apache-2.0",
+                files: [.init(path: "sees.ormouth", byteCount: 11_611_136, sha256: sha)]
             )
         }
     }

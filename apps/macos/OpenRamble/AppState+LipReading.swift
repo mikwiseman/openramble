@@ -43,11 +43,15 @@ extension AppState {
     /// whoever deletes it there, or in Settings where Ramble downloaded it, has no camera any more.
     static let lipReaderFile = VoicePackStore.lipReaderFile
     /// What lets the English model see the lips while it listens (`LipListeners.seeing`), beside the lip reader.
-    static let seeingLayersFile = "LipReader/sees.ormouth"
+    static let seeingLayersFile = VoicePackStore.seeingLayersFile
 
-    private var installedLipReader: String? {
-        paths.installedModel(at: Self.lipReaderFile)
-            ?? voicePack.readyFiles[.lipReader].flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0.path : nil }
+    private var installedLipReader: String? { paths.installedModel(at: Self.lipReaderFile) ?? downloaded(.lipReader) }
+
+    /// Those that somebody has laid there come before the downloaded ones.
+    var installedSeeingLayers: String? { paths.installedModel(at: Self.seeingLayersFile) ?? downloaded(.seeingLayers) }
+
+    private func downloaded(_ item: VoiceBundleItem) -> String? {
+        voicePack.readyFiles[item].flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0.path : nil }
     }
 
     /// The download that the switch waits for, so that its own row has the button.
@@ -72,7 +76,7 @@ extension AppState {
     /// new happens.
     var lipsQuestion: LipsQuestion? {
         LipsQuestion(
-            bytes: voicePack.download(of: missingLipsModels).total,
+            bytes: voicePack.download(of: missingLipsModels + voicePack.comesAlongWithTheLips).total,
             asksForCamera: LipsCamera(screenCameraPermission, isDictating: false) == .ask,
             isOnlyMe: isVoiceLockActive, first: .init(lipsNeedFirst, knowsVoice: knowsVoice),
             willLearn: canLearnLipsFromDictations && lipsMayLearn == nil
@@ -97,6 +101,7 @@ extension AppState {
         readsMyLips = false
         if installedLipReader == nil, voicePack.isOnItsWay(.lipReader) { voicePack.cancelInstall() }
         if fetchesEnglishForLips, voicePack.readyFiles[.englishHelper] == nil { voicePack.switchOff(.english) }
+        voicePack.stopSeeingLayers()
         fetchesEnglishForLips = false
         fetchedForLips = []
         lipsWereAskedFor = false
@@ -138,6 +143,8 @@ extension AppState {
             fetchesEnglishForLips = true
             switchOnModel(for: .english)
         }
+        // Whoever has both models already gets only these.
+        voicePack.fetchSeeingLayers()
     }
 
     /// What the card of the lips says under its name.

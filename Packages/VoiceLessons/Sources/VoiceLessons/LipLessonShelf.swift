@@ -22,7 +22,11 @@ public struct LipLessonShelf: Sendable {
     /// - Parameter personal: `Models/PersonalLips`
     public init(in personal: URL) { self.personal = personal }
 
-    /// Keeps the numbers of a dictation, and as many minutes in all as a lesson takes.
+    /// Minutes that lie here at most. Twice what a lesson takes, because only about half of a dictation can teach:
+    /// not its pauses, and no sentence with a number or a word in other letters.
+    static let most = 2 * LipLessonChooser.most
+
+    /// Keeps the numbers of a dictation, and lets go of the oldest ones over `most`.
     public func lay(_ eyes: EyeNumbers, of dictation: UUID) throws {
         do {
             _ = try PersonalFilePrivacy.ensurePrivateDirectory(at: personal)
@@ -31,7 +35,7 @@ public struct LipLessonShelf: Sendable {
         } catch { throw LessonError.broken("lip-shelf") }
         var minutes = 0.0
         for row in rows() {
-            if minutes >= LipLessonChooser.most { try? FileManager.default.removeItem(at: row.file) }
+            if minutes >= Self.most { try? FileManager.default.removeItem(at: row.file) }
             minutes += row.minutes
         }
     }

@@ -489,5 +489,13 @@ writes it. A new model needs a new manifest, updated credits in
 `THIRD_PARTY_LICENSES.md`, the package tests, the offline checks and a written
 comparison with the model before it.
 
+An extra model of the Mac can be finished before anybody is offered it. Until
+then its manifest is marked `isPlaceholder`, the revision is all zeros, and the
+app names it nowhere. To offer it, upload the file to both places, put the
+revision into the manifest and take the mark out, and add the item to
+`VoicePackManifests.published`. The package tests fail if only one of the last two
+is done. `seeing-layers-manifest.json` waits like this. `TALKS.tsv`, which
+`THIRD_PARTY_LICENSES.md` names, has to lie beside its file in both places.
+
 The GitHub releases named `models-…` are the second place the apps download a
 model from. Never delete them when old application releases are cleaned up.

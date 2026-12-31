@@ -373,6 +373,55 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertFalse(state.isOn(.onlyMe))
     }
 
+    /// What lets the English model see the lips comes with the same click. The question counts it,
+    /// and the card goes on speaking of the two models alone.
+    func testWhatSeesTheLipsComesWithTheSameClickAndIsNotNamed() async throws {
+        let plain = try await makeState(downloader: OneFile(folder: harness.root))
+        let two = plain.voicePack.download(of: [.lipReader, .englishHelper]).total
+        XCTAssertEqual(plain.lipsQuestion?.words.contains(Self.oneDownload(two)), true)
+
+        let state = try await makeState(downloader: OneFile(folder: harness.root), hasLayers: true)
+        XCTAssertEqual(state.lipsQuestion?.words.contains(Self.oneDownload(two + 4)), true)
+        _ = state.turnOnLips()
+        guard case let .fetching(download) = state.lipsHelp else { return XCTFail("\(state.lipsHelp)") }
+        XCTAssertEqual(download.total, two)
+        try await waitUntil { state.voicePack.readyFiles[.seeingLayers] != nil && state.voicePack.asked.isEmpty }
+        XCTAssertNil(state.lipsQuestion, "all of it is here")
+        XCTAssertNil(state.lipReaderDownload)
+        let path = try XCTUnwrap(state.installedSeeingLayers)
+        XCTAssertTrue(path.hasSuffix("/layers.gguf"), path)
+
+        let mine = try AppPaths(root: harness.root).models().appending(path: AppState.seeingLayersFile)
+        try FileManager.default.createDirectory(at: mine.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("mine".utf8).write(to: mine)
+        XCTAssertEqual(state.installedSeeingLayers, mine.path, "what somebody laid there comes first")
+        state.voicePack.removeInstalled()
+        try await waitUntil { state.voicePack.readyFiles[.lipReader] == nil && !FileManager.default.fileExists(atPath: path) }
+        XCTAssertEqual(try Data(contentsOf: mine), Data("mine".utf8), "and stays")
+    }
+
+    /// Whoever had both models before gets these alone, and turning the lips off stops them.
+    func testWhoeverHasBothModelsGetsOnlyWhatSeesTheLips() async throws {
+        let first = try await makeState(downloader: OneFile(folder: harness.root))
+        _ = first.turnOnLips()
+        try await waitUntil { first.voicePack.readyFiles[.englishHelper] != nil && first.voicePack.asked.isEmpty }
+
+        let state = try await makeState(downloader: harness.downloader, hasLayers: true)
+        state.turnOffLips()
+        XCTAssertEqual(state.lipsQuestion?.words.contains(Self.oneDownload(4)), true)
+        _ = state.turnOnLips()
+        XCTAssertEqual(state.voicePack.asked, [[.seeingLayers]])
+        if case .fetching = state.lipsHelp { XCTFail("nothing that the lips need is missing") }
+        if case .failed = state.lipsHelp { XCTFail("nothing that the lips need is missing") }
+        state.turnOffLips()
+        XCTAssertEqual(state.voicePack.asked, [])
+    }
+
+    private static func oneDownload(_ bytes: Int64) -> String {
+        let size = bytes.formatted(.byteCount(style: .file).locale(L10n.shared.language.locale))
+        return L10n.mac("One download, %@.", size)
+    }
+
     /// Nobody waits for more than a gigabyte that they don't want any more, and what
     /// somebody asked for elsewhere still comes.
     func testTurningTheLipsOffStopsWhatCameForThem() async throws {
@@ -530,7 +579,7 @@ final class HomeFacesTests: XCTestCase {
 
     /// A MacBook that tries new things early, with small files in place of the real ones.
     private func makeState(
-        downloader: any ModelDownloading, knowsVoice: Bool = true, knowsWhisper: Bool = true
+        downloader: any ModelDownloading, knowsVoice: Bool = true, knowsWhisper: Bool = true, hasLayers: Bool = false
     ) async throws -> AppState {
         #if !arch(arm64)
         throw XCTSkip("The lips need Apple silicon")
@@ -546,12 +595,13 @@ final class HomeFacesTests: XCTestCase {
                 files: [.init(path: "\(name).gguf", byteCount: Int64(OneFile.bytes.count), sha256: sum)]
             )
         }
+        var manifests: [VoiceBundleItem: ModelManifest] = [
+            .lipReader: manifest("lips"), .englishHelper: manifest("english"), .cleaner: manifest("cleaner"),
+        ]
+        if hasLayers { manifests[.seeingLayers] = manifest("layers") }
         state.voicePack.isMacBook = true
         state.voicePack.open(VoicePackStore(
-            modelsRoot: try AppPaths(root: harness.root).models(),
-            manifests: [
-                .lipReader: manifest("lips"), .englishHelper: manifest("english"), .cleaner: manifest("cleaner"),
-            ],
+            modelsRoot: try AppPaths(root: harness.root).models(), manifests: manifests,
             downloader: downloader, retryDelay: .zero, memory: 16 << 30
         ))
         await state.voicePack.refresh()

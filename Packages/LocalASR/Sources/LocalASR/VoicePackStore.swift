@@ -65,13 +65,16 @@ public struct VoicePackSnapshot: Sendable, Equatable {
     }
 
     /// What it says about `items` alone.
-    public func only(_ items: Set<VoiceBundleItem>) -> VoicePackSnapshot {
+    /// - Parameter quiet: A file that comes behind them. It counts where files are deleted, and
+    ///   nothing is said while it comes or if it doesn't.
+    public func only(_ items: Set<VoiceBundleItem>, beside quiet: VoiceBundleItem? = nil) -> VoicePackSnapshot {
+        let both = quiet.map { items.union([$0]) } ?? items
         let isTheirBatch = !items.isDisjoint(with: batchItems), isTheirRemoval = !items.isDisjoint(with: removedItems)
         return VoicePackSnapshot(
-            states: states.filter { items.contains($0.key) },
-            byteCounts: byteCounts.filter { items.contains($0.key) },
-            canDownload: canDownload.filter { items.contains($0.key) },
-            leftovers: leftovers.intersection(items),
+            states: states.filter { items.contains($0.key) || $0.key == quiet && $0.value.isReady },
+            byteCounts: byteCounts.filter { both.contains($0.key) },
+            canDownload: canDownload.filter { both.contains($0.key) },
+            leftovers: leftovers.intersection(both),
             activeBatchProgress: isTheirBatch ? activeBatchProgress : nil,
             isDeleting: isTheirRemoval && isDeleting,
             removalFailure: isTheirRemoval ? removalFailure : nil,
@@ -146,6 +149,8 @@ public enum VoicePackInstallOutcome: Sendable, Equatable {
 public actor VoicePackStore {
     /// The lip reader that somebody has put into the models' folder by hand.
     public static let lipReaderFile = "LipReader/lips.gguf"
+    /// And what lets the English model see the lips, beside it.
+    public static let seeingLayersFile = "LipReader/sees.ormouth"
 
     private let modelsRoot: URL
     private var checkedHelpers: [URL: (stamp: SecondEarFileStamp, valid: Bool)] = [:]
@@ -718,6 +723,8 @@ public actor VoicePackStore {
             return SecondEarModel.primaryModelFile(in: manifest)
         case .cleaner:
             return manifest.files.first { $0.path == OreVoiceCleaner.fileName } ?? manifest.files.first
+        case .seeingLayers:
+            return manifest.files.first
         case .lips:
             return manifest.files.first { $0.path.hasSuffix(".eyes") } ?? manifest.files.first
         }
@@ -763,6 +770,9 @@ public actor VoicePackStore {
             return candidates.first { isNonEmptyRegularFile($0) && OreAdapter.hasEyesLayout(at: $0) }
         case .lipReader:
             let file = modelsRoot.appending(path: Self.lipReaderFile, directoryHint: .notDirectory)
+            return isNonEmptyRegularFile(file) ? file : nil
+        case .seeingLayers:
+            let file = modelsRoot.appending(path: Self.seeingLayersFile, directoryHint: .notDirectory)
             return isNonEmptyRegularFile(file) ? file : nil
         }
     }
