@@ -537,6 +537,15 @@ class SlowMicrophoneTest {
     }
 
     @Test
+    fun closingTheAppClearsWordsWaitingOnTheStage() {
+        val app = app(KeepDictations.NEVER)
+        onMain { app.startRecording(); app.stopAndTranscribe() }
+        until("on the page") { app.ui.value.stageResult?.text == "Said." }
+        onMain { app.onClosed() }
+        assertNull(app.ui.value.stageResult)
+    }
+
+    @Test
     fun clearAllWhileMicrophoneClosesStillDeliversWithoutKeeping() {
         for (copies in listOf(true, false)) {
             val copied = mutableListOf<String>()

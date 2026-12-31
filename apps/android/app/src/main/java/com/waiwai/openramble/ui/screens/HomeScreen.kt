@@ -168,7 +168,6 @@ fun HomeScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         peeking = false
         closeSearch()
-        dictation.clearStageResult()
     }
     BackHandler(enabled = searching) { closeSearch() }
 
