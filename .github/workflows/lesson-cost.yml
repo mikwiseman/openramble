@@ -87,7 +87,7 @@ jobs:
           P
       - name: Cost
         run: |
-          for many in 1 2 6; do
+          for many in 1 2; do
             echo "$many at a time" | tee -a "$GITHUB_STEP_SUMMARY"
             v/bin/python research/voice-learning-2026-12/mlx/thin.py cost by$many.jsonl wav voice.gguf | tee -a "$GITHUB_STEP_SUMMARY"
           done
@@ -100,30 +100,26 @@ jobs:
           import teach, thin
           from model import Model
           pupil = thin.Pupil(Model("voice.gguf", teach.device()))
-          rows = [json.loads(x) for x in open("by2.jsonl")][:1]
+          rows = [json.loads(x) for x in open("by2.jsonl")]
           some = thin.Lessons(pupil, rows, "wav")
           (r, ids), p, key = some.items[0], pupil.start(1), mx.random.key(1)
+          whole = thin.join(p)
           def took(name, f, n=6):
               f(), f()
               began = time.time()
               for _ in range(n):
                   f()
               print(f"{name}: {(time.time() - began) / n * 1000:.0f} ms", flush=True)
-          x = some.entering(r)
+          clip = some.clip(r, ids)
+          x = clip[0][None]
           keys = [list(mx.random.split(k, 11)) for k in mx.random.split(key, 33)]
-          print(r["duration"], "s,", len(x), "frames,", len(ids), "pieces")
-          took("front", lambda: mx.eval(some.entering(r)))
-          took("there", lambda: pupil.forward(p, x, keys))
-          took("there, nothing left out", lambda: pupil.forward(p, x))
-          took("there and back", lambda: pupil.slope(p, x, r["words"], ids, key))
-          took("there and back, nothing left out", lambda: pupil.slope(p, x, r["words"], ids))
-          def plain():
-              y = x
-              for w in pupil.blocks:
-                  y = thin.block(y.astype(pupil.model.dtype), w, pupil.model.heads)
-                  mx.eval(y)
-          took("there, without thin matrices", plain)
-          g, step = [mx.ones_like(y) for y in thin.leaves(p)], thin.Steps(thin.leaves(p))
-          took("step", lambda: step(thin.leaves(p), g))
+          print(r["duration"], "s,", x.shape[1], "frames,", len(ids), "pieces")
+          took("front", lambda: mx.eval(some.clip(r, ids)[0]))
+          took("there", lambda: mx.eval(pupil.forward(p, x, keys)[0]))
+          took("there and back", lambda: mx.eval(thin.leaves(pupil.slope(p, [clip], key)[1])))
+          all = [some.clip(*i) for i in some.items]
+          took("there and back, six of these at once", lambda: mx.eval(thin.leaves(pupil.slope(p, all, key)[1])), 3)
+          step = teach.Steps({"all": mx.zeros_like(whole)}, thin.RATE)
+          took("step", lambda: step({"all": whole}, {"all": whole}))
           P
           v/bin/python parts.py | tee -a "$GITHUB_STEP_SUMMARY"

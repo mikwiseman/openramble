@@ -68,25 +68,29 @@ def forward(x, w, name):
     return times(h * mx.sigmoid(h), w[name + ".linear2.weight"])
 
 
-def attend(x, w, heads):
-    t, d = x.shape
+def attend(x, w, heads, real=None):
+    *clips, t, d = x.shape
     x = norm(x, w, "norm_attn")
-    q, k, v = (times(x, w[f"attn.linear_{c}.weight"]).reshape(t, heads, -1).swapaxes(0, 1) for c in "qkv")
+    q, k, v = (times(x, w[f"attn.linear_{c}.weight"]).reshape(*clips, t, heads, -1).swapaxes(-3, -2) for c in "qkv")
     p = w["places"]         # what the attention knows of the distances cap-1 ... -(cap-1); this clip needs t-1 ... -(t-1)
     p = p[:, (p.shape[1] + 1) // 2 - t:][:, :2 * t - 1]
     near = (q + w["attn.pos_bias_v"][:, None]) @ p.swapaxes(1, 2)       # row i, column j: distance t-1-j, wanted is i-k for value k
-    near = mx.pad(near, [(0, 0), (0, 0), (1, 0)]).reshape(heads, 2 * t, t)[:, 1:].reshape(heads, t, 2 * t - 1)[:, :, :t]
-    score = (q + w["attn.pos_bias_u"][:, None]) @ k.swapaxes(1, 2) + near
-    out = mx.softmax(score * (d // heads) ** -.5, axis=-1, precise=True) @ v
-    return times(out.swapaxes(0, 1).reshape(t, d), w["attn.linear_out.weight"])
+    near = mx.pad(near, [*((0, 0) for _ in near.shape[1:]), (1, 0)]).reshape(*clips, heads, 2 * t, t)[..., 1:, :].reshape(*clips, heads, t, 2 * t - 1)[..., :t]
+    score = ((q + w["attn.pos_bias_u"][:, None]) @ k.swapaxes(-2, -1) + near) * (d // heads) ** -.5
+    if real is not None:
+        score = mx.where(real[:, None, None], score, mx.array(-6e4, score.dtype))
+    out = mx.softmax(score, axis=-1, precise=True) @ v
+    return times(out.swapaxes(-3, -2).reshape(*clips, t, d), w["attn.linear_out.weight"])
 
 
-def convolve(x, w):
+def convolve(x, w, real=None):
     a, b = mx.split(times(norm(x, w, "norm_conv"), w["conv.pointwise1.weight"]), 2, axis=-1)
     taps = w["conv.depthwise.weight"]
-    n, t = len(taps), len(x)
-    x = mx.pad(a * mx.sigmoid(b), [(n // 2, n // 2), (0, 0)])
-    x = sum(x[i:i + t] * taps[i] for i in range(n)) * w["bn.scale"] + w["bn.shift"]
+    n, t = len(taps), x.shape[-2]
+    x = a * mx.sigmoid(b)
+    x = x if real is None else x * real[..., None]
+    x = mx.pad(x, [*((0, 0) for _ in x.shape[2:]), (n // 2, n // 2), (0, 0)])
+    x = sum(x[..., i:i + t, :] * taps[i] for i in range(n)) * w["bn.scale"] + w["bn.shift"]
     return times(x * mx.sigmoid(x), w["conv.pointwise2.weight"])
 
 
@@ -103,13 +107,13 @@ def lock(x, w, who):
     return x * (1 + scale) + shift
 
 
-def block(x, w, heads, who=None):
-    """One of the encoder's blocks: x and what comes out are [frames, 1024]."""
+def block(x, w, heads, who=None, real=None):
+    """One of the encoder's blocks: x and what comes out are [frames, 1024]. Several clips at once are [clips, frames, 1024], and real says which frames hold sound."""
     if who is not None:
         x = lock(x, w, [y.astype(x.dtype) for y in who])
     x = x + .5 * forward(x, w, "ff1")
-    x = x + attend(x, w, heads)
-    x = x + convolve(x, w)
+    x = x + attend(x, w, heads, real)
+    x = x + convolve(x, w, real)
     return norm(x + .5 * forward(x, w, "ff2"), w, "norm_out")
 
 
