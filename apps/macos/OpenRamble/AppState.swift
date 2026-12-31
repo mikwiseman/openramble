@@ -2363,6 +2363,7 @@ public final class AppState {
     private let listScreenDisplays: @MainActor () async throws -> [ScreenDisplayOption]
     private let trashItem: @Sendable (URL) throws -> Void
     private let typingProtection: @MainActor () -> TypingProtection
+    var currentTypingProtection: TypingProtection { typingProtection() }
     private let typingProtectionPollInterval: Duration
     let copyText: @MainActor (String) throws -> Void
     private let waitingTapLimit: Duration

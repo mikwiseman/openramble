@@ -25,7 +25,8 @@ final class MenuSectionsTests: XCTestCase {
         recovered: Int = 0,
         takes: Int = 0,
         recording: AppState.MeetingState = .idle,
-        unfinished: Int = 0
+        unfinished: Int = 0,
+        typingProtected: Bool = false
     ) -> [[MenuRow]] {
         MenuSections.sections(
             state: state,
@@ -37,7 +38,8 @@ final class MenuSectionsTests: XCTestCase {
             takes: max(takes, waiting ? 1 : 0),
             recordingState: recording,
             switches: [.onlyMe],
-            pendingRecoveryDrafts: unfinished
+            pendingRecoveryDrafts: unfinished,
+            isTypingProtected: typingProtected
         )
     }
 
@@ -48,6 +50,12 @@ final class MenuSectionsTests: XCTestCase {
     func testAtRestTheMenuIsSixRows() {
         XCTAssertEqual(sections(), [Self.start, Self.heard, Self.places])
         XCTAssertEqual(sections(takes: 9), [Self.start, Self.heard, Self.places], "words that landed are in the window")
+    }
+
+    /// While macOS Secure Input is active (as in password fields), global key
+    /// presses produce silence, so opening the menu explains why.
+    func testSecureInputAddsTheStatusLineWhileIdle() {
+        XCTAssertEqual(sections(typingProtected: true), [[.statusLine], Self.start, Self.heard, Self.places])
     }
 
     /// Something the person did not finish is on top, and only then.

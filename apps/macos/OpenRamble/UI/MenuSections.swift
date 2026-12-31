@@ -77,7 +77,8 @@ enum MenuSections {
         recordingState: AppState.MeetingState = .idle,
         hasVoiceUpgrade: Bool = false,
         switches: [MainSwitch] = [],
-        pendingRecoveryDrafts: Int = 0
+        pendingRecoveryDrafts: Int = 0,
+        isTypingProtected: Bool = false
     ) -> [[MenuRow]] {
         var sections: [[MenuRow]] = []
         if state == .idle, hasVoiceUpgrade {
@@ -87,8 +88,9 @@ enum MenuSections {
             sections.append([.recoverDrafts])
         }
         // Ready is the usual state and says nothing. A line is worth its row
-        // when a session runs, when words wait, or when setup is not done.
-        if state != .idle || wordsAreWaiting || (recordingState == .idle && !isDictationReady) {
+        // when a session runs, when words wait, when setup is not done, or when
+        // macOS Secure Input is blocking the dictation key.
+        if state != .idle || wordsAreWaiting || (recordingState == .idle && (!isDictationReady || isTypingProtected)) {
             sections.append([.statusLine])
         }
 

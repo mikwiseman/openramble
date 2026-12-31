@@ -41,10 +41,12 @@ public struct TypingProtection: Equatable, Sendable {
             root, "IOConsoleUsers" as CFString, kCFAllocatorDefault, 0
         )?.takeRetainedValue() as? [[String: Any]] else { return nil }
 
-        for user in users {
-            guard let pid = (user["kCGSSessionSecureInputPID"] as? NSNumber)?.int32Value,
-                  pid != ProcessInfo.processInfo.processIdentifier,
-                  let app = NSRunningApplication(processIdentifier: pid),
+        for pid in consoleHolderPIDs(
+            in: users,
+            currentUID: getuid(),
+            selfPID: ProcessInfo.processInfo.processIdentifier
+        ) {
+            guard let app = NSRunningApplication(processIdentifier: pid),
                   // The login window holds it while the screen is locked. Its
                   // name would explain nothing.
                   app.bundleIdentifier != "com.apple.loginwindow",
@@ -53,5 +55,24 @@ public struct TypingProtection: Equatable, Sendable {
             return name
         }
         return nil
+    }
+
+    /// Picks candidate Secure Input holder PIDs for the active console user so
+    /// Fast User Switching never blames an app running in another account.
+    static func consoleHolderPIDs(
+        in users: [[String: Any]],
+        currentUID: uid_t,
+        selfPID: pid_t
+    ) -> [pid_t] {
+        var pids: [pid_t] = []
+        for user in users {
+            if let onConsole = user["kCGSSessionOnConsoleKey"] as? Bool, !onConsole { continue }
+            if let uid = (user["kCGSSessionUserIDKey"] as? NSNumber)?.uint32Value, uid != currentUID { continue }
+            guard let pid = (user["kCGSSessionSecureInputPID"] as? NSNumber)?.int32Value,
+                  pid != selfPID
+            else { continue }
+            pids.append(pid)
+        }
+        return pids
     }
 }
