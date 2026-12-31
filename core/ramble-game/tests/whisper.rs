@@ -631,6 +631,12 @@ fn speaking_aloud_during_whisper_take_wakes_the_goose_and_offers_warm_retry() {
         .iter()
         .any(|e| matches!(e, WhisperEffect::Keep { take: 1, .. })));
     assert_eq!(game.view().lines[1].verdict, WhisperVerdict::Woke);
+
+    // The same heading covers any number of pages that woke the goose.
+    assert_eq!(game.outcome().slept, 0);
+    let words: serde_json::Value = serde_json::from_str(ramble_game::WORDS).unwrap();
+    let title = words["ru"]["whisperEndSome"].as_str().unwrap();
+    assert!(!title.contains("почти"), "{title}");
 }
 
 /// At a MacBook the room hums at -50 dB, as even as a voice. A real whisper
