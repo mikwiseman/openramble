@@ -410,7 +410,7 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
     private let lock = NSLock()
     private var phase: Phase = .active
     private var wasFilmRead = false
-    private var seen = LipsReport.Sight()
+    private var seen = LipsReport.Sight(isKnown: false)
 
     var sight: LipsReport.Sight { lock.withLock { seen } }
 
@@ -456,7 +456,14 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
         }
         guard isFirst else { return .empty }
         sound.close()
-        guard let take = await camera.value, lock.withLock({ phase == .finishing }) else { return .empty }
+        let take = await camera.value
+        let isWanted = lock.withLock {
+            guard phase == .finishing else { return false }
+            // There is no camera to wait for.
+            if take == nil { seen.isKnown = true }
+            return true
+        }
+        guard isWanted, let take else { return .empty }
         let snapshot = await take.finish(audioEndTimestamp: audioEndTimestamp)
         let faces = snapshot.cuts.count { $0.faceSeen }
         let times = snapshot.cuts.map(\.timestampSeconds)
@@ -464,7 +471,9 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
         lock.withLock {
             // The camera hands back a take before it tries to open the device.
             seen.isOpen = snapshot.cameraUID != nil || !snapshot.cuts.isEmpty
-            if !seen.isOpen { seen.problem = .noPictures }
+            // One that was stopped meanwhile has given its pictures away, and that says nothing about it.
+            seen.isKnown = seen.isOpen || phase != .cancelled
+            if seen.isKnown, !seen.isOpen { seen.problem = .noPictures }
             seen.face = snapshot.cuts.isEmpty ? nil : Double(faces) / Double(snapshot.cuts.count)
             seen.opened = times.min().map { $0 - snapshot.audioStartTimestamp }
             seen.pictures = seconds > 0 ? Int((Double(times.count - 1) / seconds).rounded()) : nil
