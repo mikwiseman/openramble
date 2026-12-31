@@ -11078,7 +11078,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopierer den, når den er klar. Udklipsholderen bliver på denne %@."
+            "value": "Kopierer kun det, du dikterer i appen, til den lokale udklipsholder på denne %@."
           }
         },
         "de": {
@@ -18702,7 +18702,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hver diktering beholder sin lyd. Tryk på et ord for at høre netop det sted."
+            "value": "Åbn en gemt diktering med lyd, og tryk på et ord for at høre det."
           }
         },
         "de": {
@@ -24288,7 +24288,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jeg taler, Ramble skriver, og rummet bliver udenfor."
+            "value": "Jeg taler, Ramble skriver, og baggrundsstøjen kommer ikke med."
           }
         },
         "de": {
@@ -28796,7 +28796,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der er ingen dikteringer endnu."
+            "value": "Der er ingen gemt tekst tilgængelig."
           }
         },
         "de": {
@@ -43362,7 +43362,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Talegenkendelse, talernavne, tekststumper og omskrivninger kører på denne %@. Der er ingen konto, ingen sporing og ingen telemetri."
+            "value": "Talegenkendelse, talermarkeringer, tekststumper og omskrivninger kører på denne %@. Der er ingen konto, ingen sporing og ingen telemetri."
           }
         },
         "de": {
@@ -48193,7 +48193,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lyden kunne ikke læses."
+            "value": "Ramble kunne ikke åbne filen eller gemme dikteringen."
           }
         },
         "de": {
@@ -52061,7 +52061,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordene fra din seneste diktering."
+            "value": "Den seneste gemte diktering med tekst."
           }
         },
         "de": {
@@ -52529,7 +52529,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der er ikke nok ledig plads. Talemodellen kræver %1$@, og denne %2$@ har %3$@ ledig."
+            "value": "Ikke nok plads. Talemodellen kræver %1$@, men denne %2$@ har kun %3$@ ledig plads."
           }
         },
         "de": {
@@ -58909,7 +58909,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skriver de ord ned, der bliver sagt i en lydfil, på denne enhed. Filen gemmes som en diktering i Ramble."
+            "value": "Skriver de ord ned, der bliver sagt i en lydfil, på denne enhed. Det kræver, at Ramble kan gemme dikteringen."
           }
         },
         "de": {

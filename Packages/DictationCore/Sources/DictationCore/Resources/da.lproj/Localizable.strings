@@ -107,7 +107,7 @@
 "Listening" = "Lytter";
 "Live camera bubble preview" = "Live-eksempel på kameraboblen";
 "Mac audio" = "Lyd fra Mac";
-"Make sure 🌐 does nothing else on your Mac: System Settings → Keyboard → “Press 🌐 key”. Otherwise both happen at once when you dictate. %@" = "Sørg for, at et tryk på 🌐 ikke er knyttet til noget i systemet: Systemindstillinger → Tastatur → »Tryk på 🌐-tasten for at«. Ellers udløses dikteringen sammen med systemhandlingen. %@";
+"Make sure 🌐 does nothing else on your Mac: System Settings → Keyboard → “Press 🌐 key”. Otherwise both happen at once when you dictate. %@" = "Sørg for, at et tryk på 🌐 ikke er knyttet til noget i systemet: Systemindstillinger → Tastatur → »Tryk på tasten 🌐 for at«. Ellers udløses dikteringen sammen med systemhandlingen. %@";
 "Meeting" = "Møde";
 "Menu bar" = "Menulinjen";
 "Menu bar and Dock" = "Menulinjen og Dock";
@@ -119,7 +119,7 @@
 "Move recording to Trash" = "Flyt optagelsen til papirkurven";
 "Move selected recordings to Trash" = "Flyt valgte optagelser til papirkurven";
 "Move to Trash" = "Flyt til papirkurven";
-"Neither you nor the others in this call were recorded." = "Hverken du eller de andre i opkaldet blev optaget.";
+"Neither you nor the others in this call were recorded." = "Der blev hverken optaget lyd fra din mikrofon eller fra denne Mac.";
 "No display available" = "Ingen skærm tilgængelig";
 "No recording is running." = "Ingen optagelse er i gang.";
 "No recordings kept yet." = "Ingen gemte optagelser endnu.";
@@ -128,19 +128,19 @@
 "Not available on this macOS" = "Ikke tilgængelig i denne version af macOS";
 "Not checked yet" = "Ikke tjekket endnu";
 "Not dictating" = "Dikterer ikke";
-"Not enough disk space: %@ MB needed, %@ MB free." = "Ikke nok diskplads: %@ MB kræves, %@ MB er ledig.";
+"Not enough disk space: %@ MB needed, %@ MB free." = "Ikke nok diskplads. Der kræves %@ MB, men der er kun %@ MB ledig plads.";
 "Not enough free space to record. Free up at least 500 MB and try again." = "Ikke nok ledig plads til at optage. Frigør mindst 500 MB, og prøv igen.";
 "Not transcribed" = "Ikke transskriberet";
 "Nothing dictated yet." = "Intet dikteret endnu.";
-"No sound comes from your microphone. Maybe another app is using it, or it’s muted. The others in the call are still being recorded." = "Der kommer ingen lyd fra din mikrofon. Måske bruger en anden app den, eller også er lyden slået fra. De andre i opkaldet optages stadig.";
+"No sound comes from your microphone. Maybe another app is using it, or it’s muted. The others in the call are still being recorded." = "Der kommer ingen lyd fra din mikrofon. Måske bruger en anden app den, eller også er lyden slået fra.";
 "Nothing to import. Every phrase in the file is already in the dictionary." = "Intet at importere. Alle udtryk i filen er allerede i ordbogen.";
 "Nothing to import." = "Intet at importere.";
 "Nothing to transcribe" = "Intet at transskribere";
 "Notices your dictation key and types the finished text at your cursor." = "Registrerer din dikteringstast og skriver den færdige tekst ved markøren.";
 "Off" = "Fra";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "På et eksternt tastatur uden 🌐-tast starter diktering slet ikke.";
-"Only your microphone is being recorded" = "Kun din mikrofon optages";
-"Only your microphone was recorded. The others in this call weren’t." = "Kun din mikrofon blev optaget. Det gjorde de andre i opkaldet ikke.";
+"Only your microphone is being recorded" = "Ingen lyd fra denne Mac";
+"Only your microphone was recorded. The others in this call weren’t." = "Lyden fra denne Mac blev ikke optaget.";
 "Open System Settings" = "Åbn Systemindstillinger";
 "Opens the folder with the saved sound" = "Åbner mappen med den gemte lyd";
 "Others" = "Andre";
@@ -156,7 +156,7 @@
 "Preparing the audio" = "Klargør lyden";
 "Press keys" = "Tryk på taster";
 "Press the keys you want. Escape cancels, Delete removes it." = "Tryk på de taster, du vil bruge. Escape annullerer, Delete fjerner genvejen.";
-"Pressing 🌐 also triggers %@, so both happen at once. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Et tryk på 🌐 udløser allerede %@, så dikteringen og den handling sker samtidig. Du kan ændre det her: Systemindstillinger → Tastatur → »Tryk på 🌐-tasten for at«. %@";
+"Pressing 🌐 also triggers %@, so both happen at once. To change this: System Settings → Keyboard → “Press 🌐 key”. %@" = "Et tryk på 🌐 udløser allerede %@, så dikteringen og den handling sker samtidig. Du kan ændre det her: Systemindstillinger → Tastatur → »Tryk på tasten 🌐 for at«. %@";
 "Privacy" = "Privatliv";
 "Ready to dictate" = "Klar til diktering";
 "Ready to record" = "Klar til optagelse";
@@ -249,12 +249,12 @@
 "The microphone you chose isn't connected. Dictation is using the system default." = "Den valgte mikrofon er ikke tilsluttet. Diktering bruger systemets standardmikrofon.";
 "The speech model didn’t start. Download it again: %@ MB." = "Talemodellen startede ikke. Hent den igen: %@ MB.";
 "The model's file list is corrupted: %@" = "Modellens filliste er beskadiget: %@";
-"The others in the call are being recorded." = "De andre i opkaldet optages.";
-"The others in the call aren’t being recorded." = "De andre i opkaldet optages ikke.";
-"The others in the call aren’t being recorded (%@). Only your microphone is." = "De andre i opkaldet optages ikke (%@). Kun din mikrofon optages.";
-"The others in this call were recorded. Your microphone wasn’t." = "De andre i opkaldet blev optaget. Det gjorde din mikrofon ikke.";
-"The others went quiet %@ ago" = "De andre blev stille for %@ siden";
-"The others in the call went quiet." = "De andre i opkaldet blev stille.";
+"The others in the call are being recorded." = "Lyden fra denne Mac optages.";
+"The others in the call aren’t being recorded." = "Ingen lyd fra denne Mac.";
+"The others in the call aren’t being recorded (%@). Only your microphone is." = "Ingen lyd fra denne Mac (%@).";
+"The others in this call were recorded. Your microphone wasn’t." = "Lyden fra denne Mac blev optaget, men ikke lyden fra din mikrofon.";
+"The others went quiet %@ ago" = "Ingen lyd fra denne Mac i %@";
+"The others in the call went quiet." = "Der kommer ikke længere lyd fra denne Mac.";
 "The recording could not be read. %@" = "Optagelsen kunne ikke læses. %@";
 "The recording ended, but it couldn’t be saved: %@" = "Optagelsen er slut, men den kunne ikke gemmes: %@";
 "The recording is in an unexpected format." = "Optagelsen har et uventet format.";
@@ -263,7 +263,7 @@
 "The rest of this recording is being transcribed. The audio is complete." = "Resten af optagelsen transskriberes. Lyden er komplet.";
 "The speech model isn't ready yet." = "Talemodellen er ikke klar endnu.";
 "The transcript can't be saved. The recording continues." = "Transskriptionen kan ikke gemmes. Optagelsen fortsætter.";
-"Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Lyden er gemt, så intet er gået tabt. Ramble sletter den efter syv dage.";
+"Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Mens Ramble er åben, slettes optagelser, der er ældre end 7 dage. Hvis mappen bliver fuld, kan de blive slettet før.";
 "This Mac can't record other apps' audio" = "Denne Mac kan ikke optage lyd fra andre apps";
 "This Mac restricts camera access. Turn off the bubble to record your screen." = "Denne Mac begrænser adgangen til kameraet. Slå kameraboblen fra for at optage skærmen.";
 "This copy of Ramble can’t check that updates are genuine, so it doesn’t update itself. Download Ramble again from ramble.is." = "Denne kopi af Ramble kan ikke tjekke, om opdateringer er ægte, så den opdaterer ikke sig selv. Hent Ramble igen på ramble.is.";
@@ -296,7 +296,7 @@
 "Your display" = "Din skærm";
 "Your microphone isn’t being recorded." = "Din mikrofon optages ikke.";
 "Your microphone isn’t being recorded" = "Din mikrofon optages ikke";
-"Your microphone isn’t being recorded (%@). The others in the call still are." = "Din mikrofon optages ikke (%@). De andre i opkaldet optages stadig.";
+"Your microphone isn’t being recorded (%@). The others in the call still are." = "Din mikrofon optages ikke (%@).";
 "Your microphone wasn’t recorded." = "Din mikrofon blev ikke optaget.";
 "Your microphone went quiet %@ ago" = "Din mikrofon blev stille for %@ siden";
 "Your microphone went quiet." = "Din mikrofon blev stille.";
@@ -547,7 +547,7 @@
 "Ramble: paused" = "Ramble: på pause";
 "Ramble: ready to dictate" = "Ramble: klar til diktering";
 "Ramble: recording" = "Ramble: optager";
-"Ramble: recording, but not the others in the call" = "Ramble: optager, men ikke de andre i opkaldet";
+"Ramble: recording, but not the others in the call" = "Ramble: optager · Ingen lyd fra denne Mac";
 "Ramble: recording, but not your microphone" = "Ramble: optager, men ikke din mikrofon";
 "Ramble: setup needed" = "Ramble: kræver opsætning";
 "Ramble: turning on the microphone" = "Ramble: slår mikrofonen til";
@@ -623,7 +623,7 @@
 "The unfinished dictation was empty, so it was deleted." = "Den ufærdige diktering var tom, så den blev slettet.";
 "There is no recent dictation to continue." = "Der er ingen nylig diktering at fortsætte.";
 "Bookmark added at %@." = "Bogmærke sat ved %@.";
-"Unfinished dictations are safe. For seven days you’ll find them in the menu under Recovered Recordings." = "Ufærdige dikteringer er i sikkerhed. I syv dage finder du dem i menuen under »Gendannede optagelser«.";
+"Unfinished dictations are safe. For seven days you’ll find them in the menu under Recovered Recordings." = "Du finder ufærdige dikteringer i menuen under »Gendannede optagelser«.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Oversættelsen sker på denne Mac. Hent sprogene én gang i Systemindstillinger → Generelt → Sprog & område.";
 "Translation needs macOS 15 or later." = "Oversættelse kræver macOS 15 eller nyere.";
 "Download this language first in System Settings → General → Language & Region." = "Hent først dette sprog i Systemindstillinger → Generelt → Sprog & område.";
@@ -672,7 +672,7 @@
 "Yes, the same" = "Ja, det samme";
 "Last synced: %@" = "Sidst synkroniseret: %@";
 "Now answer on %@." = "Svar nu på %@.";
-"Allow Ramble to use your local network in Settings." = "Giv Ramble adgang til dit lokale netværk i Indstillinger.";
+"Allow Ramble to use your local network in Settings." = "Giv Ramble adgang til dit lokale netværk i Systemindstillinger.";
 "Me" = "Mig";
 "Not recognized" = "Ikke genkendt";
 "The recording, moment by moment" = "Optagelsen, øjeblik for øjeblik";
@@ -697,7 +697,7 @@
 "Save picture" = "Gem billede";
 "Couldn’t save the file" = "Filen kunne ikke gemmes";
 "Coffee machines, open offices and trains are all fine by me." = "Kaffemaskiner, åbne kontorer og tog er helt fint for mig.";
-"I talk, Ramble types, and the room stays out of it." = "Jeg taler, Ramble skriver, og rummet bliver udenfor.";
+"I talk, Ramble types, and the room stays out of it." = "Jeg taler, Ramble skriver, og baggrundsstøjen kommer ikke med.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Det her er min stemme på en helt almindelig dag, i et almindeligt tempo.";
 "When someone else speaks, leave their words where they are." = "Når en anden taler, så lad deres ord ligge.";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble kan ikke kende din stemme fra andres lige nu. Se under »Min stemme« i Indstillinger.";
@@ -726,7 +726,7 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Tal på dit andet sprog: læs noget i nærheden, eller fortæl, hvad du har lavet i dag.";
 "This is my quiet voice, late at night or close to the screen." = "Det her er min stille stemme, sent om natten eller tæt på skærmen.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "For at udelade andre stemmer skal Ramble høre dig læse højt én gang til. Det tager 15 sekunder.";
-"When I whisper to myself, keep my words and leave the room out." = "Når jeg hvisker for mig selv, så behold mine ord, og lad rummet blive udenfor.";
+"When I whisper to myself, keep my words and leave the room out." = "Når jeg hvisker for mig selv, så skriv mine ord ned, og se bort fra baggrundsstøjen.";
 "Whisper a little closer to the microphone." = "Hvisk lidt tættere på mikrofonen.";
 "Whisper again" = "Hvisk igen";
 "Whisper again…" = "Hvisk igen…";
@@ -799,7 +799,7 @@
 "Your voice wasn't heard. Not pasted." = "Din stemme blev ikke hørt. Intet blev indsat.";
 
 /* LoudEmptyTake */
-"Read it again" = "Læs igen";
+"Read it again" = "Transskriber igen";
 "Transcribe anyway" = "Transskriber alligevel";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */
