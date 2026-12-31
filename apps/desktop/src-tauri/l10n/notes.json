@@ -173,7 +173,7 @@
   "meetings.waitingForModel": "Status note when a meeting is saved locally but the speech model is not installed yet.",
   "meetings.you": "Speaker label for the user's microphone channel in a meeting transcript.",
   "nav.dictate": "Left rail item: opens the Dictate Stage.",
-  "notice.askKeys": "Linux only. Stands beside the button “Allow”; two windows of the desktop follow, the second has a switch.",
+  "notice.askKeys": "Linux only. Stands beside the button “Allow”; two windows of the desktop follow, the second has a switch. The sign is GNOME’s orange one: it shows it for 5 seconds because Ramble borrows a keyboard to paste. Ramble gets no picture of the screen.",
   "notice.askTyping": "Linux only. Stands beside the button “Allow”.",
   "notice.clipboardOnly": "Linux only.",
   "notice.devicesDamaged": "The same, above the list of the person’s other computers and phones.",

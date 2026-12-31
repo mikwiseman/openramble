@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "Čeka se govorni model",
   "meetings.you": "Vi",
   "nav.dictate": "Diktiraj",
-  "notice.askKeys": "Radna površina pita dvije stvari: koje tipke držite dok diktirate i smije li Ramble pisati umjesto vas. Drugi put uključite prekidač prije nego što potvrdite.",
+  "notice.askKeys": "Radna površina pita dvije stvari: koje tipke držite dok diktirate i smije li Ramble pisati umjesto vas. Drugi put uključite prekidač prije nego što potvrdite. Nakon svakog diktata gore se na nekoliko sekundi može pojaviti znak dijeljenja zaslona. Ramble ne vidi vaš zaslon.",
   "notice.askTyping": "Ramble još ne smije pisati umjesto vas, pa kopira tekst: zalijepite ga pritiskom na Ctrl+V. Radna površina pitat će vas za to. Uključite prekidač prije nego što potvrdite.",
   "notice.clipboardOnly": "Ova radna površina ne dopušta aplikacijama upisivanje u druge prozore, pa Ramble kopira tekst: zalijepite ga pritiskom na Ctrl+V.",
   "notice.devicesDamaged": "Popis vaših uređaja bio je oštećen. Dodajte ih ponovno.",

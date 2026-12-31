@@ -395,15 +395,16 @@ impl Hold {
         Some(down.awake.map_or(due, |awake| awake.max(due)) + LATE)
     }
 
-    /// Whether another press, while the keys are down, is only a repeat.
+    /// Whether another press, while the keys are down, is only a repeat. How late
+    /// it comes says nothing: whoever was awake has called [`Hold::silence`].
     fn is_repeat(&self, at: Instant) -> bool {
-        let Some(((down, repeat), until)) = self.down.zip(self.repeat).zip(self.until()) else {
+        let Some((down, repeat)) = self.down.zip(self.repeat) else {
             // Only the desktop says there when a hold ends.
             return true;
         };
         // Sooner than the first repeat it is a second press, and hands-free begins.
         let repeats = down.last > down.since || at + LATE >= down.since + repeat.after;
-        at <= down.last + TWICE || (repeats && at <= until)
+        repeats || at <= down.last + TWICE
     }
 
     /// `true` is a press, `false` a release.
@@ -786,8 +787,18 @@ pub fn with_keyboard(
 mod tests {
     use super::*;
 
+    /// With GNOME's own times for a repeat.
+    fn hold(repeats: bool) -> Hold {
+        let millis = Duration::from_millis;
+        let (after, every) = (millis(500), millis(30));
+        Hold {
+            repeat: repeats.then_some(Repeat { after, every }),
+            down: None,
+        }
+    }
+
     /// What a hold makes of what the desktop tells, `(is it a press, when)` in
-    /// milliseconds, with GNOME's own times for a repeat.
+    /// milliseconds.
     fn heard(told: &[(bool, u64)], repeats: bool) -> Vec<(bool, u128)> {
         heard_through(told, repeats, 0..0)
     }
@@ -800,13 +811,7 @@ mod tests {
     ) -> Vec<(bool, u128)> {
         let begin = Instant::now();
         let millis = Duration::from_millis;
-        let mut hold = Hold {
-            repeat: repeats.then_some(Repeat {
-                after: millis(500),
-                every: millis(30),
-            }),
-            down: None,
-        };
+        let mut hold = hold(repeats);
         let mut moves = vec![];
         let answers = |asked: Instant| {
             let is_still = asked >= begin + millis(still.start);
@@ -856,6 +861,11 @@ mod tests {
         told.splice(6..6, (3980..8500).step_by(30).map(|at| (down, at)));
         let holds = [(down, 0), (up, 8510)];
         assert_eq!(heard_through(&told, true, 540..3880), holds);
+        // It was Ramble that stood still, and had no time to notice a silence.
+        let (begin, millis) = (Instant::now(), Duration::from_millis);
+        let mut hold = hold(true);
+        let moves = [0, 500, 530, 3530, 3560].map(|at| hold.hear(down, begin + millis(at)));
+        assert_eq!(moves.concat(), [(down, begin)]);
         // The desktop was awake, and what it told came late for another reason:
         // then these are two holds, and never quick presses that begin hands-free.
         let holds = [(down, 0), (up, 530), (down, 3886), (up, 8510)];

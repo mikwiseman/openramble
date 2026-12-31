@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "Aguardando o modelo de fala",
   "meetings.you": "Você",
   "nav.dictate": "Ditar",
-  "notice.askKeys": "Sua área de trabalho pergunta duas coisas: quais teclas você mantém pressionadas para ditar e se o Ramble pode digitar por você. Na segunda vez, ative o botão antes de confirmar.",
+  "notice.askKeys": "Sua área de trabalho pergunta duas coisas: quais teclas você mantém pressionadas para ditar e se o Ramble pode digitar por você. Na segunda vez, ative o botão antes de confirmar. Depois de cada ditado, um sinal de compartilhamento de tela pode aparecer no alto por alguns segundos. O Ramble não vê a sua tela.",
   "notice.askTyping": "O Ramble ainda não pode digitar por você, então ele copia seu texto: pressione Ctrl+V para colar. Sua área de trabalho pergunta a você sobre isso. Ative o botão antes de confirmar.",
   "notice.clipboardOnly": "Esta área de trabalho não deixa os apps digitarem em outras janelas, então o Ramble copia seu texto: pressione Ctrl+V para colar.",
   "notice.devicesDamaged": "A lista dos seus dispositivos estava danificada. Adicione-os novamente.",

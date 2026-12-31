@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "Ootan kõnemudelit",
   "meetings.you": "Teie",
   "nav.dictate": "Dikteeri",
-  "notice.askKeys": "Töölaud küsib kahte asja: milliseid klahve te dikteerimiseks all hoiate ja kas Ramble tohib teie eest kirjutada. Teisel korral lülitage lüliti sisse, enne kui kinnitate.",
+  "notice.askKeys": "Töölaud küsib kahte asja: milliseid klahve te dikteerimiseks all hoiate ja kas Ramble tohib teie eest kirjutada. Teisel korral lülitage lüliti sisse, enne kui kinnitate. Pärast iga dikteerimist võib ülal mõne sekundi olla ekraani jagamise märk. Ramble ei näe teie ekraani.",
   "notice.askTyping": "Ramble ei tohi veel teie eest kirjutada, seega kopeerib see teie teksti: kleepimiseks vajutage Ctrl+V. Töölaud küsib teilt selle kohta. Lülitage lüliti sisse, enne kui kinnitate.",
   "notice.clipboardOnly": "See töölaud ei luba rakendustel teistesse akendesse kirjutada, seega Ramble kopeerib teie teksti: kleepimiseks vajutage Ctrl+V.",
   "notice.devicesDamaged": "Teie seadmete loend oli kahjustatud. Lisage need uuesti.",

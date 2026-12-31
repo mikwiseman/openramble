@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "Venter på talemodellen",
   "meetings.you": "Dig",
   "nav.dictate": "Dikter",
-  "notice.askKeys": "Dit skrivebord spørger om to ting: hvilke taster du holder nede for at diktere, og om Ramble må skrive for dig. Anden gang skal du slå kontakten til, før du bekræfter.",
+  "notice.askKeys": "Dit skrivebord spørger om to ting: hvilke taster du holder nede for at diktere, og om Ramble må skrive for dig. Anden gang skal du slå kontakten til, før du bekræfter. Efter hver diktering kan der stå et tegn for skærmdeling øverst i nogle sekunder. Ramble kan ikke se din skærm.",
   "notice.askTyping": "Ramble må ikke skrive for dig endnu, så den kopierer din tekst: Tryk på Ctrl+V for at indsætte. Dit skrivebord spørger dig om det. Slå kontakten til, før du bekræfter.",
   "notice.clipboardOnly": "Dette skrivebord lader ikke apps skrive i andre vinduer, så Ramble kopierer din tekst: Tryk på Ctrl+V for at indsætte.",
   "notice.devicesDamaged": "Listen over dine enheder var beskadiget. Tilføj dem igen.",

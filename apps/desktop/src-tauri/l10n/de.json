@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "Warten auf das Sprachmodell",
   "meetings.you": "Du",
   "nav.dictate": "Diktieren",
-  "notice.askKeys": "Dein Desktop fragt zwei Dinge: welche Tasten du zum Diktieren hältst und ob Ramble für dich schreiben darf. Beim zweiten Mal schalte den Schalter ein, bevor du bestätigst.",
+  "notice.askKeys": "Dein Desktop fragt zwei Dinge: welche Tasten du zum Diktieren hältst und ob Ramble für dich schreiben darf. Beim zweiten Mal schalte den Schalter ein, bevor du bestätigst. Nach jedem Diktat kann oben ein paar Sekunden lang ein Zeichen für Bildschirmfreigabe stehen. Ramble kann deinen Bildschirm nicht sehen.",
   "notice.askTyping": "Ramble darf noch nicht für dich schreiben, deshalb kopiert es deinen Text: Drücke Strg+V zum Einfügen. Dein Desktop fragt dich danach. Schalte den Schalter ein, bevor du bestätigst.",
   "notice.clipboardOnly": "Dieser Desktop lässt Apps nicht in andere Fenster schreiben, deshalb kopiert Ramble deinen Text: Drücke Strg+V zum Einfügen.",
   "notice.devicesDamaged": "Die Liste deiner Geräte war beschädigt. Füge sie erneut hinzu.",

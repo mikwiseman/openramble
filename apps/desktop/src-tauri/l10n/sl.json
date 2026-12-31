@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "Čaka na govorni model",
   "meetings.you": "Vi",
   "nav.dictate": "Narekuj",
-  "notice.askKeys": "Namizje vpraša dvoje: katere tipke držite med narekovanjem in ali sme Ramble tipkati namesto vas. Drugič vklopite stikalo, preden potrdite.",
+  "notice.askKeys": "Namizje vpraša dvoje: katere tipke držite med narekovanjem in ali sme Ramble tipkati namesto vas. Drugič vklopite stikalo, preden potrdite. Po vsakem narekovanju se lahko zgoraj za nekaj sekund prikaže znak za deljenje zaslona. Ramble ne vidi vašega zaslona.",
   "notice.askTyping": "Ramble še ne sme tipkati namesto vas, zato besedilo kopira: prilepite ga s Ctrl+V. Namizje vas bo o tem vprašalo. Preden potrdite, vklopite stikalo.",
   "notice.clipboardOnly": "To namizje aplikacijam ne dovoli tipkanja v druga okna, zato Ramble besedilo kopira: prilepite ga s Ctrl+V.",
   "notice.devicesDamaged": "Seznam vaših naprav je bil poškodovan. Dodajte jih znova.",

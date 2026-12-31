@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "Laukiama kalbos modelio",
   "meetings.you": "Jūs",
   "nav.dictate": "Diktuoti",
-  "notice.askKeys": "Darbalaukio aplinka klausia dviejų dalykų: kuriuos klavišus laikysite diktuodami ir ar Ramble gali rašyti už jus. Antrą kartą prieš patvirtindami įjunkite jungiklį.",
+  "notice.askKeys": "Darbalaukio aplinka klausia dviejų dalykų: kuriuos klavišus laikysite diktuodami ir ar Ramble gali rašyti už jus. Antrą kartą prieš patvirtindami įjunkite jungiklį. Po kiekvieno diktavimo viršuje kelias sekundes gali būti rodomas ekrano bendrinimo ženklas. Ramble jūsų ekrano nemato.",
   "notice.askTyping": "Ramble dar negali rašyti už jus, todėl tekstą nukopijuoja: įklijuokite jį paspausdami Ctrl+V. Darbalaukio aplinka jūsų apie tai paklaus. Prieš patvirtindami įjunkite jungiklį.",
   "notice.clipboardOnly": "Ši darbalaukio aplinka neleidžia programoms rašyti į kitus langus, todėl Ramble tekstą nukopijuoja: įklijuokite jį paspausdami Ctrl+V.",
   "notice.devicesDamaged": "Jūsų įrenginių sąrašas buvo sugadintas. Pridėkite juos iš naujo.",

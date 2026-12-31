@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "Odotetaan puhemallia",
   "meetings.you": "Sinä",
   "nav.dictate": "Sanele",
-  "notice.askKeys": "Työpöytä kysyy kahta asiaa: mitä näppäimiä pidät pohjassa sanellessasi ja saako Ramble kirjoittaa puolestasi. Kytke toisella kerralla kytkin päälle ennen kuin vahvistat.",
+  "notice.askKeys": "Työpöytä kysyy kahta asiaa: mitä näppäimiä pidät pohjassa sanellessasi ja saako Ramble kirjoittaa puolestasi. Kytke toisella kerralla kytkin päälle ennen kuin vahvistat. Jokaisen sanelun jälkeen ylhäällä voi näkyä muutaman sekunnin ajan näytön jakamisen merkki. Ramble ei näe näyttöäsi.",
   "notice.askTyping": "Ramble ei saa vielä kirjoittaa puolestasi, joten se kopioi tekstisi: liitä se painamalla Ctrl+V. Työpöytä kysyy sinulta lupaa. Kytke kytkin päälle ennen kuin vahvistat.",
   "notice.clipboardOnly": "Tämä työpöytä ei anna sovellusten kirjoittaa muihin ikkunoihin, joten Ramble kopioi tekstisi: liitä se painamalla Ctrl+V.",
   "notice.devicesDamaged": "Laitteidesi luettelo oli vioittunut. Lisää ne uudelleen.",

@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "Oczekiwanie na model mowy",
   "meetings.you": "Ty",
   "nav.dictate": "Dyktuj",
-  "notice.askKeys": "Środowisko pulpitu pyta o dwie rzeczy: które klawisze przytrzymujesz podczas dyktowania i czy Ramble może pisać za Ciebie. Za drugim razem włącz przełącznik, zanim potwierdzisz.",
+  "notice.askKeys": "Środowisko pulpitu pyta o dwie rzeczy: które klawisze przytrzymujesz podczas dyktowania i czy Ramble może pisać za Ciebie. Za drugim razem włącz przełącznik, zanim potwierdzisz. Po każdym dyktowaniu u góry może przez kilka sekund być widoczny znak udostępniania ekranu. Ramble nie widzi Twojego ekranu.",
   "notice.askTyping": "Ramble nie może jeszcze pisać za Ciebie, więc kopiuje tekst: naciśnij Ctrl+V, aby go wkleić. Środowisko pulpitu zapyta Cię o to. Włącz przełącznik, zanim potwierdzisz.",
   "notice.clipboardOnly": "To środowisko pulpitu nie pozwala aplikacjom pisać w innych oknach, więc Ramble kopiuje tekst: naciśnij Ctrl+V, aby go wkleić.",
   "notice.devicesDamaged": "Lista Twoich urządzeń była uszkodzona. Dodaj je ponownie.",
