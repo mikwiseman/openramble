@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 1400px;
+    background: #FAF8F4;
+    color: #161614;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .canvas {
+    width: 1400px;
+    padding: 36px 42px 30px;
+    background: #FAF8F4;
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 24px;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 6px;
+  }
+  .logo-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 18px;
+  }
+  .logo-bars span {
+    display: block;
+    width: 4px;
+    border-radius: 2px;
+  }
+  .eyebrow {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12.5px;
+    letter-spacing: 0.08em;
+    color: #57534E;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-family: Georgia, "New York", "Times New Roman", serif;
+    font-size: 46px;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1.06;
+    color: #161614;
+  }
+  h1 em {
+    font-style: italic;
+    color: #1D4ED8;
+  }
+  .subtitle {
+    margin: 0;
+    font-size: 15px;
+    color: #57534E;
+    letter-spacing: -0.005em;
+  }
+  .pills {
+    display: flex;
+    gap: 12px;
+    margin-top: 4px;
+  }
+  .pill {
+    border-radius: 12px;
+    padding: 13px 18px 12px;
+    min-width: 158px;
+    border: 1px solid #E5E0D8;
+    background: #FFFFFF;
+  }
+  .pill.dark {
+    background: #161614;
+    border-color: #161614;
+    color: #FFFFFF;
+  }
+  .pill-num {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin-bottom: 4px;
+  }
+  .pill-sub {
+    font-size: 11.5px;
+    line-height: 1.35;
+    color: #57534E;
+  }
+  .pill.dark .pill-sub {
+    color: #D6D3CD;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .card {
+    background: #FFFFFF;
+    border: 1px solid #E7E2DA;
+    border-radius: 16px;
+    padding: 22px 26px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .card-title {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    margin: 0 0 3px;
+    color: #161614;
+  }
+  .card-sub {
+    font-size: 12.5px;
+    color: #78716C;
+    margin: 0;
+  }
+  .badge {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .badge-green { background: #E7F6EE; color: #0F766E; }
+  .badge-blue { background: #EBF1FE; color: #1D4ED8; }
+  .rows {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 178px 1fr 142px;
+    align-items: center;
+    gap: 14px;
+  }
+  .row-name {
+    font-size: 13.5px;
+    color: #44403C;
+    line-height: 1.25;
+  }
+  .row-name.ours {
+    font-weight: 700;
+    color: #161614;
+  }
+  .row-name small {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    color: #78716C;
+  }
+  .bar-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .track {
+    height: 11px;
+    background: #F3F0EA;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .track.tall {
+    height: 16px;
+    border-radius: 8px;
+  }
+  .fill {
+    height: 100%;
+    border-radius: 6px;
+  }
+  .fill.blue { background: #1D4ED8; }
+  .fill.teal { background: #0D9488; }
+  .fill.gray { background: #B8B2A7; }
+  .fill.coral { background: #D9867B; }
+  .row-val {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12.5px;
+    text-align: right;
+    color: #44403C;
+    line-height: 1.25;
+  }
+  .row-val.ours {
+    color: #1D4ED8;
+    font-weight: 700;
+  }
+  .row-val small {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    color: #78716C;
+  }
+  .row-val small.bad { color: #B91C1C; }
+  .row-val small.good { color: #0F766E; }
+  .legend {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid #F0ECE4;
+    font-size: 11.5px;
+    color: #78716C;
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 5px;
+    vertical-align: middle;
+  }
+  .mini-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .mini-card {
+    background: #FAF8F4;
+    border: 1px solid #ECE7DF;
+    border-radius: 12px;
+    padding: 11px 14px;
+  }
+  .mini-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: #292524;
+    margin-bottom: 8px;
+  }
+  .mini-head span:last-child {
+    font-weight: 400;
+    color: #78716C;
+  }
+  .mini-tiles {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .mini-tiles.two {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tile {
+    background: #FFFFFF;
+    border: 1px solid #E8E3DB;
+    border-radius: 8px;
+    padding: 8px 10px;
+  }
+  .tile.primary {
+    background: #1D4ED8;
+    border-color: #1D4ED8;
+    color: #FFFFFF;
+  }
+  .tile-k {
+    font-size: 10.5px;
+    color: #78716C;
+    margin-bottom: 2px;
+  }
+  .tile.primary .tile-k { color: #DBEAFE; }
+  .tile-v {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  .tile-s {
+    font-size: 10.5px;
+    color: #57534E;
+    margin-top: 2px;
+  }
+  .tile.primary .tile-s { color: #BFDBFE; }
+  .foot {
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid #E5E0D8;
+    display: flex;
+    justify-content: space-between;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11.5px;
+    color: #78716C;
+  }
+</style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="header">
+      <div>
+        <div class="brand-row">
+          <div class="logo-bars">
+            <span style="height:10px;background:#DC2626"></span>
+            <span style="height:18px;background:#DC2626"></span>
+            <span style="height:13px;background:#DC2626"></span>
+            <span style="height:8px;background:#1D4ED8"></span>
+            <span style="height:14px;background:#1D4ED8"></span>
+          </div>
+          <div class="eyebrow">OpenRamble Engine (ORE) · Pure C11 + Metal · Zero Dependencies</div>
+        </div>
+        <h1>OpenRamble <em>ORE Engine</em></h1>
+        <p class="subtitle">Same Parakeet v3 weights across every rival · Mac, iPhone, Windows, Linux &amp; Android · MIT License</p>
+      </div>
+      <div class="pills">
+        <div class="pill dark">
+          <div class="pill-num">174× RT</div>
+          <div class="pill-sub">53 ms median on M4 Pro<br/>1-hour file in 19.5 s</div>
+        </div>
+        <div class="pill">
+          <div class="pill-num">0 lost</div>
+          <div class="pill-sub">Never 3 words in a row missing<br/>on 200 clips, Mac and Linux</div>
+        </div>
+        <div class="pill">
+          <div class="pill-num">0 deps</div>
+          <div class="pill-sub">Byte-identical SHA-256<br/>on 5 CPU architectures</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Panel 1: Mac M4 Pro Same-Weights -->
+      <div class="card">
+        <div>
+          <div class="card-head">
+            <div>
+              <div class="card-title">Mac M4 Pro, identical Parakeet v3 weights</div>
+              <div class="card-sub">Median time per clip on 200 clips (34.3 min, ABBA interleaved, lower is better)</div>
+            </div>
+            <span class="badge badge-green">Faster &amp; more accurate than ANE</span>
+          </div>
+          <div class="rows">
+            <div class="row">
+              <div class="row-name ours">ORE Metal (Q8_0)<small>174.3× real time</small></div>
+              <div class="track tall"><div class="fill blue" style="width:19%"></div></div>
+              <div class="row-val ours">52.8 ms<small class="good">5.75% WER · 0 lost</small></div>
+            </div>
+            <div class="row">
+              <div class="row-name">FluidAudio CoreML<small>Apple Neural Engine</small></div>
+              <div class="track tall"><div class="fill gray" style="width:21.4%"></div></div>
+              <div class="row-val">59.6 ms<small class="bad">6.72% WER · 9 lost</small></div>
+            </div>
+            <div class="row">
+              <div class="row-name">transcribe.cpp Metal<small>Previous engine (Q8_0)</small></div>
+              <div class="track tall"><div class="fill gray" style="width:36%"></div></div>
+              <div class="row-val">100.2 ms<small>5.75% WER · 0 lost</small></div>
+            </div>
+            <div class="row">
+              <div class="row-name">parakeet-mlx GPU<small>MLX bf16</small></div>
+              <div class="track tall"><div class="fill coral" style="width:58.1%"></div></div>
+              <div class="row-val">161.9 ms<small>6.12% WER · 0 lost</small></div>
+            </div>
+            <div class="row">
+              <div class="row-name">ORE CPU 4t (Q8_0)<small>ARM64 NEON, no GPU</small></div>
+              <div class="track tall"><div class="fill teal" style="width:91.8%"></div></div>
+              <div class="row-val">255.9 ms<small class="good">5.80% WER · 0 lost</small></div>
+            </div>
+            <div class="row">
+              <div class="row-name">sherpa-onnx CPU 4t<small>ONNX Runtime int8</small></div>
+              <div class="track tall"><div class="fill coral" style="width:100%"></div></div>
+              <div class="row-val">278.6 ms<small class="bad">8.16% WER · 13 lost</small></div>
+            </div>
+          </div>
+        </div>
+        <div class="legend">
+          <span><span class="dot" style="background:#1D4ED8"></span>ORE Metal</span>
+          <span><span class="dot" style="background:#0D9488"></span>ORE CPU</span>
+          <span>5 s idle cadence p95: <strong>86.7 ms</strong> vs FluidAudio 232.2 ms (2.7× tighter tail) vs MLX 503.8 ms</span>
+        </div>
+      </div>
+
+      <!-- Panel 2: Linux x86-64 Xeon Same-Weights + Live Streaming -->
+      <div class="card">
+        <div>
+          <div class="card-head">
+            <div>
+              <div class="card-title">Linux x86-64 PC, identical Parakeet v3 weights</div>
+              <div class="card-sub">Dedicated 4-core Intel Xeon Sapphire Rapids, 200 clips (34.3 min, ABBA)</div>
+            </div>
+            <span class="badge badge-green">42% faster &amp; 546 MB leaner</span>
+          </div>
+          <div class="rows">
+            <div class="row">
+              <div class="row-name ours">ORE x86_64 (pw=Q8_0)<small>11.5× RT · 0.01 s load</small></div>
+              <div class="track tall"><div class="fill blue" style="width:70.4%"></div></div>
+              <div class="row-val ours">818 ms<small class="good">5.77% WER · 770 MB</small></div>
+            </div>
+            <div class="row">
+              <div class="row-name">ORE x86_64 (pw=F16)<small>11.2× RT · 0.01 s load</small></div>
+              <div class="track tall"><div class="fill teal" style="width:72.3%"></div></div>
+              <div class="row-val">841 ms<small>5.80% WER · 838 MB</small></div>
+            </div>
+            <div class="row">
+              <div class="row-name">sherpa-onnx (int8)<small>10.2× RT · 3.54 s load</small></div>
+              <div class="track tall"><div class="fill coral" style="width:79.9%"></div></div>
+              <div class="row-val">928 ms<small class="bad">8.01% WER · 1,097 MB</small></div>
+            </div>
+            <div class="row">
+              <div class="row-name">transcribe.cpp (Q8_0)<small>8.1× RT · 0.47 s load</small></div>
+              <div class="track tall"><div class="fill coral" style="width:100%"></div></div>
+              <div class="row-val">1,162 ms<small>5.77% WER · 1,316 MB</small></div>
+            </div>
+          </div>
+
+          <div class="mini-card" style="margin-top:16px">
+            <div class="mini-head">
+              <span>Real-take latency improvements (v0.54.1 / desktop 0.52.3 / Android 1.0.1)</span>
+              <span>Key-release wait</span>
+            </div>
+            <div class="mini-tiles two">
+              <div class="tile primary">
+                <div class="tile-k">Mac after 5 s pause (GPU prewarm + QoS)</div>
+                <div class="tile-v">−32% quiet, −28% busy</div>
+                <div class="tile-s">94 ms → 64 ms quiet; 115 ms → 83 ms under load</div>
+              </div>
+              <div class="tile">
+                <div class="tile-k">Windows, Linux &amp; Android live streaming</div>
+                <div class="tile-v">2.5× faster key-up</div>
+                <div class="tile-s">Linux 3.07 s → 1.23 s; ARM 847 ms → 337 ms (99.8% words)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="legend">
+          <span>Pointwise 1x1 conv Q8_0: <strong>-70.8 MB</strong> disk, <strong>-52 to -68 MB</strong> RAM, 14/14 pass across 6,767 clips (22.1 h)</span>
+        </div>
+      </div>
+
+      <!-- Panel 3: Cross-platform CI matrix -->
+      <div class="card">
+        <div>
+          <div class="card-head">
+            <div>
+              <div class="card-title">Every architecture, idle and under heavy CPU load</div>
+              <div class="card-sub">8 s clip, 4 CPU threads (CI engine-bench run 48185375520, Q4_K_M)</div>
+            </div>
+            <span class="badge badge-blue">2.0× to 2.9× idle, up to 35× loaded</span>
+          </div>
+          <div class="mini-grid">
+            <div class="mini-card">
+              <div class="mini-head">
+                <span>Idle 4-thread median (ORE vs transcribe.cpp)</span>
+                <span>Lower is faster</span>
+              </div>
+              <div class="mini-tiles">
+                <div class="tile primary">
+                  <div class="tile-k">Windows x86_64</div>
+                  <div class="tile-v">346 ms</div>
+                  <div class="tile-s">vs 707 ms (2.0×)</div>
+                </div>
+                <div class="tile primary">
+                  <div class="tile-k">Linux arm64</div>
+                  <div class="tile-v">480 ms</div>
+                  <div class="tile-s">vs 1,404 ms (2.9×)</div>
+                </div>
+                <div class="tile">
+                  <div class="tile-k">Apple M1 CPU</div>
+                  <div class="tile-v">596 ms</div>
+                  <div class="tile-s">vs 1,254 ms (2.1×)</div>
+                </div>
+                <div class="tile">
+                  <div class="tile-k">Intel Mac</div>
+                  <div class="tile-v">778 ms</div>
+                  <div class="tile-s">vs 1,931 ms (2.5×)</div>
+                </div>
+              </div>
+            </div>
+            <div class="mini-card">
+              <div class="mini-head">
+                <span>Under 100% background CPU saturation (4 threads)</span>
+                <span>ORE stays responsive</span>
+              </div>
+              <div class="mini-tiles">
+                <div class="tile">
+                  <div class="tile-k">Windows x86_64</div>
+                  <div class="tile-v">0.59 s</div>
+                  <div class="tile-s">vs 18.9 s (32×)</div>
+                </div>
+                <div class="tile">
+                  <div class="tile-k">Linux arm64</div>
+                  <div class="tile-v">1.41 s</div>
+                  <div class="tile-s">vs 10.2 s (7.2×)</div>
+                </div>
+                <div class="tile">
+                  <div class="tile-k">Apple M1 CPU</div>
+                  <div class="tile-v">1.25 s</div>
+                  <div class="tile-s">vs 18.3 s (14.7×)</div>
+                </div>
+                <div class="tile">
+                  <div class="tile-k">Intel Mac</div>
+                  <div class="tile-v">1.78 s</div>
+                  <div class="tile-s">vs 39.6 s (22×)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="legend">
+          <span>Auto-selects AVX-512, AVX2, SSE4.1, NEON, or generic C at runtime · QEMU tested back to 2003 Opteron</span>
+        </div>
+      </div>
+
+      <!-- Panel 4: Engineering discipline & verified gates -->
+      <div class="card">
+        <div>
+          <div class="card-head">
+            <div>
+              <div class="card-title">Verified gates &amp; accuracy discipline</div>
+              <div class="card-sub">Tested on 6,767 clips (22.1 h) before keeping or rejecting every change</div>
+            </div>
+            <span class="badge badge-blue">MIT · Enforced offline</span>
+          </div>
+          <div class="mini-grid">
+            <div class="mini-card">
+              <div class="mini-head">
+                <span>Production runtime gates</span>
+                <span>All verified locally &amp; in CI</span>
+              </div>
+              <div class="mini-tiles two">
+                <div class="tile primary">
+                  <div class="tile-k">1-hour continuous audio (Voice v4 Q8_0)</div>
+                  <div class="tile-v">19.5 s (185× RT)</div>
+                  <div class="tile-s">99.4% words · 5.56% WER</div>
+                </div>
+                <div class="tile">
+                  <div class="tile-k">50-term custom dictionary boost</div>
+                  <div class="tile-v">0.00% to 0.05% FP</div>
+                  <div class="tile-s">0/200 base clips changed · +0.000 pp WER</div>
+                </div>
+              </div>
+            </div>
+            <div class="mini-card">
+              <div class="mini-head">
+                <span>6,767-clip paired accuracy decisions</span>
+                <span>Shipped vs rejected</span>
+              </div>
+              <div class="mini-tiles two">
+                <div class="tile">
+                  <div class="tile-k">Shipped: 8-bit 1x1 conv layers</div>
+                  <div class="tile-v" style="color:#0F766E">14/14 PASS</div>
+                  <div class="tile-s">-70.8 MB disk · 0 regressions across all rooms</div>
+                </div>
+                <div class="tile">
+                  <div class="tile-k">Rejected: beam=4 &amp; 4-bit 1x1 convs</div>
+                  <div class="tile-v" style="color:#B91C1C">Kept out</div>
+                  <div class="tile-s">beam=4 hurt EN +1.1 to +2.4 pp; 4-bit hurt RU</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="legend">
+          <span>Identical output SHA-256 <code>b8fecc52e7b04045</code> across Windows, Linux x86_64/arm64, M1 &amp; Intel Mac · Zero network symbols</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <div>Full data &amp; scripts: research/ore-bench-2026-12/BOARD.md · Paired bootstrap 95% CIs across 200 &amp; 6,767 clips</div>
+      <div>waiwai.is/ramble · github.com/mikwiseman/openramble/tree/main/engine</div>
+    </div>
+  </div>
+</body>
+</html>
