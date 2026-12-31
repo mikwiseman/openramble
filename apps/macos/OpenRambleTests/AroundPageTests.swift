@@ -208,6 +208,22 @@ final class AroundPageTests: XCTestCase {
         XCTAssertEqual(lead(.lips, false), ReadsMyLipsCopy.whatToDo())
         XCTAssertEqual(lead(.lips, false, .brought), lead(.lips, false), "the next try begins")
 
+        // Choosing 🌐 while macOS still uses it warns before the first press.
+        XCTAssertEqual(
+            WelcomeTrialRules.leadOnTheWalk(
+                .speak, mode: .dictation, hasSentence: false, dictationState: .idle, isHandsFree: false,
+                hotkeyInSentence: "the 🌐 key", hotkeyShort: "🌐", macUsesHotkeyToo: true
+            ),
+            "Your Mac uses this key too."
+        )
+        XCTAssertEqual(
+            WelcomeTrialRules.lead(
+                mode: .dictation, hasSentence: false, dictationState: .idle, isHandsFree: false,
+                hotkeyInSentence: "the 🌐 key", hotkeyShort: "🌐", macUsesHotkeyToo: true
+            ),
+            "Your Mac uses this key too."
+        )
+
         XCTAssertTrue(WelcomeTrialRules.isDone(.whisper, lips: nil))
         XCTAssertTrue(WelcomeTrialRules.isDone(.lips, lips: .nothing))
         for lips in [nil] + why.map(Optional.some) {

@@ -2745,6 +2745,13 @@ public final class AppState {
         )
     }
 
+    /// macOS opens something of its own with this key (such as Emoji & Symbols
+    /// on `🌐`). Keyboard settings can take the system action off the key.
+    var macUsesHotkeyToo: Bool {
+        guard let warning = hotkeyWarning else { return false }
+        return warning != HotkeyAdvice.warning(for: hotkey, fnUsage: .doNothing)
+    }
+
     public convenience init() {
         self.init(environment: .system())
     }

@@ -310,7 +310,8 @@ enum WelcomeTrialRules {
         isHandsFree: Bool,
         hotkeyInSentence: String,
         hotkeyShort: String,
-        isRightOfSpace: Bool = false
+        isRightOfSpace: Bool = false,
+        macUsesHotkeyToo: Bool = false
     ) -> String {
         if let live = HomeWords.whileTaking(dictationState, isHandsFree: isHandsFree, key: hotkeyInSentence) {
             return live
@@ -329,6 +330,7 @@ enum WelcomeTrialRules {
         if let missed { return missed }
         switch mode {
         case .dictation:
+            if macUsesHotkeyToo { return L10n.mac("Your Mac uses this key too.") }
             return isRightOfSpace
                 ? L10n.mac("The key is to the right of the space bar. Let go when you are done.")
                 : L10n.mac("Let go when you are done. Your words appear below.")
@@ -349,13 +351,17 @@ enum WelcomeTrialRules {
         isHandsFree: Bool,
         hotkeyInSentence: String,
         hotkeyShort: String,
-        isRightOfSpace: Bool = false
+        isRightOfSpace: Bool = false,
+        macUsesHotkeyToo: Bool = false
     ) -> String {
         if let live = HomeWords.whileTaking(dictationState, isHandsFree: isHandsFree, key: hotkeyInSentence) {
             return live
         }
         // What went wrong comes before what to do: the title still says that.
         if !hasSentence, let missed { return missed }
+        if !hasSentence, mode == .dictation, macUsesHotkeyToo, dare.line == nil {
+            return L10n.mac("Your Mac uses this key too.")
+        }
         switch dare {
         case .whisper:
             return hasSentence

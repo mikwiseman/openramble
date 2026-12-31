@@ -416,6 +416,10 @@ struct WelcomeTryItView: View {
                 forgetTheTry()
             }
             .buttonStyle(.pill(.ink))
+        } else if mode == .dictation, state.macUsesHotkeyToo, dare?.line == nil {
+            Button(L10n.tr("Keyboard settings…"), action: state.openKeyboardSettings)
+                .buttonStyle(.pill(.ink))
+                .help(state.hotkeyWarning ?? "")
         } else if dare?.isForAWhisper == true || localTrial.miss == .silent {
             // Before anybody whispers for nothing.
             LowMicrophone(state: state, microphones: microphones)
@@ -456,6 +460,7 @@ struct WelcomeTryItView: View {
 
     private var leadLine: some View {
         let dictationState = isTrialDictating ? state.dictationState : .idle
+        let hasKeyConflict = mode == .dictation && state.macUsesHotkeyToo && dare?.line == nil
         let text = if let dare {
             WelcomeTrialRules.leadOnTheWalk(
                 dare,
@@ -467,7 +472,8 @@ struct WelcomeTryItView: View {
                 isHandsFree: state.isHandsFreeActive,
                 hotkeyInSentence: state.hotkey.titleInSentence,
                 hotkeyShort: state.hotkey.shortTitle,
-                isRightOfSpace: state.hotkey.isRightOfSpace
+                isRightOfSpace: state.hotkey.isRightOfSpace,
+                macUsesHotkeyToo: state.macUsesHotkeyToo
             )
         } else {
             WelcomeTrialRules.lead(
@@ -478,13 +484,14 @@ struct WelcomeTryItView: View {
                 isHandsFree: state.isHandsFreeActive,
                 hotkeyInSentence: state.hotkey.titleInSentence,
                 hotkeyShort: state.hotkey.shortTitle,
-                isRightOfSpace: state.hotkey.isRightOfSpace
+                isRightOfSpace: state.hotkey.isRightOfSpace,
+                macUsesHotkeyToo: state.macUsesHotkeyToo
             )
         }
         let isDone = hasSentence && !isBusy
             && WelcomeTrialRules.isDone(dare, lips: signs?.lips)
         // Said in ink with a sign, because the next try fails too if nobody reads it.
-        let told = told, isProblem = told == nil && !hasSentence && !isBusy && whyNothingCame != nil
+        let told = told, isProblem = told == nil && !hasSentence && !isBusy && (whyNothingCame != nil || hasKeyConflict)
         // Until it is known what the lips did, the line still says what to do.
         let isAnswer = told != nil || isProblem || hasSentence && !isBusy && (dare != .lips || signs?.lips != nil)
         // Who can't see the line under the words of the lips hears them here.
