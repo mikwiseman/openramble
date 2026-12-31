@@ -1690,6 +1690,21 @@ static void test_100s_budget_and_api(void) {
         if (!isfinite(out16[i])) finite_ok = 0;
     }
     CHECK(finite_ok, "non-finite output after NaN/Inf input");
+
+    // Extreme finite 1e20 signal (whose squared STFT energy overflows float to +Inf)
+    // must not trigger float-to-int UB in live_hist_add or leak non-finite output.
+    ore_mics_live_reset(m3, NULL);
+    for (int i = 0; i < 3 * 512; ++i) nan_in[i] = 1e20f * sinf((float) i * 0.1f);
+    int got_ext = 0, flush_ext = 0;
+    CHECK(ore_mics_live_process_interleaved(m3, nan_in, 512, out16, 4096, &got_ext, NULL, 0, NULL) == ORE_OK,
+          "1e20 process failed");
+    CHECK(ore_mics_live_flush(m3, out16 + got_ext, 4096 - got_ext, &flush_ext, NULL, 0, NULL) == ORE_OK,
+          "1e20 flush failed");
+    finite_ok = 1;
+    for (int i = 0; i < got_ext + flush_ext; ++i) {
+        if (!isfinite(out16[i])) finite_ok = 0;
+    }
+    CHECK(finite_ok, "non-finite output after 1e20 input");
     ore_mics_live_close(m3);
 
     // Configurable aim_interval_ms (500 ms vs 2000 ms) & K = 2 / K = 4 channels

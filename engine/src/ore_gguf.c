@@ -294,6 +294,12 @@ static ore_gguf * read_tables(ore_gguf * g, const char ** err) {
             goto fail;
         }
         t->data = g->base + data0 + offsets[i];
+        if ((t->type == ORE_T_F32 && (((uintptr_t) t->data) & 3u) != 0) ||
+            (t->type == ORE_T_F16 && (((uintptr_t) t->data) & 1u) != 0)) {
+            free(offsets);
+            e = "misaligned tensor data";
+            goto fail;
+        }
     }
     free(offsets);
 

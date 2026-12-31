@@ -174,12 +174,11 @@ struct DictionaryPage: View {
     }
 
     private func remove(_ row: DictionaryList.Row, only part: UUID?) {
-        let taken = DictionaryRemoval(row, only: part, words: state.replacements, texts: state.snippets)
-        guard state.removeFromDictionary(taken) else {
+        guard let taken = state.removeFromDictionary(row, only: part) else {
             news = state.lastNotice?.message
             return
         }
-        stopEditing()
+        if let edited, taken.affects(edited) { stopEditing() }
         news = nil
         removal = taken
         AccessibilityNotification.Announcement(removedLine(taken)).post()

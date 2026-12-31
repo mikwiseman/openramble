@@ -105,4 +105,15 @@ final class MixedEarTests: XCTestCase {
         let other = "Please call 4930 1234 after lunch."
         XCTAssertEqual(MixedEar.timed(other, like: noSign, in: 0..<3).map(\.text).joined(separator: " "), other)
     }
+
+    func testHoleRecoveredWordsStayWhenStretchReaderIsUnavailable() {
+        let first = say("мы купим билеты", from: 0)
+        var ear = MixedEar(first: first, second: [], lock: lock(5), length: 5)
+        XCTAssertFalse(ear.holes.isEmpty)
+        ear.fill([say("and then we go home", from: 2.0)])
+        let stretches = ear.stretches
+        XCTAssertEqual(stretches.map(\.language), [.russian, .english])
+        let written = MixedEar.write(stretches, read: [nil, nil], first: first, keeping: [])
+        XCTAssertEqual(written.map(\.text).joined(separator: " "), "мы купим билеты and then we go home")
+    }
 }

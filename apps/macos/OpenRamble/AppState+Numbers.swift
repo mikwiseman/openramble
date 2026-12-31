@@ -47,7 +47,7 @@ extension HistoryEntry {
     /// It for the numbers. A take that may be somebody else's, or that never came
     /// to its end, says nothing about this person.
     var spokenTake: SpokenTake? {
-        guard !isHeldForReview, isUnfinished != true, !text.isEmpty else { return nil }
+        guard !isHeldForReview, unconfirmedWords == nil, isUnfinished != true, !text.isEmpty else { return nil }
         return SpokenTake(id: id, date: date, text: text, seconds: durationSeconds ?? 0)
     }
 }

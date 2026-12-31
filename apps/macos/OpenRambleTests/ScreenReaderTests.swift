@@ -629,6 +629,24 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertFalse(isSaid(.broken))
     }
 
+    func testRetryInSetupExplainsSilenceAfterASuccess() async throws {
+        harness.permissions.microphoneGranted = true
+        harness.permissions.accessibilityGranted = false
+        let mic = QuietMicrophone()
+        let state = harness.makeState(), model = WindowModel()
+        state.makeGameMicrophone = { _ in mic }
+        state.refreshPermissions()
+        model.carryOut(.page(.welcome))
+        model.welcomeStage = .tryIt
+        model.welcomeTrialText = "Hello Ramble."
+        let window = showFront(WelcomePage(state: state, window: model))
+        try await click(L10n.tr("Try again"), in: window)
+        try await wait("the microphone is open") { mic.isOpen }
+        try await click(L10n.tr("Stop"), in: window)
+        try await wait("the failed retry") { self.axStrings().contains(WelcomeMiss.deaf.text) }
+        XCTAssertTrue(model.welcomeTrialText.isEmpty)
+    }
+
     /// Who presses the key again while the first sentence is written is heard already.
     func testTheNextTryListensWhileTheFirstIsWritten() async throws {
         let (state, _, _) = try await tryOut(.key, saying: "Meet me at seven.")

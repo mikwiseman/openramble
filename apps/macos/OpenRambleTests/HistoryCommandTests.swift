@@ -198,6 +198,29 @@ final class HistoryCommandTests: XCTestCase {
         XCTAssertEqual(harness.copied.last, "Wir liefern am Freitag.")
     }
 
+    func testCopyInTheWindowTakesTheOpenRecordingTab() async throws {
+        let id = try recording("The full conversation.")
+        let state = harness.makeState(), model = WindowModel()
+        state.coverHistoryText = false
+        state.reloadRecordings()
+        var saved = try XCTUnwrap(state.recordings.first { $0.id == id })
+        let summary = MeetingSummary(overview: "A short account.", actionItems: [])
+        saved.summary = summary
+        try store.write(saved)
+        state.reloadRecordings()
+        let window = try await open(state, at: id, model: model)
+        model.recordingTab = .summary
+        XCTAssertTrue(window.firstResponder?.tryToPerform(#selector(NSText.copy(_:)), with: nil) == true)
+        try await waitUntil({ !self.harness.copied.isEmpty }, "the summary is copied")
+        XCTAssertEqual(harness.copied.last, summary.markdown)
+
+        state.dropMomentFlag(label: "Opening", at: 1, itemID: id)
+        XCTAssertTrue(state.copyItems([id], recordingTab: .moments))
+        XCTAssertTrue(try XCTUnwrap(harness.copied.last).contains("Opening"))
+        XCTAssertTrue(state.copyItems([id], recordingTab: .notes))
+        XCTAssertEqual(harness.copied.last, state.plainTranscript(id), "there is no Notes tab")
+    }
+
     // MARK: The window itself
 
     /// The window with one thing open in it, or on Home.
@@ -363,6 +386,27 @@ final class HistoryCommandTests: XCTestCase {
             window.makeFirstResponder(nil)
             try await Task.sleep(for: .milliseconds(100))
         }
+    }
+
+    func testAnOpenSearchFollowsCorrectionsAndChangesBehindThePage() async throws {
+        let id = try recording("Lighthouse")
+        let state = harness.makeState(), model = WindowModel()
+        state.coverHistoryText = false
+        state.reloadRecordings()
+        let window = try await open(state, at: id, model: model)
+        let line = try XCTUnwrap(state.transcript(for: id).first)
+        model.search.query = "lighthouse"
+        try await waitUntil({ model.search.results?.exact.first?.id == id }, "the recording")
+        state.fixWordInRecording(recordingID: id, utteranceID: line.id, WordCorrection(
+            wordIndex: 0, spoken: "Lighthouse", written: "Harbour", replaceAll: false, always: false
+        ))
+        try await waitUntil({ model.search.results?.exact.isEmpty == true }, "the old passage is gone")
+
+        model.isListHidden = true
+        try await waitUntil({ !(window.firstResponder is NSTableView) }, "the sidebar is hidden")
+        let entry = HistoryEntry(date: Date(), text: "Lighthouse", audioFileName: nil)
+        state.history = [entry]
+        try await waitUntil({ model.search.results?.exact.first?.id == entry.id }, "a match while the list is hidden")
     }
 
     /// Back in the list with a word in the field, ⌘F returns to that word.

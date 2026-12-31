@@ -75,6 +75,17 @@ final class PauseKeyTests: XCTestCase {
         XCTAssertEqual([desk.pauses, desk.text.count], [0, 41])
     }
 
+    /// The first space is typed after a thought. Its neighbours still belong to the same row
+    /// when the last letter passes the five-second mark.
+    func testATypedRowOfSpacesCanCrossTheEndOfTheTypingInterval() {
+        var desk = Desk()
+        desk.type("x")
+        desk.press(.space(isRepeat: false), " ", after: PauseKey.typing - 0.1)
+        desk.type("  ", every: 0.2)
+        XCTAssertEqual(desk.text, "x   ")
+        XCTAssertEqual(desk.pauses, 0)
+    }
+
     /// A second dictation can listen already while the first is written, and can't be paused yet.
     func testASpaceThatCouldNotPauseDoesNotPutOffTheNext() {
         var desk = Desk()

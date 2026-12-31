@@ -85,8 +85,8 @@ extension AppState {
 
     /// Whoever taught their voice and turned "Only me" off wants to write everyone. Meanwhile the lips are off
     /// and the camera stays shut, and they come back with "Only me". A voice that is kept and can't be read was
-    /// taught, too.
-    var lipsRest: Bool { !voiceLockEnabled && (knowsVoice || voiceLockStore?.isUnreadable == true) }
+    /// taught, too, and keeps the lips resting whenever Voice Lock is inactive.
+    var lipsRest: Bool { !isVoiceLockActive && (knowsVoice || hasUnreadableVoiceProfile) }
 
     /// The lips' camera opens for two things only: a dictation of whoever writes for one person, with a voice that
     /// Ramble knows or without one, and a line that is read into the page of the lesson (`lipReadingSource`).
@@ -105,6 +105,7 @@ extension AppState {
                 turnOffLips()
                 return nil
             }
+            guard !hasUnreadableVoiceProfile else { return .page(.teachVoice) }
             guard lipsQuestion == nil else { return .askAboutLips }
             return turnOnLips()
         }

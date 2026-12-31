@@ -270,6 +270,9 @@ enum WelcomeTrialRules {
         case dictation
         /// Accessibility was skipped: local in-setup mic test into the scratchpad.
         case voiceNote
+
+        /// Only a first full dictation already has the panel to speak for it.
+        func announcesFailure(isAgain: Bool) -> Bool { isAgain || self == .voiceNote }
     }
 
     static func mode(accessibilityGranted: Bool) -> Mode {

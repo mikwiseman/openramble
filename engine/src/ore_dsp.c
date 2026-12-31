@@ -208,12 +208,14 @@ float ore_dsp_whisper_lift(ore_dsp_whisper_state * st, float * samples, int n_sa
 
     const int   sr        = st->sample_rate > 0 ? st->sample_rate : ORE_PREROLL_DEFAULT_SR;
     const int   frame_len = ORE_MAX(sr / 100, 32);  // 10 ms sub-frames (160 samples @ 16 kHz)
-    const float target    = st->target_rms > 1e-4f ? st->target_rms : 0.08f;
-    const float max_g     = st->max_gain >= 1.0f ? st->max_gain : 12.0f;
-    const float nfloor    = st->noise_floor > 0.0f ? st->noise_floor : 0.0008f;
-    float       knee      = st->knee;
+    const float target    = (isfinite(st->target_rms) && st->target_rms > 1e-4f) ? st->target_rms : 0.08f;
+    const float max_g     = (isfinite(st->max_gain) && st->max_gain >= 1.0f) ? st->max_gain : 12.0f;
+    const float nfloor    = (isfinite(st->noise_floor) && st->noise_floor > 0.0f) ? st->noise_floor : 0.0008f;
+    float       knee      = isfinite(st->knee) ? st->knee : 0.85f;
     if (knee < 0.25f) knee = 0.25f;
     if (knee > 0.98f) knee = 0.98f;
+    if (!isfinite(st->env_rms) || st->env_rms < 0.0f) st->env_rms = 0.0f;
+    if (!isfinite(st->current_gain) || st->current_gain < 1.0f) st->current_gain = 1.0f;
 
     double gain_sum = 0.0;
     int    n_frames = 0;
@@ -222,10 +224,15 @@ float ore_dsp_whisper_lift(ore_dsp_whisper_state * st, float * samples, int n_sa
         const int len = ORE_MIN(frame_len, n_samples - off);
         double    sq  = 0.0;
         for (int i = 0; i < len; ++i) {
-            const float v = samples[off + i];
+            float v = samples[off + i];
+            if (!isfinite(v)) {
+                v               = 0.0f;
+                samples[off + i] = 0.0f;
+            }
             sq += (double) v * (double) v;
         }
-        const float rms = sqrtf((float) (sq / (double) len));
+        float rms = sqrtf((float) (sq / (double) len));
+        if (!isfinite(rms)) rms = 1.0f;
 
         // Smooth envelope: fast attack on onset, gentle release to avoid pumping.
         if (st->env_rms <= 0.0f) {
@@ -274,7 +281,7 @@ void ore_dsp_cleaner_init(ore_dsp_cleaner_state * st, int sample_rate, float cut
     if (!st) return;
     memset(st, 0, sizeof(*st));
     const int   sr = sample_rate > 0 ? sample_rate : ORE_PREROLL_DEFAULT_SR;
-    float       fc = cutoff_hz > 0.0f ? cutoff_hz : ORE_DSP_DEFAULT_HPF_HZ;
+    float       fc = (isfinite(cutoff_hz) && cutoff_hz > 0.0f) ? cutoff_hz : ORE_DSP_DEFAULT_HPF_HZ;
     const float nyq = 0.45f * (float) sr;
     if (fc > nyq) fc = nyq;
 
@@ -313,13 +320,19 @@ int ore_dsp_clean_frame(ore_dsp_cleaner_state * st, float * samples, int n_sampl
     // Stage 1: 2nd-order Butterworth high-pass biquad (Direct Form II Transposed).
     const float b0 = st->b0, b1 = st->b1, b2 = st->b2;
     const float a1 = st->a1, a2 = st->a2;
-    float       z1 = st->z1, z2 = st->z2;
+    float       z1 = isfinite(st->z1) ? st->z1 : 0.0f;
+    float       z2 = isfinite(st->z2) ? st->z2 : 0.0f;
     for (int i = 0; i < n_samples; ++i) {
-        const float x = samples[i];
-        const float y = b0 * x + z1;
+        const float x = isfinite(samples[i]) ? samples[i] : 0.0f;
+        float       y = b0 * x + z1;
         z1            = b1 * x - a1 * y + z2;
         z2            = b2 * x - a2 * y;
-        samples[i]    = y;
+        if (!isfinite(y) || !isfinite(z1) || !isfinite(z2)) {
+            y  = 0.0f;
+            z1 = 0.0f;
+            z2 = 0.0f;
+        }
+        samples[i] = y;
     }
     st->z1 = z1;
     st->z2 = z2;
@@ -328,12 +341,15 @@ int ore_dsp_clean_frame(ore_dsp_cleaner_state * st, float * samples, int n_sampl
     // Scans for ultra-short high-crest bursts (<= max_click_ms) that spike far
     // above the surrounding background envelope and cleanly attenuate only the
     // burst span while leaving sustained speech intact.
-    const int   sr        = st->sample_rate > 0 ? st->sample_rate : ORE_PREROLL_DEFAULT_SR;
-    const int   max_w     = ORE_MAX((sr * (st->max_click_ms > 0 ? st->max_click_ms : 4)) / 1000, 8);
-    const int   ctx_w     = ORE_MAX(sr / 125, 32);  // 8 ms context window on each side
-    const float ratio     = st->click_ratio > 1.5f ? st->click_ratio : 5.5f;
-    const float floor_pk  = st->click_floor > 0.0f ? st->click_floor : 0.06f;
-    const float env_decay = 1.0f / (float) ORE_MAX(sr / 25, 64);  // ~40 ms slow tracker
+    const int     sr        = st->sample_rate > 0 ? st->sample_rate : ORE_PREROLL_DEFAULT_SR;
+    const int64_t click_ms  = st->max_click_ms > 0 ? (int64_t) st->max_click_ms : 4;
+    const int64_t max_w64   = ((int64_t) sr * click_ms) / 1000;
+    const int     max_w     = max_w64 < 8 ? 8 : (max_w64 > 1000000 ? 1000000 : (int) max_w64);
+    const int     ctx_w     = ORE_MAX(sr / 125, 32);  // 8 ms context window on each side
+    const float   ratio     = (isfinite(st->click_ratio) && st->click_ratio > 1.5f) ? st->click_ratio : 5.5f;
+    const float   floor_pk  = (isfinite(st->click_floor) && st->click_floor > 0.0f) ? st->click_floor : 0.06f;
+    const float   env_decay = 1.0f / (float) ORE_MAX(sr / 25, 64);  // ~40 ms slow tracker
+    if (!isfinite(st->env_rms) || st->env_rms < 0.0f) st->env_rms = 0.0f;
 
     int suppressed = 0;
     int i          = 0;
@@ -422,7 +438,7 @@ struct ore_dsp_aec_state {
 ore_dsp_aec_state * ore_dsp_aec_open(int n_taps, float step_size) {
     if (n_taps <= 0) n_taps = ORE_DSP_AEC_DEFAULT_TAPS;
     if (n_taps > 4096) n_taps = 4096;
-    if (step_size <= 0.0f) step_size = ORE_DSP_AEC_DEFAULT_STEP;
+    if (!isfinite(step_size) || step_size <= 0.0f) step_size = ORE_DSP_AEC_DEFAULT_STEP;
     if (step_size > 1.0f) step_size = 1.0f;
 
     ore_dsp_aec_state * st = (ore_dsp_aec_state *) calloc(1, sizeof(*st));
@@ -472,19 +488,19 @@ ore_status ore_dsp_aec(ore_dsp_aec_state * st, const float * mic, const float * 
     float       re   = st->ref_energy;
 
     for (int n = 0; n < n_samples; ++n) {
-        const float r = ref[n];
-        const float d = mic[n];
+        const float r = isfinite(ref[n]) ? ref[n] : 0.0f;
+        const float d = isfinite(mic[n]) ? mic[n] : 0.0f;
 
         // Advance circular buffer backwards so tap k is at (head + k) % L.
         head = (head == 0) ? (L - 1) : (head - 1);
         const float old_r = dl[head];
         dl[head]          = r;
         re += r * r - old_r * old_r;
-        if (++st->recalc_ctr >= 256 || re < 0.0f) {
+        if (++st->recalc_ctr >= 256 || re < 0.0f || !isfinite(re)) {
             st->recalc_ctr = 0;
             double sum     = 0.0;
             for (int k = 0; k < L; ++k) sum += (double) dl[k] * (double) dl[k];
-            re = (float) sum;
+            re = isfinite((float) sum) ? (float) sum : 0.0f;
         }
 
         // Split dot product around circular wrap to avoid modulo inside inner loop.
@@ -495,16 +511,18 @@ ore_status ore_dsp_aec(ore_dsp_aec_state * st, const float * mic, const float * 
         float * w2 = w + n1;
         for (int k = 0; k < head; ++k) yhat += w2[k] * dl[k];
 
-        const float err = d - yhat;
+        const float err = isfinite(d - yhat) ? (d - yhat) : 0.0f;
         out[n]          = err;
 
         // Track smoothed powers (fast attack on residual) for double-talk protection.
         const float d2 = d * d;
         const float y2 = yhat * yhat;
         const float e2 = err * err;
-        st->mic_pow    = (d2 > st->mic_pow ? 0.20f : 0.02f) * d2 + (d2 > st->mic_pow ? 0.80f : 0.98f) * st->mic_pow;
-        st->yhat_pow   = 0.98f * st->yhat_pow + 0.02f * y2;
-        st->err_pow    = (e2 > st->err_pow ? 0.25f : 0.02f) * e2 + (e2 > st->err_pow ? 0.75f : 0.98f) * st->err_pow;
+        if (isfinite(d2) && isfinite(y2) && isfinite(e2)) {
+            st->mic_pow  = (d2 > st->mic_pow ? 0.20f : 0.02f) * d2 + (d2 > st->mic_pow ? 0.80f : 0.98f) * st->mic_pow;
+            st->yhat_pow = 0.98f * st->yhat_pow + 0.02f * y2;
+            st->err_pow  = (e2 > st->err_pow ? 0.25f : 0.02f) * e2 + (e2 > st->err_pow ? 0.75f : 0.98f) * st->err_pow;
+        }
 
         if (st->yhat_pow > 1e-5f && st->err_pow < 0.20f * st->mic_pow) {
             st->converged = ORE_MIN(1.0f, st->converged + 0.005f);
@@ -512,7 +530,7 @@ ore_status ore_dsp_aec(ore_dsp_aec_state * st, const float * mic, const float * 
 
         // Adapt when far-end is active; once the echo path is locked, freeze
         // adaptation whenever residual energy spikes (near-end double-talk).
-        if (re > 1e-6f) {
+        if (re > 1e-6f && isfinite(re)) {
             float eff_mu = mu;
             if (st->converged > 0.5f && st->yhat_pow > 1e-5f) {
                 if (e2 > 2.0f * st->yhat_pow || st->err_pow > 0.30f * st->yhat_pow) {
@@ -520,8 +538,10 @@ ore_status ore_dsp_aec(ore_dsp_aec_state * st, const float * mic, const float * 
                 }
             }
             const float step = eff_mu * err / (re + eps);
-            for (int k = 0; k < n1; ++k) w[k] = 0.99999f * w[k] + step * dl1[k];
-            for (int k = 0; k < head; ++k) w2[k] = 0.99999f * w2[k] + step * dl[k];
+            if (isfinite(step)) {
+                for (int k = 0; k < n1; ++k) w[k] = 0.99999f * w[k] + step * dl1[k];
+                for (int k = 0; k < head; ++k) w2[k] = 0.99999f * w2[k] + step * dl[k];
+            }
         }
     }
 

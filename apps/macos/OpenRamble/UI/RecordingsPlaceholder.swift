@@ -78,7 +78,8 @@ struct RecordingsPlaceholder: Equatable {
 
     /// The line a recording carries forever when a requested side never arrived.
     static func degradedNote(for recording: MeetingRecordingMetadata) -> String? {
-        let microphoneMissing = recording.microphoneEverDeliveredAudio == false
+        let microphoneMissing = recording.screenOptions?.microphoneEnabled != false
+            && recording.microphoneEverDeliveredAudio == false
         let othersMissing = recording.systemAudio.wasRequested && !recording.systemAudio.everDeliveredAudio
         switch (microphoneMissing, othersMissing) {
         case (true, true):

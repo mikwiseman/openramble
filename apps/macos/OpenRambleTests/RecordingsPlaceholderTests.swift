@@ -89,6 +89,18 @@ final class RecordingsPlaceholderTests: XCTestCase {
             systemAudio: SystemAudioSummary(wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true)
         )
         XCTAssertNil(RecordingsPlaceholder.degradedNote(for: unknown), "old files must not look degraded")
+
+        let silentScreen = MeetingRecordingMetadata(
+            startedAt: Date(),
+            microphoneEverDeliveredAudio: false,
+            systemAudio: SystemAudioSummary(wasRequested: false),
+            captureKind: .screen,
+            screenOptions: ScreenRecordingOptions(microphoneEnabled: false, systemAudioEnabled: false)
+        )
+        XCTAssertNil(
+            RecordingsPlaceholder.degradedNote(for: silentScreen),
+            "screen recordings made with no voice must not claim the microphone failed"
+        )
     }
 
     func testNothingIsCoveredOrThrownAwayUntilThePersonAsks() {

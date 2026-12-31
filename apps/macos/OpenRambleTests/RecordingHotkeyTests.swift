@@ -120,6 +120,35 @@ final class RecordingHotkeyTests: XCTestCase {
         try await waitUntil { state.meetingState == .idle }
     }
 
+    func testStopBeforeTheStartTaskRunsOpensNoMicrophone() async throws {
+        harness.permissions.microphoneGranted = true
+        harness.defaults.set(true, forKey: AppState.systemAudioDeclinedKey)
+        let state = harness.makeState()
+        harness.recordingMonitor.onPress?()
+        XCTAssertEqual(state.meetingState, .starting)
+        harness.recordingMonitor.onPress?()
+        try await waitUntil { state.meetingState != .starting }
+        XCTAssertEqual(state.meetingState, .idle)
+        XCTAssertEqual(harness.meetingCapture.startCount, 0)
+        XCTAssertTrue(state.recordings.isEmpty)
+    }
+
+    func testTheOtherChordDuringAudioStartupFilesWhatAlreadyArrived() async throws {
+        harness.permissions.microphoneGranted = true
+        harness.defaults.set(true, forKey: AppState.systemAudioDeclinedKey)
+        let state = harness.makeState()
+        let chord = harness.screenRecordingMonitor
+        harness.meetingCapture.duringStart = { [weak state] in
+            XCTAssertEqual(state?.meetingState, .starting)
+            chord.onPress?()
+        }
+        harness.recordingMonitor.onPress?()
+        try await waitUntil { state.meetingState != .starting && state.meetingState != .stopping }
+        XCTAssertEqual(state.meetingState, .idle)
+        XCTAssertEqual(harness.meetingCapture.stopCount, 1)
+        XCTAssertEqual(state.recordings.count, 1)
+    }
+
     // MARK: The screen
 
     /// Recording the screen has a chord of its own: the Record chord with

@@ -336,6 +336,25 @@ final class WindowDeleteTests: XCTestCase {
         XCTAssertNil(window.isListHidden, "it lay over the page")
     }
 
+    func testReturnCannotReplaceALaterChoiceBeforeDelete() async throws {
+        let state = try library(["First lighthouse", "Second lighthouse"])
+        let window = WindowModel(), list = ListModel(), player = RecordingPlayer()
+        window.search.find = { await state.searchHistory($0) }
+        list.sort(state, window)
+        let order = list.contents.order
+        window.search.query = "lighthouse"
+        list.openFirst(state, window, player) { XCTFail("the old Return took the keyboard") }
+        window.open(order[1])
+        for _ in 0..<12_000 where window.search.results == nil { try await Task.sleep(for: .milliseconds(5)) }
+        guard window.search.results != nil else { return XCTFail("The search never answered") }
+        list.sort(state, window)
+        XCTAssertEqual(list.contents.order, order)
+        XCTAssertEqual(window.page.open, order[1])
+        window.delete(window.page.chosen.intersection(list.contents.order), in: state, player: player)
+        state.reloadHistoryForTests()
+        XCTAssertEqual(state.history.map(\.id), [order[0]])
+    }
+
     /// Naming another recording kept the first field open and lost its name.
     func testTheNameBeingWrittenIsKeptWhenAnotherOneBegins() throws {
         let state = harness.makeState()

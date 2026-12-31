@@ -1031,6 +1031,31 @@ ore_status ore_place_add(ore_place * p, const float * const raw48[3], int n48) {
     tk->lesson_dbfs = plc_compute_lesson_dbfs(cr16[0], n16);
     free(r16);
 
+    int take_ok = isfinite(tk->sref.ild01_db) && isfinite(tk->sref.ild02_db) &&
+                  isfinite(tk->sref.tdoa01_us) && isfinite(tk->sref.tdoa02_us) &&
+                  isfinite(tk->lesson_dbfs);
+    for (int b = 0; take_ok && b < ORE_PLACE_RTF_BANDS; ++b) {
+        for (int c = 0; c < 3; ++c) {
+            if (!isfinite(tk->sref.rtf_re[b][c]) || !isfinite(tk->sref.rtf_im[b][c])) {
+                take_ok = 0;
+                break;
+            }
+        }
+    }
+    for (int f = 0; take_ok && f < PLC_BINS_16K; ++f) {
+        double mx = 0.0;
+        for (int i = 0; i < 9; ++i) {
+            if (!isfinite(tk->dn[f][i])) { take_ok = 0; break; }
+            const double a = fabs(tk->dn[f][i]);
+            if (a > mx) mx = a;
+        }
+        if (take_ok && !isfinite((float) mx)) take_ok = 0;
+    }
+    if (!take_ok) {
+        free(tk);
+        return ORE_ERR_INVALID;
+    }
+
     if (p->n_takes < PLC_MAX_TAKES) {
         p->takes[p->n_takes++] = *tk;
     } else {

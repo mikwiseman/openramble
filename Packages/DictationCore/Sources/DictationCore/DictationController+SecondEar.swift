@@ -658,7 +658,11 @@ extension DictationController {
                 let sound = Array(samples[range]), known = stretch.known.map(\.text).joined(separator: " ")
                 guard let raw = await inTime(end, { await english(sound, known) }),
                       let text = door.admit(untimed: raw, heard: range) else { continue }
-                read[index] = MixedEar.timed(text, like: stretch.first, in: stretch.time)
+                let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !trimmed.isEmpty,
+                      !EnglishEyesRule.runaway(trimmed, seconds: Double(sound.count) / 16_000),
+                      !EnglishEyesRule.loops(trimmed) else { continue }
+                read[index] = MixedEar.timed(trimmed, like: stretch.first, in: stretch.time)
             }
         }
         guard !Task.isCancelled else { return nil }
@@ -801,13 +805,30 @@ extension DictationController {
 
     /// Whether a whisper is most likely somebody else's: `WhisperMode.isUnlikeThePerson`. Asked
     /// only where Ramble knows the person's whisper: nobody else has a `listener`.
-    static func isSomebodyElsesWhisper(
-        _ samples: [Float], by listener: LeadingEarSource.Listener?, in scope: TakeScope, refused: RefusedSound
+    func isSomebodyElsesWhisper(
+        _ samples: [Float], by listener: LeadingEarSource.Listener?, in scope: TakeScope, refused: RefusedSound,
+        retryUntil: ContinuousClock.Instant? = nil
     ) async -> Bool {
-        guard let listener, let voice = await wholeVoice(
-            of: samples, by: listener, in: scope, limit: whisperPatience, refused: refused
-        ) else { return false }
-        return WhisperMode.isUnlikeThePerson(voice.whisperSteps)
+        guard let listener else { return false }
+        if let voice = await Self.wholeVoice(
+            of: samples, by: listener, in: scope, limit: Self.whisperPatience, refused: refused
+        ) {
+            return WhisperMode.isUnlikeThePerson(voice.whisperSteps)
+        }
+        // Releasing the next key ends optional waits, including an unfinished voice check.
+        // That take may already be gone. Give the check only the time left in the blank reading.
+        guard let retryUntil, lastAdmission != scope.id, scope.isAlive, scope.remaining() == .zero,
+              samples.count <= Self.longestWhisper else { return false }
+        let allowed = SecondReadingDoor(refused).allowedAudio(in: samples)
+        guard !allowed.isEmpty else { return false }
+        let left = ContinuousClock.now.duration(to: retryUntil)
+        guard left > .zero else { return true }
+        do {
+            let voice = try await withTranscriptionDeadline(left) { await listener(allowed) }
+            return WhisperMode.isUnlikeThePerson(voice?.whisperSteps ?? [])
+        } catch {
+            return true
+        }
     }
 
     /// Whether others talk in a take and the person doesn't: `OthersOnly`.

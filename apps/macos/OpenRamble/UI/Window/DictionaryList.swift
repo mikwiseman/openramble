@@ -314,6 +314,11 @@ struct DictionaryRemoval: Equatable {
         }
     }
 
+    /// Only removing part of the row in the fields ends that edit.
+    func affects(_ row: DictionaryList.Row) -> Bool {
+        words.contains { row.has($0.entry) } || texts.contains { row.has($0.entry) }
+    }
+
     /// Each one at its old place. What was taught again meanwhile stays as it
     /// is now.
     func back(into now: [DictionaryReplacement]) -> [DictionaryReplacement] {
@@ -363,9 +368,22 @@ extension AppState {
         }
     }
 
+    /// An import can replace the words behind the same ids while the form is open.
+    private func stillInDictionary(_ row: DictionaryList.Row) -> Bool {
+        let current = switch row.content {
+        case let .word(group): replacements.filter { $0.written == group.written } == group.entries
+        case let .text(snippet): snippets.contains(snippet)
+        }
+        if !current {
+            notify(DictationNotice(kind: .warning, topic: .dictionary, message: L10n.tr("Couldn’t save the change.")))
+        }
+        return current
+    }
+
     /// Puts a changed draft in the place of a row. The id of the row it is now, or nil when it was
     /// not saved: the app has said why.
     func changeInDictionary(_ row: DictionaryList.Row, to draft: DictionaryDraft) -> String? {
+        guard stillInDictionary(row) else { return nil }
         let entries = row.entries(of: draft)
         if case let .word(group) = row.content, entries.allSatisfy({ $0.kind == .word }) {
             return changeWord(group, to: entries)
@@ -407,6 +425,12 @@ extension AppState {
         let old = snippets.indices.filter { phrases.contains(DictionaryDraft.key(snippets[$0].trigger)) }
         if !old.isEmpty { removeSnippets(at: IndexSet(old)) }
         return DictionaryList.Row.id(ofWord: written)
+    }
+
+    func removeFromDictionary(_ row: DictionaryList.Row, only part: UUID?) -> DictionaryRemoval? {
+        guard stillInDictionary(row) else { return nil }
+        let taken = DictionaryRemoval(row, only: part, words: replacements, texts: snippets)
+        return removeFromDictionary(taken) ? taken : nil
     }
 
     /// Whether it is gone now.

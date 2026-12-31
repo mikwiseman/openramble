@@ -51,10 +51,11 @@ public final class RecallSearch {
 
     private func look() {
         looking?.cancel()
+        // The same query can have a different answer after a library change.
+        answered = nil
         guard !isBlank else {
             looking = nil
             results = nil
-            answered = nil
             return
         }
         looking = Task { [query, pause] in

@@ -78,9 +78,10 @@ public struct LipsReport: Sendable, Equatable {
     /// knew who asked them.
     init(_ sight: Sight, _ outcome: Outcome, alone: Alone? = nil) {
         let wereAsked = outcome == .noSay || outcome == .tooLate && sight.problem != .noAnswer
+        let missedCamera = !sight.isOpen && sight.problem == .noPictures && Self.blamesTheWhisper.contains(outcome)
         self.init(
             isCameraOpen: sight.isOpen, face: sight.face, pictures: sight.pictures,
-            outcome: wereAsked ? sight.problem ?? outcome : outcome
+            outcome: wereAsked || missedCamera ? sight.problem ?? outcome : outcome
         )
         (self.alone, opened) = (alone, sight.opened)
     }
