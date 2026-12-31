@@ -11144,7 +11144,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La copia non appena è pronta. Gli Appunti restano su questo %@."
+            "value": "Copia le dettature registrate nell’app solo negli appunti di questo %@."
           }
         },
         "lt": {
@@ -18768,7 +18768,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ogni dettatura conserva il suo audio. Tocca una parola per ascoltare quel momento."
+            "value": "Apri una dettatura salvata con l’audio e tocca una parola per ascoltarla."
           }
         },
         "lt": {
@@ -24354,7 +24354,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Io parlo, Ramble scrive e la stanza resta fuori."
+            "value": "Io parlo, Ramble scrive e il rumore di fondo resta fuori."
           }
         },
         "lt": {
@@ -28862,7 +28862,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non ci sono ancora dettature."
+            "value": "Nessun testo salvato disponibile."
           }
         },
         "lt": {
@@ -43422,7 +43422,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il riconoscimento del parlato, i nomi delle voci, i testi rapidi e le riscritture avvengono su questo %@. Nessun account, nessuna statistica d'uso, nessuna telemetria."
+            "value": "Il riconoscimento del parlato, le etichette delle voci, i testi rapidi e le riscritture avvengono su questo %@. Nessun account, nessuna statistica d'uso, nessuna telemetria."
           }
         },
         "lt": {
@@ -48259,7 +48259,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossibile leggere quell'audio."
+            "value": "Ramble non ha potuto aprire il file o salvare la dettatura."
           }
         },
         "lt": {
@@ -52127,7 +52127,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le parole della tua dettatura più recente."
+            "value": "L’ultima dettatura salvata con del testo."
           }
         },
         "lt": {
@@ -58975,7 +58975,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trascrive le parole dette in un file audio, su questo dispositivo. Il file viene salvato come dettatura in Ramble."
+            "value": "Trascrive le parole dette in un file audio, su questo dispositivo. Per farlo, Ramble deve poter salvare la dettatura."
           }
         },
         "lt": {
