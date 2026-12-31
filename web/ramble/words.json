@@ -593,7 +593,7 @@
     "web.unreached": "Hämtningen misslyckades. Kontrollera anslutningen och försök igen.",
     "web.busy": "Servern med talmodellen fungerar inte just nu. Försök igen senare.",
     "web.damaged": "Talmodellen är skadad. Hämta den igen.",
-    "web.memory": "Minnet räcker inte till talmodellen. Stäng den här fliken och öppna sidan igen.",
+    "web.memory": "Minnet räcker inte till talmodellen. Frigör minne och välj ”Försök igen” på den här fliken.",
     "web.broken": "Något gick fel. Försök igen.",
     "web.unreadable": "Filen har inget ljud som Ramble kan läsa.",
     "web.old": "Den här webbläsaren kan inte köra Ramble. Det kan appen.",
