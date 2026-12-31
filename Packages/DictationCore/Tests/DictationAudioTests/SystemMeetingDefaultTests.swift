@@ -4,17 +4,24 @@ import XCTest
 @testable import DictationAudio
 
 /// A live recording's default policy, per channel: quiet playback from the
-/// other side is decoded, while the microphone keeps its floor and the echo
-/// gate still keeps the speakers out of You.
+/// other side is decoded, a quiet voice in a meeting in one room too, and the
+/// echo gate still keeps the speakers out of You.
 final class SystemMeetingDefaultTests: XCTestCase {
     func testQuietSystemAudioIsSubmittedByDefault() async throws {
         let refs = try await capture(system: signal(peak: 0.006))
         XCTAssertEqual(refs.map(\.channel), [.system])
     }
 
-    func testQuietMicrophoneKeepsItsExistingThreshold() async throws {
-        let refs = try await capture(microphone: signal(peak: 0.006))
-        XCTAssertTrue(refs.isEmpty)
+    func testAQuietVoiceIsSubmittedInAMeetingInOneRoomAndNotInACall() async throws {
+        var quiet = signal(peak: 0.006)
+        for frame in 0..<4_800 { quiet[frame] *= 0.1 }
+        let silent = [Float](repeating: 0, count: quiet.count)
+        for system in [nil, silent] {
+            let refs = try await capture(microphone: quiet, system: system, leadingSilence: true)
+            XCTAssertEqual(refs.map(\.channel), [.microphone])
+        }
+        let refs = try await capture(microphone: quiet, system: signal(peak: 0.1, seed: 97), leadingSilence: true)
+        XCTAssertEqual(refs.map(\.channel), [.system])
     }
 
     func testLoudIndependentMicrophoneStillProducesASegment() async throws {

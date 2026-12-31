@@ -42,6 +42,22 @@ final class CrossTalkGateTests: XCTestCase {
         XCTAssertFalse(gate.classify(microphone: noise(512, seed: 7, amplitude: 0.1), system: noise(512, seed: 8, amplitude: 0.001)).isEcho)
     }
 
+    /// In one room somebody who sits far from the Mac is quiet. In a call quiet sound
+    /// leaks out of the loudspeakers or is a colleague at the next desk.
+    func testAQuietVoiceBelongsToAMeetingInOneRoomAndNotToACall() {
+        var gate = CrossTalkGate()
+        let quiet = [Float](repeating: 0.01, count: 1_600), silence = [Float](repeating: 0.001, count: 1_600)
+        func hears(_ system: [Float], blocks: Int = 1, _ peak: Float) -> Bool {
+            for _ in 0..<blocks { _ = gate.classify(microphone: quiet, system: system) }
+            return gate.mayBelong(peak: peak)
+        }
+        XCTAssertTrue(hears(silence, 0.01), "nobody has played anything yet")
+        XCTAssertFalse(hears([Float](repeating: 0.01, count: 1_600), 0.01), "a call")
+        XCTAssertTrue(gate.mayBelong(peak: 0.05), "the person is close to the Mac")
+        XCTAssertFalse(hears(silence, blocks: 590, 0.01), "the other side listens")
+        XCTAssertTrue(hears(silence, blocks: 10, 0.01), "it was only a sound the Mac made")
+    }
+
     func testMismatchedOrEmptyBlocksAreNotEcho() {
         var gate = CrossTalkGate()
         XCTAssertFalse(gate.classify(microphone: [], system: []).isEcho)

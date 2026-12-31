@@ -49,6 +49,12 @@ public struct CrossTalkGate: Sendable, Equatable {
         /// words inside it are not lost — a segment carries up to a second of
         /// what precedes its first speech.
         public var holdFrames: Int
+        /// From this peak on, the other side plays.
+        public var audiblePeak: Float
+        /// From this peak on, sound in the microphone is close to the Mac.
+        public var closePeak: Float
+        /// How long after the other side played it is still a call.
+        public var callFrames: Int
 
         public init(
             activationRMS: Float = 0.005,
@@ -57,7 +63,10 @@ public struct CrossTalkGate: Sendable, Equatable {
             lagStepFrames: Int = 32,
             windowFrames: Int = 5_120,
             decisionFrames: Int = 1_600,
-            holdFrames: Int = 4_800
+            holdFrames: Int = 4_800,
+            audiblePeak: Float = 0.005,
+            closePeak: Float = 0.02,
+            callFrames: Int = 960_000
         ) {
             self.activationRMS = activationRMS
             self.echoCorrelation = echoCorrelation
@@ -66,6 +75,9 @@ public struct CrossTalkGate: Sendable, Equatable {
             self.windowFrames = windowFrames
             self.decisionFrames = decisionFrames
             self.holdFrames = holdFrames
+            self.audiblePeak = audiblePeak
+            self.closePeak = closePeak
+            self.callFrames = callFrames
         }
     }
 
@@ -84,6 +96,8 @@ public struct CrossTalkGate: Sendable, Equatable {
     private var framesSinceDecision: Int?
     private var lastMatch: (lag: Int?, correlation: Float) = (nil, 0)
     private var holdRemaining = 0
+    /// Frames since the other side last played; `nil` if it never did.
+    private var sinceOthers: Int?
 
     public init(parameters: Parameters = Parameters()) {
         self.parameters = parameters
@@ -94,6 +108,7 @@ public struct CrossTalkGate: Sendable, Equatable {
             && lhs.microphoneWindow == rhs.microphoneWindow
             && lhs.systemWindow == rhs.systemWindow
             && lhs.holdRemaining == rhs.holdRemaining
+            && lhs.sinceOthers == rhs.sinceOthers
     }
 
     /// Whether this microphone block is the speakers rather than the person.
@@ -105,6 +120,11 @@ public struct CrossTalkGate: Sendable, Equatable {
         microphoneWindow = Array((microphoneWindow + microphone).suffix(parameters.windowFrames))
         systemWindow = Array((systemWindow + system).suffix(parameters.windowFrames + parameters.maximumLagFrames))
         holdRemaining = max(0, holdRemaining - microphone.count)
+        if system.contains(where: { abs($0) >= parameters.audiblePeak }) {
+            sinceOthers = 0
+        } else if let frames = sinceOthers {
+            sinceOthers = frames + system.count
+        }
 
         let systemRMS = Self.rms(systemWindow.suffix(microphoneWindow.count))
         let systemIsActive = systemRMS >= parameters.activationRMS
@@ -128,6 +148,15 @@ public struct CrossTalkGate: Sendable, Equatable {
         return Verdict(isEcho: holdRemaining > 0, lagFrames: lastMatch.lag, correlation: lastMatch.correlation)
     }
 
+    /// Whether sound of this loudness in the microphone may belong to the
+    /// meeting. In one room somebody who sits far from the Mac is quiet. In a
+    /// call the person is close, and what is quiet leaks out of the loudspeakers
+    /// or is a colleague at the next desk.
+    public func mayBelong(peak: Float) -> Bool {
+        guard let sinceOthers, sinceOthers < parameters.callFrames else { return true }
+        return peak >= parameters.closePeak
+    }
+
     /// Forget the recent past — after a pause, or a route change.
     public mutating func reset() {
         microphoneWindow = []
@@ -135,6 +164,7 @@ public struct CrossTalkGate: Sendable, Equatable {
         framesSinceDecision = nil
         lastMatch = (nil, 0)
         holdRemaining = 0
+        sinceOthers = nil
     }
 
     /// The lag at which the microphone window best matches the system side,
