@@ -1,4 +1,5 @@
 import DictationCore
+import LocalASR
 import RambleCore
 import XCTest
 
@@ -68,6 +69,28 @@ final class AroundPageTests: XCTestCase {
 
         let withTyping = AroundFacts(hearsYou: true, typesForYou: true, knowsTheWords: true)
         XCTAssertTrue(withTyping.canFinishOnboarding)
+    }
+
+    /// On slow or stalled internet the download step lets the person cancel
+    /// and reassures them they can keep working meanwhile.
+    func testTheWaitStepOffersCancelAndBackgroundNoteWhileDownloading() {
+        let downloading = ModelState.downloading(receivedBytes: 100, totalBytes: 908)
+        XCTAssertEqual(
+            AroundWait.downloadingNote(for: downloading),
+            "You can keep working. The download won’t be interrupted."
+        )
+        XCTAssertNil(AroundWait.downloadingNote(for: .notInstalled))
+        XCTAssertNil(AroundWait.downloadingNote(for: .ready(directory: URL(fileURLWithPath: "/tmp"))))
+
+        let status = ModelStatus.make(
+            state: downloading,
+            place: .onboarding,
+            downloadMegabytes: 908,
+            isEngineReady: false,
+            isPreparingEngine: false
+        )
+        XCTAssertTrue(AroundWait.offersCancel(acts: WelcomeModel(downloading, status: status).acts))
+        XCTAssertFalse(AroundWait.offersCancel(acts: [.install]))
     }
 
     func testWhoeverComesToRambleIsShownAround() {

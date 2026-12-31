@@ -348,11 +348,19 @@ private struct AroundWords: View {
         lead(isWarmingUp ? (status.progressLabel ?? status.detail ?? model.hint) : model.hint).monospacedDigit()
         underTheLead {
             if let share = isWarmingUp ? status.progress : model.progress {
-                ProgressView(value: min(max(share, 0), 1))
-                    .progressViewStyle(.linear)
-                    .tint(Bauspiel.Palette.ink)
-                    .frame(maxWidth: 280)
-                    .accessibilityHidden(true)
+                VStack(spacing: 12) {
+                    ProgressView(value: min(max(share, 0), 1))
+                        .progressViewStyle(.linear)
+                        .tint(Bauspiel.Palette.ink)
+                        .frame(maxWidth: 280)
+                        .accessibilityHidden(true)
+                    if !isWarmingUp, let note = AroundWait.downloadingNote(for: state.modelState) {
+                        Text(note)
+                            .written(WindowType.small, Bauspiel.Palette.secondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
         }
         .onChange(of: state.speechModelStatus.announcement) { _, now in
@@ -616,7 +624,12 @@ private struct AroundButtons: View {
         case .typing:
             otherTypingActs
             skip
-        case .wait: EmptyView()
+        case .wait:
+            let status = state.speechModelStatus
+            if AroundWait.offersCancel(acts: WelcomeModel(state.modelState, status: status).acts) {
+                quiet(status.title(for: .cancel), state.cancelModelInstall)
+                    .accessibilityHint(status.hint(for: .cancel))
+            }
         case .key, .whisper: keyOthers
         case .better:
             quiet(L10n.tr("Not now")) {

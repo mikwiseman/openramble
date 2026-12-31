@@ -1,5 +1,6 @@
 import DictationCore
 import Foundation
+import LocalASR
 
 // The first minutes with Ramble are played, not read: every scene asks for one
 // thing, and Ramble answers. What comes next is decided here, out of what
@@ -70,6 +71,17 @@ enum AroundWait {
         guard modelReady else { return false }
         if isEngineReady || hasEngineBeenReady { return true }
         return !isPreparingEngine
+    }
+
+    /// Reassurance shown under the bar while the speech model downloads.
+    static func downloadingNote(for state: ModelState) -> String? {
+        guard case .downloading = state else { return nil }
+        return L10n.tr("You can keep working. The download won’t be interrupted.")
+    }
+
+    /// Whether the download step offers a secondary Cancel button.
+    static func offersCancel(acts: [ModelStatus.Action]) -> Bool {
+        acts.contains(.cancel)
     }
 }
 
