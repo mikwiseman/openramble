@@ -208,7 +208,7 @@
     <string name="settings_voice_lock_reset_title">Ištrinti jūsų balsą iš Ramble?</string>
     <string name="settings_voice_lock_reset_body">Tada Ramble vėl užrašys, ką sako visi, kol iš naujo pridėsite savo balsą.</string>
     <string name="settings_block_screenshots">Blokuoti ekrano kopijas</string>
-    <string name="settings_block_screenshots_note">Paslepia Ramble ir neseniai naudotų programų sąraše.</string>
+    <string name="settings_block_screenshots_note">Paslepia Ramble turinį ir neseniai naudotų programų sąraše.</string>
     <string name="notice_discarded">Atmesta</string>
     <string name="stage_headline">Bakstelėkite ir kalbėkite.</string>
     <string name="stage_tap_to_finish">Bakstelėkite ir baikite</string>
@@ -279,10 +279,10 @@
     <string name="walk_title">Pasivaikščiojimas</string>
     <string name="walk_pause_note">Nesiklauso, kol nepratęsite.</string>
     <string name="walk_flag_note">Pažymi šią vietą įraše.</string>
-    <string name="walk_last_flag">Paskutinė žyma: %1$s</string>
+    <string name="walk_last_flag">Paskutinė žymė: %1$s</string>
     <string name="walk_finish_note">Nustoja klausytis ir užrašo jūsų žodžius.</string>
-    <string name="moment_flag">Žyma</string>
-    <string name="flags_count">Žymos: %1$d</string>
+    <string name="moment_flag">Žymė</string>
+    <string name="flags_count">Žymės: %1$d</string>
     <string name="history_flagged">Pažymėti</string>
     <string name="stats_title">Jūsų skaičiai</string>
     <string name="take_parts">Dalys: %1$d</string>
