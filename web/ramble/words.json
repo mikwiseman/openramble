@@ -89,7 +89,7 @@
     "web.unreached": "Overførslen mislykkedes. Tjek forbindelsen, og prøv igen.",
     "web.busy": "Serveren med talemodellen virker ikke lige nu. Prøv igen senere.",
     "web.damaged": "Talemodellen er beskadiget. Hent den igen.",
-    "web.memory": "Der er for lidt hukommelse til talemodellen. Luk denne fane, og åbn siden igen.",
+    "web.memory": "Der er for lidt hukommelse til talemodellen. Frigør hukommelse, og vælg »Prøv igen« på denne fane.",
     "web.broken": "Noget gik galt. Prøv igen.",
     "web.unreadable": "Filen har ingen lyd, som Ramble kan læse.",
     "web.old": "Denne browser kan ikke køre Ramble. Det kan appen.",
