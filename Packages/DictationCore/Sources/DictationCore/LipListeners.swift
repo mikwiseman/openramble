@@ -105,6 +105,9 @@ struct LipLook: Sendable {
     var isAsked: @Sendable () -> Void = {}
     /// Told where the time was over before the English model or the lips had answered.
     var cameTooLate: @Sendable () -> Void = {}
+    /// Only after two misses. The film can confirm a settled sentence
+    /// after the words land, without deciding whether they go in.
+    var settledMatch: ReadyLatch<KnownMouth.Evidence>?
 }
 
 /// The ears in `LipTeam`: they say how likely a sentence is, and whose voice it was.
@@ -176,7 +179,16 @@ public struct LipListeners: Sendable {
             && 2 * LipTeam.words(second).count > ears.count
         // Asked before this take has its say about the mouth.
         let isThePersons = look.mouth.isThePersons()
-        if isSettled, isProven, !ears.isEmpty, isThePersons { return earsAgree ? Said(text: second, byMouth: false) : nil }
+        if isSettled, isProven, !ears.isEmpty, isThePersons {
+            let settled = earsAgree ? Said(text: second, byMouth: false) : nil
+            guard let match = look.settledMatch else { return settled }
+            if let settled { look.hasHeard(settled) }
+            if let seen = await look.read(), !Task.isCancelled,
+               let near = await likeness(samples).flatMap(Self.middle), !Task.isCancelled, look.isWanted {
+                match.resolve(.init(lips: seen.sentence, locked: first, english: second, following: own, likeness: near))
+            }
+            return settled
+        }
 
         let ofTheEars = isAlone ? nil : own.map { Self.heardBesideOthers(first, second, $0) }
         func said(_ text: String, byMouth: Bool = false, lips: LipsSaid? = nil) -> Said {

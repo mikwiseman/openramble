@@ -4557,7 +4557,7 @@ public final class DictationController {
         /// What the English model heard in that take.
         var englishEars: [String] = []
         /// What may show whose mouth it is, and whether the judge knew the voice.
-        var aboutMouth: (mouth: KnownMouth, evidence: KnownMouth.Evidence, isJudged: Bool)?
+        var aboutMouth: (mouth: KnownMouth, evidence: KnownMouth.Evidence, isJudged: Bool, clearsMissesOnly: Bool)?
         // The microphones are aimed at whoever sits at this Mac, taught voice or not.
         let isUntaught = knowsVoice?() == false && !recognized.usedSpeakerConditioning
         if let signs = recording.aimSigns, !suppressedByVoiceLock, recognized.usedSpeakerConditioning || isUntaught,
@@ -4567,6 +4567,7 @@ public final class DictationController {
             let mayLook = !isUntaught || signs.isWhisper && LipListeners.mayHelpSomebodyNew(signs, in: samples)
             var look = primaryIntact && mayLook ? lookAtLips(of: samples, for: session) : nil
             let lipsAreLate = ReadyLatch<Bool>(), lipsWereAsked = ReadyLatch<Bool>()
+            if !isUntaught, look?.mouth.isDoubted == true { look?.settledMatch = ReadyLatch() }
             look?.cameTooLate = { lipsAreLate.resolve(true) }
             look?.isAsked = { lipsWereAsked.resolve(true) }
             let isGuess = signs.isWhisper && source.sureEnglish != nil
@@ -4592,6 +4593,10 @@ public final class DictationController {
                 await finishWithoutInsertion(session: session)
                 return
             }
+            // The camera had no say over these words. Only a successful paste can clear old misses.
+            if let look, let match = look.settledMatch?.currentValue {
+                aboutMouth = (look.mouth, match, false, true)
+            }
             isReadTwice = read != .notAsked
             readTwiceRoute = (session, read.route)
             if isGuess, !isReadTwice { limitOptionalWork(scope, from: releasedAt, hasCleaner: cleaner(for: session) != nil) }
@@ -4613,7 +4618,9 @@ public final class DictationController {
                 // without them would need the same questions all over again.
                 byMouth = mouth
                 lipsAreSure = lips?.areSure == true
-                if let look, let seen = lips?.evidence { aboutMouth = (look.mouth, seen, voiceSays == .pasteFromClearest) }
+                if let look, let seen = lips?.evidence {
+                    aboutMouth = (look.mouth, seen, voiceSays == .pasteFromClearest, false)
+                }
                 lipSentence = lips.map { (with: text, without: $0.without) }
                 englishEars = lips?.english ?? []
                 if lips != nil { onLips?(true) }
@@ -6299,7 +6306,8 @@ public final class DictationController {
             if let aboutMouth, aboutMouth.isJudged || !acceptedFromCamera, !isInUnasked, !transformed, !cameraOff,
                !wordsDidNotLand, shouldContinue(session), !isRunningTakeDeleted,
                let proof = aboutMouth.evidence.proof(typed: finalOutput.text) {
-                aboutMouth.mouth.accept(proof)
+                if aboutMouth.clearsMissesOnly { aboutMouth.mouth.clearMisses() }
+                else { aboutMouth.mouth.accept(proof) }
             }
             // Publish waiting words right before the final notice so a Delete all
             // crossing the archive wait cannot suppress the memory-only block.

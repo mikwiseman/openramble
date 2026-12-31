@@ -2265,6 +2265,57 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    /// A settled whisper can clear two misses only if the voice check
+    /// let the words through. A visitor can agree with both readers too.
+    func testOnlyAnAcceptedWhisperClearsTwoMisses() async throws {
+        for (likeness, accepted) in [(Float(0.27), false), (Float(0.45), true)] {
+            let mouth = LipTakeCoordinator(knowsMouth: true)
+            func beside() async throws -> String? {
+                let lips = "bring the green cup"
+                let ear = Self.withLips(
+                    second: "so many of us had to wait", own: "they all know a man who sold it", likeness: 0.05
+                )
+                let look = LipLook(mouth: mouth.mouth) {
+                    LipReading(sentence: lips, sureness: -0.1) { texts in
+                        texts.map { text in Array(repeating: text == lips ? -0.1 : -4, count: text.split(separator: " ").count + 1) }
+                    }
+                }
+                let read = try await DictationController.readTwice(
+                    XCTUnwrap(AimSigns([1, 0, 0, 0, 0, -1])),
+                    recognized: ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true),
+                    samples: Self.whisperNoise, by: ear, expectsEnglish: true,
+                    scope: TakeScope(), look: look, isProven: true, begins: {}
+                )
+                return read.words(orFirst: "")
+            }
+            for _ in 0..<2 {
+                let heard = try await beside()
+                XCTAssertEqual(heard, "bring the green cup")
+            }
+            let doubted = try await beside()
+            XCTAssertNotEqual(doubted, "bring the green cup")
+
+            let clear = "send the new blue file"
+            var ear = Self.withLips(second: clear, own: clear, likeness: likeness)
+            ear.whisperVoice = { _ in
+                Self.voice(likeness: likeness, steps: Self.whisperSteps(spoken: likeness, whispered: 0.23))
+            }
+            let take = try await runTake(
+                samples: Self.whisperNoise, signs: AimSigns([0, 1, 0, 0, 0, 0]),
+                transcribeSamples: { _ in
+                    ASRResult(text: clear, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear, configure: { controller in
+                    Self.lookAtOneFace(controller, says: clear, mouth: mouth, joiner: OneSentence(says: clear))
+                }
+            )
+            XCTAssertEqual(take.typed, accepted ? [Self.written(clear)] : [])
+            XCTAssertEqual(take.leftOut, accepted ? nil : Self.written(clear))
+            let next = try await beside()
+            XCTAssertEqual(next == "bring the green cup", accepted, "likeness \(likeness)")
+        }
+    }
+
     /// Everybody in this room is a neighbour: the only face, the voice and both readings. The
     /// judge says so, and the voice is nothing like the person's. Whatever is known about the
     /// mouth that usually sits there, the words wait. And the neighbour's mouth learns nothing

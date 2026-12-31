@@ -104,6 +104,16 @@ final class KnownMouth: @unchecked Sendable {
 
     var isRemembered: Bool { lock.withLock { isKnownForGood } }
 
+    var isDoubted: Bool { lock.withLock { misses >= Self.mostMisses } }
+
+    /// The voice alone got the words in. Agreement can clear misses
+    /// without extending a temporary match or making it permanent.
+    func clearMisses() {
+        lock.withLock {
+            if !isForgotten, misses >= Self.mostMisses { misses = 0 }
+        }
+    }
+
     /// The next one, which has everything to prove. This one learns nothing any more.
     func forgotten() -> KnownMouth {
         lock.withLock {

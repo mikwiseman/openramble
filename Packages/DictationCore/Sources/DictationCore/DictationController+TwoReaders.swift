@@ -240,7 +240,7 @@ extension DictationController {
                 ordinary: ordinary, left: look.left(), isAlone: isAlone, isProven: isProven, earsAgree: earsAgree
             )
             let lipsEnd = wait > ordinary ? scope.clock.now + wait - toChoose : nil
-            let seen = LipLook(mouth: look.mouth, read: { [look] in
+            let seen = LipLook(mouth: look.mouth, take: look.take, read: { [look] in
                 areAsked.resolve(true)
                 let reading = if let lipsEnd {
                     await scope.inTime(upTo: scope.clock.now.duration(to: lipsEnd)) { await looking.value }
@@ -248,7 +248,9 @@ extension DictationController {
                     await looking.value
                 }
                 return !Task.isCancelled && look.isWanted ? reading : nil
-            }, sawNobody: look.sawNobody, left: look.left, hasHeard: { heard.resolve($0) })
+            }, sawNobody: look.sawNobody, left: look.left,
+                hasHeard: { heard.resolve($0) }, settledMatch: look.settledMatch
+            )
             let began = scope.clock.now
             let decided = await look.decide(in: scope, upTo: ordinary, orWhileSeen: wait) {
                 await listeners.sentence(
