@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Listo. Mantén pulsada la tecla %@ y habla.";
 "Listening. Press %@ to finish." = "Escuchando. Pulsa %@ para terminar.";
 "Paused. Press %@ to finish." = "En pausa. Pulsa %@ para terminar.";
-"only your microphone" = "solo tu micrófono";
+"only your microphone" = "sin el sonido del Mac";
 "not your microphone" = "sin tu micrófono";
 "no sound coming in" = "no llega sonido";
 
@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "¿Eliminar los dictados antiguos?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Si no salió ningún texto, el audio puede conservarse hasta que salgas de Ramble. Los dictados sin terminar esperan en el menú, en «Grabaciones recuperadas». Ramble los elimina a los 7 días, o la próxima vez que lo abras.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Si no salió ningún texto, el audio puede conservarse hasta que salgas de Ramble. Los dictados sin terminar esperan en el menú, en «Grabaciones recuperadas». Mientras está abierto, Ramble elimina las grabaciones de más de 7 días. Si la carpeta se llena, puede eliminarlas antes.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Se eliminarán los dictados guardados y su audio, incluidos los dictados fijados y el audio de «Grabaciones recuperadas».";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Se eliminarán de este Mac los dictados de más de %@ y su audio. Los fijados se quedan.";
 "Export or delete" = "Exportar o eliminar";
@@ -180,7 +180,7 @@
 "my voice" = "con mi voz";
 "no voice" = "sin voz";
 "the Mac’s sound" = "con el sonido del Mac";
-"no sound" = "sin sonido";
+"no sound" = "sin el sonido del Mac";
 "my camera" = "con mi cámara";
 "no camera" = "sin cámara";
 
@@ -505,7 +505,7 @@
 "Lips" = "Labios";
 "Year" = "Año";
 "%@ spoken, not typed." = "%@ de viva voz, sin teclear.";
-"I talk most around %@." = "Cuando más hablo es hacia las %@.";
+"I talk most around %@." = "La hora a la que más hablo: %@.";
 "My fastest dictation: %@." = "Mi dictado más rápido: %@.";
 "%@ words a minute" = "%@ palabras por minuto";
 "Usually %@. People type about %@." = "Normalmente %@. Al teclear son unas %@.";
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "«Nadie más tiene que oír esto.»";
 "Whispering works in any app, too." = "También puedes susurrar, en cualquier app.";
 "Lip reading added the underlined words." = "La lectura de labios añadió las palabras subrayadas.";
-"Lip reading took out words that someone else said." = "La lectura de labios quitó palabras que dijo otra persona.";
+"Lip reading took out words that someone else said." = "La lectura de labios quitó algunas palabras.";
 "Lip reading changed nothing this time." = "Esta vez la lectura de labios no cambió nada.";
 "That was your normal voice, not a whisper. Try again, softer." = "Esa era tu voz normal, no un susurro. Inténtalo de nuevo, más bajito.";
 "Add my whisper" = "Añadir mi susurro";

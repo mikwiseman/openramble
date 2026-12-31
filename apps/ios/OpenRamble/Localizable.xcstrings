@@ -11102,7 +11102,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo copia cuando está listo. El portapapeles se queda en este %@."
+            "value": "Copia los dictados grabados en la app solo en el portapapeles de este %@."
           }
         },
         "et": {
@@ -18726,7 +18726,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada dictado conserva su audio. Toca cualquier palabra para oír ese momento."
+            "value": "Abre un dictado guardado con audio y toca una palabra para oírla."
           }
         },
         "et": {
@@ -28820,7 +28820,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay dictados."
+            "value": "No hay texto guardado disponible."
           }
         },
         "et": {
@@ -48217,7 +48217,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo leer ese audio."
+            "value": "Ramble no ha podido abrir el archivo o guardar el dictado."
           }
         },
         "et": {
@@ -52085,7 +52085,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las palabras de tu dictado más reciente."
+            "value": "El último dictado guardado con texto."
           }
         },
         "et": {
@@ -58933,7 +58933,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escribe las palabras que se dicen en un archivo de audio, en este dispositivo. El archivo se guarda como dictado en Ramble."
+            "value": "Escribe las palabras que se dicen en un archivo de audio, en este dispositivo. Para ello, Ramble necesita guardar el dictado."
           }
         },
         "et": {
