@@ -5,39 +5,51 @@ public struct RecoveredDictation: Sendable, Equatable {
     public let text: String
 }
 
+private typealias TakeBackOffer = @MainActor @Sendable () -> Void
+
 private enum DictationOverlayCommand: Sendable {
     case present(DictationState, TimeInterval, DictationSessionID, UInt64)
     case notice(DictationNotice, DictationSessionID, UInt64)
-    case dismiss(DictationSessionID, UInt64)
+    case dismiss(DictationSessionID, UInt64, TakeBackOffer?)
 
     var session: DictationSessionID {
         switch self {
-        case let .present(_, _, session, _), let .notice(_, session, _), let .dismiss(session, _):
+        case let .present(_, _, session, _), let .notice(_, session, _), let .dismiss(session, _, _):
             return session
         }
     }
 
     var revision: UInt64 {
         switch self {
-        case let .present(_, _, _, revision), let .notice(_, _, revision), let .dismiss(_, revision):
+        case let .present(_, _, _, revision), let .notice(_, _, revision), let .dismiss(_, revision, _):
             return revision
         }
     }
 
-    var isEarlierLoss: Bool {
+    var isLoss: Bool {
         guard case let .notice(notice, _, _) = self else { return false }
-        return notice.isOfEarlierTake && notice.topic.isPermanentLoss
+        return notice.topic.isPermanentLoss
     }
 
-    enum Slot { case state, notice, earlier }
+    var asEarlierLoss: Self? {
+        guard isLoss, case let .notice(original, session, revision) = self else { return nil }
+        var notice = original
+        notice.isOfEarlierTake = true
+        return .notice(notice, session, revision)
+    }
+
+    enum Slot { case state, notice, earlier, takeBack }
 
     var slot: Slot {
+        // Keep the last insertion update ahead of Undo. A busy window
+        // could otherwise still be listening when the offer arrives.
+        if case .dismiss(_, _, .some) = self { return .takeBack }
         guard case let .notice(notice, _, _) = self else { return .state }
         return notice.isOfEarlierTake && notice.topic.outlastsTheNextTake ? .earlier : .notice
     }
 }
 
-/// One in-flight UI call, the latest state, the current notice and one owed notice.
+/// One in-flight UI call, the latest state, two notices and at most one Undo offer.
 ///
 /// If the window server wedges, dictation keeps moving and repeated sessions
 /// cannot accumulate an unbounded number of tasks. Only a permanent loss
@@ -63,9 +75,15 @@ private final class DictationOverlayDispatcher: @unchecked Sendable {
         }
         if latestSession != command.session {
             latestSession = command.session
-            pending.removeAll { !$0.isEarlierLoss }
+            // The loss may still be queued as the current take's notice.
+            // It becomes an earlier loss when the next session starts.
+            let loss = pending.last(where: \.isLoss)?.asEarlierLoss
+            pending.removeAll(keepingCapacity: true)
+            if let loss { pending.append(loss) }
         }
-        if command.slot == .earlier, !command.isEarlierLoss, pending.contains(where: \.isEarlierLoss) {
+        // An older paste may report words waiting for a click while the
+        // new microphone's loss is still waiting in the current slot.
+        if !command.isLoss, pending.contains(where: { $0.slot == command.slot && $0.isLoss }) {
             lock.unlock()
             return
         }
@@ -111,7 +129,10 @@ private final class DictationOverlayDispatcher: @unchecked Sendable {
                 )
             case let .notice(notice, session, revision):
                 await overlay.presentNotice(notice, session: session, revision: revision)
-            case let .dismiss(session, revision):
+            case let .dismiss(session, revision, offer):
+                // Progress can clear an offer, and dismiss can release a
+                // message from the previous take. Undo belongs in between.
+                if let offer { await offer() }
                 await overlay.dismiss(session: session, revision: revision)
             }
         }
@@ -1807,6 +1828,18 @@ public final class DictationController {
         }
     }
 
+    /// Sleep stops the open microphone. A full buffer also names its
+    /// session, so a late callback cannot stop a later dictation.
+    @discardableResult
+    public func stopEarly(session: DictationSessionID? = nil, saying notice: DictationNotice) -> Bool {
+        guard let take = nextTakes.last?.take ?? currentTake,
+              session == nil || session == take.id,
+              isNextTakeOpen || takeBeingSaid == take.id,
+              stopAtCaptureMemoryLimit(session: take.id) else { return false }
+        take.earlyStopNotice = notice
+        return true
+    }
+
     /// Capture reached its bounded in-memory safety limit while disk spill was
     /// unavailable. Finish the complete retained take through the ordinary
     /// transcription path, independent of hotkey/hands-free gesture policy.
@@ -2424,10 +2457,10 @@ public final class DictationController {
         // A press that only ended the wait for a paste nobody read is no take.
         if notice?.insertionFailure == .pasteNotRead, !holdsInsertion(for: session), let last = nextTakes.last,
            case .taken = last.microphone { forgetNextTake(at: nextTakes.count - 1) }
-        let said = await end(
-            session, saying: notice, audioNotSaved: archive == .textOnly, lostAudio: notice == nil ? recording.lostAudio : nil
+        await end(
+            session, saying: notice, audioNotSaved: archive == .textOnly, lostAudio: notice == nil ? recording.lostAudio : nil,
+            offer: takeBackOffer(session, from: target)
         )
-        offerToTakeBack(session, from: target, said: said)
     }
 
     /// What goes in although Ramble isn't sure of it. Words can be taken back, a sent message can't. In a terminal a
@@ -2443,10 +2476,13 @@ public final class DictationController {
         )
     }
 
-    /// What went wrong is told first, and the next dictation, which may listen already, needs the block for itself.
-    private func offerToTakeBack(_ session: DictationSessionID, from target: TargetApplication?, said: DictationNotice?) {
-        guard target?.takesWords == nil else { return }
-        if said == nil, state == .idle, nextTakes.isEmpty { onUnsureWordsWritten?(session, target) }
+    /// A later press can take the window even while this ending waits for it.
+    private func takeBackOffer(_ session: DictationSessionID, from target: TargetApplication?) -> TakeBackOffer? {
+        guard target?.takesWords == nil, nextTakes.isEmpty, onUnsureWordsWritten != nil else { return nil }
+        return { [weak self, lastAdmission] in
+            guard let self, self.lastAdmission == lastAdmission, self.state == .idle, self.nextTakes.isEmpty else { return }
+            self.onUnsureWordsWritten?(session, target)
+        }
     }
 
     /// Not surely the person's, so nothing goes in and nobody is asked. The take is in History with its words, and one
@@ -5423,7 +5459,7 @@ public final class DictationController {
                         // finite score. A refusal holds the original, never the edit.
                         if let check {
                             let left = max(.zero, min(.milliseconds(10), ContinuousClock.now.duration(to: due)))
-                            if let score = await check.answer(in: scope, upTo: left), score.isFinite {
+                            if let score = await check.answer(in: scope, upTo: scope.remaining(upTo: left)), score.isFinite {
                                 whose = check
                                 if score >= OtherVoice.leastLikeness, ContinuousClock.now < due { whispered = (run, proposal) }
                             }
@@ -5871,7 +5907,15 @@ public final class DictationController {
                 if await leavesOutTheInstruction() { return false }
                 do {
                     guard audioFallback == nil else { throw CancellationError() }
-                    let rewritten = try await transform(processed.text, insertionTarget)
+                    // A system rewrite can stop answering just like the recognizer.
+                    // Give it the same backstop, then keep the instruction for retry.
+                    let limit = transcriptionDeadline(recording.duration)
+                    let clock = scope.clock, end = clock.now + limit
+                    let rewritten = try await withTranscriptionDeadline(limit, sleep: {
+                        try await clock.sleep(until: end, tolerance: .zero)
+                    }) { [instruction = processed.text] in
+                        try await transform(instruction, insertionTarget)
+                    }
                     guard shouldContinue(session), !isRunningTakeDeleted else {
                         await discard(recording.url, session: session)
                         await finishWithoutInsertion(session: session)
@@ -6266,7 +6310,8 @@ public final class DictationController {
             }
             let finalNotice = await end(
                 session, saying: notice, audioNotSaved: archive == .textOnly,
-                lostAudio: notice == nil && !transformed ? recording.lostAudio : nil
+                lostAudio: notice == nil && !transformed ? recording.lostAudio : nil,
+                offer: isInUnasked ? takeBackOffer(session, from: insertionTarget) : nil
             )
             if !isInUnasked, state == .idle, nextTakes.isEmpty, !wasDeleted(session),
                let bufferedSamples, !bufferedSamples.isEmpty {
@@ -6274,7 +6319,6 @@ public final class DictationController {
             }
             if state == .idle, finalNotice == nil { notSurelyForRamble?.whenNotSure() }
             let textLanded = notice?.wordsDidNotLand != true
-            if isInUnasked { offerToTakeBack(session, from: insertionTarget, said: finalNotice) }
             if textLanded, !isInUnasked,
                state == .idle,
                nextTakes.isEmpty,
@@ -6367,7 +6411,7 @@ public final class DictationController {
             }
             var whisperActive = isWhisperModeActive
             if !whisperActive, let rawSamples, !rawSamples.isEmpty, let helper, helper.whisperVoice != nil {
-                whisperActive = await Self.isWhispered(rawSamples, by: helper, refused: refused)
+                whisperActive = await Self.isWhispered(rawSamples, by: helper, refused: refused, forReview: true)
             }
             let isWhisper = whisperActive || (audioSummary?.isWhisperAudio == true)
             let recordedLikeness: Float?
@@ -6597,8 +6641,10 @@ public final class DictationController {
     @discardableResult
     private func end(
         _ session: DictationSessionID, saying notice: DictationNotice?, audioNotSaved: Bool = false,
-        lostAudio: Duration? = nil
+        lostAudio: Duration? = nil, offer: TakeBackOffer? = nil
     ) async -> DictationNotice? {
+        let notice = notice ?? currentTake?.earlyStopNotice
+        currentTake?.earlyStopNotice = nil
         let amended: DictationNotice?
         if let amendTakeNotice {
             amended = amendTakeNotice(notice)
@@ -6609,7 +6655,7 @@ public final class DictationController {
         }
         let said = amended ?? DictationNotice.microphoneGap(lostAudio)
         if let said { await report(said, session: session) }
-        await cleanup(session: session)
+        await cleanup(session: session, offer: said == nil ? offer : nil)
         return said
     }
 
@@ -7122,8 +7168,13 @@ public final class DictationController {
     ///
     /// You can only clean up your own session: the tail of the previous one,
     /// woke up after cancellation, otherwise he would have extinguished the new one already in progress.
-    private func cleanup(session: DictationSessionID) async {
+    private func cleanup(session: DictationSessionID, offer: TakeBackOffer? = nil) async {
         guard isCurrent(session) else { return }
+        // A quiet ending may have had neither text nor a notice of its own.
+        if let notice = currentTake?.earlyStopNotice, !cancellationRequested {
+            await report(notice, session: session)
+            guard isCurrent(session) else { return }
+        }
         streamedSegments?.cancel()
         streamedSegments = nil
         earlyReadings?.cancel()
@@ -7142,7 +7193,7 @@ public final class DictationController {
         // Issue the terminal HUD command while N is still current, then make
         // its identity terminal before publishing any externally observable
         // idle state. An idle observer is allowed to start N+1 synchronously.
-        dismissOverlay(session: session)
+        dismissOverlay(session: session, offer: offer)
         // User cancellation already changed both dispositions synchronously in
         // `cancel()`. Technical containment also sets `cancellationRequested`
         // to stop recognition, but it must keep the raw take; never infer file
@@ -7308,9 +7359,9 @@ public final class DictationController {
         }
         // They are speaking into nothing, and hear of it now.
         forgetNextTake(at: index)
-        // The failed microphone is no longer opening. Let the panel speak the failure now.
-        let writing = state == .transcribing || !nextTakes.isEmpty
-        tellPanel(writing ? .transcribing : nil, elapsed: nextTakes.last?.length ?? recordedLength, session: session)
+        // The failed press still counts when the previous take reports
+        // its own ending. A dropped shortcut, by contrast, does not.
+        if index == nextTakes.count { shownTake = session }
         let notice = cameTooLate || timedOut
             ? Self.microphoneCameTooLate
             : Self.microphoneStopped(.lost, reason: .captureFailed)
@@ -7422,16 +7473,6 @@ public final class DictationController {
                 disposer.submit(recording.url)
             }
         }
-        // The one before it may still be written, and then the panel says so.
-        if state == .transcribing, let current = currentSession {
-            let last = nextTakes.last
-            tellPanel(.transcribing, elapsed: last?.length ?? recordedLength, session: last?.session ?? current)
-        } else if state == .inserting, let current = currentSession, nextTakes.isEmpty {
-            tellPanel(.inserting, elapsed: 0, session: current)
-        } else {
-            tellPanel(nil, elapsed: 0, session: take.session)
-        }
-        shownTake = nextTakes.last?.session ?? currentSession ?? take.session
     }
 
     private func forgetNextTake(at index: Int) {
@@ -7450,6 +7491,19 @@ public final class DictationController {
         isHandsFreeActive = nextTakes.last.map { $0.isOpen && $0.isHandsFree } ?? false
         giveBackMicrophone(take.session)
         letTheWordsLand()
+
+        // Only the last press had the window. Restore its predecessor
+        // even if the state is unchanged and tellPanel sends no command.
+        guard index == nextTakes.count else { return }
+        if let last = nextTakes.last {
+            shownTake = last.session
+            tellPanel(.transcribing, elapsed: last.length, session: last.session)
+        } else if let current = currentSession {
+            shownTake = current
+            tellPanel(state, elapsed: state == .transcribing ? recordedLength : 0, session: current)
+        } else {
+            tellPanel(nil, elapsed: 0, session: take.session)
+        }
     }
 
     /// The running take has its words. The recognizer is free for the next one,
@@ -7734,6 +7788,7 @@ public final class DictationController {
         allowCancellation: Bool = false
     ) async -> Bool {
         guard isCurrent(session), allowCancellation || !cancellationRequested else { return false }
+        currentTake?.earlyStopNotice = nil
         onNotice?(notice)
         guard isCurrent(session), allowCancellation || !cancellationRequested else { return false }
         playAttentionOnce(for: notice, session: session, allowCancellation: allowCancellation)
@@ -7769,21 +7824,23 @@ public final class DictationController {
         tellPanel(state, elapsed: elapsed, session: session)
     }
 
-    private func dismissOverlay(session: DictationSessionID) {
+    private func dismissOverlay(session: DictationSessionID, offer: TakeBackOffer? = nil) {
         guard isCurrent(session) else { return }
-        tellPanel(nil, elapsed: 0, session: session)
+        tellPanel(nil, elapsed: 0, session: session, offer: offer)
     }
 
     /// Show how far a take is, or with nil that it is over. The panel belongs to
     /// the take that was said last, so an earlier one changes nothing on it.
-    private func tellPanel(_ state: DictationState?, elapsed: TimeInterval, session: DictationSessionID) {
+    private func tellPanel(
+        _ state: DictationState?, elapsed: TimeInterval, session: DictationSessionID, offer: TakeBackOffer? = nil
+    ) {
         guard !nextTakes.contains(where: { $0.session > session }) else { return }
         guard panel == nil || panel?.state != state || session > panel!.session else { return }
         let (owner, revision) = nextPanelCommand(session)
         panel?.state = state
         shownTake = session
         overlayDispatcher.submit(
-            state.map { .present($0, elapsed, owner, revision) } ?? .dismiss(owner, revision)
+            state.map { .present($0, elapsed, owner, revision) } ?? .dismiss(owner, revision, offer)
         )
     }
 

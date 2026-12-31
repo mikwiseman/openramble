@@ -70,7 +70,7 @@ public enum OtherVoice {
         /// At most `limit` longer: a late answer is none.
         func answer(in scope: TakeScope, upTo limit: Duration = .milliseconds(150)) async -> Float? {
             if let known = known.get() { return known }
-            return await scope.inTime(upTo: limit) { [asking] in await asking.value }
+            return await scope.checkSpeaker(upTo: limit) { [asking] in await asking.value }
         }
 
         deinit { asking.cancel() }
