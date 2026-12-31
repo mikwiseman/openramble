@@ -645,19 +645,19 @@ describe("the app", { concurrency: 5 }, () => {
   });
 
   test("a try shows what the consent still misses, and the Mac doesn't take it for real", { timeout: 60_000 }, async () => {
-    const mik = await visit({ path: "try/#invited" });
-    await mik.talks(2.5);
-    await mik.press("Done");
-    await mik.press("Done");
-    await mik.press("My voice");
-    await mik.press("Send");
-    await mik.sees("Before you send it, please sign.");
+    const nina = await visit({ path: "try/#invited" });
+    await nina.talks(2.5);
+    await nina.press("Done");
+    await nina.press("Done");
+    await nina.press("My voice");
+    await nina.press("Send");
+    await nina.sees("Before you send it, please sign.");
     const { blank } = JSON.parse(await readFile(new URL("../texts/consent.json", import.meta.url), "utf8")).en;
-    assert.deepEqual(new Set(await mik.page.locator(".is-blank").allTextContents()), new Set(Object.values(blank)));
-    await mik.signs("Mik");
-    await mik.saves();
-    assert.match(mik.receives().stdout, /its documents have blanks/);
-    assert.match(mik.receives("--try").stdout, /^001, Mik: 1 new recordings/);
-    await mik.leaves();
+    assert.deepEqual(new Set(await nina.page.locator(".is-blank").allTextContents()), new Set(Object.values(blank)));
+    await nina.signs("Nina");
+    await nina.saves();
+    assert.match(nina.receives().stdout, /its documents have blanks/);
+    assert.match(nina.receives("--try").stdout, /^001, Nina: 1 new recordings/);
+    await nina.leaves();
   });
 });
