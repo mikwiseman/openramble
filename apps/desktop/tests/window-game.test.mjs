@@ -329,7 +329,7 @@ test("The sleeping goose plays all six spoken and whispered pairs and wakes clea
   await page.waitForSelector('.game[data-scene="over"]', { timeout: 25_000 });
   await says(page, ".game-title", "The goose slept through all of it.");
   await says(page, ".game-body", "without waking the goose");
-  await says(page, ".game-body", "Ramble even caught");
+  await says(page, ".game-body", "Words caught in a whisper: ");
   assert.equal(await asked(page, "voice_game_over_the_goose"), 0);
 
   // Next six pages advances to set 1 in the whisper round.
