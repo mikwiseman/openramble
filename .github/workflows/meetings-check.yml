@@ -1,4 +1,5 @@
 # For a day only: a call with real voices (AMI, CC BY 4.0) goes through the app's own "Show who said what" on a Mac.
+# Second try: GitHub dropped the first after 39 minutes, before a Mac was free.
 name: Meetings check
 
 on:
