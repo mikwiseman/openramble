@@ -29,7 +29,12 @@ a mouth was seen for half of it. Whoever dictates waits at most 6 seconds after 
 Half of the work needs only the pictures, so it begins when the key comes up, while the recognizer still listens: the eyes, and the two looks without any sound.
 The rest follows once the words are known. Four sessions of the engine share it, two at work at a time, and no look is taken twice. On a server's processor the
 early start alone takes a little more than half off the time after the words are known, with the same numbers to the last digit for 15 takes, their own lips and
-somebody else's. It isn't timed on a Mac yet.
+somebody else's.
+
+On a MacBook with an M4 Pro, on battery and with other programs at work, twelve takes of 3 to 12 seconds were timed, the first version and this one in turns. After
+the words were known the first version took 1.4 seconds for the take in the middle and 2.9 for the longest; this one takes 0.6 and 1.1. The early look takes 0.4
+seconds of its own, 0.8 for the longest, while the recognizer works. The two haven't been timed side by side, and with the app at a lower priority on a busy Mac it
+takes longer. Every sentence and decision was the same as on the server.
 
 ## The programs
 
