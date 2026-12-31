@@ -11156,7 +11156,7 @@
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nokopē to, tiklīdz tas ir gatavs. Starpliktuve paliek šajā %@."
+            "value": "Lietotnē ierakstītos diktātus kopē tikai šī %@ starpliktuvē."
           }
         },
         "mt": {
@@ -18780,7 +18780,7 @@
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Katrs diktāts saglabā savu skaņu. Pieskarieties jebkuram vārdam, lai dzirdētu šo brīdi."
+            "value": "Atveriet ar skaņu saglabātu diktātu un pieskarieties vārdam, lai to noklausītos."
           }
         },
         "mt": {
@@ -28874,7 +28874,7 @@
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vēl nav neviena diktāta."
+            "value": "Nav pieejama saglabāta teksta."
           }
         },
         "mt": {
@@ -48271,7 +48271,7 @@
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Šo audio neizdevās nolasīt."
+            "value": "Lietotnei Ramble neizdevās atvērt failu vai saglabāt diktātu."
           }
         },
         "mt": {
@@ -52139,7 +52139,7 @@
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jūsu jaunākā diktāta vārdi."
+            "value": "Jaunākais saglabātais diktāts ar tekstu."
           }
         },
         "mt": {
@@ -58987,7 +58987,7 @@
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pieraksta audio failā teiktos vārdus šajā ierīcē. Fails tiek saglabāts kā diktāts lietotnē Ramble."
+            "value": "Pieraksta audio failā teiktos vārdus šajā ierīcē. Lai to izdarītu, lietotnei Ramble jāsaglabā diktāts."
           }
         },
         "mt": {
