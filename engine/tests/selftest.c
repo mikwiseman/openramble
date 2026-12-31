@@ -1584,6 +1584,38 @@ static void test_boost_beam_and_span_score(void) {
         s.dec.ext_enc_proj = proj;
     }
 
+    // The first pass jumps to "Q". The second look tries to insert "Q"
+    // earlier, fails the sound check and retries without the dictionary.
+    // "Qu bad Q" recovers leading words. "Qu bad" loses the taught reply.
+    {
+        extern ore_session * ore_session_open_kernels(const ore_model *, int, const char *);
+        const char * terms[] = { "Q" };
+        float pcm[5 * 1280], look[5 * JH] = { 0 };
+        for (int i = 0; i < 5 * 1280; ++i) pcm[i] = i < 1280 ? 0.001f : 0.1f;
+        look[6] = look[NT + 4] = 10.f;
+        look[JH + 3] = 9.f;
+        look[JH] = 7.5f;
+        look[JH + 6] = look[JH + NT + 1] = 10.f;
+        look[2 * JH + 5] = 10.f;
+        look[4 * JH] = look[4 * JH + NT + 1] = 10.f;
+        for (int skip = 2; skip <= 3; ++skip) {
+            ore_session * r = ore_session_open_kernels(&m, 1, "generic");
+            CHECK(r && ore_session_set_vocabulary(r, terms, 1) == ORE_OK && ore_trie_term_count(r->dec.boost) == 1,
+                  "boost: set reply failed");
+            if (!r) break;
+            look[2 * JH + NT + 2] = skip == 2 ? 10.f : 0.f;
+            look[2 * JH + NT + 3] = skip == 3 ? 10.f : 0.f;
+            r->dec.ext_enc_proj = look;
+            r->enc_loaded_T = 5;
+            r->enc_loaded_pcm = pcm;
+            r->enc_loaded_samples = 5 * 1280;
+            CHECK(ore_session_decode_loaded(r) == ORE_OK &&
+                      !strcmp(ore_text(r), skip == 2 ? "Qu bad Q" : "Q"),
+                  "boost: the leading retry lost words (skip %d, got '%s')", skip, ore_text(r));
+            ore_session_close(r);
+        }
+    }
+
     // 3. Silence safety: first-piece bonus must NEVER override blank.
     memset(proj, 0, sizeof proj);
     for (int t = 0; t < 4; ++t) {
