@@ -198,42 +198,59 @@ public enum RussianLips {
 
 /// Boundary to the model that hears and sees Russian.
 public protocol RussianLipsReading: Sendable {
+    /// The key is up and the recognizer still listens. What the lips alone say can be worked out by then.
+    /// Changes no answer, only how long one takes.
+    func lookAhead(at film: LipCropSequence, until end: ContinuousClock.Instant) async
     /// Nil where it can't answer or is too late.
     func read(_ take: RussianLips.Take) async -> RussianLips.Answer?
+}
+
+extension RussianLipsReading {
+    public func lookAhead(at _: LipCropSequence, until _: ContinuousClock.Instant) async {}
 }
 
 /// Comes with a take only while the file lies there.
 public struct RussianLipsSource: Sendable {
     public let reader: any RussianLipsReading
     public var patience: Duration = RussianLips.patience
-    /// How long it took and what it was, without a word of it, for the Mac's own journal.
+    /// How long the person waited for it once the words were known, and what it was, without a word of it, for the Mac's own journal.
     public let told: @Sendable (_ took: Duration, _ answer: RussianLips.Answer?) -> Void
 
     public init(reader: any RussianLipsReading, told: @escaping @Sendable (Duration, RussianLips.Answer?) -> Void = { _, _ in }) {
         (self.reader, self.told) = (reader, told)
     }
 
-    /// Ramble's words as the reader is asked about them, or nil where it isn't asked.
-    func words(of text: String, samples: Int) -> [String]? {
-        guard samples > 0, Double(samples) <= RussianLips.longest * Double(LipReadingCoordinator.defaultSampleRate) else { return nil }
-        return RussianLips.words(of: text)
+    static func isShortEnough(_ samples: Int) -> Bool {
+        samples > 0 && Double(samples) <= RussianLips.longest * Double(LipReadingCoordinator.defaultSampleRate)
+    }
+
+    /// The mouth from the first to the last moment of the sound, or why there is too little of it.
+    static func film(
+        for samples: Int, pictures: @Sendable () async -> LipCutTakeSnapshot, finder: any LipCropFinding
+    ) async -> Result<LipCropSequence, LipsReport.Outcome> {
+        let film = LipFilm(await pictures())
+        if let problem = film.problem { return .failure(problem) }
+        let seconds = Double(samples) / Double(LipReadingCoordinator.defaultSampleRate)
+        let start = LipReadingCoordinator.startOfSound(in: film.snapshot, lasting: seconds)
+        guard let crops = finder.alignCrops(from: film.snapshot, windowStart: start, windowEnd: start + seconds), crops.isValid,
+              Double(crops.seenCount) >= RussianLips.isEnough * seconds * LipCropSequence.targetFPS else { return .failure(.noFace) }
+        return .success(crops)
     }
 
     /// The sentence that may stand in for Ramble's, or nil where Ramble's stays.
     /// - Parameter hearing: what Voice 5.1 made of the whole take, with "Only me".
     func sentence(
-        for text: String, samples: [Float], hearing: EncoderTapFrames?, pictures: @Sendable () async -> LipCutTakeSnapshot,
-        finder: any LipCropFinding, session: DictationSessionID, clock: any LipDeadlineClock, until end: ContinuousClock.Instant
+        for text: String, samples: Int, hearing: EncoderTapFrames?, film: @Sendable () async -> Result<LipCropSequence, LipsReport.Outcome>,
+        session: DictationSessionID, clock: any LipDeadlineClock, until end: ContinuousClock.Instant
     ) async -> Result<String, LipsReport.Outcome> {
-        guard let words = words(of: text, samples: samples.count), let hearing, hearing.frameCount > 0 else { return .failure(.notAsked) }
-        let film = LipFilm(await pictures())
-        if let problem = film.problem { return .failure(problem) }
-        let seconds = Double(samples.count) / Double(LipReadingCoordinator.defaultSampleRate)
-        let start = LipReadingCoordinator.startOfSound(in: film.snapshot, lasting: seconds)
-        guard let crops = finder.alignCrops(from: film.snapshot, windowStart: start, windowEnd: start + seconds), crops.isValid,
-              Double(crops.seenCount) >= RussianLips.isEnough * seconds * LipCropSequence.targetFPS else { return .failure(.noFace) }
-        let began = clock.now
-        guard began < end, !Task.isCancelled else { return .failure(.tooLate) }
+        guard Self.isShortEnough(samples), let words = RussianLips.words(of: text),
+              let hearing, hearing.frameCount > 0 else { return .failure(.notAsked) }
+        let began = clock.now, crops: LipCropSequence
+        switch await film() {
+        case let .success(cut): crops = cut
+        case let .failure(why): return .failure(why)
+        }
+        guard clock.now < end, !Task.isCancelled else { return .failure(.tooLate) }
         let answer = await reader.read(.init(session: session, film: crops, hearing: hearing, words: words, end: end))
         guard !Task.isCancelled else { return .failure(.notAsked) }
         told(began.duration(to: clock.now), answer)

@@ -26,6 +26,11 @@ The app looks for `LipReader/russian-trial/lips-ru.gguf` below its models in eve
 With it the reader is asked only while "Read my lips" and "Only me" are on, for a take of at most 12 seconds that Ramble wrote in Russian words alone, and only if
 a mouth was seen for half of it. Whoever dictates waits at most 6 seconds after the key. Later than that, or with any doubt, Ramble's own sentence is written.
 
+Half of the work needs only the pictures, so it begins when the key comes up, while the recognizer still listens: the eyes, and the two looks without any sound.
+The rest follows once the words are known. Four sessions of the engine share it, two at work at a time, and no look is taken twice. On a server's processor the
+early start alone takes a little more than half off the time after the words are known, with the same numbers to the last digit for 15 takes, their own lips and
+somebody else's. It isn't timed on a Mac yet.
+
 ## The programs
 
 `pack_ru.py` puts the taught reader and its pieces of words into the engine's file. `try_lips.c` reads takes that a graphics card has read before and prints the

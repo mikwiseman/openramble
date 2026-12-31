@@ -96,7 +96,10 @@ final class RussianLipsTests: XCTestCase {
     ) async -> Result<String, LipsReport.Outcome> {
         let source = RussianLipsSource(reader: reader) { _, answer in told.set((told.get() ?? []) + [answer?.isSaid == true]) }
         return await source.sentence(
-            for: text, samples: samples ?? sound, hearing: hearing, pictures: { film }, finder: GridLipCropFinder(),
+            for: text, samples: (samples ?? sound).count, hearing: hearing,
+            film: { [count = (samples ?? sound).count] in
+                await RussianLipsSource.film(for: count, pictures: { film }, finder: GridLipCropFinder())
+            },
             session: DictationSessionID(), clock: ContinuousClock(), until: .now + .seconds(20)
         )
     }
