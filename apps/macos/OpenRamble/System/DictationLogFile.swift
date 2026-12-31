@@ -39,7 +39,8 @@ final class DictationLogFile: @unchecked Sendable {
 
     /// Did the camera open for a dictation, was there a face, and had the lips a say?
     struct Lips: Codable, Sendable, Equatable {
-        let cameraOpen: Bool
+        /// Nil where the dictation was written before the camera had answered.
+        let cameraOpen: Bool?
         let facePercent: Int?
         /// Few of them where it's dark, or where the Mac is busy.
         let picturesPerSecond: Int?
@@ -114,7 +115,7 @@ final class DictationLogFile: @unchecked Sendable {
 
     func record(_ report: LipsReport) {
         record(.dictationLips, lips: Lips(
-            cameraOpen: report.isCameraOpen, facePercent: report.facePercent,
+            cameraOpen: report.isCameraKnown ? report.isCameraOpen : nil, facePercent: report.facePercent,
             picturesPerSecond: report.pictures, result: report.outcome
         ))
     }

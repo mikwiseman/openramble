@@ -14,7 +14,7 @@ Hold the key, talk, let go. The text appears where your cursor is, and your clip
 |---|---|---|
 | Mac | right ⌘ | press it twice, then once to stop |
 | Windows, Linux with X11 | right Ctrl | press it twice, then once to stop |
-| Linux with Wayland, from the next version | [Ctrl+Super+Space](#linux), or the keys you choose | press them twice, then once to stop |
+| Linux with Wayland | [Ctrl+Super+Space](#linux), or the keys you choose | press them twice, then once to stop |
 | iPhone, Android | the record button, or the Ramble keyboard in another app | tap, then tap again |
 
 You can choose another key in Settings. On the Mac, Escape cancels the dictation, and **Turn sound down while I talk** (on macOS 14.2 and later) lowers music and video on built-in speakers while you speak, never in headphones or in a call.
@@ -24,8 +24,6 @@ You can choose another key in Settings. On the Mac, Escape cancels the dictation
 Ramble measures microphone volume. After a loud enough sound, it counts seconds of quiet. A whisper can count as quiet, and background noise can restart the timer. Choose **Off** to finish by hand. The timer never runs while you hold the key to dictate.
 
 While you talk, a small window shows moving lines, red while Ramble listens. To change its size, open **Size of the dictation window** in Settings. On the Mac it’s under **Advanced**.
-
-The next two paragraphs are about 0.80, the next version for the Mac. Today’s 0.79 starts with **Normal**, which looks like **With details**.
 
 On the Mac, **Small** is the default. **Tiny** is hardly larger than a word. Both show the moving lines. The first time you talk hands-free, you also see which key finishes. You see that hint again if you use a different key. Changing size alone doesn’t bring it back.
 
@@ -217,8 +215,8 @@ Every app uses OpenRamble Voice 5.1. The files are in [`mikwiseman/openramble-vo
 | File | Size | Used by |
 |---|---:|---|
 | `openramble-voice-v5-Q8_0.gguf` | 894 MB | Mac, Windows, Linux |
-| `openramble-voice-v5-Q4_plus_heads.gguf` | 489 MB | iPhone, Android, browser |
-| `openramble-voice-v5-Q4_careful.gguf` | 489 MB | iPhone and Android, from their next version |
+| `openramble-voice-v5-Q4_plus_heads.gguf` | 489 MB | browser, and older versions on iPhone and Android |
+| `openramble-voice-v5-Q4_careful.gguf` | 489 MB | iPhone from 1.15.0, Android from 1.14.0 |
 
 Voice 5.2 is there too. It makes fewer errors when two people talk at once and writes down more of the crowd when you pause: 28 words a minute instead of 3 in English when Ramble knows your voice. So 5.1 is the one the apps use. [The comparison](../research/crowded-rooms-2026-12/results/voice-v5.2.md) If a Windows or Linux computer still has 5.2, which came with 0.58.0, choose **Download update** under **Speech model** in Settings.
 
@@ -238,7 +236,7 @@ The installer is not signed yet, so Windows warns when you start it the first ti
 
 ## Linux
 
-The version you can download today, 0.72.0, has the dictation key only in an **X11 session**. On Wayland, press Record in its window and copy the words. The key on Wayland, as described here, comes with the next version.
+The dictation key works in both kinds of session, on Wayland since version 0.80.0.
 
 - The packages are built on Ubuntu 22.04 and need a system at least as new.
 - On **Wayland**, as in Ubuntu 26.04, press **Allow** on Ramble's first page. Your desktop then asks two things. The first is which keys you hold: it proposes Ctrl+Super+Space, and the pencil beside them takes others. The second is called "Remote Desktop" and lets Ramble paste your words: turn on **Allow Remote Interaction**, then press **Share**. Nobody gets into your computer that way. After each dictation GNOME shows its orange sign for screen sharing for five seconds, because Ramble borrows a keyboard from it to paste. Ramble gets no picture of your screen.

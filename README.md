@@ -93,7 +93,7 @@ The [guide](docs/guide.md) has the voice commands, shortcuts and limits.
 | **iPhone, iPad** | [App Store](https://apps.apple.com/app/openramble/id6841435208) | iOS 26 |
 | **Android** | [Google Play](https://play.google.com/store/apps/details?id=is.waiwai.dictation) | Android 10 |
 | **Windows** | [Download](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) | Windows 10, x64 |
-| **Linux** | [AppImage, deb, rpm](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) | x86-64, X11 today, [Wayland with the next version](docs/guide.md#linux) |
+| **Linux** | [AppImage, deb, rpm](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) | x86-64, X11 and [Wayland](docs/guide.md#linux) |
 
 The first start downloads the speech model once: 894 MB on a computer, 489 MB on a phone. The app is called Ramble, and its website is [ramble.is](https://ramble.is/). The project and its files are called OpenRamble.
 
@@ -119,8 +119,8 @@ An [automatic check](scripts/check-network-surface.sh) fails the build if any ot
 | Model | Size | Licence | Where it comes from |
 |---|---:|---|---|
 | OpenRamble Voice 5.1 `Q8_0` (Mac, Windows, Linux) | 894 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
-| OpenRamble Voice 5.1 `Q4_plus_heads` (iPhone, Android, browser) | 489 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
-| OpenRamble Voice 5.1 `Q4_careful` (iPhone and Android, from their next version) | 489 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
+| OpenRamble Voice 5.1 `Q4_plus_heads` (browser, and older versions on iPhone and Android) | 489 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
+| OpenRamble Voice 5.1 `Q4_careful` (iPhone from 1.15.0, Android from 1.14.0) | 489 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
 | Speaker model (Mac, iPhone) | 14 MB | MIT / CC BY 4.0 | Hugging Face (`FluidInference/speaker-diarization-coreml`) |
 | Speaker model (Windows, Linux, Android) | 7 MB | CC BY 4.0 | Hugging Face (`FluidInference/speaker-diarization-coreml`) |
 | Optional English model (Mac with Apple silicon and 16 GB of memory) | 995 MB | Apache 2.0 | Hugging Face (`mikwiseman/openramble-second-ear-english`), GitHub Releases fallback |
@@ -128,7 +128,7 @@ An [automatic check](scripts/check-network-surface.sh) fails the build if any ot
 | Another Russian model, an experiment in early versions (Mac with Apple silicon and 16 GB of memory) | 886 MB | CC BY 4.0 | Hugging Face (`mikwiseman/openramble-second-ear-russian-thewhisper`), GitHub Releases fallback |
 | Optional Hebrew model (Mac) | 741 MB | CC BY 4.0 | Hugging Face (`vladkens/parakeet-tdt-0.6b-v3-he-gguf`) |
 | Lip reader FLARE, an experiment (MacBook with Apple silicon and 16 GB of memory) | 430 MB | MIT | Hugging Face (`mikwiseman/openramble-lip-reader`), GitHub Releases fallback |
-| What lets the English model see your lips, in versions that offer it (the same MacBook) | 12 MB | Apache 2.0 | Hugging Face (`mikwiseman/openramble-seeing-layers`), GitHub Releases fallback |
+| What lets the English model see your lips, in versions after 0.80 (the same MacBook) | 12 MB | Apache 2.0 | Hugging Face (`mikwiseman/openramble-seeing-layers`), GitHub Releases fallback |
 
 </details>
 
@@ -149,7 +149,7 @@ The source code also includes a sound cleaner and "Learn from my dictations", wh
 
 **Only me.** Adding your voice saves numeric voice measurements, lesson loudness, and your microphone identifier in `voice-lock-profile.json` (a few kilobytes, mode `0600`, left out of backups). Adding a whispered sample (or keeping an earlier second-language sample) stores another voice vector in that same file. If Ramble isn't sure that a whisper was yours, it decides by itself whether to paste it, and learns nothing from it. **Remove whisper** or **Remove other language** removes an extra sample; **Delete my voice** removes everything learned from your voice (spoken and whispered): `voice-lock-profile.json`, `usual-voices.json`, `voice-offer-state.json`, and `three-mic-direction.orr1`. Voices you named in recordings stay until you forget them by name.
 
-**Extra downloads.** The optional English and Russian models come only when you switch them on, and they run on your Mac: no sound and no words leave it. Switching a language's model off deletes it. If Ramble quits before a download is done, the download starts again the next time. **Read my lips** downloads the lip reader and the English model when you turn it on and, in versions that offer it, a small file (`sees.ormouth`, 12 MB) with which the English model sees your lips while it listens. The file holds nothing about you. **Remove…** beside **Extra downloads** in Settings deletes it together with the lip reader.
+**Extra downloads.** The optional English and Russian models come only when you switch them on, and they run on your Mac: no sound and no words leave it. Switching a language's model off deletes it. If Ramble quits before a download is done, the download starts again the next time. **Read my lips** downloads the lip reader and the English model when you turn it on and, in versions after 0.80, a small file (`sees.ormouth`, 12 MB) with which the English model sees your lips while it listens. The file holds nothing about you. **Remove…** beside **Extra downloads** in Settings deletes it together with the lip reader.
 
 **Built-in three-microphone direction (`three-mic-direction.orr1`).** When optional three-microphone joining is switched on for an eligible Apple silicon MacBook with **Only me** on, verified quiet solo built-in dictations update a 1,025-bin relative transfer function vector in `three-mic-direction.orr1` (about 51 KB, mode `0600`, left out of backups). It holds only relative phase/gain transfer ratios and inter-take variance across the three built-in capsules — never audio, words, or a voiceprint — and is removed by both **Delete my voice** and **Delete all** (and cleared when you teach a replacement voice).
 

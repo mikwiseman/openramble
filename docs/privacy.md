@@ -28,7 +28,7 @@ The Mac app connects to the internet only to download a speech model and to chec
 | Download the optional English model (995 MB) or Russian model (867 MB) | When you switch it on | Hugging Face, with GitHub Releases as a fallback | Your IP address and the download request |
 | Download the optional Hebrew model (741 MB) | When you start that download | Hugging Face | Your IP address and the download request |
 | Download the optional lip reader (430 MB) | When you press Download | Hugging Face, with GitHub Releases as a fallback | Your IP address and the download request |
-| Download what lets the English model see your lips (12 MB), in versions that offer it | With **Read my lips**, once the lip reader and the English model are there | Hugging Face, with GitHub Releases as a fallback | Your IP address and the download request |
+| Download what lets the English model see your lips (12 MB), in versions after 0.80 | With **Read my lips**, once the lip reader and the English model are there | Hugging Face, with GitHub Releases as a fallback | Your IP address and the download request |
 | Check for updates | About once a day, unless turned off in Settings | GitHub Pages | Your IP address and the app version |
 | Download an update | Only after you click | GitHub Releases | Your IP address and the download request |
 

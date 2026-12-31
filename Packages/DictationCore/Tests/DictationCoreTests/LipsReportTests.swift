@@ -8,6 +8,7 @@ final class LipsReportTests: XCTestCase {
             LipsReport(.init(isOpen: true, face: 0.824), .hadASay).line, "lips camera=open face=82% result=had-a-say"
         )
         XCTAssertEqual(LipsReport(.init(), .noSay).line, "lips camera=no face=no result=asked-no-say")
+        XCTAssertEqual(LipsReport(.init(isKnown: false), .spokenAloud).line, "lips camera=unknown face=unknown result=spoken-aloud")
         XCTAssertEqual(LipsReport(.init(isOpen: true), .tooLate).line, "lips camera=open face=unknown result=too-late")
         XCTAssertEqual(
             LipsReport(.init(isOpen: true, face: 1, pictures: 15), .noSay).line,
@@ -43,6 +44,9 @@ final class LipsReportTests: XCTestCase {
         XCTAssertNil(obstacle(.hadASay))
         XCTAssertNil(obstacle(.noSay), "they were read, and the ears had it already")
         XCTAssertEqual(obstacle(.noSay, camera: false), .noCamera)
+        for outcome in [LipsReport.Outcome.noSay, .notAsked, .noAnswer] {
+            XCTAssertNil(LipsReport(.init(isKnown: false), outcome).obstacle, "a camera that hasn't answered isn't missing")
+        }
         XCTAssertEqual(obstacle(.nobodySpoke), .noSound)
         XCTAssertEqual(obstacle(.nobodySpoke, camera: false), .noSound, "the camera wouldn't have helped")
         XCTAssertEqual(obstacle(.severalFaces), .severalFaces)
