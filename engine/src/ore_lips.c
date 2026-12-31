@@ -140,6 +140,25 @@ static lips_dec_att rd_dec_att(lips_reader * r, const ore_lips_model * m, const 
     return a;
 }
 
+// The layers of a reader that also hears: all of them or none.
+static int rd_ear(lips_reader * r, ore_lips_model * m) {
+    static const char * const names[] = { "ear.norm.weight", "ear.two.weight", "ear.into.weight", "ear.tail.weight" };
+    ore_tensor                probe;
+    int                       there = 0;
+    for (int i = 0; i < 4; ++i) there += ore_gguf_tensor(r->g, names[i], &probe) ? 1 : 0;
+    if (there == 0) return 1;
+    probe = rd_tensor(r, "ear.two.weight", 0, (uint64_t) (2 * m->d_model));
+    if (r->bad || probe.dims[0] < 32 || probe.dims[0] > LIPS_MAX_EAR || probe.dims[0] % 32 != 0) return 0;
+    const int dim = (int) probe.dims[0];
+    m->ear_ng     = rd_f32(r, "ear.", "norm.weight", (uint64_t) dim, 1);
+    m->ear_nb     = rd_f32(r, "ear.", "norm.bias", (uint64_t) dim, 1);
+    m->ear_two    = rd_lin(r, "ear.", "two", dim, 2 * m->d_model, 1);
+    m->ear_into   = rd_lin(r, "ear.", "into", m->d_model, m->d_model, 1);
+    m->ear_tail   = rd_lin(r, "ear.", "tail", m->d_model, m->d_model, 1);
+    m->ear_dim    = dim;
+    return !r->bad;
+}
+
 static int rd_model(lips_reader * r, ore_lips_model * m) {
     const char * arch = NULL;
     size_t       alen = 0;
@@ -279,6 +298,7 @@ static int rd_model(lips_reader * r, ore_lips_model * m) {
     m->emb   = (const float *) t_emb.data;
     m->vocab = (int) t_emb.dims[1];
     if (r->bad) return 0;
+    if (!rd_ear(r, m)) return 0;
 
     // Optional embedded decoder dictionary (dict.wrd.txt).
     uint64_t dict_n = 0;
@@ -400,6 +420,7 @@ void ore_lips_model_read_ahead(const ore_lips_model * m) {
 
 int ore_lips_model_vocab(const ore_lips_model * m) { return m ? m->vocab : 0; }
 int ore_lips_model_dim(const ore_lips_model * m) { return m ? m->d_model : 0; }
+int ore_lips_model_ear_dim(const ore_lips_model * m) { return m ? m->ear_dim : 0; }
 
 int ore_lips_model_has_dict(const ore_lips_model * m) { return m && m->has_dict ? 1 : 0; }
 
@@ -1042,6 +1063,25 @@ static void enc_ffn(ore_lips * s, const lips_lin * g, const lips_lin * u, const 
     for (size_t i = 0; i < (size_t) T * (size_t) D; ++i) x[i] = ore_fmaf(0.5f, a[i], x[i]);
 }
 
+// What was heard, one row for each of `T` pictures; where the hearing has ended the rows are zero.
+static const float * hear(ore_lips * s, int T) {
+    const ore_lips_model * m    = s->m;
+    const size_t           D    = (size_t) m->d_model, E = (size_t) m->ear_dim;
+    const int              n    = ORE_MIN(s->ear_rows, (T + 1) / 2);
+    const size_t           rows = (size_t) ORE_MAX(T, 2 * n), told = 2u * (size_t) n;
+    float *                norm = need_buf(s, &s->buf[LB_EAR_NORM], (size_t) n * E);
+    float *                h    = need_buf(s, &s->buf[LB_EAR_H], rows * D);
+    if (s->oom) return NULL;
+    for (int t = 0; t < n; ++t) {
+        s->k->layer_norm(s->buf[LB_EAR].p + (size_t) t * E, norm + (size_t) t * E, m->ear_dim, m->ear_ng, m->ear_nb, 1e-5f);
+    }
+    multiply(s, &m->ear_two, norm, n, h);
+    if (s->oom) return NULL;
+    gelu_inplace(h, told * D);
+    memset(h + told * D, 0, (rows - told) * D * sizeof(float));
+    return h;
+}
+
 static int run_conformer_and_cross_kv(ore_lips * s, int T, float * out_enc) {
     const ore_lips_model * m  = s->m;
     const int              D  = m->d_model;
@@ -1058,6 +1098,12 @@ static int run_conformer_and_cross_kv(ore_lips * s, int T, float * out_enc) {
     if (s->oom) return 0;
 
     memcpy(enc, s->buf[LB_JOINED].p, td * sizeof(float));
+    const float * heard = s->ear_rows > 0 ? hear(s, T) : NULL;
+    if (heard) {
+        multiply(s, &m->ear_into, heard, T, a);
+        for (size_t q = 0; !s->oom && q < td; ++q) enc[q] += a[q];
+    }
+    if (s->oom) return 0;
 
     const float * taps[LIPS_MAX_CONV_K];
     const int     half_k = m->enc_conv_k / 2;
@@ -1109,6 +1155,11 @@ static int run_conformer_and_cross_kv(ore_lips * s, int T, float * out_enc) {
     }
 
     if (ore_lips_stopped(s)) return 0;
+    if (heard) {
+        multiply(s, &m->ear_tail, heard, T, a);
+        if (s->oom) return 0;
+        for (size_t q = 0; q < td; ++q) enc[q] += a[q];
+    }
 
     // Precompute cross-attention K/V for every decoder layer.
     if (td > s->ckv_cap) {
@@ -1374,6 +1425,49 @@ ore_status ore_lips_encode_rows(ore_lips * s, const float * rows, int n_frames, 
     return ORE_OK;
 }
 
+ore_status ore_lips_set_ear(ore_lips * s, const float * rows, int n_rows, int dim) {
+    if (!s || n_rows < 0) return ORE_ERR_INVALID;
+    if (!rows || n_rows == 0) {
+        s->ear_rows = 0;
+        return ORE_OK;
+    }
+    if (s->m->ear_dim == 0 || dim != s->m->ear_dim || n_rows > ORE_LIPS_MAX_FRAMES) return ORE_ERR_INVALID;
+    const size_t n   = (size_t) n_rows * (size_t) dim;
+    float *      own = ore_buf_need(&s->buf[LB_EAR], n);
+    s->ear_rows      = own ? n_rows : 0;
+    if (!own) return ORE_ERR_MEMORY;
+    memcpy(own, rows, n * sizeof(float));
+    return ORE_OK;
+}
+
+ore_status ore_lips_encode_shut(ore_lips * s, int n_frames, float * out_enc) {
+    if (!s || n_frames < 0 || n_frames > ORE_LIPS_MAX_FRAMES) return ORE_ERR_INVALID;
+    reset_stream(s);
+    s->oom     = 0;
+    s->T       = 0;
+    s->n_nodes = 0;
+    memset(&s->timings, 0, sizeof(s->timings));
+    if (n_frames == 0) return ORE_OK;
+    const double t0     = ore_now_ms();
+    const size_t D      = (size_t) s->m->d_model;
+    float *      j_in   = need_buf(s, &s->buf[LB_JOIN_IN], 3u * D);
+    float *      j_norm = need_buf(s, &s->buf[LB_JOIN_NORM], 3u * D);
+    float *      joined = need_buf(s, &s->buf[LB_JOINED], (size_t) n_frames * D);
+    if (s->oom) return ORE_ERR_MEMORY;
+    memset(j_in, 0, 3u * D * sizeof(float));
+    s->k->layer_norm(j_in, j_norm, 3 * s->m->d_model, s->m->lng, s->m->lnb, 1e-5f);
+    multiply(s, &s->m->join, j_norm, 1, joined);
+    if (s->oom) return ORE_ERR_MEMORY;
+    for (int t = 1; t < n_frames; ++t) memcpy(joined + (size_t) t * D, joined, D * sizeof(float));
+    if (!run_conformer_and_cross_kv(s, n_frames, out_enc)) {
+        s->T       = 0;
+        s->n_nodes = 0;
+        return s->oom ? ORE_ERR_MEMORY : ORE_ERR_ABORTED;
+    }
+    s->timings.encoder_ms = ore_now_ms() - t0;
+    return ORE_OK;
+}
+
 const float * ore_lips_rows(const ore_lips * s) { return s && s->T > 0 ? s->buf[LB_JOINED].p : NULL; }
 
 int ore_lips_frames(const ore_lips * s) { return s ? s->T : 0; }
@@ -1612,6 +1706,146 @@ ore_status ore_lips_next(ore_lips * s, int parent, int token, float * logp, int 
     return ore_lips_next_many(s, 1, &parent, &token, logp, out_node);
 }
 
+// ---- two looks at one take -------------------------------------------------
+
+enum { LIPS_BEGIN = 0, LIPS_NOTHING = 1, LIPS_END = 2, LIPS_UNKNOWN = 3, LIPS_MAX_BEAM = 16 };
+
+static int looks_fit(const ore_lips * open, const ore_lips * shut, float weight) {
+    if (!open || open->T <= 0 || open->m->vocab <= LIPS_UNKNOWN) return 0;
+    if (!shut) return 1;
+    return shut != open && shut->T > 0 && shut->m->vocab == open->m->vocab && weight >= 0.0f && weight <= 1.0f;
+}
+
+// Joins the log chances of both looks in `a`, `n` numbers.
+static void join_looks(float * ORE_RESTRICT a, const float * ORE_RESTRICT b, float weight, int n) {
+    float top = -INFINITY;
+    for (int i = 0; i < n; ++i) {
+        a[i] = weight * a[i] + (1.0f - weight) * b[i];
+        top  = ORE_MAX(top, a[i]);
+    }
+    double sum = 0.0;
+    for (int i = 0; i < n; ++i) sum += exp((double) (a[i] - top));
+    const float less = top + (float) log(sum);
+    for (int i = 0; i < n; ++i) a[i] -= less;
+}
+
+typedef struct {
+    float sum;
+    int   row, token;
+} lips_pick;
+
+ore_status ore_lips_two_write(ore_lips * open, ore_lips * shut, float weight, int beam, int * tokens, int * out_n,
+                              float * out_sure) {
+    if (out_n) *out_n = 0;
+    if (out_sure) *out_sure = -INFINITY;
+    if (!looks_fit(open, shut, weight) || beam < 1 || beam > LIPS_MAX_BEAM || !tokens || !out_n) return ORE_ERR_INVALID;
+    const int    V    = open->m->vocab;
+    const int    most = ORE_MIN(ORE_LIPS_MAX_WRITTEN, open->T / 3 + 8);
+    const size_t all  = (size_t) beam * (size_t) V;
+    float *      lp   = (float *) ore_alloc(2u * all * sizeof(float));
+    int *        said = (int *) calloc(2u * (size_t) beam * (size_t) most, sizeof(int)); // sentences now, and the next ones
+    if (!lp || !said) {
+        ore_free(lp);
+        free(said);
+        return ORE_ERR_MEMORY;
+    }
+    float * lp2  = lp + all;
+    int *   now  = said, * next = said + (size_t) beam * (size_t) most;
+    int     parents[2][LIPS_MAX_BEAM], nodes[2][LIPS_MAX_BEAM], last[LIPS_MAX_BEAM];
+    float   sums[LIPS_MAX_BEAM];
+    int     rows = 1, ended = 0;
+    float   best = -INFINITY;
+    parents[0][0] = parents[1][0] = -1;
+    last[0]       = LIPS_END; // the reader begins with the end piece
+    sums[0]       = 0.0f;
+    ore_status status = ORE_OK;
+    for (int n = 1; n <= most && rows > 0; ++n) {
+        status = ore_lips_next_many(open, rows, parents[0], last, lp, nodes[0]);
+        if (status == ORE_OK && shut) status = ore_lips_next_many(shut, rows, parents[1], last, lp2, nodes[1]);
+        if (status != ORE_OK) break;
+
+        lips_pick picks[2 * LIPS_MAX_BEAM];
+        int       held = 0;
+        for (int r = 0; r < rows; ++r) {
+            float * p = lp + (size_t) r * (size_t) V;
+            if (shut) join_looks(p, lp2 + (size_t) r * (size_t) V, weight, V);
+            for (int t = 0; t < V; ++t) {
+                const int   never = t == LIPS_BEGIN || t == LIPS_NOTHING || t == LIPS_UNKNOWN;
+                const float sum   = sums[r] + (never ? -99.0f : p[t]);
+                if (!(sum > -INFINITY) || (held == 2 * beam && !(sum > picks[held - 1].sum))) continue;
+                int at = held < 2 * beam ? held++ : held - 1;
+                for (; at > 0 && picks[at - 1].sum < sum; --at) picks[at] = picks[at - 1];
+                picks[at] = (lips_pick) { sum, r, t };
+            }
+        }
+        int   kept = 0;
+        float next_sums[LIPS_MAX_BEAM];
+        for (int i = 0; i < held && kept < beam; ++i) {
+            const lips_pick p    = picks[i];
+            const int *     text = now + (size_t) p.row * (size_t) most;
+            if (p.token == LIPS_END) {
+                ++ended;
+                if (p.sum / (float) n > best) {
+                    best   = p.sum / (float) n;
+                    *out_n = n - 1;
+                    memcpy(tokens, text, (size_t) (n - 1) * sizeof(int));
+                    if (out_sure) *out_sure = p.sum;
+                }
+                continue;
+            }
+            int * to = next + (size_t) kept * (size_t) most;
+            memcpy(to, text, (size_t) (n - 1) * sizeof(int));
+            to[n - 1]        = p.token;
+            last[kept]       = p.token;
+            next_sums[kept]  = p.sum;
+            parents[0][kept] = nodes[0][p.row];
+            parents[1][kept] = shut ? nodes[1][p.row] : -1;
+            ++kept;
+        }
+        if (ended >= beam) break;
+        memcpy(sums, next_sums, (size_t) kept * sizeof(float));
+        rows       = kept;
+        int * swap = now;
+        now        = next;
+        next       = swap;
+    }
+    ore_free(lp);
+    free(said);
+    if (status != ORE_OK) {
+        *out_n = 0;
+        if (out_sure) *out_sure = -INFINITY;
+    }
+    return status;
+}
+
+ore_status ore_lips_two_sure(ore_lips * open, ore_lips * shut, float weight, const int * tokens, int n, float * out_sure) {
+    if (out_sure) *out_sure = -INFINITY;
+    if (!looks_fit(open, shut, weight) || !out_sure || n < 0 || n >= ORE_LIPS_MAX_NEXT || (n > 0 && !tokens)) {
+        return ORE_ERR_INVALID;
+    }
+    const int    V     = open->m->vocab;
+    const size_t all   = (size_t) (n + 1) * (size_t) V;
+    float *      lp    = (float *) ore_alloc((shut ? 2u : 1u) * all * sizeof(float));
+    if (!lp) return ORE_ERR_MEMORY;
+    int parents[2][ORE_LIPS_MAX_NEXT], told[ORE_LIPS_MAX_NEXT];
+    for (int i = 0; i <= n; ++i) {
+        parents[0][i] = i == 0 ? -1 : ore_lips_next_node(open) + i - 1;
+        parents[1][i] = i == 0 || !shut ? -1 : ore_lips_next_node(shut) + i - 1;
+        told[i]       = i == 0 ? LIPS_END : tokens[i - 1];
+    }
+    ore_status status = ore_lips_next_many(open, n + 1, parents[0], told, lp, NULL);
+    if (status == ORE_OK && shut) status = ore_lips_next_many(shut, n + 1, parents[1], told, lp + all, NULL);
+    double sum = 0.0;
+    for (int i = 0; status == ORE_OK && i <= n; ++i) {
+        float * p = lp + (size_t) i * (size_t) V;
+        if (shut) join_looks(p, p + all, weight, V);
+        sum += (double) p[i < n ? tokens[i] : LIPS_END];
+    }
+    ore_free(lp);
+    if (status == ORE_OK) *out_sure = (float) sum;
+    return status;
+}
+
 // ---- session lifecycle -----------------------------------------------------
 
 ore_lips * ore_lips_open_kernels(const ore_lips_model * m, int threads, const char * kernels) {
@@ -1661,7 +1895,8 @@ void ore_lips_trim(ore_lips * s) {
         s->ck[i] = NULL;
         s->cv[i] = NULL;
     }
-    s->ckv_cap = 0;
+    s->ckv_cap  = 0;
+    s->ear_rows = 0;
     free(s->stage_lip);   s->stage_lip  = NULL;
     free(s->stage_face);  s->stage_face = NULL;
     s->stage_cap = 0;
