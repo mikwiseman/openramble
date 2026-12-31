@@ -7991,10 +7991,11 @@ public final class AppState {
         // One that was never opened has its words on disk only.
         if utterances.isEmpty { utterances = meetingStore?.transcript(for: id)?.utterances ?? [] }
         guard !utterances.isEmpty else { return "" }
-        let recording = recordings.first { $0.id == id } ?? (liveRecording?.id == id ? liveRecording : nil)
-        // A short solo voice note hides the speaker's name on screen, so Copy omits it too.
+        let recording = recordings.first { $0.id == id }
+        // The page of a short note shows no name over its words, so a copy has none either.
+        // While it is still recorded, or once somebody else is in it, the names stay.
         let isNote = recording.map {
-            Talk.isNote(
+            utterances.allSatisfy { $0.channel == .microphone } && Talk.isNote(
                 $0,
                 people: Talk.people(in: utterances),
                 letters: utterances.reduce(0) { $0 + $1.text.count },

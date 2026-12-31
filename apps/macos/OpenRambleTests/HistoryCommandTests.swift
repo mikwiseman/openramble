@@ -241,6 +241,19 @@ final class HistoryCommandTests: XCTestCase {
         XCTAssertEqual(harness.copied.last, "00:00:00\nPick up bread.")
         XCTAssertTrue(state.copyRecording(saved, tab: .said))
         XCTAssertEqual(harness.copied.last, "00:00:00\nPick up bread.")
+
+        // The Mac's sound is somebody else: then a copy says who said what.
+        try store.write(
+            MeetingTranscript(utterances: [
+                MeetingUtterance(channel: .microphone, start: 0, end: 2, text: "Pick up bread."),
+                MeetingUtterance(channel: .system, start: 2, end: 5, text: "And milk."),
+            ]),
+            for: note.id
+        )
+        let again = harness.makeState()
+        again.reloadRecordings()
+        XCTAssertTrue(again.copyItems([note.id]))
+        XCTAssertEqual(harness.copied.last, "You · 00:00:00\nPick up bread.\n\nOthers · 00:00:02\nAnd milk.")
     }
 
     // MARK: The window itself
