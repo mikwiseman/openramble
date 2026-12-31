@@ -25,7 +25,7 @@ struct SettingsPage: View {
         }
     }
 
-    /// Command [ leads back from wherever the page was scrolled to. Escape is the window's.
+    /// Command [ leads back from wherever the page was scrolled to.
     private var keysBack: some View {
         Button(L10n.mac("Back"), action: window.leaveSettingsGroup)
             .keyboardShortcut("[", modifiers: .command)
@@ -42,7 +42,10 @@ private struct SettingsTitle: View {
         if group == .dictation {
             PageTitle(group.pageTitle).frame(minHeight: WindowSize.pill)
         } else {
-            OpenedTitle(group.pageTitle, from: SettingsGroup.dictation.pageTitle, back: window.leaveSettingsGroup)
+            OpenedTitle(
+                group.pageTitle, from: SettingsGroup.dictation.pageTitle,
+                shortcut: window.key(.cancelAction), back: window.leaveSettingsGroup
+            )
         }
     }
 }
