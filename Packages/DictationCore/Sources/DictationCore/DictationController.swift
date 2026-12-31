@@ -2681,7 +2681,12 @@ public final class DictationController {
             if short && !empty && !silent {
                 // A late microphone can leave less sound than the length of the press.
                 if !isHandsFree, recording.duration >= SilentTakePolicy.tap, heard?.isEmpty == false {
-                    let hint = DictationNotice(kind: .info, topic: .tooShort, message: L10n.tr("Too short. Hold the key a little longer."))
+                    let hint = DictationNotice(
+                        kind: .info,
+                        topic: .tooShort,
+                        message: L10n.tr("Too short. Hold the key a little longer."),
+                        wordsDidNotLand: true
+                    )
                     await report(hint, session: session)
                 }
                 return await finishWithoutInsertion(session: session)

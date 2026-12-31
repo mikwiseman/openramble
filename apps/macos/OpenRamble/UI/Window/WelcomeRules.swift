@@ -396,7 +396,9 @@ enum WelcomeTrialRules {
     /// Why nothing stands in the pad. Where the recording of an ordinary take went is
     /// no matter here: what is only tried out isn't kept.
     static func missed(_ notice: DictationNotice) -> String {
-        notice.kind == .info && !notice.isOtherVoice && !notice.offersLouderMicrophone ? noWords : notice.message
+        notice.kind == .info && notice.topic != .tooShort && !notice.isOtherVoice && !notice.offersLouderMicrophone
+            ? noWords
+            : notice.message
     }
 
     /// Why nothing stands in the pad after a try, and what to do another way. `nil` as
@@ -406,7 +408,7 @@ enum WelcomeTrialRules {
         obstacle: LipsReport.Obstacle? = nil
     ) -> String? {
         // Something to press or to repair comes first: without it nothing else helps.
-        if let notice, notice.kind != .info || notice.offersLouderMicrophone || notice.isOtherVoice {
+        if let notice, notice.kind != .info || notice.topic == .tooShort || notice.offersLouderMicrophone || notice.isOtherVoice {
             return missed(notice)
         }
         guard notice != nil || hasTried else { return nil }

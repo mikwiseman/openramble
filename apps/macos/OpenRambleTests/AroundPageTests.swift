@@ -156,6 +156,14 @@ final class AroundPageTests: XCTestCase {
         XCTAssertEqual(WelcomeTrialRules.missed(plain), WelcomeTrialRules.noWords)
         let quiet = DictationNotice(kind: .info, topic: .tooQuiet, message: "At 25%.", wordsDidNotLand: true)
         XCTAssertEqual(WelcomeTrialRules.missed(quiet), "At 25%.")
+        let short = DictationNotice(
+            kind: .info, topic: .tooShort, message: "Too short. Hold the key a little longer.", wordsDidNotLand: true
+        )
+        XCTAssertEqual(WelcomeTrialRules.missed(short), "Too short. Hold the key a little longer.")
+        XCTAssertEqual(
+            WelcomeTrialRules.whyNothingCame(.speak, notice: short, hasTried: true, why: .nothing),
+            "Too short. Hold the key a little longer."
+        )
         let broken = DictationNotice(kind: .failure, message: "The microphone recorded nothing.")
         XCTAssertEqual(WelcomeTrialRules.missed(broken), "The microphone recorded nothing.")
     }
