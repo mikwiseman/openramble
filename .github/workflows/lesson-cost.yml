@@ -70,7 +70,60 @@ jobs:
           Turn the music down a little, I am on the phone.
           S
           cat clips.jsonl
-      - name: Half floats against whole ones
-        run: v/bin/python research/voice-learning-2026-12/mlx/thin.py same clips.jsonl wav voice.gguf
+      - name: The same sentences alone, two and six at a time
+        run: |
+          v/bin/python - <<'P'
+          import json, wave
+          rows = [json.loads(x) for x in open("clips.jsonl")]
+          for many in (1, 2, 6):
+              with open(f"by{many}.jsonl", "w") as out:
+                  for at in range(0, len(rows), many):
+                      now, name = rows[at:at + many], f"{many}-{at}.wav"
+                      with wave.open("wav/" + name, "wb") as w:
+                          w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000)
+                          for r in now:
+                              w.writeframes(wave.open("wav/" + r["audio"]).readframes(1 << 30))
+                      print(json.dumps({"id": name, "audio": name, "text": " ".join(r["text"] for r in now), "duration": sum(r["duration"] for r in now)}), file=out)
+          P
       - name: Cost
-        run: v/bin/python research/voice-learning-2026-12/mlx/thin.py cost clips.jsonl wav voice.gguf | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          for many in 1 2 6; do
+            echo "$many at a time" | tee -a "$GITHUB_STEP_SUMMARY"
+            v/bin/python research/voice-learning-2026-12/mlx/thin.py cost by$many.jsonl wav voice.gguf | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - name: Where the time goes
+        run: |
+          cat > parts.py <<'P'
+          import json, random, sys, time
+          sys.path.insert(0, "research/voice-learning-2026-12/mlx")
+          import mlx.core as mx
+          import teach, thin
+          from model import Model
+          pupil = thin.Pupil(Model("voice.gguf", teach.device()))
+          rows = [json.loads(x) for x in open("by2.jsonl")][:1]
+          some = thin.Lessons(pupil, rows, "wav")
+          (r, ids), p, key = some.items[0], pupil.start(1), mx.random.key(1)
+          def took(name, f, n=6):
+              f(), f()
+              began = time.time()
+              for _ in range(n):
+                  f()
+              print(f"{name}: {(time.time() - began) / n * 1000:.0f} ms", flush=True)
+          x = some.entering(r)
+          keys = [list(mx.random.split(k, 11)) for k in mx.random.split(key, 33)]
+          print(r["duration"], "s,", len(x), "frames,", len(ids), "pieces")
+          took("front", lambda: mx.eval(some.entering(r)))
+          took("there", lambda: pupil.forward(p, x, keys))
+          took("there, nothing left out", lambda: pupil.forward(p, x))
+          took("there and back", lambda: pupil.slope(p, x, r["words"], ids, key))
+          took("there and back, nothing left out", lambda: pupil.slope(p, x, r["words"], ids))
+          def plain():
+              y = x
+              for w in pupil.blocks:
+                  y = thin.block(y.astype(pupil.model.dtype), w, pupil.model.heads)
+                  mx.eval(y)
+          took("there, without thin matrices", plain)
+          g, step = [mx.ones_like(y) for y in thin.leaves(p)], thin.Steps(thin.leaves(p))
+          took("step", lambda: step(thin.leaves(p), g))
+          P
+          v/bin/python parts.py | tee -a "$GITHUB_STEP_SUMMARY"
