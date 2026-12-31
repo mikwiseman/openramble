@@ -393,6 +393,7 @@ describe("the app", { concurrency: 5 }, () => {
   // Saving the archive does not send it to the person who invited you.
   for (const [locale, reminder, partial] of [
     ["en", /remember to send/, /rest are only/],
+    ["ru", /не забудьте его отправить/, /Остальные только/],
   ]) {
     test(`a local download is not a delivery receipt in ${locale}`, async () => {
       const words = messages[locale];
