@@ -165,7 +165,25 @@ run_voice() {
   test_side_by_side "Dictating with the real voice" --core LocalASR
 }
 
+# Its graphics code too, so only here: GitHub's Macs have no graphics chip that the engine
+# takes, and are slower than some of these tests allow.
+run_engine() {
+  echo "→ The recognition engine's own tests"
+  command -v cmake > /dev/null || fail "cmake is not installed (brew install cmake)."
+  local log
+  log=$(mktemp)
+  if ./scripts/ci/engine-tests.sh > "$log" 2>&1; then
+    grep "tests passed" "$log"
+    rm -f "$log"
+  else
+    grep -E "error:|^ *FAIL|\*\*\*" "$log" | head -40 || true
+    rm -f "$log"
+    fail "The engine's own tests: not all were green."
+  fi
+}
+
 run_shared_core() {
+  run_engine
   echo "→ Shared core"
   command -v cargo > /dev/null || fail "cargo is not installed; the shared core cannot be checked."
 

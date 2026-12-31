@@ -320,9 +320,10 @@ class TheWorkflow(unittest.TestCase):
 
     def test_the_engine_runs_its_own_tests(self):
         self.assertIn("engine", self.started("engine/src/ore_lips.c")[0])
-        # And on a Mac as well, for the graphics code.
         self.assertIn("./scripts/ci/engine-tests.sh", self.jobs()["engine"])
-        self.assertIn("./scripts/ci/engine-tests.sh", self.jobs()["mac-core-bridge"])
+        # And on a Mac of our own, for the graphics code.
+        check = (ROOT / "scripts/check.sh").read_text()
+        self.assertRegex(check, r"(?s)run_engine\(\) \{.*\./scripts/ci/engine-tests\.sh.*run_shared_core\(\) \{\n  run_engine\n")
 
     def test_everything_runs_at_night_and_whenever_the_workflow_changed(self):
         self.assertEqual(self.started(event="schedule")[0], self.NIGHT | self.LINUX | {"intel", "mac-image"})

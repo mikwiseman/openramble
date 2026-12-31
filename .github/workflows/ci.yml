@@ -496,7 +496,8 @@ jobs:
         run: scripts/check-desktop-portability.sh --objects "$(ls -td target/debug/build/ramble-engine-*/out | head -1)"
 
   # The recognition engine's own tests, each with a small model that it makes itself.
-  # What only a Mac compiles of it runs in "Mac core and bridge" at night.
+  # What only a Mac compiles of it `./scripts/check.sh mac-core` asks on a Mac of our own:
+  # GitHub's are virtual, without a graphics chip that the engine takes.
   engine:
     name: Recognition engine
     needs: changes
@@ -759,9 +760,6 @@ jobs:
             --all-targets --all-features -- -D warnings
           cargo test --no-fail-fast -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi -p ramble-game \
             --all-features
-
-      - name: The recognition engine, its graphics code too
-        run: ./scripts/ci/engine-tests.sh
 
       - name: The shared core for Swift
         uses: ./.github/actions/shared-core
