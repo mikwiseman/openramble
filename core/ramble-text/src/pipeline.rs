@@ -22,10 +22,10 @@
 //! | 8 | polisher | spaces, punctuation, first letter — outside spans |
 //! | 8.1 | names | everyday apps: "in telegram" → "in Telegram" where the ordinary word can't be meant |
 //! | 8.2 | ё | "еще" → "ещё" where a Russian word is never written with е; taught words and spans untouched |
+//! | 8.3 | tone | apply the selected casing and punctuation profile |
+//! | 8.5 | voice snippets | expand saved triggers verbatim |
+//! | 8.6 | short Russian phrases | infer missing marks and capitals outside saved text |
 //! | 9 | materialize the newline | strictly last: the polisher trims `\n` |
-//!
-//! Snippets, when they come, stand at stage 6 too, after cleanup and before
-//! typography, and the span gate will pick them up on its own.
 //!
 //! The key to the whole protection model: **the exact pass runs before spans
 //! exist at all**. That is the rule "a person's stated will outranks span
@@ -480,11 +480,28 @@ impl TextPipeline {
         scorer: Option<&dyn AcousticSpanScorer>,
         acoustic_config: AcousticVerificationConfig,
     ) -> (String, String) {
-        let (after_dictionary, toned) =
+        let (after_dictionary, toned, spoken_marks) =
             self.prepare_snippets(text, timed_words, scorer, acoustic_config);
         let expanded =
             snippets::apply_after_spelling(&self.snippets, text, &toned, &self.replacements);
-        (after_dictionary, expanded)
+        // Inserting a comma can break a multiword shortcut. Match it first
+        // and leave expansions, dictionary edits and spoken marks alone.
+        let result = if !spoken_marks
+            && after_dictionary == text
+            && expanded == toned
+            && !matches!(
+                self.context.app_category,
+                ContextAppCategory::Terminal | ContextAppCategory::CodeEditor
+            )
+            && !matches!(
+                self.tone_profile,
+                Some(ToneProfile::CodeTerminal | ToneProfile::Literal)
+            ) {
+            crate::ru_marks::apply(expanded, text, &self.replacements)
+        } else {
+            expanded
+        };
+        (after_dictionary, result)
     }
 
     /// Stages 2–8.3, shared by ordinary drafts and the rare saved ending check.
@@ -494,7 +511,7 @@ impl TextPipeline {
         timed_words: &[TimedWordSpan],
         scorer: Option<&dyn AcousticSpanScorer>,
         acoustic_config: AcousticVerificationConfig,
-    ) -> (String, String) {
+    ) -> (String, String, bool) {
         // Stage 2: the exact pass — before spans exist.
         let exact = dictionary::apply_exact(&self.replacements, text);
         // Stage 3: the first span computation, over the result of the exact pass.
@@ -617,7 +634,7 @@ impl TextPipeline {
         } else {
             restored
         };
-        (after_dictionary, toned)
+        (after_dictionary, toned, punctuated != settled)
     }
 
     pub fn process(&self, recognized: &str) -> Output {

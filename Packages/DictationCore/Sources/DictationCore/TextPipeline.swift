@@ -151,10 +151,10 @@ extension TextProcessing {
 /// | 8 | polisher | spaces, punctuation, first letter - outside of spans |
 /// | 8.1 | names | everyday apps: "in telegram" → "in Telegram" where the ordinary word can't be meant |
 /// | 8.2 | ё | "еще" → "ещё" where a Russian word is never written with е; taught words and spans untouched |
+/// | 8.3 | tone | apply the selected casing and punctuation profile |
+/// | 8.5 | voice snippets | expand saved triggers verbatim |
+/// | 8.6 | short Russian phrases | infer missing marks and capitals outside saved text |
 /// | 9 | materialize `.newLine` | strictly last: polisher trims `\n` |
-///
-/// Snippets, when they come, stand at stage 6 too, after cleanup and before
-/// typography, and the span gate will pick them up itself.
 ///
 /// The key to the entire protection model: **exact replacement comes before spans at all
 /// exist**. This is the rule “the clear will of a person is higher than the protection of span” -
@@ -329,7 +329,7 @@ public struct TextPipeline: Sendable, TextProcessing {
         scoreSpan: AcousticSpanScorer?,
         acousticConfig: AcousticVerificationConfig
     ) -> (afterDictionary: String, polished: String) {
-        let (afterDictionary, toned) = prepareSnippets(
+        let (afterDictionary, toned, spokenMarks) = prepareSnippets(
             text, timedWords: timedWords, scoreSpan: scoreSpan, acousticConfig: acousticConfig
         )
         // Stage 8.5: voice snippets expand verbatim outside spans so URLs,
@@ -337,7 +337,14 @@ public struct TextPipeline: Sendable, TextProcessing {
         let expanded = VoiceSnippets.applyAfterSpelling(
             snippets, source: text, to: toned, replacements: replacements
         )
-        return (afterDictionary, expanded)
+        // Inserting a comma can break a multiword shortcut. Match it first
+        // and leave expansions, dictionary edits and spoken marks alone.
+        guard !spokenMarks, afterDictionary == text, expanded == toned,
+              context.appCategory != .terminal, context.appCategory != .codeEditor,
+              toneProfile != .codeTerminal, toneProfile != .literal else {
+            return (afterDictionary, expanded)
+        }
+        return (afterDictionary, RussianMarks.apply(expanded, source: text, replacements: replacements))
     }
 
     /// Shared by the ordinary draft and the saved ending check.
@@ -346,7 +353,7 @@ public struct TextPipeline: Sendable, TextProcessing {
         timedWords: [TimedWordSpan],
         scoreSpan: AcousticSpanScorer?,
         acousticConfig: AcousticVerificationConfig
-    ) -> (afterDictionary: String, toned: String) {
+    ) -> (afterDictionary: String, toned: String, spokenMarks: Bool) {
         // Stage 2: exact pass - before spans exist.
         let exact = DictionaryReplacements.applyExact(replacements, to: text)
         // Stage 3: the first calculation of spans is based on the result of exact replacements.
@@ -454,7 +461,7 @@ public struct TextPipeline: Sendable, TextProcessing {
         } else {
             toned = yo
         }
-        return (afterDictionary, toned)
+        return (afterDictionary, toned, punctuated != settled)
     }
 
     public var isWordForWord: Bool { toneProfile == .literal }

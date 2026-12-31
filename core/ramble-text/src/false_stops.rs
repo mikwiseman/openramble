@@ -26,7 +26,7 @@ use crate::span;
 
 /// Shortened words that keep their dot, in the languages the model writes.
 #[rustfmt::skip]
-const SHORTENED: &[&str] = &[
+pub(crate) const SHORTENED: &[&str] = &[
     "mr", "mrs", "ms", "dr", "st", "sr", "jr", "prof", "etc", "inc", "ltd", "co", "corp", "vs", "al", "no", "vol",
     "approx", "min", "max", "fig", "dept", "viz", "bros", "aka", "sq", "est", "ext", "tel", "resp", "incl", "misc", "ave", "rd", "ft", "oz", "lb",
     "ул", "стр", "рис", "руб", "коп", "тыс", "млн", "млрд", "им", "см", "др", "пр", "напр", "тел", "мин", "макс",

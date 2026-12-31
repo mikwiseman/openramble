@@ -33,6 +33,7 @@ pub mod polish;
 pub mod pronoun;
 pub mod punctuation;
 pub mod ru_address;
+mod ru_marks;
 pub mod ru_numbers;
 pub mod second_ear;
 pub mod shape;
