@@ -11132,7 +11132,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopira ga čim bude spreman. Međuspremnik ostaje na ovom %@u."
+            "value": "Kopira diktate snimljene u aplikaciji samo u međuspremnik na ovom uređaju (%@)."
           }
         },
         "hu": {
@@ -18756,7 +18756,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Svaki diktat čuva svoju snimku. Dodirnite bilo koju riječ da biste čuli taj trenutak."
+            "value": "Otvorite spremljeni diktat sa zvučnim zapisom i dodirnite riječ da biste je čuli."
           }
         },
         "hu": {
@@ -28850,7 +28850,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Još nema diktata."
+            "value": "Nema dostupnog spremljenog teksta."
           }
         },
         "hu": {
@@ -32096,7 +32096,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otvorite Postavke, dodirnite „Tipka postupka”, odaberite „Naredbe” i zatim „Diktiraj” kako biste diktat pokretali jednim pritiskom."
+            "value": "Otvorite Postavke, dodirnite „Tipka postupka”, odaberite „Kontrole” i zatim „Diktiraj” kako biste diktat pokretali jednim pritiskom."
           }
         },
         "hu": {
@@ -45741,7 +45741,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dodirnite „Dodaj tipkovnicu” i odaberite Ramble."
+            "value": "Dodirnite „Dodaj novu tipkovnicu” i odaberite Ramble."
           }
         },
         "hu": {
@@ -48247,7 +48247,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taj zvuk nije moguće pročitati."
+            "value": "Ramble nije uspio otvoriti datoteku ili spremiti diktat."
           }
         },
         "hu": {
@@ -52115,7 +52115,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Riječi vašeg najnovijeg diktata."
+            "value": "Posljednji spremljeni diktat s tekstom."
           }
         },
         "hu": {
@@ -58963,7 +58963,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zapisuje riječi izgovorene u zvučnoj datoteci, na ovom uređaju. Datoteka se čuva kao diktat u aplikaciji Ramble."
+            "value": "Zapisuje riječi izgovorene u zvučnoj datoteci, na ovom uređaju. Za to Ramble mora moći spremiti diktat."
           }
         },
         "hu": {
