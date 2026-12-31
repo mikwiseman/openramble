@@ -11198,7 +11198,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skopíruje ho, hneď ako je hotový. Schránka zostáva v tomto zariadení (%@)."
+            "value": "Diktáty nahrané v apke skopíruje len do schránky v tomto zariadení (%@)."
           }
         },
         "sl": {
@@ -18822,7 +18822,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Každý diktát si ponecháva svoj zvukový záznam. Klepnutím na ľubovoľné slovo si vypočujete práve to miesto."
+            "value": "Otvorte uložený diktát so zvukom a klepnutím na slovo si ho vypočujte."
           }
         },
         "sl": {
@@ -28916,7 +28916,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zatiaľ tu nie sú žiadne diktáty."
+            "value": "Nie je k dispozícii žiadny uložený text."
           }
         },
         "sl": {
@@ -43476,7 +43476,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rozpoznávanie reči, mená hovoriacich, hlasové skratky aj preformulovanie bežia v tomto zariadení (%@). Žiadny účet, analytika ani telemetria."
+            "value": "Rozpoznávanie reči, označenia hovoriacich, hlasové skratky aj preformulovanie bežia v tomto zariadení (%@). Žiadny účet, analytika ani telemetria."
           }
         },
         "sl": {
@@ -45807,7 +45807,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klepnite na „Pridať novú klávesnicu“ a vyberte Ramble."
+            "value": "Klepnite na „Pridať klávesnicu“ a vyberte Ramble."
           }
         },
         "sl": {
@@ -48313,7 +48313,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tento zvuk sa nepodarilo prečítať."
+            "value": "Aplikácii Ramble sa nepodarilo otvoriť súbor alebo uložiť diktát."
           }
         },
         "sl": {
@@ -52181,7 +52181,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slová vášho posledného diktátu."
+            "value": "Posledný uložený diktát s textom."
           }
         },
         "sl": {
@@ -59029,7 +59029,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zapíše slová vyslovené vo zvukovom súbore, priamo v tomto zariadení. Súbor sa v Ramble uchová ako diktát."
+            "value": "Zapíše slová vyslovené vo zvukovom súbore, priamo v tomto zariadení. Ramble na to potrebuje uložiť diktát."
           }
         },
         "sl": {
