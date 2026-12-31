@@ -5574,7 +5574,8 @@ public final class DictationController {
                         await finishWithoutInsertion(session: session)
                         return false
                     }
-                    note(.noSay, aboutLipsOf: session)
+                    // They were asked after all, whatever the key-up said about words spoken aloud.
+                    if self.lips?.session == session { self.lips?.outcome = .noSay }
                     joined = said.flatMap { door.admit(untimed: $0, heard: bufferedSamples.indices) }
                 // Words that only the whispered mark let through stay as they are.
                 } else if let pictures = lips.pictures, let bufferedSamples, !filterTookWords,
