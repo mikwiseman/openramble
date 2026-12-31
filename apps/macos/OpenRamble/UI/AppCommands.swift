@@ -33,18 +33,14 @@ struct AppCommands: Commands {
                 .keyboardShortcut("2", modifiers: .command)
             Divider()
             // The keys that do it in the Mac's own apps.
-            Button(L10n.mac("Show or hide the list")) { show(.turnTheList) }
-                .keyboardShortcut("s", modifiers: [.command, .control])
+            ToggleListCommand(state: state, show: show)
             CoverCommand(state: state)
         }
         CommandGroup(replacing: .help) {
             Button(L10n.mac("What’s New in Ramble")) {
                 show(.whatsNew)
             }
-            if let label = VoiceControlSheet.menuTitle(for: L10n.shared.language) {
-                Button(label) { show(.voiceControl) }
-                    .keyboardShortcut("k", modifiers: [.command, .shift])
-            }
+            VoiceControlCommand(state: state, show: show)
             // The first minutes once more. Nothing of the person's is changed.
             Button(L10n.mac("Show me around")) { state.startOnboardingReplay() }
             Button(L10n.tr("How Ramble works")) { NSWorkspace.shared.open(RambleLinks.guide) }
@@ -66,6 +62,34 @@ private struct CoverCommand: View {
 
     var body: some View {
         Toggle(L10n.mac("Hide the text"), isOn: state.binding(\.coverHistoryText))
+    }
+}
+
+/// Yields ⌃⌘S when a global shortcut already saved it in an earlier version.
+private struct ToggleListCommand: View {
+    var state: AppState
+    let show: @MainActor (WindowRequest) -> Void
+
+    var body: some View {
+        let key: KeyboardShortcut? = ShortcutPlan.isUsed(.controlCommandS, in: ShortcutKeys.all(state))
+            ? nil : KeyboardShortcut("s", modifiers: [.command, .control])
+        Button(L10n.mac("Show or hide the list")) { show(.turnTheList) }
+            .keyboardShortcut(key)
+    }
+}
+
+/// Yields ⇧⌘K when a global shortcut already saved it in an earlier version.
+private struct VoiceControlCommand: View {
+    var state: AppState
+    let show: @MainActor (WindowRequest) -> Void
+
+    var body: some View {
+        if let label = VoiceControlSheet.menuTitle(for: L10n.shared.language) {
+            let key: KeyboardShortcut? = ShortcutPlan.isUsed(.shiftCommandK, in: ShortcutKeys.all(state))
+                ? nil : KeyboardShortcut("k", modifiers: [.command, .shift])
+            Button(label) { show(.voiceControl) }
+                .keyboardShortcut(key)
+        }
     }
 }
 
