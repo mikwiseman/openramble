@@ -275,10 +275,10 @@
     <string name="walk_title">Modo caminhada</string>
     <string name="walk_pause_note">Para de ouvir até você continuar.</string>
     <string name="walk_flag_note">Marca este momento na gravação.</string>
-    <string name="walk_last_flag">Última marca: %1$s</string>
+    <string name="walk_last_flag">Último marcador: %1$s</string>
     <string name="walk_finish_note">Para e transforma a gravação em texto.</string>
-    <string name="moment_flag">Marcar</string>
-    <string name="flags_count">Marcas: %1$d</string>
+    <string name="moment_flag">Marcador</string>
+    <string name="flags_count">Marcadores: %1$d</string>
     <string name="history_flagged">Marcados</string>
     <string name="stats_title">Seus números</string>
     <string name="take_parts">Partes: %1$d</string>

@@ -473,7 +473,7 @@
     "web.unreached": "O download falhou. Verifique a conexão e tente novamente.",
     "web.busy": "O servidor do modelo de fala não está funcionando agora. Tente de novo mais tarde.",
     "web.damaged": "O modelo de fala está danificado. Baixe-o novamente.",
-    "web.memory": "Não há memória suficiente para o modelo de fala. Feche esta aba e abra a página de novo.",
+    "web.memory": "Não há memória suficiente para o modelo de fala. Libere memória e clique em “Tentar novamente” nesta aba.",
     "web.broken": "Algo deu errado. Tente novamente.",
     "web.unreadable": "Este arquivo não tem som que o Ramble consiga ler.",
     "web.old": "O Ramble não funciona neste navegador. O app funciona.",
