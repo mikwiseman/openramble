@@ -209,7 +209,7 @@
     "web.unreached": "Lataus epäonnistui. Tarkista yhteys ja yritä uudelleen.",
     "web.busy": "Puhemallin palvelin ei toimi juuri nyt. Yritä myöhemmin uudelleen.",
     "web.damaged": "Puhemalli on vioittunut. Lataa se uudelleen.",
-    "web.memory": "Muisti ei riitä puhemallille. Sulje tämä välilehti ja avaa sivu uudelleen.",
+    "web.memory": "Muisti ei riitä puhemallille. Vapauta muistia ja valitse tällä välilehdellä ”Yritä uudelleen”.",
     "web.broken": "Jokin meni vikaan. Yritä uudelleen.",
     "web.unreadable": "Tässä tiedostossa ei ole ääntä, jonka Ramble osaisi lukea.",
     "web.old": "Tämä selain ei pysty suorittamaan Ramblea. Sovellus pystyy.",

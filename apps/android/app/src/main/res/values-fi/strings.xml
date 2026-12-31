@@ -275,10 +275,10 @@
     <string name="walk_title">Kävely</string>
     <string name="walk_pause_note">Lakkaa kuuntelemasta, kunnes jatkat.</string>
     <string name="walk_flag_note">Merkitsee tämän hetken tallenteeseen.</string>
-    <string name="walk_last_flag">Viimeisin merkki: %1$s</string>
+    <string name="walk_last_flag">Viimeisin kirjanmerkki: %1$s</string>
     <string name="walk_finish_note">Lopettaa ja kirjoittaa sanat.</string>
-    <string name="moment_flag">Merkki</string>
-    <string name="flags_count">Merkit: %1$d</string>
+    <string name="moment_flag">Kirjanmerkki</string>
+    <string name="flags_count">Kirjanmerkit: %1$d</string>
     <string name="history_flagged">Merkityt</string>
     <string name="stats_title">Lukusi</string>
     <string name="take_parts">Osat: %1$d</string>
