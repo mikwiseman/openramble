@@ -275,10 +275,10 @@
     <string name="walk_title">Jalutuskäik</string>
     <string name="walk_pause_note">Ei kuula enne, kui jätkate.</string>
     <string name="walk_flag_note">Märgib selle hetke salvestises.</string>
-    <string name="walk_last_flag">Viimane märk: %1$s</string>
+    <string name="walk_last_flag">Viimane järjehoidja: %1$s</string>
     <string name="walk_finish_note">Lõpetab ja kirjutab sõnad üles.</string>
-    <string name="moment_flag">Märk</string>
-    <string name="flags_count">Märgid: %1$d</string>
+    <string name="moment_flag">Järjehoidja</string>
+    <string name="flags_count">Järjehoidjad: %1$d</string>
     <string name="history_flagged">Märgitud</string>
     <string name="stats_title">Teie arvud</string>
     <string name="take_parts">Osad: %1$d</string>

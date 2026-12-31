@@ -185,7 +185,7 @@
     "web.unreached": "Allalaadimine ebaõnnestus. Kontrollige ühendust ja proovige uuesti.",
     "web.busy": "Kõnemudeli server ei tööta praegu. Proovige hiljem uuesti.",
     "web.damaged": "Kõnemudel on kahjustatud. Laadige see uuesti alla.",
-    "web.memory": "Kõnemudeli jaoks on liiga vähe mälu. Sulgege see vaheleht ja avage leht uuesti.",
+    "web.memory": "Kõnemudeli jaoks on liiga vähe mälu. Vabastage mälu ja valige sellel vahelehel „Proovi uuesti“.",
     "web.broken": "Midagi läks valesti. Proovige uuesti.",
     "web.unreadable": "Selles failis pole heli, mida Ramble oskaks lugeda.",
     "web.old": "See brauser ei suuda Ramble’it käitada. Rakendus suudab.",
