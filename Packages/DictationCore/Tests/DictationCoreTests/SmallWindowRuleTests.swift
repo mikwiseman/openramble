@@ -233,4 +233,50 @@ final class SmallWindowRuleTests: XCTestCase {
         XCTAssertEqual(DictationNotice(kind: .warning).weight, .failure)
         XCTAssertEqual(DictationNotice(kind: .info, topic: .tooQuiet).weight, .unheard)
     }
+
+    func testRoutineEarlierNoticeDoesNotOverwritePermanentLossOrOutliveAnotherTake() {
+        // Routine earlier-take notices never overwrite a permanent loss.
+        var lossRule = Rule()
+        lossRule.begin()
+        lossRule.owe(1, isPermanent: true)
+        lossRule.owe(2, isPermanent: false)
+        lossRule.write()
+        lossRule.finish()
+        XCTAssertEqual(lossRule.said?.saying, 1)
+
+        // A permanent loss still supersedes a routine earlier-take notice.
+        var upgradeRule = Rule()
+        upgradeRule.begin()
+        upgradeRule.owe(1, isPermanent: false)
+        upgradeRule.owe(2, isPermanent: true)
+        upgradeRule.write()
+        upgradeRule.finish()
+        XCTAssertEqual(upgradeRule.said?.saying, 2)
+
+        // Waiting behind Take 2's Undo: still shown if Take 2's notice expires before Take 3...
+        var expiresRule = Rule()
+        expiresRule.begin()
+        expiresRule.owe(1, isPermanent: false)
+        expiresRule.write()
+        XCTAssertTrue(expiresRule.say(2, .quiet))
+        expiresRule.finish()
+        XCTAssertEqual(expiresRule.said?.saying, 2)
+        expiresRule.end(expiresRule.said!.id)
+        XCTAssertEqual(expiresRule.said?.saying, 1)
+
+        // ...but dropped once Take 3 starts, so it does not accuse Take 2 after Take 3 finishes.
+        var nextTakeRule = Rule()
+        nextTakeRule.begin()
+        nextTakeRule.owe(1, isPermanent: false)
+        nextTakeRule.write()
+        XCTAssertTrue(nextTakeRule.say(2, .quiet))
+        nextTakeRule.finish()
+        XCTAssertEqual(nextTakeRule.said?.saying, 2)
+        nextTakeRule.begin()
+        nextTakeRule.write()
+        nextTakeRule.finish()
+        XCTAssertNil(nextTakeRule.said)
+
+        XCTAssertEqual(Set(NoticeTopic.allCases.filter(\.isPermanentLoss)), [.speechIsLost, .clipboardIsLost])
+    }
 }

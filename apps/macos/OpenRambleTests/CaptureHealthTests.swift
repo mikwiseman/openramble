@@ -168,4 +168,17 @@ final class CaptureHealthTests: XCTestCase {
         XCTAssertTrue(state.marksRecordingDegraded)
         XCTAssertEqual(state.detail, "another app has exclusive access to the microphone")
     }
+
+    func testAnUnrequestedMicrophoneStaysIdle() {
+        let state = MicrophoneHealth.make(
+            requested: false,
+            startFailure: nil,
+            elapsed: 100,
+            health: .none,
+            now: now
+        )
+        XCTAssertEqual(state, .idle)
+        XCTAssertNil(state.title)
+        XCTAssertFalse(state.marksRecordingDegraded)
+    }
 }

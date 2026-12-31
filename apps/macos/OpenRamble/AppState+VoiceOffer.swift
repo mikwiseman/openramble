@@ -137,11 +137,13 @@ extension AppState {
     /// whisper Ramble was never taught. A take that only may have been one is kept
     /// in mind: the next one within the hour counts.
     func isUntaughtWhisper(_ samples: [Float], on microphone: String?, level: Double?) async -> Bool {
-        guard voiceLockEnabled, isDiarizationModelAvailable, knowsVoice, !hasWhisperedVoiceMark,
+        guard !isRunningTakeDeleted, voiceLockEnabled, isDiarizationModelAvailable, knowsVoice, !hasWhisperedVoiceMark,
               !isOtherRecordingForVoiceOffer, UntaughtWhisperTake.hasEnoughDuration(samples: samples),
               let profile = voiceSample(on: microphone ?? VoiceLockProfileStore.deviceKey(for: activeVoiceLockDeviceUID))
         else { return false }
-        guard let marks = await voice(in: samples)?.lock, !Task.isCancelled else { return false }
+        let forgotten = timesWhisperForgotten
+        guard let marks = await voice(in: samples)?.lock, !Task.isCancelled,
+              timesWhisperForgotten == forgotten else { return false }
         let own = if let microphone, let level { ownLoudness(on: microphone, level: level) } else { Double?.none }
         let heard = UntaughtWhisperTake.evaluate(
             isVoiceLockOn: voiceLockEnabled, hasWhisperedMark: profile.hasWhisperedMark, samples: samples, fddt: marks,

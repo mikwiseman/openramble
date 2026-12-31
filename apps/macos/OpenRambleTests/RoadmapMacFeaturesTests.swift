@@ -600,6 +600,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         harness.intelligence.available = false
         let state = harness.makeState()
         let entry = HistoryEntry(date: Date(), text: "We ship on Friday, and Anna writes the notes.", audioFileName: nil)
+        state.history = [entry]
         await state.shapeHistoryEntryAsync(entry, recipe: .bullets)
         let bullets = state.shapedRambles[entry.id]
         XCTAssertNotNil(bullets?.shaped)
@@ -1029,6 +1030,7 @@ final class RoadmapMacFeaturesTests: XCTestCase {
         state.offlineTranslator = translator
 
         let entry = HistoryEntry(date: Date(), text: "Привет мир", audioFileName: nil)
+        state.history = [entry]
         await state.translateHistoryEntryAsync(entry, to: "en")
         XCTAssertEqual(state.translations[entry.id], AppState.Translation(text: "[en] Привет мир", language: "en"))
         XCTAssertNil(state.shapeProblem)

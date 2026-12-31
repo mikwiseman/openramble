@@ -922,6 +922,9 @@ public final class AppState {
     }
     /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
     public internal(set) var voiceLockProfile: VoiceLockProfile?
+    /// Whether `voice-lock-profile.json` exists on disk and could not be read.
+    /// Keep camera and switch checks from reopening the file on every redraw.
+    private(set) var hasUnreadableVoiceProfile = false
     /// Active Voice Lock teaching UI state (used by the page that teaches the voice).
     /// A test can put one here.
     public internal(set) var voiceLockTeachingState: VoiceLockTeachingState = .idle {
@@ -1346,6 +1349,7 @@ public final class AppState {
             else { return }
             defaults.set(data, forKey: Self.screenRecordingOptionsKey)
             if oldValue.cameraEnabled != screenRecordingOptions.cameraEnabled {
+                screenPreviewFailed = false
                 diagnostics.record(screenRecordingOptions.cameraEnabled ? .cameraEnabled : .cameraDisabled)
                 if screenRecordingOptions.cameraEnabled && isScreenRecordingSetupPresented {
                     cancelLipCameraCapture()
@@ -1357,6 +1361,8 @@ public final class AppState {
         didSet {
             ask(screenRequest)
             guard oldValue != isScreenRecordingSetupPresented else { return }
+            screenPreviewFailed = false
+            if !isScreenRecordingSetupPresented { stopScreenPreview?() }
             diagnostics.record(isScreenRecordingSetupPresented ? .screenSetupOpened : .screenSetupClosed)
         }
     }
@@ -1540,6 +1546,7 @@ public final class AppState {
             if retranscribedRemoved || pastedRemoved { invalidatePendingPaste() }
             if continuedRemoved { cancelContinuingTake() }
             if let kept = lastDictation?.historyEntryID, !history.contains(where: { $0.id == kept }) {
+                editWatcher.cancel()
                 lastDictation = nil
             }
             unseenWaitingWords.takes.removeAll { unseen in
@@ -1567,7 +1574,7 @@ public final class AppState {
     @ObservationIgnored private var ownNamesSearch: Task<Void, Never>?
 
     private func findOwnNames() {
-        let takes = history.map(\.text)
+        let takes = history.compactMap { $0.unconfirmedWords == nil ? $0.text : nil }
         ownNamesSearch?.cancel()
         ownNamesSearch = Task { [weak self] in
             let found = await Task.detached(priority: .utility) { OwnNames.found(in: takes) }.value
@@ -1861,6 +1868,7 @@ public final class AppState {
     // MARK: - Roadmap Features State (#2, #4, #5, #6, #8, #9, #10, #11, #12, #14, #17, #19, #20, #21, #22, #23, #40)
 
     public var ramblePauseState = RamblePauseState()
+    @ObservationIgnored var queuedPauseState: RamblePauseState?
     public var isRamblePaused = false {
         // A paused microphone may send no level callbacks before resuming.
         didSet { if oldValue != isRamblePaused { resetSilenceTimer() } }
@@ -2151,10 +2159,9 @@ public final class AppState {
 
     /// The window draws the key that finishes a take with the hands free once, and once more for
     /// another key. After that only With details and the pointer show it.
-    private func teachesFinishKey() -> Bool {
-        guard defaults.string(forKey: Keys.shownFinishKey) != hotkey.rawValue else { return false }
-        defaults.set(hotkey.rawValue, forKey: Keys.shownFinishKey)
-        return true
+    private var shownFinishKeys: [String] {
+        defaults.stringArray(forKey: Keys.shownFinishKey)
+            ?? defaults.string(forKey: Keys.shownFinishKey).map { [$0] } ?? []
     }
 
     /// Shows rolling partial text inside the dictation block while speaking.
@@ -2705,7 +2712,7 @@ public final class AppState {
 
     /// Who can see the Mac now. What only a person looking at it needs rests
     /// while nobody can.
-    @ObservationIgnored private var audience = Audience() {
+    private var audience = Audience() {
         didSet { if audience.isThere != oldValue.isThere { audienceChanged() } }
     }
 
@@ -2996,9 +3003,7 @@ public final class AppState {
             threeMicProvider.setVoiceLockMarksProvider { [weak self] samples16k, deviceUID in
                 await self?.voiceLockMarksForThreeMic(samples16k: samples16k, deviceUID: deviceUID)
             }
-            threeMicProvider.setWhisperListener { [weak self] samples in
-                Task { @MainActor in await self?.rememberWhisper(samples) }
-            }
+            listenForWhispers()
             tellMicrophonesOfTheVoice()
         }
         // Observers do not run in an initializer; the loaded dictionary still
@@ -3183,6 +3188,7 @@ public final class AppState {
             if deletionProblems[.forgetMyVoice] != .stuck {
                 voiceLockProfiles = vlStore.loadAll()
                 voiceLockProfile = vlStore.load()
+                hasUnreadableVoiceProfile = voiceLockProfiles.isEmpty && FileManager.default.fileExists(atPath: vlStore.fileURL.path)
             }
             // Names only: with the cleaner off no folder is looked at for it.
             let cleanerOwnerURL = vlStore.fileURL.deletingLastPathComponent()
@@ -3436,7 +3442,6 @@ public final class AppState {
             controller.secondEar = { [weak self] in self?.secondEarSource() }
             controller.knowsVoice = { [weak self] in self?.isVoiceLockActive ?? true }
             controller.isForRamble = { [weak self] in self?.whatWasAsked(in: $0, of: $1) }
-            controller.onConfirmedLanguage = { [weak self] in self?.secondEars.last = $0 }
             beginWithTheLastLanguage(controller)
             controller.onLips = { [weak self] inTime in
                 self?.lipsWereLate = !inTime
@@ -3587,8 +3592,7 @@ public final class AppState {
                     self?.stopRecoveryCheckpointTimer()
                     self?.controller?.releaseDeliveredWords()
                     self?.lastLivePreviewText = nil
-                    self?.isRamblePaused = false
-                    (self?.overlay as? any OverlayModePresenting)?.setRamblePaused(false)
+                    self?.showRamblePause(false)
                     if let self {
                         self.ramblePauseState = RamblePauseState()
                         self.reloadPendingRecoveryDrafts()
@@ -3698,8 +3702,8 @@ public final class AppState {
                     self?.resetSilenceTimer()
                 } else {
                     // The next microphone can open while the paused take is being written.
-                    self?.isRamblePaused = false
-                    (self?.overlay as? any OverlayModePresenting)?.setRamblePaused(false)
+                    self?.queuedPauseState = nil
+                    self?.showRamblePause(false)
                 }
                 self?.isHandsFreeActive = active
                 self?.spacebarPauseInterceptor.setActive(active)
@@ -3707,7 +3711,7 @@ public final class AppState {
                 // still live, which is otherwise indistinguishable from holding.
                 guard let self else { return }
                 (overlay as? any HandsFreePresenting)?.setHandsFree(
-                    finishKey: active ? hotkey.titleInSentence : nil, teaches: active && teachesFinishKey()
+                    finishKey: active ? hotkey.titleInSentence : nil, teaches: active && !shownFinishKeys.contains(hotkey.rawValue)
                 )
             }
             controller.onTranscriptionStall = { [weak self] in
@@ -3730,7 +3734,7 @@ public final class AppState {
             controller.onTextInserted = { [weak self] text in
                 guard let self, !self.isRunningTakeDeleted else { return }
                 self.recordSuccessfulDictation(text)
-                guard self.learnFromEdits else { return }
+                guard self.learnFromEdits, self.controller?.unconfirmedWords == nil else { return }
                 self.editWatcher.beginWatching(
                     inserted: text,
                     onTyped: { [weak self] typed in self?.writingHabits.learn(typed: typed) },
@@ -3857,11 +3861,12 @@ public final class AppState {
                     return true
                 }
                 let wholeAudio: URL? = finished.hasWholeAudio ? audio : nil
+                let unconfirmed = isLate ? nil : self.controller?.unconfirmedWords
                 // Rolling Ramble: append onto the armed recent History take instead of creating a new one.
-                if !isLate, !finished.isOtherVoice, let wholeAudio,
+                if !isLate, unconfirmed == nil, !finished.isOtherVoice, let wholeAudio,
                    self.continuingSessionID == finished.session,
                    let continueID = self.continuingHistoryEntryID,
-                   let existing = self.history.first(where: { $0.id == continueID }),
+                   let existing = self.history.first(where: { $0.id == continueID && $0.unconfirmedWords == nil }),
                    !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     let duration = max(
                         DictationHistoryStore.wavDurationSeconds(at: wholeAudio) ?? 0,
@@ -3897,11 +3902,12 @@ public final class AppState {
                           isVoiceRefused: finished.voiceWasRefused,
                           words: finished.words,
                           isOtherVoice: finished.isOtherVoice,
-                          holdReason: finished.holdReason
+                          holdReason: finished.holdReason,
+                          unconfirmedWords: unconfirmed
                       )
                 else { return false }
 
-                if let newest = self.history.first {
+                if unconfirmed == nil, let newest = self.history.first {
                     self.everydayLips?.filed(finished, as: newest.id, isTheirs: !lockCouldNotCompare && self.isVoiceLockActive)
                     let duration = max(
                         newest.durationSeconds ?? 0,
@@ -4430,7 +4436,8 @@ public final class AppState {
         words: [WordTimestamp]? = nil,
         untilQuit: Bool = false,
         isOtherVoice: Bool = false,
-        holdReason: DraftHoldReason? = nil
+        holdReason: DraftHoldReason? = nil,
+        unconfirmedWords: UnconfirmedWords? = nil
     ) -> Bool {
         guard untilQuit || historyRetention != .never else { return false }
         guard let historyStore else { return false }
@@ -4452,6 +4459,7 @@ public final class AppState {
                 words: (words?.isEmpty == false) ? words : nil,
                 isOtherVoice: isOtherVoice,
                 holdReason: holdReason,
+                unconfirmedWords: unconfirmedWords,
                 onAudioFailure: { audioFailed = true }
             )
             filed(session, in: history.first?.id)
@@ -5115,6 +5123,7 @@ public final class AppState {
             || threeMicDirectionStore?.hasStoredPrior == true
             || whisperOwnerPlaceStore?.hasStoredPlace == true
             || defaults.object(forKey: GameRunner.nextStoryPreferenceKey) != nil
+            || defaults.object(forKey: Self.lastLanguageKey) != nil
     }
 
     public func clearHistory() {
@@ -5179,6 +5188,7 @@ public final class AppState {
         }
         lessons?.wereDeleted(Set(gone))
         history = remaining
+        if let controller { beginWithTheLastLanguage(controller) }
         if historyRemovalFailed {
             notify(DictationNotice(
                 kind: .failure, topic: .setting, message: L10n.tr("Couldn’t delete your dictations."), reason: .storage
@@ -5299,6 +5309,7 @@ public final class AppState {
     }
 
     private func forgetPasteHistory() {
+        editWatcher.cancel()
         unseenWaitingWords = UnseenWaitingWords()
         invalidatePendingPaste()
         controller?.releaseDeliveredWords()
@@ -5332,7 +5343,7 @@ public final class AppState {
     @discardableResult
     public func copyHistoryEntry(_ entry: HistoryEntry) -> Bool {
         guard let current = history.first(where: { $0.id == entry.id }) else { return false }
-        return copyWords(activeText(for: current))
+        return copyWords(shownText(for: current))
     }
 
     @discardableResult
@@ -5848,6 +5859,7 @@ public final class AppState {
         // (`cameraMayOpen`). Before the next press is heard, like everything here.
         onMain(workspaceNotifications, NSWorkspace.screensDidSleepNotification) {
             $0.audience.displaysAreAsleep = true
+            $0.stopScreenPreview?()
             $0.cancelLipCameraCapture()
         }
         onMain(workspaceNotifications, NSWorkspace.screensDidWakeNotification) {
@@ -5995,8 +6007,8 @@ public final class AppState {
         systemObservers.append((center, token))
     }
 
-    @ObservationIgnored private var macIsAsleep = false
-    @ObservationIgnored private var screenIsLocked = false
+    private var macIsAsleep = false
+    private var screenIsLocked = false
     private static var screenIsLockedNow: Bool {
         (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool ?? false
     }
@@ -6009,7 +6021,23 @@ public final class AppState {
     /// a take there all the same.
     var cameraMayOpen: Bool { sessionIsAvailable && !audience.displaysAreAsleep }
 
+    /// The setup picture has a separate session. Do not wait for SwiftUI to
+    /// redraw a sleeping display before stopping it.
+    @ObservationIgnored var stopScreenPreview: (@MainActor () -> Void)?
+    private var screenPreviewFailed = false
+    var screenPreviewIsLive: Bool {
+        !screenPreviewFailed && isScreenRecordingSetupPresented && meetingState == .idle && screenRecordingOptions.cameraEnabled
+            && screenCameraPermission == .granted && cameraMayOpen
+    }
+
+    func screenPreviewUnavailable() {
+        guard screenPreviewIsLive else { return }
+        screenPreviewFailed = true
+        notify(DictationNotice(kind: .warning, topic: .recordingTrouble, message: L10n.tr("Camera preview unavailable")))
+    }
+
     private func handleSessionLock() {
+        stopScreenPreview?()
         controller?.stopForSessionLock()
         if pasteTask != nil { invalidatePendingPaste() }
         forgetKeyGestures()
@@ -6038,6 +6066,7 @@ public final class AppState {
     /// records, and the only way out of this would be through Escape.
     private func handleSleep() {
         macIsAsleep = true
+        stopScreenPreview?()
         forgetKeyGestures()
         gameRunner?.interrupt()
         stopVoiceLockTeaching()
@@ -6534,6 +6563,11 @@ public final class AppState {
         // learn only when words waited, and until then drew the default
         // Right ⌘ whatever key was set.
         waitingPresenter?.setWaiting(waitingWords, key: hotkey)
+        // The microphone can fail or the take can end before the first listening frame.
+        (overlay as? any TakeShowing)?.shownTake.onFinishKeyShown = { [weak self] key in
+            guard let self, !shownFinishKeys.contains(key.rawValue) else { return }
+            defaults.set(shownFinishKeys + [key.rawValue], forKey: Keys.shownFinishKey)
+        }
         lastTakeShortcutMonitor?.onPress = { [weak self] in
             self?.pasteLastTake()
         }
@@ -6782,9 +6816,9 @@ public final class AppState {
         switch meetingState {
         case .idle:
             startRecording()
-        case .recording, .paused:
+        case .starting, .recording, .paused:
             stopRecording()
-        case .starting, .stopping:
+        case .stopping:
             break
         }
     }
@@ -6797,9 +6831,9 @@ public final class AppState {
         switch meetingState {
         case .idle:
             prepareScreenRecording()
-        case .recording, .paused:
+        case .starting, .recording, .paused:
             stopRecording()
-        case .starting, .stopping:
+        case .stopping:
             break
         }
     }
@@ -6828,8 +6862,14 @@ public final class AppState {
         Task { await refreshScreenDisplays() }
     }
 
+    /// Only a click on Cancel can abandon a start. The page also disappears on success.
+    func cancelScreenRecordingSetup() {
+        if screenRecordingCapture != nil, meetingState == .starting { stopRecording() }
+        dismissScreenRecordingSetup()
+    }
+
     public func dismissScreenRecordingSetup() {
-        guard meetingState == .idle else { return }
+        // An audio recording can take the window away from the preview, too.
         isScreenRecordingSetupPresented = false
     }
 
@@ -6945,12 +6985,18 @@ public final class AppState {
             directory,
             options,
             { [weak self] message in
-                Task { @MainActor [weak self] in self?.screenRecordingFailed(message) }
+                Task { @MainActor [weak self] in self?.screenRecordingFailed(message, in: directory) }
             },
             { [weak self] updated in
-                guard let self else { return }
+                guard let self, self.screenRecordingDirectory == directory else { return }
+                let lostCamera = self.screenRecordingOptions.cameraEnabled && !updated.cameraEnabled && !self.isCameraChanging
                 self.screenRecordingOptions = updated
                 self.liveRecording?.screenOptions = updated
+                if lostCamera {
+                    self.notify(DictationNotice(
+                        kind: .warning, topic: .recordingTrouble, message: L10n.tr("Camera is unavailable")
+                    ))
+                }
             }
         )
         screenRecordingCapture = screen
@@ -6969,8 +7015,9 @@ public final class AppState {
 
         Task { [weak self] in
             do {
+                guard let self, self.pendingRelease != .stopping else { throw CancellationError() }
                 try await screen.prepare()
-                guard let self else { return }
+                guard self.pendingRelease != .stopping else { throw CancellationError() }
                 let capture = self.makeScreenMeetingCapture(
                     directory,
                     options.microphoneEnabled ? self.preferredInputDeviceID : nil,
@@ -6983,14 +7030,16 @@ public final class AppState {
                 )
                 self.meetingCapture = capture
                 try await screen.start()
+                guard self.pendingRelease != .stopping else { throw CancellationError() }
                 try await capture.start()
                 await MainActor.run {
                     self.liveRecording = metadata
-                    self.liveRecording?.screenOptions = options
+                    self.liveRecording?.screenOptions = self.screenRecordingOptions
                     self.liveRecording?.displayName = screen.displayName
                     self.liveDuration = 0
                     self.liveRecordingStartedAt = .now
                     self.meetingState = .recording
+                    guard self.meetingState == .recording else { return }
                     let hud = self.screenRecordingHUD ?? ScreenRecordingHUD()
                     self.screenRecordingHUD = hud
                     hud.show(state: self, displayID: options.displayID)
@@ -7009,11 +7058,13 @@ public final class AppState {
                     self.screenRecordingDirectory = nil
                     self.screenRecordingHUD?.close()
                     self.screenRecordingHUD = nil
+                    let stopped = self.pendingRelease == .stopping
                     self.meetingState = .idle
                     self.liveCaptureHealth = .notRequested
                     self.liveMicrophoneHealth = .idle
                     self.removeTranscription(for: metadata.id)
                     try? FileManager.default.removeItem(at: directory)
+                    if stopped { return }
                     if let permissionMessage = self.screenPermissionMessage(for: error) {
                         let issue = ScreenRecordingSetupIssue.from(error)
                         self.screenSetupIssue = issue
@@ -7041,33 +7092,30 @@ public final class AppState {
         if enabled {
             cancelLipCameraCapture()
         }
-        let previous = screenRecordingOptions.cameraEnabled
+        let id = liveRecording?.id
         isCameraChanging = true
         diagnostics.record(.cameraChanging)
         Task { [weak self] in
+            guard let self, self.canChangeCamera(for: id) else { return }
             do {
                 try await screen.updateCameraEnabled(enabled)
-            } catch is CancellationError {
-                // The recording was over before macOS had its answer.
-                self?.isCameraChanging = false
-                return
             } catch {
-                await MainActor.run {
-                    guard let self else { return }
-                    self.screenRecordingOptions.cameraEnabled = previous
-                    self.notify(DictationNotice(kind: .warning, topic: .recordingTrouble, message: L10n.tr("Couldn't change the camera during this recording.")))
-                    self.isCameraChanging = false
-                    self.diagnostics.record(.cameraFailed, errorCode: (error as NSError).code)
-                }
+                guard self.canChangeCamera(for: id) else { return }
+                self.isCameraChanging = false
+                if error is CancellationError { return }
+                self.notify(DictationNotice(kind: .warning, topic: .recordingTrouble, message: L10n.tr("Couldn't change the camera during this recording.")))
+                self.diagnostics.record(.cameraFailed, errorCode: (error as NSError).code)
                 return
             }
-            await MainActor.run {
-                guard let self else { return }
-                self.screenRecordingOptions.cameraEnabled = enabled
-                self.isCameraChanging = false
-                self.diagnostics.record(.cameraChanged)
-            }
+            guard self.canChangeCamera(for: id) else { return }
+            self.screenRecordingOptions.cameraEnabled = enabled
+            self.isCameraChanging = false
+            self.diagnostics.record(.cameraChanged)
         }
+    }
+
+    private func canChangeCamera(for id: UUID?) -> Bool {
+        liveRecording?.id == id && (meetingState == .recording || meetingState == .paused)
     }
 
     public func setRecordingBubblePosition(_ position: NormalizedPoint) {
@@ -7139,9 +7187,12 @@ public final class AppState {
         }
     }
 
-    private func screenRecordingFailed(_ message: String) {
+    private func screenRecordingFailed(_ message: String, in directory: URL) {
+        // The stream is already running while audio starts. Its delegate can also
+        // answer after a later recording has taken over the window.
+        guard screenRecordingDirectory == directory, pendingRelease != .stopping,
+              meetingState == .starting || meetingState == .recording || meetingState == .paused else { return }
         diagnostics.record(.recordingFailed)
-        guard meetingState == .recording || meetingState == .paused else { return }
         notify(DictationNotice(kind: .warning, topic: .recordingCutShort, message: L10n.tr("Screen recording stopped: %@", String(describing: message))))
         stopRecording()
     }
@@ -7235,8 +7286,7 @@ public final class AppState {
             recordContact = now
             resumePending = true
             resumeRecording()
-        case .recording: stopRecording()
-        case .starting: pendingRelease = .stopping
+        case .starting, .recording: stopRecording()
         case .stopping: break
         }
     }
@@ -7311,6 +7361,7 @@ public final class AppState {
         beginTranscription(for: metadata.id, directory: directory, solo: solo)
         Task { [weak self] in
             do {
+                guard self?.pendingRelease != .stopping else { throw CancellationError() }
                 try await capture.start()
                 await MainActor.run {
                     guard let self else { return }
@@ -7318,6 +7369,7 @@ public final class AppState {
                     self.liveDuration = 0
                     self.liveRecordingStartedAt = .now
                     self.meetingState = .recording
+                    guard self.meetingState == .recording else { return }
                     self.longRecordingWatch = LongRecordingWatch()
                     self.longRecordingPeak = 0
                     self.longRecordingLooks = 0
@@ -7329,6 +7381,7 @@ public final class AppState {
                 await MainActor.run {
                     guard let self else { return }
                     self.meetingCapture = nil
+                    let stopped = self.pendingRelease == .stopping
                     self.meetingState = .idle
                     self.liveCaptureHealth = .notRequested
                     self.liveMicrophoneHealth = .idle
@@ -7336,6 +7389,7 @@ public final class AppState {
                     // Nothing was recorded: the directory prepared for it is
                     // not a recording anyone wants back.
                     try? FileManager.default.removeItem(at: directory)
+                    if stopped { return }
                     self.notify(DictationNotice(
                         kind: .failure, topic: self.recordingDidNotStart,
                         message: Self.recordingStartFailureMessage(error), reason: .recordingStart
@@ -7358,6 +7412,14 @@ public final class AppState {
     /// End the recording; with `keepingUntil`, keep only its audio up to that
     /// second, so a silence nobody answered for is not filed.
     private func stopRecording(keepingUntil: TimeInterval?) {
+        if meetingState == .starting {
+            // An audio start in flight can already have words on disk. Let it return,
+            // then file them via the normal stop in meetingState.didSet.
+            recordContact = nil
+            pendingRelease = .stopping
+            screenRecordingCapture?.endCamera()
+            return
+        }
         if liveRecording?.captureKind == .screen {
             stopScreenRecording()
             return
@@ -7443,6 +7505,7 @@ public final class AppState {
               let live = liveRecording,
               let meetingStore else { return }
         meetingState = .stopping
+        screen.endCamera()
         stopLiveDurationTimer()
         Task { [weak self] in
             var metadata = live
@@ -7599,8 +7662,7 @@ public final class AppState {
         forgetDeleted()
         controller?.isQuitting = true
         recordContact = nil
-        if meetingState == .starting { pendingRelease = .stopping }
-        if isRecordingInProgress { stopRecording() }
+        if meetingState == .starting || isRecordingInProgress { stopRecording() }
         guard hasUnfinishedRecordings else {
             declinedQuit = nil
             return .terminateNow
@@ -8768,7 +8830,9 @@ public final class AppState {
             health: systemChannel,
             now: now
         )
+        let microphoneRequested = live.screenOptions?.microphoneEnabled ?? true
         let nextMicrophone = MicrophoneHealth.make(
+            requested: microphoneRequested,
             startFailure: microphoneStartFailure,
             elapsed: elapsed,
             health: microphoneChannel,
@@ -8801,16 +8865,18 @@ public final class AppState {
             silentSystemProbeAt = nil
         }
 
-        let micBuffersStalled = microphoneChannel.lastBlockAt.map {
-            min(elapsed, $0.duration(to: now).appSeconds) >= 4
-        } ?? false
-        let micWentDigitallyDead = microphoneChannel.lastNonZeroAt.map {
-            min(elapsed, $0.duration(to: now).appSeconds) >= 5
-        } ?? false
-        if case .unheard = nextMicrophone {
-            await capture.recoverMicrophone()
-        } else if micBuffersStalled || micWentDigitallyDead {
-            await capture.recoverMicrophone()
+        if microphoneRequested {
+            let micBuffersStalled = microphoneChannel.lastBlockAt.map {
+                min(elapsed, $0.duration(to: now).appSeconds) >= 4
+            } ?? false
+            let micWentDigitallyDead = microphoneChannel.lastNonZeroAt.map {
+                min(elapsed, $0.duration(to: now).appSeconds) >= 5
+            } ?? false
+            if case .unheard = nextMicrophone {
+                await capture.recoverMicrophone()
+            } else if micBuffersStalled || micWentDigitallyDead {
+                await capture.recoverMicrophone()
+            }
         }
         if nextMicrophone != liveMicrophoneHealth {
             liveMicrophoneHealth = nextMicrophone
@@ -9757,41 +9823,28 @@ public final class AppState {
         }
         guard let store = meetingStore,
               let metadata = store.metadata(for: id),
-              store.transcript(for: id)?.utterances.isEmpty == false,
+              let said = store.transcript(for: id)?.utterances, !said.isEmpty,
               let audioURL = store.audioURL(for: id) else { return }
 
-        let isDualChannelMeeting = metadata.isMeeting && !metadata.isImported && store.rawAudioURL(for: id) != nil
-        let rawWAV = store.rawAudioURL(for: id)
-        let channelLayout = metadata.channelLayout
-        let diarizer = speakerDiarizer
+        // In a call the microphone is the person, and only the other side is told
+        // apart. The finished file keeps the two sides apart, too.
+        let others = metadata.channelOfOthers(in: said)
+        let channels: Set<MeetingChannel> = others == nil ? [.microphone, .system] : [.system]
+        let known = (voiceprints + namedVoices(of: metadata)).map(\.embedding)
 
         diarizingRecordingID = id
         Task { [weak self] in
-            defer {
-                self?.diarizingRecordingID = nil
-                Task { await diarizer.releaseRecordingModels() }
-            }
+            defer { self?.diarizingRecordingID = nil }
             do {
-                let samples: [Float]
-                let channelsToDiarize: Set<MeetingChannel>
-                if isDualChannelMeeting, let rawWAV {
-                    let reader = MeetingPCMWindowReader(url: rawWAV, channelLayout: channelLayout)
-                    let fileBytes = (try? FileManager.default.attributesOfItem(atPath: rawWAV.path)[.size] as? Int) ?? 0
-                    let frameCount = max(0, (fileBytes - MeetingPCMWindowReader.headerBytes) / (channelLayout.count * 2))
-                    if frameCount > 0 {
-                        samples = try reader.read(channel: .system, startFrame: 0, frameCount: frameCount)
-                        channelsToDiarize = [.system]
-                    } else {
-                        samples = try AudioFileReader().samples(from: audioURL)
-                        channelsToDiarize = [.microphone, .system]
-                    }
-                } else {
-                    samples = try AudioFileReader().samples(from: audioURL)
-                    channelsToDiarize = [.microphone, .system]
-                }
-
-                let result = try await diarizer.diarize(samples: samples, modelDirectory: modelDir)
-                try self?.keepVoices(result, of: id, in: channelsToDiarize)
+                let samples = try await Task.detached {
+                    try AudioFileReader().samples(from: audioURL, channel: others)
+                }.value
+                // With models of its own, which go when it is done. A dictation
+                // that asks whose voice it is doesn't wait for a long meeting.
+                let result = try await CoreMLSpeakerDiarizer()
+                    .diarize(samples: samples, known: known, modelDirectory: modelDir)
+                let heard = await self?.wordTimes(in: id, channels, sound: samples, segments: result.segments)
+                try self?.keepVoices(result, of: id, in: channels, heard: heard ?? [:])
             } catch {
                 self?.notify(DictationNotice(
                     kind: .failure,
@@ -9801,29 +9854,70 @@ public final class AppState {
         }
     }
 
+    /// When each word was said, where more than one voice speaks. The recording is
+    /// read once more for it, and a dictation goes first. What can't be read is
+    /// parted by the length of its words.
+    private func wordTimes(
+        in id: UUID, _ channels: Set<MeetingChannel>, sound: [Float], segments: [DiarizationSegment]
+    ) async -> [UUID: [WordTimestamp]] {
+        guard Set(segments.map(\.speakerID)).count > 1, let transcriber,
+              let said = meetingStore?.transcript(for: id)?.utterances else { return [:] }
+        if !isEngineReady { await warmUpEngine() }
+        let arbiter = engineArbiter
+        return await SpeakerClustering.wordTimes(
+            in: said, segments: segments, channelsToDiarize: channels, sound: sound
+        ) { samples in
+            while true {
+                await arbiter.awaitDictationEnd()
+                do {
+                    return try await transcriber.transcribeTimed(
+                        samples: samples, speakerConditioning: nil, marks: false,
+                        shouldYield: { arbiter.isDictationActiveNow }
+                    ).words.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) }
+                } catch ASREngineError.cancelled {
+                    // A dictation went first.
+                } catch {
+                    return []
+                }
+            }
+        }
+    }
+
     /// Writes into a recording who said what.
     ///
     /// Telling the voices apart takes a while. A word may have been put right
     /// meanwhile, so the transcript is read here, and its words stay as they
     /// are now: each gets the voice that was heard at its time.
-    func keepVoices(_ result: DiarizationResult, of id: UUID, in channels: Set<MeetingChannel>) throws {
-        guard let store = meetingStore, var metadata = store.metadata(for: id),
+    func keepVoices(
+        _ result: DiarizationResult, of id: UUID, in channels: Set<MeetingChannel>, heard: [UUID: [WordTimestamp]] = [:]
+    ) throws {
+        // Where no voice was found, what is there stays.
+        guard !result.segments.isEmpty, let store = meetingStore, var metadata = store.metadata(for: id),
               var transcript = store.transcript(for: id) else { return }
         transcript.utterances = SpeakerClustering.assignSpeakers(
-            to: transcript.utterances, segments: result.segments, channelsToDiarize: channels
+            to: transcript.utterances, segments: result.segments, channelsToDiarize: channels, heard: heard
         )
         try store.write(transcript, for: id)
 
-        let matched = SpeakerClustering.matchVoiceprints(centroids: result.centroids, voiceprints: voiceprints)
-        for (speakerID, name) in matched where metadata.speakerNames[speakerID] == nil {
-            metadata.speakerNames[speakerID] = name
-        }
+        // A name belongs to a voice, whose number may be another than last time.
+        let given = SpeakerClustering.matchVoiceprints(
+            centroids: result.centroids, voiceprints: namedVoices(of: metadata)
+        )
+        metadata.speakerNames = SpeakerClustering.matchVoiceprints(
+            centroids: result.centroids, voiceprints: voiceprints.filter { !given.values.contains($0.name) }
+        ).merging(given) { _, given in given }
         metadata.speakerEmbeddings = result.centroids
         try store.write(metadata)
 
         recordings = store.list()
         loadedTranscripts[id] = transcript.utterances
         indexRecordingInSpotlight(id)
+    }
+
+    private func namedVoices(of recording: MeetingRecordingMetadata) -> [Voiceprint] {
+        recording.speakerNames.compactMap { speakerID, name in
+            recording.speakerEmbeddings[speakerID].map { Voiceprint(name: name, embedding: $0) }
+        }
     }
 
     /// Renames a diarized speaker across a recording and optionally enrolls
@@ -9915,12 +10009,22 @@ public final class AppState {
         // lesson begins anew.
         voiceLockProfiles = [:]
         voiceLockProfile = nil
+        hasUnreadableVoiceProfile = false
         usualVoices = [:]
         voiceOfferState = VoiceOfferState()
         lessons?.forgetRecord()
         voicePack.updatePlan()
         if !isDone { tellOfDeletion(.forgetMyVoice) }
         return isDone
+    }
+
+    /// The driver can open without ever sending a block, or go quiet after a route change.
+    func lessonLostMicrophone(enrolled: Double, required: Double, line: Int) {
+        stopVoiceLockTeaching()
+        voiceLockTeachingState = .listening(
+            enrolledSeconds: enrolled, requiredSeconds: required, level: 0, promptIndex: line,
+            feedback: .microphoneMissing
+        )
     }
 
     public func stopVoiceLockTeaching() {
@@ -10372,7 +10476,9 @@ public final class AppState {
                 self.voiceLockTeachingState = .completed
                 return
             }
-            let deviceUID = self.activeInputDeviceUID(self.preferredInputDeviceID)
+            let source = LessonMicrophone(preferredInputDeviceID: self.preferredInputDeviceID)
+            let input = source.inputDeviceID
+            let deviceUID = self.activeInputDeviceUID(input)
             // A kept voice that cannot be read stays until the new one is whole.
             let fresh = fresh || self.voiceLockStore?.isUnreadable == true
             var taught = fresh ? nil : self.voiceLockProfiles[VoiceLockProfileStore.deviceKey(for: deviceUID)]
@@ -10383,11 +10489,9 @@ public final class AppState {
             var feedback: VoiceLockTeachingFeedback?
 
             let ring = VoiceLockTeachingRing()
-            let input = self.preferredInputDeviceID
             let inputLevel = await Self.inputLevel(of: input)
             // Stopped meanwhile: the microphone must not open any more.
             guard !Task.isCancelled else { return }
-            let source = LessonMicrophone(preferredInputDeviceID: input)
             self.voiceLockTeachingSource = source
             defer {
                 source.stop()
@@ -10399,14 +10503,7 @@ public final class AppState {
                 try await source.start { block in ring.append(block.samples) }
             } catch {
                 guard !Task.isCancelled else { return }
-                self.voiceLockTeachingState = .listening(
-                    enrolledSeconds: enrolled,
-                    requiredSeconds: required,
-                    level: 0,
-                    promptIndex: promptIndex,
-                    feedback: .microphoneMissing
-                )
-                return
+                return self.lessonLostMicrophone(enrolled: enrolled, required: required, line: promptIndex)
             }
             guard !Task.isCancelled else { return }
 
@@ -10421,7 +10518,9 @@ public final class AppState {
 
                 let observation = ring.poll(at: Date(), lastActivity: &lastVoicedAt,
                                             minimumDBFS: self.voiceLockGate.minEnrollmentRMSDBFS)
-                if observation.gone { return self.stopVoiceLockTeaching() }
+                if observation.gone {
+                    return self.lessonLostMicrophone(enrolled: enrolled, required: required, line: promptIndex)
+                }
                 let level = observation.level
                 if observation.active, feedback == .silence { feedback = nil }
                 if observation.silent {
@@ -10562,6 +10661,7 @@ public final class AppState {
             return false
         }
         voiceLockProfile = profile
+        hasUnreadableVoiceProfile = false
         voicePack.updatePlan()
         return true
     }
@@ -11699,6 +11799,10 @@ public final class AppState {
     }
 
     private func applyDictionaryBundle(_ bundle: DictionaryTransfer.BundleContent) {
+        if !bundle.snippets.isEmpty, let problem = snippetsProblem {
+            notify(DictationNotice(kind: .warning, topic: .dictionary, message: problem.message))
+            return
+        }
         let mergedWords = DictionaryTransfer.merge(existing: replacements, imported: bundle.replacements)
         let mergedSnippets = DictionaryTransfer.mergeSnippets(existing: snippets, imported: bundle.snippets)
         let totalAdded = mergedWords.added + mergedSnippets.added
@@ -11717,8 +11821,9 @@ public final class AppState {
             updateReplacements(mergedWords.replacements)
             guard replacements == mergedWords.replacements else { return }
         }
-        if (mergedSnippets.added > 0 || mergedSnippets.updated > 0), snippetsProblem == nil {
+        if mergedSnippets.added > 0 || mergedSnippets.updated > 0 {
             updateSnippets(mergedSnippets.snippets)
+            guard snippets == mergedSnippets.snippets else { return }
         }
         notify(
             DictationNotice(

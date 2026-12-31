@@ -208,7 +208,10 @@ final class BlankWhisperTests: XCTestCase {
     func testTheOnlyWhisperInTheTakeGoesInAtOnce() async throws {
         let whisper = Self.sound(breath: 0.01, voice: 0), sign = AimSigns([0.1, 0, 0, 0, 0.9, 0])?.ofOneMicrophone
         var unsure = 0
-        let written = try await take(whisper, aim: sign) { $0.onUnsureWordsWritten = { _, _ in unsure += 1 } }
+        let written = try await take(whisper, aim: sign) { controller in
+            controller.onTextInserted = { [weak controller] _ in XCTAssertEqual(controller?.unconfirmedWords, .guess) }
+            controller.onUnsureWordsWritten = { _, _ in unsure += 1 }
+        }
         XCTAssertEqual(written.pasted.map { $0.lowercased().hasPrefix("meet me at") }, [true])
         XCTAssertEqual(unsure, 1)
         XCTAssertTrue(written.notices.isEmpty)

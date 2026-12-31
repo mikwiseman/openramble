@@ -1,3 +1,4 @@
+import AppKit
 import DictationCore
 import XCTest
 
@@ -34,6 +35,25 @@ final class OverlayPlacementTests: XCTestCase {
 
         XCTAssertEqual(origin.x, 578)
         XCTAssertEqual(origin.y, 742)
+    }
+
+    func testANewTakeChecksTheDisplayEvenWhenTheWindowStaysOpen() throws {
+        let overlay = DictationOverlay(announcer: FakeAnnouncer())
+        let screen = try XCTUnwrap(NSScreen.screens.first).visibleFrame
+        let point = CGPoint(x: screen.midX, y: screen.midY)
+        overlay.mouseLocation = { point }
+        let model = overlay.shownTake
+        model.show(.transcribing, elapsed: 3)
+        defer { model.hide() }
+        let panel = try XCTUnwrap(overlay.activePanel)
+        panel.contentView?.layoutSubtreeIfNeeded()
+        // Displace the window without resizing it, also on a Mac with one display.
+        let original = panel.frame.origin
+        panel.setFrameOrigin(CGPoint(x: original.x + 80, y: original.y))
+        XCTAssertNotEqual(panel.frame.minX, original.x)
+        model.show(.preparing, elapsed: 0)
+        XCTAssertEqual(panel.frame.minX, original.x, accuracy: 1)
+        XCTAssertFalse(model.isPointedAt)
     }
 
     func testPlacementDefaultsToTopAndPersists() throws {

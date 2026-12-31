@@ -143,7 +143,7 @@ struct RecordedPage: View {
 
     @ViewBuilder
     private func buttons(_ tab: RecordingTab, _ talk: Talk) -> some View {
-        CopyPill { copy(tab, talk) }
+        CopyPill { state.copyRecording(recording, tab: tab, talk: talk) }
             .disabled(tab == .said && talk.turns.isEmpty)
         Menu {
             RecordingShareItems(state: state, recording: recording, hasWords: !talk.turns.isEmpty, voice: voice)
@@ -155,22 +155,6 @@ struct RecordedPage: View {
         .menuIndicator(.hidden)
         .fixedSize()
         MoreMenu(kind: .quiet) { more(hasWords: !talk.turns.isEmpty) }
-    }
-
-    /// Copies what is on the page.
-    private func copy(_ tab: RecordingTab, _ talk: Talk) -> Bool {
-        switch tab {
-        case .said: return state.copyTranscript(recording.id)
-        case .summary where recording.summary != nil: return state.copySummary(recording.id)
-        case .summary: return state.copyTranscript(recording.id)
-        case .moments:
-            let moments = SaidMoment.all(
-                state.momentFlags(for: recording.id), in: talk, speakerNames: recording.speakerNames
-            )
-            return state.copyWords(moments.map(\.line).joined(separator: "\n"))
-        case .notes:
-            return state.copyWords(state.meetingNotes(for: recording.id).map(\.text).joined(separator: "\n"))
-        }
     }
 
     @ViewBuilder

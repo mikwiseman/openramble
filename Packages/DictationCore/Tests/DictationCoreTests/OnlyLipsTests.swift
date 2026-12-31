@@ -806,4 +806,23 @@ final class OnlyLipsTests: XCTestCase {
         XCTAssertEqual(out.typed, [])
         XCTAssertEqual(out.finished.map(\.text), [])
     }
+
+    func testACertainWhisperRejectsLoopingOutput() async throws {
+        let loopingWords = String(repeating: "meet me at nine ", count: 6)
+            .split(separator: " ")
+            .map { TwoReaders.Word(text: String($0), certainty: 0.9, start: 0, end: 1) }
+        let signs = AimSigns([0.25, 0.25, 0.4, 0, 0.1, 0])?.ofOneMicrophone
+        let repeated = ["go", "go", "now"].map { TwoReaders.Word(text: $0, certainty: 0.9, start: 0, end: 1) }
+        XCTAssertTrue(OnlyLips.Ear(words: repeated, signs: signs).isCertain)
+        let written = OnlyLips.sentence(
+            LipReading(sentence: Self.guess, sureness: -0.5) { _ in nil },
+            besides: .init(words: loopingWords, signs: signs)
+        )
+        XCTAssertEqual(written, Self.guess)
+
+        let film = Film(sureness: -0.5)
+        let out = try await dictate(film, signs: [0.3, 0.3, 0.3, 0, 0.1, 0], english: loopingWords)
+        XCTAssertFalse(EnglishEyesRule.loops(out.typed.first ?? ""), "looping whisper must not be pasted: \(out.typed)")
+        XCTAssertEqual(out.words, [Self.guess])
+    }
 }

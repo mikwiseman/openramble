@@ -5,6 +5,7 @@ import CoreVideo
 import DictationAudio
 import DictationCore
 import Foundation
+import os
 @preconcurrency import ScreenCaptureKit
 
 /// Local screen capture for OpenRamble. ScreenCaptureKit supplies display
@@ -24,12 +25,14 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     private var stream: SCStream?
     private var cameraSession: AVCaptureSession?
     private var cameraQueue: DispatchQueue?
+    private var cameraObservers: [NSObjectProtocol] = []
     private var overlay: CameraBubbleOverlay?
     private var prepared = false
     private var recording = false
     private var stopping = false
-    /// Counted, because macOS may still be asking about the camera when the recording is stopped.
-    private var stops = 0
+    /// One capture belongs to one recording. The audio writer can outlive the camera.
+    private let ended = OSAllocatedUnfairLock(initialState: false)
+    private var cameraEnded: Bool { ended.withLock { $0 } }
     var cameraPermission = CameraPermission()
 
     struct CameraPermission: Sendable {
@@ -101,9 +104,10 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
 
         do {
             if options.cameraEnabled {
-                try await showOverlay()
+                try showOverlay()
             }
             let current = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+            guard !cameraEnded else { throw CancellationError() }
             let ownApps = current.applications.filter { $0.processID == ProcessInfo.processInfo.processIdentifier }
             let filter = SCContentFilter(display: display, excludingApplications: ownApps, exceptingWindows: [])
             let config = SCStreamConfiguration()
@@ -140,15 +144,25 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     public func resume() async throws {
         guard !recording, let stream else { throw ScreenRecordingError.notRecording }
         media.setAccepting(true)
-        try await stream.startCapture()
-        if options.cameraEnabled, overlay == nil {
-            try await showOverlay()
+        do {
+            try await stream.startCapture()
+            if options.cameraEnabled, overlay == nil { try showOverlay() }
+            recording = true
+        } catch {
+            media.setAccepting(false)
+            throw error
         }
-        recording = true
+    }
+
+    public func endCamera() {
+        ended.withLock { $0 = true }
+        media.setCameraEnabled(false)
+        hideOverlay()
+        stopCamera()
     }
 
     public func stop() async throws {
-        stops += 1
+        endCamera()
         guard (recording || stream != nil || prepared || cameraSession != nil), !stopping else {
             throw ScreenRecordingError.notRecording
         }
@@ -160,8 +174,6 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
             try? await stream.stopCapture()
         }
         self.stream = nil
-        hideOverlay()
-        stopCamera()
         guard let writer = media.detachWriter() else {
             prepared = false
             return
@@ -181,24 +193,39 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     }
 
     public func updateCameraEnabled(_ enabled: Bool) async throws {
+        try await updateCameraEnabled(enabled) {
+            try await prepareCamera()
+            guard !cameraEnded else { throw CancellationError() }
+            if recording || stream != nil || prepared { try showOverlay() }
+        }
+    }
+
+    /// The option and the movie should only change once the bubble is in place.
+    func updateCameraEnabled(_ enabled: Bool, opening: @MainActor () async throws -> Void) async throws {
+        guard !cameraEnded else { throw CancellationError() }
         guard options.cameraEnabled != enabled else { return }
         if enabled {
             do {
-                try await prepareCamera()
+                try await opening()
+                guard !cameraEnded else { throw CancellationError() }
                 options.cameraEnabled = true
                 media.setCameraEnabled(true)
-                if recording || stream != nil || prepared { try await showOverlay() }
             } catch {
+                hideOverlay()
                 stopCamera()
                 throw error
             }
         } else {
-            options.cameraEnabled = false
-            media.setCameraEnabled(false)
-            hideOverlay()
-            stopCamera()
+            removeCamera()
         }
         onBubbleChange(options)
+    }
+
+    private func removeCamera() {
+        options.cameraEnabled = false
+        media.setCameraEnabled(false)
+        hideOverlay()
+        stopCamera()
     }
 
     public func updateBubblePosition(_ position: NormalizedPoint) {
@@ -235,13 +262,14 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     }
 
     private func prepareCamera() async throws {
+        guard !cameraEnded else { throw CancellationError() }
         switch cameraPermission.status() {
         case .authorized:
             break
         case .notDetermined:
-            let before = stops, isAllowed = await cameraPermission.ask()
+            let isAllowed = await cameraPermission.ask()
             // Nobody would turn it off any more.
-            guard stops == before else { throw CancellationError() }
+            guard !cameraEnded else { throw CancellationError() }
             guard isAllowed else { throw ScreenRecordingError.permissionDenied(L10n.tr("Camera")) }
         case .restricted:
             throw ScreenRecordingError.cameraRestricted
@@ -266,13 +294,45 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
         guard session.canAddOutput(output) else { throw ScreenRecordingError.cameraUnavailable }
         session.addOutput(output)
         session.commitConfiguration()
+        try await startCamera(session, on: queue) { session in
+            session.startRunning()
+            return session.isRunning
+        }
+    }
+
+    /// The session can fail after accepting both the input and the output.
+    func startCamera(_ session: AVCaptureSession, on queue: DispatchQueue,
+                     start: @escaping @Sendable (AVCaptureSession) -> Bool) async throws {
+        guard !cameraEnded else { throw CancellationError() }
         cameraSession = session
         cameraQueue = queue
         let box = SendableCaptureSession(session)
-        queue.async { box.value.startRunning() }
+        // The display continues to deliver frames after a webcam is unplugged.
+        for name in [AVCaptureSession.didStopRunningNotification, AVCaptureSession.runtimeErrorNotification] {
+            let observer = NotificationCenter.default.addObserver(forName: name, object: session, queue: nil) { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard let self, self.cameraSession === box.value else { return }
+                    self.removeCamera()
+                    self.onBubbleChange(self.options)
+                }
+            }
+            cameraObservers.append(observer)
+        }
+        let running = await withCheckedContinuation { answer in
+            queue.async { [ended] in
+                let wanted = !ended.withLock { $0 }
+                answer.resume(returning: wanted && start(box.value))
+            }
+        }
+        guard !cameraEnded else { throw CancellationError() }
+        guard cameraSession === session else { throw ScreenRecordingError.cameraUnavailable }
+        guard running else {
+            stopCamera()
+            throw ScreenRecordingError.cameraUnavailable
+        }
     }
 
-    private func showOverlay() async throws {
+    private func showOverlay() throws {
         guard let session = cameraSession, let display else { throw ScreenRecordingError.cameraUnavailable }
         let overlay = CameraBubbleOverlay()
         try overlay.show(session: session,
@@ -294,6 +354,8 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     }
 
     private func stopCamera() {
+        for observer in cameraObservers { NotificationCenter.default.removeObserver(observer) }
+        cameraObservers.removeAll()
         let session = cameraSession
         cameraSession = nil
         if let session {
@@ -319,7 +381,7 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
     }
 }
 
-private final class ScreenMediaState: @unchecked Sendable {
+final class ScreenMediaState: @unchecked Sendable {
     let queue = DispatchQueue(label: "is.waiwai.openramble.screen-media", qos: .userInitiated)
     private var writer: ScreenMovieWriter?
     private var compositor: ScreenFrameCompositor?
@@ -379,8 +441,21 @@ private final class ScreenMediaState: @unchecked Sendable {
         }
     }
 
-    func setAccepting(_ value: Bool) { queue.async { self.accepting = value } }
-    func setCameraEnabled(_ value: Bool) { queue.async { self.cameraEnabled = value } }
+    var hasCameraFrame: Bool { queue.sync { cameraBuffer != nil } }
+
+    func setAccepting(_ value: Bool) {
+        queue.async {
+            self.accepting = value
+            if !value { self.cameraBuffer = nil }
+        }
+    }
+
+    func setCameraEnabled(_ value: Bool) {
+        queue.async {
+            self.cameraEnabled = value
+            if !value { self.cameraBuffer = nil }
+        }
+    }
     func setBubble(scale: Double, position: NormalizedPoint) {
         queue.async {
             self.scale = ScreenBubbleGeometry.clampedScale(scale)
@@ -389,7 +464,11 @@ private final class ScreenMediaState: @unchecked Sendable {
     }
     func setCameraBuffer(_ buffer: CVPixelBuffer?) {
         let box = SendablePixelBuffer(buffer)
-        queue.async { self.cameraBuffer = box.value }
+        // The separate preview can stay live during a pause. Its pictures
+        // must never supply the first movie frame after Resume.
+        queue.async {
+            self.cameraBuffer = self.accepting && self.cameraEnabled ? box.value : nil
+        }
     }
 
     func appendVideo(_ sampleBuffer: CMSampleBuffer) {

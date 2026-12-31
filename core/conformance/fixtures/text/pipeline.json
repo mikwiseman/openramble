@@ -36340,5 +36340,35 @@
 
     ],
     "text" : "Write to john@example.com."
+  },
+  {
+    "afterDictionary" : "открой staging.example.com двоеточие 8080 слэш api",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "открой staging.example.com двоеточие 8080 слэш api",
+    "mode" : "prose",
+    "name" : "spoken colon before a port",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Открой staging.example.com:8080/api"
+  },
+  {
+    "afterDictionary" : "открой сайт example.com: 5 причин",
+    "allowPressReturnCommand" : false,
+    "dictionary" : [
+
+    ],
+    "input" : "открой сайт example.com: 5 причин",
+    "mode" : "prose",
+    "name" : "literal colon before a count",
+    "phoneticMatching" : true,
+    "spans" : [
+
+    ],
+    "text" : "Открой сайт example.com: 5 причин"
   }
 ]

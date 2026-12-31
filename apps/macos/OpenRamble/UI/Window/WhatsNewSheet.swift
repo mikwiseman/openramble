@@ -234,6 +234,11 @@ struct WhatsNewSheet: View {
             .environment(\.layoutDirection, .leftToRight)
     }
 
+    static func whisperDestination(_ facts: AroundFacts) -> WindowRequest {
+        guard facts.hearsYou else { return .setting(.permissions) }
+        return facts.isReady ? .tryIt(.whisper) : .setting(.speechModel)
+    }
+
     private func isActionBusy(for feature: WhatsNew.Feature) -> Bool {
         switch feature {
         case .cafeVoiceLock, .whisper:
@@ -278,7 +283,7 @@ struct WhatsNewSheet: View {
             }
 
         case .whisper:
-            close(then: state.aroundFacts.isReady ? .tryIt(.whisper) : .setting(.speechModel))
+            close(then: Self.whisperDestination(state.aroundFacts))
 
         case .voiceControls:
             close(then: .voiceControl)

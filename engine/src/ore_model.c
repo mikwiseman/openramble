@@ -493,10 +493,11 @@ struct ore_model * ore_model_open_internal(const char * path, const void * bytes
         }
     }
     const int d = m->d_model, C = m->sub_ch, H = m->pred_hidden;
-    if (sub != 8 || xscale || ctx_l != -1 || ctx_r != -1 || dither < 0.0f || sr != 16000 ||
+    if (sub != 8 || xscale || ctx_l != -1 || ctx_r != -1 || !isfinite(dither) || dither < 0.0f || sr != 16000 ||
         m->n_layers < 1 || m->n_layers > 64 || d < 16 || d % 16 || m->n_heads < 1 || d % m->n_heads ||
-        m->conv_kernel < 1 || m->conv_kernel > 63 || !(m->conv_kernel & 1) || m->n_mels % 8 || C < 1 ||
-        m->pred_layers < 1 || m->pred_layers > 8 || H < 1 || extra < 1 || extra > ORE_MAX_DURATIONS ||
+        m->d_ff < 1 || m->d_ff > 65536 || m->joint_hidden < 1 || m->joint_hidden > 65536 ||
+        m->conv_kernel < 1 || m->conv_kernel > 63 || !(m->conv_kernel & 1) || m->n_mels < 8 || m->n_mels % 8 ||
+        C < 1 || m->pred_layers < 1 || m->pred_layers > 8 || H < 1 || extra < 1 || extra > ORE_MAX_DURATIONS ||
         pred_vocab < 2 || m->blank_id != pred_vocab - 1) {
         goto fail;
     }
@@ -512,6 +513,7 @@ struct ore_model * ore_model_open_internal(const char * path, const void * bytes
         }
         m->max_symbols = 10;
         get_int(g, "stt.parakeet.tdt.max_symbols", &m->max_symbols);
+        if (m->max_symbols < 1 || m->max_symbols > 1024) goto fail;
         m->global_budget = key_is(g, "stt.parakeet.tdt.symbol_budget", "global");
     }
     e = "out of memory";
@@ -714,7 +716,12 @@ struct ore_model * ore_model_open_internal(const char * path, const void * bytes
             ore_gguf_f32(g, "stt.parakeet.segmenter.min_pause_seconds", &spause) &&
             ore_gguf_f32(g, "stt.parakeet.segmenter.scan_block_seconds", &sblock)) {
             e = "the speech-detection head has an unexpected shape";
-            if (vh < 1 || vh > 4096 || vk < 1 || vk > 63 || !(vk & 1) || smax < 1.0f || sblock < smax) goto fail;
+            if (vh < 1 || vh > 4096 || vk < 1 || vk > 63 || !(vk & 1) ||
+                !isfinite(thr) || !isfinite(ms) || !isfinite(mg) ||
+                !isfinite(smax) || !isfinite(smin) || !isfinite(spause) || !isfinite(sblock) ||
+                ms < 0.0f || mg < 0.0f || spause < 0.0f ||
+                smax < 1.0f || smax > 3600.0f || smin <= 0.0f || smin > smax ||
+                sblock < smax || sblock > 3600.0f) goto fail;
             bind_f32(g, "vad.proj.weight", &pw, 1, ud, (uint64_t) vh, &bad);
             bind_f32(g, "vad.proj.bias", &pb, (uint64_t) vh, 0, 0, &bad);
             bind_f32(g, "vad.ctx.weight", &cw, (uint64_t) vk, (uint64_t) vh, (uint64_t) vh, &bad);

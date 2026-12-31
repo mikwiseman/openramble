@@ -23432,5 +23432,21 @@
     "allowPressReturnCommand": false,
     "phoneticMatching": true,
     "input": "Um, write to john at example dot com."
+  },
+  {
+    "name": "spoken colon before a port",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "открой staging.example.com двоеточие 8080 слэш api"
+  },
+  {
+    "name": "literal colon before a count",
+    "dictionary": [],
+    "allowPressReturnCommand": false,
+    "phoneticMatching": true,
+    "mode": "prose",
+    "input": "открой сайт example.com: 5 причин"
   }
 ]

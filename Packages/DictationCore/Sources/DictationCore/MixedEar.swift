@@ -58,7 +58,7 @@ public struct MixedEar: Sendable {
         let found: [Word]
 
         /// What is written where nobody reads the stretch again.
-        public var known: [Word] { first.isEmpty ? second : first }
+        public var known: [Word] { !first.isEmpty ? first : !second.isEmpty ? second : found }
 
         /// Whether the Russian helper has to read it. Where it has no fewer words
         /// than the first one in its first reading, that is good enough.

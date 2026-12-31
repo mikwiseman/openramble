@@ -1421,6 +1421,8 @@ final class ThreeMicCaptureTests: XCTestCase {
         let raw = FakeThreeMicInput(sampleRate: 16_000)
         let stopped = OSAllocatedUnfairLock(initialState: false)
         let drained = AsyncStream<Void>.makeStream()
+        let manualDrain: Bool
+        init(manualDrain: Bool = false) { self.manualDrain = manualDrain }
         let permit = DispatchSemaphore(value: 0)
         var format: AVAudioFormat { raw.format }
         var kind: MicrophoneKind { .builtIn }
@@ -1443,6 +1445,7 @@ final class ThreeMicCaptureTests: XCTestCase {
         }
         func stop() {
             stopped.withLock { $0 = true }
+            if manualDrain { return }
             _ = permit.wait(timeout: .now() + .seconds(2))
             raw.emitInterleaved(ch0: 0.3, ch1: 0, ch2: 0, frames: 512)
             drained.continuation.finish()
@@ -1476,6 +1479,39 @@ final class ThreeMicCaptureTests: XCTestCase {
         let url = try await takeFile(of: rec)
         let file = try AVAudioFile(forReading: url)
         XCTAssertEqual(Int(file.length), 6_912)
+    }
+
+    func testTheNextMicrophoneDoesNotResetThePauseOfADrainingTake() async throws {
+        let first = DrainingThreeMicInput(manualDrain: true), second = FakeThreeMicInput(sampleRate: 16_000)
+        defer { first.drained.continuation.finish() }
+        let capture = MicrophoneCapture(
+            directory: try makeTempDir(), openInput: { _ in FakeMonoInput() },
+            threeMicProvider: MockThreeMicProvider(enabled: true, mode: .live),
+            openThreeMicInput: { _, _, _ in
+                if first.stopped.withLock({ $0 }) { return second }
+                return first
+            }
+        )
+        _ = try await capture.startRecording()
+        first.raw.emitInterleaved(ch0: 0.1, ch1: 0, ch2: 0, frames: 6_400)
+        XCTAssertTrue(capture.setPaused(true))
+        let paused = mach_absolute_time()
+        let freezing = Task { try await capture.freezeRecording() }
+        let limit = ContinuousClock.now + .seconds(5)
+        while !first.stopped.withLock({ $0 }), ContinuousClock.now < limit { await Task.yield() }
+        guard first.stopped.withLock({ $0 }) else { return XCTFail("first input still running") }
+
+        _ = try await capture.startRecording()
+        second.emitInterleaved(ch0: 0.2, ch1: 0, ch2: 0, frames: 6_400)
+        first.raw.emitInterleaved(ch0: -0.5, ch1: 0, ch2: 0, frames: 512, caughtAt: paused)
+        first.drained.continuation.finish()
+        let old = try await freezing.value
+        XCTAssertEqual(capture.recordedSampleCount, 6_400)
+        let new = try await capture.freezeRecording()
+        let samples = try XCTUnwrap(old.samples)
+        XCTAssertEqual(samples.count, 6_912)
+        XCTAssertTrue(samples.suffix(512).allSatisfy { $0 == 0 })
+        XCTAssertEqual(new.samples?.last ?? 0, 0.2, accuracy: 0.001)
     }
 
     func testTechnicalKeepIncludesPendingLiveJoinerTailOnDiskWithSingleFlush() async throws {

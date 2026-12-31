@@ -205,6 +205,12 @@ enum SpokenPunctuation {
                 if command.isNoun, let after, aboutAfter.contains(after), items[last].tail.isEmpty { continue }
             }
             if command.mark == ".", !endsHere(after: last, in: items) { continue }
+            if command.mark == ":", items[index - 1].tail.isEmpty, items[last].tail.isEmpty,
+               let before, let after,
+               WrittenForms.isDomain(before) || WrittenForms.isAddress(before) || before == "localhost",
+               RussianAddresses.isPort(after) {
+                continue
+            }
             // A bracket or a quote is written only as a pair, so a misheard
             // "закрыть кавышки" leaves both halves as words.
             if let partner = partners[command.mark] {

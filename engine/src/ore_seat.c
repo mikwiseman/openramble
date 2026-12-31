@@ -205,6 +205,9 @@ static void weigh(ore_seat * s, int64_t u, int64_t total) {
         p[6][k] = w * (z0[1] * z2[0] - z0[0] * z2[1]);
         p[7][k] = w * (z1[0] * z2[0] + z1[1] * z2[1]);
         p[8][k] = w * (z1[1] * z2[0] - z1[0] * z2[1]);
+        for (int i = 0; i < 9; ++i) {
+            if (!isfinite(p[i][k])) p[i][k] = 0.0f;
+        }
     }
     for (int i = 0; i < 9; ++i) over_pitch(p[i], s->cov[r][i], 2);
 }
@@ -240,7 +243,7 @@ static int window_out(ore_seat * s, int64_t t, int64_t total, float * out) {
             { a * b - dr * dr - di * di + kr + lr, -ki - li }
         };
         double all = w[0][0] + w[1][0] + w[2][0], yr = 0.0, yi = 0.0;
-        if (all < 1e-27) all = 1e-27;
+        if (!isfinite(all) || all < 1e-27) all = 1e-27;
         for (int m = 0; m < 3; ++m) {
             const float * z = s->z[r][m][k];
             yr += w[m][0] * z[0] + w[m][1] * z[1];
@@ -255,18 +258,21 @@ static int window_out(ore_seat * s, int64_t t, int64_t total, float * out) {
         off *= .2 / s->scale[k];
         mid *= .2;
         double g = 1.0 - 1.65 * off / (mid + off + 1e-12);
-        if (g < 0.0) g = 0.0;
+        if (!isfinite(g) || g < 0.0) g = 0.0;
         g = sqrt(.09 + .91 * g * g) / all;
-        y[k][0] = yr * g;
-        y[k][1] = yi * g;
+        y[k][0] = isfinite(yr * g) ? yr * g : 0.0;
+        y[k][1] = isfinite(yi * g) ? yi * g : 0.0;
         if (k > 80 && k < 224) hi += y[k][0] * y[k][0] + y[k][1] * y[k][1];
     }
     // Silent frames carry no evidence of a voice. Two equal noise floors give a misleading 0 dB.
-    if (s->raw[r] > 0.0f) {
+    if (s->raw[r] > 0.0f && isfinite(s->raw[r]) && isfinite(hi)) {
         const double left = SEAT_DB_COEF * log((hi + 1e-12) / ((double) s->raw[r] + 1e-12));
-        const int h = (int) floor((left + 80.0) * 20.0);
-        s->hist[h < 0 ? 0 : h >= HIST ? HIST - 1 : h]++;
-        s->held++;
+        if (isfinite(left)) {
+            const double bin = floor((left + 80.0) * 20.0);
+            const int    h   = bin < 0.0 ? 0 : bin >= (double) HIST ? HIST - 1 : (int) bin;
+            s->hist[h]++;
+            s->held++;
+        }
     }
     y[0][1] = y[N / 2][1] = 0.0;
     for (int k = 1; k < N / 2; ++k) { y[N - k][0] = y[k][0]; y[N - k][1] = -y[k][1]; }
@@ -278,7 +284,8 @@ static int window_out(ore_seat * s, int64_t t, int64_t total, float * out) {
     int w = 0;
     if (t >= 2) {
         for (int i = 0; i < HOP && s->given < s->got; ++i, ++s->given) {
-            out[w++] = (float) (s->ola[i] / (s->nrm[i] > 1e-10 ? s->nrm[i] : 1.0));
+            const float val = (float) (s->ola[i] / (s->nrm[i] > 1e-10 ? s->nrm[i] : 1.0));
+            out[w++] = isfinite(val) ? val : 0.0f;
         }
     }
     memmove(s->ola, s->ola + HOP, (N - HOP) * sizeof(double));
@@ -344,7 +351,8 @@ int ore_seat_flush(ore_seat * s, float * out) {
     while (s->done < total) w += window_out(s, s->done, total, out + w);
     while (s->given < s->got) {
         for (int i = 0; i < HOP && s->given < s->got; ++i, ++s->given) {
-            out[w++] = (float) (s->ola[i] / (s->nrm[i] > 1e-10 ? s->nrm[i] : 1.0));
+            const float val = (float) (s->ola[i] / (s->nrm[i] > 1e-10 ? s->nrm[i] : 1.0));
+            out[w++] = isfinite(val) ? val : 0.0f;
         }
         memmove(s->ola, s->ola + HOP, (N - HOP) * sizeof(double));
         memmove(s->nrm, s->nrm + HOP, (N - HOP) * sizeof(double));

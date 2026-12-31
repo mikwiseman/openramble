@@ -122,7 +122,9 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
         guard minds(press) else { return .passes }
         let space = taken
         var key = pauseKey
-        let verdict = key.hears(press.key, at: now, isInTheSamePlace: {
+        // The keys have their own clock. The age of a click is measured now.
+        let at = press.pressedAt ?? now
+        let verdict = key.hears(press.key, at: at, isInTheSamePlace: {
             let front = front()
             return space.map { front.app == $0.app && front.sinceClick > now - $0.at } ?? false
         }, toggle: { onSpacebar?() ?? false })
@@ -130,7 +132,7 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
         switch verdict {
         case .passes, .passesBehind: taken = nil
         case .isTaken where press.key == .space(isRepeat: true): break
-        case .isTaken: taken = (now, front().app)
+        case .isTaken: taken = (at, front().app)
         }
         return verdict
     }
@@ -153,18 +155,24 @@ public final class SystemSpacebarPauseInterceptor: SpacebarPauseIntercepting {
 struct PressedKey: Sendable, Equatable {
     var key: PauseKey.Key
     var isOurs = false
+    var pressedAt: TimeInterval?
 
     init(_ key: PauseKey.Key) { self.key = key }
 
     init(_ event: CGEvent) {
+        if event.timestamp != 0 { pressedAt = TimeInterval(event.timestamp) / 1_000_000_000 }
         isOurs = event.getIntegerValueField(.eventSourceUnixProcessID) == Int64(getpid())
         let held = event.flags.intersection([.maskCommand, .maskControl, .maskAlternate, .maskShift])
-        if event.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Space) {
+        let code = event.getIntegerValueField(.keyboardEventKeycode)
+        if code == Int64(kVK_Space) {
             // ⌥Space opens many a program and ⇧Space scrolls up, right after a pause, too.
             key = held.isEmpty ? .space(isRepeat: event.getIntegerValueField(.keyboardEventAutorepeat) != 0) : .other
             return
         }
-        guard held.isDisjoint(with: [.maskCommand, .maskControl]) else {
+        // The two input switches beside Space on a Japanese keyboard can have
+        // no character, just like an accent that waits for its letter.
+        guard code != Int64(kVK_JIS_Eisu), code != Int64(kVK_JIS_Kana),
+              held.isDisjoint(with: [.maskCommand, .maskControl]) else {
             key = .other
             return
         }
