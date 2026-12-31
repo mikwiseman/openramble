@@ -11210,7 +11210,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopierar den när den är klar. Urklipp stannar på den här %@-enheten."
+            "value": "Kopierar dikteringar som du spelar in i appen bara till urklipp på den här %@-enheten."
           }
         },
         "uk": {
@@ -18834,7 +18834,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Varje diktering behåller sitt ljud. Tryck på ett ord för att höra just det ögonblicket."
+            "value": "Öppna en sparad diktering med ljud och tryck på ett ord för att höra det."
           }
         },
         "uk": {
@@ -24420,7 +24420,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jag pratar, Ramble skriver och rummet stannar utanför."
+            "value": "Jag pratar, Ramble skriver och bakgrundsljuden kommer inte med."
           }
         },
         "uk": {
@@ -28928,7 +28928,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Det finns inga dikteringar än."
+            "value": "Ingen sparad text finns tillgänglig."
           }
         },
         "uk": {
@@ -43488,7 +43488,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taligenkänning, talarnamn, textsnuttar och omskrivningar körs på den här %@-enheten. Inget konto, ingen spårning och ingen telemetri."
+            "value": "Taligenkänning, talarmarkeringar, textsnuttar och omskrivningar körs på den här %@-enheten. Inget konto, ingen spårning och ingen telemetri."
           }
         },
         "uk": {
@@ -48325,7 +48325,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ljudet kunde inte läsas."
+            "value": "Ramble kunde inte öppna filen eller spara dikteringen."
           }
         },
         "uk": {
@@ -52193,7 +52193,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Orden i din senaste diktering."
+            "value": "Den senaste sparade dikteringen med text."
           }
         },
         "uk": {
@@ -59041,7 +59041,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skriver ner orden som sägs i en ljudfil, på den här enheten. Filen sparas som en diktering i Ramble."
+            "value": "Skriver ner orden som sägs i en ljudfil, på den här enheten. För det måste Ramble kunna spara dikteringen."
           }
         },
         "uk": {
