@@ -798,32 +798,43 @@ struct TakeView: View {
     }
 
     private func runSummarize() async {
-        guard !workingIntelligence else { return }
+        guard !workingIntelligence, let before = store.take(id) else { return }
         let source = text
         guard !source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         workingIntelligence = true
         intelligenceError = nil
         defer { workingIntelligence = false }
         do {
-            activeSummary = try await OnDeviceIntelligence().summarize(transcript: source)
+            let summary = try await OnDeviceIntelligence().summarize(transcript: source)
+            guard !editing, text == source, store.take(id)?.text == before.text else { return }
+            activeSummary = summary
         } catch {
             intelligenceError = error.localizedDescription
         }
     }
 
     private func runDiarization(audio: URL) async {
-        guard !workingIntelligence else { return }
+        guard !workingIntelligence, let before = store.take(id), before.state == .written else { return }
+        let source = text
         workingIntelligence = true
         intelligenceError = nil
         defer { workingIntelligence = false }
         do {
             let result = try await diarization.diarize(fileURL: audio)
-            guard var current = store.take(id) else { return }
+            guard !editing,
+                  var current = store.take(id),
+                  current.state == .written,
+                  current.text == before.text,
+                  current.duration == before.duration,
+                  text == source,
+                  store.audioURL(for: current) == audio,
+                  !dictation.isRecordingContinuation(of: id),
+                  !dictation.isWritingContinuation(of: id) else { return }
             current.speakerSegments = result.segments
             if let labelled = SpeakerText.labelled(
-                text, heard: store.times(for: id), segments: result.segments, name: Self.speakerName
+                source, heard: store.times(for: id), segments: result.segments, name: Self.speakerName
             ) {
-                beforeSpeakers = beforeSpeakers ?? text
+                beforeSpeakers = beforeSpeakers ?? source
                 text = labelled
                 current.text = labelled
             }
