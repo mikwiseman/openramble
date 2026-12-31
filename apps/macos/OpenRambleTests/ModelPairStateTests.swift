@@ -117,4 +117,32 @@ final class ModelPairStateTests: XCTestCase {
             486
         )
     }
+
+    func testFailedSpeakerDownloadDoesNotAddOffsetToCombinedProgress() {
+        let offline = ModelStoreError.download("offline")
+        XCTAssertEqual(
+            ModelPairState.completedSpeakerOffset(
+                neededSpeaker: true,
+                speakerState: .failed(offline),
+                speakerTotalBytes: 14
+            ),
+            0
+        )
+        XCTAssertEqual(
+            ModelPairState.completedSpeakerOffset(
+                neededSpeaker: true,
+                speakerState: .ready(directory: directory),
+                speakerTotalBytes: 14
+            ),
+            14
+        )
+        XCTAssertEqual(
+            ModelPairState.completedSpeakerOffset(
+                neededSpeaker: false,
+                speakerState: .ready(directory: directory),
+                speakerTotalBytes: 14
+            ),
+            0
+        )
+    }
 }

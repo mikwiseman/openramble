@@ -9557,7 +9557,11 @@ public final class AppState {
             }
 
             if (!mainLatest.isReady || engineRejectedModels), !installCancelRequested {
-                let speakerOffset: Int64 = needsSpeaker ? self.diarizationModelBytes : 0
+                let speakerOffset = ModelPairState.completedSpeakerOffset(
+                    neededSpeaker: needsSpeaker,
+                    speakerState: latestSpeaker,
+                    speakerTotalBytes: self.diarizationModelBytes
+                )
                 let states = await store.states()
                 let monitor = Task { @MainActor in
                     for await state in states {

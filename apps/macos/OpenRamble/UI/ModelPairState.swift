@@ -81,4 +81,16 @@ enum ModelPairState {
         }
         return mainNeeded + speakerNeeded
     }
+
+    /// Bytes already downloaded by the companion speaker model during a
+    /// combined install. Returns zero when the speaker download failed or was
+    /// not needed so progress never jumps ahead on an offline Mac.
+    static func completedSpeakerOffset(
+        neededSpeaker: Bool,
+        speakerState: ModelState,
+        speakerTotalBytes: Int64
+    ) -> Int64 {
+        guard neededSpeaker, speakerState.isReady else { return 0 }
+        return max(0, speakerTotalBytes)
+    }
 }
