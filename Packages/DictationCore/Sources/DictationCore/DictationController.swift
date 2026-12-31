@@ -213,6 +213,9 @@ private struct LipTake {
     var sight: LipsReport.Sight { handle.sight }
     /// What Voice 5.1 makes of the sound, for a reader that hears as well (`RussianLips`).
     let hears: EnglishLockTrack?
+    /// The mouth for that reader, cut while the recognizer still listens, and its first look at it.
+    private var russianFilm: Task<Result<LipCropSequence, LipsReport.Outcome>, Never>?
+    private var russianLook: Task<Void, Never>?
 
     init(
         session: DictationSessionID, source: LipReadingSource, sound: LipLiveSound, hears: EnglishLockTrack?,
@@ -294,6 +297,19 @@ private struct LipTake {
         reading = Task(priority: .userInitiated) { await look() }
     }
 
+    /// The key is up, and nobody knows the words yet. Whatever the Russian reader can do without them, it does now.
+    mutating func lookAheadInRussian(_ samples: [Float]) {
+        guard russianFilm == nil, let russian = source.russian, let released, let pictures, RussianLipsSource.isShortEnough(samples.count) else { return }
+        let film = Task(priority: .userInitiated) { [source, count = samples.count] in
+            await RussianLipsSource.film(for: count, pictures: { await pictures.value }, finder: source.cropFinder)
+        }
+        russianFilm = film
+        russianLook = Task(priority: .userInitiated) {
+            guard case let .success(mouth) = await film.value, !Task.isCancelled else { return }
+            await russian.reader.lookAhead(at: mouth, until: released + russian.patience)
+        }
+    }
+
     /// When nobody waits any more for the Russian reader. Nil where it has nothing to do with this text.
     func russianEnd(of text: String) -> ContinuousClock.Instant? {
         guard let russian = source.russian, let released, RussianLips.words(of: text) != nil else { return nil }
@@ -304,10 +320,18 @@ private struct LipTake {
     func readRussian(_ text: String, samples: [Float], in scope: TakeScope, until end: ContinuousClock.Instant) async -> String? {
         guard let russian = source.russian, let pictures else { return nil }
         let clock = source.deadlineClock
-        let read = await scope.inTime(upTo: clock.now.duration(to: end)) { [source, session, hears] in
+        let read = await scope.inTime(upTo: clock.now.duration(to: end)) { [source, session, hears, russianFilm, russianLook] in
             await russian.sentence(
-                for: text, samples: samples, hearing: hears?.sound(for: samples), pictures: { await pictures.value },
-                finder: source.cropFinder, session: session, clock: clock, until: end
+                for: text, samples: samples.count, hearing: hears?.sound(for: samples),
+                film: {
+                    if let russianFilm {
+                        // The question comes after the first look, never before it.
+                        await russianLook?.value
+                        return await russianFilm.value
+                    }
+                    return await RussianLipsSource.film(for: samples.count, pictures: { await pictures.value }, finder: source.cropFinder)
+                },
+                session: session, clock: clock, until: end
             )
         }
         switch read {
@@ -325,6 +349,8 @@ private struct LipTake {
         handle.cancel()
         pictures?.cancel()
         reading?.cancel()
+        russianFilm?.cancel()
+        russianLook?.cancel()
     }
 }
 
@@ -3742,6 +3768,7 @@ public final class DictationController {
             aboutLipsOf: session
         )
         let looksAhead = lookAhead(at: recording, by: readers, in: scope, releasedAt: releasedAt)
+        if let bufferedSamples, !scope.expectsEnglish, lips(for: session) != nil { lips?.lookAheadInRussian(bufferedSamples) }
 
         // An English take is written by the second recognizer, which begins as
         // soon as the first one has heard it once.

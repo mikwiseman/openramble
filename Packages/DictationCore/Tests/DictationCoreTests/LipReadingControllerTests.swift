@@ -1115,9 +1115,16 @@ final class LipReadingControllerTests: XCTestCase {
         private let lock = NSLock()
         private var asked: [RussianLips.Take] = []
         private let answer: @Sendable () async -> RussianLips.Answer?
+        private var looked: [LipCropSequence] = []
         var takes: [RussianLips.Take] { lock.withLock { asked } }
+        /// The films it saw before anybody knew the words.
+        var films: [LipCropSequence] { lock.withLock { looked } }
 
         init(_ answer: @escaping @Sendable () async -> RussianLips.Answer?) { self.answer = answer }
+
+        func lookAhead(at film: LipCropSequence, until _: ContinuousClock.Instant) async {
+            lock.withLock { looked.append(film) }
+        }
 
         func read(_ take: RussianLips.Take) async -> RussianLips.Answer? {
             lock.withLock { asked.append(take) }
@@ -1176,6 +1183,7 @@ final class LipReadingControllerTests: XCTestCase {
         XCTAssertEqual(reader.takes.first?.hearing.frameCount, 25)
         XCTAssertEqual(reader.takes.first?.film.frameCount, 50)
         XCTAssertEqual(reader.takes.first?.words, ["дама", "мыла", "раму"])
+        XCTAssertEqual(reader.films, reader.takes.map(\.film), "it looked at the same pictures once, before the question")
     }
 
     func testRussianStaysAsHeardWithAnotherFaceADoubtOrNoAnswer() async {

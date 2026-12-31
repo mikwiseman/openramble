@@ -25,6 +25,7 @@ class Logs(unittest.TestCase):
             "FAIL: test_one (scripts.tests.test_early.TheWay)": "test_one/scripts.tests.test_early.TheWay",
             "\x1b[31m✘ Test aGameEnds() failed after 0.1 seconds with 1 issue.": "aGameEnds",
             "LiveSegmentStreamTest > aPhraseStays FAILED": "LiveSegmentStreamTest/aPhraseStays",
+            "\t  7 - test_lips (Failed)": "test_lips",
             "✖ the list scrolls (12.5ms)": "the list scrolls",
         }.items():
             self.assertEqual(module.tests_in(log("before", line, "after")), [name], line)
