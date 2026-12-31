@@ -192,10 +192,25 @@ Three things made it twice as fast without another result: the clips of a step g
 numbers lie in one row, so that a step is one piece of work and not 700 (49 ms instead of 149). As with the first way, cells of the loss that no way passes are left out from the second time on.
 
 An M4 Pro took 9.4 minutes for today's lesson in the finished helper. With the same ratio the new one takes it 15 to 20 minutes: reckoned, not measured. The numbers of two runs on GitHub's machine
-lie up to a third apart. Not measured: a whole lesson from end to end, the Swift one on a Mac, and what a dictation waits meanwhile.
+lie up to a third apart. Not measured: the Swift lesson on a Mac, and what a dictation waits meanwhile.
 
 **Into the model file.** The matrices are written anew in the file's 8 bits. What a lesson changed by less than half a step gets lost. After three steps of training
 that is between a seventh and a third of what was won on one sentence; after the 800 of a whole lesson it wasn't measured apart, but every reading that chose this lesson was from a written file.
 
+**Does it harm?** `whole.py` gave a whole lesson on the same M1 to each of the three readers of LibriSpeech dev-clean with the most minutes, people whom Ramble understands well. 6 to 7 minutes of each
+taught, in 13.5 to 15.1 minutes and at most 2.5 GB. With that pace 21 minutes would take 45, because these sentences are longer. The engine read everything from the written file. Shipped model, then taught:
+
+| reader | own sentences held back, wrong words | the same over a stranger, lock on | only strangers, lock on: clips of 30 with words | words there |
+|---|---|---|---|---|
+| 652 | 8, then 7 of 164 | 23, then 18 of 372 | 4, then 4 | 62, then 76 |
+| 1993 | 5, then 4 of 126 | 27, then 21 of 579 | 11, then 13 | 196, then 223 |
+| 1462 | 1, then 2 of 307 | 11, then 10 of 440 | 6, then 7 | 101, then 126 |
+| together | 14, then 13 of 597 | 61, then 49 of 1,391 | 21, then 24 of 90 | 359, then 425 |
+
+So the readers themselves are not harmed, and nobody is silenced. **But Voice Lock leaks a little more**: a fifth more words of strangers, and more for each of the three. It doesn't break as it did on the
+server. The app's own check (`LessonVerdict`) allows no clip a word more, so it would refuse all three of these versions, and it should. Before this lesson goes into the app, clips of other people
+with the lock on have to hold the model, as in the first way. That makes it about twice as long, and it isn't tried yet. Three readers and 90 mixtures show the direction, not its size.
+
     python3 thin.py cost LESSONS.jsonl WAVDIR MODEL.gguf
+    python3 whole.py LIBRISPEECH MODEL.gguf SPEAKER ORE_CLI OUT
     MODEL=... CLIP=... TEXT=... python3 -m unittest -v test_thin
