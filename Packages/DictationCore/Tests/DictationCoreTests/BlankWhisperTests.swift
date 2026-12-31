@@ -100,13 +100,14 @@ final class BlankWhisperTests: XCTestCase {
     @MainActor
     private func take(
         _ samples: [Float], isLocked: Bool = true, words: String? = "meet me at nine", aim: AimSigns? = nil,
-        app: String? = nil, prepare: (DictationController) -> Void = { _ in }
+        app: String? = nil, busy: HandClock? = nil, prepare: (DictationController) -> Void = { _ in }
     ) async throws -> (controller: DictationController, asked: Int, finished: [FinishedTake], notices: [DictationNotice], pasted: [String]) {
         let capture = AimedCapture(samples, aim), inserter = FakeInserter(), overlay = FakeOverlay()
         inserter.frontmost = app.map { TargetApplication(bundleIdentifier: $0, processIdentifier: 7, localizedName: "") }
         let nothing = ASRResult(text: "", audioDuration: 4, processingDuration: 0.01, usedSpeakerConditioning: isLocked)
         let controller = DictationController(
-            capture: capture, transcribe: { _ in nothing }, transcribeSamples: { _ in nothing },
+            capture: capture, transcribe: { _ in nothing },
+            transcribeSamples: { _ in busy?.advance(by: .seconds(10)); return nothing },
             inserter: inserter, overlay: overlay, sounds: FakeSounds(),
             recoveryForegroundGrace: .seconds(20)
         )
@@ -435,6 +436,53 @@ final class BlankWhisperTests: XCTestCase {
         let nobody = try await take(beside, aim: AimSigns([0.1, 0, 0.1, 0, 0.8, -40]))
         XCTAssertEqual(nobody.asked, 0)
         XCTAssertEqual(nobody.finished.map(\.text), [""])
+    }
+
+    /// The first reading took the whole allowance. Even without a second model the
+    /// Mac installs both listeners. Only a taught whisper needs the comparison.
+    @MainActor
+    func testABlankWhisperWhenTheFirstReadingTookAllTheTime() async throws {
+        let whisper = Self.sound(breath: 0.01, voice: 0)
+        let other = WhisperMode.Step(spokenLong: 0.18, whisperedLong: 0.1, loudness: 1, isVoiced: true)
+        for taught in [false, true] {
+            let clock = HandClock()
+            let voice = LeadingEarSource.Voice(
+                mark: [1], lock: [], whisperSteps: taught ? Array(repeating: other, count: 50) : [],
+                spokenWholeSimilarity: taught ? 0.18 : 0.45
+            )
+            let result = try await take(whisper, aim: AimSigns([0, 1, 0, 0, 0, 0]), busy: clock) { controller in
+                controller.takeClock = clock
+                controller.hasWhisperedVoiceMark = { taught }
+                controller.whisperVoice = { _ in taught ? voice : nil }
+                controller.voiceMarksForLostWords = { _ in voice }
+            }
+            XCTAssertEqual(result.pasted, taught ? [] : ["Meet me at nine"])
+            XCTAssertEqual(result.finished.map(\.holdReason), [taught ? .unverifiedWhisper : nil])
+            XCTAssertEqual(result.finished.map(\.text), ["Meet me at nine"])
+        }
+    }
+
+    /// The same whisper on one microphone. A late answer is no answer even
+    /// when the comparison eventually comes back in the person's favour.
+    @MainActor
+    func testAWhisperStaysOutWhenItsVoiceCheckTimesOut() async throws {
+        let whisper = Self.sound(breath: 0.01, voice: 0)
+        let owner = WhisperMode.Step(spokenLong: 0.05, whisperedLong: 0.55, loudness: 1, isVoiced: true)
+        let voice = LeadingEarSource.Voice(mark: [1], lock: [], whisperSteps: Array(repeating: owner, count: 50))
+        for late in [false, true] {
+            let clock = HandClock()
+            let result = try await take(whisper) { controller in
+                controller.takeClock = clock
+                controller.signsOfOneMicrophone = { _ in AimSigns([0.1, 0, 0, 0, 0.9, 0]) }
+                controller.whisperVoice = { _ in
+                    if late { clock.advance(by: DictationController.whisperPatience + .milliseconds(100)) }
+                    return voice
+                }
+            }
+            XCTAssertEqual(result.pasted, late ? [] : ["Meet me at nine"])
+            XCTAssertEqual(result.finished.map(\.holdReason), [late ? .unverifiedWhisper : nil])
+            XCTAssertEqual(result.notices.map(\.topic), late ? [.notYou] : [])
+        }
     }
 
     @MainActor

@@ -1805,6 +1805,55 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertFalse(mouth.mouth.isThePersons(), "it spares nobody a click once a voice is taught")
     }
 
+    /// The camera may still be reading for a silent take after the shorter
+    /// wait beside the English reader ends. Join the cancelled decision too.
+    func testALateFilmOfSomebodyNewGivesNoTrust() async throws {
+        let mine = "please send the brown letter"
+        let listeners = try XCTUnwrap(Self.withLips(second: mine, own: nil).lipListeners)
+        let clock = HandClock(), scope = TakeScope(clock: clock), camera = LipTakeCoordinator()
+        let number = camera.beginTake(sessionID: scope.id)
+        let gate = Gate(), finished = ReadyLatch<Bool>()
+        let film = Task {
+            await gate.pass()
+            return LipReading(sentence: mine, sureness: -0.1) { _ in nil }
+        }
+        let look = LipLook(mouth: camera.mouth, take: (camera, number), read: { await film.value })
+        let decision = Task {
+            await look.decide(in: scope, upTo: .zero, orWhileSeen: .milliseconds(800)) {
+                let said = await listeners.sentenceOfSomebodyNew(
+                    free: mine, following: mine, ears: mine, look: look, othersWereLouder: false, in: Self.whisperNoise
+                )
+                finished.resolve(Task.isCancelled)
+                return said
+            }
+        }
+        await clock.hasSleeper(until: clock.start + .milliseconds(800))
+        clock.advance(by: .seconds(1))
+        let said = await decision.value
+        XCTAssertNil(said)
+        await gate.open()
+        let cancelled = await finished.wait(upTo: .seconds(5))
+        XCTAssertEqual(cancelled, true)
+        XCTAssertFalse(camera.mouth.isKnown())
+    }
+
+    /// The app can start with the remembered bit from an unfinished lesson,
+    /// but no voice. Only a recent match may carry over to another whisper.
+    func testAnOldRememberedMouthDoesNotCountForeverWithoutAVoice() async throws {
+        let visitor = "please send the brown letter", mine = "did you see the game last night"
+        let old = LipTakeCoordinator(knowsMouth: true)
+        let take = try await newcomer(
+            [1, 0, 0, 0, 0, -6.0], hears: mine, following: mine, lips: visitor, mouth: old
+        )
+        XCTAssertEqual(take.typed, [Self.written(mine)])
+        let matched = try await newcomer(hears: visitor, following: visitor, lips: visitor, mouth: old)
+        XCTAssertEqual(matched.typed, [Self.written(visitor)])
+        let recent = try await newcomer(
+            [1, 0, 0, 0, 0, -6.0], hears: mine, following: mine, lips: visitor, mouth: old
+        )
+        XCTAssertEqual(recent.typed, [Self.written(visitor)])
+    }
+
     /// A colleague leans over and looks into the camera, a minute after the lips were right. The ears hear the
     /// person as well as ever, and the lips say something else altogether.
     func testAnotherFaceInThePictureChangesNothing() async throws {
@@ -2230,6 +2279,57 @@ final class WhisperOwnerRuleTests: XCTestCase {
             let what = "\(first), the person's \(isThePersons), typed \(out.typed)"
             XCTAssertEqual(out.finished.first?.text, "Send the blue file", what)
             XCTAssertEqual(out.finished.first?.holdReason, isThePersons && !first.isEmpty ? nil : .unverifiedWhisper, what)
+        }
+    }
+
+    /// A settled whisper can clear two misses only if the voice check
+    /// let the words through. A visitor can agree with both readers too.
+    func testOnlyAnAcceptedWhisperClearsTwoMisses() async throws {
+        for (likeness, accepted) in [(Float(0.27), false), (Float(0.45), true)] {
+            let mouth = LipTakeCoordinator(knowsMouth: true)
+            func beside() async throws -> String? {
+                let lips = "bring the green cup"
+                let ear = Self.withLips(
+                    second: "so many of us had to wait", own: "they all know a man who sold it", likeness: 0.05
+                )
+                let look = LipLook(mouth: mouth.mouth) {
+                    LipReading(sentence: lips, sureness: -0.1) { texts in
+                        texts.map { text in Array(repeating: text == lips ? -0.1 : -4, count: text.split(separator: " ").count + 1) }
+                    }
+                }
+                let read = try await DictationController.readTwice(
+                    XCTUnwrap(AimSigns([1, 0, 0, 0, 0, -1])),
+                    recognized: ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true),
+                    samples: Self.whisperNoise, by: ear, expectsEnglish: true,
+                    scope: TakeScope(), look: look, isProven: true, begins: {}
+                )
+                return read.words(orFirst: "")
+            }
+            for _ in 0..<2 {
+                let heard = try await beside()
+                XCTAssertEqual(heard, "bring the green cup")
+            }
+            let doubted = try await beside()
+            XCTAssertNotEqual(doubted, "bring the green cup")
+
+            let clear = "send the new blue file"
+            var ear = Self.withLips(second: clear, own: clear, likeness: likeness)
+            ear.whisperVoice = { _ in
+                Self.voice(likeness: likeness, steps: Self.whisperSteps(spoken: likeness, whispered: 0.23))
+            }
+            let take = try await runTake(
+                samples: Self.whisperNoise, signs: AimSigns([0, 1, 0, 0, 0, 0]),
+                transcribeSamples: { _ in
+                    ASRResult(text: clear, audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                secondEar: ear, configure: { controller in
+                    Self.lookAtOneFace(controller, says: clear, mouth: mouth, joiner: OneSentence(says: clear))
+                }
+            )
+            XCTAssertEqual(take.typed, accepted ? [Self.written(clear)] : [])
+            XCTAssertEqual(take.leftOut, accepted ? nil : Self.written(clear))
+            let next = try await beside()
+            XCTAssertEqual(next == "bring the green cup", accepted, "likeness \(likeness)")
         }
     }
 

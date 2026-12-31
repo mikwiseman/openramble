@@ -3481,6 +3481,10 @@ public final class AppState {
             controller.onOthersOnly = { audio in
                 engineLog.notice("voice lock others only audio=\(String(format: "%.2f", audio.appSeconds), privacy: .public)s")
             }
+            controller.hasWhisperedVoiceMark = { [weak self] in
+                guard let self else { return false }
+                return self.voiceLockEnabled && self.hasWhisperedVoiceMark
+            }
             controller.whisperVoice = { [weak self] samples in
                 guard let self else { return nil }
                 let active = await MainActor.run { self.voiceLockEnabled && self.hasWhisperedVoiceMark }
@@ -6906,6 +6910,11 @@ public final class AppState {
     var hasWhisperCameraPermissions: Bool {
         let status = readScreenCapturePermissionState()
         return status.camera.isGranted && status.microphone.isGranted
+    }
+
+    /// Live camera permission state without publishing changes to the setup panel or prompting.
+    var isCameraAuthorized: Bool {
+        readScreenCapturePermissionState().camera.isGranted
     }
 
     /// Re-read TCC state after returning from System Settings. This is kept
@@ -10696,6 +10705,7 @@ public final class AppState {
                 // Up to 0.76 the switch of the lips outlived the voice that was deleted. A new voice
                 // alone opens no camera: whoever wants it says so, or reads into it now.
                 if !knowsVoice, readsMyLips, !lipsWereAskedFor, !isReadingLines { turnOffLips() }
+                if !isReadingLines || readingLesson?.knowsMouth != true { forgetYourMouth() }
                 voiceLockProfiles = [key: profile]
                 clearVoiceCleanerOwner()
                 try? threeMicDirectionStore?.clear()

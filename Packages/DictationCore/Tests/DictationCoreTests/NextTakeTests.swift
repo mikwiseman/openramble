@@ -2092,6 +2092,27 @@ extension NextTakeTests {
 }
 
 extension NextTakeTests {
+    /// A scan can finish without a score. On its own this isn't a timeout.
+    /// After the next release the bounded speaker review may still get a score.
+    func testANilVoiceStillGetsTheQueuedSpeakerReview() async {
+        let controller = makeController()
+        controller.hasWhisperedVoiceMark = { true }
+        let sound = [Float](repeating: 0.1, count: 16_000)
+        let other = WhisperMode.Step(spokenLong: 0.18, whisperedLong: 0.1, loudness: 1, isVoiced: true)
+        for blank in [false, true] {
+            let clock = HandClock()
+            let scope = TakeScope(end: clock.start + .seconds(5), clock: clock)
+            let first = await controller.isSomebodyElsesWhisper(sound, by: { _ in nil }, in: scope, refused: .none)
+            XCTAssertFalse(first)
+            scope.endOptionalWaits()
+            let held = await controller.isSomebodyElsesWhisper(
+                sound, by: { _ in LeadingEarSource.Voice(mark: [], lock: [], whisperSteps: [other]) },
+                in: scope, refused: .none, retryUntil: blank ? .now + .seconds(1) : nil
+            )
+            XCTAssertTrue(held, "blank: \(blank)")
+        }
+    }
+
     func testSpeakerReviewEndsOnEscapeOrItsOwnDeadline() async {
         for escape in [true, false] {
             let clock = HandClock(), gate = Gate(), scope = TakeScope(clock: clock)

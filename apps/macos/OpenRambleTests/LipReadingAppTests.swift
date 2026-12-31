@@ -806,6 +806,42 @@ final class LipReadingAppTests: XCTestCase {
         XCTAssertEqual(camera.starts, 1)
     }
 
+    /// With camera access denied, no lip take starts and a single-microphone sentence with a
+    /// small whisper score is not routed to the English model to be replaced by length.
+    func testWithoutCameraPermissionNoCameraOpensAndOneMicrophoneStaysUntouched() async throws {
+        let clock = ManualClock()
+        let camera = FakeLipCamera(mode: .noPermission)
+        let joiner = FakeJoiner { _ in nil }
+        let state = try await configureReadyApp(text: "the bat sat", camera: camera, joiner: joiner, clock: clock)
+        state.lipsMaySeeForTests = nil
+        XCTAssertNotNil(state.lipReadingSource())
+        let controller = try XCTUnwrap(state.controller)
+        let signsAsked = OSAllocatedUnfairLock(initialState: 0)
+        controller.signsOfOneMicrophone = { _ in
+            signsAsked.withLock { $0 += 1 }
+            return AimSigns([0.11, 0, 0.89, 0, 0, 0])
+        }
+        controller.secondEar = {
+            var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+            ear.sureEnglish = { _ in
+                ["wrong", "english", "words"].map { TwoReaders.Word(text: $0, certainty: 0.99, start: 0, end: 0.3) }
+            }
+            return ear
+        }
+
+        for denied in [Permissions.CaptureState.denied, .restricted, .notDetermined] {
+            harness.screenCameraPermission = denied
+            XCTAssertNil(state.lipReadingSource(), "\(denied)")
+            let pasted = try await dictate(state, clock: clock)
+            XCTAssertEqual(pasted, "The bat sat", "\(denied)")
+            XCTAssertEqual(camera.starts, 0, "\(denied)")
+            XCTAssertEqual(signsAsked.withLock { $0 }, 0, "\(denied)")
+        }
+
+        harness.screenCameraPermission = .granted
+        XCTAssertNotNil(state.lipReadingSource())
+    }
+
     /// A busy Mac writes a whisper without the lips, and the row says so until they are in time again.
     func testTheRowKnowsThatTheLipsWereLate() async throws {
         let state = try await configureReadyApp(
