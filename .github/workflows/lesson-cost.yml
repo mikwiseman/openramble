@@ -45,5 +45,6 @@ jobs:
           find LibriSpeech -name "*.flac" -print0 | xargs -0 -n 1 -P 3 sh -c 'afconvert -f WAVE -d LEI16@16000 -c 1 "$0" "${0%.flac}.wav"'
           find LibriSpeech -name "*.wav" | wc -l
       - name: Three readers
+        shell: bash        # with it a fault of the program isn't hidden by tee
         run: |
           v/bin/python -u research/voice-learning-2026-12/mlx/whole.py LibriSpeech/dev-clean model.bin diarization-model.bin engine/build/ore-cli out 3 | tee -a "$GITHUB_STEP_SUMMARY"

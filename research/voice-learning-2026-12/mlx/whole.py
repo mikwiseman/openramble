@@ -96,7 +96,7 @@ def main(books, model, speaker, cli, out, many=3):
             x = sound(clip)
             over.append((put(mixed / f"over-{i}.wav", x + under(x, a, rng.uniform(3, 15), rng)), known, text))
         written = read(cli, model, speaker, [(c, None) for c, _, _ in lessons])
-        (mixed / "lessons.jsonl").write_text("".join(json.dumps({"id": c.stem, "audio": str(c), "duration": s, "text": dressed(t, w)}) + "\n"
+        (mixed / "lessons.jsonl").write_text("".join(json.dumps({"id": c.stem, "audio": str(c.relative_to(books)), "duration": s, "text": dressed(t, w)}) + "\n"
                                                      for (c, t, s), w in zip(lessons, written)))
         taught = mixed / "taught.gguf"
         subprocess.run([sys.executable, str(Path(__file__).with_name("thin.py")), "teach", str(mixed / "lessons.jsonl"), str(books), model, str(taught)], check=True)
