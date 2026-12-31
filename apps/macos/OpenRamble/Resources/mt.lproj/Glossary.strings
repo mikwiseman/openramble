@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Lest. Żomm %@ u tkellem.";
 "Listening. Press %@ to finish." = "Qed nisma'. Agħfas %@ biex tispiċċa.";
 "Paused. Press %@ to finish." = "Fil-pawża. Agħfas %@ biex tispiċċa.";
-"only your microphone" = "il-mikrofonu tiegħek biss";
+"only your microphone" = "mingħajr l-awdjo tal-Mac";
 "not your microphone" = "mingħajr il-mikrofonu tiegħek";
 "no sound coming in" = "mhu ġej l-ebda ħoss";
 
@@ -78,7 +78,7 @@
 
 /* WelcomePage */
 "Ramble writes what you say. It all happens on this Mac." = "Ramble jikteb dak li tgħid. Kollox isir fuq dan il-Mac.";
-"Hear you" = "Jismagħk";
+"Hear you" = "Jisimgħek";
 "Type for you" = "Jikteb għalik";
 "Understand you" = "Jifhmek";
 "Optional. Leaves out most of what others say." = "Mhux obbligatorju. Iħalli barra l-biċċa l-kbira ta’ dak li jgħidu l-oħrajn.";
@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Tħassar id-dettaturi eqdem?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Jekk ma ħareġ l-ebda test, il-ħoss jista’ jibqa’ sakemm toħroġ minn Ramble. Id-dettaturi mhux mitmuma jistennew fil-menu taħt “Reġistrazzjonijiet irkuprati”. Ramble iħassarhom wara 7 ijiem, jew meta terġa’ tiftħu.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Jekk ma ħareġ l-ebda test, il-ħoss jista’ jibqa’ sakemm toħroġ minn Ramble. Id-dettaturi mhux mitmuma jistennew fil-menu taħt “Reġistrazzjonijiet irkuprati”. Meta jkun miftuħ, Ramble iħassar ir-reġistrazzjonijiet li għandhom aktar minn 7 ijiem. Jekk jimtela l-fowlder, jista’ jħassarhom qabel.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Jitħassru d-dettaturi ssejvjati u l-awdjo tagħhom, inklużi d-dettaturi miżmuma u l-awdjo fil-fowlder “Reġistrazzjonijiet irkuprati”.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Id-dettaturi eqdem minn %@ u l-awdjo tagħhom jitneħħew minn dan il-Mac. Dawk miżmuma jibqgħu.";
 "Export or delete" = "Esporta jew ħassar";
@@ -180,7 +180,7 @@
 "my voice" = "b’leħni";
 "no voice" = "mingħajr vuċi";
 "the Mac’s sound" = "bl-awdjo tal-Mac";
-"no sound" = "mingħajr awdjo";
+"no sound" = "mingħajr l-awdjo tal-Mac";
 "my camera" = "bil-kamera tiegħi";
 "no camera" = "mingħajr kamera";
 
@@ -336,7 +336,7 @@
 
 /* HomeRules */
 "%@ saved, compared with typing" = "%@ aktar malajr milli tittajpja";
-"%@ saved" = "%@ iffrankati";
+"%@ saved" = "Ħin iffrankat: %@";
 "%@ in a row" = "%@ wara xulxin";
 
 /* ChosenPage */
@@ -454,8 +454,8 @@
 "Close" = "Agħlaq";
 "Clear" = "Ħassar";
 "Speak your first sentence." = "Għid l-ewwel sentenza tiegħek.";
-"Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "L-Aċċessibbiltà hija mitfija, allura pprova hawn. Tista’ tippermetti l-kitba f’apps oħra meta trid.";
-"That is how it works. Turn on Accessibility in Settings to type in any app." = "Hekk jaħdem. Ixgħel l-Aċċessibbiltà fis-Settings biex tikteb fi kwalunkwe app.";
+"Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "Il-permess “Accessibility” huwa mitfi, allura pprova hawn. Tista’ tippermetti l-kitba f’apps oħra meta trid.";
+"That is how it works. Turn on Accessibility in Settings to type in any app." = "Hekk jaħdem. Ixgħel “Accessibility” f’System Settings biex tikteb fi kwalunkwe app.";
 "Try saying" = "Ipprova għid";
 "Your first sentence" = "L-ewwel sentenza tiegħek";
 "“Hello Ramble, this is my first sentence.”" = "“Bonġu Ramble, din hija l-ewwel sentenza tiegħi.”";
@@ -504,13 +504,13 @@
 "Whispers" = "Tisfis";
 "Lips" = "Xufftejn";
 "Year" = "Sena";
-"%@ spoken, not typed." = "%@ mitkellma, mhux ittajpjati.";
+"%@ spoken, not typed." = "Bil-vuċi, mhux bit-tastiera: %@.";
 "I talk most around %@." = "L-aktar li nitkellem hu għall-ħabta ta’ %@.";
 "My fastest dictation: %@." = "L-aktar dettatura mgħaġġla tiegħi: %@.";
 "%@ words a minute" = "%@ kliem fil-minuta";
 "Usually %@. People type about %@." = "Normalment %@. In-nies jittajpjaw madwar %@.";
 "How often do I say %@?" = "Kemm-il darba ngħid %@?";
-"Not yet." = "Għadha qatt.";
+"Not yet." = "Lanqas darba.";
 "The day I said it most: %@" = "Il-jum li għidtha l-iktar: %@";
 "The picture shows the last eight weeks." = "L-istampa turi l-aħħar tmien ġimgħat.";
 "Another word" = "Kelma oħra";
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "“Ħadd ieħor m’għandu għalfejn jisma’ dan.”";
 "Whispering works in any app, too." = "It-tpespis jaħdem ukoll, f’kull app.";
 "Lip reading added the underlined words." = "Il-kliem bil-linja taħtu żdied bil-qari tax-xufftejn.";
-"Lip reading took out words that someone else said." = "Il-qari tax-xufftejn neħħa kliem li qal ħaddieħor.";
+"Lip reading took out words that someone else said." = "Il-qari tax-xufftejn neħħa xi kliem.";
 "Lip reading changed nothing this time." = "Din id-darba l-qari tax-xufftejn ma biddel xejn.";
 "That was your normal voice, not a whisper. Try again, softer." = "Dak kien leħnek normali, mhux tpespis. Erġa’ pprova, iktar baxx.";
 "Add my whisper" = "Żid it-tpespis tiegħi";
@@ -609,7 +609,7 @@
 "Nothing has changed. Try again closer to the Mac, in a quieter place." = "Xejn ma nbidel. Erġa’ pprova eqreb tal-Mac, f’post aktar kwiet.";
 "Ramble couldn’t read that from your lips. Try again, a bit more clearly." = "Ramble ma setax jaqra dan minn xufftejk. Erġa’ pprova, ftit iktar ċar.";
 "The camera saw too little. Try again with more light." = "Il-kamera rat ftit wisq. Erġa’ pprova b’aktar dawl.";
-"Nothing to write yet. Hold the key while you speak." = "Għad m’hemm xejn x’jinkiteb. Żomm it-tasto waqt li titkellem.";
+"Nothing to write yet. Hold the key while you speak." = "Għad m’hemm xejn x’jinkiteb. Żomm it-tasta waqt li titkellem.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ma qabad l-ebda kelma. Erġa’ pprova, ftit ogħla.";
 "Aim the microphones at me" = "Immira l-mikrofoni lejja";
 "When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Meta terġa’ tiddetta fi żmien ħames minuti, il-MacBook jisma’ aktar lilek u inqas lill-kamra.";

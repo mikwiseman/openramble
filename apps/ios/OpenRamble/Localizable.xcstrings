@@ -11162,7 +11162,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jikkopjaha malli tkun lesta. Il-clipboard jibqa’ fuq dan l-%@."
+            "value": "Jikkopja d-dettaturi rreġistrati fl-app fil-clipboard ta’ dan l-%@ biss."
           }
         },
         "nl": {
@@ -18786,7 +18786,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kull dettatura żżomm il-ħoss tagħha. Agħfas fuq kwalunkwe kelma biex tisma' dak il-mument."
+            "value": "Iftaħ dettatura ssejvjata bl-awdjo u agħfas fuq kelma biex tismagħha."
           }
         },
         "nl": {
@@ -28880,7 +28880,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Għad m'hemm l-ebda dettatura."
+            "value": "M’hemmx test issejvjat disponibbli."
           }
         },
         "nl": {
@@ -43440,7 +43440,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ir-rikonoxximent tad-diskors, l-ismijiet tal-kelliema, is-snippets u l-kitba mill-ġdid isiru fuq dan l-%@. M'hemm l-ebda kont, l-ebda analitika u l-ebda telemetrija."
+            "value": "Ir-rikonoxximent tad-diskors, it-tikketti tal-kelliema, is-snippets u l-kitba mill-ġdid isiru fuq dan l-%@. M'hemm l-ebda kont, l-ebda analitika u l-ebda telemetrija."
           }
         },
         "nl": {
@@ -48277,7 +48277,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dak l-awdjo ma setax jinqara."
+            "value": "Ramble ma setax jiftaħ il-fajl jew jissejvja d-dettatura."
           }
         },
         "nl": {
@@ -52145,7 +52145,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il-kliem tal-aħħar dettatura tiegħek."
+            "value": "L-aħħar dettatura ssejvjata bit-test."
           }
         },
         "nl": {
@@ -58993,7 +58993,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jikteb il-kliem li jingħad f'fajl tal-awdjo, fuq dan l-apparat. Il-fajl jinżamm bħala dettatura f'Ramble."
+            "value": "Jikteb il-kliem li jingħad f’fajl tal-awdjo fuq dan l-apparat. Għal dan, Ramble jeħtieġ li jkun jista’ jissejvja d-dettatura."
           }
         },
         "nl": {
