@@ -113,6 +113,7 @@ A second reader sometimes blocks good corrections too. On an independent name te
 - **What a preview saves.** On 80 new fictional English notes we compared Qwen3.5 0.8B with the [Voice2Text specialist](models.md). Each saw the same prompt and words. The specialist with its checks fixed 10 of 40 messy notes exactly but changed formatting in 10 of 40 clean notes. Requiring a single deletion that could be previewed and undone preserved all 40 clean notes, with six exact repairs. The base model and agreement each gave three exact repairs with the same restriction. Six missed our goal of ten. Leave automatic editing off. Compare against the app’s existing cleanup first.
 
 - **Speech versus action.** An action word can be a quote, a question or the remainder of a longer sentence after speaker filtering. Exercise the final keystroke as well as the text. Count unwanted send and delete operations separately. Use a fake destination. Keep destructive actions behind confirmation and ordinary dictation editable.
+- **A tag for a laugh.** `[laugh]` where somebody laughs while dictating found 64 of 100 audible laughs in English meetings with 5.2 false tags an hour, where 1 was the line. On German pairs with other microphones it found 7 of 100. No tag for a sound or a feeling passed, and none is in an app. New people in the same rooms are not enough for a test: change the microphones, too. See [how it sounded](../how-it-sounded-2026-12/README.md).
 
 ## Personal learning
 
