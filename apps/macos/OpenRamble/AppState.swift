@@ -8317,8 +8317,10 @@ public final class AppState {
         let selectedIn = targetApplicationSnapshot()
         isEditingSelection = true
         controller?.transformBeforeInsert = { [weak self] instruction, target in
-            (self?.overlay as? any LivePreviewPresenting)?.setLivePreview(L10n.tr("Editing selection on this Mac"))
             guard let self, target == selectedIn else { throw TextInsertionError.targetChanged }
+            if !self.isTakeWaiting {
+                (self.overlay as? any LivePreviewPresenting)?.setLivePreview(L10n.tr("Editing selection on this Mac"))
+            }
             // The selection can change during either recognition or rewriting.
             @MainActor func checkSelection() throws {
                 guard self.targetApplicationSnapshot() == selectedIn,

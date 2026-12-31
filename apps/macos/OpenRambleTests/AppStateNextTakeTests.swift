@@ -210,6 +210,26 @@ final class AppStateNextTakeTests: XCTestCase {
         try await until("the original volume") { speakers.current == 0.8 }
     }
 
+    func testEditingProgressDoesNotReplaceTheNextTakesPreview() async throws {
+        try harness.installModelMarker()
+        let panel = EditPreviews()
+        harness.overlayOverride = panel
+        harness.focusedField.selected = "A sentence to edit."
+        let state = harness.makeState()
+        await state.refreshModelState()
+        state.refreshPermissions()
+        harness.editSelectionMonitor.onPress?()
+        try await until("editing") { state.dictationState == .listening }
+        XCTAssertEqual(panel.previews.count, 1)
+        harness.editSelectionMonitor.onPress?()
+        XCTAssertEqual(state.dictationState, .transcribing)
+        try await pressAgain()
+        harness.monitor.onRelease?()
+        try await until("both pastes") { await self.harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
+        XCTAssertNotNil(harness.intelligence.lastRewrite)
+        XCTAssertEqual(panel.previews.count, 1, "only the initial instruction belongs to this window")
+    }
+
     func testBothTakesLandInTheirOwnWindows() async throws {
         let state = try await firstTakeIsBeingWritten()
         harness.inserter.frontmost = app("Chat")
@@ -1080,4 +1100,15 @@ extension AppStateNextTakeTests {
         XCTAssertNil(state.waitingWords)
         XCTAssertEqual(state.lastTakeText, "Later take")
     }
+}
+
+@MainActor
+private final class EditPreviews: OverlayPresenting, LivePreviewPresenting {
+    private(set) var previews: [String] = []
+    func setLivePreview(_ text: String?) {
+        if let text { previews.append(text) }
+    }
+    nonisolated func present(_ state: DictationState, elapsed: TimeInterval) async {}
+    nonisolated func dismiss() async {}
+    nonisolated func presentNotice(_ notice: DictationNotice) async {}
 }
