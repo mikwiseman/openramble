@@ -2029,3 +2029,31 @@ extension NextTakeTests {
         }
     }
 }
+
+extension NextTakeTests {
+    func testAStalledEditLetsTheNextTwoTakesThroughAndCannotWriteLate() async throws {
+        let clock = HandClock(), edit = Gate()
+        let controller = makeController()
+        controller.takeClock = clock
+        controller.transformBeforeInsert = { _, _ in await edit.pass(); return "Late revision." }
+        try await sayTheFirst(controller)
+        await recognizer.letWrite(1)
+        try await until("rewriter") { await edit.isWaitedAt }
+        for number in 2...3 {
+            press(controller, in: "Field \(number)")
+            try await until("next microphone") { await capture.opened.count == number }
+            release(controller)
+            try await until("next release") { await capture.closed.count == number }
+            await recognizer.letWrite(number)
+        }
+        clock.advance(by: .seconds(180))
+        let limit = ContinuousClock.now + .seconds(2)
+        while controller.state != .idle, ContinuousClock.now < limit { await Task.yield() }
+        XCTAssertEqual(controller.state, .idle)
+        XCTAssertEqual(notices.map(\.topic), [.editFailed])
+        XCTAssertEqual(controller.pendingEditInstruction, "First.")
+        await edit.open()
+        try await until("both later takes") { controller.state == .idle && !controller.isTakeWaiting }
+        XCTAssertEqual(inserter.pasted, ["Second. > Field 2", "Third. > Field 3"])
+    }
+}

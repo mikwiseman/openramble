@@ -5865,7 +5865,15 @@ public final class DictationController {
                 if await leavesOutTheInstruction() { return false }
                 do {
                     guard audioFallback == nil else { throw CancellationError() }
-                    let rewritten = try await transform(processed.text, insertionTarget)
+                    // A system rewrite can stop answering just like the recognizer.
+                    // Give it the same backstop, then keep the instruction for retry.
+                    let limit = transcriptionDeadline(recording.duration)
+                    let clock = scope.clock, end = clock.now + limit
+                    let rewritten = try await withTranscriptionDeadline(limit, sleep: {
+                        try await clock.sleep(until: end, tolerance: .zero)
+                    }) { [instruction = processed.text] in
+                        try await transform(instruction, insertionTarget)
+                    }
                     guard shouldContinue(session), !isRunningTakeDeleted else {
                         await discard(recording.url, session: session)
                         await finishWithoutInsertion(session: session)
