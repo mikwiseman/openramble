@@ -527,6 +527,7 @@ class DictationController(
     var isOnScreen = false
         set(value) {
             field = value
+            if (!value && teachingJob?.isActive == true) stopVoiceLockTeaching()
             endWithoutScreen()
         }
 

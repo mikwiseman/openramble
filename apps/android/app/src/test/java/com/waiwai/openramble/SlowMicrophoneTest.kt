@@ -651,6 +651,18 @@ class SlowMicrophoneTest {
         assertFalse(microphone.isRecording)
     }
 
+    @Test
+    fun aLessonStopsWhenTheAppLeavesTheScreen() {
+        val app = app()
+        onMain { app.startVoiceLockTeaching() }
+        until("the lesson listens") { app.teachingState.value.phase == VoiceLockTeachingPhase.LISTENING }
+        assertTrue(microphone.isRecording)
+        onMain { app.isOnScreen = false }
+        settle()
+        assertFalse(microphone.isRecording)
+        assertEquals(VoiceLockTeachingPhase.IDLE, app.teachingState.value.phase)
+    }
+
     private companion object {
         const val OPEN = 1_000
         const val LONG_MS = 3_000L
