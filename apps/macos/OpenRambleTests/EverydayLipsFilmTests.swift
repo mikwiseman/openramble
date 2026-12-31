@@ -865,11 +865,12 @@ extension EverydayLipsFilmTests {
                 continue
             }
             films += 1
-            // Somebody else, as loud as the person.
+            // The person whispers, and somebody else talks twice as loud beside them.
+            let whispered = try Self.floats(folder.appending(path: "\(number).whisper"))
             let theirs = Array(other[from..<from + own.count])
             from += own.count
             func power(_ x: [Float]) -> Float { (x.reduce(0) { $0 + $1 * $1 } / Float(x.count)).squareRoot() }
-            let gain = power(own) / max(power(theirs), 1e-6), both = zip(own, theirs).map { ($0 + gain * $1) * 0.5 }
+            let gain = 2 * power(whispered) / max(power(theirs), 1e-6), both = zip(whispered, theirs).map { ($0 + gain * $1) * 0.3 }
 
             let said = Self.words(await hear(own)?.map(\.text).joined(separator: " ") ?? "")
             let first = await hear(both)?.map(\.text).joined(separator: " ") ?? ""
@@ -896,7 +897,9 @@ extension EverydayLipsFilmTests {
         say("\(films) of \(plan.takes.count) films, \(all) words, wrong: " + count.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
         say("slowest with the lips \(slowest) ms, \(Int(Self.footprint())) MB")
         XCTAssertGreaterThanOrEqual(4 * films, 3 * plan.takes.count)
-        XCTAssertLessThan(count["with the lips"] ?? .max, count["alone"] ?? 0)
+        // Fixed before the run: their own lips have to beat the voice alone, and lips that say something else.
+        XCTAssertLessThan(count["with the lips"] ?? .max, count["with the voice"] ?? 0)
+        XCTAssertLessThan(count["with the lips"] ?? .max, count["with lips that say something else"] ?? 0)
         app.secondEars.rest()
     }
 }

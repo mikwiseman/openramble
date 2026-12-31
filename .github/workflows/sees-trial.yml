@@ -1,8 +1,7 @@
 name: What sees the lips, downloaded and tried (a trial, not merged)
 
 # The click on "Read my lips" in the app's own code, with the public files, and a free talk as the person
-# (Corey Stephan, "FOSS for the Professional Historian", FOSDEM 2021, CC BY 2.0 BE). Then all tests of the app,
-# because a pull request runs only the core. Not meant for main.
+# (Corey Stephan, "FOSS for the Professional Historian", FOSDEM 2021, CC BY 2.0 BE), turned into a whisper. Not meant for main.
 on:
   push:
     branches: [claude/project-thread-kq6f8v]
@@ -45,7 +44,8 @@ jobs:
         run: |
           sysctl -n hw.memsize machdep.cpu.brand_string; df -h / | tail -1
           command -v ffmpeg >/dev/null || brew install --quiet ffmpeg >/dev/null
-          python3 .github/workflows/sees_trial.py "$RUNNER_TEMP/film" "$RUNNER_TEMP/models"
+          python3 -m venv "$RUNNER_TEMP/py" && "$RUNNER_TEMP/py/bin/pip" -q install numpy
+          "$RUNNER_TEMP/py/bin/python" .github/workflows/sees_trial.py "$RUNNER_TEMP/film" "$RUNNER_TEMP/models"
       - name: The click, the three downloads and the sentences
         run: |
           PLATFORM="$(xcrun --sdk macosx --show-sdk-platform-path)/Developer"
@@ -58,6 +58,3 @@ jobs:
             DYLD_LIBRARY_PATH="$PLATFORM/usr/lib:$BUILT/PackageFrameworks:$BUILT" \
             "$(xcrun --find xctest)" -XCTest OpenRambleTests.EverydayLipsFilmTests/testTheDownloadedLayersHearAndSee "$TESTS" 2>&1 \
             | grep -E "^LIPS |error:|Executed|passed|failed|seen-while" | cut -c1-300
-      - name: The app's tests
-        if: ${{ !cancelled() && env.BUILT }}
-        run: ./scripts/ci/mac-tests.py app
