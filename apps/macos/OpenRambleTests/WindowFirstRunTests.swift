@@ -316,6 +316,17 @@ final class WindowFirstRunTests: XCTestCase {
         XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), "0.99")
     }
 
+    func testTryingAWhisperLeadsToTheMissingPermissionOrModel() {
+        var facts = AroundFacts()
+        XCTAssertEqual(WhatsNewSheet.whisperDestination(facts), .setting(.permissions))
+        facts.knowsTheWords = true
+        XCTAssertEqual(WhatsNewSheet.whisperDestination(facts), .setting(.permissions))
+        facts.hearsYou = true
+        XCTAssertEqual(WhatsNewSheet.whisperDestination(facts), .tryIt(.whisper))
+        facts.knowsTheWords = false
+        XCTAssertEqual(WhatsNewSheet.whisperDestination(facts), .setting(.speechModel))
+    }
+
     func testWhatsNewNamesTheDefaultSizeAsItAppearsInSettings() {
         for language in AppLanguage.allCases {
             let card = WhatsNew.Feature.smallWindow

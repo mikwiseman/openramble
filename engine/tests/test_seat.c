@@ -185,6 +185,17 @@ int main(void) {
     for (int i = 0; i < 4800; ++i) if (!isfinite(got[i])) finite_ok = 0;
     CHECK(finite_ok, "NaN input produced finite output");
 
+    // Extreme finite 4 kHz signal (1e20) must not overflow histogram cast or poison output with NaN.
+    for (int c = 0; c < 3; ++c) {
+        for (int i = 0; i < 4800; ++i) {
+            mic[c][i] = 1e20f * sinf(2.0f * (float) M_PI * 4000.0f * (float) i / 16000.0f);
+        }
+    }
+    CHECK(run_blocks(s, cmic, 4800, got, &rng, 1) == 4800, "1e20 input length");
+    finite_ok = 1;
+    for (int i = 0; i < 4800; ++i) if (!isfinite(got[i])) finite_ok = 0;
+    CHECK(finite_ok && isfinite(ore_seat_left(s)), "1e20 input produced finite output and left dB");
+
     // NULL guards
     CHECK(ore_seat_push(NULL, cmic, 100, got) == 0, "NULL seat push");
     CHECK(ore_seat_flush(NULL, got) == 0, "NULL seat flush");

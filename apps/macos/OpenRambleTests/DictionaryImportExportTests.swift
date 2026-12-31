@@ -104,6 +104,25 @@ final class DictionaryImportExportTests: XCTestCase {
         XCTAssertEqual(state.lastNotice?.message, state.dictionaryProblem?.message)
     }
 
+    func testLockedSnippetsRefuseAMixedImportBeforeItChangesWords() throws {
+        let data = Data("junk".utf8)
+        harness.defaults.set(data, forKey: "voiceSnippets")
+        let state = harness.makeState()
+        XCTAssertNotNil(state.snippetsProblem)
+        state.importDictionary(from: try DictionaryTransfer.export(
+            [DictionaryReplacement(spoken: "alpha", written: "A1")],
+            snippets: [VoiceSnippet(trigger: "link", expansion: "https://example.com")]
+        ))
+        XCTAssertEqual(state.lastNotice?.kind, .warning)
+        XCTAssertEqual(state.lastNotice?.message, state.snippetsProblem?.message)
+        XCTAssertTrue(state.replacements.isEmpty)
+        XCTAssertTrue(state.snippets.isEmpty)
+        XCTAssertEqual(harness.defaults.data(forKey: "voiceSnippets"), data)
+
+        state.importDictionary(from: try file([("alpha", "A1")]))
+        XCTAssertEqual(state.replacements.map(\.written), ["A1"])
+    }
+
     /// Round trip through the app layer: what leaves as a file comes back
     /// whole, including per-entry behavior flags.
     func testExportRoundTripsThroughAppState() async throws {

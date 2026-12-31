@@ -47,6 +47,13 @@ final class WordFixTests: XCTestCase {
         XCTAssertEqual(rewritten, "Hello OpenRamble,\n\nI love Rambel!")
     }
 
+    func testFixingAStandaloneMarkReplacesTheEntireSelection() {
+        let text = "One — two"
+        XCTAssertEqual(WordFix.rewrite(in: text, wordIndex: 1, to: "—"), text)
+        XCTAssertEqual(WordFix.rewrite(in: text, wordIndex: 1, to: "or"), "One or two")
+        XCTAssertFalse(WordFix.stands("—", at: 1, in: "One + two"))
+    }
+
     func testRewriteAllOccurrencesIsCaseInsensitiveWholeWord() {
         let text = "Hello rambel, I love RAMBEL! Not rambler."
         XCTAssertEqual(WordFix.occurrenceCount(of: "rambel", in: text), 2)

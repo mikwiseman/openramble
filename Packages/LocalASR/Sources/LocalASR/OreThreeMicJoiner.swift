@@ -692,10 +692,18 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     public func wantsThreeMicrophones() -> Bool { !hearsOneMicrophone }
 
     public func heard(_ samples: [Float], signs: [AimSigns]) {
+        afterWriting(samples, signs: signs)?()
+    }
+
+    public func afterWriting(_ samples: [Float], signs: [AimSigns]) -> (@Sendable () -> Void)? {
         // Of a take in pieces the first one speaks for its own seconds only.
         guard aimCheck(), let first = signs.first, LastWhisper.mayLearn(from: first),
-              let onWhisper = lock.withLock({ isOneEnough ? nil : onAimedWhisper }) else { return }
-        onWhisper(Array(samples.prefix(Int(LastWhisper.longest) * 16_000)))
+              let onWhisper = lock.withLock({ isOneEnough ? nil : onAimedWhisper }) else { return nil }
+        let start = Array(samples.prefix(Int(LastWhisper.longest) * 16_000))
+        return { [self] in
+            guard aimCheck(), !hearsOneMicrophone else { return }
+            onWhisper(start)
+        }
     }
 
     /// What the network says of a take that one microphone heard, for the lips and for a whisper that would wait

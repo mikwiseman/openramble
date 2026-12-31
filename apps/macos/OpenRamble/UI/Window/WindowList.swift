@@ -122,8 +122,10 @@ final class ListModel {
     func openFirst(
         _ state: AppState, _ window: WindowModel, _ player: RecordingPlayer, then: @escaping @MainActor () -> Void
     ) {
+        let from = window.page
         window.search.whenAnswered { [weak self] in
-            guard let self else { return }
+            // A choice made while the search was running takes precedence over Return.
+            guard let self, window.page == from else { return }
             lookBesideTheList(state, window)
             if let find = finds.first {
                 window.open(find)
@@ -280,8 +282,10 @@ struct WindowList: View {
             .task(id: contents) { @MainActor in
                 guard let contents else {
                     expanded = nil
+                    filled = nil
                     return
                 }
+                if expanded != contents { filled = nil }
                 await Task.yield()
                 guard !Task.isCancelled else { return }
                 expanded = contents
@@ -297,7 +301,8 @@ struct WindowList: View {
     }
 
     private func choose(_ ids: Set<UUID>) {
-        let isFilling = filled != (list.showsResults ? .matches : .library)
+        let current: Contents? = list.lines.isEmpty ? nil : list.showsResults ? .matches : .library
+        let isFilling = current == nil || expanded != current || filled != current
         guard let page = ListIndex.page(choosing: ids, from: window.page, isFilling: isFilling) else {
             // A click under the rows, or one with ⌘ on the only chosen row, lets
             // go of all in the table. The sheet keeps what is open.
@@ -422,8 +427,8 @@ private struct KeepsTheList: ViewModifier {
                 list.sort(state, window)
                 list.lookBesideTheList(state, window)
             }
-            .onChange(of: state.history) { followTheLibrary() }
-            .onChange(of: state.recordings) { followTheLibrary() }
+            .onChange(of: state.history) { list.sort(state, window) }
+            .onChange(of: state.recordings) { list.sort(state, window) }
             .onChange(of: window.scope) { list.sort(state, window) }
             .onChange(of: window.search.results) { list.sort(state, window) }
             .onChange(of: window.search.query) { before, _ in
@@ -441,12 +446,6 @@ private struct KeepsTheList: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
                 list.sort(state, window)
             }
-    }
-
-    private func followTheLibrary() {
-        list.sort(state, window)
-        // Another take in the library is looked through as well.
-        if !window.search.isBlank { window.search.lookAgain() }
     }
 }
 

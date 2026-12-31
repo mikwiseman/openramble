@@ -655,10 +655,13 @@ final class FakeFocusedField: FocusedFieldReading {
     var value: String?
     var selected: String?
     private(set) var captured = 0
+    private(set) weak var lastHandle: FocusedFieldHandle?
 
     func captureFocusedField() -> FocusedFieldHandle? {
         captured += 1
-        return FocusedFieldHandle { [weak self] in self?.value }
+        let handle = FocusedFieldHandle { [weak self] in self?.value }
+        lastHandle = handle
+        return handle
     }
 
     func selectedText() -> String? { selected }
@@ -1005,7 +1008,8 @@ final class AppHarness {
                     meetingCapture.prepare(directory: directory, includeSystemAudio: includeSystemAudio, onSegment: onSegment)
                     return meetingCapture
                 },
-                makeScreenRecordingCapture: { [screenCapture] directory, options, _, onBubbleChange in
+                makeScreenRecordingCapture: { [screenCapture] directory, options, onFailure, onBubbleChange in
+                    screenCapture.onFailure = onFailure
                     screenCapture.configure(directory: directory, options: options, onBubbleChange: onBubbleChange)
                     return screenCapture
                 },
@@ -1632,6 +1636,7 @@ final class FakeMeetingCapture: MeetingCapturing, @unchecked Sendable {
     var frames = 32_000
     var endReason: MeetingEndReason = .stoppedByUser
     var startError: MeetingCapture.Failure?
+    var duringStart: (@MainActor @Sendable () async -> Void)?
 
     func prepare(directory: URL, includeSystemAudio: Bool, onSegment: @escaping @Sendable (MeetingSegmentRef) -> Void) {
         lock.withLock {
@@ -1679,6 +1684,7 @@ final class FakeMeetingCapture: MeetingCapturing, @unchecked Sendable {
             startCount += 1
             current = .recording
         }
+        await duringStart?()
     }
 
     func pause() async throws {
@@ -1743,6 +1749,8 @@ final class FakeScreenRecordingCapture: ScreenRecordingCapturing {
     private(set) var resumeCount = 0
     private(set) var stopCount = 0
     private(set) var cameraUpdates: [Bool] = []
+    private(set) var cameraEnded = false
+    var onFailure: (@Sendable (String) -> Void)?
     var prepareError: Error?
     var startError: Error?
     var resumeError: Error?
@@ -1759,6 +1767,7 @@ final class FakeScreenRecordingCapture: ScreenRecordingCapturing {
         self.directory = directory
         self.options = options
         self.onBubbleChange = onBubbleChange
+        cameraEnded = false
     }
 
     func prepare() async throws {
@@ -1786,6 +1795,8 @@ final class FakeScreenRecordingCapture: ScreenRecordingCapturing {
         _ = FileManager.default.createFile(atPath: url.path, contents: Data([0, 0, 0, 1]))
         outputURL = url
     }
+
+    func endCamera() { cameraEnded = true }
 
     func updateCameraEnabled(_ enabled: Bool) async throws {
         cameraUpdates.append(enabled)

@@ -115,4 +115,42 @@ final class TakeLanguageTests: XCTestCase {
             XCTAssertEqual(LastLanguage.atTheStart(kept: nil, newest: nil, ramble: ramble), .init(expectsEnglish: false, previous: nil))
         }
     }
+
+    @MainActor
+    func testTakeRecoveredFromSilenceConfirmsLanguage() async throws {
+        let capture = FakeCapture()
+        await capture.setBufferedSamples([Float](repeating: 0.1, count: 32_000))
+        let empty = ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+        let inserter = FakeInserter()
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in empty }, transcribeSamples: { _ in empty },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), pipeline: { _ in TextPipeline() }
+        )
+        controller.expectsEnglish = true
+        var confirmed: [SecondEar.Language] = []
+        controller.onConfirmedLanguage = { confirmed.append($0) }
+        var kept: [LastLanguage] = []
+        controller.onLastLanguage = { kept.append($0) }
+        let steps = (0..<20).map {
+            WhisperMode.Step(spokenLong: 0.1, whisperedLong: 0.4, loudness: Float($0) / 10 - 1, isVoiced: true)
+        }
+        controller.secondEar = {
+            var source = SecondEarSource(
+                taught: [],
+                readers: [.english: { _, _ in nil }, .russian: { _, _ in "давайте позвоним завтра" }],
+                isEnglish: { _ in true }
+            )
+            source.whisperVoice = { _ in LeadingEarSource.Voice(mark: [], lock: [], whisperSteps: steps) }
+            return source
+        }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        for _ in 0..<12_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(5)) }
+        controller.stop()
+        for _ in 0..<12_000 where controller.state != .idle { try await Task.sleep(for: .milliseconds(5)) }
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Давайте позвоним завтра"])
+        XCTAssertEqual(confirmed, [.russian])
+        XCTAssertFalse(controller.expectsEnglish)
+        XCTAssertEqual(kept, [.russian])
+    }
 }

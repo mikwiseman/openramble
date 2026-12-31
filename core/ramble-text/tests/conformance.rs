@@ -1275,3 +1275,24 @@ fn english_writing_settle_guard_matches_the_mac() {
         assert_eq!(Some(got), pc.expected_bool, "{}: mayLeadRussian", pc.name);
     }
 }
+
+#[test]
+fn correcting_one_selection_matches_swift() {
+    #[derive(Deserialize)]
+    struct Selection {
+        text: String,
+        index: usize,
+        replacement: String,
+        corrected: String,
+    }
+
+    let cases: Vec<Selection> = serde_json::from_str(include_str!(
+        "../../conformance/fixtures/text/word-fix.json"
+    ))
+    .unwrap();
+    for case in cases {
+        let (fixed, _) = ramble_text::word_fix::rewrite(&case.text, case.index, &case.replacement)
+            .expect("valid selection");
+        assert_eq!(fixed, case.corrected);
+    }
+}

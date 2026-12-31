@@ -18,9 +18,15 @@ pub fn rewrite(text: &str, index: usize, written: &str) -> Option<(String, Strin
     let written = written.trim();
     let token = text.split_whitespace().nth(index)?;
     let (before, heard, after) = split(token);
-    if written.is_empty() || heard.is_empty() {
+    if written.is_empty() {
         return None;
     }
+    // A standalone mark is itself the selection, with no punctuation around it.
+    let (before, heard, after) = if heard.is_empty() {
+        ("", token, "")
+    } else {
+        (before, heard, after)
+    };
     let at = token.as_ptr() as usize - text.as_ptr() as usize;
     let (start, end) = (&text[..at], &text[at + token.len()..]);
     Some((
@@ -60,10 +66,21 @@ mod tests {
     }
 
     #[test]
+    fn a_standalone_mark_is_the_whole_selection() {
+        assert_eq!(
+            rewrite("one — two", 1, "or"),
+            Some(("one or two".into(), "—".into()))
+        );
+        assert_eq!(
+            rewrite("one — two", 1, "—"),
+            Some(("one — two".into(), "—".into()))
+        );
+    }
+
+    #[test]
     fn a_word_that_is_not_there_changes_nothing() {
         assert_eq!(rewrite("one two", 2, "three"), None);
         assert_eq!(rewrite("one two", 1, "  "), None);
-        assert_eq!(rewrite("one — two", 1, "or"), None);
         assert_eq!(rewrite("", 0, "word"), None);
     }
 }

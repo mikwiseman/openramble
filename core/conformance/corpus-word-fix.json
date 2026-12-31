@@ -1,0 +1,5 @@
+[
+  {"text": "One — two", "index": 1, "replacement": "—"},
+  {"text": "One — two", "index": 1, "replacement": "or"},
+  {"text": "One “too,” three", "index": 1, "replacement": "two"}
+]
