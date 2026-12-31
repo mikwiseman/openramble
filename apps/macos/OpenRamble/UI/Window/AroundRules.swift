@@ -47,6 +47,10 @@ struct AroundFacts: Equatable, Sendable {
 
     /// Nothing stands between the person and a dictation but the key.
     var isReady: Bool { hearsYou && knowsTheWords }
+    /// Ready to finish the first-run walk directly into Home: microphone,
+    /// speech model, and typing permission are all in place. Without typing
+    /// permission, ending the walk opens the setup checklist instead.
+    var canFinishOnboarding: Bool { isReady && typesForYou }
 }
 
 /// Whether the walk may leave the download scene and ask for the first

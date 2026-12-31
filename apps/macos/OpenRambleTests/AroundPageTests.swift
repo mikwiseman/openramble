@@ -58,6 +58,18 @@ final class AroundPageTests: XCTestCase {
         ))
     }
 
+    /// Skipping Accessibility lets the person try a voice note, but finishing
+    /// the walk must not silently mark onboarding complete without typing
+    /// permission — it opens the setup checklist instead.
+    func testSkippingAccessibilityDoesNotFinishOnboardingDirectly() {
+        let withoutTyping = AroundFacts(hearsYou: true, typesForYou: false, knowsTheWords: true)
+        XCTAssertTrue(withoutTyping.isReady)
+        XCTAssertFalse(withoutTyping.canFinishOnboarding)
+
+        let withTyping = AroundFacts(hearsYou: true, typesForYou: true, knowsTheWords: true)
+        XCTAssertTrue(withTyping.canFinishOnboarding)
+    }
+
     func testWhoeverComesToRambleIsShownAround() {
         let window = WindowModel()
         window.carryOut(.page(.welcome))

@@ -105,7 +105,7 @@ struct AroundPage: View {
         // The next pad is an empty one.
         localTrial.cancel()
         window.welcomeTrialText = ""
-        if walk.scene == .over, walk.isTrial || isAgain || facts.isReady { return leave() }
+        if walk.scene == .over, walk.isTrial || isAgain || facts.canFinishOnboarding { return leave() }
         withAnimation(still ? nil : Bauspiel.Motion.move) {
             // The list says what is still missing, and has the buttons for it.
             if walk.scene == .over { window.welcomeStage = .setup } else { window.around = walk }
@@ -579,7 +579,10 @@ private struct AroundButtons: View {
         if localTrial.phase == .listening {
             main(L10n.tr("Stop")) { localTrial.finish() }
         } else if hasSentence {
-            main(window.around.isLast(state.aroundFacts) ? L10n.tr("Done") : L10n.mac("Next"), goOn)
+            let facts = state.aroundFacts
+            let finishesWalk = window.around.isLast(facts)
+                && (window.around.isTrial || isAgain || facts.canFinishOnboarding)
+            main(finishesWalk ? L10n.tr("Done") : L10n.mac("Next"), goOn)
         } else if !state.accessibilityGranted {
             main(scene == .whisper && localTrial.miss == nil ? L10n.tr("Start") : localTrial.startTitle, speak)
                 .disabled(isTaken || localTrial.phase != .idle)
@@ -654,7 +657,10 @@ private struct AroundButtons: View {
         if localTrial.phase == .listening {
             quiet(L10n.tr("Cancel")) { localTrial.cancel() }
         } else if hasSentence {
-            if !state.accessibilityGranted { quiet(L10n.tr("Try again"), speak).disabled(isTaken) }
+            if !state.accessibilityGranted {
+                quiet(L10n.tr("Try again"), speak).disabled(isTaken)
+                quiet(L10n.mac("Allow typing")) { state.requestAccessibility() }
+            }
         } else {
             skip
         }
