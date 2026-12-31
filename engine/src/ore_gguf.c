@@ -219,6 +219,10 @@ void ore_gguf_read_ahead(const ore_gguf * g) {
     // at once, it reads as fast as the disk can.
     WIN32_MEMORY_RANGE_ENTRY all = { (void *) g->base, g->size };
     PrefetchVirtualMemory(GetCurrentProcess(), 1, &all, 0);
+#else
+    // The same for the others: page by page macOS needs 1.2 s for 850 MB,
+    // asked for all of it 0.3 s (M4 Pro).
+    posix_madvise((void *) g->base, g->size, POSIX_MADV_WILLNEED);
 #endif
     const volatile uint8_t * p = g->base;
     for (size_t at = 0; at < g->size; at += 4096) (void) p[at];
