@@ -607,6 +607,31 @@ static void test_gguf(const char * path) {
         }
     }
     CHECK(opened == 0, "reader: %d truncated files opened", opened);
+    // Misaligned F32 or F16 tensor data (odd offset or alignment=1) must be refused.
+    {
+        uint8_t mb[512];
+        for (uint32_t ttype = 0; ttype <= 1; ++ttype) {
+            size_t mn = 0;
+            memset(mb, 0, sizeof mb);
+            mn = put(mb, mn, "GGUF", 4);
+            mn = put_u32(mb, mn, 3);
+            mn = put_u64(mb, mn, 1);  // 1 tensor
+            mn = put_u64(mb, mn, 1);  // 1 kv: general.alignment = 1
+            mn = put_str(mb, mn, "general.alignment");
+            mn = put_u32(mb, mn, 4);  // u32
+            mn = put_u32(mb, mn, 32);
+            mn = put_str(mb, mn, "t.odd");
+            mn = put_u32(mb, mn, 1);
+            mn = put_u64(mb, mn, 4);
+            mn = put_u32(mb, mn, ttype);  // 0=F32, 1=F16
+            mn = put_u64(mb, mn, 1);      // odd offset 1 past 32-byte aligned data0
+            mn = ((mn + 31u) & ~(size_t) 31u) + 32u;
+            const char * merr = NULL;
+            ore_gguf *   mg   = ore_gguf_open_memory(mb, mn, &merr);
+            CHECK(mg == NULL, "reader: misaligned type %u tensor at odd offset opened", ttype);
+            if (mg) ore_gguf_close(mg);
+        }
+    }
     // A tensor that claims more data than the file holds.
     remove(path);
 }
@@ -650,6 +675,14 @@ static void test_mel(void) {
     free(pcm);
     free(out);
     ore_mel_free(&m);
+
+    // Invalid mel frequency bounds or non-finite parameters must be refused.
+    CHECK(!ore_mel_init(&m, 16000, 512, 400, 160, 128, 8000.0f, 8000.0f, 0.97f), "mel: f_min == f_max accepted");
+    CHECK(!ore_mel_init(&m, 16000, 512, 400, 160, 128, 9000.0f, 8000.0f, 0.97f), "mel: f_min > f_max accepted");
+    CHECK(!ore_mel_init(&m, 16000, 512, 400, 160, 128, -1.0f, 8000.0f, 0.97f), "mel: negative f_min accepted");
+    CHECK(!ore_mel_init(&m, 16000, 512, 400, 160, 128, NAN, 8000.0f, 0.97f), "mel: NaN f_min accepted");
+    CHECK(!ore_mel_init(&m, 16000, 512, 400, 160, 128, 0.0f, INFINITY, 0.97f), "mel: Inf f_max accepted");
+    CHECK(!ore_mel_init(&m, 16000, 512, 400, 160, 128, 0.0f, 8000.0f, NAN), "mel: NaN pre_emphasis accepted");
 }
 
 // ---- short-clip TDT decoder rescan -----------------------------------------------
@@ -1411,6 +1444,13 @@ static void test_boost_beam_and_span_score(void) {
     CHECK(sc_qwen > sc_quen + 0.5f, "span: expected Qwen (%.3f) > Quen (%.3f)", sc_qwen, sc_quen);
     CHECK(ore_score_span(&s, "unknown_xyz", 0, 240, &sc_quen) == ORE_ERR_INVALID,
           "span: unwritable text should return ORE_ERR_INVALID");
+    // Very large t1_ms (e.g. INT64_MAX) must clamp cleanly to the last frame without float-to-int overflow.
+    {
+        float sc_full = -999.0f, sc_huge = -999.0f;
+        CHECK(ore_score_span(&s, "Qwen", 0, 320, &sc_full) == ORE_OK, "span: full clip score failed");
+        CHECK(ore_score_span(&s, "Qwen", 0, INT64_MAX, &sc_huge) == ORE_OK && sc_huge == sc_full,
+              "span: INT64_MAX t1_ms failed or differed from full clip (%.3f vs %.3f)", sc_huge, sc_full);
+    }
     {
         // Against every path written out, over frames where most texts are far
         // off: a stretch of blanks and other words. The predictor is silent
@@ -1536,7 +1576,44 @@ static void test_boost_beam_and_span_score(void) {
         // everyone with a taught word would lose the passage again.
         CHECK(ore_decode_gap(&s, 0, 8, 0.8f) && s.dec.n_raw == 4 && s.dec.raw[0].id == 4 && s.dec.raw[1].id == 0,
               "boost: the pushed gap look lost its first word or the taught spelling (n=%d)", s.dec.n_raw);
+        // A completed but rejected spelling must not take "apple" away either.
+        look[2 * JH + 2] = look[3 * JH + 1] = 13.0f;
+        CHECK(ore_decode_onset_rescue(&s, NULL, 8, 0.8f, 1) && s.dec.n_raw == 4 &&
+                  s.dec.raw[0].id == 4 && s.dec.raw[1].id == 3,
+              "boost: a rejected name erased the recovered first word");
         s.dec.ext_enc_proj = proj;
+    }
+
+    // The first pass jumps to "Q". The second look tries to insert "Q"
+    // earlier, fails the sound check and retries without the dictionary.
+    // "Qu bad Q" recovers leading words. "Qu bad" loses the taught reply.
+    {
+        extern ore_session * ore_session_open_kernels(const ore_model *, int, const char *);
+        const char * terms[] = { "Q" };
+        float pcm[5 * 1280], look[5 * JH] = { 0 };
+        for (int i = 0; i < 5 * 1280; ++i) pcm[i] = i < 1280 ? 0.001f : 0.1f;
+        look[6] = look[NT + 4] = 10.f;
+        look[JH + 3] = 9.f;
+        look[JH] = 7.5f;
+        look[JH + 6] = look[JH + NT + 1] = 10.f;
+        look[2 * JH + 5] = 10.f;
+        look[4 * JH] = look[4 * JH + NT + 1] = 10.f;
+        for (int skip = 2; skip <= 3; ++skip) {
+            ore_session * r = ore_session_open_kernels(&m, 1, "generic");
+            CHECK(r && ore_session_set_vocabulary(r, terms, 1) == ORE_OK && ore_trie_term_count(r->dec.boost) == 1,
+                  "boost: set reply failed");
+            if (!r) break;
+            look[2 * JH + NT + 2] = skip == 2 ? 10.f : 0.f;
+            look[2 * JH + NT + 3] = skip == 3 ? 10.f : 0.f;
+            r->dec.ext_enc_proj = look;
+            r->enc_loaded_T = 5;
+            r->enc_loaded_pcm = pcm;
+            r->enc_loaded_samples = 5 * 1280;
+            CHECK(ore_session_decode_loaded(r) == ORE_OK &&
+                      !strcmp(ore_text(r), skip == 2 ? "Qu bad Q" : "Q"),
+                  "boost: the leading retry lost words (skip %d, got '%s')", skip, ore_text(r));
+            ore_session_close(r);
+        }
     }
 
     // 3. Silence safety: first-piece bonus must NEVER override blank.
@@ -1567,6 +1644,38 @@ static void test_boost_beam_and_span_score(void) {
           "boost: abandoned prefix was not reverted (got n=%d [%d,%d])", s.dec.n_raw,
           s.dec.n_raw > 0 ? s.dec.raw[0].id : -1,
           s.dec.n_raw > 1 ? s.dec.raw[1].id : -1);
+
+    // A long blank skips the onset. The one-frame scan finds "Qu", but the
+    // dictionary starts "Qwen" and abandons it. Keep what that scan heard.
+    memcpy(proj + JH, proj, JH * sizeof(float));
+    memset(proj, 0, JH * sizeof(float));
+    proj[6]      = 10.0f;
+    proj[NT + 3] = 10.0f;
+    CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_NONE) && s.dec.n_raw == 0, "boost: expected a skipped onset");
+    CHECK(ore_decode(&s, NULL, 3, ORE_SCAN_FRAGMENT) && s.dec.n_raw == 1 && s.dec.raw[0].id == 3 &&
+              s.dec.raw[0].step == 1,
+          "boost: an abandoned name erased the fragment");
+
+    // Here only the push at the start of the rescue finds the same word.
+    proj[JH + 6] = 9.5f;
+    CHECK(ore_decode_onset_rescue(&s, NULL, 3, 0.f, 1) && s.dec.n_raw == 0, "boost: silence should win without a push");
+    CHECK(ore_decode_onset_rescue(&s, NULL, 3, 0.8f, 1) && s.dec.n_raw == 1 && s.dec.raw[0].id == 3 &&
+              s.dec.raw[0].step == 1,
+          "boost: an abandoned name erased the words found with a push");
+
+    // "Qu" ends the word. Only the boosted "Q" repeats on this frame and
+    // triggers a beam search whose best path is blank.
+    zero_embed[3 * H]  = 4.f;
+    zero_wx[2 * H * H] = 1.f;
+    zero_pw[6 * H]     = 6.f;
+    proj[0] = 7.5f;
+    proj[3] = 9.f;
+    proj[6] = 8.9f;
+    proj[NT + 3] = 0.f;
+    proj[NT] = 10.f;
+    CHECK(ore_decode(&s, NULL, 1, ORE_SCAN_NONE) && s.dec.n_raw == 1 && s.dec.raw[0].id == 3,
+          "boost: a stalled name erased the plain word");
+    zero_embed[3 * H] = zero_wx[2 * H * H] = zero_pw[6 * H] = 0.f;
 
     // 4b. Multi-piece taught name spanning 6 frames (total gap ~-5.4 nats =
     //     -0.90/frame, matching real homophones like "Tori," -> "Tauri,") is
@@ -1665,6 +1774,17 @@ static void test_boost_beam_and_span_score(void) {
         CHECK(ore_score_span(&s, pairs[i][0], 0, 240, &yo) == ORE_OK, "yo: %s has no score", pairs[i][0]);
         CHECK(ore_score_span(&s, pairs[i][1], 0, 240, &ye) == ORE_OK, "yo: %s has no score", pairs[i][1]);
         CHECK(yo == ye, "yo: %s scores %.3f, %s %.3f", pairs[i][0], yo, pairs[i][1], ye);
+    }
+
+    // Invalid non-UTF-8 bytes in vocabulary must not expand and overflow stack buffers.
+    {
+        char bad_utf8[250];
+        memset(bad_utf8, 0xFF, 249);
+        bad_utf8[249] = '\0';
+        const char * bad_list[] = { bad_utf8 };
+        CHECK(ore_session_set_vocabulary(&s, bad_list, 1) == ORE_OK, "bad_utf8: set_vocabulary failed");
+        ore_vocab_entry bad_w = { bad_utf8, ORE_VOCAB_TIER_USER, 1.0f };
+        CHECK(ore_session_set_vocabulary_weighted(&s, &bad_w, 1) == ORE_OK, "bad_utf8: set_vocabulary_weighted failed");
     }
 
     ore_boost_free(s.dec.boost);
@@ -4319,6 +4439,46 @@ static void test_ts_fastconformer(const char * scratch) {
         ore_model_close(m_ref);
     }
 
+    // Damaged model metadata (d_ff=0, joint_hidden=0, dither=NaN, f_min==f_max) must be refused on open.
+    {
+        FILE * fp = fopen(scratch, "rb");
+        if (fp) {
+            fseek(fp, 0, SEEK_END);
+            const long fsz = ftell(fp);
+            fseek(fp, 0, SEEK_SET);
+            uint8_t * raw = fsz > 0 ? (uint8_t *) malloc((size_t) fsz) : NULL;
+            if (raw && fread(raw, 1, (size_t) fsz, fp) == (size_t) fsz) {
+                const char * keys[4] = {
+                    "stt.parakeet.encoder.d_ff",
+                    "stt.parakeet.joint.hidden",
+                    "stt.frontend.dither",
+                    "stt.frontend.f_min",
+                };
+                uint32_t bad_u32[4] = { 0u, 0u, 0x7FC00000u, 0x45FA0000u };  // 0, 0, NaN, 8000.0f
+                for (int ki = 0; ki < 4; ++ki) {
+                    const size_t klen = strlen(keys[ki]);
+                    size_t       pos  = 0;
+                    for (size_t p = 0; p + klen + 8 <= (size_t) fsz; ++p) {
+                        if (memcmp(raw + p, keys[ki], klen) == 0) { pos = p + klen + 4; break; }
+                    }
+                    CHECK(pos > 0, "model_meta: key %s not found in synthetic GGUF", keys[ki]);
+                    if (pos > 0) {
+                        uint8_t saved[4];
+                        memcpy(saved, raw + pos, 4);
+                        memcpy(raw + pos, &bad_u32[ki], 4);
+                        const char * oerr = NULL;
+                        ore_model *  bm   = ore_model_open_memory(raw, (size_t) fsz, &oerr);
+                        CHECK(bm == NULL, "model_meta: invalid %s must not open", keys[ki]);
+                        if (bm) ore_model_close(bm);
+                        memcpy(raw + pos, saved, 4);
+                    }
+                }
+            }
+            free(raw);
+            fclose(fp);
+        }
+    }
+
     remove(scratch);
     free(clip);
 }
@@ -4682,7 +4842,174 @@ static void test_speaker_parity_and_longform_fixes(const char * scratch) {
                 CHECK(strcmp(ore_text(s), "hello world again") == 0 && ore_word_count(s) == 3,
                       "part2_bug11b: overlap stitching mismatch: got '%s' (%d words)", ore_text(s), ore_word_count(s));
             }
+            // Damaged segmenter bounds (seg_max=1.0, seg_min=-5.0) must never yield a negative cut.
+            {
+                const double saved_max = m.seg_max, saved_min = m.seg_min;
+                m.seg_max = 1.0;
+                m.seg_min = -5.0;
+                const int64_t short_len = 3 * 16000;
+                float *       tone      = (float *) calloc((size_t) short_len, sizeof(float));
+                for (int64_t i = 0; i < short_len; ++i) tone[i] = 0.2f * sinf(0.1f * (float) i);
+                ore_segment * segs = NULL;
+                int           nsegs = 0;
+                CHECK(ore_segments(s, tone, short_len, &segs, &nsegs) == 1 && nsegs >= 1,
+                      "vad_bounds: negative seg_min must not loop or underflow");
+                free(segs);
+                free(tone);
+                m.seg_max = saved_max;
+                m.seg_min = saved_min;
+            }
             ore_session_close(s);
+        }
+
+        // Damaged GGUF files with non-finite or out-of-range VAD segmenter metadata must be refused on open.
+        {
+            const float cases[6][3] = {
+                { 30.0f, 2.0f, 60.0f },  // valid baseline
+                { NAN,   2.0f, 60.0f },
+                { 30.0f, 2.0f, INFINITY },
+                { 30.0f, 2.0f, 1e30f },
+                { 1.0f, -5.0f, 60.0f },
+                { 30.0f, 0.0f, 60.0f },
+            };
+            for (int bc = 0; bc < 6; ++bc) {
+                enum { B_D = 16, B_DFF = 16, B_NH = 2, B_KK = 3, B_SC = 4, B_NMEL = 16, B_PH = 8, B_JH = 8, B_PV = 3, B_ND = 2, B_VH = 4, B_VK = 3 };
+                ts_gguf_tensor ts[64];
+                int            nt = 0;
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.0.weight", 0, 4, 3, 3, 1, B_SC, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.0.bias", 0, 1, B_SC, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.2.weight", 0, 4, 3, 3, 1, B_SC, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.2.bias", 0, 1, B_SC, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.3.weight", 0, 4, 1, 1, B_SC, B_SC, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.3.bias", 0, 1, B_SC, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.5.weight", 0, 4, 3, 3, 1, B_SC, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.5.bias", 0, 1, B_SC, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.6.weight", 0, 4, 1, 1, B_SC, B_SC, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.conv.6.bias", 0, 1, B_SC, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.out.weight", 0, 2, (uint64_t) B_SC * (B_NMEL / 8), B_D, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.pre_encode.out.bias", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_ff1.weight", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_ff1.bias", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.ff1.linear1.weight", 0, 2, B_D, B_DFF, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.ff1.linear2.weight", 0, 2, B_DFF, B_D, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_attn.weight", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_attn.bias", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.attn.linear_q.weight", 0, 2, B_D, B_D, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.attn.linear_k.weight", 0, 2, B_D, B_D, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.attn.linear_v.weight", 0, 2, B_D, B_D, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.attn.linear_out.weight", 0, 2, B_D, B_D, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.attn.linear_pos.weight", 0, 2, B_D, B_D, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.attn.pos_bias_u", 0, 2, B_D / B_NH, B_NH, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.attn.pos_bias_v", 0, 2, B_D / B_NH, B_NH, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_conv.weight", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_conv.bias", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.conv.pointwise1.weight", 0, 3, 1, B_D, 2 * B_D, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.conv.depthwise.weight", 0, 3, B_KK, 1, B_D, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.conv.bn.weight", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.conv.bn.bias", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.conv.bn.running_mean", 0, 1, B_D, 0, 0, 0, NULL);
+                float ones[B_D]; for (int i = 0; i < B_D; ++i) ones[i] = 1.0f;
+                ts_add_tensor(ts, &nt, "enc.blocks.0.conv.bn.running_var", 0, 1, B_D, 0, 0, 0, ones);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.conv.pointwise2.weight", 0, 3, 1, B_D, B_D, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_ff2.weight", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_ff2.bias", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.ff2.linear1.weight", 0, 2, B_D, B_DFF, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.ff2.linear2.weight", 0, 2, B_DFF, B_D, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_out.weight", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "enc.blocks.0.norm_out.bias", 0, 1, B_D, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "pred.embed.weight", 0, 2, B_PH, B_PV, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "pred.lstm.0.Wx", 0, 2, B_PH, 4 * B_PH, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "pred.lstm.0.Wh", 0, 2, B_PH, 4 * B_PH, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "pred.lstm.0.bias", 0, 1, 4 * B_PH, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "joint.enc.weight", 0, 2, B_D, B_JH, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "joint.enc.bias", 0, 1, B_JH, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "joint.pred.weight", 0, 2, B_PH, B_JH, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "joint.pred.bias", 0, 1, B_JH, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "joint.out.weight", 0, 2, B_JH, B_PV + B_ND, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "joint.out.bias", 0, 1, B_PV + B_ND, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "vad.proj.weight", 0, 3, 1, B_D, B_VH, 0, NULL);
+                ts_add_tensor(ts, &nt, "vad.proj.bias", 0, 1, B_VH, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "vad.ctx.weight", 0, 3, B_VK, B_VH, B_VH, 0, NULL);
+                ts_add_tensor(ts, &nt, "vad.ctx.bias", 0, 1, B_VH, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "vad.out.weight", 0, 1, B_VH, 0, 0, 0, NULL);
+                ts_add_tensor(ts, &nt, "vad.out.bias", 0, 1, 1, 0, 0, 0, NULL);
+
+                ts_bytebuf kv = { 0 };
+                uint64_t   nk = 0;
+                bb_kv_str(&kv, "general.architecture", "parakeet"); ++nk;
+                bb_kv_str(&kv, "stt.parakeet.head_kind", "tdt"); ++nk;
+                bb_kv_str(&kv, "stt.parakeet.encoder.att_context_style", "regular"); ++nk;
+                bb_kv_str(&kv, "stt.parakeet.encoder.conv_norm_type", "batch_norm"); ++nk;
+                bb_kv_str(&kv, "stt.parakeet.joint.activation", "relu"); ++nk;
+                bb_kv_str(&kv, "stt.frontend.type", "mel"); ++nk;
+                bb_kv_str(&kv, "stt.frontend.window", "hann"); ++nk;
+                bb_kv_str(&kv, "stt.frontend.normalize", "per_feature"); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.encoder.n_layers", 1); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.encoder.d_model", B_D); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.encoder.n_heads", B_NH); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.encoder.d_ff", B_DFF); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.encoder.conv_kernel", B_KK); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.encoder.subsampling_factor", 8); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.encoder.subsampling_channels", B_SC); ++nk;
+                bb_kv_bool(&kv, "stt.parakeet.encoder.xscaling", 0); ++nk;
+                bb_kv_i32(&kv, "stt.parakeet.encoder.att_context_left", -1); ++nk;
+                bb_kv_i32(&kv, "stt.parakeet.encoder.att_context_right", -1); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.predictor.hidden", B_PH); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.predictor.n_layers", 1); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.predictor.vocab", B_PV); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.joint.hidden", B_JH); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.joint.num_extra_outputs", B_ND); ++nk;
+                bb_kv_u32(&kv, "tokenizer.ggml.blank_token_id", B_PV - 1); ++nk;
+                bb_kv_u32(&kv, "stt.frontend.num_mels", B_NMEL); ++nk;
+                bb_kv_u32(&kv, "stt.frontend.sample_rate", 16000); ++nk;
+                bb_kv_u32(&kv, "stt.frontend.n_fft", 512); ++nk;
+                bb_kv_u32(&kv, "stt.frontend.win_length", 400); ++nk;
+                bb_kv_u32(&kv, "stt.frontend.hop_length", 160); ++nk;
+                bb_kv_f32(&kv, "stt.frontend.f_min", 0.0f); ++nk;
+                bb_kv_f32(&kv, "stt.frontend.f_max", 8000.0f); ++nk;
+                bb_kv_f32(&kv, "stt.frontend.pre_emphasis", 0.97f); ++nk;
+                bb_kv_f32(&kv, "stt.frontend.dither", 0.0f); ++nk;
+                bb_str(&kv, "stt.parakeet.tdt.durations");
+                bb_u32(&kv, 9); bb_u32(&kv, 4); bb_u64(&kv, B_ND); bb_u32(&kv, 0); bb_u32(&kv, 1); ++nk;
+                bb_str(&kv, "tokenizer.ggml.tokens");
+                bb_u32(&kv, 9); bb_u32(&kv, 8); bb_u64(&kv, B_PV); bb_str(&kv, "a"); bb_str(&kv, "b"); bb_str(&kv, "<blk>"); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.vad.hidden", B_VH); ++nk;
+                bb_kv_u32(&kv, "stt.parakeet.vad.context_kernel", B_VK); ++nk;
+                bb_kv_str(&kv, "stt.parakeet.vad.activation", "silu"); ++nk;
+                bb_kv_f32(&kv, "stt.parakeet.vad.speech_threshold", 0.5f); ++nk;
+                bb_kv_f32(&kv, "stt.parakeet.vad.min_speech_seconds", 0.1f); ++nk;
+                bb_kv_f32(&kv, "stt.parakeet.vad.min_gap_seconds", 0.1f); ++nk;
+                bb_kv_f32(&kv, "stt.parakeet.segmenter.max_segment_seconds", cases[bc][0]); ++nk;
+                bb_kv_f32(&kv, "stt.parakeet.segmenter.min_segment_seconds", cases[bc][1]); ++nk;
+                bb_kv_f32(&kv, "stt.parakeet.segmenter.min_pause_seconds", 0.2f); ++nk;
+                bb_kv_f32(&kv, "stt.parakeet.segmenter.scan_block_seconds", cases[bc][2]); ++nk;
+
+                ts_bytebuf gbuf = { 0 };
+                bb_push(&gbuf, "GGUF", 4); bb_u32(&gbuf, 3); bb_u64(&gbuf, (uint64_t) nt); bb_u64(&gbuf, nk);
+                bb_push(&gbuf, kv.data, kv.len); free(kv.data);
+                uint64_t off = 0;
+                for (int i = 0; i < nt; ++i) {
+                    bb_str(&gbuf, ts[i].name); bb_u32(&gbuf, ts[i].n_dims);
+                    for (uint32_t d = 0; d < ts[i].n_dims; ++d) bb_u64(&gbuf, ts[i].dims[d]);
+                    bb_u32(&gbuf, ts[i].type); bb_u64(&gbuf, off);
+                    off = (off + ts[i].bytes + 31u) & ~(uint64_t) 31u;
+                }
+                while (gbuf.len & 31u) bb_u8(&gbuf, 0);
+                for (int i = 0; i < nt; ++i) {
+                    bb_push(&gbuf, ts[i].data, ts[i].bytes);
+                    while (gbuf.len & 31u) bb_u8(&gbuf, 0);
+                    free(ts[i].data);
+                }
+                const char * oerr = NULL;
+                ore_model *  bm   = ore_model_open_memory(gbuf.data, gbuf.len, &oerr);
+                if (bc == 0) {
+                    CHECK(bm != NULL, "vad_bounds: valid baseline VAD GGUF must open (err=%s)", oerr ? oerr : "none");
+                } else {
+                    CHECK(bm == NULL, "vad_bounds: case %d with invalid segmenter metadata must not open", bc);
+                }
+                if (bm) ore_model_close(bm);
+                free(gbuf.data);
+            }
         }
 
         ore_mel_free(&m.mel);
@@ -4764,6 +5091,20 @@ static void test_bpe_lm_and_alsd_fusion(const char * scratch_path) {
         lm_wr32(uni + 1 * 8 + 4, 0u);  // non-monotonic bi_end[1]=0 < bi_end[0]=1
         CHECK(ore_bpe_lm_open_bytes(buf, total, &err) == NULL, "orlm: accepted non-monotonic CSR");
         lm_wr32(uni + 1 * 8 + 4, 2u);
+
+        // Non-finite F16 scores (NaN / Inf) in unigram, bigram, or trigram tables must be refused.
+        uint8_t * f16_targets[3] = { uni + 0, bi + 4, tri + 2 };
+        const uint16_t bad_f16[2] = { 0x7E00u, 0x7C00u };  // NaN, +Inf
+        for (int ti = 0; ti < 3; ++ti) {
+            uint8_t saved[2];
+            memcpy(saved, f16_targets[ti], 2);
+            for (int bi_idx = 0; bi_idx < 2; ++bi_idx) {
+                lm_wr16(f16_targets[ti], bad_f16[bi_idx]);
+                CHECK(ore_bpe_lm_open_bytes(buf, total, &err) == NULL,
+                      "orlm: accepted non-finite f16 0x%04x at table %d", (unsigned) bad_f16[bi_idx], ti);
+            }
+            memcpy(f16_targets[ti], saved, 2);
+        }
     }
 
     // Open via both in-memory bytes and mmap file, verify exact trigram/bigram/backoff math.

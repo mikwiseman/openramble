@@ -313,6 +313,7 @@ final class RecordingWriterCloseContainment: @unchecked Sendable {
 
     private let lock = NSLock()
     private let maximumOutstanding: Int
+    private var waiting: [UUID] = []
     private var reservations: Set<RecordingWriterCloseReservation> = []
     private var inlineOperations: Set<RecordingWriterCloseReservation> = []
     private var active: Job?
@@ -323,9 +324,11 @@ final class RecordingWriterCloseContainment: @unchecked Sendable {
         self.maximumOutstanding = maximumOutstanding
     }
 
-    func reserve() -> RecordingWriterCloseReservation? {
+    func reserve() -> RecordingWriterCloseReservation? { reserve(for: nil) }
+
+    private func reserve(for turn: UUID?) -> RecordingWriterCloseReservation? {
         lock.withLock {
-            guard occupiedCountLocked < maximumOutstanding else { return nil }
+            guard waiting.first == turn, occupiedCountLocked < maximumOutstanding else { return nil }
             let reservation = RecordingWriterCloseReservation(id: UUID())
             reservations.insert(reservation)
             return reservation
@@ -340,8 +343,13 @@ final class RecordingWriterCloseContainment: @unchecked Sendable {
         while isWanted: @Sendable () -> Bool = { true }
     ) async -> RecordingWriterCloseReservation? {
         let end = ContinuousClock.now + patience
-        while isWanted() {
-            if let reservation = reserve() { return reservation }
+        // The next poll can belong to a newer take. Keep the order across sleeps,
+        // and give up the place on cancellation and timeout as well as success.
+        let turn = UUID()
+        lock.withLock { waiting.append(turn) }
+        defer { lock.withLock { waiting.removeAll { $0 == turn } } }
+        while !Task.isCancelled, isWanted() {
+            if let reservation = reserve(for: turn) { return reservation }
             guard ContinuousClock.now < end, (try? await Task.sleep(for: .milliseconds(5))) != nil else { return nil }
         }
         return nil
@@ -546,6 +554,7 @@ final class RecordingWriterOpenCoordinator: @unchecked Sendable {
         let disposition: RecordingDisposition?
         let writer: WAVWriter
         var completion: Completion?
+        var isOpening = false
         var isCancelled = false
     }
 
@@ -603,6 +612,17 @@ final class RecordingWriterOpenCoordinator: @unchecked Sendable {
                     result: .failure(.writeFailed("recording writer cleanup is still in progress"))
                 )
             }
+            // Cancellation can give the place to another take until this point.
+            // From here on even a cancelled open occupies it until the syscall returns.
+            let mayOpen = lock.withLock {
+                guard active?.id == operation.id else { return false }
+                active?.isOpening = true
+                return true
+            }
+            guard mayOpen else {
+                RecordingWriterCloseContainment.shared.release(reservation)
+                return
+            }
             let managedWriter = ManagedRecordingWriter(
                 writer: writer,
                 reservation: reservation
@@ -638,16 +658,23 @@ final class RecordingWriterOpenCoordinator: @unchecked Sendable {
     }
 
     func cancel(session: DictationSessionID) {
+        var unopened: WAVWriter?
         let completion: Completion? = lock.withLock {
             guard var operation = active,
                   operation.session == session,
                   !operation.isCancelled else { return nil }
+            if !operation.isOpening {
+                active = nil
+                unopened = operation.writer
+                return operation.completion
+            }
             operation.isCancelled = true
             let completion = operation.completion
             operation.completion = nil
             active = operation
             return completion
         }
+        if let unopened { dispose(unopened) }
         completion?(.cancelled)
     }
 
@@ -4386,8 +4413,8 @@ public actor MicrophoneCapture: AudioCapturing {
     /// path. The only production call site reduces these samples to a waveform
     /// peak; recognition uses `CapturedRecording.samples` instead.
     private let sampleObserver: CoalescingSampleObserver
-    /// 0.4 s of silence where a pause begins, then nothing until it ends.
-    private let pauseGate = CapturePauseGate(seamSamples: 6_400)
+    /// Only the controls follow the newest take. Callbacks and recovery keep their own gate.
+    private let currentPauseGate = OSAllocatedUnfairLock<CapturePauseGate?>(initialState: nil)
     /// Where finished pieces of a running take go, when anybody wants them.
     ///
     /// Absent by default, and absent is the old behaviour exactly: nothing is
@@ -4585,17 +4612,17 @@ public actor MicrophoneCapture: AudioCapturing {
     }
 
     public nonisolated func setPaused(_ paused: Bool) -> Bool {
-        pauseGate.setPaused(paused)
+        guard let gate = currentPauseGate.withLock({ $0 }) else { return false }
+        gate.setPaused(paused)
         return true
     }
 
     public nonisolated var recordedSampleCount: Int {
-        pauseGate.committedSampleCount
+        currentPauseGate.withLock { $0 }?.committedSampleCount ?? 0
     }
 
-    public nonisolated var pauseSeamSamples: Int {
-        pauseGate.seamSamples
-    }
+    /// 0.4 s of silence where a pause begins, then nothing until it ends.
+    public nonisolated var pauseSeamSamples: Int { 6_400 }
 
     /// Ask for finished segments as the recording runs.
     ///
@@ -4796,8 +4823,8 @@ public actor MicrophoneCapture: AudioCapturing {
         let isThreeMicEnabled = activeThreeMicProvider != nil
         let sampleObserver = sampleObserver
         sampleObserver.reset()
-        let pauseGate = pauseGate
-        pauseGate.reset()
+        let pauseGate = CapturePauseGate(seamSamples: pauseSeamSamples)
+        currentPauseGate.withLock { $0 = pauseGate }
         let commitConverted: @Sendable (
             _ heard: [Float],
             _ frame: RecordingPCMFrame,
@@ -5864,7 +5891,7 @@ public actor MicrophoneCapture: AudioCapturing {
         let makeHandler = context.makeHandler
         let onLost = context.onLost
         let sampleObserver = sampleObserver
-        let pauseGate = pauseGate
+        let pauseGate = context.pauseGate
 
         let formatChangedOnce = OnceFlag()
         let onNextFormatChanged: @Sendable () -> Void = { [weak self] in
@@ -6089,7 +6116,7 @@ public actor MicrophoneCapture: AudioCapturing {
         let targetFormat = context.targetFormat
         let makeHandler = context.makeHandler
         let onLost = context.onLost
-        let pauseGate = pauseGate
+        let pauseGate = context.pauseGate
 
         let formatChangedOnce = OnceFlag()
         let onNextFormatChanged: @Sendable () -> Void = { [weak self] in
@@ -6478,16 +6505,17 @@ public actor MicrophoneCapture: AudioCapturing {
     private func noteWhoWasAimedAt(in recording: CapturedRecording, by take: RecordingDisposition) {
         let signs = recording.aimSigns.map { [$0] } ?? recording.pieceSigns.map { $0.signs }
         guard !signs.isEmpty, let provider = threeMicProvider, provider.isEnabled(),
-              let samples = recording.firstPiece else { return }
+              let samples = recording.firstPiece, let deliver = provider.afterWriting(samples, signs: signs) else { return }
         let before = learning
         learning = Task.detached(priority: .utility) {
             await before?.value
             // The words come first, and until they are there Esc can still take it all back.
             let latest = ContinuousClock.now + Self.longestWaitToLearn
             while take.isInWork, .now < latest { try? await Task.sleep(for: .milliseconds(200)) }
+            guard .now < latest, take.unconfirmedWords == nil else { return }
             // Still not written: Esc can take it back, so it doesn't count.
             guard !take.isInWork, !take.isDeleted else { return }
-            provider.heard(samples, signs: signs)
+            deliver()
         }
     }
 

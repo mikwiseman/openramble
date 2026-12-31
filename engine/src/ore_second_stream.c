@@ -3,6 +3,7 @@
 #include "ore_second_stream.h"
 #include "ore_internal.h"
 
+#include <limits.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -58,11 +59,14 @@ static ore_second_stream * open_common(const ore_second_stream_config * cfg, int
     }
     if (ss->cfg.live_threads < 1) ss->cfg.live_threads = 1;
     if (ss->cfg.silence_ms < 80) ss->cfg.silence_ms = 80;
+    if (ss->cfg.silence_ms > 60000) ss->cfg.silence_ms = 60000;
     if (ss->cfg.min_segment_ms < 400) ss->cfg.min_segment_ms = 400;
+    if (ss->cfg.min_segment_ms > 60000) ss->cfg.min_segment_ms = 60000;
     if (ss->cfg.max_segment_ms < ss->cfg.min_segment_ms) ss->cfg.max_segment_ms = ss->cfg.min_segment_ms;
+    if (ss->cfg.max_segment_ms > 60000) ss->cfg.max_segment_ms = 60000;
     if (ss->cfg.overlap_ms < 0) ss->cfg.overlap_ms = 0;
     if (ss->cfg.overlap_ms > 400) ss->cfg.overlap_ms = 400;
-    if (ss->cfg.silence_rms <= 0.0f) ss->cfg.silence_rms = 0.012f;
+    if (!isfinite(ss->cfg.silence_rms) || ss->cfg.silence_rms <= 0.0f) ss->cfg.silence_rms = 0.012f;
     ss->noise_floor = ss->cfg.silence_rms * 0.5f;
     return ss;
 }
@@ -254,20 +258,23 @@ ore_status ore_second_stream_push(ore_second_stream * ss, const float * samples,
     if (!ss || n_samples < 0 || (n_samples > 0 && !samples)) return ORE_ERR_INVALID;
     if (n_samples == 0) return ORE_OK;
 
-    if (ss->audio_len + n_samples > ss->audio_cap) {
-        int cap = ss->audio_cap ? ss->audio_cap * 2 : SS_SR * 4;
-        while (cap < ss->audio_len + n_samples) cap *= 2;
+    const int64_t need = (int64_t) ss->audio_len + (int64_t) n_samples;
+    if (need > INT_MAX / 2) return ORE_ERR_MEMORY;
+    if ((int) need > ss->audio_cap) {
+        int64_t cap = ss->audio_cap ? (int64_t) ss->audio_cap * 2 : (int64_t) SS_SR * 4;
+        while (cap < need) cap *= 2;
+        if (cap > INT_MAX / 2) cap = need;
         float * p = (float *) realloc(ss->audio, (size_t) cap * sizeof(float));
         if (!p) return ORE_ERR_MEMORY;
         ss->audio     = p;
-        ss->audio_cap = cap;
+        ss->audio_cap = (int) cap;
     }
     memcpy(ss->audio + ss->audio_len, samples, (size_t) n_samples * sizeof(float));
     ss->audio_len += n_samples;
 
-    const int min_samples     = (ss->cfg.min_segment_ms * SS_SR) / 1000;
-    const int max_samples     = (ss->cfg.max_segment_ms * SS_SR) / 1000;
-    const int overlap_samples = (ss->cfg.overlap_ms * SS_SR) / 1000;
+    const int min_samples     = (int) (((int64_t) ss->cfg.min_segment_ms * SS_SR) / 1000);
+    const int max_samples     = (int) (((int64_t) ss->cfg.max_segment_ms * SS_SR) / 1000);
+    const int overlap_samples = (int) (((int64_t) ss->cfg.overlap_ms * SS_SR) / 1000);
 
     // Inspect new 20 ms frames for speech/pause boundaries.
     for (;;) {
@@ -285,7 +292,7 @@ ore_status ore_second_stream_push(ore_second_stream * ss, const float * samples,
 
             // Natural pause commit once we have at least min_segment_ms of audio.
             if (ss->speech_seen && ss->consec_sil_ms >= ss->cfg.silence_ms && ss->scan_pos >= min_samples) {
-                const int sil_samples = (ss->consec_sil_ms * SS_SR) / 1000;
+                const int sil_samples = (int) (((int64_t) ss->consec_sil_ms * SS_SR) / 1000);
                 const int cut         = ss->scan_pos - sil_samples / 2;
                 if (cut >= SS_FRAME * 2) {
                     const ore_status st = run_segment(ss, ss->audio, cut, ss->cfg.live_threads, guess_hint, 0, 0);

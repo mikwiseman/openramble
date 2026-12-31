@@ -52,7 +52,11 @@ extension AppState {
 
     /// ⌘C in the list: the chosen items as text, the oldest first, in the
     /// version that is read.
-    func copyItems(_ ids: Set<UUID>) -> Bool {
+    func copyItems(_ ids: Set<UUID>, recordingTab: RecordingTab = .said) -> Bool {
+        if recordingTab != .said, ids.count == 1, let id = ids.first,
+           let recording = recordings.first(where: { $0.id == id }) {
+            return copyRecording(recording, tab: recordingTab)
+        }
         var texts = history.filter { ids.contains($0.id) }.map { ($0.date, shownText(for: $0)) }
         for recording in recordings where ids.contains(recording.id) {
             texts.append((recording.startedAt, plainTranscript(recording.id)))
@@ -63,5 +67,24 @@ extension AppState {
         let words = texts.sorted { $0.0 < $1.0 }.map(\.1).filter { !$0.isEmpty }
         guard !words.isEmpty else { return false }
         return copyWords(words.joined(separator: "\n\n"))
+    }
+
+    /// The page and ⌘C share the same versions. When a tab disappears the page shows the transcript.
+    func copyRecording(_ recording: MeetingRecordingMetadata, tab: RecordingTab, talk: Talk? = nil) -> Bool {
+        let id = recording.id
+        switch tab {
+        case .summary where recording.summary != nil: return copySummary(id)
+        case .moments:
+            let flags = momentFlags(for: id)
+            guard !flags.isEmpty else { return copyTranscript(id) }
+            let words = talk ?? Talk(transcript(for: id), speakerNames: recording.speakerNames, isImported: recording.isImported)
+            let moments = SaidMoment.all(flags, in: words, speakerNames: recording.speakerNames)
+            return copyWords(moments.map(\.line).joined(separator: "\n"))
+        case .notes:
+            let notes = meetingNotes(for: id)
+            guard !notes.isEmpty else { return copyTranscript(id) }
+            return copyWords(notes.map(\.text).joined(separator: "\n"))
+        case .said, .summary: return copyTranscript(id)
+        }
     }
 }

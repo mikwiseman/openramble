@@ -2031,6 +2031,36 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(signs.counted(at: .now).lipWords, 0)
     }
 
+    /// The offer comes after the paste. By then language and counters could already be on disk.
+    func testAnUnsureWhisperTeachesNoLanguageAndCountsNoWords() async throws {
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.sureEnglish = { _ in nil }
+        var offered = false
+        let out = try await runTake(
+            samples: BlankWhisperTests.sound(breath: 0.01, voice: 0), signs: AimSigns([1, 0, 0, 0, 0, -0.5]),
+            transcribeSamples: { _ in
+                ASRResult(text: "Please call me back.", audioDuration: 4, processingDuration: 0, usedSpeakerConditioning: true)
+            },
+            secondEar: ear, draftHold: DraftHoldSource(recordedLikeness: { _ in 0.42 }, spokenLikeness: { _ in 0.42 }),
+            configure: { controller in
+                controller.expectsEnglish = true
+                controller.previousTakeLanguage = .russian
+                controller.onConfirmedLanguage = { _ in XCTFail("changed the reader") }
+                controller.onLastLanguage = { _ in XCTFail("saved a language") }
+                controller.onTakeSigns = { _ in XCTFail("counted the whisper") }
+                controller.onTakeFinishedAudio = { _, _, _ in XCTFail("offered a lesson") }
+                controller.onTextInserted = { [weak controller] _ in XCTAssertEqual(controller?.unconfirmedWords, .guess) }
+                controller.onUnsureWordsWritten = { [weak controller] _, _ in
+                    offered = true
+                    XCTAssertEqual(controller?.previousTakeLanguage, .russian)
+                }
+            }
+        )
+        XCTAssertTrue(offered)
+        XCTAssertEqual(out.typed, ["Please call me back."])
+        XCTAssertEqual(out.finished.map(\.text), out.typed)
+    }
+
     /// Words that go in without a question can be taken back, and a sent message can't. So they never press
     /// Return, whoever vouches for them, and what is said to Ramble itself is only written.
     func testWhatGoesInUnaskedNeverPressesReturn() async throws {

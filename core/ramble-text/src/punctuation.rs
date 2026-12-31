@@ -13,7 +13,7 @@
 
 use crate::clean::PromptMode;
 use crate::context_gate::ContextAppCategory;
-use crate::written::{Piece, Pieces};
+use crate::written::{is_address, is_domain, Piece, Pieces};
 use crate::{letters, ru_numbers};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -311,6 +311,18 @@ fn matching(index: usize, items: &[Piece], mode: PromptMode) -> Option<&'static 
             }
         }
         if command.mark == "." && !ends_here(last, items) {
+            continue;
+        }
+        if command.mark == ":"
+            && items[index - 1].tail().is_empty()
+            && items[last].tail().is_empty()
+            && before
+                .as_deref()
+                .is_some_and(|host| is_domain(host) || is_address(host) || host == "localhost")
+            && after.as_deref().is_some_and(|port| {
+                (1..=5).contains(&port.len()) && port.bytes().all(|b| b.is_ascii_digit())
+            })
+        {
             continue;
         }
         // A bracket or a quote is written only as a pair, so a misheard

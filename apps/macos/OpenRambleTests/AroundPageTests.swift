@@ -17,6 +17,15 @@ final class AroundPageTests: XCTestCase {
 
     // MARK: The way in and out
 
+    func testTheFirstLocalTrialSpeaksForItselfWithoutTheDictationPanel() {
+        let local = WelcomeTrialRules.mode(accessibilityGranted: false)
+        XCTAssertTrue(local.announcesFailure(isAgain: false))
+        XCTAssertTrue(local.announcesFailure(isAgain: true))
+        let full = WelcomeTrialRules.mode(accessibilityGranted: true)
+        XCTAssertFalse(full.announcesFailure(isAgain: false))
+        XCTAssertTrue(full.announcesFailure(isAgain: true))
+    }
+
     func testWhoeverComesToRambleIsShownAround() {
         let window = WindowModel()
         window.carryOut(.page(.welcome))

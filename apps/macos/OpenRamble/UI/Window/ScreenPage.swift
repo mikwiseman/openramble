@@ -74,6 +74,7 @@ struct ScreenPage: View {
     }
 
     private func cancel() {
+        state.cancelScreenRecordingSetup()
         let visit = window.visit
         window.leave()
         visit?.end(dismissWindow)
@@ -321,7 +322,7 @@ private struct CameraBubble: View {
         let options = state.screenRecordingOptions
         let diameter = min(size.width, size.height) * ScreenBubbleGeometry.clampedScale(options.bubbleScale)
         let place = ScreenBubbleGeometry.clampedPosition(options.bubblePosition, scale: options.bubbleScale, in: size)
-        let isLive = state.screenCameraPermission == .granted
+        let isLive = state.screenPreviewIsLive
         ZStack {
             face(isLive: isLive, diameter: diameter)
                 .frame(width: diameter, height: diameter)
@@ -349,7 +350,7 @@ private struct CameraBubble: View {
 
     @ViewBuilder
     private func face(isLive: Bool, diameter: CGFloat) -> some View {
-        if isLive { CameraPicture() } else { DrawnPerson(diameter: diameter) }
+        if isLive { CameraPicture(state: state) } else { DrawnPerson(diameter: diameter) }
     }
 
     private func drag(from place: NormalizedPoint, scale: Double) -> some Gesture {

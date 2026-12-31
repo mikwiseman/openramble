@@ -40,7 +40,7 @@ extension DictationNotice {
 /// A new take clears it, and what was cleared or covered never comes back. While somebody speaks,
 /// it says only what became of this very take. Two things may wait. Words that need a click stay
 /// until whoever owns them takes them away, because without the window nobody could answer them.
-/// And a failure from elsewhere is said once nothing else is, the last one if there are several.
+/// A loss waits until the window is free. A routine message about an earlier take belongs only to the next one.
 ///
 /// It knows nothing of words, looks or clocks.
 public struct SmallWindowRule<Saying: Equatable>: Equatable {
@@ -60,11 +60,17 @@ public struct SmallWindowRule<Saying: Equatable>: Equatable {
         public let saying: Saying
     }
 
+    private struct Owed: Equatable {
+        let saying: Saying
+        let isPermanent: Bool
+        var passedAFinish: Bool
+    }
+
     public private(set) var take = Take.none
     private var brief: Said?
     private var weight = SmallWindowWeight.nowhere
     private var words: Said?
-    private var owed: Saying?
+    private var owed: Owed?
     private var lastID: UInt64 = 0
 
     public init() {}
@@ -81,6 +87,9 @@ public struct SmallWindowRule<Saying: Equatable>: Equatable {
     public mutating func begin() {
         take = .speaking
         clear()
+        if let owed, !owed.isPermanent, owed.passedAFinish {
+            self.owed = nil
+        }
     }
 
     /// The key was let go.
@@ -99,6 +108,7 @@ public struct SmallWindowRule<Saying: Equatable>: Equatable {
     public mutating func finish() {
         take = .none
         sayWhatIsOwed()
+        owed?.passedAFinish = true
     }
 
     /// Whether it is said now. After `false` nobody has to wait for it on the screen.
@@ -106,7 +116,7 @@ public struct SmallWindowRule<Saying: Equatable>: Equatable {
     public mutating func say(_ saying: Saying, _ weight: SmallWindowWeight, ofThisTake: Bool = false) -> Bool {
         guard weight != .nowhere else { return false }
         if take != .none, !ofThisTake {
-            if weight == .failure { owed = saying }
+            if weight == .failure { owed = Owed(saying: saying, isPermanent: true, passedAFinish: false) }
             // Once the microphone has closed, the app may tell what a take did before the window has
             // heard that it is over.
             if weight == .failure || take == .speaking { return false }
@@ -116,9 +126,10 @@ public struct SmallWindowRule<Saying: Equatable>: Equatable {
         return true
     }
 
-    /// Something is lost, and it can wait until the window says nothing else.
-    public mutating func owe(_ saying: Saying) {
-        owed = saying
+    /// Something is lost, or an earlier take had no words, and it can wait until the window says nothing else.
+    public mutating func owe(_ saying: Saying, isPermanent: Bool = true) {
+        if let current = owed, current.isPermanent, !isPermanent { return }
+        owed = Owed(saying: saying, isPermanent: isPermanent, passedAFinish: take == .none)
         sayWhatIsOwed()
     }
 
@@ -144,7 +155,7 @@ public struct SmallWindowRule<Saying: Equatable>: Equatable {
     private mutating func sayWhatIsOwed() {
         guard take == .none, !isShown, let owed else { return }
         self.owed = nil
-        put(owed, .failure)
+        put(owed.saying, .failure)
     }
 
     private mutating func put(_ saying: Saying, _ weight: SmallWindowWeight) {

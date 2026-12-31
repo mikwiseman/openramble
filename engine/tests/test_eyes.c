@@ -625,6 +625,23 @@ int main(int argc, char ** argv) {
     CHECK(fabsf(pose0.cx - 320.0f) < 1.0f && fabsf(pose0.cy - 214.0f) < 1.0f && pose0.scale > 0.5f,
           "mouth: unexpected pose0 (%.2f, %.2f, %.3f)", (double) pose0.cx, (double) pose0.cy, (double) pose0.scale);
 
+    // Extreme or non-finite prior angle in damped similarity fit must finish immediately, never loop forever.
+    {
+        const float su[4] = { -10.0f, 10.0f, -10.0f, 10.0f };
+        const float sv[4] = { -10.0f, -10.0f, 10.0f, 10.0f };
+        const float dx[4] = { 100.0f, 120.0f, 100.0f, 120.0f };
+        const float dy[4] = { 100.0f, 100.0f, 120.0f, 120.0f };
+        const float wt[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+        ore_mouth_pose prior_huge = { 110.0f, 110.0f, 1.0f, 1e20f };
+        ore_mouth_pose prior_inf  = { 110.0f, 110.0f, 1.0f, INFINITY };
+        ore_mouth_pose fit_out    = { 0 };
+        CHECK(ore_mouth_fit_similarity_damped(su, sv, dx, dy, wt, 4, &prior_huge, 0.5f, &fit_out) == 1 &&
+                  isfinite(fit_out.angle) && isfinite(fit_out.scale),
+              "mouth: huge prior angle must terminate with finite pose");
+        CHECK(ore_mouth_fit_similarity_damped(su, sv, dx, dy, wt, 4, &prior_inf, 0.5f, &fit_out) == 0,
+              "mouth: infinite prior angle must be rejected");
+    }
+
     ore_mouth_tracker * trk = ore_mouth_tracker_create(ORE_MOUTH_TRACKER_ANCHOR_KLT);
     CHECK(trk != NULL && ore_mouth_tracker_state_bytes(trk) > 0, "mouth: tracker create");
 
@@ -673,6 +690,28 @@ int main(int argc, char ** argv) {
     CHECK(ore_mouth_compute_motion_score(cuts_seen, cuts_seen + 4 * ORE_MOUTH_CUT_PIXELS) > 0.0f,
           "mouth: moving mouth motion == 0");
     ore_mouth_tracker_destroy(trk);
+
+    // NULL or empty image/pose arguments to any mouth tracker kind must be ignored safely.
+    {
+        const ore_mouth_tracker_kind kinds[4] = {
+            ORE_MOUTH_TRACKER_ICLK, ORE_MOUTH_TRACKER_KLT,
+            ORE_MOUTH_TRACKER_ZNCC, ORE_MOUTH_TRACKER_ANCHOR_KLT
+        };
+        ore_mouth_image_view empty_view = { NULL, 0, 0, 0, ORE_MOUTH_FMT_GRAY8 };
+        ore_mouth_image_view ok_view    = { gray_frame, W, H, W, ORE_MOUTH_FMT_GRAY8 };
+        for (int ki = 0; ki < 4; ++ki) {
+            ore_mouth_tracker * nt = ore_mouth_tracker_create(kinds[ki]);
+            CHECK(nt != NULL, "mouth: create tracker kind %d", ki);
+            ore_mouth_tracker_reset(nt, NULL, &pose0);
+            ore_mouth_tracker_reset(nt, &ok_view, NULL);
+            ore_mouth_tracker_reset(nt, &empty_view, &pose0);
+            ore_mouth_track_step s1 = ore_mouth_tracker_step(nt, NULL);
+            ore_mouth_track_step s2 = ore_mouth_tracker_step(nt, &empty_view);
+            CHECK(s1.valid == 0 && s2.valid == 0, "mouth: NULL/empty step must return invalid (kind=%d)", ki);
+            ore_mouth_tracker_destroy(nt);
+        }
+    }
+
     free(gray_frame);
     free(bgra_frame);
 
@@ -1201,6 +1240,33 @@ int main(int argc, char ** argv) {
 #if !defined(_WIN32)
     rmdir(eyes_dir);
 #endif
+
+    // Non-finite or out-of-range poses in mouth cutter and patch sampler must zero output without UB.
+    {
+        uint8_t              tiny_img[64];
+        memset(tiny_img, 128, sizeof tiny_img);
+        ore_mouth_image_view tv = { tiny_img, 8, 8, 8, ORE_MOUTH_FMT_GRAY8 };
+        ore_mouth_pose       p_huge = { 4.0f, 4.0f, 1e6f, 0.5f };
+        ore_mouth_pose       p_nan  = { NAN, 4.0f, 1.0f, 0.0f };
+        uint8_t              cut_out[ORE_MOUTH_CUT_PIXELS];
+        memset(cut_out, 0x55, sizeof cut_out);
+        ore_mouth_cut_88x88(&tv, &p_huge, cut_out);
+        ore_mouth_cut_88x88_scalar(&tv, &p_nan, cut_out);
+        int all_zero = 1;
+        for (int i = 0; i < ORE_MOUTH_CUT_PIXELS; ++i) {
+            if (cut_out[i] != 0) { all_zero = 0; break; }
+        }
+        CHECK(all_zero, "mouth_cut: non-finite pose must zero output");
+        float patch[16];
+        for (int i = 0; i < 16; ++i) patch[i] = 1.0f;
+        ore_mouth_sample_patch_f32(&tv, &p_nan, 0.0f, 0.0f, 1.0f, 4, 4, patch);
+        ore_mouth_sample_patch_f32(&tv, &p_huge, 0.0f, 0.0f, 1e35f, 4, 4, patch);
+        int patch_ok = 1;
+        for (int i = 0; i < 16; ++i) {
+            if (patch[i] != 0.0f) { patch_ok = 0; break; }
+        }
+        CHECK(patch_ok, "mouth_cut: non-finite/overflowing patch sampler must zero output");
+    }
 
     printf("test_eyes: %d checks, %d failed (backends tested: %d%s)\n",
            g_checks, g_fails, n_backends, n_backends == 2 ? ", CPU+Metal" : ", CPU");

@@ -206,7 +206,7 @@ struct DictationPage: View {
     private var shownText: String { state.shownText(for: entry) }
 
     private func copy() -> Bool {
-        readsTranslation ? state.copyWords(shownText) : state.copyHistoryEntry(entry)
+        state.copyHistoryEntry(entry)
     }
 
     /// Each version is there already, so its words are too.

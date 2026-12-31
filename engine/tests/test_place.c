@@ -192,6 +192,24 @@ int main(int argc, char ** argv) {
     memset(syn[0], 0, NS * sizeof(float));
     CHECK(ore_place_add(p, csyn, NS) == ORE_ERR_INVALID && ore_place_takes(p) == 0, "dead reference rejected");
 
+    // Extreme finite input (1e38) whose covariance overflows float32 scale must be rejected
+    // cleanly rather than poisoning the place into an unreadable OREPLC01 blob.
+    {
+        ore_place * p_ext = ore_place_open();
+        make_synth_48k(syn, NS, 1.0f, 1, 2);
+        CHECK(ore_place_add(p_ext, csyn, NS) == ORE_OK && ore_place_takes(p_ext) == 1, "ext: baseline add");
+        for (int c = 0; c < 3; ++c) {
+            for (int i = 0; i < NS; ++i) syn[c][i] = 1e38f * sinf(2.0f * (float) M_PI * 1000.0f * (float) i / 48000.0f);
+        }
+        CHECK(ore_place_add(p_ext, csyn, NS) == ORE_ERR_INVALID && ore_place_takes(p_ext) == 1,
+              "ext: 1e38 overflowing take must be rejected without losing earlier takes");
+        CHECK(ore_place_write(p_ext, buf) == ORE_OK, "ext: write after rejected 1e38");
+        ore_place * p_back = ore_place_read(buf, ORE_PLACE_BYTES);
+        CHECK(p_back != NULL && ore_place_takes(p_back) == 1, "ext: saved place must still read back");
+        ore_place_close(p_back);
+        ore_place_close(p_ext);
+    }
+
     // One dead mic & two identical mics: accepted without NaNs
     make_synth_48k(syn, NS, 1.0f, 1, 2);
     memset(syn[2], 0, NS * sizeof(float));

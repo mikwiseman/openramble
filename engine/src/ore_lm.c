@@ -139,24 +139,42 @@ static int lm_parse_and_validate(struct ore_bpe_lm * lm, const char ** error) {
     const uint8_t * bi  = b + (size_t) off_bi;
     const uint8_t * tri = b + (size_t) off_tri;
 
-    // Validate CSR end offsets once at open so binary searches can never read out of bounds.
+    // Validate CSR end offsets and finite F16 scores once at open so binary searches
+    // never read out of bounds and NaN/Inf entries never poison beam search.
     uint32_t prev = 0;
     for (uint32_t i = 0; i < n1; ++i) {
-        const uint32_t end = lm_rd32(uni + (size_t) i * ORLM_UNI_BYTES + 4u);
+        const uint8_t * p   = uni + (size_t) i * ORLM_UNI_BYTES;
+        const uint32_t  end = lm_rd32(p + 4u);
         if (end < prev || end > n2) {
             if (error) *error = "corrupt orlm bigram CSR offsets";
+            return 0;
+        }
+        if ((ore_rd16(p + 0u) & 0x7C00u) == 0x7C00u || (ore_rd16(p + 2u) & 0x7C00u) == 0x7C00u) {
+            if (error) *error = "non-finite orlm unigram score";
             return 0;
         }
         prev = end;
     }
     prev = 0;
     for (uint32_t i = 0; i < n2; ++i) {
-        const uint32_t end = lm_rd32(bi + (size_t) i * ORLM_BI_BYTES + 6u);
+        const uint8_t * p   = bi + (size_t) i * ORLM_BI_BYTES;
+        const uint32_t  end = lm_rd32(p + 6u);
         if (end < prev || end > n3) {
             if (error) *error = "corrupt orlm trigram CSR offsets";
             return 0;
         }
+        if ((ore_rd16(p + 2u) & 0x7C00u) == 0x7C00u || (ore_rd16(p + 4u) & 0x7C00u) == 0x7C00u) {
+            if (error) *error = "non-finite orlm bigram score";
+            return 0;
+        }
         prev = end;
+    }
+    for (uint32_t i = 0; i < n3; ++i) {
+        const uint8_t * p = tri + (size_t) i * ORLM_TRI_BYTES;
+        if ((ore_rd16(p + 2u) & 0x7C00u) == 0x7C00u) {
+            if (error) *error = "non-finite orlm trigram score";
+            return 0;
+        }
     }
 
     lm->order          = order;

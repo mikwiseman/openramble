@@ -36,7 +36,9 @@ int ore_mel_init(ore_mel * m, int sample_rate, int n_fft, int win_length, int ho
                  float f_max, float pre_emphasis) {
     memset(m, 0, sizeof(*m));
     if (n_fft < 2 || (n_fft & (n_fft - 1)) != 0 || win_length < 2 || win_length > n_fft || hop_length < 1 ||
-        n_mels < 1 || sample_rate < 1) {
+        n_mels < 1 || sample_rate < 1 ||
+        !isfinite(f_min) || !isfinite(f_max) || !isfinite(pre_emphasis) ||
+        f_min < 0.0f || f_min >= f_max || f_max > (float) sample_rate * 0.5f + 1.0f) {
         return 0;
     }
     m->sample_rate  = sample_rate;

@@ -79,7 +79,11 @@ public struct VoiceprintStore: Sendable {
         guard !cleanName.isEmpty, let normalized = SpeakerClustering.l2Normalize(embedding) else {
             return load()
         }
-        var existing = load()
+        // The very same sound under another name was a slip of the keyboard.
+        // Both would fit it equally well next time.
+        var existing = load().filter {
+            $0.embedding != normalized || $0.name.localizedCaseInsensitiveCompare(cleanName) == .orderedSame
+        }
         if let index = existing.firstIndex(where: { $0.name.localizedCaseInsensitiveCompare(cleanName) == .orderedSame }),
            existing[index].embedding.count == normalized.count {
             let prev = existing[index]
