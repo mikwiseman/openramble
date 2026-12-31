@@ -660,7 +660,8 @@ static int mouth_map_file(ore_scribe_mouth * mo, const char * path, const char *
         if (error) *error = "invalid ormouth file size";
         return 0;
     }
-    void * p = mmap(NULL, (size_t) st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
+    // Shared: Metal copies every page of a private mapping. See map_file in ore_gguf.c.
+    void * p = mmap(NULL, (size_t) st.st_size, PROT_READ, MAP_SHARED, fd, 0);
     close(fd);
     if (p == MAP_FAILED) {
         if (error) *error = "cannot map ormouth file";

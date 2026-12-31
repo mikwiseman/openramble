@@ -7,6 +7,7 @@
 #include "../include/ore.h"
 #include "../include/ore_speaker.h"
 #include "../src/ore_internal.h"
+#include "mapped_pages.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -908,6 +909,8 @@ static void test_exact_math_and_parity(const char * scratch) {
                     const double rel = den > 0.0 ? sqrt(num / den) : 0.0;
                     CHECK(rel < 2e-2, "math: Metal mode=%d dtype=%d off=%d rel_l2=%.5g vs CPU", modes[mi], dtypes[di],
                           offsets[oi], rel);
+                    CHECK(copied_pages(ore_gguf_base(m->g), ore_gguf_file_bytes(m->g)) == 0,
+                          "math: the graphics processor made its own copy of the model file");
                     ore_session_close(sm);
                 }
             }

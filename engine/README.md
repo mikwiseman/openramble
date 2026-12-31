@@ -14,7 +14,7 @@ All rivals below ran the exact same base Parakeet TDT 0.6B v3 weights on the sam
 
 | Runtime | p50 / p95 / p99 (ms) | Speed | Pooled WER (Δ vs ORE) | Lost words | Peak Footprint / RSS | Load |
 |---|---:|---:|---|---:|---:|---:|
-| **ORE Metal (`Q8_0`)** | **52.8 / 102.9 / 133.6** | **174.3×** | **5.75%** (baseline) | **0** | **238 / 62 MB** | **0.05 s** |
+| **ORE Metal (`Q8_0`)** | **52.8 / 102.9 / 133.6** | **174.3×** | **5.75%** (baseline) | **0** | —† | **0.05 s** |
 | FluidAudio CoreML (ANE) | 59.6 / 122.8 / 148.6 | 155.6× | 6.72% (`+0.97 pp`) | 9 | 59 / 109 MB\* | 0.21 s |
 | `transcribe.cpp` Metal (`Q8_0`) | 100.2 / 172.4 / 252.2 | 94.3× | 5.75% (`+0.00 pp`) | 0 | 323 / 299 MB | 1.21 s |
 | `parakeet-mlx` GPU (`bf16`) | 161.9 / 356.1 / 580.7 | 55.8× | 6.12% (`+0.37 pp`) | 0 | 18,335 / 841 MB | 0.51 s |
@@ -23,6 +23,8 @@ All rivals below ran the exact same base Parakeet TDT 0.6B v3 weights on the sam
 | `transcribe.cpp` CPU 4t (`Q8_0`) | 415.5 / 802.5 / 1094.2 | 22.7× | 5.77% (`+0.02 pp`) | 0 | 686 / 1,464 MB | 0.20 s |
 
 _\* CoreML Neural Engine keeps model weights outside process memory. On 5 second idle cadence between takes, ORE Metal with `ore_session_prewarm_gpu()` holds p95 at **86.7 ms** versus **232.2 ms** for FluidAudio CoreML (`2.7×` tighter tail) and **503.8 ms** for `parakeet-mlx` (`5.8×` tighter tail)._
+
+_† We took our number out on 31 December 2026. It said 238 / 62 MB, but the graphics chip held a second copy of the model that these two numbers don't show, so it was too kind. The engine no longer makes that copy, and the number comes back once it is measured again. We haven't checked whether the other GPU rows leave out memory in the same way._
 
 ### Linux x86-64 (dedicated 4-core Intel Xeon Sapphire Rapids, 200 clips, ABBA)
 

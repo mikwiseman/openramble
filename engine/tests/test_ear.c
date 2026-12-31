@@ -48,6 +48,7 @@ static int test_reserve(ore_qact * a, int rows, int n, int block) {
 #include "../src/ore_ear.c"
 #include "../src/ore_ear_lock.c"
 #include "../src/ore_ear_vocab.c"
+#include "mapped_pages.h"
 #undef ore_alloc
 #undef ore_qact_reserve
 #undef calloc
@@ -797,6 +798,8 @@ static void check_network(const char * path, uint32_t type, int unit, int other,
             CHECK(ore_ear_run(e, clip, n) == ORE_OK && memcmp(once, e->proj, (size_t) T * (size_t) w->hidden * sizeof(float)) == 0,
                   "%s: a second reading on the graphics processor differs", what);
             free(once);
+            CHECK(copied_pages(ore_gguf_base(m->g), ore_gguf_file_bytes(m->g)) == 0,
+                  "%s: the graphics processor made its own copy of the model file", what);
             ore_ear_set_gpu_enabled(e, 0);
             CHECK(!ore_ear_uses_gpu(e) && ore_ear_run(e, clip, n) == ORE_OK &&
                       memcmp(first, e->proj, (size_t) T * (size_t) w->hidden * sizeof(float)) == 0,

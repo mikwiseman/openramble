@@ -45,6 +45,7 @@ static int    test_reserve(ore_qact * a, int rows, int n, int block) {
 #define calloc test_calloc
 #define realloc test_realloc
 #include "../src/ore_lips.c"
+#include "mapped_pages.h"
 #undef ore_alloc
 #undef ore_qact_reserve
 #undef calloc
@@ -934,6 +935,8 @@ static void check_accuracy_and_pieces(const char * path, uint32_t mtype, const c
             CHECK(ore_lips_encode(s, lip, face, T, gpu_enc) == ORE_OK, "%s: Metal encode failed", label);
             const double off = rel_max_err(gpu_enc, ref_enc, (size_t) T * (size_t) w->D);
             CHECK(off < (exact ? 0.02 : 0.15), "%s: Metal rel err %.5f", label, off);
+            CHECK(copied_pages(ore_gguf_base(m->g), ore_gguf_file_bytes(m->g)) == 0,
+                  "%s: the graphics processor made its own copy of the model file", label);
 
             // Incremental feeding on Metal matches one-shot Metal.
             float * gpu_inc = (float *) calloc((size_t) T * (size_t) w->D, sizeof(float));

@@ -37,7 +37,7 @@ Measured on `arm64 / macOS 27.0.1` (Apple M4 Pro, 24 GB) under `/usr/bin/time -l
 
 | Runtime | Weights | p50 / p95 / p99 (ms) | Speed (×RT) | EN WER | RU WER | Pooled WER (Δ vs ORE v3, 95% CI) | Lost words | Peak Footprint / RSS | Disk | Load |
 |---|---|---:|---:|---:|---:|---|---:|---:|---:|---:|
-| **ORE Metal (`Q8_0`)** | Base Parakeet v3 (`Q8_0`) | **52.8 / 102.9 / 133.6** | **174.3×** | **5.57%** | **5.95%** | **5.75%** (baseline) | **0** | **238 / 62 MB** | 740 MB | **0.05 s** |
+| **ORE Metal (`Q8_0`)** | Base Parakeet v3 (`Q8_0`) | **52.8 / 102.9 / 133.6** | **174.3×** | **5.57%** | **5.95%** | **5.75%** (baseline) | **0** | 238 / 62 MB† | 740 MB | **0.05 s** |
 | FluidAudio CoreML (ANE) | Base Parakeet v3 (CoreML) | 59.6 / 122.8 / 148.6 | 155.6× | 6.08% | 7.44% | **6.72%** (`+0.97 pp [+0.40, +1.58]`) | 9 | 59 / 109 MB\* | 483 MB | 0.21 s |
 | `transcribe.cpp` Metal (`Q8_0`) | Base Parakeet v3 (`Q8_0`) | 100.2 / 172.4 / 252.2 | 94.3× | 5.57% | 5.95% | **5.75%** (`+0.00 pp [+0.00, +0.00]`) | 0 | 323 / 299 MB | 740 MB | 1.21 s |
 | `parakeet-mlx` GPU (`bf16`) | Base Parakeet v3 (`bf16`) | 161.9 / 356.1 / 580.7 | 55.8× | 5.89% | 6.38% | **6.12%** (`+0.37 pp [-0.03, +0.77]`) | 0 | 18,335 / 841 MB | 2,508 MB | 0.51 s |
@@ -47,6 +47,8 @@ Measured on `arm64 / macOS 27.0.1` (Apple M4 Pro, 24 GB) under `/usr/bin/time -l
 
 _\* CoreML ANE keeps model weights outside process memory; reported footprint excludes ANE weights._
 
+_† Too low, don't quote it (found on 31 December 2026). The model was mapped `MAP_PRIVATE`, so macOS gave the graphics chip its own copy of every page of the weights, and neither the footprint nor the RSS showed it. The engine maps the file `MAP_SHARED` since then, which makes no copy. These rows have to be measured again. We haven't checked whether the other GPU rows leave out memory in the same way._
+
 ---
 
 ## 2. macOS M4 Pro — 5-Second Idle Cadence (`cadence5s`, Real GPU/ANE Wakeup, ABBA)
@@ -55,7 +57,7 @@ _\* CoreML ANE keeps model weights outside process memory; reported footprint ex
 
 | Runtime | p50 / p95 / p99 (ms) | Speed (×RT) | Pooled WER | Lost words | Peak Footprint / RSS |
 |---|---:|---:|---:|---:|---:|
-| **ORE Metal (`Q8_0` + prewarm)** | **56.6 / 86.7 / 88.4** | **149.1×** | **5.20%** | **0** | **195 / 50 MB** |
+| **ORE Metal (`Q8_0` + prewarm)** | **56.6 / 86.7 / 88.4** | **149.1×** | **5.20%** | **0** | 195 / 50 MB† |
 | FluidAudio CoreML (ANE) | 75.8 / 232.2 / 350.7 | 85.3× | 4.62% | 0 | 46 / 90 MB\* |
 | `parakeet-mlx` GPU (`bf16`) | 143.7 / 503.8 / 627.1 | 47.4× | 5.78% | 0 | 4,202 / 832 MB |
 
@@ -102,8 +104,8 @@ Clearly separated from the same-weights engine comparison above:
 
 | Runtime & Model | `fleurs200` p50/p95/p99 (ms) | ×RT | EN WER | RU WER | Pooled WER | `cadence5s` p50/p95 (ms) | Footprint / RSS | Disk |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| ORE Metal + Voice v3 `Q4_K_M` (shipped) | 52.6 / 84.7 / 117.2 | 185.1× | 5.71% | 5.47% | **5.60%** | 56.7 / 85.3 | 235 / 60 MB | 486 MB (415 MB w/ `pw=Q8_0`) |
-| ORE Metal + Voice v4 `flagship-b6 Q8_0` | 52.3 / 89.6 / 120.7 | 183.8× | 5.61% | **4.94%** | **5.30%** | 57.5 / 78.5 | 238 / 63 MB | 740 MB (669 MB w/ `pw=Q8_0`) |
+| ORE Metal + Voice v3 `Q4_K_M` (shipped) | 52.6 / 84.7 / 117.2 | 185.1× | 5.71% | 5.47% | **5.60%** | 56.7 / 85.3 | 235 / 60 MB† | 486 MB (415 MB w/ `pw=Q8_0`) |
+| ORE Metal + Voice v4 `flagship-b6 Q8_0` | 52.3 / 89.6 / 120.7 | 183.8× | 5.61% | **4.94%** | **5.30%** | 57.5 / 78.5 | 238 / 63 MB† | 740 MB (669 MB w/ `pw=Q8_0`) |
 | TheStage Whisper Turbo (`Q8_0`) | 723.4 / 951.3 / 1114.5 | 13.7× | 5.43% | 4.41% | **4.95%** | — | 256 / 213 MB | 886 MB |
 
 ---
@@ -158,7 +160,7 @@ Artifacts: [`gate_pw_q8.json`](gate_pw_q8.json), [`gate_pw_q4k.json`](gate_pw_q4
 |---|---|---|---|
 | **Short (≤1.8 s) & quiet (`-24 dBFS`) onset + silence** | **PASS** (`10/10` `-12 dBFS`, `10/10` `-24 dBFS`, `0` sil words) | `8/10`, `8/10`, `0` sil words\* | `6/10`, `5/10`, `0` sil words\* |
 | **Dictionary boost (50 OOV terms on `fleurs200`)** | **PASS** (`0` FPs, `0/200` changed, `+0.000 pp`) | **PASS** (`3` FPs = `0.075%`, `+0.05 pp`) | **PASS** (`2` FPs = `0.05%` on OOV proper nouns, `+0.025 pp`) |
-| **1-Hour long-form (`3,604.7 s`, 331 clips)** | N/A (base v3 has no VAD head) | **PASS** (`26.15 s` = `137.8×` RT, `99.28%` words, `5.80%` WER, `445 MB` RSS) | **PASS** (`19.52 s` = `184.7×` RT, `99.38%` words, `5.56%` WER, `467 MB` RSS incl. `220 MB` WAV PCM) |
+| **1-Hour long-form (`3,604.7 s`, 331 clips)** | N/A (base v3 has no VAD head) | **PASS** (`26.15 s` = `137.8×` RT, `99.28%` words, `5.80%` WER, `445 MB` RSS†) | **PASS** (`19.52 s` = `184.7×` RT, `99.38%` words, `5.56%` WER, `467 MB` RSS† incl. `220 MB` WAV PCM) |
 | **Kernel parity (`NEON` vs `generic` / `Metal`)** | **10/10** NEON=generic, 9/10 Metal=NEON | **10/10** NEON=generic, 9/10 Metal=NEON (`3.52%` all) | **10/10** NEON=generic, **10/10** Metal=NEON (`3.02%` all) |
 | **Security & Repo Gates** | `selftest` (Mac/Linux/Win), `check-symbols.sh`, `check-desktop-portability.sh`, `check-network-surface.sh`, `check-diagnostics-surface.sh`, `./scripts/check.sh` (1,364+ tests), Rust workspace + Android unit tests: **ALL PASS** | | |
 
