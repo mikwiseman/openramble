@@ -4,6 +4,7 @@
 import { clamp, ease, random } from "../reeds.js";
 import { begun } from "./list-index.mjs";
 import { lengthSaid } from "./said-rules.mjs";
+import { asked } from "./welcome-rules.mjs";
 
 // ---------- the sentence ----------
 
@@ -85,6 +86,8 @@ export function underSentence({ phase, isHandsFree, hasKey, key, notices, isMicr
   if (isTaking(phase)) return [isHandsFree || pressesOnly ? { id: "home.pressAgain", values: { key } } : { id: "home.letGo" }];
   const lines = [];
   if (isMicrophoneGone) lines.push({ id: "settings.microphoneMissing", isProblem: true });
+  // What the desktop has to ask stands on the card.
+  if (asked(notices)) return lines;
   if (!hasKey) lines.push({ id: "notice.noKey", isProblem: true });
   else {
     const limits = ["notice.toggleOnly", "notice.clipboardOnly"].filter((one) => notices.includes(one));

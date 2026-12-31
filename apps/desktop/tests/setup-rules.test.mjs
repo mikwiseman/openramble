@@ -149,6 +149,10 @@ test("the microphone and the key say what is missing and what helps", () => {
   assert.ok(welcome.keyStep({ hotkey: KEY, notices: [] }).isDone);
   const wayland = welcome.keyStep({ hotkey: null, notices: ["notice.noKey", "notice.clipboardOnly"] });
   assert.deepEqual([wayland.isDone, wayland.steps.length, wayland.notes], [false, 4, []]);
+  for (const [hotkey, notice] of [[null, "notice.askKeys"], [KEY, "notice.askTyping"]]) {
+    const { hint, isDone, act } = welcome.keyStep({ hotkey, notices: [notice] });
+    assert.deepEqual([hint, isDone, act], [notice, false, "ask"]);
+  }
   assert.ok(!welcome.keyStep({ hotkey: KEY, notices: ["notice.keyStopped"] }).isDone);
   assert.deepEqual(welcome.keyStep({ hotkey: KEY, notices: ["notice.clipboardOnly", "notice.slowProcessor"] }).notes, ["notice.clipboardOnly"]);
 });

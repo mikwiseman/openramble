@@ -21,7 +21,7 @@ export const VOICE_LOCK_BYTES = 7_243_904;
 export const app = {
   /** Every word of the interface, in the language in use: ui/l10n.mjs. */
   say: null,
-  /** The dictation key, `{ id, code }`, or null where this session cannot watch one. */
+  /** The dictation key, `{ id, code }`, or null where this session has none. */
   hotkey: null,
   /** Ids of sentences: what this computer limits, and files that were damaged. */
   notices: [],
@@ -181,6 +181,9 @@ export const setHotkey = (key) =>
     app.hotkey = hotkey;
     tell("hotkey");
   });
+
+/** A Wayland desktop asks the person, in windows of its own, what they have not allowed yet, or for other keys. */
+export const askDesktop = (otherKeys = false) => attempt("ask_desktop", { otherKeys });
 
 export const setMicrophone = (id) =>
   attempt("set_microphone", { id }, (microphones) => {
