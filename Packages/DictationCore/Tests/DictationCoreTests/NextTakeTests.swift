@@ -2106,3 +2106,33 @@ extension NextTakeTests {
         XCTAssertEqual(opened.count, 1)
     }
 }
+
+extension NextTakeTests {
+    /// The first take had already finished when the next one began. Its
+    /// notice is still queued behind a call to the window server.
+    func testAnUndeliveredLossSurvivesANewPressAfterIdle() async throws {
+        let capture = QueueCapture(), panel = BusyPanel(hold: .listening)
+        await capture.failNextFreeze()
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+            transcribeSamples: { _ in ASRResult(text: "Second.", audioDuration: 2, processingDuration: 0) },
+            inserter: QueueInserter(), overlay: panel, sounds: FakeSounds()
+        )
+        var told: [NoticeTopic] = []
+        controller.onNotice = { told.append($0.topic) }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("busy panel") { await panel.gate.isWaitedAt }
+        controller.stop()
+        try await until("lost recording") { controller.state == .idle }
+        XCTAssertEqual(told, [.speechIsLost])
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("second microphone") { controller.state == .listening }
+        controller.stop()
+        try await until("second ending") { controller.state == .idle }
+        await panel.gate.open()
+        try await until("dismissal") { await panel.dismissed }
+        let shown = await panel.notices
+        XCTAssertEqual(shown.map(\.topic), [.speechIsLost])
+        XCTAssertEqual(shown.map(\.isOfEarlierTake), [true])
+    }
+}

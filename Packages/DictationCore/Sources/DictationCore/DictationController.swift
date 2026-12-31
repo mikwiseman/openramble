@@ -24,9 +24,16 @@ private enum DictationOverlayCommand: Sendable {
         }
     }
 
-    var isEarlierLoss: Bool {
+    var isLoss: Bool {
         guard case let .notice(notice, _, _) = self else { return false }
-        return notice.isOfEarlierTake && notice.topic.isPermanentLoss
+        return notice.topic.isPermanentLoss
+    }
+
+    var asEarlierLoss: Self? {
+        guard isLoss, case let .notice(original, session, revision) = self else { return nil }
+        var notice = original
+        notice.isOfEarlierTake = true
+        return .notice(notice, session, revision)
     }
 
     enum Slot { case state, notice, earlier }
@@ -63,9 +70,13 @@ private final class DictationOverlayDispatcher: @unchecked Sendable {
         }
         if latestSession != command.session {
             latestSession = command.session
-            pending.removeAll { !$0.isEarlierLoss }
+            // The loss may still be queued as the current take's notice.
+            // It becomes an earlier loss when the next session starts.
+            let loss = pending.last(where: \.isLoss)?.asEarlierLoss
+            pending.removeAll(keepingCapacity: true)
+            if let loss { pending.append(loss) }
         }
-        if command.slot == .earlier, !command.isEarlierLoss, pending.contains(where: \.isEarlierLoss) {
+        if command.slot == .earlier, !command.isLoss, pending.contains(where: { $0.slot == .earlier && $0.isLoss }) {
             lock.unlock()
             return
         }
