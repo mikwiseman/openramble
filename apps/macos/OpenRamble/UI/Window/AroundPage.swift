@@ -560,7 +560,7 @@ private struct AroundButtons: View {
     @ViewBuilder
     private var typingOn: some View {
         if let act = state.typingStep.acts.last {
-            TypingAct(state: state, act: act, kind: .ink, height: StageSize.main, words: StageSize.mainWords)
+            TypingAct(state: state, act: act, kind: .ink, height: StageSize.main, words: StageSize.mainWords, key: .defaultAction)
         }
     }
 

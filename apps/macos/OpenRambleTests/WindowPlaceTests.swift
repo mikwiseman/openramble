@@ -14,6 +14,18 @@ final class WindowPlaceTests: XCTestCase {
         XCTAssertEqual(place.page, .said([one]), "Escape does not leave a page that is a place")
     }
 
+    /// There Escape takes back the sentence that is being said. It ended the whole first run with it.
+    @MainActor
+    func testEscapeLeavesTheNumbersButNotTheFirstRun() {
+        let window = WindowModel()
+        window.openNumbers(.word)
+        window.escape()
+        XCTAssertEqual(window.page, .home)
+        window.go(to: .welcome)
+        window.escape()
+        XCTAssertEqual(window.page, .welcome)
+    }
+
     func testTheNextOneTakesThePlaceOfWhatWasDeleted() {
         var place = WindowPlace()
         place.go(to: .said([one]))

@@ -50,6 +50,8 @@ public struct SmallWindowRule<Saying: Equatable>: Equatable {
         case speaking
         /// It has closed, and the words are on their way.
         case writing
+        /// Progress is hidden. A paste failure may still need the window.
+        case inserting
     }
 
     public struct Said: Equatable {
@@ -73,7 +75,7 @@ public struct SmallWindowRule<Saying: Equatable>: Equatable {
     /// The words that need a click, also while something else is said.
     public var held: Saying? { words?.saying }
 
-    public var isShown: Bool { take != .none || said != nil }
+    public var isShown: Bool { take == .speaking || take == .writing || said != nil }
 
     /// The microphone opens, or is open.
     public mutating func begin() {
@@ -84,6 +86,12 @@ public struct SmallWindowRule<Saying: Equatable>: Equatable {
     /// The key was let go.
     public mutating func write() {
         take = .writing
+        clear()
+    }
+
+    /// Hide progress without announcing an earlier failure before this paste finishes.
+    public mutating func insert() {
+        take = .inserting
         clear()
     }
 
@@ -134,7 +142,7 @@ public struct SmallWindowRule<Saying: Equatable>: Equatable {
     }
 
     private mutating func sayWhatIsOwed() {
-        guard !isShown, let owed else { return }
+        guard take == .none, !isShown, let owed else { return }
         self.owed = nil
         put(owed, .failure)
     }

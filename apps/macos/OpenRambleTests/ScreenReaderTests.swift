@@ -94,6 +94,9 @@ final class ScreenReaderTests: XCTestCase {
         let settings = L10n.tr("Settings…")
         func button() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == settings } }
         try await wait("speaker settings for a group") { button() != nil }
+        // The directions must name the switch on the page this button opens.
+        let speakerSwitch = Setting.whoIsHeard.title
+        XCTAssertTrue(axStrings().contains { $0 != speakerSwitch && $0.contains(speakerSwitch) })
         let action = try XCTUnwrap(button())
         XCTAssertEqual(AXUIElementPerformAction(action.element, kAXPressAction as CFString), .success)
         try await wait("the way to who is heard") { model.pendingAfterWhatsNew == .setting(.whoIsHeard) }
@@ -442,10 +445,9 @@ final class ScreenReaderTests: XCTestCase {
         state.makeGameMicrophone = { _ in mic }
         await state.refreshModelState()
         state.reloadHistoryForTests()
-        func kept() -> [String: String] {
-            harness.defaults.dictionaryRepresentation()
-                .filter { !$0.key.hasPrefix("NS") && !$0.key.hasPrefix("Apple") }
-                .mapValues { String(describing: $0) }
+        // Ramble's own settings alone: macOS writes into the common ones whenever it likes.
+        func kept() -> [String: String]? {
+            harness.defaults.persistentDomain(forName: harness.suiteName)?.mapValues { String(describing: $0) }
         }
 
         for size in [NSSize(width: 1_180, height: 760), NSSize(width: 620, height: 560)] {
@@ -455,7 +457,7 @@ final class ScreenReaderTests: XCTestCase {
             let window = show(state, model)
             window.setContentSize(size)
             try await Task.sleep(for: .milliseconds(200))
-            let before = kept()
+            let before = try XCTUnwrap(kept())
 
             state.startOnboardingReplay()
             model.carryOut(.page(.welcome))
@@ -589,19 +591,28 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertFalse(state.accessibilityGranted)
         model.carryOut(.page(.welcome))
         model.welcomeStage = .around
-        model.around = AroundWalk(at: .key)
+        model.around = AroundWalk(at: .typing)
         let window = showFront(WelcomePage(state: state, window: model))
+        // Return does the one thing that a page is for, here as on every other.
+        try await wait("the page of typing") { self.found().contains { $0.name.hasSuffix(TypingAct.name) } }
+        try press("\r", 36, [], in: window)
+        try await wait("macOS is asked") { self.harness.accessibilityManager.requestCount == 1 }
+        model.around = AroundWalk(at: .key)
 
         func speak(_ samples: [Float], by button: String) async throws {
             mic.samples = samples
             try await click(button, in: window)
-            try await wait("it listens") { mic.isOpen }
+            try await wait("it listens") { mic.isOpen && self.axStrings().contains(L10n.tr("Listening")) }
             try await click(L10n.tr("Stop"), in: window)
         }
         func isSaid(_ miss: WelcomeMiss) -> Bool { axStrings().contains(miss.text) }
         let hello = (0..<8_000).map { 0.3 * sin(Float($0) * 2 * .pi * 200 / 16_000) }
 
-        try await speak([], by: L10n.mac("Speak a test sentence"))
+        // Nobody is asked to speak before the microphone hears.
+        try await click(L10n.mac("Speak a test sentence"), in: window)
+        try await wait("it is opened") { mic.isOpen && self.axStrings().contains(L10n.tr("Turning on the microphone")) }
+        XCTAssertFalse(axStrings().contains(L10n.tr("Listening")))
+        try await click(L10n.tr("Stop"), in: window)
         try await wait("no sound") { isSaid(.deaf) }
 
         try await speak(hello, by: L10n.tr("Try again"))
@@ -616,6 +627,24 @@ final class ScreenReaderTests: XCTestCase {
         try await speak(hello, by: L10n.tr("Try again"))
         try await wait("the words") { model.welcomeTrialText == "Hello Ramble." }
         XCTAssertFalse(isSaid(.broken))
+    }
+
+    /// Who presses the key again while the first sentence is written is heard already.
+    func testTheNextTryListensWhileTheFirstIsWritten() async throws {
+        let (state, _, _) = try await tryOut(.key, saying: "Meet me at seven.")
+        await harness.inserter.holdInsertions()
+        harness.monitor.onPress?()
+        try await wait("the first") { state.microphoneHears }
+        harness.monitor.onRelease?()
+        try await wait("it is written") { state.dictationState == .inserting && self.axStrings().contains(L10n.mac("Writing")) }
+        harness.monitor.onPress?()
+        try await wait("the second") { state.microphoneHears }
+        // The first one gives up after some seconds, and then the page would say it in any case.
+        try await wait("it says so") { self.axStrings().contains(L10n.tr("Listening")) && state.dictationState == .inserting }
+        XCTAssertFalse(axStrings().contains(L10n.mac("Writing")))
+        harness.monitor.onRelease?()
+        await harness.inserter.releaseInsertions()
+        try await wait("both") { state.dictationState == .idle }
     }
 
     /// The whisper has a row of its own beside how Ramble works, also for whoever has
@@ -972,6 +1001,56 @@ final class ScreenReaderTests: XCTestCase {
         show(SwitchRow(title: "Find my words", hint: "Only on this Mac", isOn: .constant(true)))
         try await wait("the switch") { self.found().contains { $0.role == kAXCheckBoxRole } }
         XCTAssertEqual(found().first { $0.role == kAXCheckBoxRole }?.name, "Find my words, Only on this Mac")
+
+        // "Only me" is such a row, too.
+        window?.close()
+        let state = harness.makeState(), name = Setting.whoIsHeard.title
+        state.voiceLockEnabled = true
+        show(OnlyMeRow(state: state, window: WindowModel()))
+        try await wait("who is heard") { self.found().contains { $0.role == kAXCheckBoxRole } }
+        XCTAssertTrue(found().first { $0.role == kAXCheckBoxRole }?.name.hasPrefix(name + ", ") ?? false)
+        XCTAssertFalse(axStrings().contains(name), "beside the switch it would be read out twice")
+    }
+
+    /// A search shows five settings and words above what was said. The others were nowhere to be found.
+    func testASearchShowsEverythingThatItFound() async throws {
+        let state = harness.makeState(), model = WindowModel()
+        let words = (1...8).map { "Keycloak \($0)" }
+        for word in words { XCTAssertNotNil(state.addToDictionary(DictionaryDraft(said: "cloak \(word.last!)", written: word))) }
+        let window = show(state, model)
+        model.search.query = "keycloak"
+        func seen() -> [String] { words.filter { word in found().contains { $0.name.contains(word) } } }
+        try await wait("the first five") { seen().count == ListFind.atFirst }
+        let all = try XCTUnwrap(found().last { $0.role == kAXButtonRole && $0.name == L10n.tr("Show all") })
+        // The rows come in with a movement.
+        try await Task.sleep(for: .milliseconds(600))
+        try keepPicture("search-first-five", of: window)
+        XCTAssertEqual(AXUIElementPerformAction(all.element, kAXPressAction as CFString), .success)
+        try await wait("all of them") { seen() == words }
+        XCTAssertFalse(found().contains { $0.role == kAXButtonRole && $0.name == L10n.tr("Show all") })
+    }
+
+    /// The row stays chosen while it is changed, and a second click on it threw the change away.
+    func testASecondClickOnAWordKeepsWhatWasTyped() async throws {
+        let state = harness.makeState(), model = WindowModel()
+        for word in ["Keycloak", "Lamp"] {
+            XCTAssertNotNil(state.addToDictionary(DictionaryDraft(said: "my \(word)", written: word)))
+        }
+        model.go(to: .dictionary)
+        _ = show(state, model)
+        func press(_ name: String) async throws {
+            try await wait(name) { self.found().contains { $0.role == kAXButtonRole && $0.name == name } }
+            let row = try XCTUnwrap(found().last { $0.role == kAXButtonRole && $0.name == name })
+            XCTAssertEqual(AXUIElementPerformAction(row.element, kAXPressAction as CFString), .success)
+        }
+        try await press("my Keycloak")
+        try await wait("its words are in the fields") { model.dictionaryDraft.written == "Keycloak" }
+        model.dictionaryDraft.written = "Keycloak 2"
+        try await press("my Keycloak")
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertEqual(model.dictionaryDraft.written, "Keycloak 2")
+        try await press("my Lamp")
+        try await wait("another row") { model.dictionaryDraft.written == "Lamp" }
     }
 
     /// Three keys work without a button that is seen. One that is only made clear was still read out.

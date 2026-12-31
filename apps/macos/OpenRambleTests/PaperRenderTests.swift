@@ -41,6 +41,7 @@ final class PaperRenderTests: XCTestCase {
             try render(menu, scheme: scheme, url: directory.appending(path: "menu-\(theme).png"))
 
             let overlay = OverlayModel(announcer: FakeAnnouncer(), titleDelay: .milliseconds(50))
+            overlay.size = .normal
             func capsule(_ name: String) throws {
                 let view = OverlayView(model: overlay).padding(24).background(Bauspiel.Palette.soft)
                 try render(view, scheme: scheme, url: directory.appending(path: "\(name)-\(theme).png"))
@@ -48,7 +49,7 @@ final class PaperRenderTests: XCTestCase {
             overlay.show(.preparing, elapsed: 0)
             try capsule("preparing")
             overlay.show(.listening, elapsed: 1)
-            overlay.updateInputLevel(1)
+            overlay.growLines()
             try capsule("listening")
             overlay.show(.listening, elapsed: 17)
             overlay.setHandsFree(finishKey: "Right Command")
@@ -82,8 +83,11 @@ final class PaperRenderTests: XCTestCase {
                 overlay.showSample()
                 try capsule("sample")
                 overlay.show(.listening, elapsed: 1)
-                overlay.updateInputLevel(1)
+                overlay.growLines()
                 try capsule("listening")
+                overlay.setHandsFree(finishKey: "Right Command", teaches: true)
+                try capsule("hands-free-first")
+                overlay.setHandsFree(finishKey: nil)
                 overlay.setHandsFree(finishKey: "Right Command")
                 try capsule("hands-free")
                 overlay.setLivePreview(sentence)

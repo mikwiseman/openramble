@@ -2034,6 +2034,8 @@ public final class AppState {
     public struct Translation: Equatable, Sendable {
         public let text: String
         public let language: String
+        /// It is what the page shows now, and not the words that were said.
+        var isShown = true
     }
     public internal(set) var translations: [UUID: Translation] = [:]
     /// Why a dictation was not shaped or translated. It belongs to that one.
@@ -2145,6 +2147,14 @@ public final class AppState {
             window?.size = overlaySize
             window?.showSample()
         }
+    }
+
+    /// The window draws the key that finishes a take with the hands free once, and once more for
+    /// another key. After that only With details and the pointer show it.
+    private func teachesFinishKey() -> Bool {
+        guard defaults.string(forKey: Keys.shownFinishKey) != hotkey.rawValue else { return false }
+        defaults.set(hotkey.rawValue, forKey: Keys.shownFinishKey)
+        return true
     }
 
     /// Shows rolling partial text inside the dictation block while speaking.
@@ -2262,6 +2272,7 @@ public final class AppState {
         static let handsFreeSilenceSeconds = "handsFreeSilenceSeconds"
         static let overlayPlacement = "overlayPlacement"
         static let overlaySize = "overlaySize"
+        static let shownFinishKey = "shownFinishKey"
         static let showsLivePreview = "showsLivePreview"
         static let coverHistoryText = "coverHistoryText"
         static let historyRetention = "historyRetention"
@@ -2558,7 +2569,7 @@ public final class AppState {
     @ObservationIgnored private var engineWarmupRetryRevision = 0
 
     /// Observer of edits of inserted text - learns the dictionary automatically.
-    private let editWatcher: EditLearningWatcher
+    let editWatcher: EditLearningWatcher
     private let focusedFieldReader: any FocusedFieldReading
     @ObservationIgnored var activeFieldContextTerms: [String] = []
 
@@ -3481,7 +3492,8 @@ public final class AppState {
                         return besidePeople ? nil : await self?.readAloneWithHelper(samples)
                     }
                     return await LoudEmptyTake.whisper(
-                        own.text, besidePeople: besidePeople, isEnglish: SecondEars.isEnglish
+                        own.text, besidePeople: besidePeople, seconds: Double(samples.count) / 16_000,
+                        isEnglish: SecondEars.isEnglish
                     ) {
                         await self?.readAloneWithHelper(samples, in: [$0], for: AppState.whisperHelperPatience)
                     }
@@ -3696,8 +3708,10 @@ public final class AppState {
                 self?.spacebarPauseInterceptor.setActive(active)
                 // The panel shows a lock: the key is up and the microphone is
                 // still live, which is otherwise indistinguishable from holding.
-                (self?.overlay as? any HandsFreePresenting)?
-                    .setHandsFree(finishKey: active ? self?.hotkey.titleInSentence : nil)
+                guard let self else { return }
+                (overlay as? any HandsFreePresenting)?.setHandsFree(
+                    finishKey: active ? hotkey.titleInSentence : nil, teaches: active && teachesFinishKey()
+                )
             }
             controller.onTranscriptionStall = { [weak self] in
                 // Recognition blew its deadline: the engine is presumed wedged
@@ -3832,14 +3846,7 @@ public final class AppState {
                     }
                     self.countUnrecognized()
                     self.rememberTheSound(of: finished.session)
-                    // Of words that were left out on purpose the controller says it.
-                    guard finished.voiceWasRefused, !finished.isOtherVoice else { return true }
-                    let notice = DictationController.notYou()
-                    if self.dictationState == .idle {
-                        self.notify(notice)
-                    } else if !isLate {
-                        self.noticeAfterSession = notice
-                    }
+                    // The controller reports refusals with their original session, even for temporary recordings.
                     return true
                 }
 
@@ -4498,6 +4505,8 @@ public final class AppState {
             diagnostics.record(.dictationWarning, failureReason: .storage)
             return said
         }
+        // It says already that the list has no place for it, and that its recording is safe.
+        if let said, said.isOtherVoice, said.reason == .storage { return said }
         let notKept = L10n.mac("This dictation couldn’t be saved.")
         guard let said else {
             return DictationNotice(
@@ -7041,6 +7050,10 @@ public final class AppState {
         Task { [weak self] in
             do {
                 try await screen.updateCameraEnabled(enabled)
+            } catch is CancellationError {
+                // The recording was over before macOS had its answer.
+                self?.isCameraChanging = false
+                return
             } catch {
                 await MainActor.run {
                     guard let self else { return }

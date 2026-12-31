@@ -411,6 +411,17 @@ extension AppState {
         shapedRambles[entry.id]?.activeText ?? entry.text
     }
 
+    /// The version that is read now, and so the one that is copied.
+    func shownText(for entry: HistoryEntry) -> String {
+        guard let made = translations[entry.id], made.isShown, !made.text.isEmpty else { return activeText(for: entry) }
+        return made.text
+    }
+
+    /// Whether the words were not corrected while something was made of them.
+    private func stillSays(_ words: String, _ id: HistoryEntry.ID) -> Bool {
+        history.first { $0.id == id }?.text ?? words == words
+    }
+
     public func shapeHistoryEntry(_ entry: HistoryEntry, recipe: ShapeRecipe?) {
         Task { @MainActor [weak self] in
             await self?.shapeHistoryEntryAsync(entry, recipe: recipe)
@@ -436,8 +447,7 @@ extension AppState {
             )
             return
         }
-        // The words may have been corrected while the model worked.
-        guard history.first(where: { $0.id == entry.id })?.text ?? original == original else { return }
+        guard stillSays(original, entry.id) else { return }
         shapedRambles[entry.id] = shaped
     }
 
@@ -495,13 +505,15 @@ extension AppState {
         shapeProblem = nil
         do {
             let translated = try await offlineTranslator.translate(sourceText, targetLanguageCode: language)
-            translations[entry.id] = Translation(text: translated, language: language)
+            recordTranslatedText(translated, in: language, of: entry.text, for: entry.id)
         } catch {
             shapeProblem = ShapeProblem(entryID: entry.id, message: error.localizedDescription)
         }
     }
 
-    public func recordTranslatedText(_ translated: String, in language: String, for entryID: UUID) {
+    /// - Parameter original: the words as they were when the translation began.
+    func recordTranslatedText(_ translated: String, in language: String, of original: String? = nil, for entryID: UUID) {
+        if let original, !stillSays(original, entryID) { return }
         translations[entryID] = Translation(text: translated, language: language)
         shapeProblem = nil
     }

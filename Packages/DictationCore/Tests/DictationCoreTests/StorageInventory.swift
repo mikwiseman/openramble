@@ -620,6 +620,7 @@ public enum StorageInventory {
             DefaultsEntry(name: "stopsOnSilence", match: .exact("stopsOnSilence"), what: "Stop hands-free dictation on silence switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "overlayPlacement", match: .exact("overlayPlacement"), what: "Listening window placement", deletedBy: [.preferences]),
             DefaultsEntry(name: "overlaySize", match: .exact("overlaySize"), what: "Listening window size", deletedBy: [.preferences]),
+            DefaultsEntry(name: "shownFinishKey", match: .exact("shownFinishKey"), what: "The dictation key whose finishing hint was shown", deletedBy: [.preferences]),
             DefaultsEntry(name: "showsLivePreview", match: .exact("showsLivePreview"), what: "Show words while talking switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "coverHistoryText", match: .exact("coverHistoryText"), what: "Cover history text switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "historyRetention", match: .exact("historyRetention"), what: "Keep my dictations retention policy", deletedBy: [.preferences]),

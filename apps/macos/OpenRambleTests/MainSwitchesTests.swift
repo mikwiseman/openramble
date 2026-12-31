@@ -91,6 +91,18 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertTrue(state.isOn(.onlyMe), "that is a switch of its own")
     }
 
+    /// A voice that is kept and can't be read was taught, too. Its camera stays shut like any other.
+    func testTheLipsRestBesideAVoiceThatCannotBeRead() async throws {
+        harness.lipReadingBuildEnabled = true
+        let kept = try AppPaths(root: harness.root).support().appending(path: "voice-lock-profile.json")
+        try Data("broken".utf8).write(to: kept)
+        let state = try await makeState(knowsVoice: false)
+        XCTAssertFalse(state.knowsVoice)
+        state.readsMyLips = true
+        XCTAssertFalse(state.isOn(.lips))
+        XCTAssertNil(state.lipReadingSource())
+    }
+
     /// Before the camera opens and anything is downloaded, Home says so.
     func testTheLipsAskOnHomeFirst() async throws {
         harness.lipReadingBuildEnabled = true
@@ -431,11 +443,12 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertEqual(overlay.shownTake.switches, [])
     }
 
-    /// The switches come, with their names, when the pointer rests on the block, which grows for
-    /// them. It lets every click through except right on one of them.
+    /// Whatever the size, the block says all it can when the pointer rests on it, with the switches
+    /// and their names. It lets every click through except right on one of them.
     func testTheSwitchesComeWithThePointerAndTakeAClick() async throws {
         let model = overlay.shownTake
         model.rest = .zero
+        overlay.size = .small
         await overlay.present(.listening, elapsed: 0)
         overlay.showSwitches([SwitchMark(one: .onlyMe, isOn: false), SwitchMark(one: .lips, isOn: false)])
         let panel = try XCTUnwrap(overlay.activePanel)
@@ -449,23 +462,24 @@ final class MainSwitchesTests: XCTestCase {
             }
         }
         let line = Bauspiel.Size.capsuleHeight
-        try await grows(to: line)
+        try await grows(to: Bauspiel.Size.capsuleSmallHeight)
         let onTheLine = CGPoint(
-            x: panel.frame.minX + model.blockPlace.midX, y: panel.frame.maxY - model.blockPlace.minY - line / 2
+            x: panel.frame.minX + model.blockPlace.midX,
+            y: panel.frame.maxY - model.blockPlace.minY - Bauspiel.Size.capsuleSmallHeight / 2
         )
         let size = panel.frame.size
-        XCTAssertFalse(model.showsSwitches)
+        XCTAssertFalse(model.isPointedAt)
         XCTAssertTrue(panel.ignoresMouseEvents)
         overlay.pointerMoved(to: CGPoint(x: panel.frame.midX, y: panel.frame.minY + 4))
         try await Task.sleep(for: .milliseconds(20))
-        XCTAssertFalse(model.showsSwitches, "the window is larger than what is seen of it")
+        XCTAssertFalse(model.isPointedAt, "the window is larger than what is seen of it")
 
         overlay.pointerMoved(to: onTheLine)
         XCTAssertNil(model.pointedSwitch, "a click on \"Listening\" is for the app below")
         XCTAssertTrue(panel.ignoresMouseEvents)
         try await waitUntil {
             panel.contentView?.layoutSubtreeIfNeeded()
-            return model.showsSwitches && self.place(of: .lips, in: panel) != nil
+            return model.isPointedAt && self.place(of: .lips, in: panel) != nil
         }
         try await grows(to: line + 2 * NamedSwitches.row + 2 + NamedSwitches.inset)
         XCTAssertEqual(panel.frame.size, size, "the glass grows, and its window stands still")
@@ -476,19 +490,55 @@ final class MainSwitchesTests: XCTestCase {
             XCTAssertEqual(model.pointedSwitch, one)
             XCTAssertFalse(panel.ignoresMouseEvents)
         }
+        overlay.pointerMoved(to: onTheLine, event: .leftMouseDragged)
+        XCTAssertFalse(model.isPointedAt, "a selection drag is for the app underneath")
+        XCTAssertTrue(panel.ignoresMouseEvents)
         overlay.pointerMoved(to: CGPoint(x: panel.frame.maxX + 40, y: panel.frame.minY - 40))
-        XCTAssertFalse(model.showsSwitches)
+        XCTAssertFalse(model.isPointedAt)
         XCTAssertNil(model.pointedSwitch)
         XCTAssertTrue(panel.ignoresMouseEvents)
+        try await grows(to: Bauspiel.Size.capsuleSmallHeight)
 
         overlay.pointerMoved(to: onTheLine)
         overlay.showSwitches([])
-        XCTAssertFalse(model.showsSwitches, "the microphone has closed")
+        XCTAssertFalse(model.isPointedAt, "the microphone has closed")
         XCTAssertTrue(panel.ignoresMouseEvents)
     }
 
+    /// Who has no switches, too, finds the time and the key that finishes under the pointer.
+    func testThePointerBringsWhatASmallerWindowLeavesOut() async throws {
+        let model = OverlayModel(announcer: FakeAnnouncer())
+        model.rest = .zero
+        model.size = .tiny
+        model.show(.listening, elapsed: 75)
+        model.setHandsFree(finishKey: "Right Command")
+        let before = model.content
+        XCTAssertNil(before.elapsedTimer)
+        XCTAssertFalse(before.showsKeyCap)
+
+        model.setPointed(true)
+        try await waitUntil { model.isPointedAt }
+        XCTAssertNotNil(model.content.elapsedTimer)
+        XCTAssertTrue(model.content.showsKeyCap)
+        model.setPointed(false)
+        XCTAssertEqual(model.content.size, .tiny)
+
+        model.setPointed(true)
+        try await waitUntil { model.isPointedAt }
+        model.show(.transcribing, elapsed: 75)
+        XCTAssertEqual(model.content.size, .tiny, "there is nothing to read any more")
+        XCTAssertFalse(model.isPointedAt)
+        // The next microphone can open without an intervening hide.
+        model.show(.preparing, elapsed: 0)
+        model.show(.listening, elapsed: 0)
+        XCTAssertEqual(model.content.size, .tiny)
+        model.hide()
+        model.show(.listening, elapsed: 0)
+        XCTAssertEqual(model.content.size, .tiny, "the pointer only lies there")
+    }
+
     /// Who only passes on the way to another app finds nothing in the way.
-    func testAPointerThatPassesBringsNoSwitches() async throws {
+    func testAPointerThatPassesBringsNothing() async throws {
         let model = OverlayModel(announcer: FakeAnnouncer())
         model.rest = .milliseconds(30)
         model.show(.listening, elapsed: 0)
@@ -496,7 +546,7 @@ final class MainSwitchesTests: XCTestCase {
         model.setPointed(true)
         model.setPointed(false)
         try await Task.sleep(for: .milliseconds(90))
-        XCTAssertFalse(model.showsSwitches)
+        XCTAssertFalse(model.isPointedAt)
     }
 
     func testTheMarksStandOnlyBesideListening() {
@@ -506,8 +556,7 @@ final class MainSwitchesTests: XCTestCase {
         }
         XCTAssertEqual(shown(.listening), marks)
         for state in [DictationState.preparing, .transcribing, .inserting, .idle] { XCTAssertEqual(shown(state), [], "\(state)") }
-        XCTAssertEqual(shown(.listening, size: .small), [], "the reeds have it to themselves")
-        XCTAssertEqual(shown(.listening, size: .tiny), [])
+        XCTAssertEqual(shown(.listening, size: .tiny), marks, "VoiceOver finds them there, too")
     }
 
     func testWhatIsSaidAboutThem() {
