@@ -58,25 +58,22 @@ final class RecordingsPlaceholderTests: XCTestCase {
         XCTAssertNil(RecordingsPlaceholder.degradedNote(for: note))
     }
 
-    func testAMeetingThatMissedTheMicrophoneCarriesTheInverseNote() {
+    func testAMeetingThatMissedTheMicrophoneCarriesTheInverseNote() throws {
         let meeting = MeetingRecordingMetadata(
             startedAt: Date(),
             microphoneEverDeliveredAudio: false,
             systemAudio: SystemAudioSummary(wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: true)
         )
-        XCTAssertEqual(
-            RecordingsPlaceholder.degradedNote(for: meeting),
-            "The others in this call were recorded. Your microphone wasn’t."
-        )
+        let oneLost = try XCTUnwrap(RecordingsPlaceholder.degradedNote(for: meeting))
+        XCTAssertTrue(oneLost.contains("Mac") && oneLost.contains("microphone"))
         let both = MeetingRecordingMetadata(
             startedAt: Date(),
             microphoneEverDeliveredAudio: false,
             systemAudio: SystemAudioSummary(wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: false)
         )
-        XCTAssertEqual(
-            RecordingsPlaceholder.degradedNote(for: both),
-            "Neither you nor the others in this call were recorded."
-        )
+        let bothLost = try XCTUnwrap(RecordingsPlaceholder.degradedNote(for: both))
+        XCTAssertTrue(bothLost.contains("Mac") && bothLost.contains("microphone"))
+        XCTAssertNotEqual(bothLost, oneLost)
         let voice = MeetingRecordingMetadata(
             startedAt: Date(),
             microphoneEverDeliveredAudio: false,
@@ -101,6 +98,19 @@ final class RecordingsPlaceholderTests: XCTestCase {
             RecordingsPlaceholder.degradedNote(for: silentScreen),
             "screen recordings made with no voice must not claim the microphone failed"
         )
+    }
+
+    func testLosingMacAudioOnScreenDoesNotPromiseAMicrophoneRecording() throws {
+        let screen = MeetingRecordingMetadata(
+            startedAt: Date(),
+            microphoneEverDeliveredAudio: false,
+            systemAudio: SystemAudioSummary(wasRequested: true, everDeliveredBuffers: true, everDeliveredAudio: false),
+            captureKind: .screen,
+            screenOptions: ScreenRecordingOptions(microphoneEnabled: false, systemAudioEnabled: true)
+        )
+        let note = try XCTUnwrap(RecordingsPlaceholder.degradedNote(for: screen))
+        XCTAssertTrue(note.contains("Mac"))
+        XCTAssertFalse(note.contains("microphone"))
     }
 
     func testNothingIsCoveredOrThrownAwayUntilThePersonAsks() {

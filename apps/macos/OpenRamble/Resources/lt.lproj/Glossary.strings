@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Paruošta. Laikykite klavišą %@ ir kalbėkite.";
 "Listening. Press %@ to finish." = "Klausausi. Paspauskite klavišą %@, kad baigtumėte.";
 "Paused. Press %@ to finish." = "Pristabdyta. Paspauskite klavišą %@, kad baigtumėte.";
-"only your microphone" = "tik jūsų mikrofonas";
+"only your microphone" = "be „Mac“ garso";
 "not your microphone" = "be jūsų mikrofono";
 "no sound coming in" = "garso nėra";
 
@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Ištrinti senesnius diktavimus?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Jei teksto neišėjo, garsas gali likti, kol uždarysite Ramble. Nebaigti diktavimai laukia meniu punkte „Atkurti įrašai“. Ramble juos ištrina po 7 dienų arba kitą kartą ją atidarius.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Jei teksto neišėjo, garsas gali likti, kol uždarysite Ramble. Nebaigti diktavimai laukia meniu punkte „Atkurti įrašai“. Veikdama programa „Ramble“ ištrina senesnius nei 7 dienų įrašus. Jei aplankas prisipildys, ji gali juos ištrinti anksčiau.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Bus ištrinti išsaugoti diktavimai ir jų garsas, įskaitant prisegtus diktavimus ir garsą aplanke „Atkurti įrašai“.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Diktavimai, laikomi ilgiau nei %@, ir jų garsas bus ištrinti iš šio Mac. Prisegti liks.";
 "Export or delete" = "Eksportuoti arba ištrinti";
@@ -180,7 +180,7 @@
 "my voice" = "su mano balsu";
 "no voice" = "be balso";
 "the Mac’s sound" = "su Mac garsu";
-"no sound" = "be garso";
+"no sound" = "be „Mac“ garso";
 "my camera" = "su mano kamera";
 "no camera" = "be kameros";
 
@@ -454,8 +454,8 @@
 "Close" = "Uždaryti";
 "Clear" = "Išvalyti";
 "Speak your first sentence." = "Pasakykite pirmąjį sakinį.";
-"Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "Prieinamumas išjungtas, todėl greitai išbandykite čia. Rašymą kitose programose galėsite įjungti bet kada.";
-"That is how it works. Turn on Accessibility in Settings to type in any app." = "Taip tai veikia. Įjunkite Prieinamumą nustatymuose, kad galėtumėte rašyti bet kurioje programoje.";
+"Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "Leidimas „Accessibility“ išjungtas, todėl greitai išbandykite čia. Rašymą kitose programose galėsite įjungti bet kada.";
+"That is how it works. Turn on Accessibility in Settings to type in any app." = "Taip tai veikia. „System Settings“ lange įjunkite „Accessibility“, kad galėtumėte rašyti bet kurioje programoje.";
 "Try saying" = "Pabandykite pasakyti";
 "Your first sentence" = "Jūsų pirmasis sakinys";
 "“Hello Ramble, this is my first sentence.”" = "„Labas, Ramble, tai mano pirmasis sakinys.“";
@@ -507,7 +507,7 @@
 "%@ spoken, not typed." = "%@ ištarta, ne surinkta.";
 "I talk most around %@." = "Daugiausia kalbu apie %@.";
 "My fastest dictation: %@." = "Greičiausias mano diktavimas: %@.";
-"%@ words a minute" = "%@ žodžių per minutę";
+"%@ words a minute" = "%@ ž./min";
 "Usually %@. People type about %@." = "Paprastai %@. Žmonės renka apie %@.";
 "How often do I say %@?" = "Kaip dažnai sakau %@?";
 "Not yet." = "Dar nė karto.";
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "„Niekam kitam to girdėti nereikia.“";
 "Whispering works in any app, too." = "Šnabždėti taip pat galite bet kurioje programoje.";
 "Lip reading added the underlined words." = "Pabrauktus žodžius pridėjo skaitymas iš lūpų.";
-"Lip reading took out words that someone else said." = "Skaitymas iš lūpų pašalino žodžius, kuriuos pasakė kažkas kitas.";
+"Lip reading took out words that someone else said." = "Skaitant iš lūpų pašalinti kai kurie žodžiai.";
 "Lip reading changed nothing this time." = "Šį kartą skaitymas iš lūpų nieko nepakeitė.";
 "That was your normal voice, not a whisper. Try again, softer." = "Tai buvo įprastas jūsų balsas, o ne šnabždesys. Bandykite dar kartą, tyliau.";
 "Add my whisper" = "Pridėti mano šnabždesį";

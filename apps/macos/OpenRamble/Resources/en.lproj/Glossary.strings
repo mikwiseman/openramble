@@ -6,3 +6,7 @@
 "Soft and steady, just a few more words until it knows me." = "I whisper softly and take my time with each word.";
 "Close to the microphone in a quiet room, one last line." = "The room is quiet and the microphone is close by.";
 "Ramble tells a whisper apart better if you first read aloud once more. It takes about 15 seconds." = "You can read aloud again first to help Ramble recognize your whisper.";
+"no sound" = "no Mac audio";
+"only your microphone" = "no Mac audio";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. While open, Ramble deletes these audio files after 7 days. If the folder fills up, it can remove them sooner.";
+"Lip reading took out words that someone else said." = "Lip reading left out some words.";

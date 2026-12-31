@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Klaar. Houd %@ ingedrukt en praat.";
 "Listening. Press %@ to finish." = "Luistert. Druk op %@ om af te ronden.";
 "Paused. Press %@ to finish." = "Gepauzeerd. Druk op %@ om af te ronden.";
-"only your microphone" = "alleen je microfoon";
+"only your microphone" = "zonder geluid van de Mac";
 "not your microphone" = "zonder je microfoon";
 "no sound coming in" = "er komt geen geluid binnen";
 
@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Oudere dictaten verwijderen?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Als er geen tekst uitkwam, kan het geluid blijven tot je Ramble afsluit. Onvoltooide dictaten wachten in het menu onder “Herstelde opnamen”. Ramble verwijdert ze na 7 dagen, of als je het weer opent.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Als er geen tekst uitkwam, kan het geluid blijven tot je Ramble afsluit. Onvoltooide dictaten wachten in het menu onder “Herstelde opnamen”. Zolang Ramble actief is, verwijdert de app opnamen die ouder zijn dan 7 dagen. Als de map vol raakt, kan dit eerder gebeuren.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Opgeslagen dictaten en hun audio worden verwijderd, ook vastgemaakte dictaten en audio in ‘Herstelde opnamen’.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Dictaten ouder dan %@ en hun audio worden van deze Mac verwijderd. Vastgemaakte dictaten blijven.";
 "Export or delete" = "Exporteer of verwijder";
@@ -180,7 +180,7 @@
 "my voice" = "met mijn stem";
 "no voice" = "zonder stem";
 "the Mac’s sound" = "met het geluid van de Mac";
-"no sound" = "zonder geluid";
+"no sound" = "zonder geluid van de Mac";
 "my camera" = "met mijn camera";
 "no camera" = "zonder camera";
 
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "“Niemand anders hoeft dit te horen.”";
 "Whispering works in any app, too." = "Fluisteren werkt ook in elke app.";
 "Lip reading added the underlined words." = "De onderstreepte woorden zijn toegevoegd door liplezen.";
-"Lip reading took out words that someone else said." = "Door liplezen zijn woorden weggehaald die iemand anders zei.";
+"Lip reading took out words that someone else said." = "Door liplezen zijn enkele woorden weggehaald.";
 "Lip reading changed nothing this time." = "Liplezen heeft deze keer niets veranderd.";
 "That was your normal voice, not a whisper. Try again, softer." = "Dat was je gewone stem, geen gefluister. Probeer het opnieuw, zachter.";
 "Add my whisper" = "Voeg mijn gefluister toe";

@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Valmis. Pidä %@ painettuna ja puhu.";
 "Listening. Press %@ to finish." = "Kuunnellaan. Lopeta painamalla näppäintä %@.";
 "Paused. Press %@ to finish." = "Keskeytetty. Lopeta painamalla näppäintä %@.";
-"only your microphone" = "vain mikrofonisi";
+"only your microphone" = "ilman Macin ääntä";
 "not your microphone" = "ei mikrofoniasi";
 "no sound coming in" = "ääntä ei tule";
 
@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Poistetaanko vanhemmat sanelut?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Jos tekstiä ei syntynyt, ääni voi säilyä, kunnes lopetat Ramblen. Keskeneräiset sanelut odottavat valikossa kohdassa Palautetut tallenteet. Ramble poistaa ne 7 päivän kuluttua tai kun seuraavan kerran avaat sen.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Jos tekstiä ei syntynyt, ääni voi säilyä, kunnes lopetat Ramblen. Keskeneräiset sanelut odottavat valikossa kohdassa Palautetut tallenteet. Kun Ramble on auki, se poistaa yli 7 päivää vanhat äänitteet. Jos kansio täyttyy, äänitteitä voidaan poistaa aiemmin.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Tallennetut sanelut ja niiden ääni poistetaan, myös kiinnitetyt sanelut ja kansion ”Palautetut tallenteet” äänitiedostot.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Yli %@ vanhat sanelut ja niiden äänet poistetaan tältä Macilta. Kiinnitetyt pysyvät tallessa.";
 "Export or delete" = "Vie tai poista";
@@ -373,7 +373,7 @@
 "The last lesson made nothing better, so nothing changed." = "Viimeisin oppitunti ei parantanut mitään, joten mikään ei muuttunut.";
 "The last lesson broke off. Ramble tries again another night." = "Viimeisin oppitunti keskeytyi. Ramble yrittää uudelleen jonakin toisena yönä.";
 "A lesson needs %@ GB of free space on this Mac." = "Oppitunti tarvitsee %@ Gt vapaata tilaa tällä Macilla.";
-"Ramble does not learn in Low Power Mode." = "Ramble ei opi alivirtatilassa.";
+"Ramble does not learn in Low Power Mode." = "Ramble ei opi alhaisen virran tilassa.";
 "Deleting what Ramble learned" = "Poistetaan Ramblen oppimaa";
 "Delete what it learned…" = "Poista opittu…";
 "Delete what Ramble learned?" = "Poistetaanko se, mitä Ramble on oppinut?";
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "”Kenenkään muun ei tarvitse kuulla tätä.”";
 "Whispering works in any app, too." = "Myös kuiskaaminen toimii missä tahansa apissa.";
 "Lip reading added the underlined words." = "Huuliltaluku lisäsi alleviivatut sanat.";
-"Lip reading took out words that someone else said." = "Huuliltaluku poisti sanoja, jotka joku muu sanoi.";
+"Lip reading took out words that someone else said." = "Huuliltaluku poisti joitakin sanoja.";
 "Lip reading changed nothing this time." = "Huuliltaluku ei muuttanut tällä kertaa mitään.";
 "That was your normal voice, not a whisper. Try again, softer." = "Puhuit tavallisella äänellä etkä kuiskannut. Yritä uudelleen, hiljempaa.";
 "Add my whisper" = "Lisää kuiskaukseni";

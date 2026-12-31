@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Bereit. Halte %@ und sprich.";
 "Listening. Press %@ to finish." = "Hört zu. Drücke %@ zum Beenden.";
 "Paused. Press %@ to finish." = "Pausiert. Drücke %@ zum Beenden.";
-"only your microphone" = "nur dein Mikrofon";
+"only your microphone" = "ohne den Ton des Mac";
 "not your microphone" = "ohne dein Mikrofon";
 "no sound coming in" = "es kommt kein Ton an";
 
@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Ältere Diktate löschen?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Wenn kein Text herauskam, kann der Ton bleiben, bis du Ramble beendest. Nicht abgeschlossene Diktate warten im Menü unter „Wiederhergestellte Aufnahmen“. Ramble löscht sie nach 7 Tagen oder beim nächsten Öffnen.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Wenn kein Text herauskam, kann der Ton bleiben, bis du Ramble beendest. Nicht abgeschlossene Diktate warten im Menü unter „Wiederhergestellte Aufnahmen“. Solange Ramble läuft, löscht es Aufnahmen, die älter als 7 Tage sind. Ist der Ordner voll, kann das früher passieren.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Gespeicherte Diktate samt Ton werden gelöscht, auch angepinnte Diktate und der Ton unter „Wiederhergestellte Aufnahmen“.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Diktate, die älter als %@ sind, und ihre Aufnahmen werden von diesem Mac entfernt. Angepinnte bleiben.";
 "Export or delete" = "Exportieren oder löschen";
@@ -180,7 +180,7 @@
 "my voice" = "mit meiner Stimme";
 "no voice" = "ohne Stimme";
 "the Mac’s sound" = "mit dem Ton des Mac";
-"no sound" = "ohne Ton";
+"no sound" = "ohne den Ton des Mac";
 "my camera" = "mit meiner Kamera";
 "no camera" = "ohne Kamera";
 
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "„Das muss sonst niemand hören.“";
 "Whispering works in any app, too." = "Auch Flüstern klappt in jeder App.";
 "Lip reading added the underlined words." = "Die unterstrichenen Wörter kamen durch Lippenlesen dazu.";
-"Lip reading took out words that someone else said." = "Das Lippenlesen hat Wörter entfernt, die jemand anders gesagt hat.";
+"Lip reading took out words that someone else said." = "Das Lippenlesen hat einige Wörter entfernt.";
 "Lip reading changed nothing this time." = "Das Lippenlesen hat diesmal nichts geändert.";
 "That was your normal voice, not a whisper. Try again, softer." = "Das war deine normale Stimme, kein Flüstern. Versuch es noch einmal, leiser.";
 "Add my whisper" = "Mein Flüstern hinzufügen";

@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Spremno. Držite %@ i govorite.";
 "Listening. Press %@ to finish." = "Slušam. Pritisnite %@ za kraj.";
 "Paused. Press %@ to finish." = "Pauzirano. Pritisnite %@ za kraj.";
-"only your microphone" = "samo vaš mikrofon";
+"only your microphone" = "bez zvuka Maca";
 "not your microphone" = "bez vašeg mikrofona";
 "no sound coming in" = "nema zvuka";
 
@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Obrisati starije diktate?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Ako nije nastao tekst, zvuk može ostati dok ne zatvorite Ramble. Nedovršeni diktati čekaju u izborniku pod „Oporavljene snimke”. Ramble ih briše nakon 7 dana ili kad ga sljedeći put otvorite.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Ako nije nastao tekst, zvuk može ostati dok ne zatvorite Ramble. Nedovršeni diktati čekaju u izborniku pod „Oporavljene snimke”. Dok je otvoren, Ramble briše snimke starije od 7 dana. Ako se mapa napuni, može ih obrisati i prije.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Izbrisat će se spremljeni diktati i njihov zvuk, uključujući prikvačene diktate i zvuk u mapi „Oporavljene snimke”.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Diktati stariji od %@ i njihov zvuk uklanjaju se s ovog Maca. Zakvačeni ostaju.";
 "Export or delete" = "Izvoz ili brisanje";
@@ -180,7 +180,7 @@
 "my voice" = "s mojim glasom";
 "no voice" = "bez glasa";
 "the Mac’s sound" = "sa zvukom Maca";
-"no sound" = "bez zvuka";
+"no sound" = "bez zvuka Maca";
 "my camera" = "s mojom kamerom";
 "no camera" = "bez kamere";
 
@@ -373,7 +373,7 @@
 "The last lesson made nothing better, so nothing changed." = "Posljednja lekcija ništa nije poboljšala, pa se ništa nije promijenilo.";
 "The last lesson broke off. Ramble tries again another night." = "Posljednja lekcija je prekinuta. Ramble će pokušati ponovno neke druge noći.";
 "A lesson needs %@ GB of free space on this Mac." = "Za lekciju treba %@ GB slobodnog prostora na ovom Macu.";
-"Ramble does not learn in Low Power Mode." = "Ramble ne uči u načinu niske potrošnje.";
+"Ramble does not learn in Low Power Mode." = "Ramble ne uči u modu slabog napajanja.";
 "Deleting what Ramble learned" = "Brisanje onoga što je Ramble naučio";
 "Delete what it learned…" = "Obriši naučeno…";
 "Delete what Ramble learned?" = "Obrisati ono što je Ramble naučio?";
@@ -507,7 +507,7 @@
 "%@ spoken, not typed." = "%@ izgovoreno, ne natipkano.";
 "I talk most around %@." = "Najviše govorim oko %@.";
 "My fastest dictation: %@." = "Moj najbrži diktat: %@.";
-"%@ words a minute" = "%@ riječi u minuti";
+"%@ words a minute" = "%@ rij./min";
 "Usually %@. People type about %@." = "Obično %@. Ljudi tipkaju brzinom od oko %@.";
 "How often do I say %@?" = "Koliko često kažem %@?";
 "Not yet." = "Još nijednom.";
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "„Nitko drugi ovo ne mora čuti.“";
 "Whispering works in any app, too." = "I šaptanje radi u svakoj aplikaciji.";
 "Lip reading added the underlined words." = "Podcrtane riječi dodalo je čitanje s usana.";
-"Lip reading took out words that someone else said." = "Čitanje s usana uklonilo je riječi koje je rekao netko drugi.";
+"Lip reading took out words that someone else said." = "Čitanje s usana uklonilo je neke riječi.";
 "Lip reading changed nothing this time." = "Čitanje s usana ovaj put nije ništa promijenilo.";
 "That was your normal voice, not a whisper. Try again, softer." = "To je bio vaš obični glas, a ne šapat. Pokušajte ponovno, tiše.";
 "Add my whisper" = "Dodaj moj šapat";

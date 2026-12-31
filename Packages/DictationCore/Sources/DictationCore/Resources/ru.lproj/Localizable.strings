@@ -119,7 +119,7 @@
 "Move recording to Trash" = "Переместить запись в Корзину";
 "Move selected recordings to Trash" = "Переместить выбранные записи в Корзину";
 "Move to Trash" = "В Корзину";
-"Neither you nor the others in this call were recorded." = "Ни вы, ни собеседники не записались.";
+"Neither you nor the others in this call were recorded." = "Не записался звук ни с микрофона, ни с этого Mac.";
 "No display available" = "Нет доступных экранов";
 "No recording is running." = "Сейчас нет активной записи.";
 "No recordings kept yet." = "Сохранённых записей пока нет.";
@@ -132,15 +132,15 @@
 "Not enough free space to record. Free up at least 500 MB and try again." = "Недостаточно места для записи. Освободите не менее 500 МБ и повторите попытку.";
 "Not transcribed" = "Не расшифровано";
 "Nothing dictated yet." = "Диктовок пока нет.";
-"No sound comes from your microphone. Maybe another app is using it, or it’s muted. The others in the call are still being recorded." = "С вашего микрофона не идёт звук. Возможно, его занимает другое приложение или он выключен. Собеседники по-прежнему записываются.";
+"No sound comes from your microphone. Maybe another app is using it, or it’s muted. The others in the call are still being recorded." = "С вашего микрофона не идёт звук. Возможно, его занимает другое приложение или он выключен.";
 "Nothing to import. Every phrase in the file is already in the dictionary." = "Импортировать нечего. Все фразы из файла уже есть в словаре.";
 "Nothing to import." = "Импортировать нечего.";
 "Nothing to transcribe" = "Нечего расшифровывать";
 "Notices your dictation key and types the finished text at your cursor." = "Реагирует на клавишу диктовки и вставляет готовый текст у курсора.";
 "Off" = "Выкл.";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "На внешней клавиатуре без клавиши 🌐 диктовка не запустится.";
-"Only your microphone is being recorded" = "Записывается только ваш микрофон";
-"Only your microphone was recorded. The others in this call weren’t." = "Записался только ваш микрофон. Собеседники не записались.";
+"Only your microphone is being recorded" = "Нет звука с этого Mac";
+"Only your microphone was recorded. The others in this call weren’t." = "Звук с этого Mac не записался.";
 "Open System Settings" = "Открыть Системные настройки";
 "Opens the folder with the saved sound" = "Открывает папку с сохранённым звуком";
 "Others" = "Собеседники";
@@ -249,12 +249,12 @@
 "The microphone you chose isn't connected. Dictation is using the system default." = "Выбранный микрофон не подключён. Для диктовки используется системный микрофон.";
 "The speech model didn’t start. Download it again: %@ MB." = "Модель речи не запустилась. Скачайте её заново: %@ МБ.";
 "The model's file list is corrupted: %@" = "Список файлов модели повреждён: %@";
-"The others in the call are being recorded." = "Собеседники записываются.";
-"The others in the call aren’t being recorded." = "Собеседники не записываются.";
-"The others in the call aren’t being recorded (%@). Only your microphone is." = "Собеседники не записываются (%@). Записывается только ваш микрофон.";
-"The others in this call were recorded. Your microphone wasn’t." = "Собеседники записались, а ваш микрофон нет.";
-"The others went quiet %@ ago" = "Собеседников не слышно уже %@";
-"The others in the call went quiet." = "Собеседников больше не слышно.";
+"The others in the call are being recorded." = "Звук с этого Mac записывается.";
+"The others in the call aren’t being recorded." = "Нет звука с этого Mac.";
+"The others in the call aren’t being recorded (%@). Only your microphone is." = "Нет звука с этого Mac (%@).";
+"The others in this call were recorded. Your microphone wasn’t." = "Звук с этого Mac записался, а с микрофона — нет.";
+"The others went quiet %@ ago" = "Нет звука с этого Mac уже %@";
+"The others in the call went quiet." = "Звук с этого Mac пропал.";
 "The recording could not be read. %@" = "Не удалось прочитать запись. %@";
 "The recording ended, but it couldn’t be saved: %@" = "Запись закончена, но сохранить её не удалось: %@";
 "The recording is in an unexpected format." = "Неожиданный формат записи.";
@@ -263,7 +263,7 @@
 "The rest of this recording is being transcribed. The audio is complete." = "Остаток записи ещё расшифровывается. Звук сохранён полностью.";
 "The speech model isn't ready yet." = "Речевая модель ещё не готова.";
 "The transcript can't be saved. The recording continues." = "Не удаётся сохранить расшифровку. Запись продолжается.";
-"Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Их звук сохранён, ничего не потеряно. Ramble удалит его через семь дней.";
+"Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Пока Ramble открыт, он удаляет аудиозаписи старше 7 дней. Если папка заполнится, удаление возможно и раньше.";
 "This Mac can't record other apps' audio" = "Этот Mac не может записывать звук других приложений";
 "This Mac restricts camera access. Turn off the bubble to record your screen." = "На этом Mac доступ к камере ограничен. Отключите кружок с камерой для записи экрана.";
 "This copy of Ramble can’t check that updates are genuine, so it doesn’t update itself. Download Ramble again from ramble.is." = "Эта копия Ramble не может проверить, что обновления настоящие, поэтому сама не обновляется. Скачайте Ramble заново с ramble.is.";
@@ -296,7 +296,7 @@
 "Your display" = "Ваш экран";
 "Your microphone isn’t being recorded." = "Ваш микрофон не записывается.";
 "Your microphone isn’t being recorded" = "Ваш микрофон не записывается";
-"Your microphone isn’t being recorded (%@). The others in the call still are." = "Ваш микрофон не записывается (%@). Собеседники записываются.";
+"Your microphone isn’t being recorded (%@). The others in the call still are." = "Ваш микрофон не записывается (%@).";
 "Your microphone wasn’t recorded." = "Ваш микрофон не записался.";
 "Your microphone went quiet %@ ago" = "Звук микрофона пропал %@ назад";
 "Your microphone went quiet." = "Звук микрофона пропал.";
@@ -547,7 +547,7 @@
 "Ramble: paused" = "Ramble: пауза";
 "Ramble: ready to dictate" = "Ramble: можно диктовать";
 "Ramble: recording" = "Ramble: идёт запись";
-"Ramble: recording, but not the others in the call" = "Ramble: идёт запись, но без собеседников";
+"Ramble: recording, but not the others in the call" = "Ramble: идёт запись · Нет звука с этого Mac";
 "Ramble: recording, but not your microphone" = "Ramble: идёт запись, но без вашего микрофона";
 "Ramble: setup needed" = "Ramble: нужна настройка";
 "Ramble: turning on the microphone" = "Ramble: включение микрофона";
@@ -623,7 +623,7 @@
 "The unfinished dictation was empty, so it was deleted." = "Незаконченная диктовка была пустой, поэтому она удалена.";
 "There is no recent dictation to continue." = "Нет недавней диктовки, которую можно продолжить.";
 "Bookmark added at %@." = "Закладка поставлена: %@.";
-"Unfinished dictations are safe. For seven days you’ll find them in the menu under Recovered Recordings." = "Незаконченные диктовки целы. Семь дней они будут в меню, в пункте «Восстановленные записи».";
+"Unfinished dictations are safe. For seven days you’ll find them in the menu under Recovered Recordings." = "Незаконченные диктовки можно найти в меню, в пункте «Восстановленные записи».";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Перевод работает на этом Mac. Языки загружаются один раз: Системные настройки → Основные → Язык и регион.";
 "Translation needs macOS 15 or later." = "Для перевода нужна macOS 15 или новее.";
 "Download this language first in System Settings → General → Language & Region." = "Сначала загрузите этот язык: Системные настройки → Основные → Язык и регион.";
@@ -668,11 +668,11 @@
 "The connection was lost. Try again." = "Связь прервалась. Попробуйте ещё раз.";
 "Update Ramble on both devices, then try again." = "Обновите Ramble на обоих устройствах и попробуйте ещё раз.";
 "Ramble can’t see your network. Connect both devices to the same Wi-Fi and try again." = "Ramble не видит вашу сеть. Подключите оба устройства к одному Wi-Fi и попробуйте ещё раз.";
-"Your dictionary and your word count stay the same on all of them, over your own network, without the internet." = "Словарь и статистика одинаковые на всех. Они передаются по вашей сети, без интернета.";
+"Your dictionary and your word count stay the same on all of them, over your own network, without the internet." = "Словарь и общее число слов одинаковы на всех устройствах. Они синхронизируются по вашей сети, без интернета.";
 "Yes, the same" = "Да, то же";
 "Last synced: %@" = "Последняя синхронизация: %@";
 "Now answer on %@." = "Теперь ответьте на %@.";
-"Allow Ramble to use your local network in Settings." = "Разрешите Ramble доступ к локальной сети в Настройках.";
+"Allow Ramble to use your local network in Settings." = "Разрешите Ramble доступ к локальной сети в Системных настройках.";
 "Me" = "Я";
 "Not recognized" = "Не распознано";
 "The recording, moment by moment" = "Запись, момент за моментом";
@@ -725,7 +725,7 @@
 "Soft and steady, just a few more words until it knows me." = "Тихо и ровно, ещё несколько слов, чтобы он меня узнал.";
 "Speak in your other language — read anything nearby, or say what you did today." = "Говорите на другом языке: почитайте что-нибудь рядом или расскажите, чем занимались сегодня.";
 "This is my quiet voice, late at night or close to the screen." = "Это мой тихий голос, поздно ночью или близко к экрану.";
-"To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Чтобы не записывать чужие голоса, Ramble нужно ещё раз услышать, как вы читаете. Это займёт 15 секунд.";
+"To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Чтобы отсеивать чужие голоса, Ramble нужно ещё раз услышать, как вы читаете. Это займёт 15 секунд.";
 "When I whisper to myself, keep my words and leave the room out." = "Когда я шепчу себе под нос, сохрани мои слова, а шум вокруг не слушай.";
 "Whisper a little closer to the microphone." = "Шепчите чуть ближе к микрофону.";
 "Whisper again" = "Прошептать ещё раз";
@@ -814,6 +814,6 @@
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble не уверен, что это были вы. Не вставлено.";
 "That didn’t sound like you." = "Это не похоже на ваш голос.";
-"Someone else was talking. Ramble can leave out most of that." = "Рядом говорил кто-то ещё. Ramble может не записывать большую часть чужих слов.";
-"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Рядом говорил кто-то ещё. Добавьте свой голос, и Ramble не будет записывать большую часть чужих слов.";
+"Someone else was talking. Ramble can leave out most of that." = "Рядом говорил кто-то ещё. Ramble может убирать из текста большую часть чужих слов.";
+"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Рядом говорил кто-то ещё. Добавьте свой голос, и Ramble будет убирать из текста большую часть чужих слов.";
 "Only a guess from your lips. Not pasted." = "Это только догадка по губам. Не вставлено.";

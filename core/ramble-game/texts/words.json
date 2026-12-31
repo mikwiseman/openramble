@@ -80,7 +80,7 @@
   "twoNextSet": "Next six pages",
   "twoSet": "Your pages: {word}",
   "whisperEndAll": "The goose slept through all of it.",
-  "whisperEndCaught": "Ramble even caught {n} whispered words.",
+  "whisperEndCaught": "Words caught in a whisper: {n}.",
   "whisperEndCount": "You whispered {n} of {of} pages without waking the goose.",
   "whisperEndSome": "The goose opened one eye.",
   "whisperFront": "Can you read without waking the goose?",

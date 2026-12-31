@@ -64,10 +64,12 @@ final class CaptureHealthTests: XCTestCase {
         XCTAssertEqual(make(elapsed: 3.5, health: health(buffers: true)), .unheard(elapsed: 3.5))
         XCTAssertEqual(make(elapsed: 3.5, health: health(buffers: false)), .unheard(elapsed: 3.5))
         let state = CaptureHealth.unheard(elapsed: 3.5)
-        XCTAssertEqual(state.title, "Only your microphone is being recorded")
+        XCTAssertTrue(state.title?.contains("Mac") == true)
+        XCTAssertEqual(state.title, CaptureHealth.unavailable(reason: "tap").title)
         XCTAssertEqual(state.role, .attention)
         XCTAssertTrue(state.marksRecordingDegraded)
-        XCTAssertEqual(state.announcement, "The others in the call aren’t being recorded.")
+        XCTAssertTrue(state.announcement?.contains("Mac") == true)
+        XCTAssertFalse(state.announcement?.contains("microphone") == true)
         XCTAssertTrue(state.detail?.contains("open Ramble again") ?? false, "a grant to a running process needs a relaunch")
     }
 
@@ -82,7 +84,8 @@ final class CaptureHealthTests: XCTestCase {
     func testAMinuteOfSilenceAfterSoundIsWorthSaying() {
         let state = make(elapsed: 600, health: health(audibleSecondsAgo: 125))
         XCTAssertEqual(state, .wentSilent(secondsSinceSound: 125))
-        XCTAssertEqual(state.title, "The others went quiet 2 min ago")
+        XCTAssertTrue(state.title?.contains(RecordingTime.brief(125)) == true)
+        XCTAssertTrue(state.announcement?.contains("Mac") == true)
         XCTAssertEqual(state.role, .attention)
         XCTAssertTrue(state.marksRecordingDegraded)
     }
@@ -127,6 +130,7 @@ final class CaptureHealthTests: XCTestCase {
         XCTAssertTrue(unheard.marksRecordingDegraded)
         XCTAssertEqual(unheard.announcement, "Your microphone isn’t being recorded.")
         XCTAssertTrue(unheard.detail?.contains("another app is using it") ?? false)
+        XCTAssertFalse(unheard.detail?.contains("call") == true, "also shown for a voice note")
     }
 
     func testAHeardMicrophoneIsCapturingAndSilenceHasToAge() {

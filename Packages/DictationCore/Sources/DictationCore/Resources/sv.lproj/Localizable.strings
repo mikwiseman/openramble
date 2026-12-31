@@ -119,7 +119,7 @@
 "Move recording to Trash" = "Flytta inspelningen till papperskorgen";
 "Move selected recordings to Trash" = "Flytta markerade inspelningar till papperskorgen";
 "Move to Trash" = "Flytta till papperskorgen";
-"Neither you nor the others in this call were recorded." = "Varken du eller de andra i samtalet spelades in.";
+"Neither you nor the others in this call were recorded." = "Varken ljudet från din mikrofon eller ljudet från den här Macen spelades in.";
 "No display available" = "Ingen skärm tillgänglig";
 "No recording is running." = "Ingen inspelning pågår.";
 "No recordings kept yet." = "Inga sparade inspelningar än.";
@@ -132,15 +132,15 @@
 "Not enough free space to record. Free up at least 500 MB and try again." = "Inte tillräckligt med ledigt utrymme för att spela in. Frigör minst 500 MB och försök igen.";
 "Not transcribed" = "Inte transkriberad";
 "Nothing dictated yet." = "Inget dikterat än.";
-"No sound comes from your microphone. Maybe another app is using it, or it’s muted. The others in the call are still being recorded." = "Det kommer inget ljud från din mikrofon. En annan app kanske använder den, eller så är ljudet avstängt. De andra i samtalet spelas fortfarande in.";
+"No sound comes from your microphone. Maybe another app is using it, or it’s muted. The others in the call are still being recorded." = "Det kommer inget ljud från din mikrofon. En annan app kanske använder den, eller så är ljudet avstängt.";
 "Nothing to import. Every phrase in the file is already in the dictionary." = "Inget att importera. Alla fraser i filen finns redan i ordlistan.";
 "Nothing to import." = "Inget att importera.";
 "Nothing to transcribe" = "Inget att transkribera";
 "Notices your dictation key and types the finished text at your cursor." = "Märker när du använder dikteringstangenten och skriver den färdiga texten vid markören.";
 "Off" = "Av";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "På ett externt tangentbord utan 🌐-tangent startar dikteringen inte alls.";
-"Only your microphone is being recorded" = "Bara din mikrofon spelas in";
-"Only your microphone was recorded. The others in this call weren’t." = "Bara din mikrofon spelades in, inte de andra i samtalet.";
+"Only your microphone is being recorded" = "Inget ljud från den här Macen";
+"Only your microphone was recorded. The others in this call weren’t." = "Ljudet från den här Macen spelades inte in.";
 "Open System Settings" = "Öppna Systeminställningar";
 "Opens the folder with the saved sound" = "Öppnar mappen med det sparade ljudet";
 "Others" = "Andra";
@@ -249,12 +249,12 @@
 "The microphone you chose isn't connected. Dictation is using the system default." = "Mikrofonen du valde är inte ansluten. Dikteringen använder systemets förvalda mikrofon.";
 "The speech model didn’t start. Download it again: %@ MB." = "Talmodellen startade inte. Hämta den igen: %@ MB.";
 "The model's file list is corrupted: %@" = "Modellens fillista är skadad: %@";
-"The others in the call are being recorded." = "De andra i samtalet spelas in.";
-"The others in the call aren’t being recorded." = "De andra i samtalet spelas inte in.";
-"The others in the call aren’t being recorded (%@). Only your microphone is." = "De andra i samtalet spelas inte in (%@). Bara din mikrofon spelas in.";
-"The others in this call were recorded. Your microphone wasn’t." = "De andra i samtalet spelades in, men inte din mikrofon.";
-"The others went quiet %@ ago" = "De andra tystnade för %@ sedan";
-"The others in the call went quiet." = "De andra i samtalet tystnade.";
+"The others in the call are being recorded." = "Ljudet från den här Macen spelas in.";
+"The others in the call aren’t being recorded." = "Inget ljud från den här Macen.";
+"The others in the call aren’t being recorded (%@). Only your microphone is." = "Inget ljud från den här Macen (%@).";
+"The others in this call were recorded. Your microphone wasn’t." = "Ljudet från den här Macen spelades in, men inte ljudet från din mikrofon.";
+"The others went quiet %@ ago" = "Inget ljud från den här Macen på %@";
+"The others in the call went quiet." = "Det kommer inte längre något ljud från den här Macen.";
 "The recording could not be read. %@" = "Inspelningen kunde inte läsas. %@";
 "The recording ended, but it couldn’t be saved: %@" = "Inspelningen är slut, men den kunde inte sparas: %@";
 "The recording is in an unexpected format." = "Inspelningen har ett oväntat format.";
@@ -263,7 +263,7 @@
 "The rest of this recording is being transcribed. The audio is complete." = "Resten av inspelningen transkriberas. Ljudet är komplett.";
 "The speech model isn't ready yet." = "Talmodellen är inte redo än.";
 "The transcript can't be saved. The recording continues." = "Transkriptionen kan inte sparas. Inspelningen fortsätter.";
-"Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Ljudet är sparat, så inget har gått förlorat. Ramble raderar det efter sju dagar.";
+"Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "När Ramble är öppet raderas inspelningar som är äldre än 7 dagar. Om mappen blir full kan de raderas tidigare.";
 "This Mac can't record other apps' audio" = "Den här Macen kan inte spela in ljud från andra appar";
 "This Mac restricts camera access. Turn off the bubble to record your screen." = "Den här Macen begränsar åtkomsten till kameran. Stäng av bubblan för att spela in skärmen.";
 "This copy of Ramble can’t check that updates are genuine, so it doesn’t update itself. Download Ramble again from ramble.is." = "Den här kopian av Ramble kan inte kontrollera att uppdateringar är äkta, så den uppdaterar inte sig själv. Hämta Ramble igen från ramble.is.";
@@ -296,7 +296,7 @@
 "Your display" = "Din skärm";
 "Your microphone isn’t being recorded." = "Din mikrofon spelas inte in.";
 "Your microphone isn’t being recorded" = "Din mikrofon spelas inte in";
-"Your microphone isn’t being recorded (%@). The others in the call still are." = "Din mikrofon spelas inte in (%@). De andra i samtalet spelas fortfarande in.";
+"Your microphone isn’t being recorded (%@). The others in the call still are." = "Din mikrofon spelas inte in (%@).";
 "Your microphone wasn’t recorded." = "Din mikrofon spelades inte in.";
 "Your microphone went quiet %@ ago" = "Din mikrofon tystnade för %@ sedan";
 "Your microphone went quiet." = "Din mikrofon tystnade.";
@@ -547,7 +547,7 @@
 "Ramble: paused" = "Ramble: pausad";
 "Ramble: ready to dictate" = "Ramble: redo att diktera";
 "Ramble: recording" = "Ramble: spelar in";
-"Ramble: recording, but not the others in the call" = "Ramble: spelar in, men inte de andra i samtalet";
+"Ramble: recording, but not the others in the call" = "Ramble: spelar in · Inget ljud från den här Macen";
 "Ramble: recording, but not your microphone" = "Ramble: spelar in, men inte din mikrofon";
 "Ramble: setup needed" = "Ramble: konfiguration krävs";
 "Ramble: turning on the microphone" = "Ramble: slår på mikrofonen";
@@ -623,7 +623,7 @@
 "The unfinished dictation was empty, so it was deleted." = "Den ofullständiga dikteringen var tom, så den raderades.";
 "There is no recent dictation to continue." = "Det finns ingen nyligen gjord diktering att fortsätta med.";
 "Bookmark added at %@." = "Bokmärke satt vid %@.";
-"Unfinished dictations are safe. For seven days you’ll find them in the menu under Recovered Recordings." = "Ofullständiga dikteringar är i säkerhet. I sju dagar hittar du dem i menyn under ”Återställda inspelningar”.";
+"Unfinished dictations are safe. For seven days you’ll find them in the menu under Recovered Recordings." = "Du hittar ofullständiga dikteringar i menyn under ”Återställda inspelningar”.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "Översättningen sker på den här Macen. Hämta språken en gång i Systeminställningar → Allmänt → Språk och region.";
 "Translation needs macOS 15 or later." = "Översättning kräver macOS 15 eller senare.";
 "Download this language first in System Settings → General → Language & Region." = "Hämta först det här språket i Systeminställningar → Allmänt → Språk och region.";
@@ -672,7 +672,7 @@
 "Yes, the same" = "Ja, samma";
 "Last synced: %@" = "Senast synkad: %@";
 "Now answer on %@." = "Svara nu på %@.";
-"Allow Ramble to use your local network in Settings." = "Tillåt Ramble att använda ditt lokala nätverk i Inställningar.";
+"Allow Ramble to use your local network in Settings." = "Tillåt Ramble att använda ditt lokala nätverk i Systeminställningar.";
 "Me" = "Jag";
 "Not recognized" = "Inte igenkänt";
 "The recording, moment by moment" = "Inspelningen, stund för stund";
@@ -697,7 +697,7 @@
 "Save picture" = "Spara bild";
 "Couldn’t save the file" = "Filen kunde inte sparas";
 "Coffee machines, open offices and trains are all fine by me." = "Kaffemaskiner, öppna kontor och tåg går hur bra som helst för mig.";
-"I talk, Ramble types, and the room stays out of it." = "Jag pratar, Ramble skriver och rummet stannar utanför.";
+"I talk, Ramble types, and the room stays out of it." = "Jag pratar, Ramble skriver och bakgrundsljuden kommer inte med.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Det här är min röst en vanlig dag, i vanligt tempo.";
 "When someone else speaks, leave their words where they are." = "När någon annan pratar, låt deras ord vara.";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ramble kan inte skilja din röst från andras just nu. Titta under ”Min röst” i Inställningar.";
@@ -726,7 +726,7 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Prata på ditt andra språk: läs något i närheten eller berätta vad du har gjort i dag.";
 "This is my quiet voice, late at night or close to the screen." = "Det här är min tysta röst, sent på natten eller nära skärmen.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "För att utelämna andra röster behöver Ramble höra dig läsa en gång till. Det tar 15 sekunder.";
-"When I whisper to myself, keep my words and leave the room out." = "När jag viskar för mig själv, behåll mina ord och låt rummet stanna utanför.";
+"When I whisper to myself, keep my words and leave the room out." = "Skriv ner mina ord och bortse från bakgrundsljuden när jag viskar för mig själv.";
 "Whisper a little closer to the microphone." = "Viska lite närmare mikrofonen.";
 "Whisper again" = "Viska igen";
 "Whisper again…" = "Viska igen…";
@@ -799,7 +799,7 @@
 "Your voice wasn't heard. Not pasted." = "Din röst hördes inte. Inget klistrades in.";
 
 /* LoudEmptyTake */
-"Read it again" = "Läs igen";
+"Read it again" = "Transkribera igen";
 "Transcribe anyway" = "Transkribera ändå";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */

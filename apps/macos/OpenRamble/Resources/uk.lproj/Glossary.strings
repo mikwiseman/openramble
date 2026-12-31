@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Готово. Утримуйте %@ і говоріть.";
 "Listening. Press %@ to finish." = "Слухаю. Натисніть %@, щоб завершити.";
 "Paused. Press %@ to finish." = "Призупинено. Натисніть %@, щоб завершити.";
-"only your microphone" = "лише ваш мікрофон";
+"only your microphone" = "без звуку з Mac";
 "not your microphone" = "ваш мікрофон не записується";
 "no sound coming in" = "звуку немає";
 
@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Видалити старіші диктування?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Якщо тексту не вийшло, звук може зберігатися, доки ви не вийдете з Ramble. Незавершені диктування чекають у меню, у пункті «Відновлені записи». Ramble видаляє їх через 7 днів або коли ви наступного разу відкриєте його.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Якщо тексту не вийшло, звук може зберігатися, доки ви не вийдете з Ramble. Незавершені диктування чекають у меню, у пункті «Відновлені записи». Поки Ramble працює, він видаляє аудіозаписи, старші за 7 днів. Якщо папка заповниться, він може видалити їх раніше.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Буде видалено збережені диктування разом зі звуком, зокрема закріплені диктування та звук із папки «Відновлені записи».";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Диктування, старші за %@, та їхній звук буде видалено з цього Mac. Закріплені залишаться.";
 "Export or delete" = "Експортувати або видалити";
@@ -118,7 +118,7 @@
 "Add a device nearby…" = "Додати пристрій поруч…";
 "Show my devices…" = "Показати мої пристрої…";
 "Remove %@" = "Вилучити %@";
-"Share your dictionary and word count between your devices, without the internet." = "Спільні словник і статистика на ваших пристроях, без інтернету.";
+"Share your dictionary and word count between your devices, without the internet." = "Спільний словник і лічильник слів на ваших пристроях без інтернету.";
 
 /* RecordingParts */
 "Finding out who said what" = "З’ясовую, хто що сказав";
@@ -180,7 +180,7 @@
 "my voice" = "з моїм голосом";
 "no voice" = "без голосу";
 "the Mac’s sound" = "зі звуком Mac";
-"no sound" = "без звуку";
+"no sound" = "без звуку з Mac";
 "my camera" = "з моєю камерою";
 "no camera" = "без камери";
 
@@ -373,7 +373,7 @@
 "The last lesson made nothing better, so nothing changed." = "Останній урок нічого не покращив, тому нічого не змінилося.";
 "The last lesson broke off. Ramble tries again another night." = "Останній урок перервався. Ramble спробує знову іншої ночі.";
 "A lesson needs %@ GB of free space on this Mac." = "Для уроку потрібно %@ ГБ вільного місця на цьому Mac.";
-"Ramble does not learn in Low Power Mode." = "У режимі низького енергоспоживання Ramble не вчиться.";
+"Ramble does not learn in Low Power Mode." = "У режимі економії заряду Ramble не вчиться.";
 "Deleting what Ramble learned" = "Видаляється те, що вивчив Ramble";
 "Delete what it learned…" = "Видалити вивчене…";
 "Delete what Ramble learned?" = "Видалити те, що вивчив Ramble?";
@@ -412,8 +412,8 @@
 "Ramble uses this word only where it fits." = "Ramble пише це слово лише там, де воно доречне.";
 
 /* Privacy & Credits */
-"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Після видалення залишаться записи, файли, статистика, словник і голос. Залишиться і те, чого Ramble навчився з ваших диктувань.";
-"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Після видалення залишаться записи, файли, статистика, словник і голос.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Після видалення залишаться записи, файли, загальна кількість слів, словник і голос. Залишиться і те, чого Ramble навчився з ваших диктувань.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Після видалення залишаться записи, файли, загальна кількість слів, словник і голос.";
 "Couldn’t delete your voice completely. Ramble will try again next time it starts." = "Не вдалося повністю видалити ваш голос. Ramble спробує знову під час наступного запуску.";
 "Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts." = "Не вдалося видалити те, що Ramble дізнався про ваші губи. Ramble спробує знову під час наступного запуску.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Не вдалося видалити все, чого навчився Ramble. Ramble спробує знову під час наступного запуску.";
@@ -454,8 +454,8 @@
 "Close" = "Закрити";
 "Clear" = "Очистити";
 "Speak your first sentence." = "Скажіть своє перше речення.";
-"Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "Спеціальні можливості вимкнено, тож спробуйте просто тут. Введення в інших програмах можна ввімкнути будь-коли.";
-"That is how it works. Turn on Accessibility in Settings to type in any app." = "Ось так це працює. Увімкніть Спеціальні можливості в налаштуваннях, щоб друкувати в будь-якій програмі.";
+"Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "Дозвіл «Доступність» вимкнено, тож спробуйте просто тут. Введення в інших програмах можна ввімкнути будь-коли.";
+"That is how it works. Turn on Accessibility in Settings to type in any app." = "Ось так це працює. Увімкніть «Доступність» у Системних параметрах, щоб друкувати в будь-якій програмі.";
 "Try saying" = "Спробуйте сказати";
 "Your first sentence" = "Ваше перше речення";
 "“Hello Ramble, this is my first sentence.”" = "«Привіт, Ramble, це моє перше речення».";
@@ -507,7 +507,7 @@
 "%@ spoken, not typed." = "%@ сказано, а не надруковано.";
 "I talk most around %@." = "Найбільше я говорю близько %@.";
 "My fastest dictation: %@." = "Найшвидше диктування: %@.";
-"%@ words a minute" = "%@ слів/хв";
+"%@ words a minute" = "%@ сл./хв";
 "Usually %@. People type about %@." = "Зазвичай %@. Друкують люди приблизно зі швидкістю %@.";
 "How often do I say %@?" = "Як часто я кажу %@?";
 "Not yet." = "Поки жодного разу.";
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "«Більше нікому не треба це чути».";
 "Whispering works in any app, too." = "Шепотіти теж можна в будь-якій програмі.";
 "Lip reading added the underlined words." = "Підкреслені слова додало читання по губах.";
-"Lip reading took out words that someone else said." = "Читання по губах прибрало слова, які сказав хтось інший.";
+"Lip reading took out words that someone else said." = "Під час читання по губах деякі слова зникли.";
 "Lip reading changed nothing this time." = "Цього разу читання по губах нічого не змінило.";
 "That was your normal voice, not a whisper. Try again, softer." = "Це був звичайний голос, а не шепіт. Спробуйте ще раз, тихіше.";
 "Add my whisper" = "Додати мій шепіт";
