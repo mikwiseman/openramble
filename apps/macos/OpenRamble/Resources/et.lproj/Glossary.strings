@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Valmis. Hoidke all klahvi %@ ja rääkige.";
 "Listening. Press %@ to finish." = "Kuulan. Lõpetamiseks vajutage klahvi %@.";
 "Paused. Press %@ to finish." = "Pausil. Lõpetamiseks vajutage klahvi %@.";
-"only your microphone" = "ainult teie mikrofon";
+"only your microphone" = "ilma Maci helita";
 "not your microphone" = "teie mikrofoni ei salvestata";
 "no sound coming in" = "heli ei tule";
 
@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Kas kustutada vanemad dikteerimised?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Kui teksti ei tulnud, võib heli alles jääda, kuni Ramble’i sulgete. Lõpetamata dikteerimised ootavad menüüs „Taastatud salvestised“ all. Ramble kustutab need 7 päeva pärast või siis, kui selle järgmine kord avate.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Kui teksti ei tulnud, võib heli alles jääda, kuni Ramble’i sulgete. Lõpetamata dikteerimised ootavad menüüs „Taastatud salvestised“ all. Töötamise ajal kustutab Ramble üle 7 päeva vanad salvestised. Kui kaust saab täis, võib see juhtuda varem.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Salvestatud dikteerimised ja nende heli kustutatakse, sealhulgas kinnitatud dikteerimised ja heli kaustas „Taastatud salvestised“.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Üle %@ vanad dikteerimised ja nende heli kustutatakse sellest Macist. Eraldi säilitatud jäävad alles.";
 "Export or delete" = "Ekspordi või kustuta";
@@ -180,7 +180,7 @@
 "my voice" = "minu häälega";
 "no voice" = "ilma hääleta";
 "the Mac’s sound" = "Maci heliga";
-"no sound" = "ilma helita";
+"no sound" = "ilma Maci helita";
 "my camera" = "minu kaameraga";
 "no camera" = "ilma kaamerata";
 
@@ -454,8 +454,8 @@
 "Close" = "Sulge";
 "Clear" = "Tühjenda";
 "Speak your first sentence." = "Ütle oma esimene lause.";
-"Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "Hõlbustus on välja lülitatud, seega proovi siin. Teistes rakendustes tippimise saad igal ajal lubada.";
-"That is how it works. Turn on Accessibility in Settings to type in any app." = "Nii see töötabki. Lülita Seadetes sisse Hõlbustus, et tippida igas rakenduses.";
+"Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "Accessibility-luba on välja lülitatud, seega proovige siin. Teistes rakendustes tippimise saate igal ajal lubada.";
+"That is how it works. Turn on Accessibility in Settings to type in any app." = "Nii see töötabki. Lülitage rakenduses System Settings sisse Accessibility, et tippida igas rakenduses.";
 "Try saying" = "Proovi öelda";
 "Your first sentence" = "Sinu esimene lause";
 "“Hello Ramble, this is my first sentence.”" = "„Tere Ramble, see on minu esimene lause.“";
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "„Keegi teine ei pea seda kuulma.“";
 "Whispering works in any app, too." = "Ka sosistamine töötab igas rakenduses.";
 "Lip reading added the underlined words." = "Allajoonitud sõnad lisas huultelt lugemine.";
-"Lip reading took out words that someone else said." = "Huultelt lugemine eemaldas sõnad, mida ütles keegi teine.";
+"Lip reading took out words that someone else said." = "Huultelt lugemine jättis mõned sõnad välja.";
 "Lip reading changed nothing this time." = "Huultelt lugemine ei muutnud seekord midagi.";
 "That was your normal voice, not a whisper. Try again, softer." = "See oli teie tavaline hääl, mitte sosin. Proovige uuesti, vaiksemalt.";
 "Add my whisper" = "Lisa minu sosin";

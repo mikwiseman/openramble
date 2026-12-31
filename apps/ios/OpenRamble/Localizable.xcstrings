@@ -11108,7 +11108,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopeerib selle, kui see on valmis. Lõikelaud jääb sellesse %@'i."
+            "value": "Kopeerib rakenduses dikteeritud teksti ainult selle seadme (%@) lõikelauale."
           }
         },
         "fi": {
@@ -18732,7 +18732,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iga dikteerimise heli jääb alles. Puudutage mis tahes sõna, et kuulata just seda kohta."
+            "value": "Avage koos heliga salvestatud dikteerimine ja puudutage sõna, et seda kuulda."
           }
         },
         "fi": {
@@ -28826,7 +28826,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dikteerimisi veel pole."
+            "value": "Salvestatud teksti pole saadaval."
           }
         },
         "fi": {
@@ -48223,7 +48223,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seda heli ei õnnestunud lugeda."
+            "value": "Ramble ei saanud faili avada või dikteerimist salvestada."
           }
         },
         "fi": {
@@ -52091,7 +52091,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teie viimase dikteerimise sõnad."
+            "value": "Viimane tekstiga salvestatud dikteerimine."
           }
         },
         "fi": {
@@ -58939,7 +58939,7 @@
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kirjutab helifailis öeldud sõnad üles, selles seadmes. Fail säilitatakse Ramble'is dikteerimisena."
+            "value": "Kirjutab helifailis öeldud sõnad üles, selles seadmes. Selleks peab Ramble saama dikteerimise salvestada."
           }
         },
         "fi": {
