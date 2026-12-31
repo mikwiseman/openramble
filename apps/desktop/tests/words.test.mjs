@@ -183,6 +183,7 @@ test("neither Stop nor the time limit promises to save a recording", () => {
     sk: /uložená|uloží/iu,
     sl: /ohrani/iu,
     sv: /sparas|sparar/iu,
+    uk: /збережено|зберігає/iu,
   };
   const promises = [];
   for (const [code, verb] of Object.entries(saves)) {
@@ -191,4 +192,19 @@ test("neither Stop nor the time limit promises to save a recording", () => {
     }
   }
   assert.deepEqual(promises, []);
+});
+
+test("search names Settings as it appears in the window", () => {
+  const differs = ({ settings, "window.finds": heading }) => !heading.includes(settings);
+  assert.deepEqual(languages.filter((code) => differs(tables.desktop[code])), []);
+});
+
+test("a memory error points to the retry button in this tab", () => {
+  assert.deepEqual(languages.filter((code) => !browser[code]["web.memory"].includes(tables.desktop[code]["voice.retry"])), []);
+});
+
+test("the count in Walk and the recording tab use the same word for bookmarks", () => {
+  const name = (count) => count.split(/[,:]/)[0].trim();
+  const differs = (code) => name(tables.android[code].flags_count) !== name(tables.desktop[code]["recording.moments"]);
+  assert.deepEqual(languages.filter(differs), []);
 });
