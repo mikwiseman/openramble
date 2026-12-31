@@ -840,7 +840,7 @@ final class ScreenReaderTests: XCTestCase {
 
     /// Everything is here, and "Try it" was pressed in Settings.
     private func tryOut(
-        _ scene: AroundScene, saying words: String, table: NextTable? = nil, inTheWindow: Bool = false
+        _ scene: AroundScene, saying words: String, table: NextTable? = nil
     ) async throws -> (AppState, WindowModel, NSWindow) {
         harness.permissions.microphoneGranted = true
         harness.permissions.accessibilityGranted = true
@@ -865,8 +865,7 @@ final class ScreenReaderTests: XCTestCase {
         let model = WindowModel()
         model.openSettings(.dictation)
         model.carryOut(.tryIt(scene))
-        let host = inTheWindow
-            ? showFront(RambleWindow(state: state, window: model)) : showFront(WelcomePage(state: state, window: model))
+        let host = showFront(WelcomePage(state: state, window: model))
         try await wait("the pad has the keyboard") { host.firstResponder is NSTextView }
         return (state, model, host)
     }
