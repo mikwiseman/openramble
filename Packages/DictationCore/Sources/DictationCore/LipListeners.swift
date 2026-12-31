@@ -238,7 +238,7 @@ public struct LipListeners: Sendable {
         of seen: LipReading, besides english: String, _ own: String?, took: Duration, left: Duration?, in samples: [Float]
     ) async -> String? {
         guard let seeing, let own, seen.parts.isEmpty, let sight = seen.sight, !LipTeam.isNearly(own, english) else { return nil }
-        if let left, left < took * 1.5 { return nil }
+        if let left, left <= .zero || left < took * 1.5 { return nil }
         guard let sight = await sight(), !Task.isCancelled else { return nil }
         return possible(await seeing(english, sight, samples), in: samples)
     }
