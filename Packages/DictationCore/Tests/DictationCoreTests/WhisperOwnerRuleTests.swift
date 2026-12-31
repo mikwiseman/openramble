@@ -1805,6 +1805,38 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertFalse(mouth.mouth.isThePersons(), "it spares nobody a click once a voice is taught")
     }
 
+    /// The camera may still be reading for a silent take after the shorter
+    /// wait beside the English reader ends. Join the cancelled decision too.
+    func testALateFilmOfSomebodyNewGivesNoTrust() async throws {
+        let mine = "please send the brown letter"
+        let listeners = try XCTUnwrap(Self.withLips(second: mine, own: nil).lipListeners)
+        let clock = HandClock(), scope = TakeScope(clock: clock), camera = LipTakeCoordinator()
+        let number = camera.beginTake(sessionID: scope.id)
+        let gate = Gate(), finished = ReadyLatch<Bool>()
+        let film = Task {
+            await gate.pass()
+            return LipReading(sentence: mine, sureness: -0.1) { _ in nil }
+        }
+        let look = LipLook(mouth: camera.mouth, take: (camera, number), read: { await film.value })
+        let decision = Task {
+            await look.decide(in: scope, upTo: .zero, orWhileSeen: .milliseconds(800)) {
+                let said = await listeners.sentenceOfSomebodyNew(
+                    free: mine, following: mine, ears: mine, look: look, othersWereLouder: false, in: Self.whisperNoise
+                )
+                finished.resolve(Task.isCancelled)
+                return said
+            }
+        }
+        await clock.hasSleeper(until: clock.start + .milliseconds(800))
+        clock.advance(by: .seconds(1))
+        let said = await decision.value
+        XCTAssertNil(said)
+        await gate.open()
+        let cancelled = await finished.wait(upTo: .seconds(5))
+        XCTAssertEqual(cancelled, true)
+        XCTAssertFalse(camera.mouth.isKnown())
+    }
+
     /// A colleague leans over and looks into the camera, a minute after the lips were right. The ears hear the
     /// person as well as ever, and the lips say something else altogether.
     func testAnotherFaceInThePictureChangesNothing() async throws {

@@ -62,7 +62,7 @@ extension AppState {
         let isFirst = !knowsVoice, input = preferredInputDeviceID
         let level = Task { await Self.inputLevel(of: input) }
         readingLesson = ReadingLesson(
-            reading, knowsMouth: resolvedLipTakeCoordinator().remembersMouth,
+            reading, knowsMouth: knowsVoice && resolvedLipTakeCoordinator().remembersMouth,
             surroundings: .init(
                 voice: voiceOfSound ?? { [speakerDiarizer] in
                     await speakerDiarizer.voiceEmbedding(samples: $0, modelDirectory: folder)

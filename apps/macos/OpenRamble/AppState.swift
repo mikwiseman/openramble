@@ -10705,6 +10705,7 @@ public final class AppState {
                 // Up to 0.76 the switch of the lips outlived the voice that was deleted. A new voice
                 // alone opens no camera: whoever wants it says so, or reads into it now.
                 if !knowsVoice, readsMyLips, !lipsWereAskedFor, !isReadingLines { turnOffLips() }
+                if !isReadingLines || readingLesson?.knowsMouth != true { forgetYourMouth() }
                 voiceLockProfiles = [key: profile]
                 clearVoiceCleanerOwner()
                 try? threeMicDirectionStore?.clear()

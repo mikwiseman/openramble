@@ -216,7 +216,7 @@ extension DictationController {
             // would have asked the second one.
             let ears = unasked ?? voice, heard = unasked == nil ? voice.words(orFirst: recognized.text) : recognized.text
             let free = second.map(\.text).joined(separator: " "), own = followed
-            let seen = LipLook(mouth: look.mouth, read: { await looking.value })
+            let seen = LipLook(mouth: look.mouth, take: look.take, read: { await looking.value })
             look.sawNobody = { camera.currentValue == false }
             let said = await look.decide(in: scope, upTo: .zero, orWhileSeen: look.left() ?? .zero) {
                 await listeners.sentenceOfSomebodyNew(
