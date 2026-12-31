@@ -233,7 +233,7 @@
     "web.unreached": "Échec du téléchargement. Vérifiez votre connexion et réessayez.",
     "web.busy": "Le serveur du modèle vocal ne fonctionne pas en ce moment. Réessayez plus tard.",
     "web.damaged": "Le modèle vocal est endommagé. Téléchargez-le à nouveau.",
-    "web.memory": "Il n’y a pas assez de mémoire pour le modèle vocal. Fermez cet onglet et rouvrez la page.",
+    "web.memory": "Il n’y a pas assez de mémoire pour le modèle vocal. Libérez de la mémoire, puis cliquez sur « Réessayer » dans cet onglet.",
     "web.broken": "Un problème est survenu. Réessayez.",
     "web.unreadable": "Ce fichier ne contient aucun son que Ramble puisse lire.",
     "web.old": "Ramble ne fonctionne pas dans ce navigateur. Dans l’app, si.",
