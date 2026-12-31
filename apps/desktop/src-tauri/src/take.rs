@@ -202,6 +202,24 @@ impl Ending {
             Ending::NoMicrophone | Ending::MicrophonePermission => Duration::from_secs(3),
         }
     }
+
+    /// Whether this ending reports a failed, lost, cut, or withheld dictation
+    /// that must not be overwritten by a routine notice or dropped behind
+    /// waiting words.
+    pub fn is_loss(self) -> bool {
+        matches!(
+            self,
+            Ending::VoiceLocked
+                | Ending::VoiceLockedHeld
+                | Ending::NothingRecognized
+                | Ending::NothingRecognizedHeld
+                | Ending::Failed
+                | Ending::FailedHeld
+                | Ending::Truncated
+                | Ending::NoMicrophone
+                | Ending::MicrophonePermission
+        )
+    }
 }
 
 /// A correction belongs to these waiting words only. Sending it with the
@@ -374,6 +392,11 @@ impl Block {
                     | Ending::FailedHeld
             }
         )
+    }
+
+    /// Whether this block reports a failed, lost, cut, or withheld dictation.
+    pub fn is_loss(&self) -> bool {
+        matches!(self, Block::Ending { ending } if ending.is_loss())
     }
 
     /// What this state turns into on its own, and after how long.
