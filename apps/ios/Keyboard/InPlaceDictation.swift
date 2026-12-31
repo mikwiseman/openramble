@@ -77,6 +77,8 @@ final class InPlaceDictation {
     @ObservationIgnored private var gettingReady: Task<Void, Never>?
     /// The model being opened, or open. Once for all the takes of one visit.
     @ObservationIgnored private var opening: Task<Void, any Error>?
+    @ObservationIgnored private var openToken = 0
+    @ObservationIgnored private var modelLoaded = false
     @ObservationIgnored private var idleMonitor: Task<Void, Never>?
     @ObservationIgnored private var take: Running?
     @ObservationIgnored private(set) var isAway = true
@@ -167,8 +169,16 @@ final class InPlaceDictation {
         }
         // The press may be quicker than `getReady`.
         if let home { microphone.attach(to: home) }
-        if opening == nil { windowSeconds = KeyboardMemory.maxSeconds(headroom: Int(os_proc_available_memory())) }
+        let fresh = KeyboardMemory.maxSeconds(headroom: Int(os_proc_available_memory()), modelOpen: modelLoaded)
+        if opening == nil || modelLoaded {
+            windowSeconds = fresh
+        } else if let fresh {
+            windowSeconds = min(windowSeconds ?? fresh, fresh)
+        } else {
+            windowSeconds = nil
+        }
         guard let folder = KeyboardTakes.folder(), let seconds = windowSeconds else {
+            if windowSeconds == nil, opening != nil { await unloadModel() }
             startProblem = String(localized: "Not enough memory. Close other apps and try again.")
             return false
         }
@@ -264,12 +274,11 @@ final class InPlaceDictation {
     /// unless memory headroom falls below the keyboard's minimum budget.
     func handleMemoryWarning() {
         guard phase == .idle, opening != nil else { return }
-        let headroom = Int(os_proc_available_memory())
         Task { [weak self] in
-            guard let self else { return }
-            if headroom > 0 && KeyboardMemory.maxSeconds(headroom: headroom) == nil {
-                self.opening = nil
-                await self.writer.unload()
+            guard let self, self.phase == .idle, self.opening != nil else { return }
+            let headroom = Int(os_proc_available_memory())
+            if headroom > 0 && KeyboardMemory.maxSeconds(headroom: headroom, modelOpen: self.modelLoaded) == nil {
+                await self.unloadModel()
             } else {
                 await self.writer.trimMemory()
             }
@@ -324,8 +333,7 @@ final class InPlaceDictation {
         guard let words else {
             // The recording is in its file, and the app writes it when it
             // next opens. The engine is opened afresh for the next take.
-            opening = nil
-            await writer.unload()
+            await unloadModel()
             return .nothing(String(localized: "Couldn’t write here. The dictation is saved in Ramble."))
         }
         let passed = stoppedAt.duration(to: .now).components
@@ -372,13 +380,17 @@ final class InPlaceDictation {
         let writer = writer
         let book = polish
         let languages = KeyboardBridge.loadLanguages()
+        openToken += 1
+        let token = openToken
         let task = Task { @MainActor [weak self] in
             try await writer.prepareFirstAvailable(models)
             await writer.setActiveCPUThreads(Self.threads)
             await writer.know(book)
             await writer.expect(languages)
             await writer.warmUp()
-            if let self, !self.isAway, self.phase == .idle { self.scheduleIdleSessionLifecycle() }
+            guard let self, self.openToken == token else { return }
+            self.modelLoaded = true
+            if !self.isAway, self.phase == .idle { self.scheduleIdleSessionLifecycle() }
         }
         opening = task
         return task
@@ -410,10 +422,16 @@ final class InPlaceDictation {
                 isModelOpen: self.opening != nil
             )
             if decision2 == .sleepEngine {
-                self.opening = nil
-                await self.writer.unload()
+                await self.unloadModel()
             }
         }
+    }
+
+    private func unloadModel() async {
+        openToken += 1
+        opening = nil
+        modelLoaded = false
+        await writer.unload()
     }
 
     /// Puts the model down once the keyboard is away and nothing is being written.
@@ -421,7 +439,6 @@ final class InPlaceDictation {
         idleMonitor?.cancel()
         idleMonitor = nil
         guard isAway, phase == .idle, opening != nil else { return }
-        opening = nil
-        await writer.unload()
+        await unloadModel()
     }
 }
