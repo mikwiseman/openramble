@@ -80,6 +80,7 @@ struct DoorRow: View {
         .onHover { isHovered = $0 }
         .accessibilityLabel(title)
         .accessibilityHint(hint ?? "")
+        .accessibilityAddTraits(isOpen == true ? .isSelected : [])
     }
 }
 

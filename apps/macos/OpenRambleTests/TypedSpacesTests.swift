@@ -70,7 +70,24 @@ final class TypedSpacesTests: XCTestCase {
         type("y")
         XCTAssertFalse(state.isRamblePaused)
         XCTAssertEqual(text, "prioritize our build nowxy")
+
+        // And so have keys that nobody heard, because macOS had switched the listener off.
+        keys.front = { (2, 3_600) }
+        now += 20
+        type(" ")
+        XCTAssertTrue(state.isRamblePaused)
+        keys.missedKeys()
+        type("z")
+        XCTAssertTrue(state.isRamblePaused)
+        XCTAssertEqual(text, "prioritize our build nowxyz")
         state.cancelCurrentDictation()
+    }
+
+    /// The right button and a third one move the cursor, too.
+    func testEveryButtonOfTheMouseCounts() {
+        for button in [CGEventType.leftMouseDown, .rightMouseDown, .otherMouseDown] {
+            XCTAssertEqual(SystemSpacebarPauseInterceptor.sinceClick { $0 == button ? 2 : 3_600 }, 2)
+        }
     }
 
     func testAKeyIsKnownByWhetherItWrites() throws {

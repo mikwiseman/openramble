@@ -186,6 +186,42 @@ final class BattleRegressionTests: XCTestCase {
         XCTAssertTrue(deleted, "Delete All must delete wordless take rejected by History")
     }
 
+    func testLateWordlessTakeIsReportedWhileTheNextOneListens() async throws {
+        let file = Gate(), overlay = FakeOverlay()
+        let controller = DictationController(
+            capture: BattleRegCapture(samples: speechSamples, readableGate: file),
+            transcribe: { _ in throw CancellationError() },
+            transcribeSamples: { _ in ASRResult(text: "", audioDuration: 2, processingDuration: 0.01) },
+            inserter: BattleRegInserter(), overlay: overlay, sounds: FakeSounds(),
+            recoveryForegroundGrace: .milliseconds(10)
+        )
+        var archived = false
+        controller.onFinishedTake = { archived = $0.isLate; return true }
+        func begin() async {
+            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            let listening = await waitUntil { controller.state == .listening }
+            XCTAssertTrue(listening)
+        }
+        await begin()
+        controller.stop()
+        let idle = await waitUntil { controller.state == .idle }
+        XCTAssertTrue(idle)
+        await begin()
+        await file.open()
+        let kept = await waitUntil { archived }
+        XCTAssertTrue(kept)
+        XCTAssertEqual(controller.state, .listening)
+        let before = await overlay.dismissCount
+        controller.cancel()
+        let done = await waitUntil { controller.state == .idle }
+        XCTAssertTrue(done)
+        let end = ContinuousClock.now + .seconds(5)
+        while await overlay.dismissCount == before, ContinuousClock.now < end { await Task.yield() }
+        let shown = await overlay.notices
+        XCTAssertEqual(shown.map(\.topic), [.nothingRecognized])
+        XCTAssertEqual(shown.map(\.isOfEarlierTake), [true])
+    }
+
     // MARK: - SW-BUG-4: Delete All misses late rebuild after preserveForRetry or readableFile timeout
 
     func testDeleteAllDeletesLateRebuiltFileAfterPreserveTimeout() async throws {

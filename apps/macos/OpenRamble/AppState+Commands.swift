@@ -50,10 +50,10 @@ extension AppState {
         notify(DictationNotice(kind: .info, topic: .bookmarked, message: reason))
     }
 
-    /// ⌘C in the list: the chosen items as text, the oldest first, as they were
-    /// said.
+    /// ⌘C in the list: the chosen items as text, the oldest first, in the
+    /// version that is read.
     func copyItems(_ ids: Set<UUID>) -> Bool {
-        var texts = history.filter { ids.contains($0.id) }.map { ($0.date, activeText(for: $0)) }
+        var texts = history.filter { ids.contains($0.id) }.map { ($0.date, shownText(for: $0)) }
         for recording in recordings where ids.contains(recording.id) {
             texts.append((recording.startedAt, plainTranscript(recording.id)))
         }

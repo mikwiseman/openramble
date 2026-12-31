@@ -37,7 +37,7 @@ final class StillRecordingBanner {
     }
 
     private func makePanel() -> NSPanel {
-        let panel = FloatingPanel.make()
+        let panel = FloatingPanel.make(hasButtons: true)
         panel.sharingType = .none
         return panel
     }

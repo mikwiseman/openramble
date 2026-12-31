@@ -130,10 +130,13 @@ struct DictionaryPage: View {
     // MARK: What is done
 
     private func edit(_ row: DictionaryList.Row, _ proxy: ScrollViewProxy) {
-        if edited == nil { parked = window.dictionaryDraft }
-        edited = row
-        removal = nil
-        window.dictionaryDraft = row.draft
+        // A second click on the row that is being changed keeps what was typed.
+        if edited?.id != row.id {
+            if edited == nil { parked = window.dictionaryDraft }
+            edited = row
+            removal = nil
+            window.dictionaryDraft = row.draft
+        }
         // The fields are at the top, and the row can be far below them.
         withAnimation(still ? nil : Bauspiel.Motion.move) { proxy.scrollTo(Self.top, anchor: .top) }
     }

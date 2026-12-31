@@ -293,9 +293,8 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     @Environment(\.layoutDirection) private var direction
 
     private var field: NumbersField { answer.field }
-    private var last: Int { field.values.count - 1 }
     /// A field can become shorter than the place that was read out.
-    private var shown: Int? { place.flatMap { field.values.indices.contains($0) && !answer.isEmpty ? $0 : nil } }
+    private var shown: Int? { place.flatMap { field.counts($0) && !answer.isEmpty ? $0 : nil } }
     /// The bar in ink, which a screen reader reads: that one, or the one that the sentence speaks of.
     private var read: Int { shown ?? field.inInk }
     /// What was said there, if it is still here.
@@ -365,9 +364,14 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
     }
 
     private var bars: some View {
-        NumbersBars(values: field.values, below: field.below, inInk: field.inInk, place: $place)
+        NumbersBars(
+            values: field.values, below: field.below, inInk: field.inInk,
+            place: Binding(get: { shown }, set: { place = $0 })
+        )
         .contentShape(.rect)
-        .onTapGesture(perform: openRead)
+        .onTapGesture {
+            if let id = field.tapped(at: place).flatMap(leadsTo) { open(id) }
+        }
         .focusable(interactions: .activate)
         .focused($isFocused)
         .modifier(FocusRing(shape: .rect(cornerRadius: WindowSize.rowRadius, style: .continuous), isShown: isFocused))
@@ -401,7 +405,10 @@ private struct NumbersAnswerView<Value: View, Extra: View>: View {
         go(way == forward ? 1 : -1)
     }
 
-    private func go(_ step: Int) { place = min(last, max(0, read + step)) }
+    private func go(_ step: Int) {
+        let next = read + step
+        place = field.counts(next) ? next : read
+    }
 }
 
 /// The first mark begins where the bars do, the last ends with them, and the middle one stands under

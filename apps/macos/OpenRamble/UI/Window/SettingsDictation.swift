@@ -195,10 +195,7 @@ struct OnlyMeRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if state.has(.onlyMe) {
-                SettingRow(
-                    title: Setting.whoIsHeard.title,
-                    hint: L10n.mac("Leaves out most of what others say, but someone else’s whisper can get in.")
-                ) { turn }
+                turn
             } else {
                 SettingRow(title: Setting.whoIsHeard.title, hint: L10n.tr("Unavailable on this Mac")) { EmptyView() }
             }
@@ -215,12 +212,14 @@ struct OnlyMeRow: View {
 
     /// A voice that nobody has taught yet is taught first.
     private var turn: some View {
-        Toggle(Setting.whoIsHeard.title, isOn: Binding(
-            get: { state.isOn(.onlyMe) },
-            set: { if let first = state.turn(.onlyMe, on: $0) { window.carryOut(first) } }
-        ))
-        .toggleStyle(BlockSwitchStyle())
-        .labelsHidden()
+        SwitchRow(
+            title: Setting.whoIsHeard.title,
+            hint: L10n.mac("Leaves out most of what others say, but someone else’s whisper can get in."),
+            isOn: Binding(
+                get: { state.isOn(.onlyMe) },
+                set: { if let first = state.turn(.onlyMe, on: $0) { window.carryOut(first) } }
+            )
+        )
         // Not in the middle of a dictation, which has begun with one of the two.
         .disabled(state.dictationState != .idle)
     }
@@ -576,7 +575,7 @@ struct WindowSizeRow: View {
 
     /// Who makes it tiny should not have to fear missing something.
     private var hint: String? {
-        state.overlaySize == .normal ? nil : L10n.mac("It gets bigger when you need to do something.")
+        state.overlaySize == .normal ? nil : L10n.mac("It gets bigger when you point at it, or when you need to do something.")
     }
 }
 

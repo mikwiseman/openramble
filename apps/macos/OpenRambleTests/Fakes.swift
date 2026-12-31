@@ -6,6 +6,7 @@ import DictationCore
 import Foundation
 import LocalASR
 import os
+import QuartzCore
 
 /// Own crash-WAV: payload has already been dumped to disk, but the dimensions in the header are still
 /// zero because the process did not reach `WAVWriter.close()`. With `isClosed` it did.
@@ -1795,5 +1796,20 @@ final class FakeScreenRecordingCapture: ScreenRecordingCapturing {
     func updateBubblePosition(_ position: NormalizedPoint) {
         options.bubblePosition = position
         onBubbleChange?(options)
+    }
+}
+
+extension OverlayModel {
+    /// A voice for three seconds. No clock runs in a view that no window shows, so a picture of it had no lines.
+    func growLines() {
+        let field = size.reeds, now = CACurrentMediaTime()
+        updateInputLevel(0.8)
+        reeds.turn(to: .listening)
+        for frame in 0..<180 {
+            reeds.level = 0.8
+            reeds.move(
+                width: field.size.width / field.zoom, height: field.size.height / field.zoom, at: now - 3 + Double(frame) / 60
+            )
+        }
     }
 }

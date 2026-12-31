@@ -92,12 +92,21 @@ final class LoudEmptyTakeTests: XCTestCase {
         // Where others are in the sound, only the Russian helper's words are the person's.
         for (own, helped, expected) in [
             (own, "Встретимся завтра у старой библиотеки.", "Встретимся завтра у старой библиотеки."),
+            (own, String(repeating: "надо вернуться домой сегодня ", count: 6), nil),
             (own, nil, nil), (own, "Встретимся завтра.", nil), (english, "Meet me at the old library.", nil),
             ("Открой Safari и найди аптеку.", "Открой сафари и найди аптеку.", nil),
         ] as [(String, String?, String?)] {
             let text = await LoudEmptyTake.whisper(own, besidePeople: true, isEnglish: { $0.contains("Meet") }) { _ in helped }
             XCTAssertEqual(text, expected)
         }
+    }
+
+    func testTooManyWordsFromTheHelperLeaveTheFirstReadingAlone() async {
+        let own = "Meet me at noon."
+        let answer = await LoudEmptyTake.whisper(own, seconds: 1, isEnglish: { _ in true }) { _ in
+            "Meet me in the garden near the old pharmacy."
+        }
+        XCTAssertEqual(answer, own)
     }
 
     // MARK: - Helper retry language ordering & output filtering

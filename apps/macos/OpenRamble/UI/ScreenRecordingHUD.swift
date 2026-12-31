@@ -9,7 +9,7 @@ final class ScreenRecordingHUD {
 
     func show(state: AppState, displayID: UInt32?) {
         if panel == nil {
-            let made = FloatingPanel.make()
+            let made = FloatingPanel.make(hasButtons: true)
             FloatingPanel.fill(made, with: ScreenRecordingHUDView(state: state))
             panel = made
         }

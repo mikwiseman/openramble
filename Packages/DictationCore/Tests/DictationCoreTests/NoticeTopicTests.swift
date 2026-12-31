@@ -26,7 +26,10 @@ final class NoticeTopicTests: XCTestCase {
             .voiceNotChecked: .openRamble, .tooQuiet: .turnItUp, .guess: .undo,
         ])
 
-        // The next dictation takes all of them away. Only what is lost for good is said after it.
-        XCTAssertEqual(Set(NoticeTopic.allCases.filter(\.outlastsTheNextTake)), [.speechIsLost, .clipboardIsLost])
+        // The next dictation takes all of them away. Words that did not arrive, and what is lost, are told after it.
+        XCTAssertEqual(Set(NoticeTopic.allCases.filter(\.outlastsTheNextTake)), [
+            .noSound, .tooQuiet, .tooDark, .notYou, .voiceNotChecked, .nothingRecognized, .microphoneStopped,
+            .diskIsFull, .notWrittenDown, .speechIsLost, .cutOut, .stoppedEarly, .notSaved, .clipboardIsLost,
+        ])
     }
 }

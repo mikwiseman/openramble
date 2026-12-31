@@ -63,8 +63,8 @@ final class OneSmallWindowTests: XCTestCase {
         }
     }
 
-    /// The first take can end while the second one listens. It covers nothing then, and is not told
-    /// afterwards: Ramble shows it. Only what is lost for good is said, once the second one is over.
+    /// The first take can end while the second one listens. It covers nothing then. Words that did not
+    /// arrive, and what is lost, are told once the second one is over, and of which dictation.
     func testWhatBecameOfAnEarlierTakeNeverCoversThisOne() {
         for topic in NoticeTopic.allCases {
             let announcer = FakeAnnouncer(), model = model(announcer)
@@ -80,8 +80,28 @@ final class OneSmallWindowTests: XCTestCase {
             XCTAssertTrue(isOnlyATake(model.content), "\(topic)")
             model.hide()
             XCTAssertEqual(model.notice?.topic, topic.outlastsTheNextTake ? topic : nil)
+            XCTAssertEqual(model.notice?.message.hasSuffix("The first one."), topic.outlastsTheNextTake ? true : nil)
+            if topic.outlastsTheNextTake { XCTAssertEqual(model.notice?.message == "The first one.", topic == .clipboardIsLost) }
             XCTAssertEqual(announcer.messages.isEmpty, !topic.outlastsTheNextTake, "\(topic)")
         }
+    }
+
+    func testPastingHidesProgressWithoutSpendingTheEarlierNotice() {
+        let model = model()
+        var notice = DictationNotice(kind: .warning, topic: .tooQuiet, message: "Too quiet.")
+        notice.isOfEarlierTake = true
+        model.show(.listening, elapsed: 0)
+        model.showNotice(notice)
+        model.show(.transcribing, elapsed: 2)
+        model.show(.inserting, elapsed: 0)
+        XCTAssertFalse(model.isVisible)
+        var copied = Self.waiting
+        copied.isCopied = true
+        model.setWaiting(copied)
+        model.hide()
+        XCTAssertEqual(model.waiting, copied)
+        model.setWaiting(nil)
+        XCTAssertEqual(model.notice?.topic, .tooQuiet)
     }
 
     private func isOnlyATake(_ content: OverlayContent) -> Bool {

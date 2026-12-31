@@ -147,6 +147,20 @@ final class DraftHoldAppTests: XCTestCase {
         XCTAssertEqual(harness.copied, [phrase])
     }
 
+    /// "Your recording is saved" and "couldn't be saved" in one line tell nobody anything.
+    func testWhereTheListCannotBeWrittenTheMessageSaysOneThing() async throws {
+        let support = try AppPaths(root: harness.root).support()
+        FileManager.default.createFile(atPath: support.appending(path: "History").path, contents: Data())
+        let state = try await enrolledState()
+        state.cleanerLikenessOfSound = { _, _ in 0.40 }
+
+        try await dictate(state, text: "Send it tonight, please", samples: Self.sineTone(seconds: 3.0, amplitude: 0.004))
+        try await waitUntil { state.lastNotice?.topic == .notYou }
+        let notice = try XCTUnwrap(state.lastNotice)
+        XCTAssertEqual(notice.reason, .storage)
+        XCTAssertFalse(notice.message.contains(L10n.mac("This dictation couldn’t be saved.")))
+    }
+
     func testAVeryQuietTakeStaysOutAndHistoryKeepsWhy() async throws {
         let state = try await enrolledState()
         state.cleanerLikenessOfSound = { _, _ in 0.40 }

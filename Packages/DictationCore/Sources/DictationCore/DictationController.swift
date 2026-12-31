@@ -24,13 +24,15 @@ private enum DictationOverlayCommand: Sendable {
         }
     }
 
-    var isNotice: Bool {
-        if case .notice = self { return true }
-        return false
+    enum Slot { case state, notice, earlier }
+
+    var slot: Slot {
+        guard case let .notice(notice, _, _) = self else { return .state }
+        return notice.isOfEarlierTake && notice.topic.outlastsTheNextTake ? .earlier : .notice
     }
 }
 
-/// One in-flight UI call plus at most one notice and one latest state command.
+/// One in-flight UI call, the latest state, the current notice and one owed notice.
 ///
 /// If the window server wedges, dictation keeps moving and repeated sessions
 /// cannot accumulate an unbounded number of tasks. A newer session replaces
@@ -40,8 +42,7 @@ private final class DictationOverlayDispatcher: @unchecked Sendable {
     private let overlay: any OverlayPresenting
     private let lock = NSLock()
     private var latestSession: DictationSessionID?
-    private var pendingNotice: DictationOverlayCommand?
-    private var pendingState: DictationOverlayCommand?
+    private var pending: [DictationOverlayCommand] = []
     private var isRunning = false
 
     init(overlay: any OverlayPresenting) {
@@ -57,14 +58,12 @@ private final class DictationOverlayDispatcher: @unchecked Sendable {
         }
         if latestSession != command.session {
             latestSession = command.session
-            pendingNotice = nil
-            pendingState = nil
+            pending.removeAll(keepingCapacity: true)
         }
-        if command.isNotice {
-            pendingNotice = command
-        } else {
-            pendingState = command
-        }
+        // The controller submits in revision order. A newer notice about this
+        // take must not evict the earlier one waiting for it to finish.
+        pending.removeAll { $0.slot == command.slot }
+        pending.append(command)
         if !isRunning {
             isRunning = true
             shouldLaunch = true
@@ -80,27 +79,11 @@ private final class DictationOverlayDispatcher: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
 
-        let next: DictationOverlayCommand?
-        switch (pendingNotice, pendingState) {
-        case let (notice?, state?):
-            if notice.revision <= state.revision {
-                pendingNotice = nil
-                next = notice
-            } else {
-                pendingState = nil
-                next = state
-            }
-        case let (notice?, nil):
-            pendingNotice = nil
-            next = notice
-        case let (nil, state?):
-            pendingState = nil
-            next = state
-        case (nil, nil):
+        guard !pending.isEmpty else {
             isRunning = false
-            next = nil
+            return nil
         }
-        return next
+        return pending.removeFirst()
     }
 
     private func drain() async {
@@ -1126,6 +1109,9 @@ public final class DictationController {
     /// The take the panel belongs to: the one said last. Its number goes with
     /// every command, and the panel ignores those of earlier takes.
     private var panel: (session: DictationSessionID, revision: UInt64, state: DictationState?)?
+    /// The take the panel shows. It falls behind the number above when the last take is dropped: then the one
+    /// before it has the panel again.
+    private var shownTake: DictationSessionID?
 
     /// Whether this session has already asked for the person's attention.
     private var hasSoundedThisSession = false
@@ -2214,7 +2200,8 @@ public final class DictationController {
         }
         let cancel = take?.addCancelHandler { question.cancel() }
         defer { if let cancel { take?.removeCancelHandler(cancel) } }
-        guard let text = await question.value, EmptyTakeFallback.hasSpokenContent(text), canGoOn(session) else { return nil }
+        guard let text = await question.value, EmptyTakeFallback.hasSpokenContent(text),
+              EnglishEyesRule.says(text, seconds: Double(samples.count) / 16_000), canGoOn(session) else { return nil }
         let written = await Self.processed(
             ParagraphBreaks.mark(text, words: []), words: [], by: pipeline(target).withoutReturn, scorer: nil, displaced: false
         )
@@ -2301,7 +2288,7 @@ public final class DictationController {
         }
         // Publishing the state can end the take. `insert` asks again.
         state = .inserting
-        dismissOverlay(session: session)
+        presentOverlay(.inserting, elapsed: 0, session: session)
         let run = Self.asAGuess(run, for: target)
         let outcome = await insert(
             run.output, provenance: run.provenance, recognizedAt: .now, microphoneStartup: nil,
@@ -2365,9 +2352,8 @@ public final class DictationController {
     private func reportLate(_ notice: DictationNotice, for session: DictationSessionID, file: RecordingDisposition) {
         guard file.state != .deleteRequested, deletedThrough.map({ session > $0 }) ?? true else { return }
         // A later dictation has the window by now, and the ear.
-        let isNews = state == .idle && currentSession == nil && nextTakes.isEmpty && panel?.session == session
-        guard isNews || notice.kind == .failure else { return }
-        onNotice?(notice)
+        let isNews = state == .idle && currentSession == nil && nextTakes.isEmpty && shownTake == session
+        if isNews || notice.kind == .failure { onNotice?(notice) }
         guard isNews else {
             if notice.topic.outlastsTheNextTake { presentNotice(notice, session: session) }
             return
@@ -2724,8 +2710,7 @@ public final class DictationController {
                 kept: Bool
             ) -> DictationNotice? {
                 let isBarredByLock = leftOutByLock && !lockCouldNotCheck
-                // With History off the app says it, with how long the recording stays.
-                if kept, isBarredByLock, isTap || voiceWasRefused && historyOff { return nil }
+                if kept, isBarredByLock, isTap { return nil }
                 let wasSomebodyElse = voiceWasRefused || LoudEmptyTake.shouldShowCard(
                     kept: kept,
                     leftOutByLock: leftOutByLock,
@@ -4407,7 +4392,8 @@ public final class DictationController {
            effectiveText == recognized.text, eyes(for: session) == nil,
            let samples = bufferedSamples, let source = self.helper {
             // Without a taught voice the lips have nothing to add to a whisper that nobody disturbs.
-            var look = primaryIntact && (!isUntaught || signs.isWhisper && !signs.isAlone) ? lookAtLips(of: samples, for: session) : nil
+            let mayLook = !isUntaught || signs.isWhisper && LipListeners.mayHelpSomebodyNew(signs, in: samples)
+            var look = primaryIntact && mayLook ? lookAtLips(of: samples, for: session) : nil
             let lipsAreLate = ReadyLatch<Bool>(), lipsWereAsked = ReadyLatch<Bool>()
             look?.cameTooLate = { lipsAreLate.resolve(true) }
             look?.isAsked = { lipsWereAsked.resolve(true) }
@@ -5876,7 +5862,7 @@ public final class DictationController {
             }
             // Publishing the state can synchronously change the lock or end the take.
             state = .inserting
-            dismissOverlay(session: session)
+            presentOverlay(.inserting, elapsed: 0, session: session)
 
             var acceptedFromCamera = fromEyes
             var finalSpoken = effectiveText
@@ -7232,9 +7218,12 @@ public final class DictationController {
         if state == .transcribing, let current = currentSession {
             let last = nextTakes.last
             tellPanel(.transcribing, elapsed: last?.length ?? recordedLength, session: last?.session ?? current)
+        } else if state == .inserting, let current = currentSession, nextTakes.isEmpty {
+            tellPanel(.inserting, elapsed: 0, session: current)
         } else {
             tellPanel(nil, elapsed: 0, session: take.session)
         }
+        shownTake = nextTakes.last?.session ?? currentSession ?? take.session
     }
 
     private func forgetNextTake(at index: Int) {
@@ -7446,7 +7435,7 @@ public final class DictationController {
               let helper, helper.sureEnglish != nil else { return false }
         let film = helper.lipListeners == nil ? nil : lips(for: scope.id)
         let isUntaught = knowsVoice?() == false
-        let readsLips = film.map { isUntaught ? !signs.isAlone : $0.source.isVoiceLockOn() } == true
+        let readsLips = film.map { isUntaught ? LipListeners.mayHelpSomebodyNew(signs, in: samples) : $0.source.isVoiceLockOn() } == true
         guard signs.isWhisper, !signs.isNobody(firstWords: 1) else {
             // A whisper that nobody noticed, perhaps (`SeenSpeaking`). The rest of the take goes on as ever.
             if readsLips, !isUntaught, SeenSpeaking.isPossible(signs, firstWords: 1), let film,
@@ -7572,6 +7561,7 @@ public final class DictationController {
         guard panel == nil || panel?.state != state || session > panel!.session else { return }
         let (owner, revision) = nextPanelCommand(session)
         panel?.state = state
+        shownTake = session
         overlayDispatcher.submit(
             state.map { .present($0, elapsed, owner, revision) } ?? .dismiss(owner, revision)
         )
@@ -7581,7 +7571,7 @@ public final class DictationController {
     /// silent, or says it once that one is over (`NoticeTopic.outlastsTheNextTake`).
     private func presentNotice(_ notice: DictationNotice, session: DictationSessionID) {
         var notice = notice
-        notice.isOfEarlierTake = panel.map { $0.session > session } ?? false || nextTakes.contains { $0.session > session }
+        notice.isOfEarlierTake = shownTake.map { $0 > session } ?? false || nextTakes.contains { $0.session > session }
         let (owner, revision) = nextPanelCommand(session)
         overlayDispatcher.submit(.notice(notice, owner, revision))
     }
