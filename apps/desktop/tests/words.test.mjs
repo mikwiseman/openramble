@@ -176,6 +176,7 @@ test("neither Stop nor the time limit promises to save a recording", () => {
     lv: /saglabāts|saglabā/iu,
     mt: /iżommha|jżommha/iu,
     nl: /bewaard|bewaart/iu,
+    pl: /zachowane|zachowuje/iu,
   };
   const promises = [];
   for (const [code, verb] of Object.entries(saves)) {
