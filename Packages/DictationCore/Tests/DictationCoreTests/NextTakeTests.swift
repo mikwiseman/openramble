@@ -2037,7 +2037,7 @@ extension NextTakeTests {
                     let steps = Array(repeating: step, count: samples.count / 1_280)
                     return LeadingEarSource.Voice(mark: [], lock: [], whisperSteps: steps)
                 }
-                controller.secondEar = { ear }
+                controller.secondEar = { [ear] in ear }
             }
             if check != .othersOnly && check != .otherWhisper {
                 controller.otherVoiceWaits = { true }
