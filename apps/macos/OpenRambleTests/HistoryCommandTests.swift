@@ -221,6 +221,28 @@ final class HistoryCommandTests: XCTestCase {
         XCTAssertEqual(harness.copied.last, state.plainTranscript(id), "there is no Notes tab")
     }
 
+    /// A short solo voice note hides the speaker's name on screen, so Copy and ⌘C omit it too.
+    func testCopyOfAShortVoiceNoteOmitsTheSpeakerName() throws {
+        let note = MeetingRecordingMetadata(
+            startedAt: Date(), duration: 5, title: nil,
+            systemAudio: SystemAudioSummary(wasRequested: false)
+        )
+        let store = try store
+        try store.write(note)
+        try store.write(
+            MeetingTranscript(utterances: [MeetingUtterance(channel: .microphone, start: 0, end: 5, text: "Pick up bread.")]),
+            for: note.id
+        )
+        let state = harness.makeState()
+        state.reloadRecordings()
+        let saved = try XCTUnwrap(state.recordings.first { $0.id == note.id })
+
+        XCTAssertTrue(state.copyItems([note.id]))
+        XCTAssertEqual(harness.copied.last, "00:00:00\nPick up bread.")
+        XCTAssertTrue(state.copyRecording(saved, tab: .said))
+        XCTAssertEqual(harness.copied.last, "00:00:00\nPick up bread.")
+    }
+
     // MARK: The window itself
 
     /// The window with one thing open in it, or on Home.

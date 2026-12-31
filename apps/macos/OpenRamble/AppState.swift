@@ -7995,10 +7995,19 @@ public final class AppState {
         // One that was never opened has its words on disk only.
         if utterances.isEmpty { utterances = meetingStore?.transcript(for: id)?.utterances ?? [] }
         guard !utterances.isEmpty else { return "" }
-        let recording = recordings.first { $0.id == id }
+        let recording = recordings.first { $0.id == id } ?? (liveRecording?.id == id ? liveRecording : nil)
+        // A short solo voice note hides the speaker's name on screen, so Copy omits it too.
+        let isNote = recording.map {
+            Talk.isNote(
+                $0,
+                people: Talk.people(in: utterances),
+                letters: utterances.reduce(0) { $0 + $1.text.count },
+                moments: momentFlags(for: id).count
+            )
+        } ?? false
         return MeetingTranscriptFormatter.plainText(
             utterances,
-            speakers: !(recording?.isImported ?? false),
+            speakers: !(recording?.isImported ?? false) && !isNote,
             speakerNames: recording?.speakerNames ?? [:]
         )
     }
