@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Pripravljeno. Držite %@ in govorite.";
 "Listening. Press %@ to finish." = "Poslušam. Za konec pritisnite %@.";
 "Paused. Press %@ to finish." = "Začasno ustavljeno. Za konec pritisnite %@.";
-"only your microphone" = "samo vaš mikrofon";
+"only your microphone" = "brez zvoka Maca";
 "not your microphone" = "vaš mikrofon se ne snema";
 "no sound coming in" = "ni zvoka";
 
@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Želite izbrisati starejše nareke?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Če besedila ni bilo, lahko zvok ostane, dokler ne zaprete Rambla. Nedokončani nareki čakajo v meniju pod »Obnovljeni posnetki«. Ramble jih izbriše po 7 dneh ali ko ga naslednjič odprete.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Če besedila ni bilo, lahko zvok ostane, dokler ne zaprete Rambla. Nedokončani nareki čakajo v meniju pod »Obnovljeni posnetki«. Med delovanjem Ramble izbriše posnetke, starejše od 7 dni. Če se mapa napolni, jih lahko izbriše prej.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Izbrisani bodo shranjeni nareki z zvokom, tudi pripeti nareki in zvok v mapi »Obnovljeni posnetki«.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Nareki, starejši od %@, in njihov zvok bodo odstranjeni iz tega Maca. Pripeti ostanejo.";
 "Export or delete" = "Izvoz ali brisanje";
@@ -180,7 +180,7 @@
 "my voice" = "z mojim glasom";
 "no voice" = "brez glasu";
 "the Mac’s sound" = "z zvokom Maca";
-"no sound" = "brez zvoka";
+"no sound" = "brez zvoka Maca";
 "my camera" = "z mojo kamero";
 "no camera" = "brez kamere";
 
@@ -504,10 +504,10 @@
 "Whispers" = "Šepet";
 "Lips" = "Ustnice";
 "Year" = "Leto";
-"%@ spoken, not typed." = "%@ izgovorjenih, ne natipkanih.";
+"%@ spoken, not typed." = "Z glasom namesto s tipkovnico: %@.";
 "I talk most around %@." = "Največ govorim okoli %@.";
 "My fastest dictation: %@." = "Moj najhitrejši narek: %@.";
-"%@ words a minute" = "%@ besed na minuto";
+"%@ words a minute" = "%@ bes./min";
 "Usually %@. People type about %@." = "Običajno %@. Ljudje tipkajo s hitrostjo okoli %@.";
 "How often do I say %@?" = "Kako pogosto rečem %@?";
 "Not yet." = "Še nikoli.";
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "»Tega ne rabi slišati nihče drug.«";
 "Whispering works in any app, too." = "Tudi šepetanje deluje v vsaki aplikaciji.";
 "Lip reading added the underlined words." = "Podčrtane besede je dodalo branje z ustnic.";
-"Lip reading took out words that someone else said." = "Branje z ustnic je odstranilo besede, ki jih je rekel nekdo drug.";
+"Lip reading took out words that someone else said." = "Branje z ustnic je odstranilo nekaj besed.";
 "Lip reading changed nothing this time." = "Branje z ustnic tokrat ni ničesar spremenilo.";
 "That was your normal voice, not a whisper. Try again, softer." = "To je bil vaš običajni glas, ne šepet. Poskusite znova, tišje.";
 "Add my whisper" = "Dodaj moj šepet";

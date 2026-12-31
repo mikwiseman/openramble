@@ -11204,7 +11204,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopira ga, takoj ko je pripravljen. Odložišče ostane v napravi %@."
+            "value": "Nareke, posnete v aplikaciji, kopira samo v odložišče v napravi %@."
           }
         },
         "sv": {
@@ -18828,7 +18828,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vsak narek ohrani svoj zvok. Tapnite katero koli besedo, da slišite tisti trenutek."
+            "value": "Odprite shranjeni narek z zvokom in tapnite besedo, da jo slišite."
           }
         },
         "sv": {
@@ -28922,7 +28922,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Narekov še ni."
+            "value": "Na voljo ni shranjenega besedila."
           }
         },
         "sv": {
@@ -48319,7 +48319,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tega zvoka ni bilo mogoče prebrati."
+            "value": "Ramble ni mogel odpreti datoteke ali shraniti nareka."
           }
         },
         "sv": {
@@ -52187,7 +52187,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Besede vašega zadnjega nareka."
+            "value": "Zadnji shranjeni narek z besedilom."
           }
         },
         "sv": {
@@ -59035,7 +59035,7 @@
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "V tej napravi zapiše besede, izgovorjene v zvočni datoteki. Datoteka se v Ramble shrani kot narek."
+            "value": "V tej napravi zapiše besede, izgovorjene v zvočni datoteki. Za to mora Ramble shraniti narek."
           }
         },
         "sv": {
