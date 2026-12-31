@@ -1826,8 +1826,13 @@ private final class EndingPanel: OverlayPresenting {
     enum Saying: Equatable { case earlier(NoticeTopic), undo, waiting(String) }
     var rule = SmallWindowRule<Saying>()
     var dismissals = 0
+    var listening = 0
+    var delay: DictationState?
+    let gate = Gate()
 
     func present(_ state: DictationState, elapsed: TimeInterval) async {
+        if state == .listening { listening += 1 }
+        if listening == 2, state == delay { await gate.pass() }
         switch state {
         case .preparing, .listening: rule.begin()
         case .transcribing: rule.write()
@@ -1861,8 +1866,22 @@ extension NextTakeTests {
         }
     }
 
-    private func checkEndings(refused: Bool, waiting: Bool, handsFree: Bool) async throws {
+    /// The app has heard of the paste before the window catches up.
+    func testUndoSurvivesADelayedWindowAndPrecedesTheEarlierNotice() async throws {
+        for delay in [DictationState.listening, .transcribing, .inserting] {
+            try await checkEndings(refused: false, waiting: false, handsFree: false, delay: delay)
+        }
+    }
+
+    func testADelayedUndoCannotReachANewerMicrophone() async throws {
+        try await checkEndings(refused: false, waiting: false, handsFree: false, delay: .inserting, pressAgain: true)
+    }
+
+    private func checkEndings(
+        refused: Bool, waiting: Bool, handsFree: Bool, delay: DictationState? = nil, pressAgain: Bool = false
+    ) async throws {
         let panel = EndingPanel(), first = Gate(), capture = QueueCapture()
+        panel.delay = delay
         let whisper = BlankWhisperTests.sound(breath: 0.01, voice: 0)
         await capture.varySound()
         inserter = QueueInserter()
@@ -1890,10 +1909,14 @@ extension NextTakeTests {
         controller.onNotice = { notice in
             if let text = notice.recoverableText { panel.rule.hold(.waiting(text)) }
         }
-        controller.onUnsureWordsWritten = { _, _ in panel.rule.say(.undo, .quiet) }
+        controller.onUnsureWordsWritten = { _, _ in
+            XCTAssertFalse(pressAgain, "The next take owns the window")
+            panel.rule.say(.undo, .quiet)
+        }
 
         press(controller)
         try await until("first microphone") { controller.state == .listening }
+        if delay != nil { try await until("first panel") { panel.listening == 1 } }
         release(controller)
         try await until("first reader") { await first.isWaitedAt }
         var awake = false
@@ -1901,6 +1924,7 @@ extension NextTakeTests {
         inserter.setFront("Chat")
         controller.begin(handsFree: handsFree, isEnabled: true, isModelReady: true)
         try await until("queued microphone") { awake }
+        if delay != nil { try await until("next panel") { panel.listening == 2 } }
         if handsFree {
             XCTAssertTrue(controller.setPaused(true))
             XCTAssertTrue(controller.setPaused(false))
@@ -1909,8 +1933,36 @@ extension NextTakeTests {
             controller.stop()
         }
         try await until("second release") { await capture.closed.count == 2 }
+        if delay == .inserting { inserter.holdOn(true) }
+        defer { inserter.holdOn(false) }
         await first.open()
+        if delay != nil {
+            try await until("slow window") { await panel.gate.isWaitedAt }
+            inserter.holdOn(false)
+            try await until("paste complete") { controller.state == .idle }
+            if pressAgain {
+                press(controller, in: "Notes")
+                try await until("new microphone") { controller.state == .listening }
+                await panel.gate.open()
+                try await until("new panel") { panel.listening == 3 }
+                release(controller)
+                try await until("new ending") { controller.state == .idle && panel.dismissals == 1 }
+                // The window has had no finish yet on which to deliver the
+                // first notice. It still owes that one, but no Undo.
+                let owed = try XCTUnwrap(panel.rule.said)
+                XCTAssertEqual(owed.saying, .earlier(.nothingRecognized))
+                panel.rule.end(owed.id)
+                XCTAssertFalse(panel.rule.isShown)
+                XCTAssertEqual(inserter.pasted, ["Second. > Chat", "Third. > Notes"])
+                return
+            }
+            await panel.gate.open()
+        }
         try await until("both endings") { controller.state == .idle && panel.dismissals == 1 }
+        if let delay, panel.rule.said?.saying != .undo {
+            XCTFail("Undo missing after a delayed \(delay) update")
+            return
+        }
         XCTAssertEqual(panel.rule.said?.saying, waiting ? .waiting("Second.") : .undo)
         if waiting { panel.rule.release() } else { panel.rule.end(try XCTUnwrap(panel.rule.said?.id)) }
         XCTAssertEqual(panel.rule.said?.saying, .earlier(refused ? .notYou : .nothingRecognized))

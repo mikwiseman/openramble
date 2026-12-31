@@ -304,6 +304,9 @@ private final class Walk {
             self.notices.append((self.controller.currentSessionID, notice))
             if let text = notice.recoverableText { self.panel.rule.hold(.waiting(text)) }
         }
+        controller.onStateChange = { [weak self] state in
+            if state == .idle { self?.controller.releaseDeliveredWords() }
+        }
         controller.onUnsureWordsWritten = { [weak self] session, app in
             self?.undo = (session, app)
             self?.panel.rule.say(.undo, .quiet)
@@ -370,9 +373,21 @@ private final class Walk {
         }
     }
 
-    private func finish(_ count: Int) async throws {
+    private func finish(_ count: Int, after index: Int? = nil) async throws {
         try await wait("finish") { controller.state == .idle && !controller.isTakeWaiting }
         try await wait("window") { panel.endings >= count }
+        if let index, script.takes[index].kind == .failedPaste {
+            let text = script.takes[index].output(index + 1)
+            guard panel.rule.said?.saying == .waiting(text) else { throw Fault("c", "missing paste card") }
+        }
+        if let index, script.takes[index].kind == .unsure {
+            guard let (session, target) = undo, session == sessions[index],
+                  let button = panel.rule.said, button.saying == .undo else { throw Fault("c", "missing Undo") }
+            panel.rule.end(button.id)
+            do { try await inserter.takeBack(from: target, writtenAt: controller.lastWordsWentInAt) }
+            catch { throw Fault("a", "wrong Undo target") }
+            undo = nil
+        } else if undo != nil { throw Fault("c", "spurious Undo") }
         guard panel.endings == count, panel.settle(), !controller.isHandsFreeActive,
               controller.transformBeforeInsert == nil, await capture.owner == nil else {
             throw Fault("d", "end \(count) panel \(panel.endings) state \(panel.rule.take)")
@@ -409,14 +424,8 @@ private final class Walk {
                 try await wait("separate") { c.state == .idle && !c.isTakeWaiting }
                 if !script.busy {
                     endings += 1
-                    try await finish(endings)
+                    try await finish(endings, after: i)
                 }
-                if t.kind == .unsure {
-                    guard let (session, target) = undo, session == sessions[i] else { throw Fault("c", "missing Undo") }
-                    do { try await inserter.takeBack(from: target, writtenAt: c.lastWordsWentInAt) }
-                    catch { throw Fault("a", "wrong Undo target") }
-                    undo = nil
-                } else if undo != nil { throw Fault("c", "spurious Undo") }
             }
         }
         await reader.open()
