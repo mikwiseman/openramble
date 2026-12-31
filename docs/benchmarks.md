@@ -1,6 +1,6 @@
 # Our tests
 
-We compared Ramble 0.76.0 with eleven other AI models that turn speech into text, two of Apple's among them. All of them got the same recordings, and we counted the mistakes.
+We compared Ramble 0.76.0 with twelve other AI models that turn speech into text, two of Apple's among them. All of them got the same recordings, and we counted the mistakes.
 
 - **Ramble beats all of them** when you say nothing in a loud café, when you switch between two languages, and when somebody talks over you in Russian.
 - **One model beats Ramble** when somebody talks over you in English: CocktailASR-1 by Xiaomi, which is 20 times as large. The other ten get at least four times as many words wrong as Ramble.
@@ -10,12 +10,12 @@ We compared Ramble 0.76.0 with eleven other AI models that turn speech into text
 
 ## When others talk near you
 
-Here a model has to know whose words to write. Two of the twelve can follow one voice:
+Here a model has to know whose words to write. Two of the thirteen can follow one voice:
 
 - **Ramble.** You turn on **Only me** and read a few lines aloud, once. Its speech model is 0.9 GB large.
 - **CocktailASR-1,** by Xiaomi. It takes a sample of your voice, too, and is 17.8 GB large.
 
-The other ten have no way to do that.
+The other eleven have no way to do that.
 
 ### Somebody talks over you
 
@@ -195,8 +195,8 @@ FluidAudio is close behind, on another part of the same chip. Without a graphics
 - **GigaAM Multilingual v2** writes two texts, one with full stops and one without. In each test the better one counts, a rule we set before.
 - **What the pictures show.** The best of the others and the ones that people know. Where a company has two models, you see the one that does better in that test. The exact numbers of all models are in the tables linked below.
 - **What Ramble brings.** Version 0.76.0 on a Mac, with its own speech model, Voice 5.1, which comes with every app. The recorded meeting rooms, the loud music and VOiCES were read with the engine of 19 December. The extra English and Russian models were not part of these tests.
-- **What Ramble knows.** It heard about twelve seconds of each voice before, and so did CocktailASR-1. The other ten have no way to use that. So the tests show what knowing your voice is worth, not who has the better model.
-- **How many.** 500 recordings for each test, and 200 where Spanish, German, French or Greek is spoken, from open collections. None of them was used to teach Ramble. December 2026.
+- **What Ramble knows.** It heard about twelve seconds of each voice before, and so did CocktailASR-1. The other eleven have no way to use that. So the tests show what knowing your voice is worth, not who has the better model.
+- **How many.** Usually 500 recordings per test (200 with Spanish, German, French or Greek; 400 in VOiCES; 730–1,500 in SVQ, far-away AMI and short noise), from open collections. None of them was used to teach Ramble. December 2026.
 - **What we call ahead.** The distance to the best of the others is larger than chance can explain, with 95% certainty.
 - **What's missing.** A real café, a real office, and the finished apps.
 
@@ -244,12 +244,13 @@ on its own.
 
 ## Terms inside Russian speech
 
-Measured in August 2026, when transcribe.cpp replaced Core ML. The starter
-dictionary reached 22 of its 24 terms in Latin on real model output. `Docker`
-and `Kubernetes` no longer do. They used to arrive because a second Core ML
-model pulled the recognizer towards them. The dictionary works on the text, so
-it can only match what the recognizer wrote, and that is now "Дакары" and
-"Кюберниц". `TermDictionaryEndToEndTests` keeps both as known gaps.
+Measured in August 2026, when transcribe.cpp replaced Core ML. With Core ML the
+starter dictionary reached 22 of its 24 terms in Latin on real model output;
+`Docker` and `Kubernetes` no longer do. They used to arrive because a second
+Core ML model pulled the recognizer towards them. The dictionary works on the
+text, so it can only match what the recognizer wrote ("Дакары" and "Кюберниц").
+`TermDictionaryEndToEndTests` converts 19 of 24 and keeps five known gaps
+(`Docker`, `Kubernetes`, `Python`, `Sentry`, `Postgres`).
 
 One synthetic English fixture also regressed: the engine writes "and it" where
 the old one wrote "send it", recorded the same way.
