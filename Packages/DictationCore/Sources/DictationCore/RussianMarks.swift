@@ -90,6 +90,10 @@ enum RussianMarks {
         if left == "спасибо", i == 0 || (i == 1 && responses.contains(w[0])) {
             return afterThanks.contains(right) || (right == "до" && i + 2 < w.count && w[i + 2] == "свидания")
         }
+        // “Знаешь что, давай завтра” opens a proposal: nobody is asked what they know.
+        if ["знаешь", "знаете"].contains(left), right == "что", i == 0 || !["ты", "вы", "не"].contains(w[i - 1]) {
+            return false
+        }
         // A question word on its own is not enough. “Ты когда приедешь?”
         // has no subordinate clause, and “скажи что угодно” is an idiom.
         return predicates.contains(left)
@@ -103,7 +107,7 @@ enum RussianMarks {
         let w = words.first == "а" ? words.dropFirst() : words
         guard w.count >= 2, !w.contains(where: {
             ["то", "тогда", "тот", "того", "тому", "тем", "ни", "если", "но"].contains($0)
-        }) else { return false }
+        }), !answers(w) else { return false }
         let first = w[w.startIndex], next = w[w.startIndex + 1]
         if next == "ли" { return questionLi.contains(first) }
         switch first {
@@ -127,6 +131,13 @@ enum RussianMarks {
         default:
             return false
         }
+    }
+
+    // “Куда он делся, не знаю” and “кто придёт, напишите мне” begin like a
+    // question and tell or ask for something else.
+    private static func answers(_ w: ArraySlice<String>) -> Bool {
+        w.dropFirst().contains(where: tellers.contains)
+            || zip(w, w.dropFirst()).contains { $0 == "не" && unknowns.contains($1) }
     }
 
     // Only exact forms. Avoid ordinary words such as “вера”, “света”,
@@ -187,6 +198,18 @@ enum RussianMarks {
         "уточните", "подскажи", "подскажите", "проверь", "проверьте", "позвони", "позвоните",
         "сообщи", "сообщите", "напомни", "напомните", "покажи", "покажите", "посмотри",
         "посмотрите", "спроси", "спросите", "спросил", "спросила", "расскажи", "расскажите",
+    ]
+
+    private static let tellers: Set<String> = [
+        "непонятно", "неизвестно", "неясно", "скажи", "скажите", "напиши", "напишите", "подскажи",
+        "подскажите", "расскажи", "расскажите", "объясни", "объясните", "покажи", "покажите",
+        "уточни", "уточните", "напомни", "напомните", "проверь", "проверьте", "расскажу", "напишу",
+        "покажу", "узнаю", "уточню", "проверю", "посмотрю", "решим", "решу", "посмотрим",
+    ]
+
+    private static let unknowns: Set<String> = [
+        "знаю", "знаем", "помню", "помним", "понимаю", "понимаем", "понял", "поняла", "скажу",
+        "уверен", "уверена", "известно", "понятно", "ясно",
     ]
 
     private static let questionLi: Set<String> = [

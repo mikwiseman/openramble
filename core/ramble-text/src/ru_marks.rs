@@ -133,6 +133,13 @@ fn comma(w: &[&str], i: usize, address: Option<usize>) -> bool {
         return AFTER_THANKS.contains(&right)
             || (right == "до" && w.get(i + 2) == Some(&"свидания"));
     }
+    // “Знаешь что, давай завтра” opens a proposal: nobody is asked what they know.
+    if matches!(left, "знаешь" | "знаете")
+        && right == "что"
+        && (i == 0 || !matches!(w[i - 1], "ты" | "вы" | "не"))
+    {
+        return false;
+    }
     // A question word on its own is not enough. “Ты когда приедешь?”
     // has no subordinate clause, and “скажи что угодно” is an idiom.
     PREDICATES.contains(&left)
@@ -153,7 +160,8 @@ fn is_question(words: &[&str]) -> bool {
             *s,
             "то" | "тогда" | "тот" | "того" | "тому" | "тем" | "ни" | "если" | "но"
         )
-    }) {
+    }) || answers(w)
+    {
         return false;
     }
     match w {
@@ -184,6 +192,14 @@ fn is_question(words: &[&str]) -> bool {
         }
         _ => false,
     }
+}
+
+// “Куда он делся, не знаю” and “кто придёт, напишите мне” begin like a
+// question and tell or ask for something else.
+fn answers(w: &[&str]) -> bool {
+    w.iter().skip(1).any(|s| TELLERS.contains(s))
+        || w.windows(2)
+            .any(|pair| pair[0] == "не" && UNKNOWNS.contains(&pair[1]))
 }
 
 // Only exact forms. Avoid ordinary words such as “вера”, “света”,
@@ -250,6 +266,20 @@ const PREDICATES: &[&str] = &[
     "подскажите", "проверь", "проверьте", "позвони", "позвоните", "сообщи", "сообщите", "напомни",
     "напомните", "покажи", "покажите", "посмотри", "посмотрите", "спроси", "спросите", "спросил",
     "спросила", "расскажи", "расскажите",
+];
+
+#[rustfmt::skip]
+const TELLERS: &[&str] = &[
+    "непонятно", "неизвестно", "неясно", "скажи", "скажите", "напиши", "напишите", "подскажи",
+    "подскажите", "расскажи", "расскажите", "объясни", "объясните", "покажи", "покажите",
+    "уточни", "уточните", "напомни", "напомните", "проверь", "проверьте", "расскажу", "напишу",
+    "покажу", "узнаю", "уточню", "проверю", "посмотрю", "решим", "решу", "посмотрим",
+];
+
+#[rustfmt::skip]
+const UNKNOWNS: &[&str] = &[
+    "знаю", "знаем", "помню", "помним", "понимаю", "понимаем", "понял", "поняла", "скажу",
+    "уверен", "уверена", "известно", "понятно", "ясно",
 ];
 
 #[rustfmt::skip]

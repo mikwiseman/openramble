@@ -680,13 +680,13 @@ final class TwiceReadTests: XCTestCase {
         let fourEnglish = frenchHelper(hears: "so I told him")
         // Without a face in the camera, or with an unknown mouth that cannot vouch,
         // the reading that follows the voice must not overwrite non-English words.
-        XCTAssertEqual(try await read("Merci beaucoup", fourEnglish, look(nil)), .notAsked)
-        XCTAssertEqual(
-            try await read("Merci beaucoup", fourEnglish, look("unrelated words here", isKnown: false)),
-            .notAsked
-        )
+        let unseen = try await read("Merci beaucoup", fourEnglish, look(nil))
+        XCTAssertEqual(unseen, .notAsked)
+        let unknown = try await read("Merci beaucoup", fourEnglish, look("unrelated words here", isKnown: false))
+        XCTAssertEqual(unknown, .notAsked)
         // A short English guess (fewer than four words) never replaces non-English words even with a known mouth.
         let twoEnglish = frenchHelper(hears: "mercy book")
-        XCTAssertEqual(try await read("Merci beaucoup", twoEnglish, look("mercy book", isKnown: true)), .notAsked)
+        let short = try await read("Merci beaucoup", twoEnglish, look("mercy book", isKnown: true))
+        XCTAssertEqual(short, .notAsked)
     }
 }
