@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""A second way to teach: beside every matrix of the encoder and of the joint network stands a thin one of rank 8, and nothing else is taught.
+
+    thin.py cost LESSONS.jsonl WAVDIR MODEL.gguf [thin|today]     what a minute of lessons costs on this computer in one pass; without a way, one after the other
+    thin.py same LESSONS.jsonl WAVDIR MODEL.gguf                  whether half floats on the graphics processor give the slopes of whole ones on the common one
+
+y = W x + B A x, with A [8, in] and B [out, 8]. That is 9.3 million numbers where teach.py has 65,536. The recipe is another one, too: 20 passes over the lessons,
+each time a tenth slower, as it is or a tenth faster, with three bands of tones and three moments blanked and a tenth of what enters A left out; one training,
+and no clips of other people. The model file is written once more afterwards, with W + B A in its 8 bits.
+
+A clip goes forward block by block, and only what enters each block is kept. On the way back each block is computed once more, as in the app's own helper
+(Packages/LessonHelper, Pupil.swift). So what is left out by chance has to be the same both times, and every block gets its own key.
+"""
+import json
+import random
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import mlx.core as mx
+import numpy as np
+
+import model as net
+import teach
+from loss import tdt
+from model import Model, block, sound
+
+RANK, PASSES, RATE, WARM, MOST, DROP, SPEEDS, STEP, CELLS = 8, 20, 3e-4, 10, 1.0, .1, (.9, 1.0, 1.1), 30, 60000
+MATRICES = ("ff1.linear1", "ff1.linear2", "attn.linear_q", "attn.linear_k", "attn.linear_v", "attn.linear_out", "attn.linear_pos", "conv.pointwise1", "conv.pointwise2",
+            "ff2.linear1", "ff2.linear2")
+JOINT = ("enc", "pred", "out")
+
+
+class Beside:
+    """A matrix of the model with a thin one beside it. key: what leaves out a tenth of what enters the thin one; none outside of lessons."""
+
+    def __init__(self, w, a, b, key=None):
+        self.w, self.a, self.b, self.key = w, a, b, key
+
+    def thin(self, x, kept=None):
+        """In whole floats: it is little work, and its slopes are small."""
+        x = x.astype(mx.float32)
+        if self.key is not None:
+            kept = mx.random.bernoulli(1 - DROP, x.shape, key=self.key)
+        return ((x if kept is None else x * kept / (1 - DROP)) @ self.a.T) @ self.b.T
+
+
+def times(x, w):
+    return x @ w.w.T + w.thin(x).astype(x.dtype) if isinstance(w, Beside) else x @ w.T
+
+
+net.times = times
+
+
+def hide(p, rng):
+    """Three bands of tones and three moments of the picture are blanked, so that no lesson looks the same twice."""
+    p = p.copy()
+    for _ in range(3):
+        w = rng.randrange(21)
+        a = rng.randrange(p.shape[1] - w)
+        p[:, a:a + w] = 0
+        w = rng.randrange(max(1, len(p) // 15))
+        a = rng.randrange(max(1, len(p) - w))
+        p[a:a + w] = 0
+    return p
+
+
+def paced(x, speed):
+    return x if speed == 1 else np.interp(np.arange(0, len(x) - 1, speed), np.arange(len(x)), x).astype("f4")
+
+
+class Joint:
+    """The network that decides, with thin matrices beside its three. What loss.py asks of a model."""
+
+    def __init__(self, model, p, keys, shape):
+        w = lambda n, key: Beside(model.w[f"joint.{n}.weight"], *p[n], key)
+        self.model, self.blank, self.durations, self.kept = model, model.blank, model.durations, None
+        self.enc, self.pred, self.out = w("enc", keys and keys[0]), w("pred", keys and keys[1]), w("out", None)
+        if keys:        # the same cell is asked twice, and has to get the same answer
+            self.kept = mx.random.bernoulli(1 - DROP, (*shape, model.w["joint.out.weight"].shape[1]), key=keys[2])
+
+    def heard(self, enc):
+        return times(enc.astype(mx.float32), self.enc) + self.model.w["joint.enc.bias"]
+
+    def past(self, x):
+        return times(x, self.pred) + self.model.w["joint.pred.bias"]
+
+    def joint(self, heard, past, cells):
+        x = mx.maximum(heard + past, 0)
+        y = x @ self.out.w.T + self.out.thin(x, None if self.kept is None else self.kept[cells]) + self.model.w["joint.out.bias"]
+        return y[..., :self.blank + 1], y[..., self.blank + 1:]
+
+
+class Pupil:
+    def __init__(self, model):
+        mx.set_cache_limit(teach.memory() // 32)
+        self.model, self.blocks = model, [model.block(i) for i in range(model.blocks)]
+        far = np.arange(model.longest - 1, -model.longest, -1)[:, None] * np.exp(-np.log(10000) / model.d * np.arange(0, model.d, 2))
+        self.waves = mx.array(np.stack([np.sin(far), np.cos(far)], -1).reshape(len(far), model.d).astype("f4"))
+
+    def start(self, seed):
+        """[each block's {name: [A, B]}, the joint network's]. B is nothing, so nothing has changed yet."""
+        key = mx.random.key(seed)
+
+        def pair(into, out):
+            nonlocal key
+            key, now = mx.random.split(key)
+            return [mx.random.uniform(-1, 1, (RANK, into), key=now) / into ** .5, mx.zeros((out, RANK))]
+        d = self.model.d
+        sizes = lambda w, n: (d, d) if n == "attn.linear_pos" else w[n + ".weight"].shape[::-1]
+        p = [{n: pair(*sizes(w, n)) for n in MATRICES} for w in self.blocks]
+        return [*p, {n: pair(*self.model.w[f"joint.{n}.weight"].shape[::-1]) for n in JOINT}]
+
+    def one(self, i, x, p, keys):
+        w = dict(self.blocks[i])
+        for k, n in enumerate(MATRICES):
+            key = None if keys is None else keys[k]
+            if n == "attn.linear_pos":
+                t, most = len(x), self.model.longest
+                near = Beside(None, *p[n], key).thin(self.waves[most - t:most + t - 1]).reshape(2 * t - 1, self.model.heads, -1).swapaxes(0, 1)
+                w["places"] = w["places"][:, most - t:most + t - 1] + near.astype(self.model.dtype)
+            else:
+                w[n + ".weight"] = Beside(w[n + ".weight"], *p[n], key)
+        return block(x.astype(self.model.dtype), w, self.model.heads)
+
+    def forward(self, p, x, keys=None):
+        kept = []
+        for i in range(len(self.blocks)):
+            kept.append(x)
+            x = self.one(i, x, p[i], keys and keys[i])
+            mx.eval(x)
+        return x.astype(mx.float32), kept
+
+    def words(self, ids):
+        """What the network that remembers the words says before the first piece and after each. A lesson changes nothing in it."""
+        x, state = self.model.start()
+        out = [x]
+        for i in ids:
+            x, state = self.model.lstm(self.model.w["pred.embed.weight"][i], state)
+            out.append(x)
+        out = mx.stack(out)
+        mx.eval(out)
+        return out
+
+    def slope(self, p, x, words, ids, key=None):
+        """The loss of one clip and its slope for every number, not yet divided by the pieces of its batch. x: what enters the first block."""
+        keys = None if key is None else [list(mx.random.split(k, len(MATRICES))) for k in mx.random.split(key, len(self.blocks) + 1)]
+        enc, kept = self.forward(p, x, keys)
+        loss = None
+
+        def price(enc, p):
+            nonlocal loss
+            j = Joint(self.model, p, keys and keys[-1][:3], (len(enc), len(words)))
+            out, loss, _ = tdt(j, enc, j.past(words), ids)
+            return out
+        slope, last = mx.grad(price, argnums=(0, 1))(enc, p[-1])
+        mx.eval(slope, last)
+        out, slope = [last], slope.astype(self.model.dtype)
+        for i in reversed(range(len(self.blocks))):
+            flat = [y for n in MATRICES for y in p[i][n]]
+            named = lambda flat: {n: flat[2 * k:2 * k + 2] for k, n in enumerate(MATRICES)}
+            _, (slope, *g) = mx.vjp(lambda x, *flat: [self.one(i, x, named(flat), keys and keys[i])], [kept[i].astype(self.model.dtype), *flat], [slope])
+            mx.eval(slope, g)
+            out.append(named(g))
+        return loss, out[::-1]
+
+
+def leaves(p):
+    return [y for d in p for ab in d.values() for y in ab]
+
+
+def like(p, flat):
+    flat = iter(flat)
+    return [{n: [next(flat), next(flat)] for n in d} for d in p]
+
+
+class Steps:
+    """AdamW without decay, after the slope is cut to MOST."""
+
+    def __init__(self, p):
+        self.n, self.m, self.v = 0, [mx.zeros_like(x) for x in p], [mx.zeros_like(x) for x in p]
+
+    def __call__(self, p, g):
+        cut = mx.minimum(1, MOST / (mx.sqrt(sum((x ** 2).sum() for x in g)) + 1e-6))
+        self.n += 1
+        rate, first, second = RATE * min(1, self.n / WARM), 1 - .9 ** self.n, 1 - .999 ** self.n
+        g = [x * cut for x in g]
+        self.m = [.9 * m + .1 * x for m, x in zip(self.m, g)]
+        self.v = [.999 * v + .001 * x * x for v, x in zip(self.v, g)]
+        p = [x - rate * (m / first) / (mx.sqrt(v / second) + 1e-8) for x, m, v in zip(p, self.m, self.v)]
+        mx.eval(p, self.m, self.v)
+        return p
+
+
+class Lessons:
+    """The clips with their texts, each as three pictures: a tenth slower, as it is, a tenth faster."""
+
+    def __init__(self, pupil, rows, folder):
+        self.pupil, self.items, self.pictures = pupil, [], {}
+        for r in rows:
+            ids = pupil.model.ids(r["text"])
+            if ids:
+                pcm = sound(Path(folder) / r["audio"])
+                self.pictures[r["id"]] = [pupil.model.mel(paced(pcm, s))[:-1] for s in SPEEDS]
+                self.items.append(({**r, "duration": len(pcm) / 16000, "words": pupil.words(ids)}, ids))
+
+    def entering(self, r, rng=None):
+        p = self.pictures[r["id"]][1 if rng is None else rng.randrange(3)]
+        p = p if rng is None else hide(p, rng)
+        return self.pupil.model.enter(np.pad(p, ((0, 1), (0, 0))), len(p))
+
+
+def training(lessons, seed=1, passes=PASSES, tell=print):
+    pupil, rng, key = lessons.pupil, random.Random(seed), mx.random.key(seed)
+    p = pupil.start(seed)
+    step = Steps(leaves(p))
+    for turn in range(passes):
+        loss = size = 0
+        for now in teach.batches(lessons.items, rng, STEP, CELLS):
+            g, pieces = None, sum(len(i) for _, i in now)
+            for r, ids in now:
+                key, mine = mx.random.split(key)
+                one, slope = pupil.slope(p, lessons.entering(r, rng), r["words"], ids, mine)
+                g = [x / pieces for x in leaves(slope)] if g is None else [a + x / pieces for a, x in zip(g, leaves(slope))]
+                mx.eval(g)
+                loss, size = loss + one, size + len(ids)
+            p = like(p, step(leaves(p), g))
+        tell(f"pass {turn + 1}: {loss / size:.4f} a piece of text")
+    return p
+
+
+def cost(lessons, wavs, model, way):
+    rows = [json.loads(x) for x in Path(lessons).read_text(encoding="utf-8").splitlines()]
+    began, clock = time.time(), []
+    m = Model(model, teach.device())
+    if way == "thin":
+        some = Lessons(Pupil(m), rows, wavs)
+        seconds, ready = sum(r["duration"] for r, _ in some.items), time.time() - began
+        clock.append(time.time())
+        training(some, passes=3, tell=lambda x: clock.append(time.time()))
+        whole = f"{PASSES} passes"
+        reckon = lambda each: 21 * PASSES * each
+    else:
+        # The lessons are held against themselves here: other people's clips cost the same as these.
+        pupil = teach.Pupil(m, m.blocks)
+        some = pupil.lessons(rows, Path(wavs))
+        held = pupil.public([Path(wavs) / r["audio"] for r in rows])
+        seconds, ready = sum(r["duration"] for r, _ in some), time.time() - began
+        clock.append(time.time())
+        teach.PASSES, keep = 3, teach.PASSES
+        teach.training(pupil, some, held, 1, lambda x: clock.append(time.time()))
+        whole = f"{keep} passes, {len(teach.SEEDS)} trainings, as much of other people"
+        reckon = lambda each: 21 * keep * len(teach.SEEDS) * each
+    each = [(b - a) / seconds * 60 for a, b in zip(clock, clock[1:])]
+    print(f"{way}: {len(rows)} clips, {seconds:.0f} s; ready after {ready:.1f} s; a minute of lessons {', '.join(f'{x:.2f}' for x in each)} s a pass; "
+          f"at most {mx.get_peak_memory() / 1e9:.2f} GB; 21 minutes with {whole}: {reckon(min(each)) / 60:.1f} min", flush=True)
+
+
+def same(lessons, wavs, model):
+    r = min((json.loads(x) for x in Path(lessons).read_text(encoding="utf-8").splitlines()), key=lambda r: r["duration"])
+    found = []
+    for where, dtype in ((mx.cpu, mx.float32), (mx.gpu, mx.float16)):
+        with mx.stream(where):
+            mx.set_default_device(where)
+            some = Lessons(Pupil(Model(model, dtype)), [r], wavs)
+            pupil, (row, ids) = some.pupil, some.items[0]
+            p, key = pupil.start(1), mx.random.key(5)
+            p = like(p, [x if k % 2 == 0 else mx.random.normal(x.shape, key=mx.random.key(k)) * 1e-3 for k, x in enumerate(leaves(p))])
+            loss, g = pupil.slope(p, some.entering(row), row["words"], ids, key)
+            found.append((loss, np.concatenate([np.array(x).ravel() for x in leaves(g)])))
+    (a, x), (b, y) = found
+    print(f"loss {a:.4f} and {b:.4f}; the slopes are {np.linalg.norm(x - y) / np.linalg.norm(x):.4f} of their length apart", flush=True)
+
+
+if __name__ == "__main__":
+    what, *rest = sys.argv[1:] or [""]
+    if what == "cost" and len(rest) == 4:
+        cost(*rest)
+    elif what == "cost":            # each in a program of its own, so that its memory is its own
+        for way in ("today", "thin"):
+            subprocess.run([sys.executable, __file__, what, *rest, way], check=True)
+    elif what == "same":
+        same(*rest)
+    else:
+        raise SystemExit(__doc__)

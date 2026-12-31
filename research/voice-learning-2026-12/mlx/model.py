@@ -146,9 +146,12 @@ class Model:
         return x.astype("f4")
 
     def front(self, pcm):
-        """What enters the first block, [frames, 1024], in float32: three steps that halve the time, then the way to 1,024 values."""
+        """What enters the first block, [frames, 1024], in float32."""
+        return self.enter(self.mel(pcm), len(pcm) // self.file.says["stt.frontend.hop_length"])
+
+    def enter(self, mel, real):
+        """The same from the mel numbers, of which `real` frames hold sound: three steps that halve the time, then the way to 1,024 values."""
         w = lambda i, x, **k: mx.conv2d(x, self.w[f"enc.pre_encode.conv.{i}.weight"], **k) + self.w[f"enc.pre_encode.conv.{i}.bias"]
-        real = len(pcm) // self.file.says["stt.frontend.hop_length"]
         cut = lambda x, n: mx.where(mx.arange(x.shape[1])[None, :, None, None] < n, x, 0)       # frames past the sound are zero at these places
         n1 = (real - 1) // 2 + 1
         n2 = (n1 - 1) // 2 + 1
@@ -156,7 +159,7 @@ class Model:
         if not 0 < n3 <= self.longest:
             raise SystemExit("a clip must have sound, and at most 30 seconds of it")
         step = dict(stride=2, padding=1)
-        x = cut(mx.maximum(w(0, mx.array(self.mel(pcm))[None, :, :, None], **step), 0), n1)
+        x = cut(mx.maximum(w(0, mx.array(mel)[None, :, :, None], **step), 0), n1)
         x = mx.maximum(w(3, cut(w(2, x, groups=x.shape[-1], **step), n2)), 0)
         x = mx.maximum(w(6, cut(w(5, x, groups=x.shape[-1], **step), n3)), 0)
         x = x[0, :n3].swapaxes(1, 2)
@@ -234,8 +237,8 @@ class Model:
         """[frames, 640]: the sound's side of the joint network."""
         return enc.astype(mx.float32) @ self.w["joint.enc.weight"].T + self.w["joint.enc.bias"]
 
-    def joint(self, heard, past):
-        """The scores of 8,193 pieces (the last one is blank) and of the 5 durations."""
+    def joint(self, heard, past, cells=None):
+        """The scores of 8,193 pieces (the last one is blank) and of the 5 durations. cells: which frames and pieces these are; nothing here asks for it."""
         y = times(mx.maximum(heard + past, 0), self.w["joint.out.weight"]) + self.w["joint.out.bias"]
         return y[..., :self.blank + 1], y[..., self.blank + 1:]
 
