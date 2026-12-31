@@ -23,7 +23,7 @@ After that it turns on "Read my lips", as the first click on Home does.
 
 ### The row "nothing taught, no camera"
 
-`ramble-new` begins with an empty folder: no voice, no lips, no camera. Aiming is on, as its row in Settings turns it on.
+`ramble-new` begins with an empty folder: no voice, no lips, no camera. "Aim the microphones at me" and "More accurate English" are on, as in the row above, so only what the person gave makes the difference. **A new Ramble has both off**, so this row isn't Ramble as it comes out of the box. `RULE.md` says the same.
 
 ## On the Mac
 
@@ -33,7 +33,7 @@ Once:
 
 1. Install Ramble 0.79.1 in `/Applications`. The private `aim-at-me.bin` is taken out of it and compared with the sum in the source.
 2. Open it, turn on "Read my lips" and wait until everything is downloaded. The reader copies the four published models. What the Mac's owner taught Ramble is not copied.
-3. Build, with OPENRAMBLE as the folder of the repository:
+3. Build out of the commit that `RULE.md` names. With another one the round isn't read. Here with 0.79.1, and with OPENRAMBLE as the folder of the repository:
 
 ```
 git -C OPENRAMBLE worktree add --detach ~/ramble-0.79.1 14ecd5ce87dd8183a007e8676bb6ab590ec2d0a9
@@ -57,7 +57,7 @@ The round:
 ./read.sh ~/Ramble\ Whispers ~/Ramble\ Whisper\ Count/answers/ramble.jsonl 004 017
 ```
 
-The first line reads everybody who counts, as `prepare.py` wrote it down in `takes.json`. The second line reads only these two people. Whoever is in the file already is not read again, so after a stop the same line goes on. A person and row is added only when all 11 takes are there.
+OUT lies in `answers`, beside the `takes.json` of `prepare.py`. The first line reads everybody who counts by it. The second line reads only these two people. Whoever is in the file already is not read again, so after a stop the same line goes on. A person and row is added only when all 11 takes are there.
 
 Time: the takes play in real time, with three seconds between them. I reckon with five minutes a person for both rows, two hours for 25. Not measured.
 
@@ -66,6 +66,8 @@ Time: the takes play in real time, with three seconds between them. I reckon wit
 - a take or person from a try, unless `--try` is said
 - a person who took the consent back, or who isn't complete, or whose takes aren't from three microphones
 - a build without `aim-at-me.bin`, or with another one
+- a build from another commit than `RULE.md` names. Only `--try` doesn't ask for that
+- a film that doesn't give every picture that the recorder counted. Each film is decoded once before its take plays, because a film that ends early looks like a face that left. If it breaks off while it plays, that stops the person too
 - to run with the network open: `sandbox-exec` shuts it, and the test tries to connect and stops if it can
 
 On the screen and in the log stand person, row, number of the take and how it went. Words stand only in OUT, which only you can read.
@@ -112,6 +114,9 @@ On Linux, 30 December 2026, in a private copy of 0.79.1 with Swift 6.4.4 and the
 | The same takes read again, five times in all | Up to 5 of 153 words differ between two readings, see "Reading twice" |
 | A person from a try, without `--try` | refused |
 | No `aim-at-me.bin` | refused: "aim-at-me.bin isn't in this build." |
+| 31 December: a film of which a part is gone, and one with damaged pictures | Both refused before the take: "gives 209 of 259 pictures" and "gives 68 of 209 pictures". Nothing of the person was kept |
+| 31 December: a build from another commit than the one in `takes.json` | refused, and both commits are named |
+| 31 December: person 002 again, after these three were built in | 22 lines, all aimed, each film whole |
 | Started without `read.sh`, network open | refused: "The network is open. Start this with read.sh." |
 | A person and row that OUT has already | skipped |
 | Person 001 again, a day later | 22 lines, all aimed, 6 of 306 words differ from the reading before |
@@ -129,6 +134,7 @@ Do it with one try, in this order.
 | It compiles against the real app | `./read.sh build ~/ramble-0.79.1` | `Built Ramble 0.79.1 from 14ecd5c...` |
 | `AppState` starts inside the test, both samples are taken, the network is shut | `./read.sh --try ~/Try ~/try.jsonl 001` | 22 lines beginning with `READ`, no error |
 | The real aiming | the same | `aimed=true` everywhere |
+| Every film gives as many pictures as the recorder counted | the same | no line with `pictures.` at its end |
 | Vision finds the face, and the lips are read | `grep -o '"lips":{[^}]*}' ~/try.jsonl` | `face` near 100, `pictures` near 30, `outcome` `had-a-say` or `asked-no-say` |
 | Metal | `grep -o '"seconds":[0-9.]*' ~/try.jsonl` | about as fast as the app on this Mac |
 | How much two readings differ | the same with another OUT, `~/try2.jsonl`, then compare `text` | a word or two |

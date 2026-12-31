@@ -18,8 +18,8 @@ struct WhisperTakes {
         let at: Int
         let room: String?
         let sound: URL
-        /// The film, and the first picture's time in seconds from the first sound.
-        let film: (file: URL, began: Double)?
+        /// The film, the first picture's time in seconds from the first sound, and how many pictures the recorder took.
+        let film: (file: URL, began: Double, pictures: Int)?
     }
 
     let number: String
@@ -28,7 +28,7 @@ struct WhisperTakes {
     // MARK: The whisper round
 
     private struct Recorded: Decodable {
-        struct Film: Decodable { let began: Double }
+        struct Film: Decodable { let began: Double, pictures: Int }
 
         let id: String
         let kind: Kind
@@ -73,7 +73,7 @@ struct WhisperTakes {
         takes = recorded.map { one in
             Take(
                 id: one.id, kind: one.kind, at: one.at, room: one.room, sound: folder.appending(path: "\(one.id).wav"),
-                film: one.film.map { (folder.appending(path: "\(one.id).mp4"), $0.began) }
+                film: one.film.map { (folder.appending(path: "\(one.id).mp4"), $0.began, $0.pictures) }
             )
         }
     }

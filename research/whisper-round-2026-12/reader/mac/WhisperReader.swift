@@ -41,7 +41,8 @@ final class WhisperReader: XCTestCase {
 enum Row: String, Encodable {
     /// Both samples given, "Read my lips" on.
     case ramble
-    /// The microphones aim, and that is all: no voice, no camera.
+    /// The microphones aim and "More accurate English" is there, as in the row above. No voice, no camera.
+    /// A new Ramble has both off, so this isn't how it comes out of the box, and RULE.md says so.
     case untaught = "ramble-new"
 }
 
@@ -280,7 +281,7 @@ final class Desk {
         let tape = try Tape(takes.sound(of: take))
         if job.row == .ramble {
             guard let film = take.film else { throw Trouble("Take \(take.id) has no film.") }
-            tape.film = try await Film(film.file, began: film.began)
+            tape.film = try await Film(film.file, began: film.began, pictures: film.pictures)
         }
         onStage.now = tape
         state.lastLips = nil
@@ -298,6 +299,7 @@ final class Desk {
         // The person looks at the next sentence, and Ramble ends what it does beside the words.
         try await Task.sleep(for: .seconds(3))
 
+        guard tape.film?.isBroken != true else { throw Trouble("The film of take \(take.id) broke off while it played.") }
         let held = state.history.filter { !known.contains($0.id) && $0.isHeldForReview }
         return await Line(
             person: takes.number, take: take.id, at: take.at, kind: take.kind.rawValue, room: take.room, row: job.row,
@@ -444,18 +446,32 @@ final class Film: @unchecked Sendable {
     private let reader: AVAssetReader
     private let pictures: AVAssetReaderTrackOutput
 
-    init(_ file: URL, began: Double) async throws {
+    /// A film that ends early looks like a face that left, and nobody would notice. So all of it is
+    /// decoded once before the take plays, and has to give every picture that the recorder counted.
+    init(_ file: URL, began: Double, pictures counted: Int) async throws {
         self.began = began
+        let (trial, all) = try await Self.open(file)
+        var seen = 0
+        while let sample = all.copyNextSampleBuffer() { seen += CMSampleBufferGetImageBuffer(sample) == nil ? 0 : 1 }
+        guard trial.status == .completed, seen >= counted else { throw Trouble("\(file.lastPathComponent) gives \(seen) of \(counted) pictures.") }
+        (reader, pictures) = try await Self.open(file)
+    }
+
+    private static func open(_ file: URL) async throws -> (AVAssetReader, AVAssetReaderTrackOutput) {
         let film = AVURLAsset(url: file)
         guard let track = try await film.loadTracks(withMediaType: .video).first else { throw Trouble("No picture in \(file.lastPathComponent).") }
-        reader = try AVAssetReader(asset: film)
+        let reader = try AVAssetReader(asset: film)
         // The kind of picture that the app asks of its camera.
-        pictures = AVAssetReaderTrackOutput(
+        let pictures = AVAssetReaderTrackOutput(
             track: track, outputSettings: [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
         )
         reader.add(pictures)
         guard reader.startReading() else { throw reader.error ?? Trouble("\(file.lastPathComponent) can't be read.") }
+        return (reader, pictures)
     }
+
+    /// The decoder gave up. At the end of the film, or when the key came up before it, it didn't.
+    var isBroken: Bool { reader.status == .failed }
 
     /// The next picture, and how long after the first sound it was taken.
     func next() -> (picture: CVPixelBuffer, at: Double)? {

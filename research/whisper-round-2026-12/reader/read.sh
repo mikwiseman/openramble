@@ -91,10 +91,14 @@ trap 'rm -rf "$work"' EXIT
 caffeinate -dims -w $$ &
 mkdir -p "$(dirname "$out")"
 touch "$out"
-# Everybody who counts, as prepare.py wrote it down beside the folder of OUT.
+# prepare.py wrote down beside the folder of OUT who counts, and which commit the rule names.
+count=$(dirname "$out")/../takes.json
+if ((!try)) || ! (($#)); then [[ -f $count ]] || stop "First: prepare.py."; fi
+if ((!try)); then
+  named=$(python3 -I -c 'import json, sys; one = json.load(open(sys.argv[1])); print(one["commit"] or "none, because this is a rehearsal")' "$count")
+  [[ $named == "$commit" ]] || stop "RULE.md names the commit $named, and this reader is built from $commit."
+fi
 if ! (($#)); then
-  count=$(dirname "$out")/../takes.json
-  [[ -f $count ]] || stop "First: prepare.py. Or name the people to read."
   set -- $(python3 -I -c 'import json, sys; print(*(one["person"] for one in json.load(open(sys.argv[1]))["people"] if not one["why"]))' "$count")
 fi
 for number; do
