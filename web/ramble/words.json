@@ -425,7 +425,7 @@
     "web.unreached": "Download mislukt. Controleer je verbinding en probeer het opnieuw.",
     "web.busy": "De server met het spraakmodel werkt nu niet. Probeer het later opnieuw.",
     "web.damaged": "Het spraakmodel is beschadigd. Download het opnieuw.",
-    "web.memory": "Er is te weinig geheugen voor het spraakmodel. Sluit dit tabblad en open de pagina opnieuw.",
+    "web.memory": "Er is te weinig geheugen voor het spraakmodel. Maak geheugen vrij en kies “Opnieuw proberen” op dit tabblad.",
     "web.broken": "Er ging iets mis. Probeer het opnieuw.",
     "web.unreadable": "Dit bestand bevat geen geluid dat Ramble kan lezen.",
     "web.old": "Ramble werkt niet in deze browser. In de app wel.",
