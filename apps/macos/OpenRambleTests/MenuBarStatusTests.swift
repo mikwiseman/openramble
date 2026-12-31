@@ -147,40 +147,6 @@ final class MenuBarStatusTests: XCTestCase {
                 isDictationReady: true,
                 isHandsFreeActive: false,
                 hotkeyTitle: "Right Command",
-                isTypingProtected: true
-            ),
-            "macOS blocks typing right now, as in password fields."
-        )
-        // Fast User Switching: only the active console user's Secure Input PID matches.
-        let otherAccount: [String: Any] = [
-            "kCGSSessionOnConsoleKey": false,
-            "kCGSSessionUserIDKey": NSNumber(value: 502),
-            "kCGSSessionSecureInputPID": NSNumber(value: 111),
-        ]
-        let wrongUID: [String: Any] = [
-            "kCGSSessionOnConsoleKey": true,
-            "kCGSSessionUserIDKey": NSNumber(value: 502),
-            "kCGSSessionSecureInputPID": NSNumber(value: 222),
-        ]
-        let activeAccount: [String: Any] = [
-            "kCGSSessionOnConsoleKey": true,
-            "kCGSSessionUserIDKey": NSNumber(value: 501),
-            "kCGSSessionSecureInputPID": NSNumber(value: 333),
-        ]
-        XCTAssertEqual(
-            TypingProtection.consoleHolderPIDs(in: [otherAccount, wrongUID, activeAccount], currentUID: 501, selfPID: 999),
-            [333]
-        )
-        XCTAssertEqual(
-            TypingProtection.consoleHolderPIDs(in: [otherAccount, wrongUID], currentUID: 501, selfPID: 999),
-            []
-        )
-        XCTAssertEqual(
-            MenuBarStatus.statusLine(
-                state: .idle,
-                isDictationReady: true,
-                isHandsFreeActive: false,
-                hotkeyTitle: "Right Command",
                 voiceLockActive: true
             ),
             "Ready · Only me · Hold Right Command"
@@ -499,5 +465,32 @@ final class SetupAttentionTests: XCTestCase {
         XCTAssertFalse(needsAction(model: .downloading(receivedBytes: 1, totalBytes: 2)))
         XCTAssertFalse(needsAction(model: .verifying(checked: 1, total: 2)))
         XCTAssertFalse(needsAction(model: .deleting))
+    }
+
+    /// Another account on the same Mac is never named as the one that protects typing.
+    func testOnlyThePersonsOwnSessionTellsWhoProtectsTyping() {
+        let otherAccount: [String: Any] = [
+            "kCGSSessionOnConsoleKey": false,
+            "kCGSSessionUserIDKey": NSNumber(value: 502),
+            "kCGSSessionSecureInputPID": NSNumber(value: 111),
+        ]
+        let wrongUID: [String: Any] = [
+            "kCGSSessionOnConsoleKey": true,
+            "kCGSSessionUserIDKey": NSNumber(value: 502),
+            "kCGSSessionSecureInputPID": NSNumber(value: 222),
+        ]
+        let activeAccount: [String: Any] = [
+            "kCGSSessionOnConsoleKey": true,
+            "kCGSSessionUserIDKey": NSNumber(value: 501),
+            "kCGSSessionSecureInputPID": NSNumber(value: 333),
+        ]
+        XCTAssertEqual(
+            TypingProtection.consoleHolderPIDs(in: [otherAccount, wrongUID, activeAccount], currentUID: 501, selfPID: 999),
+            [333]
+        )
+        XCTAssertEqual(
+            TypingProtection.consoleHolderPIDs(in: [otherAccount, wrongUID], currentUID: 501, selfPID: 999),
+            []
+        )
     }
 }

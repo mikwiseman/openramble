@@ -176,8 +176,7 @@ enum MenuBarStatus {
         isPaused: Bool = false,
         hotkeyTitle: String,
         waitingLine: String? = nil,
-        voiceLockActive: Bool = false,
-        isTypingProtected: Bool = false
+        voiceLockActive: Bool = false
     ) -> String {
         switch state {
         case .idle:
@@ -187,9 +186,6 @@ enum MenuBarStatus {
             // The idle line teaches the one gesture the app has. "Ready"
             // alone told a new person nothing about what to do next.
             guard isDictationReady else { return L10n.tr("Setup needed") }
-            if isTypingProtected {
-                return L10n.tr("macOS blocks typing right now, as in password fields.")
-            }
             if voiceLockActive {
                 return L10n.mac("Ready · Only me · Hold %@", String(describing: hotkeyTitle))
             }
