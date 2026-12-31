@@ -41,7 +41,8 @@ impl MeetingSegmentParameters {
     }
 
     /// Channel-specific capture defaults: `0.02` for microphone, `0.005` for
-    /// system audio (matching `MeetingSegmentPolicy.Parameters.capture(channel:)`).
+    /// system audio. The Mac also reads a quiet voice in the microphone
+    /// (`Parameters.quietVoice`); this app doesn't yet.
     pub fn capture(channel: MeetingChannel) -> Self {
         let mut params = Self::meeting();
         if channel == MeetingChannel::System {
