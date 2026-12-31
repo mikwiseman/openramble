@@ -2363,6 +2363,7 @@ public final class AppState {
     private let listScreenDisplays: @MainActor () async throws -> [ScreenDisplayOption]
     private let trashItem: @Sendable (URL) throws -> Void
     private let typingProtection: @MainActor () -> TypingProtection
+    var currentTypingProtection: TypingProtection { typingProtection() }
     private let typingProtectionPollInterval: Duration
     let copyText: @MainActor (String) throws -> Void
     private let waitingTapLimit: Duration
@@ -2742,6 +2743,13 @@ public final class AppState {
             for: hotkey,
             fnUsage: FnKeyUsage(rawValue: defaults.object(forKey: Keys.fnUsage) as? Int)
         )
+    }
+
+    /// macOS opens something of its own with this key (such as Emoji & Symbols
+    /// on `🌐`). Keyboard settings can take the system action off the key.
+    var macUsesHotkeyToo: Bool {
+        guard let warning = hotkeyWarning else { return false }
+        return warning != HotkeyAdvice.warning(for: hotkey, fnUsage: .doNothing)
     }
 
     public convenience init() {
@@ -7995,10 +8003,19 @@ public final class AppState {
         // One that was never opened has its words on disk only.
         if utterances.isEmpty { utterances = meetingStore?.transcript(for: id)?.utterances ?? [] }
         guard !utterances.isEmpty else { return "" }
-        let recording = recordings.first { $0.id == id }
+        let recording = recordings.first { $0.id == id } ?? (liveRecording?.id == id ? liveRecording : nil)
+        // A short solo voice note hides the speaker's name on screen, so Copy omits it too.
+        let isNote = recording.map {
+            Talk.isNote(
+                $0,
+                people: Talk.people(in: utterances),
+                letters: utterances.reduce(0) { $0 + $1.text.count },
+                moments: momentFlags(for: id).count
+            )
+        } ?? false
         return MeetingTranscriptFormatter.plainText(
             utterances,
-            speakers: !(recording?.isImported ?? false),
+            speakers: !(recording?.isImported ?? false) && !isNote,
             speakerNames: recording?.speakerNames ?? [:]
         )
     }
@@ -9002,6 +9019,7 @@ public final class AppState {
     private func applyPermissionSnapshot(accessibility: Bool, microphone: Bool, microphoneRefused refused: Bool) {
         let previousAccessibility = accessibilityGranted
         let previousMicrophone = microphoneGranted
+        let previousMicrophoneRefused = microphoneRefused
         if previousMicrophone != microphone { gameGrantRevision &+= 1 }
         if !accessibility, pendingGamePress != nil { pendingGamePress = nil }
         if previousMicrophone, !microphone {
@@ -9017,6 +9035,13 @@ public final class AppState {
         // Refused before this run, or in System Settings: macOS will not ask
         // again, so setup shows the switch instead of promising a question.
         if refused, !microphoneRefused { microphoneRefused = true }
+
+        // Turned back on in System Settings after a refusal: bring Ramble
+        // forward, matching Accessibility, so the person doesn't have to hunt
+        // for it behind System Settings.
+        if microphone, !previousMicrophone, previousMicrophoneRefused {
+            activateApplication()
+        }
 
         if accessibility {
             // The person turned it on in the System Settings window we opened.
@@ -9547,7 +9572,11 @@ public final class AppState {
             }
 
             if (!mainLatest.isReady || engineRejectedModels), !installCancelRequested {
-                let speakerOffset: Int64 = needsSpeaker ? self.diarizationModelBytes : 0
+                let speakerOffset = ModelPairState.completedSpeakerOffset(
+                    neededSpeaker: needsSpeaker,
+                    speakerState: latestSpeaker,
+                    speakerTotalBytes: self.diarizationModelBytes
+                )
                 let states = await store.states()
                 let monitor = Task { @MainActor in
                     for await state in states {
@@ -11291,6 +11320,13 @@ public final class AppState {
 
         engineWarmupTaskRevision &+= 1
         let revision = engineWarmupTaskRevision
+        if transcriber != nil, modelState.isReady {
+            isEngineReady = false
+            isPreparingEngine = true
+            if engineWarmupRetryTask == nil, preparationTimer == nil {
+                beginPreparationCountdown(phase: .loadingRecognizer)
+            }
+        }
         let task = Task { @MainActor [weak self] in
             guard let self else { return EngineWarmupOutcome.skipped }
             return await self.performEngineWarmup()
@@ -11299,6 +11335,10 @@ public final class AppState {
         let outcome = await task.value
         if engineWarmupTaskRevision == revision {
             engineWarmupTask = nil
+            if engineWarmupRetryTask == nil, !preparationContinues(after: outcome) {
+                isPreparingEngine = false
+                endPreparationCountdown()
+            }
         }
 
         if allowAutomaticRetry, preparationContinues(after: outcome) {
@@ -11327,7 +11367,7 @@ public final class AppState {
         // The retry loop owns one continuous countdown across its waits; a
         // lone attempt owns its own. Whoever owns it also ends it, so the
         // indicator never blinks between two attempts of the same preparation.
-        if engineWarmupRetryTask == nil {
+        if engineWarmupRetryTask == nil, preparationTimer == nil {
             beginPreparationCountdown(phase: .loadingRecognizer)
         }
         defer {

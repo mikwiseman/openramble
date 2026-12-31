@@ -161,7 +161,7 @@ public struct LipListeners: Sendable {
     ///     Nil then, unless they have the last word.
     func sentence(
         first: String, second: String, times: [[TwoReaders.Word]] = [[], []], isAlone: Bool, isProven: Bool, isLost: Bool = false,
-        othersWereLouder: Bool = false, look: LipLook, in samples: [Float]
+        othersWereLouder: Bool = false, mayChangeWithoutLips: Bool = true, look: LipLook, in samples: [Float]
     ) async -> Said? {
         let ears = LipTeam.words(first)
         let earsAgree = !isLost && !ears.isEmpty && ears == LipTeam.words(second)
@@ -173,16 +173,18 @@ public struct LipListeners: Sendable {
         let took = before.flatMap { before in look.left().map { before - $0 } } ?? .zero
         // Nothing is left to choose then. The lips are waited for only to vouch for the person.
         let isSettled = earsAgree || isAlone && own.map { LipTeam.isNearly(second, $0) } == true
-            && 2 * LipTeam.words(second).count >= ears.count
+            && 2 * LipTeam.words(second).count > ears.count
         // Asked before this take has its say about the mouth.
         let isThePersons = look.mouth.isThePersons()
-        if isSettled, isProven, !ears.isEmpty, isThePersons { return earsAgree ? Said(text: second, byMouth: false) : nil }
+        if isSettled, isProven, !ears.isEmpty, isThePersons {
+            return earsAgree && mayChangeWithoutLips ? Said(text: second, byMouth: false) : nil
+        }
 
-        let ofTheEars = isAlone ? nil : own.map { Self.heardBesideOthers(first, second, $0) }
+        let ofTheEars = isAlone || !mayChangeWithoutLips ? nil : own.map { Self.heardBesideOthers(first, second, $0) }
         func said(_ text: String, byMouth: Bool = false, lips: LipsSaid? = nil) -> Said {
             Said(text: text, byMouth: byMouth, lips: lips)
         }
-        let withoutLips = isLost ? nil : (earsAgree ? second : possible(ofTheEars, in: samples)).map { said($0) }
+        let withoutLips = isLost || !mayChangeWithoutLips ? nil : (earsAgree ? second : possible(ofTheEars, in: samples)).map { said($0) }
         if let withoutLips { look.hasHeard(withoutLips) }
         guard let near = await likeness(samples).flatMap(Self.middle), let seen = await look.read() else { return withoutLips }
         let mayCount = look.mouth.mayCount(
@@ -236,7 +238,7 @@ public struct LipListeners: Sendable {
         of seen: LipReading, besides english: String, _ own: String?, took: Duration, left: Duration?, in samples: [Float]
     ) async -> String? {
         guard let seeing, let own, seen.parts.isEmpty, let sight = seen.sight, !LipTeam.isNearly(own, english) else { return nil }
-        if let left, left < took * 1.5 { return nil }
+        if let left, left <= .zero || left < took * 1.5 { return nil }
         guard let sight = await sight(), !Task.isCancelled else { return nil }
         return possible(await seeing(english, sight, samples), in: samples)
     }

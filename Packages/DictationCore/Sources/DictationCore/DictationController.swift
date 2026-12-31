@@ -2681,7 +2681,12 @@ public final class DictationController {
             if short && !empty && !silent {
                 // A late microphone can leave less sound than the length of the press.
                 if !isHandsFree, recording.duration >= SilentTakePolicy.tap, heard?.isEmpty == false {
-                    let hint = DictationNotice(kind: .info, topic: .tooShort, message: L10n.tr("Too short. Hold the key a little longer."))
+                    let hint = DictationNotice(
+                        kind: .info,
+                        topic: .tooShort,
+                        message: L10n.tr("Too short. Hold the key a little longer."),
+                        wordsDidNotLand: true
+                    )
                     await report(hint, session: session)
                 }
                 return await finishWithoutInsertion(session: session)
@@ -4926,7 +4931,8 @@ public final class DictationController {
                 leftOutByLock: true, hadWords: suppressedByVoiceLock || !refused.isEmpty,
                 keptOut: suppressedByVoiceLock && !lockCouldNotCheck && !isEmpty(effectiveText) ? effectiveText : nil, lockCouldNotCheck: lockCouldNotCheck,
                 // What the small network made of it is weighed there once more, together with the voice.
-                isDoubted: isUnlikeThePerson || wereOthers && !heardNobody || whisperOwnerState?.answer != nil, cleaner: cleaner
+                isDoubted: isUnlikeThePerson || wereOthers && !heardNobody
+                    || whisperOwnerState?.answer.map { !$0.spoken && !$0.lands } == true, cleaner: cleaner
             )
             return
         }
@@ -7705,7 +7711,7 @@ public final class DictationController {
     }
 
     private func sawTooFewPictures(in session: DictationSessionID) -> Bool {
-        lastSight?.session == session && lastSight?.report.sawTooLittle == true
+        lastSight?.session == session && lastSight?.report.obstacle == .tooFewPictures
     }
 
     private func remainingBudget(

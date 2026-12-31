@@ -89,7 +89,12 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Everything that is asked of the window goes through here: the page
     /// first, so the window opens on it, and then the window.
     func show(_ request: WindowRequest) {
-        window?.carryOut(request, from: WindowFronting.visit(to: RambleWindow.windowID))
+        let visit = WindowFronting.visit(to: RambleWindow.windowID)
+        let effective = request.resolved(
+            isPastFirstRun: state?.isPastTheFirstRun() ?? true,
+            wasClosed: visit?.wasClosed == true
+        )
+        window?.carryOut(effective, from: visit)
         openWindow?()
         WindowFronting.raiseOpenedWindow(id: RambleWindow.windowID)
     }

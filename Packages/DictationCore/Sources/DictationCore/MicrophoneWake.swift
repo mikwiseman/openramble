@@ -29,7 +29,12 @@ public struct MicrophoneWake: Sendable {
     /// Blocks after which it is awake whatever it hears: a muted microphone
     /// may stay silent for good.
     private static let limit = 40
+    /// Blocks after which a Bluetooth headset is awake even if its call link
+    /// still hands over digital silence (4.5 s, matching `CaptureStreamHealth`'s
+    /// Bluetooth startup allowance for HFP/SCO bringup).
+    static let bluetoothLimit = 450
 
+    private let kind: MicrophoneKind
     private var energy = 0.0
     private var samplesInBlock = 0
     private var blocks = 0
@@ -38,7 +43,9 @@ public struct MicrophoneWake: Sendable {
     private var wasDead = false
     private var isAwake = false
 
-    public init() {}
+    public init(kind: MicrophoneKind = .other) {
+        self.kind = kind
+    }
 
     /// The next samples of the microphone, 16 kHz, in any portions.
     /// True once: when it is awake.
@@ -60,7 +67,8 @@ public struct MicrophoneWake: Sendable {
         defer { previous = level }
         blocks += 1
         loudest = max(loudest, level)
-        if blocks >= Self.limit { return true }
+        let cap = kind == .bluetooth ? Self.bluetoothLimit : Self.limit
+        if blocks >= cap { return true }
         if level < Self.deadLevel {
             wasDead = true
             return false

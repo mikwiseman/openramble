@@ -52,7 +52,7 @@ struct AroundPage: View {
         .onChange(of: state.accessibilityGranted) { _, isGranted in
             if isGranted, scene == .typing { goOn() }
         }
-        .onChange(of: state.modelState.isReady) { _, isReady in
+        .onChange(of: state.aroundFacts.knowsTheWords) { _, isReady in
             if isReady, scene == .wait { goOn() }
         }
         .onChange(of: state.microphoneGranted) { _, isGranted in
@@ -105,7 +105,7 @@ struct AroundPage: View {
         // The next pad is an empty one.
         localTrial.cancel()
         window.welcomeTrialText = ""
-        if walk.scene == .over, walk.isTrial || isAgain || facts.isReady { return leave() }
+        if walk.scene == .over, walk.isTrial || isAgain || facts.canFinishOnboarding { return leave() }
         withAnimation(still ? nil : Bauspiel.Motion.move) {
             // The list says what is still missing, and has the buttons for it.
             if walk.scene == .over { window.welcomeStage = .setup } else { window.around = walk }
@@ -334,23 +334,41 @@ private struct AroundWords: View {
         let step = state.typingStep
         lead(step.hint)
         underTheLead {
-            if step.showsTheSwitch { SwitchInTheList() }
+            VStack(spacing: 12) {
+                if step.showsTheSwitch { SwitchInTheList() }
+                if let note = step.repairLaterNote {
+                    Text(note)
+                        .written(WindowType.small, Bauspiel.Palette.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
     }
 
     /// Nobody has to stay for it: the download goes on without this page.
     @ViewBuilder
     private var wait: some View {
-        let model = WelcomeModel(state.modelState, status: state.speechModelStatus)
-        title(L10n.mac("One download, then you can talk."))
-        lead(model.hint).monospacedDigit()
+        let status = state.speechModelStatus
+        let model = WelcomeModel(state.modelState, status: status)
+        let isWarmingUp = state.modelState.isReady && !state.isEngineReady && state.isPreparingEngine
+        title(isWarmingUp ? status.title : L10n.mac("One download, then you can talk."))
+        lead(isWarmingUp ? (status.progressLabel ?? status.detail ?? model.hint) : model.hint).monospacedDigit()
         underTheLead {
-            if let share = model.progress {
-                ProgressView(value: min(max(share, 0), 1))
-                    .progressViewStyle(.linear)
-                    .tint(Bauspiel.Palette.ink)
-                    .frame(maxWidth: 280)
-                    .accessibilityHidden(true)
+            if let share = isWarmingUp ? status.progress : model.progress {
+                VStack(spacing: 12) {
+                    ProgressView(value: min(max(share, 0), 1))
+                        .progressViewStyle(.linear)
+                        .tint(Bauspiel.Palette.ink)
+                        .frame(maxWidth: 280)
+                        .accessibilityHidden(true)
+                    if !isWarmingUp, let note = AroundWait.downloadingNote(for: state.modelState) {
+                        Text(note)
+                            .written(WindowType.small, Bauspiel.Palette.secondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
         }
         .onChange(of: state.speechModelStatus.announcement) { _, now in
@@ -547,7 +565,7 @@ private struct AroundButtons: View {
             let step = WelcomeStep.microphone(isGranted: false, isRefused: state.microphoneRefused)
             ForEach(step.acts, id: \.self) { act in
                 main(act.title) {
-                    ear.isAwaited = act == .allowMicrophone
+                    ear.isAwaited = true
                     if act == .microphoneSettings { state.openMicrophoneSettings() } else { state.requestMicrophone() }
                 }
                 .accessibilityHint(L10n.mac("The microphone"))
@@ -577,7 +595,10 @@ private struct AroundButtons: View {
         if localTrial.phase == .listening {
             main(L10n.tr("Stop")) { localTrial.finish() }
         } else if hasSentence {
-            main(window.around.isLast(state.aroundFacts) ? L10n.tr("Done") : L10n.mac("Next"), goOn)
+            let facts = state.aroundFacts
+            let finishesWalk = window.around.isLast(facts)
+                && (window.around.isTrial || isAgain || facts.canFinishOnboarding)
+            main(finishesWalk ? L10n.tr("Done") : L10n.mac("Next"), goOn)
         } else if !state.accessibilityGranted {
             main(scene == .whisper && localTrial.miss == nil ? L10n.tr("Start") : localTrial.startTitle, speak)
                 .disabled(isTaken || localTrial.phase != .idle)
@@ -611,7 +632,12 @@ private struct AroundButtons: View {
         case .typing:
             otherTypingActs
             skip
-        case .wait: EmptyView()
+        case .wait:
+            let status = state.speechModelStatus
+            if AroundWait.offersCancel(acts: WelcomeModel(state.modelState, status: status).acts) {
+                quiet(status.title(for: .cancel), state.cancelModelInstall)
+                    .accessibilityHint(status.hint(for: .cancel))
+            }
         case .key, .whisper: keyOthers
         case .better:
             quiet(L10n.tr("Not now")) {
@@ -652,7 +678,10 @@ private struct AroundButtons: View {
         if localTrial.phase == .listening {
             quiet(L10n.tr("Cancel")) { localTrial.cancel() }
         } else if hasSentence {
-            if !state.accessibilityGranted { quiet(L10n.tr("Try again"), speak).disabled(isTaken) }
+            if !state.accessibilityGranted {
+                quiet(L10n.tr("Try again"), speak).disabled(isTaken)
+                quiet(L10n.mac("Allow typing")) { state.requestAccessibility() }
+            }
         } else {
             skip
         }
@@ -839,8 +868,16 @@ final class AroundEar {
 extension AppState {
     var aroundFacts: AroundFacts {
         AroundFacts(
-            hearsYou: microphoneGranted, typesForYou: accessibilityGranted, knowsTheWords: modelState.isReady,
-            canGetEnglish: mayOfferEnglish, isInEnglish: L10n.shared.language == .english
+            hearsYou: microphoneGranted,
+            typesForYou: accessibilityGranted,
+            knowsTheWords: AroundWait.canAdvance(
+                modelReady: modelState.isReady,
+                isEngineReady: isEngineReady,
+                hasEngineBeenReady: hasEngineBeenReady,
+                isPreparingEngine: isPreparingEngine
+            ),
+            canGetEnglish: mayOfferEnglish,
+            isInEnglish: L10n.shared.language == .english
         )
     }
 

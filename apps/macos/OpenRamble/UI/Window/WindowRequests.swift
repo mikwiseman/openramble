@@ -29,6 +29,15 @@ extension WindowRequest {
     static func setup(microphoneGranted: Bool, accessibilityGranted: Bool) -> WindowRequest {
         microphoneGranted && accessibilityGranted ? .setting(.speechModel) : .setting(.permissions)
     }
+
+    /// Opening the window "as it is" after it was closed mid-first-run returns
+    /// to Welcome instead of empty Home, matching Dock reopen.
+    func resolved(isPastFirstRun: Bool, wasClosed: Bool) -> WindowRequest {
+        if self == .asItIs, wasClosed, !isPastFirstRun {
+            return .page(.welcome)
+        }
+        return self
+    }
 }
 
 extension WindowModel {
@@ -40,8 +49,14 @@ extension WindowModel {
     /// stays where it is: "Finish setup…" opens the list by its own request.
     private func walkAround() {
         guard page != .welcome else { return }
+        let resumed = consumeSuspendedWelcome()
         go(to: .welcome)
-        welcomeStage = .around
+        if let resumed {
+            around = resumed.around
+            welcomeStage = resumed.stage
+        } else {
+            welcomeStage = .around
+        }
     }
 
     /// `visit` says how things stood when it was asked for out of another app,
@@ -64,6 +79,7 @@ extension WindowModel {
             asksAboutLips = true
         case .page(.recordScreen): askForTheScreen(from: visit)
         case .page(.welcome): walkAround()
+        case .page(.settings): openSettings(.dictation)
         case let .page(page): go(to: page)
         case let .settings(group): openSettings(group)
         case let .setting(setting): openSettings(setting.group, at: setting)

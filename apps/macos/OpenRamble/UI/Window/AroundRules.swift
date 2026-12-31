@@ -1,5 +1,6 @@
 import DictationCore
 import Foundation
+import LocalASR
 
 // The first minutes with Ramble are played, not read: every scene asks for one
 // thing, and Ramble answers. What comes next is decided here, out of what
@@ -47,6 +48,41 @@ struct AroundFacts: Equatable, Sendable {
 
     /// Nothing stands between the person and a dictation but the key.
     var isReady: Bool { hearsYou && knowsTheWords }
+    /// Ready to finish the first-run walk directly into Home: microphone,
+    /// speech model, and typing permission are all in place. Without typing
+    /// permission, ending the walk opens the setup checklist instead.
+    var canFinishOnboarding: Bool { isReady && typesForYou }
+}
+
+/// Whether the walk may leave the download scene and ask for the first
+/// sentence.
+///
+/// The first warm-up of the engine blocks key presses until it finishes.
+/// Waiting here only while that warm-up is actively running lets a CPU-only
+/// Mac finish loading before inviting the person to hold the key, without
+/// stranding setup when an unloaded engine is resting.
+enum AroundWait {
+    static func canAdvance(
+        modelReady: Bool,
+        isEngineReady: Bool,
+        hasEngineBeenReady: Bool,
+        isPreparingEngine: Bool
+    ) -> Bool {
+        guard modelReady else { return false }
+        if isEngineReady || hasEngineBeenReady { return true }
+        return !isPreparingEngine
+    }
+
+    /// Reassurance shown under the bar while the speech model downloads.
+    static func downloadingNote(for state: ModelState) -> String? {
+        guard case .downloading = state else { return nil }
+        return L10n.tr("You can keep working. The download won’t be interrupted.")
+    }
+
+    /// Whether the download step offers a secondary Cancel button.
+    static func offersCancel(acts: [ModelStatus.Action]) -> Bool {
+        acts.contains(.cancel)
+    }
 }
 
 /// Where the person is on the walk. Nobody comes past the same scene twice, and

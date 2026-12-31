@@ -221,6 +221,28 @@ final class HistoryCommandTests: XCTestCase {
         XCTAssertEqual(harness.copied.last, state.plainTranscript(id), "there is no Notes tab")
     }
 
+    /// A short solo voice note hides the speaker's name on screen, so Copy and ⌘C omit it too.
+    func testCopyOfAShortVoiceNoteOmitsTheSpeakerName() throws {
+        let note = MeetingRecordingMetadata(
+            startedAt: Date(), duration: 5, title: nil,
+            systemAudio: SystemAudioSummary(wasRequested: false)
+        )
+        let store = try store
+        try store.write(note)
+        try store.write(
+            MeetingTranscript(utterances: [MeetingUtterance(channel: .microphone, start: 0, end: 5, text: "Pick up bread.")]),
+            for: note.id
+        )
+        let state = harness.makeState()
+        state.reloadRecordings()
+        let saved = try XCTUnwrap(state.recordings.first { $0.id == note.id })
+
+        XCTAssertTrue(state.copyItems([note.id]))
+        XCTAssertEqual(harness.copied.last, "00:00:00\nPick up bread.")
+        XCTAssertTrue(state.copyRecording(saved, tab: .said))
+        XCTAssertEqual(harness.copied.last, "00:00:00\nPick up bread.")
+    }
+
     // MARK: The window itself
 
     /// The window with one thing open in it, or on Home.
@@ -540,6 +562,21 @@ final class HistoryCommandTests: XCTestCase {
         _ = try await open(state, at: id)
         harness.momentFlagMonitor.onPress?()
         try await waitUntil({ state.momentFlags(for: id).count == 1 }, "a flag")
+    }
+
+    /// With the list folded away there is no table holding focus, so Escape on an opened
+    /// Settings sub-page still needs its own `.cancelAction` shortcut to return to the first page.
+    func testEscapeLeavesASettingsSubPageWhenTheListIsHidden() async throws {
+        let state = harness.makeState(), model = WindowModel()
+        let window = try await open(state, model: model)
+        model.isListHidden = true
+        model.openSettings(.shortcuts)
+        try await waitUntil({ !(window.firstResponder is NSTableView) }, "the list is hidden")
+        try await Task.sleep(for: .milliseconds(150))
+
+        try press("\u{1B}", kVK_Escape, in: window)
+        try await waitUntil({ model.settingsGroup == .dictation }, "Escape returns to the first page of Settings")
+        XCTAssertEqual(model.page, .settings)
     }
 }
 

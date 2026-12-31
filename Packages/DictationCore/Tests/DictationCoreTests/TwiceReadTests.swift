@@ -249,12 +249,13 @@ final class TwiceReadTests: XCTestCase {
 
     /// Alone in the room somebody turns away for the end, and the English model stops there.
     func testWhereNobodySawTheMouthTheEnglishModelLosesNoWords() async throws {
-        let all = "call him in march but do not tell him yet"
-        let read = try await read(
-            all, source(hears: "call him in march", likeness: 0.4, following: "call him in march"),
-            longLook(["call him in march", ""]), signs: [0, 1, 0, 0, 0, 0], samples: 224_000
-        )
-        XCTAssertEqual(LipTeam.words(read.words(orFirst: all) ?? ""), LipTeam.words(all))
+        for all in ["call him in march but do not tell him yet", "call him in march but not before noon"] {
+            let read = try await read(
+                all, source(hears: "call him in march", likeness: 0.4, following: "call him in march"),
+                longLook(["call him in march", ""]), signs: [0, 1, 0, 0, 0, 0], samples: 224_000
+            )
+            XCTAssertEqual(LipTeam.words(read.words(orFirst: all) ?? ""), LipTeam.words(all))
+        }
     }
 
     /// Over 18 seconds a hand and a turned head made the reader guess, and its guesses replaced a sentence that the
@@ -658,5 +659,34 @@ final class TwiceReadTests: XCTestCase {
             guard case .text(let text, _, _, _) = reply else { return XCTFail("\(reply)") }
             XCTAssertEqual(text, number == "15550199" ? "please call +15550199 again tomorrow" : heard)
         }
+    }
+
+    /// A short whisper in another language beside others stays as the first recognizer heard it
+    /// unless the English model is sure of English and the lips vouch for it.
+    func testShortNonEnglishWhisperBesideOthersStaysUntouchedWithoutLips() async throws {
+        func frenchHelper(hears english: String) -> SecondEarSource {
+            var helper = SecondEarSource(
+                taught: [],
+                readers: [.english: { _, _ in nil }],
+                isEnglish: { !$0.contains("Merci") && !$0.contains("beaucoup") }
+            )
+            helper.limit = { _ in .seconds(10) }
+            helper.sureEnglish = source(hears: english).sureEnglish
+            helper.followingEnglish = { _, _ in english }
+            helper.lipListeners = listeners(likeness: 0.4, following: english)
+            return helper
+        }
+
+        let fourEnglish = frenchHelper(hears: "so I told him")
+        // Without a face in the camera, or with an unknown mouth that cannot vouch,
+        // the reading that follows the voice must not overwrite non-English words.
+        XCTAssertEqual(try await read("Merci beaucoup", fourEnglish, look(nil)), .notAsked)
+        XCTAssertEqual(
+            try await read("Merci beaucoup", fourEnglish, look("unrelated words here", isKnown: false)),
+            .notAsked
+        )
+        // A short English guess (fewer than four words) never replaces non-English words even with a known mouth.
+        let twoEnglish = frenchHelper(hears: "mercy book")
+        XCTAssertEqual(try await read("Merci beaucoup", twoEnglish, look("mercy book", isKnown: true)), .notAsked)
     }
 }

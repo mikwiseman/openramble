@@ -67,6 +67,12 @@ public struct KeyCombination: Sendable, Equatable, Hashable {
         modifiers: [.command, .control]
     )
 
+    /// Voice Control sheet menu shortcut.
+    public static let shiftCommandK = KeyCombination(
+        keyCode: UInt16(kVK_ANSI_K),
+        modifiers: [.command, .shift]
+    )
+
     public var modifierFlags: NSEvent.ModifierFlags {
         NSEvent.ModifierFlags(rawValue: modifiers)
     }

@@ -84,7 +84,9 @@ struct KeysRow: View {
 
     /// The row keeps waiting when the keys belong to another one.
     private func take(_ keys: KeyCombination?) {
-        let taken = ShortcutPlan.taken(ShortcutKeys.all(state), except: setting)
+        let taken = ShortcutPlan.taken(
+            ShortcutKeys.all(state), except: setting, including: ShortcutPlan.menuShortcuts()
+        )
         problem = ShortcutRecording.assign(keys, to: state.binding(path), reserved: taken)
         isRecording = problem != nil
     }

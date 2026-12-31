@@ -7,19 +7,13 @@ struct KeyRow: View {
     var state: AppState
 
     var hint: String {
-        if macUsesItToo { return L10n.mac("Your Mac uses this key too.") }
+        if state.macUsesHotkeyToo { return L10n.mac("Your Mac uses this key too.") }
         return state.hotkeyWarning ?? L10n.mac("Press it twice to talk without holding it. Press once more to finish.")
-    }
-
-    /// macOS opens something of its own with this key. The Mac's settings can take it off the key.
-    private var macUsesItToo: Bool {
-        guard let warning = state.hotkeyWarning else { return false }
-        return warning != HotkeyAdvice.warning(for: state.hotkey, fnUsage: .doNothing)
     }
 
     var body: some View {
         SettingRow(title: Setting.key.title, hint: hint) {
-            if macUsesItToo {
+            if state.macUsesHotkeyToo {
                 Button(L10n.tr("Keyboard settings…"), action: state.openKeyboardSettings)
                     .buttonStyle(.pill)
                     .help(state.hotkeyWarning ?? "")

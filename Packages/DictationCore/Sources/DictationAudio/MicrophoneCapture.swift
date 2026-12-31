@@ -2649,7 +2649,11 @@ private final class RecordingStreamHealthMonitor: @unchecked Sendable {
 /// `MicrophoneWake` for one opened microphone: its callbacks may overlap.
 private final class InputWake: @unchecked Sendable {
     private let lock = NSLock()
-    private var wake = MicrophoneWake()
+    private var wake: MicrophoneWake
+
+    init(kind: MicrophoneKind = .other) {
+        wake = MicrophoneWake(kind: kind)
+    }
 
     /// True once: when the microphone hears.
     func hear(_ samples: [Float]) -> Bool {
@@ -3492,7 +3496,7 @@ private final class RecordingContext: @unchecked Sendable {
     let pauseGate: CapturePauseGate
     let isThreeMicFeatureEnabled: Bool
     let threeMicSeal = ThreeMicTakeSeal()
-    let makeHandler: @Sendable (AVAudioConverter?, Bool) -> StampedCaptureHandler
+    let makeHandler: @Sendable (AVAudioConverter?, Bool, MicrophoneKind) -> StampedCaptureHandler
     let onLost: @Sendable () -> Void
     private let threeMicLock = NSLock()
     private var _ringOverflowed = false
@@ -3815,7 +3819,7 @@ private final class RecordingContext: @unchecked Sendable {
         seamClock: RecordingSeamClock,
         pauseGate: CapturePauseGate,
         isThreeMicFeatureEnabled: Bool,
-        makeHandler: @escaping @Sendable (AVAudioConverter?, Bool) -> StampedCaptureHandler,
+        makeHandler: @escaping @Sendable (AVAudioConverter?, Bool, MicrophoneKind) -> StampedCaptureHandler,
         onLost: @escaping @Sendable () -> Void
     ) {
         self.continuity = continuity
@@ -4904,9 +4908,9 @@ public actor MicrophoneCapture: AudioCapturing {
         }
         // The handler for whatever format the microphone turns out to have,
         // which only opening it can tell, and that happens on the start lane.
-        let makeHandler: @Sendable (AVAudioConverter?, Bool) -> StampedCaptureHandler = { [weak self] converter, raiseRawBuiltIn in
+        let makeHandler: @Sendable (AVAudioConverter?, Bool, MicrophoneKind) -> StampedCaptureHandler = { [weak self] converter, raiseRawBuiltIn, kind in
             let input = pcm.installInput()
-            let wake = InputWake()
+            let wake = InputWake(kind: kind)
             return { [weak self] buffer, when, pauseStamp in
                 let sampleTime = when.isSampleTimeValid ? when.sampleTime : nil
                 #if canImport(Darwin)
@@ -5023,7 +5027,7 @@ public actor MicrophoneCapture: AudioCapturing {
         let makeLiveThreeMicHandler: @Sendable (RecordingLiveThreeMicState, RecordingRawThreeMicState?) -> StampedCaptureHandler = {
             [weak self] liveThreeMic, rawThreeMic in
             let input = pcm.installInput()
-            let wake = InputWake()
+            let wake = InputWake(kind: .builtIn)
             let mismatchConverters = RecordingFallbackConverterCache()
             return { [weak self] buffer, when, pauseStamp in
                 let sampleTime = when.isSampleTimeValid ? when.sampleTime : nil
@@ -5418,7 +5422,7 @@ public actor MicrophoneCapture: AudioCapturing {
                                     to: targetFormat,
                                     factory: converterFactory
                                 )
-                                let hearsFirst = makeHandler(converter, true)
+                                let hearsFirst = makeHandler(converter, true, microphone.kind)
                                 let hearBeginning = context.hearBeginning(tagged.coldStartPreRoll, by: hearsFirst)
                                 handler = { buffer, when, stamp in
                                     hearBeginning(when, stamp)
@@ -5433,7 +5437,7 @@ public actor MicrophoneCapture: AudioCapturing {
                                 to: targetFormat,
                                 factory: converterFactory
                             )
-                            let hearsFirst = makeHandler(converter, false)
+                            let hearsFirst = makeHandler(converter, false, microphone.kind)
                             if let session = provider.openSession(sampleRate: rate, channels: channels) {
                                 let threeMic = RecordingThreeMicState(
                                     session: session, provider: provider, deviceUID: tagged.threeMicDeviceUID,
@@ -5471,7 +5475,7 @@ public actor MicrophoneCapture: AudioCapturing {
                             to: targetFormat,
                             factory: converterFactory
                         )
-                        let hearsFirst = makeHandler(converter, true)
+                        let hearsFirst = makeHandler(converter, true, microphone.kind)
                         let hearBeginning = context.hearBeginning(tagged.coldStartPreRoll, by: hearsFirst)
                         handler = { buffer, when, stamp in
                             hearBeginning(when, stamp)
@@ -5499,7 +5503,7 @@ public actor MicrophoneCapture: AudioCapturing {
                     if activeThreeMicProvider != nil {
                         microphone.enableRouteChangeWatching(resolvePreferredDevice: resolvePreferred)
                     }
-                    handler = makeHandler(converter, raiseRawBuiltIn)
+                    handler = makeHandler(converter, raiseRawBuiltIn, microphone.kind)
                 }
                 microphone.installStamped(
                     handler,
@@ -5979,7 +5983,7 @@ public actor MicrophoneCapture: AudioCapturing {
                     )
                     if !nextInput.handlerMayFollowStart {
                         nextInput.installStamped(
-                            makeHandler(converter, raiseRawBuiltIn),
+                            makeHandler(converter, raiseRawBuiltIn, nextInput.kind),
                             onLost: onLost,
                             onFormatChanged: onNextFormatChanged
                         )
@@ -6007,7 +6011,7 @@ public actor MicrophoneCapture: AudioCapturing {
                     }
                     if nextInput.handlerMayFollowStart {
                         nextInput.installStamped(
-                            makeHandler(converter, raiseRawBuiltIn),
+                            makeHandler(converter, raiseRawBuiltIn, nextInput.kind),
                             onLost: onLost,
                             onFormatChanged: onNextFormatChanged
                         )
@@ -6160,7 +6164,7 @@ public actor MicrophoneCapture: AudioCapturing {
                 )
                 if !nextInput.handlerMayFollowStart {
                     nextInput.installStamped(
-                        makeHandler(converter, false),
+                        makeHandler(converter, false, nextInput.kind),
                         onLost: onLost,
                         onFormatChanged: onNextFormatChanged
                     )
@@ -6179,7 +6183,7 @@ public actor MicrophoneCapture: AudioCapturing {
                 }
                 if nextInput.handlerMayFollowStart {
                     nextInput.installStamped(
-                        makeHandler(converter, false),
+                        makeHandler(converter, false, nextInput.kind),
                         onLost: onLost,
                         onFormatChanged: onNextFormatChanged
                     )

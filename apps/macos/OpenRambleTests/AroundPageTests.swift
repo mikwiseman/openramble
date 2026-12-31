@@ -1,4 +1,5 @@
 import DictationCore
+import LocalASR
 import RambleCore
 import XCTest
 
@@ -26,6 +27,72 @@ final class AroundPageTests: XCTestCase {
         XCTAssertTrue(full.announcesFailure(isAgain: true))
     }
 
+    /// Granting Accessibility after reaching the practice box switches it into
+    /// dictation mode; the editor must take focus so the next key hold lands in
+    /// the box instead of disappearing silently.
+    func testGrantingTypingLaterFocusesThePracticeBox() {
+        XCTAssertFalse(WelcomeTrialRules.shouldFocusPad(mode: .voiceNote, isCovered: false))
+        XCTAssertTrue(WelcomeTrialRules.shouldFocusPad(mode: .dictation, isCovered: false))
+        XCTAssertFalse(WelcomeTrialRules.shouldFocusPad(mode: .dictation, isCovered: true))
+        XCTAssertFalse(WelcomeTrialRules.shouldFocusPad(mode: .dictation, isCovered: false, hasSentence: true))
+        XCTAssertFalse(WelcomeTrialRules.shouldFocusPad(mode: .dictation, isCovered: false, isEditorFocused: true))
+    }
+
+    /// The first engine warm-up refuses key presses until it finishes, so the
+    /// walk stays on the wait scene while that warm-up runs and advances once
+    /// ready — without stranding setup if an idle engine unloads later.
+    func testTheWalkWaitsForFirstEngineWarmupWithoutStrandingColdRest() {
+        XCTAssertFalse(AroundWait.canAdvance(
+            modelReady: false, isEngineReady: false, hasEngineBeenReady: false, isPreparingEngine: false
+        ))
+        XCTAssertFalse(AroundWait.canAdvance(
+            modelReady: true, isEngineReady: false, hasEngineBeenReady: false, isPreparingEngine: true
+        ))
+        XCTAssertTrue(AroundWait.canAdvance(
+            modelReady: true, isEngineReady: true, hasEngineBeenReady: true, isPreparingEngine: false
+        ))
+        XCTAssertTrue(AroundWait.canAdvance(
+            modelReady: true, isEngineReady: false, hasEngineBeenReady: true, isPreparingEngine: true
+        ))
+        XCTAssertTrue(AroundWait.canAdvance(
+            modelReady: true, isEngineReady: false, hasEngineBeenReady: false, isPreparingEngine: false
+        ))
+    }
+
+    /// Skipping Accessibility lets the person try a voice note, but finishing
+    /// the walk must not silently mark onboarding complete without typing
+    /// permission — it opens the setup checklist instead.
+    func testSkippingAccessibilityDoesNotFinishOnboardingDirectly() {
+        let withoutTyping = AroundFacts(hearsYou: true, typesForYou: false, knowsTheWords: true)
+        XCTAssertTrue(withoutTyping.isReady)
+        XCTAssertFalse(withoutTyping.canFinishOnboarding)
+
+        let withTyping = AroundFacts(hearsYou: true, typesForYou: true, knowsTheWords: true)
+        XCTAssertTrue(withTyping.canFinishOnboarding)
+    }
+
+    /// On slow or stalled internet the download step lets the person cancel
+    /// and reassures them they can keep working meanwhile.
+    func testTheWaitStepOffersCancelAndBackgroundNoteWhileDownloading() {
+        let downloading = ModelState.downloading(receivedBytes: 100, totalBytes: 908)
+        XCTAssertEqual(
+            AroundWait.downloadingNote(for: downloading),
+            "You can keep working. The download won’t be interrupted."
+        )
+        XCTAssertNil(AroundWait.downloadingNote(for: .notInstalled))
+        XCTAssertNil(AroundWait.downloadingNote(for: .ready(directory: URL(fileURLWithPath: "/tmp"))))
+
+        let status = ModelStatus.make(
+            state: downloading,
+            place: .onboarding,
+            downloadMegabytes: 908,
+            isEngineReady: false,
+            isPreparingEngine: false
+        )
+        XCTAssertTrue(AroundWait.offersCancel(acts: WelcomeModel(downloading, status: status).acts))
+        XCTAssertFalse(AroundWait.offersCancel(acts: [.install]))
+    }
+
     func testWhoeverComesToRambleIsShownAround() {
         let window = WindowModel()
         window.carryOut(.page(.welcome))
@@ -41,6 +108,28 @@ final class AroundPageTests: XCTestCase {
         window.go(to: .home)
         XCTAssertEqual(window.around, AroundWalk(), "the next walk begins at the start")
         XCTAssertEqual(window.welcomeStage, .setup)
+    }
+
+    /// Closing the window mid-setup and reopening Welcome resumes at the same
+    /// scene instead of repeating Start and Say hello, while navigating away
+    /// or closing a single-scene trial still starts fresh.
+    func testClosingTheWindowMidSetupResumesWhereThePersonStopped() {
+        let window = WindowModel()
+        window.carryOut(.page(.welcome))
+        window.around = AroundWalk(at: .wait)
+        window.close()
+        XCTAssertEqual(window.page, .home)
+
+        window.carryOut(.page(.welcome))
+        XCTAssertEqual(window.page, .welcome)
+        XCTAssertEqual(window.welcomeStage, .around)
+        XCTAssertEqual(window.around.scene, .wait)
+
+        // Closing a single-scene trial never resumes it as a first-run walk.
+        window.carryOut(.tryIt(.lips))
+        window.close()
+        window.carryOut(.page(.welcome))
+        XCTAssertEqual(window.around.scene, .hello)
     }
 
     func testWhatCanBeTriedOpensRightThereAndLeadsBack() {
@@ -119,6 +208,22 @@ final class AroundPageTests: XCTestCase {
         XCTAssertEqual(lead(.lips, false), ReadsMyLipsCopy.whatToDo())
         XCTAssertEqual(lead(.lips, false, .brought), lead(.lips, false), "the next try begins")
 
+        // Choosing 🌐 while macOS still uses it warns before the first press.
+        XCTAssertEqual(
+            WelcomeTrialRules.leadOnTheWalk(
+                .speak, mode: .dictation, hasSentence: false, dictationState: .idle, isHandsFree: false,
+                hotkeyInSentence: "the 🌐 key", hotkeyShort: "🌐", macUsesHotkeyToo: true
+            ),
+            "Your Mac uses this key too."
+        )
+        XCTAssertEqual(
+            WelcomeTrialRules.lead(
+                mode: .dictation, hasSentence: false, dictationState: .idle, isHandsFree: false,
+                hotkeyInSentence: "the 🌐 key", hotkeyShort: "🌐", macUsesHotkeyToo: true
+            ),
+            "Your Mac uses this key too."
+        )
+
         XCTAssertTrue(WelcomeTrialRules.isDone(.whisper, lips: nil))
         XCTAssertTrue(WelcomeTrialRules.isDone(.lips, lips: .nothing))
         for lips in [nil] + why.map(Optional.some) {
@@ -145,6 +250,14 @@ final class AroundPageTests: XCTestCase {
         XCTAssertEqual(WelcomeTrialRules.missed(plain), WelcomeTrialRules.noWords)
         let quiet = DictationNotice(kind: .info, topic: .tooQuiet, message: "At 25%.", wordsDidNotLand: true)
         XCTAssertEqual(WelcomeTrialRules.missed(quiet), "At 25%.")
+        let short = DictationNotice(
+            kind: .info, topic: .tooShort, message: "Too short. Hold the key a little longer.", wordsDidNotLand: true
+        )
+        XCTAssertEqual(WelcomeTrialRules.missed(short), "Too short. Hold the key a little longer.")
+        XCTAssertEqual(
+            WelcomeTrialRules.whyNothingCame(.speak, notice: short, hasTried: true, why: .nothing),
+            "Too short. Hold the key a little longer."
+        )
         let broken = DictationNotice(kind: .failure, message: "The microphone recorded nothing.")
         XCTAssertEqual(WelcomeTrialRules.missed(broken), "The microphone recorded nothing.")
     }

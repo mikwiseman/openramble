@@ -16,18 +16,19 @@ struct MenuContent: View {
     let show: @MainActor (WindowRequest) -> Void
 
     var body: some View {
-        let sections = MenuSections.sections(for: state)
+        let isTypingProtected = state.currentTypingProtection.isOn
+        let sections = MenuSections.sections(for: state, isTypingProtected: isTypingProtected)
 
         ForEach(Array(sections.enumerated()), id: \.offset) { index, section in
             if index > 0 { Divider() }
             ForEach(Array(section.enumerated()), id: \.offset) { _, row in
-                rowView(row)
+                rowView(row, isTypingProtected: isTypingProtected)
             }
         }
     }
 
     @ViewBuilder
-    private func rowView(_ row: MenuRow) -> some View {
+    private func rowView(_ row: MenuRow, isTypingProtected: Bool) -> some View {
         switch row {
         case .statusLine:
             Text(
@@ -38,7 +39,8 @@ struct MenuContent: View {
                     isPaused: state.isRamblePaused,
                     hotkeyTitle: state.hotkey.titleInSentence,
                     waitingLine: state.waitingWords?.menuLine(key: state.hotkey.shortTitle),
-                    voiceLockActive: state.isVoiceLockActive
+                    voiceLockActive: state.isVoiceLockActive,
+                    isTypingProtected: isTypingProtected
                 )
             )
 
@@ -199,7 +201,11 @@ struct MenuContent: View {
             }
         }
         if !state.microphoneGranted {
-            Button(L10n.tr("Allow microphone…")) { state.requestMicrophone() }
+            if state.microphoneRefused {
+                Button(L10n.tr("Open System Settings")) { state.openMicrophoneSettings() }
+            } else {
+                Button(L10n.tr("Allow microphone…")) { state.requestMicrophone() }
+            }
         }
         // Via the same type as both screens. Previously, the menu knew one
         // boolean about the model and suggested "Download" even mid-download —
@@ -311,7 +317,7 @@ extension MenuSections {
     /// The rows for the app as it is now: the one place the menu reads its
     /// inputs, so a test can check the real wiring.
     @MainActor
-    static func sections(for state: AppState) -> [[MenuRow]] {
+    static func sections(for state: AppState, isTypingProtected: Bool? = nil) -> [[MenuRow]] {
         sections(
             state: state.dictationState,
             isDictationReady: state.isDictationReady,
@@ -323,7 +329,8 @@ extension MenuSections {
             recordingState: state.meetingState,
             hasVoiceUpgrade: state.voiceUpgradeMenuCue != nil,
             switches: MainSwitch.allCases.filter { state.has($0) },
-            pendingRecoveryDrafts: state.pendingRecoveryDrafts.count
+            pendingRecoveryDrafts: state.pendingRecoveryDrafts.count,
+            isTypingProtected: isTypingProtected ?? state.currentTypingProtection.isOn
         )
     }
 }
