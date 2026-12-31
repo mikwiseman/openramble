@@ -3098,6 +3098,34 @@ final class WhisperOwnerRuleTests: XCTestCase {
         let lockOff = try await checkLearns(voice: Self.voice(likeness: 0.65), usedConditioning: false)
         XCTAssertEqual(lockOff, 0)
     }
+
+    /// Only a judge answer that doubts the whisper (`!spoken && !lands`) holds back a blank whisper;
+    /// `spoken` ("today's way decides") and `lands` (confirmed owner) still let recovered words land.
+    func testBlankWhisperOnlyDoubtedWhenJudgeHoldsItBack() async throws {
+        let whisper = BlankWhisperTests.sound(breath: 0.01, voice: 0)
+        let signs = try XCTUnwrap(AimSigns([0, 1, 0, 0, 0, 0]))
+        let cases: [(String, WhisperOwnerAnswer, Bool)] = [
+            ("spoken", WhisperOwnerAnswer(lands: false, score: 0.1, spoken: true, spokenScore: 0.9, clearest: []), true),
+            ("confirmed", WhisperOwnerAnswer(lands: true, score: 0.95, spoken: false, clearest: []), true),
+            ("doubted", WhisperOwnerAnswer(lands: false, score: 0.1, spoken: false, clearest: []), false),
+        ]
+        for (label, answer, shouldPaste) in cases {
+            let judge = PretendJudge { _, _ in answer }
+            let out = try await runTake(
+                samples: whisper,
+                rawAudio: Self.raw48(),
+                signs: signs,
+                duration: 4,
+                transcribeSamples: { _ in
+                    ASRResult(text: "", audioDuration: 4, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                whisperOwner: WhisperOwnerSource(judge: judge),
+                configure: { $0.readWithoutVoiceLock = { _, _ in "Meet me at nine." } }
+            )
+            XCTAssertEqual(out.typed, shouldPaste ? ["Meet me at nine."] : [], label)
+            XCTAssertEqual(out.finished.map(\.holdReason), [shouldPaste ? nil : .unverifiedWhisper], label)
+        }
+    }
 }
 
 private extension SecondEarSource {

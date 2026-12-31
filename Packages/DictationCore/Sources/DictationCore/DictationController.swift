@@ -4926,7 +4926,8 @@ public final class DictationController {
                 leftOutByLock: true, hadWords: suppressedByVoiceLock || !refused.isEmpty,
                 keptOut: suppressedByVoiceLock && !lockCouldNotCheck && !isEmpty(effectiveText) ? effectiveText : nil, lockCouldNotCheck: lockCouldNotCheck,
                 // What the small network made of it is weighed there once more, together with the voice.
-                isDoubted: isUnlikeThePerson || wereOthers && !heardNobody || whisperOwnerState?.answer != nil, cleaner: cleaner
+                isDoubted: isUnlikeThePerson || wereOthers && !heardNobody
+                    || whisperOwnerState?.answer.map { !$0.spoken && !$0.lands } == true, cleaner: cleaner
             )
             return
         }
