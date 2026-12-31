@@ -48,6 +48,9 @@ struct Slot {
     retiring: bool,
     cached: Option<Opened>,
     last: Option<Language>,
+    /// Incremented whenever history is cleared so an in-flight worker from a
+    /// deleted take cannot write its language back after `forget_last`.
+    forgotten: u64,
 }
 
 struct Opened {
@@ -179,6 +182,15 @@ impl SecondEars {
         self.leading.lock().ok()?.take()
     }
 
+    /// Forget the remembered dictation language without disturbing an open
+    /// take's reader or cached model.
+    pub(super) fn forget_last(&self) {
+        if let Ok(mut slot) = self.slot.lock() {
+            slot.last = None;
+            slot.forgotten = slot.forgotten.wrapping_add(1);
+        }
+    }
+
     /// The optional chain remembers only a final answer. A timed-out worker
     /// cannot overwrite a newer prediction when it eventually exits.
     pub(super) fn confirm(&self, text: &str) {
@@ -234,6 +246,7 @@ impl SecondEars {
         reading.only = (!both).then_some(found.file.language);
         reading.live = live_on(cores);
         let mut cache = state.cached.take();
+        let forgotten = state.forgotten;
         state.current = Arc::downgrade(&reading.watch);
         state.retiring = false;
         drop(state);
@@ -260,7 +273,7 @@ impl SecondEars {
                     if state.retiring {
                         return;
                     }
-                    if !confirmed_only {
+                    if !confirmed_only && state.forgotten == forgotten {
                         state.last = Some(next);
                     }
                     state.cached = cache;
@@ -289,6 +302,7 @@ impl SecondEars {
             state.retiring = true;
             state.cached = None;
             state.last = None;
+            state.forgotten = state.forgotten.wrapping_add(1);
         }
     }
 }

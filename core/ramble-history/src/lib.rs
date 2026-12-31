@@ -34,6 +34,15 @@ fn is_false(value: &bool) -> bool {
     !*value
 }
 
+/// History keeps these words for reuse, but they do not teach or count toward
+/// totals. Wire-compatible with `UnconfirmedWords` in `DictationPorts.swift`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum UnconfirmedWords {
+    Guess,
+    TakenBack,
+}
+
 /// One finished dictation.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct HistoryEntry {
@@ -54,6 +63,14 @@ pub struct HistoryEntry {
         skip_serializing_if = "is_false"
     )]
     pub voice_lock_suppressed: bool,
+    /// Present when words are kept only for review or recovery (e.g. an
+    /// uncertain whisper guess or a dictation whose words cleanup took back).
+    #[serde(
+        rename = "unconfirmedWords",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub unconfirmed_words: Option<UnconfirmedWords>,
 }
 
 /// The history on disk.
@@ -186,6 +203,7 @@ impl HistoryStore {
                     text: String::new(),
                     audio_file_name: Some(name),
                     voice_lock_suppressed: false,
+                    unconfirmed_words: None,
                 });
             }
         }
@@ -271,6 +289,20 @@ impl HistoryStore {
         id: String,
         voice_lock_suppressed: bool,
     ) -> std::io::Result<Vec<HistoryEntry>> {
+        self.record_entry(text, audio, limit, now, id, voice_lock_suppressed, None)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn record_entry(
+        &self,
+        text: &str,
+        audio: Option<&Path>,
+        limit: usize,
+        now: ReferenceDate,
+        id: String,
+        voice_lock_suppressed: bool,
+        unconfirmed_words: Option<UnconfirmedWords>,
+    ) -> std::io::Result<Vec<HistoryEntry>> {
         let wordless = text.trim().is_empty();
         if wordless && audio.is_none() {
             return Ok(self.load());
@@ -302,6 +334,7 @@ impl HistoryStore {
             text: text.to_string(),
             audio_file_name,
             voice_lock_suppressed,
+            unconfirmed_words,
         };
         entries.insert(0, entry.clone());
         self.trim(&mut entries, limit);
@@ -331,6 +364,26 @@ impl HistoryStore {
         if let Some(entry) = entries.iter_mut().find(|entry| entry.id == id) {
             entry.text = text.trim().to_string();
             entry.voice_lock_suppressed = voice_lock_suppressed;
+            self.write(&entries)?;
+        }
+        Ok(entries)
+    }
+
+    /// Put newly recognized words on an existing entry, setting its
+    /// `unconfirmed_words` status as well.
+    pub fn replace_text_entry(
+        &self,
+        id: &str,
+        text: &str,
+        voice_lock_suppressed: bool,
+        unconfirmed_words: Option<UnconfirmedWords>,
+    ) -> std::io::Result<Vec<HistoryEntry>> {
+        let _changing = self.changing();
+        let mut entries = self.stored()?;
+        if let Some(entry) = entries.iter_mut().find(|entry| entry.id == id) {
+            entry.text = text.trim().to_string();
+            entry.voice_lock_suppressed = voice_lock_suppressed;
+            entry.unconfirmed_words = unconfirmed_words;
             self.write(&entries)?;
         }
         Ok(entries)
@@ -1182,5 +1235,62 @@ mod tests {
                 .text;
             assert_eq!(text, "Edited.");
         }
+    }
+
+    #[test]
+    fn unconfirmed_words_round_trip_in_mac_json_format_and_stay_absent_for_confirmed() {
+        let (directory, store) = store();
+        store
+            .record("Confirmed.", None, KEEP_ALL, at(1.0), "c".into())
+            .unwrap();
+        store
+            .record_entry(
+                "Scratch that.",
+                None,
+                KEEP_ALL,
+                at(2.0),
+                "tb".into(),
+                false,
+                Some(UnconfirmedWords::TakenBack),
+            )
+            .unwrap();
+        store
+            .record_entry(
+                "Whisper guess.",
+                None,
+                KEEP_ALL,
+                at(3.0),
+                "g".into(),
+                false,
+                Some(UnconfirmedWords::Guess),
+            )
+            .unwrap();
+
+        let json = std::fs::read_to_string(directory.path().join("history.json")).unwrap();
+        assert!(
+            json.contains("\"unconfirmedWords\":\"takenBack\""),
+            "{json}"
+        );
+        assert!(json.contains("\"unconfirmedWords\":\"guess\""), "{json}");
+
+        let reloaded = HistoryStore::new(directory.path()).load();
+        assert_eq!(reloaded[0].unconfirmed_words, Some(UnconfirmedWords::Guess));
+        assert_eq!(
+            reloaded[1].unconfirmed_words,
+            Some(UnconfirmedWords::TakenBack)
+        );
+        assert_eq!(reloaded[2].unconfirmed_words, None);
+
+        // Editing preserves the unconfirmed marker.
+        store.replace_text("tb", "Edited.", false).unwrap();
+        let after_edit = HistoryStore::new(directory.path()).load();
+        assert_eq!(
+            after_edit
+                .iter()
+                .find(|r| r.id == "tb")
+                .unwrap()
+                .unconfirmed_words,
+            Some(UnconfirmedWords::TakenBack)
+        );
     }
 }

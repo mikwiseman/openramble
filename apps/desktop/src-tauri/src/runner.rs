@@ -76,6 +76,31 @@ struct After {
     recorded: Duration,
     /// How one of them ended, to be said once the block is free.
     owed: Option<Block>,
+    /// Whether `owed` has already waited out the end of another take (e.g.
+    /// behind waiting words). Routine notices are dropped when another take
+    /// begins; loss notices survive until shown.
+    owed_passed_a_finish: bool,
+}
+
+impl After {
+    fn owe(&mut self, block: Block) {
+        if self.owed.as_ref().is_some_and(Block::is_loss) && !block.is_loss() {
+            return;
+        }
+        self.owed = Some(block);
+        self.owed_passed_a_finish = false;
+    }
+
+    fn take_owed_loss(&mut self) -> Option<Block> {
+        let owed = self.owed.take()?;
+        self.owed_passed_a_finish = false;
+        owed.is_loss().then_some(owed)
+    }
+
+    fn clear_owed(&mut self) {
+        self.owed = None;
+        self.owed_passed_a_finish = false;
+    }
 }
 
 /// Where the key is in its gesture.
@@ -329,9 +354,12 @@ impl Runner {
             this.key().clear();
             this.dictation.cancel();
             if suggest_longer_hold {
-                this.after().owed.get_or_insert(Block::Ending {
-                    ending: crate::take::Ending::TooShort,
-                });
+                let mut after = this.after();
+                if after.owed.is_none() {
+                    after.owe(Block::Ending {
+                        ending: crate::take::Ending::TooShort,
+                    });
+                }
             }
             this.show_what_is_left();
         });
@@ -517,7 +545,7 @@ impl Runner {
             let mut after = self.after();
             after.unwritten -= 1;
             if ending != Block::Hidden {
-                after.owed = Some(ending);
+                after.owe(ending);
             }
             if after.unwritten > 0 || self.key().recording_since.is_some() {
                 self.all_written.notify_all();
@@ -561,7 +589,13 @@ impl Runner {
             return;
         }
         match self.dictation.retry_waiting(target) {
-            Some(ending) => self.block.show(Block::Ending { ending }),
+            Some(ending) => {
+                let next = self
+                    .after()
+                    .take_owed_loss()
+                    .unwrap_or(Block::Ending { ending });
+                self.block.show(next);
+            }
             None => self.show_waiting(false),
         }
     }
@@ -619,7 +653,11 @@ impl Runner {
                 if let Some((id, _)) = correction {
                     self.dictation.dismiss_hebrew(id);
                 }
-                self.block.show(Block::Ending { ending });
+                let next = self
+                    .after()
+                    .take_owed_loss()
+                    .unwrap_or(Block::Ending { ending });
+                self.block.show(next);
             }
             // History never had them and the clipboard refused them: the
             // block is the only place they are, so it stays.
@@ -631,7 +669,7 @@ impl Runner {
     /// recovery, without disturbing a take whose microphone is still open.
     pub fn after_delete_all(&self) {
         let _take = self.take();
-        self.after().owed = None;
+        self.after().clear_owed();
         if self.key().recording_since.is_some() {
             return;
         }
@@ -668,6 +706,14 @@ impl Runner {
             .begin(|| block.show(Block::take(Mark::Starting, Duration::ZERO)));
         match started {
             Ok(()) => {
+                {
+                    let mut after = self.after();
+                    if after.owed_passed_a_finish
+                        && !after.owed.as_ref().is_some_and(Block::is_loss)
+                    {
+                        after.clear_owed();
+                    }
+                }
                 let since = Instant::now();
                 self.key().recording_since = Some(since);
                 self.watch_the_microphone(since);
@@ -707,18 +753,26 @@ impl Runner {
     /// The take that recorded is gone without a word. What the block shows then:
     /// words that wait, a dictation that is still written down, or how it ended.
     fn show_what_is_left(&self) {
+        if self.dictation.waiting().is_some() {
+            {
+                let mut after = self.after();
+                if after.unwritten == 0 && after.owed.is_some() {
+                    after.owed_passed_a_finish = true;
+                }
+            }
+            self.show_waiting(false);
+            return;
+        }
         let left = {
             let mut after = self.after();
             if after.unwritten > 0 {
                 Some(Block::take(Mark::Working, after.recorded))
             } else {
+                after.owed_passed_a_finish = false;
                 after.owed.take()
             }
         };
         match left {
-            // Words that wait come first: they are what the person is afraid of
-            // losing.
-            _ if self.dictation.waiting().is_some() => self.show_waiting(false),
             Some(left) => self.block.show(left),
             None => match self.dictation.hebrew_offer() {
                 Some((take, retry)) => self.block.show(Block::Hebrew { take, retry }),
@@ -1781,5 +1835,97 @@ mod tests {
         assert_eq!(pending.opened(), 1);
         assert!(pasted("Kestrel").is_empty());
         assert_eq!(pending.runner.block(), Block::Hidden);
+    }
+
+    /// A routine ending on the next take (e.g. a spoken take-back that ends in
+    /// Kept) must not overwrite an owed failure/loss from the take before it.
+    #[test]
+    fn a_routine_ending_does_not_overwrite_an_owed_failure() {
+        let nothing = Block::Ending {
+            ending: Ending::NothingRecognized,
+        };
+        let desk = desk(&["", "Take two. Scratch that."]);
+        desk.say("Letter");
+        desk.press("Letter");
+        desk.write_one();
+        until("the first take to finish", || desk.all_is_written());
+        assert_eq!(desk.runner.after().owed, Some(nothing.clone()));
+
+        desk.release();
+        desk.write_one();
+        until("the second take to finish", || desk.all_is_written());
+        assert_eq!(desk.runner.block(), nothing);
+    }
+
+    /// An owed failure/loss must not be discarded when the next take ends in
+    /// waiting words: once the waiting words paste, go to Later, or yield to a
+    /// third take, the failure is still shown. By contrast, a routine earlier
+    /// notice does not follow across waiting words into a third take.
+    #[test]
+    fn an_owed_failure_survives_waiting_words_and_is_shown_when_they_leave() {
+        let nothing = Block::Ending {
+            ending: Ending::NothingRecognized,
+        };
+
+        // Case 1: waiting words are pasted by tapping the key.
+        let on_paste = desk(&["", "Kite two."]);
+        on_paste.say("Letter");
+        on_paste.runner.key_down(false, None, Instant::now());
+        on_paste.write_one();
+        until("first take", || on_paste.all_is_written());
+        on_paste.release();
+        on_paste.write_one();
+        until("waiting words", || on_paste.runner.block().shows_words());
+        on_paste.press("Letter");
+        on_paste.release();
+        assert_eq!(pasted("Kite"), [("Kite two.".into(), "Letter".into())]);
+        assert_eq!(on_paste.runner.block(), nothing);
+
+        // Case 2: waiting words are set aside with Later.
+        let on_later = desk(&["", "Gull two."]);
+        on_later.say("Letter");
+        on_later.runner.key_down(false, None, Instant::now());
+        on_later.write_one();
+        until("first take", || on_later.all_is_written());
+        on_later.release();
+        on_later.write_one();
+        until("waiting words", || on_later.runner.block().shows_words());
+        on_later.runner.later();
+        assert_eq!(on_later.runner.block(), nothing);
+
+        // Case 3: waiting words yield to a third take that lands cleanly.
+        let on_third = desk(&["", "Tern two.", "Tern three."]);
+        on_third.say("Letter");
+        on_third.runner.key_down(false, None, Instant::now());
+        on_third.write_one();
+        until("first take", || on_third.all_is_written());
+        on_third.release();
+        on_third.write_one();
+        until("waiting words", || on_third.runner.block().shows_words());
+        on_third.press("Letter");
+        until("third take to open", || on_third.opened() == 3);
+        on_third.release();
+        on_third.write_one();
+        until("third take to finish", || on_third.all_is_written());
+        assert_eq!(pasted("Tern"), [("Tern three.".into(), "Letter".into())]);
+        assert_eq!(on_third.runner.block(), nothing);
+
+        // Case 4: a routine earlier notice (Kept) does NOT survive across
+        // waiting words to blame a third take.
+        let routine = desk(&["Drop this. Scratch that.", "Wren two.", "Wren three."]);
+        routine.say("Letter");
+        routine.runner.key_down(false, None, Instant::now());
+        routine.write_one();
+        until("first take", || routine.all_is_written());
+        routine.release();
+        routine.write_one();
+        until("waiting words", || routine.runner.block().shows_words());
+        routine.press("Letter");
+        until("third take to open", || routine.opened() == 3);
+        routine.release();
+        routine.write_one();
+        until("third take to finish", || routine.all_is_written());
+        assert_eq!(pasted("Wren"), [("Wren three.".into(), "Letter".into())]);
+        assert_eq!(routine.runner.block(), Block::Hidden);
     }
 }
