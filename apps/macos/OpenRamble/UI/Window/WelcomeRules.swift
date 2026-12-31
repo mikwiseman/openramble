@@ -47,6 +47,10 @@ struct WelcomeStep: Equatable {
     let acts: [Act]
     /// What has to be done next is a switch in System Settings, so its row is shown.
     var showsTheSwitch: Bool { acts.contains(.allowTyping) || acts.contains(.typingSettings) }
+    /// Shown whenever "Already on? Repair" is disabled during a model download.
+    var repairLaterNote: String? {
+        acts.contains(.repairLater) ? L10n.tr("Available once the model has downloaded.") : nil
+    }
 
     static func microphone(isGranted: Bool, isRefused: Bool) -> WelcomeStep {
         if isGranted { return WelcomeStep(hint: L10n.mac("The microphone"), isDone: true, acts: []) }
@@ -62,9 +66,13 @@ struct WelcomeStep: Equatable {
         _ state: AccessibilityPermissionState, returnedWithoutGrant: Bool, modelState: ModelState
     ) -> WelcomeStep {
         // Before a press, what comes next: a name of macOS helps nobody to find the switch.
-        let status = PermissionStatus.accessibility(state: state, detail: state == .granted
-            ? L10n.mac("In macOS it’s called Accessibility.")
-            : L10n.mac("macOS opens System Settings. Switch Ramble on there."))
+        let status = PermissionStatus.accessibility(
+            state: state,
+            detail: state == .granted
+                ? L10n.mac("In macOS it’s called Accessibility.")
+                : L10n.mac("macOS opens System Settings. Switch Ramble on there."),
+            returnedWithoutGrant: returnedWithoutGrant
+        )
         let canRepair = AccessibilityRepairLink.isEnabled(modelState: modelState)
         let acts: [Act] = switch state {
         case .granted, .repairing: []

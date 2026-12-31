@@ -59,6 +59,14 @@ final class PermissionStatusTests: XCTestCase {
 
         XCTAssertEqual(status.actionTitle, "Open System Settings")
         XCTAssertEqual(status.accessibilityValue, "Waiting for permission in System Settings")
+
+        let returned = PermissionStatus.accessibility(
+            state: .waitingForSettings,
+            detail: "macOS opens System Settings. Switch Ramble on there.",
+            returnedWithoutGrant: true
+        )
+        XCTAssertEqual(returned.detail, "macOS opens System Settings. Switch Ramble on there.")
+        XCTAssertEqual(returned.actionTitle, "Open System Settings")
     }
 
     func testScenario007() {

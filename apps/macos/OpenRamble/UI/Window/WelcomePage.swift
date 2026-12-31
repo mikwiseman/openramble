@@ -1053,6 +1053,11 @@ private struct TypingStep: View {
                     }
                 }
             }
+            if let note = step.repairLaterNote {
+                Text(note)
+                    .written(WindowType.small, Bauspiel.Palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             // In a list of rows only while the person looks for it.
             if step.acts.contains(.typingSettings) { SwitchInTheList().padding(.bottom, 8) }
         }

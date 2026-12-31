@@ -36,7 +36,8 @@ struct PermissionStatus: Equatable {
 
     static func accessibility(
         state: AccessibilityPermissionState,
-        detail: String
+        detail: String,
+        returnedWithoutGrant: Bool = false
     ) -> PermissionStatus {
         switch state {
         case .denied:
@@ -50,7 +51,9 @@ struct PermissionStatus: Equatable {
         case .waitingForSettings:
             return .init(
                 title: L10n.tr("Accessibility"),
-                detail: L10n.tr("Turn on Ramble in the System Settings window that just opened, then come back here."),
+                detail: returnedWithoutGrant
+                    ? detail
+                    : L10n.tr("Turn on Ramble in the System Settings window that just opened, then come back here."),
                 granted: false,
                 value: L10n.tr("Waiting for permission in System Settings"),
                 actionTitle: L10n.tr("Open System Settings")

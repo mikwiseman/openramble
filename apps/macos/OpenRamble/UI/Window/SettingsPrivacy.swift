@@ -229,7 +229,8 @@ struct PermissionsRow: View {
     private var typing: PermissionStatus {
         PermissionStatus.accessibility(
             state: state.accessibilityState,
-            detail: L10n.tr("Notices your dictation key and types the finished text at your cursor.")
+            detail: L10n.tr("Notices your dictation key and types the finished text at your cursor."),
+            returnedWithoutGrant: state.accessibilityReturnedWithoutGrant
         )
     }
 

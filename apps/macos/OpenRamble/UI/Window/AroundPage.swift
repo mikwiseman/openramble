@@ -334,7 +334,15 @@ private struct AroundWords: View {
         let step = state.typingStep
         lead(step.hint)
         underTheLead {
-            if step.showsTheSwitch { SwitchInTheList() }
+            VStack(spacing: 12) {
+                if step.showsTheSwitch { SwitchInTheList() }
+                if let note = step.repairLaterNote {
+                    Text(note)
+                        .written(WindowType.small, Bauspiel.Palette.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
     }
 
