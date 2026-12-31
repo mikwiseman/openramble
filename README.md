@@ -93,7 +93,7 @@ The [guide](docs/guide.md) has the voice commands, shortcuts and limits.
 | **iPhone, iPad** | [App Store](https://apps.apple.com/app/openramble/id6841435208) | iOS 26 |
 | **Android** | [Google Play](https://play.google.com/store/apps/details?id=is.waiwai.dictation) | Android 10 |
 | **Windows** | [Download](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) | Windows 10, x64 |
-| **Linux** | [AppImage, deb, rpm](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) | x86-64, an [X11 session](docs/guide.md#linux) |
+| **Linux** | [AppImage, deb, rpm](https://github.com/mikwiseman/openramble/releases?q=desktop-v&expanded=true) | x86-64, X11 today, [Wayland with the next version](docs/guide.md#linux) |
 
 The first start downloads the speech model once: 894 MB on a computer, 489 MB on a phone. The app is called Ramble, and its website is [ramble.is](https://ramble.is/). The project and its files are called OpenRamble.
 
@@ -120,6 +120,7 @@ An [automatic check](scripts/check-network-surface.sh) fails the build if any ot
 |---|---:|---|---|
 | OpenRamble Voice 5.1 `Q8_0` (Mac, Windows, Linux) | 894 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
 | OpenRamble Voice 5.1 `Q4_plus_heads` (iPhone, Android, browser) | 489 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
+| OpenRamble Voice 5.1 `Q4_careful` (iPhone and Android, from their next version) | 489 MB | CC BY-SA 4.0 | Hugging Face (`mikwiseman/openramble-voice-v5-gguf`), GitHub Releases fallback |
 | Speaker model (Mac, iPhone) | 14 MB | MIT / CC BY 4.0 | Hugging Face (`FluidInference/speaker-diarization-coreml`) |
 | Speaker model (Windows, Linux, Android) | 7 MB | CC BY 4.0 | Hugging Face (`FluidInference/speaker-diarization-coreml`) |
 | Optional English model (Mac with Apple silicon and 16 GB of memory) | 995 MB | Apache 2.0 | Hugging Face (`mikwiseman/openramble-second-ear-english`), GitHub Releases fallback |

@@ -257,14 +257,15 @@ final class OverlayModelTests: XCTestCase {
         XCTAssertEqual(announcer.messages, [])
     }
 
-    func testHandsFreeBelongsToOneTake() {
-        model.show(.listening, elapsed: 0)
+    /// Who goes on at once is hands-free before the window has heard that the last take is over.
+    func testTheEndOfTheLastTakeDoesNotUnlockTheNext() {
+        model.show(.transcribing, elapsed: 3)
         model.setHandsFree(finishKey: "Right Command")
         model.hide()
 
         model.show(.listening, elapsed: 0)
 
-        XCTAssertEqual(model.content.mark, .recording)
+        XCTAssertEqual(model.content.mark, .handsFree)
     }
 
     func testLeavingHandsFreeUnlocks() {
@@ -426,6 +427,7 @@ final class OverlayModelTests: XCTestCase {
             }
             model.setWaitingForEngine(true)
             XCTAssertEqual(drawn(), take, "\(language), the longest word")
+            model.setHandsFree(finishKey: nil)
             model.hide()
         }
     }

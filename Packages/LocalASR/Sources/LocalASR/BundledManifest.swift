@@ -17,7 +17,8 @@ extension ModelManifest {
         #endif
     }
 
-    /// Mobile (`Q4_plus_heads`) manifest bundled for iOS.
+    /// Mobile (`Q4_careful`) manifest bundled for iOS: Voice 5.1 in the format and
+    /// size of `Q4_plus_heads`, each rounding error carried into the weights beside it.
     public static func bundledIOS() throws -> ModelManifest {
         guard let url = Bundle.module.url(forResource: "model-manifest-ios", withExtension: "json") else {
             throw ModelManifestError.resourceMissing
@@ -39,7 +40,7 @@ extension ModelManifest {
         #endif
     }
 
-    /// Honor an existing 5.2 preview or an older 4 or 3 installation
+    /// Honor an existing `Q4_plus_heads` file, a 5.2 preview or an older 4 or 3 installation
     /// offline until the current mobile model opens successfully.
     public static func bundledPreviousIOS() throws -> [ModelManifest] {
         guard let url = Bundle.module.url(forResource: "previous-model-manifest-ios", withExtension: "json") else {

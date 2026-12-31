@@ -719,8 +719,8 @@ private struct CoveredHistoryRow: View {
         case .written: isCovered ? String(localized: "Covered dictation") : take.text
         case .writing: WritingLine.label(for: dictation.progress[take.id])
         case .silent where dictation.staysUntilClosed(take):
-            String(localized: "Your voice wasn’t heard") + "\n" + String(localized: "Here only until you close Ramble.")
-        case .silent: take.leftOutByLock ? String(localized: "Your voice wasn’t heard") : String(localized: "No speech detected")
+            take.wordlessTitle + "\n" + String(localized: "Here only until you close Ramble.")
+        case .silent: take.wordlessTitle
         case .failed: String(localized: "Audio saved, not written yet.")
         }
     }

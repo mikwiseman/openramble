@@ -224,10 +224,12 @@ struct Insertion: Equatable, Sendable {
 enum KeyboardStart {
     case needsAccess, needsModel, confirmWithoutLock, inPlace
 
-    init(fullAccess: Bool, model: Bool, locked: Bool) {
+    /// `locked` is what the app wrote down for the keyboard, and nil where it wrote nothing that
+    /// can be read. Then nobody knows, and the keyboard asks as if "Only me" were on.
+    init(fullAccess: Bool, model: Bool, locked: Bool?) {
         if !fullAccess { self = .needsAccess }
         else if !model { self = .needsModel }
-        else if locked { self = .confirmWithoutLock }
+        else if locked != false { self = .confirmWithoutLock }
         else { self = .inPlace }
     }
 }

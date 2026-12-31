@@ -518,7 +518,7 @@ struct TakeView: View {
                 }
             case .silent where take.leftOutByLock:
                 status {
-                    Text("Your voice wasn’t heard")
+                    Text(verbatim: take.wordlessTitle)
                         .typeset(Bauspiel.Typography.heading)
                         .foregroundStyle(Bauspiel.Palette.grey)
                     if dictation.staysUntilClosed(take) {

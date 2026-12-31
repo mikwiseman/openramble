@@ -34,6 +34,8 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // The Speak key takes the place of iOS's own microphone key.
+        hasDictationKey = true
 
         dictation.onLost = { [weak self] in self?.finishTake() }
         let rootView = KeyboardBarView(
@@ -233,7 +235,7 @@ final class KeyboardViewController: UIInputViewController {
         state.hasVoice = !models.isEmpty
         let route = KeyboardStart(
             fullAccess: state.hasFullAccess, model: state.hasVoice,
-            locked: hasFullAccess && KeyboardBridge.loadSnapshot().requiresHostDictation == true
+            locked: hasFullAccess ? KeyboardBridge.loadSnapshot().requiresHostDictation : nil
         )
         switch route {
         case .needsAccess, .needsModel: return

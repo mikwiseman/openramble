@@ -113,6 +113,7 @@ final class KeyboardMemoryTests: XCTestCase {
         XCTAssertEqual(KeyboardStart(fullAccess: true, model: false, locked: true), .needsModel)
         XCTAssertEqual(KeyboardStart(fullAccess: true, model: true, locked: true), .confirmWithoutLock)
         XCTAssertEqual(KeyboardStart(fullAccess: true, model: true, locked: false), .inPlace)
+        XCTAssertEqual(KeyboardStart(fullAccess: true, model: true, locked: nil), .confirmWithoutLock, "nobody knows")
     }
 
     func testTheEngineIsOpenedOnlyWithRoomForItsFullestMoment() {
