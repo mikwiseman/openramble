@@ -187,7 +187,7 @@
     <!-- ===== Quick Settings tile, home screen widget, notification ===== -->
     <string name="tile_label">Diktieren</string>
     <string name="widget_label">Ramble</string>
-    <string name="widget_description">Ein Tipp zum Diktieren, selbst in einem lauten Raum.</string>
+    <string name="widget_description">Einmal tippen und diktieren, auch in einem lauten Raum.</string>
     <string name="notification_channel_recording">Zuhören</string>
     <string name="notification_recording_title">Hört zu</string>
     <string name="notification_recording_text">Nichts verlässt dieses Smartphone.</string>
@@ -204,7 +204,7 @@
     <string name="settings_voice_lock_reset_title">Deine Stimme aus Ramble löschen?</string>
     <string name="settings_voice_lock_reset_body">Ramble schreibt dann wieder auf, was alle sagen, bis du deine Stimme neu hinzufügst.</string>
     <string name="settings_block_screenshots">Screenshots blockieren</string>
-    <string name="settings_block_screenshots_note">Blendet Ramble auch in der Übersicht zuletzt geöffneter Apps aus.</string>
+    <string name="settings_block_screenshots_note">Blendet auch den Inhalt von Ramble in der Übersicht der zuletzt geöffneten Apps aus.</string>
     <string name="notice_discarded">Verworfen</string>
     <string name="stage_headline">Tippen und sprechen.</string>
     <string name="stage_tap_to_finish">Zum Beenden tippen</string>
@@ -275,10 +275,10 @@
     <string name="walk_title">Gehmodus</string>
     <string name="walk_pause_note">Hört nicht zu, bis du fortfährst.</string>
     <string name="walk_flag_note">Markiert diese Stelle in der Aufnahme.</string>
-    <string name="walk_last_flag">Letzte Markierung: %1$s</string>
+    <string name="walk_last_flag">Letztes Lesezeichen: %1$s</string>
     <string name="walk_finish_note">Stoppt und schreibt den Text auf.</string>
-    <string name="moment_flag">Markierung</string>
-    <string name="flags_count">Markierungen: %1$d</string>
+    <string name="moment_flag">Lesezeichen</string>
+    <string name="flags_count">Lesezeichen: %1$d</string>
     <string name="history_flagged">Markiert</string>
     <string name="stats_title">Deine Zahlen</string>
     <string name="take_parts">Teile: %1$d</string>

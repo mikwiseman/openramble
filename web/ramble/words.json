@@ -113,7 +113,7 @@
     "web.unreached": "Download fehlgeschlagen. Prüfe deine Verbindung und versuche es erneut.",
     "web.busy": "Der Server mit dem Sprachmodell funktioniert gerade nicht. Versuche es später noch einmal.",
     "web.damaged": "Das Sprachmodell ist beschädigt. Lade es erneut herunter.",
-    "web.memory": "Der Arbeitsspeicher reicht nicht für das Sprachmodell. Schließe diesen Tab und öffne die Seite neu.",
+    "web.memory": "Der Arbeitsspeicher reicht nicht für das Sprachmodell. Gib Arbeitsspeicher frei und wähle in diesem Tab „Erneut versuchen“.",
     "web.broken": "Etwas ist schiefgegangen. Versuche es noch einmal.",
     "web.unreadable": "Diese Datei enthält keinen Ton, den Ramble lesen kann.",
     "web.old": "In diesem Browser läuft Ramble nicht. In der App schon.",
