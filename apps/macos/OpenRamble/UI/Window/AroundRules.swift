@@ -209,7 +209,7 @@ enum LipsTold: Hashable, Sendable {
             line?.brings == true ? .brought : line?.letsGo == true ? .tookAway : .nothing
         } else if let report {
             // They were read, and the ears had it already.
-            report.outcome == .noSay && report.isCameraOpen ? .nothing : .without(report.obstacle)
+            report.outcome == .noSay && (report.isCameraOpen || !report.isCameraKnown) ? .nothing : .without(report.obstacle)
         } else {
             .without(isWhispered ? nil : .aloud)
         }
