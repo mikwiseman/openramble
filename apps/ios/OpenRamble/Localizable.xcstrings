@@ -11084,7 +11084,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopiert es, sobald es fertig ist. Die Zwischenablage bleibt auf diesem %@."
+            "value": "Kopiert in der App aufgenommene Diktate nur in die Zwischenablage auf diesem %@."
           }
         },
         "el": {
@@ -18708,7 +18708,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jedes Diktat behält seine Aufnahme. Tippe auf ein Wort, um diese Stelle zu hören."
+            "value": "Öffne ein gespeichertes Diktat mit Aufnahme und tippe auf ein Wort, um es zu hören."
           }
         },
         "el": {
@@ -24294,7 +24294,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ich spreche, Ramble tippt, und der Raum bleibt draußen."
+            "value": "Ich spreche, Ramble tippt und blendet den Lärm um mich herum aus."
           }
         },
         "el": {
@@ -28802,7 +28802,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es gibt noch keine Diktate."
+            "value": "Kein gespeicherter Text verfügbar."
           }
         },
         "el": {
@@ -48199,7 +48199,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Audio konnte nicht gelesen werden."
+            "value": "Ramble konnte die Datei nicht öffnen oder das Diktat nicht speichern."
           }
         },
         "el": {
@@ -52067,7 +52067,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Text deines letzten Diktats."
+            "value": "Das letzte gespeicherte Diktat mit Text."
           }
         },
         "el": {
@@ -58915,7 +58915,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wandelt das Gesprochene in einer Audiodatei auf diesem Gerät in Text um. Die Datei wird als Diktat in Ramble gesichert."
+            "value": "Wandelt das Gesprochene in einer Audiodatei auf diesem Gerät in Text um. Dafür muss Ramble das Diktat speichern können."
           }
         },
         "el": {
