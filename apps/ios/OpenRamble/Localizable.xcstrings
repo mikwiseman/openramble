@@ -11180,7 +11180,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copia assim que fica pronto. A área de transferência fica neste %@."
+            "value": "Copia os ditados gravados no app apenas para a área de transferência deste %@."
           }
         },
         "ro": {
@@ -18804,7 +18804,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada ditado mantém a sua gravação. Toque em qualquer palavra para ouvir aquele momento."
+            "value": "Abra um ditado salvo com áudio e toque em uma palavra para ouvi-la."
           }
         },
         "ro": {
@@ -28898,7 +28898,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ainda não há ditados."
+            "value": "Nenhum texto salvo disponível."
           }
         },
         "ro": {
@@ -48295,7 +48295,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível ler esse áudio."
+            "value": "O Ramble não conseguiu abrir o arquivo ou salvar o ditado."
           }
         },
         "ro": {
@@ -52163,7 +52163,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "As palavras do seu ditado mais recente."
+            "value": "O último ditado salvo com texto."
           }
         },
         "ro": {
@@ -59011,7 +59011,7 @@
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escreve as palavras faladas em um arquivo de áudio, neste dispositivo. O arquivo fica salvo como um ditado no Ramble."
+            "value": "Escreve as palavras faladas em um arquivo de áudio, neste dispositivo. Para isso, o Ramble precisa salvar o ditado."
           }
         },
         "ro": {
