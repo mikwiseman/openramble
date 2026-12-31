@@ -2350,6 +2350,8 @@ public final class AppState {
     let modelDownloader: any ModelDownloading
     private let requestMicrophoneAccess: () async -> Bool
     private let openMicrophoneSettingsPane: () -> Void
+    /// System Settings was opened from here for the microphone, which is still off.
+    @ObservationIgnored private var awaitsMicrophoneFromSettings = false
     private let activateApplication: () -> Void
     private let workspaceNotifications: NotificationCenter
     private let notifications: NotificationCenter
@@ -7201,6 +7203,7 @@ public final class AppState {
     }
 
     public func openMicrophoneSettings() {
+        awaitsMicrophoneFromSettings = !microphoneGranted
         openMicrophoneSettingsPane()
     }
 
@@ -9019,7 +9022,6 @@ public final class AppState {
     private func applyPermissionSnapshot(accessibility: Bool, microphone: Bool, microphoneRefused refused: Bool) {
         let previousAccessibility = accessibilityGranted
         let previousMicrophone = microphoneGranted
-        let previousMicrophoneRefused = microphoneRefused
         if previousMicrophone != microphone { gameGrantRevision &+= 1 }
         if !accessibility, pendingGamePress != nil { pendingGamePress = nil }
         if previousMicrophone, !microphone {
@@ -9036,10 +9038,10 @@ public final class AppState {
         // again, so setup shows the switch instead of promising a question.
         if refused, !microphoneRefused { microphoneRefused = true }
 
-        // Turned back on in System Settings after a refusal: bring Ramble
-        // forward, matching Accessibility, so the person doesn't have to hunt
-        // for it behind System Settings.
-        if microphone, !previousMicrophone, previousMicrophoneRefused {
+        // Turned on in the System Settings window we opened: bring Ramble back,
+        // as for Accessibility. A grant that came by itself takes nobody's place.
+        if microphone, !previousMicrophone, awaitsMicrophoneFromSettings {
+            awaitsMicrophoneFromSettings = false
             activateApplication()
         }
 
@@ -9231,9 +9233,10 @@ public final class AppState {
                 // The TCC prompt can restore focus to whichever app was active before
                 // this menu-bar app. Bring the Welcome window back after a successful
                 // grant so onboarding continues where the user left it.
+                awaitsMicrophoneFromSettings = false
                 activateApplication()
             } else {
-                openMicrophoneSettingsPane()
+                openMicrophoneSettings()
             }
             refreshPermissions()
         }

@@ -385,6 +385,30 @@ final class AppStateTests: XCTestCase {
         XCTAssertEqual(harness.microphonePermissionFlow.activationCount, 1)
     }
 
+    /// The microphone came back while the person was busy elsewhere, for example
+    /// because macOS answered differently for a second. Their app stays in front.
+    func testAMicrophoneThatComesBackByItselfDoesNotRaiseTheApp() {
+        permissions.microphoneGranted = false
+        permissions.microphoneRefused = true
+        let state = makeState()
+        state.refreshPermissions()
+        XCTAssertTrue(state.microphoneRefused)
+
+        permissions.microphoneGranted = true
+        permissions.microphoneRefused = false
+        state.refreshPermissions()
+        XCTAssertTrue(state.microphoneGranted)
+        XCTAssertEqual(harness.microphonePermissionFlow.activationCount, 0)
+
+        permissions.microphoneGranted = false
+        state.refreshPermissions()
+        state.openMicrophoneSettings()
+        permissions.microphoneGranted = true
+        state.refreshPermissions()
+        state.refreshPermissions()
+        XCTAssertEqual(harness.microphonePermissionFlow.activationCount, 1)
+    }
+
     /// "Don't Allow" was chosen in an earlier run, or the switch was turned
     /// off in System Settings. macOS will not ask again, so setup must show
     /// the switch from the start instead of promising a question.
