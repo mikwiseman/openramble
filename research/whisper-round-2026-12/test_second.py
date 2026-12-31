@@ -64,7 +64,7 @@ def small_round(folder):
     (folder / "answers").mkdir()
     (folder / "takes.json").write_text(json.dumps(book))
     (folder / "accepted-more.txt").write_text(
-        "# by the judge\nGive me {three|3} names for a small {shop|store} that repairs bicycles.\n")
+        "# by the judge\nGive me {three|3} names for a small {shop|store|#1 shop} that repairs bicycles.\n")
     for name, lines in files.items():
         (folder / "answers" / f"{name}.jsonl").write_text("".join(json.dumps(x) + "\n" for x in lines))
 

@@ -27,7 +27,7 @@ After that it turns on "Read my lips", as the first click on Home does.
 
 ## On the Mac
 
-Apple's chip, Xcode as for a release, the screen on and unlocked. It needn't be a MacBook, because no microphone and no camera is opened.
+Apple's chip, Xcode as for a release, the screen on and unlocked. It needs a microphone that says how far it is turned up, and every MacBook's own does. No microphone and no camera is opened, but Ramble asks this before each dictation, and without an answer it would silently stop asking whether only others spoke. The reader stops there, and also if somebody changes that microphone meanwhile.
 
 Once:
 

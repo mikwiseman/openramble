@@ -8,6 +8,7 @@ body.speaks main { align-content: start; justify-items: center; gap: 14px; paddi
 body.speaks .mirror { margin-bottom: 10px; }
 /* Half a minute of text, all of it in view with the button under it. */
 .words.is-long { font-size: 1.375rem; line-height: 1.42; }
+.words.is-coming { visibility: hidden; }
 .count { font: var(--w-sentence); font-size: clamp(3rem, 14vw, 5rem); line-height: 1; font-variant-numeric: tabular-nums; }
 
 /* Right is the dark part in the middle. Whoever turns the phone reads this from two steps away. */

@@ -27,6 +27,8 @@ function base() {
     request.onsuccess = () => {
       // Safari may close it behind the page's back: the next question opens it again.
       request.result.onclose = () => { opened = null; };
+      // Another window deletes everything: this one lets go of it.
+      request.result.onversionchange = () => { opened = null; request.result.close(); };
       hasOpened = true;
       done(request.result);
     };
@@ -99,17 +101,36 @@ export const pieces = (id) => within(["pieces"], "readonly", (store) => asked(st
 export const saveFilm = (id, film) => within(["pieces"], "readwrite", (store) => asked(store.put(film, filmOf(id))));
 export const film = (id) => within(["pieces"], "readonly", (store) => asked(store.get(filmOf(id))));
 
-export const forget = () => within(["person", "takes", "pieces"], "readwrite", (...stores) => Promise.all(stores.map((store) => asked(store.clear()))));
+/**
+ * Deletes all of it, and the file on the disk that it stood in: what is only taken
+ * out of a database can be found in its empty pages for a long time.
+ */
+export async function forget() {
+  await within(["person", "takes", "pieces"], "readwrite", (...stores) => Promise.all(stores.map((store) => asked(store.clear()))));
+  const database = await base();
+  if (!database) return;
+  opened = null;
+  database.close();
+  await new Promise((done) => {
+    const request = indexedDB.deleteDatabase(NAME);
+    request.onsuccess = request.onerror = request.onblocked = done;
+  });
+}
 
-/** What the first microphone of a take heard, between -1 and 1. */
-export function firstOf(parts, { channels = 1, bits = 16 }) {
+/** What the first microphone of a take heard, between -1 and 1, and `lift` dB louder. */
+export function firstOf(parts, { channels = 1, bits = 16, lift = 0 }) {
   const [size, whole] = [bits / 8, (channels * bits) / 8];
+  const scale = 10 ** (lift / 20) / 2 ** (bits - 1);
   const sound = new Float32Array(parts.reduce((sum, part) => sum + part.byteLength, 0) / whole);
   let at = 0;
   for (const part of parts) {
     const bytes = new DataView(part.buffer ?? part, part.byteOffset ?? 0, part.byteLength);
-    // The two highest bytes: 16 of 24 bits are more than enough to look for a pitch.
-    for (let from = size - 2; from + 1 < part.byteLength; from += whole) sound[at++] = bytes.getInt16(from, true) / 32_768;
+    for (let from = 0; from + whole <= part.byteLength; from += whole) {
+      // The highest byte has the sign. A quiet whisper of a MacBook stands in the lowest one.
+      let sample = bytes.getInt8(from + size - 1);
+      for (let low = size - 2; low >= 0; low -= 1) sample = sample * 256 + bytes.getUint8(from + low);
+      sound[at++] = sample * scale;
+    }
   }
   return sound;
 }

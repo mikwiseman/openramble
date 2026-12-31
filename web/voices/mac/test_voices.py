@@ -35,13 +35,13 @@ class MacTests(unittest.TestCase):
         self.downloads.mkdir()
         self.box = Path(folder.name) / "box"
 
-    def file(self, name="1", person=ANNA, takes=1, before=(), spoil=(), folder=None, kind="voice", filmed=False, steps=(), under=5, **letter):
+    def file(self, name="1", person=ANNA, takes=1, before=(), spoil=(), folder=None, kind="voice", filmed=False, steps=(), under=5, sounds=(), seconds=(), **letter):
         """A file as the app makes it. Gives the names of the recordings in it."""
         ids = [str(uuid.uuid4()) for _ in range(takes)] if isinstance(takes, int) else takes
         channels = 3 if steps else 1
-        sounds = {one: sound(channels=channels) for one in ids}
+        sounds = {**{one: sound(channels=channels) for one in ids}, **dict(sounds)}
         films = {one: b"film of " + one.encode() for one in ids} if filmed else {}
-        about = [{"id": one, "kind": "read", "text": "Hello.", "rate": 48000, "channels": channels, "bits": 16, "seconds": 2, "bytes": len(sounds[one]), "crc": zlib.crc32(sounds[one]), **({"film": {"began": -0.1, "bytes": len(films[one]), "crc": zlib.crc32(films[one])}} if filmed else {})} for one in ids]
+        about = [{"id": one, "kind": "read", "text": "Hello.", "rate": 48000, "channels": channels, "bits": 16, "seconds": dict(seconds).get(one, 2), "bytes": len(sounds[one]), "crc": zlib.crc32(sounds[one]), **({"film": {"began": -0.1, "bytes": len(films[one]), "crc": zlib.crc32(films[one])}} if filmed else {})} for one in ids]
         for one, step in zip(about, steps):
             one.update(kind=step, noise={"kind": "talkers", "under": under})
         whole = {"version": 1, "person": person, "signed": PAPERS, "takes": about, "all": [*before, *ids], **letter}
@@ -170,6 +170,22 @@ class MacTests(unittest.TestCase):
         self.file("3")
         self.assertIn("deleted and not taken in", self.receive()[1])
         self.assertEqual((self.kept(anna), self.left()), ([], []))
+
+    def test_a_note_that_is_faster_than_the_file_is_remembered(self):
+        self.file("delete", takes=0, delete=True)
+        self.assertIn("nothing of theirs is here", self.receive()[1])
+        self.file("1")
+        boris = self.file("1", person=BORIS, signed={**PAPERS, "name": "Boris Example"})
+        self.assertIn("deleted and not taken in", self.receive()[1])
+        self.assertEqual((self.kept(), self.kept("002"), self.left()), (boris, [], []))
+
+    def test_a_take_that_lost_a_second_is_damaged_and_the_others_are_not(self):
+        ids = [str(uuid.uuid4()) for _ in range(4)]
+        # An empty one, one that lost half of itself before the file was made, and one that lost very little.
+        self.file(takes=ids, sounds={ids[0]: sound(seconds=0), ids[1]: sound(seconds=1), ids[2]: sound(seconds=1.98)}, seconds={ids[0]: 0}, kind="whisper", round="whisper")
+        code, said = self.run_it("--whispers", "receive", "--downloads", str(self.downloads))
+        self.assertEqual((code, self.kept()), (1, ids[3:]))
+        self.assertIn("3 recordings in it are damaged", said)
 
     def test_a_guest_has_no_name_and_is_marked(self):
         page = {"version": "1", "language": "en", "text": "Share this recording?", "time": "2026-12-24T09:00:00Z"}

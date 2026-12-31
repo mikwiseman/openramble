@@ -3,6 +3,8 @@
 // by side, a film that keeps time with them, and the Mac's share menu. Everywhere
 // else this is unused.
 
+import { EDGE } from "./loud.js";
+
 const shell = globalThis.webkit?.messageHandlers?.voices;
 export const isMacApp = Boolean(shell);
 
@@ -11,7 +13,8 @@ const ask = (what) => shell.postMessage(what).catch((error) => { throw Object.as
 
 /**
  * The Mac's microphones, as whole 24 bit samples with the channels side by side.
- * They come as the body of an answer that ends when the microphone does. With
+ * They come as the body of an answer that ends when the microphone does. `hear` also
+ * learns in how many frames one of them hit the end of its scale. With
  * `isSeen` the camera opens as well, which only the whisper round's app may do.
  */
 export async function listen(hear, gone, isSeen) {
@@ -32,11 +35,19 @@ export async function listen(hear, gone, isSeen) {
       rest = bytes.slice(frames * size);
       if (!frames) continue;
       const sound = new Float32Array(frames);
+      let clipped = 0;
       for (let at = 0; at < frames; at += 1) {
-        const from = at * size;
-        sound[at] = (((bytes[from] | (bytes[from + 1] << 8) | (bytes[from + 2] << 16)) << 8) >> 8) * scale;
+        let loudest = 0;
+        for (let channel = channels - 1; channel >= 0; channel -= 1) {
+          const from = at * size + channel * 3;
+          const sample = ((bytes[from] | (bytes[from + 1] << 8) | (bytes[from + 2] << 16)) << 8) >> 8;
+          loudest = Math.max(loudest, Math.abs(sample));
+          // The first of them is measured.
+          sound[at] = sample * scale;
+        }
+        if (loudest >= EDGE * 8_388_608) clipped += 1;
       }
-      hear(sound, bytes.slice(0, frames * size));
+      hear(sound, bytes.slice(0, frames * size), clipped);
     }
   })().catch(gone);
   return { shape: { rate, channels, bits: 24, lift, model }, close: () => { reader.cancel().catch(() => {}); ask({ ask: "stop" }).catch(() => {}); } };
@@ -47,6 +58,9 @@ export async function look() {
   const answer = await fetch(new URL("./eye", import.meta.url));
   return { picture: answer.status === 200 ? await answer.blob() : null, isFaceThere: answer.headers.get("Face") === "yes" };
 }
+
+/** Where this moment will stand in the sound, in seconds since the microphones opened. It arrives a little later. */
+export const now = () => ask({ ask: "now" });
 
 /** From now on the camera's pictures are kept. */
 export const film = () => ask({ ask: "film" });

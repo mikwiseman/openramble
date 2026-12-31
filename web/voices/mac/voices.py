@@ -17,6 +17,7 @@ to install, and it calls nobody. What lies in the folder, ~/Ramble Voices:
     recordings/017/ID.wav      one recording as the microphone gave it
     recordings/017/ID.json     what was read, language, device, loudness, noise
     recordings/017/ID.mp4      the lips to it, where a film belongs to a recording
+    withdrawn.json             who took the consent back before a file of theirs was here
 
 A person is a number, and the name stands only in signed/. A guest, whom nobody
 invited, has no name, and their recordings say "guest". A file is taken in
@@ -120,8 +121,10 @@ class Parcel:
             sound = self.whole(f"{take['id']}.wav", LARGEST_SOUND, take)
             with wave.open(io.BytesIO(sound)) as made:
                 right = (made.getnchannels(), made.getsampwidth() * 8, made.getframerate()) == (take.get("channels", 1), take.get("bits", 16), take["rate"])
-            return sound if right else None
-        except (KeyError, ValueError, EOFError, wave.Error):
+                frames = len(made.readframes(made.getnframes())) // (made.getnchannels() * made.getsampwidth())
+            # What was lost on the person's own device has a right sum here. The game tells the length in tenths, and the whisper round in hundredths.
+            return sound if right and frames and abs(frames / take["rate"] - take["seconds"]) < (0.011 if self.letter.get("round") else 0.06) else None
+        except (KeyError, TypeError, ValueError, EOFError, wave.Error):
             return None
 
     def remove(self):
@@ -189,9 +192,12 @@ class Shelf:
             raise Unreadable("it is from the whisper round, which has other papers: use --whispers" if letter.get("round") == "whisper" else "it is not from the whisper round")
         number = self.number(letter["person"])
         if letter.get("delete"):
-            said = self.forget(number) if number else "Somebody took the consent back, and nothing of theirs is here."
+            said = self.forget(number) if number else self.refuse(letter["person"])
             parcel.remove()
             return said, number
+        if letter["person"] in self.withdrawn():
+            parcel.remove()
+            return "Somebody took the consent back before this file came, so it was deleted and not taken in.", None
         if number and self.get("people", number).get("left"):
             parcel.remove()
             return f"{number} took the consent back before, so this file was deleted and not taken in.", number
@@ -202,7 +208,7 @@ class Shelf:
             is_guest = "agreed" in letter
             signed, takes, everything = letter["agreed" if is_guest else "signed"], letter["takes"], letter["all"]
             is_right = signed["text"].strip() and signed["time"] if is_guest else signed["name"].isprintable() and signed["documents"]
-            if not (is_right and all(UUID.fullmatch(one) for one in everything) and all(UUID.fullmatch(take["id"]) and take["seconds"] > 0 for take in takes)):
+            if not (is_right and all(UUID.fullmatch(one) for one in everything) and all(UUID.fullmatch(take["id"]) and take["seconds"] >= 0 for take in takes)):
                 raise ValueError
         except (AttributeError, KeyError, TypeError, ValueError):
             raise Unreadable("it is not signed, or its list is broken") from None
@@ -254,6 +260,15 @@ class Shelf:
         else:
             parcel.remove()
         return "\n   ".join([said, *notes]), number
+
+    def withdrawn(self):
+        path = self.folder / "withdrawn.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+    def refuse(self, person):
+        """The note was faster than the file: whatever comes from this person later is deleted as well."""
+        self.put(self.folder / "withdrawn.json", {**self.withdrawn(), person: now()})
+        return "Somebody took the consent back, and nothing of theirs is here. A file of theirs that still comes will be deleted."
 
     def forget(self, number):
         """Deletes every recording of a person. The papers stay, with the day they ended."""

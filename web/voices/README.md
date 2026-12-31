@@ -297,8 +297,16 @@ does that, and `list` says how old the oldest film is. The game never opens a ca
 its app has no right to, and `scripts/check-network-surface.sh` keeps it so.
 
 - **The two samples** last 20 seconds at least. Ramble judges a sample in pieces of 3.5
-  seconds and needs four good ones. Any take ends after two minutes, as a break: whoever
-  is silent so long has gone away, and nobody films an empty chair.
+  seconds and needs four good ones. Any take ends after 110 seconds, as a break, and the
+  page says so 15 seconds before: whoever is silent so long has gone away, and nobody
+  films an empty chair.
+- **A take is whole, or it isn't kept.** The words appear only once the sound and the film
+  run. When a piece of the sound is missing, the microphone gives nothing, or the film
+  fails, the page names the sentence, and it is read again. Half a take would be of no use,
+  and a copy of somebody's voice that they don't know of.
+- **Taking it back** works before and after sending. The page keeps the note until the
+  person has given it away, or says that no file ever left. If the note reaches the Mac
+  before the file does, `withdrawn.json` remembers it and `voices.py` refuses the file.
 - **What the app keeps.** Everything lies in the page's own store until the person deletes
   it, which they can from the moment they signed. The files that it hands to the share
   menu go when they do that, and whenever the app is closed. A copy in Downloads is the

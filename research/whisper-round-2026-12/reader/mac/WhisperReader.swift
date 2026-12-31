@@ -211,6 +211,7 @@ final class Desk {
     }
 
     func read() async throws {
+        let level = try await level()
         await state.refreshModelState()
         try await wait(for: "Ramble's model") { state.isEngineReady }
         try await wait(for: "the model of voices") { state.diarizationModelState.isReady }
@@ -225,8 +226,19 @@ final class Desk {
             throw Trouble("Ramble isn't set up as the row says.")
         }
         for take in takes.takes where !take.kind.isSample {
-            try await write(line(for: take))
+            let line = try await line(for: take)
+            guard try await self.level() == level else { throw Trouble("Somebody turned this Mac's microphone up or down meanwhile.") }
+            try write(line)
         }
+    }
+
+    /// How far this Mac's own microphone is turned up. It hears nothing here, but Ramble asks it before every
+    /// dictation, and without an answer it would silently stop asking whether only others spoke.
+    private func level() async throws -> Double {
+        guard let level = await AppState.inputLevel(of: state.preferredInputDeviceID) else {
+            throw Trouble("This Mac has no microphone that says how far it is turned up. Take a MacBook, with its own microphone chosen.")
+        }
+        return level
     }
 
     func close() async {

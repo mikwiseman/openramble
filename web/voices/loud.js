@@ -4,7 +4,9 @@
 /** Loudness is measured over so many seconds. */
 export const FRAME = 0.05;
 /** Below this a microphone gives nothing at all: it is switched off. */
-const SILENT = -95;
+export const SILENT = -95;
+/** From here on a sample has hit the end of the scale, 1. */
+export const EDGE = 0.999;
 
 export function decibels(power) {
   return power > 0 ? Math.max(-120, 10 * Math.log10(power)) : -120;

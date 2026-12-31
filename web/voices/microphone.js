@@ -2,7 +2,7 @@
 // between `begin` and `end`; it goes to the disk while it is spoken, so a page
 // that dies loses its last second and no more.
 
-import { decibels, FRAME } from "./loud.js";
+import { decibels, EDGE, FRAME } from "./loud.js";
 import { isMacApp, listen } from "./shell.js";
 
 /** The sound as the room is: what a browser does to it can't be undone later. */
@@ -10,7 +10,7 @@ const RAW = { echoCancellation: false, noiseSuppression: false, autoGainControl:
 /** So much is written to the disk at once, in seconds. */
 const PIECE = 1;
 /** The last word is still in the air when a person presses the button. */
-const AFTER = 350;
+export const AFTER = 350;
 
 /** The worklet, also where a page may only run what it holds itself. */
 async function ear(context) {
@@ -41,7 +41,7 @@ async function browsers(hear, gone) {
     context.close().catch(() => {});
     throw error;
   }
-  node.port.onmessage = ({ data }) => hear(data, Int16Array.from(data, (sample) => Math.max(-32768, Math.min(32767, Math.round(sample * 32768)))));
+  node.port.onmessage = ({ data }) => hear(data, Int16Array.from(data, (sample) => Math.max(-32768, Math.min(32767, Math.round(sample * 32768)))), data.reduce((sum, sample) => sum + (Math.abs(sample) >= EDGE), 0));
   context.createMediaStreamSource(stream).connect(node);
 
   const [track] = stream.getAudioTracks();
@@ -77,11 +77,11 @@ class Take {
     this.write = write;
   }
 
-  /** `sound` is what is measured, and `kept` the same moment as it is written down. */
-  hear(sound, kept) {
+  /** `sound` is what is measured, and `kept` the same moment as it is written down. `clipped` of its samples hit the end of the scale. */
+  hear(sound, kept, clipped) {
     this.parts.push(kept);
     this.waiting += sound.length;
-    for (const sample of sound) if (Math.abs(sample) >= 0.999) this.clipped += 1;
+    this.clipped += clipped;
     if (this.waiting >= this.rate * PIECE) this.flush();
   }
 
@@ -124,7 +124,7 @@ export async function open({ lost, isSeen = false }) {
   let awake;
   const isAwake = new Promise((done) => { awake = done; });
 
-  const hear = (sound, kept) => {
+  const hear = (sound, kept, clipped) => {
     heard += sound.length;
     if (!isOpen || !rate) return;
     if (awake) {
@@ -148,7 +148,7 @@ export async function open({ lost, isSeen = false }) {
     // -60 is a quiet room, -20 a voice close by, on a phone that lifts nothing.
     const now = Math.min(1, Math.max(0, (decibels(power / sound.length) + 60) / 40));
     level = Math.max(now, level * Math.exp(-sound.length / rate / 0.08));
-    for (const take of running) take.hear(sound, kept);
+    for (const take of running) take.hear(sound, kept, clipped);
   };
   const source = await (isMacApp ? listen : browsers)(hear, () => { if (isOpen) lost(); }, isSeen);
   rate = source.shape.rate;
@@ -163,6 +163,8 @@ export async function open({ lost, isSeen = false }) {
     /** How a take is written down: `rate`, `channels` and `bits`. */
     shape: source.shape,
     level: () => level,
+    /** So many seconds of sound have arrived since it was opened. */
+    heard: () => heard / rate,
     /** The loudness of the last `seconds`, frame by frame. */
     recent: (seconds) => recent.slice(-Math.round(seconds / FRAME)),
     forget: () => { recent.length = 0; },

@@ -49,8 +49,8 @@ def right_ways(line):
 
 def accepted(text):
     """All that is right for each sentence as it is read. A later line replaces."""
-    lines = [line.split("#")[0].strip() for line in text.splitlines()]
-    ways = [right_ways(line) for line in lines if line]
+    lines = [line.strip() for line in text.splitlines()]
+    ways = [right_ways(line) for line in lines if line and line[0] != "#"]
     return {tuple(w[0]): w for w in ways}
 
 

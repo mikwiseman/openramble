@@ -29,6 +29,19 @@ public protocol Ear: AnyObject {
     func close()
 }
 
+/// Whether every piece of sound begins where the one before it ended. A Mac that
+/// is too busy leaves some out and says nothing, and then words are missing and the film
+/// no longer fits.
+struct Row {
+    private var next: Double?
+
+    /// `place` counts the samples since the microphone began, as Core Audio does.
+    mutating func follows(at place: Double, frames: Int) -> Bool {
+        defer { next = place + Double(frames) }
+        return next.map { abs($0 - place) < 1 } ?? true
+    }
+}
+
 /// Samples between -1 and 1, one list for each channel, as 24 bit whole numbers side by side.
 public func packed(_ channels: [[Float]]) -> Data {
     let frames = channels.map(\.count).min() ?? 0

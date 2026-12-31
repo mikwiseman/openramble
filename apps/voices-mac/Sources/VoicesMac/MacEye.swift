@@ -8,6 +8,8 @@ import Vision
 public final class MacEye: Eye {
     private var camera: Camera?
     private var watch: (any NSObjectProtocol)?
+    /// Which opening this is, as in `MacEar`.
+    private var turn = 0
 
     public init() {}
 
@@ -15,13 +17,19 @@ public final class MacEye: Eye {
 
     public func open(lost: @escaping @MainActor () -> Void) async throws {
         close()
-        guard await AVCaptureDevice.requestAccess(for: .video) else { throw EyeTrouble.notAllowed }
+        let mine = turn
+        let isAllowed = await AVCaptureDevice.requestAccess(for: .video)
+        guard mine == turn else { throw EyeTrouble.broken }
+        guard isAllowed else { throw EyeTrouble.notAllowed }
         let found = AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera], mediaType: .video, position: .unspecified)
         // Behind a shut lid it is still in the list, and sees nothing.
         guard let device = found.devices.first(where: { !$0.isContinuityCamera && !$0.isSuspended }) else { throw EyeTrouble.notFound }
         let camera = try Camera(device)
         self.camera = camera
-        guard await camera.start() else {
+        let isRunning = await camera.start()
+        // `close()` has stopped this one already.
+        guard mine == turn else { throw EyeTrouble.broken }
+        guard isRunning else {
             close()
             throw EyeTrouble.broken
         }
@@ -31,6 +39,7 @@ public final class MacEye: Eye {
     }
 
     public func close() {
+        turn += 1
         if let watch { NotificationCenter.default.removeObserver(watch) }
         watch = nil
         camera?.stop()

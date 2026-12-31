@@ -188,6 +188,29 @@ final class ShellTests: XCTestCase {
         person.closes()
     }
 
+    /// A second press on "Send" asks for the same file again. Neither of the two may wait for ever.
+    func testAFileThatNeverComesIsNotWaitedFor() async throws {
+        let person = open(PretendEar())
+        try await person.finds("Play")
+        let said = try await person.js("""
+            const ask = (what) => webkit.messageHandlers.voices.postMessage(what);
+            const [one, two] = [1, 2].map(() => ask({ ask: "share", name: "nothing.zip", save: "" }));
+            const first = await one;
+            await ask({ ask: "forget" });
+            return [first, await two].join();
+            """) as? String
+        XCTAssertEqual(said, "failed,failed")
+        person.closes()
+    }
+
+    func testAGapInTheSoundIsNoticed() {
+        var row = Row()
+        XCTAssertTrue(row.follows(at: 1_000, frames: 512))
+        XCTAssertTrue(row.follows(at: 1_512, frames: 480))
+        XCTAssertTrue(row.follows(at: 1_992, frames: 480))
+        XCTAssertFalse(row.follows(at: 2_952, frames: 480), "one piece was left out")
+    }
+
     func testPartsOfAFile() {
         XCTAssertEqual(Pages.part("bytes=0-1", of: 10), 0 ..< 2)
         XCTAssertEqual(Pages.part("bytes=4-", of: 10), 4 ..< 10)
@@ -435,6 +458,7 @@ private final class PretendEye: Eye {
 
     func cut() async throws -> Film {
         guard let file, let began else { throw EyeTrouble.broken }
-        return Film(file: file, began: began, seconds: Double(DispatchTime.now().uptimeNanoseconds) / 1e9 - began, pictures: 1, width: 640, height: 480, faces: 1)
+        let seconds = Double(DispatchTime.now().uptimeNanoseconds) / 1e9 - began
+        return Film(file: file, began: began, seconds: seconds, pictures: Int(seconds * 30), width: 640, height: 480, faces: 1)
     }
 }

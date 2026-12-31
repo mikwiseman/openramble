@@ -1,6 +1,7 @@
 import AppKit
 import AVFoundation
 import CoreAudio
+import os
 
 /// The Mac's microphone. On a MacBook that listens with its own, macOS gives the
 /// three microphones one by one while voice processing is on, so it is switched
@@ -18,6 +19,8 @@ public final class MacEar: Ear {
     private var engine: AVAudioEngine?
     private var goes: Task<Void, Never>?
     private var hasThree = false
+    /// Which opening this is. Whoever waits for macOS meanwhile may have been closed, or overtaken by the next one.
+    private var turn = 0
     private var watches: [() -> Void] = []
     private let queue = DispatchQueue(label: "voices.ear", qos: .userInteractive)
 
@@ -25,10 +28,14 @@ public final class MacEar: Ear {
 
     public func open(hear: @escaping @Sendable (Data, Double) -> Void, lost: @escaping @MainActor () -> Void) async throws -> Shape {
         close()
-        guard await AVCaptureDevice.requestAccess(for: .audio) else { throw EarTrouble.notAllowed }
+        let mine = turn
+        let isAllowed = await AVCaptureDevice.requestAccess(for: .audio)
+        guard mine == turn else { throw EarTrouble.broken }
+        guard isAllowed else { throw EarTrouble.notAllowed }
         guard let input = Self.defaultInput() else { throw EarTrouble.notFound }
         device = input
-        if Self.isBuiltIn(input) { await askForThree() }
+        if Self.isBuiltIn(input) { await askForThree(mine) }
+        guard mine == turn else { throw EarTrouble.broken }
         do {
             return try listen(hear: hear, lost: lost)
         } catch {
@@ -38,6 +45,7 @@ public final class MacEar: Ear {
     }
 
     public func close() {
+        turn += 1
         watches.forEach { $0() }
         watches = []
         if let proc {
@@ -53,13 +61,17 @@ public final class MacEar: Ear {
 
     /// Only the wish counts: the engine never runs, and the voice processing never touches the
     /// sound. Ramble asks in the same way, see `ThreeMicCaptureInput.swift`.
-    private func askForThree() async {
+    private func askForThree(_ mine: Int) async {
         goes?.cancel()
         goes = nil
         if engine == nil { startVoiceProcessing() }
-        if engine != nil { hasThree = await channels(become: { $0 > 1 }) }
+        let gives = engine != nil ? await channels(become: { $0 > 1 }) : false
+        guard mine == turn else { return }
+        hasThree = gives
         if hasThree { return }
         stopVoiceProcessing()
+        // Until the engine is gone: its going can tear a hole into what is heard meanwhile.
+        await goes?.value
         _ = await channels(become: { $0 == 1 })
     }
 
@@ -108,11 +120,14 @@ public final class MacEar: Ear {
         let kept = hasThree ? heard : 1
 
         let once = Once { DispatchQueue.main.async { MainActor.assumeIsolated(lost) } }
+        let row = OSAllocatedUnfairLock(initialState: Row())
         var made: AudioDeviceIOProcID?
         let status = AudioDeviceCreateIOProcIDWithBlock(&made, device, queue) { @Sendable _, input, time, _, _ in
             let sound = Self.channels(of: input)
             // Another app has changed the microphone: what comes now has another shape.
             guard sound.count == heard else { return once.run() }
+            let (place, frames) = (time.pointee.mSampleTime, sound[0].count)
+            guard row.withLock({ $0.follows(at: place, frames: frames) }) else { return once.run() }
             hear(packed(Array(sound.prefix(kept))), AVAudioTime.seconds(forHostTime: time.pointee.mHostTime))
         }
         guard status == noErr, let made else { throw EarTrouble.broken }
@@ -121,7 +136,7 @@ public final class MacEar: Ear {
 
         watch(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultInputDevice) { if Self.defaultInput() != device { once.run() } }
         for selector in [kAudioDevicePropertyDeviceIsAlive, kAudioDevicePropertyNominalSampleRate] {
-            watch(device, selector) { if Self.format(of: device)?.mSampleRate != format.mSampleRate { once.run() } }
+            watch(device, selector) { if !Self.isAlive(device) || Self.format(of: device)?.mSampleRate != format.mSampleRate { once.run() } }
         }
         let sleep = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { _ in once.run() }
         watches.append { NSWorkspace.shared.notificationCenter.removeObserver(sleep) }
@@ -170,6 +185,11 @@ public final class MacEar: Ear {
     private nonisolated static func isBuiltIn(_ device: AudioDeviceID) -> Bool {
         var transport: UInt32 = 0
         return read(device, address(kAudioDevicePropertyTransportType), into: &transport) && transport == kAudioDeviceTransportTypeBuiltIn
+    }
+
+    private nonisolated static func isAlive(_ device: AudioDeviceID) -> Bool {
+        var alive: UInt32 = 0
+        return read(device, address(kAudioDevicePropertyDeviceIsAlive), into: &alive) && alive != 0
     }
 
     private nonisolated static func format(of device: AudioDeviceID) -> AudioStreamBasicDescription? {
