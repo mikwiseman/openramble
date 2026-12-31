@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Готово. Задръжте %@ и говорете.";
 "Listening. Press %@ to finish." = "Слушам. Натиснете %@, за да приключите.";
 "Paused. Press %@ to finish." = "На пауза. Натиснете %@, за да приключите.";
-"only your microphone" = "само микрофонът ви";
+"only your microphone" = "без звука на Mac";
 "not your microphone" = "микрофонът ви не се записва";
 "no sound coming in" = "няма звук";
 
@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Да се изтрият ли по-старите диктовки?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Ако не се е получил текст, звукът може да остане, докато не излезете от Ramble. Незавършените диктовки чакат в менюто, във „Възстановени записи“. Ramble ги изтрива след 7 дни или при следващото отваряне.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Ако не се е получил текст, звукът може да остане, докато не излезете от Ramble. Незавършените диктовки чакат в менюто, във „Възстановени записи“. Докато работи, Ramble изтрива записите, по-стари от 7 дни. Ако папката се запълни, може да ги изтрие по-рано.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Ще се изтрият запазените диктовки и звукът им, включително закачените диктовки и звукът във „Възстановени записи“.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Диктовките, по-стари от %@, и звукът им се премахват от този Mac. Закачените остават.";
 "Export or delete" = "Експортиране или изтриване";
@@ -118,7 +118,7 @@
 "Add a device nearby…" = "Добави устройство наблизо…";
 "Show my devices…" = "Покажи моите устройства…";
 "Remove %@" = "Премахни %@";
-"Share your dictionary and word count between your devices, without the internet." = "Речникът и статистиката ви на всичките ви устройства, без интернет.";
+"Share your dictionary and word count between your devices, without the internet." = "Един и същ речник и общ брой думи на всичките ви устройства, без интернет.";
 
 /* RecordingParts */
 "Finding out who said what" = "Установява се кой какво е казал";
@@ -180,7 +180,7 @@
 "my voice" = "с моя глас";
 "no voice" = "без глас";
 "the Mac’s sound" = "със звука на Mac";
-"no sound" = "без звук";
+"no sound" = "без звука на Mac";
 "my camera" = "с моята камера";
 "no camera" = "без камера";
 
@@ -336,7 +336,7 @@
 
 /* HomeRules */
 "%@ saved, compared with typing" = "С %@ по-бързо от писането";
-"%@ saved" = "спестени %@";
+"%@ saved" = "Спестено време: %@";
 "%@ in a row" = "%@ поред";
 
 /* ChosenPage */
@@ -412,8 +412,8 @@
 "Ramble uses this word only where it fits." = "Ramble използва тази дума само там, където подхожда.";
 
 /* Privacy & Credits */
-"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Изтриването им не засяга записите, файловете, статистиката, речника и гласа ви. Остава и наученото от диктовките ви.";
-"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Изтриването им не засяга записите, файловете, статистиката, речника и гласа ви.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice. What Ramble learned from your dictations stays too." = "Изтриването им не засяга записите, файловете, общия брой думи, речника и гласа ви. Остава и наученото от диктовките ви.";
+"Deleting them doesn’t touch your recordings, files, word count, dictionary or voice." = "Изтриването им не засяга записите, файловете, общия брой думи, речника и гласа ви.";
 "Couldn’t delete your voice completely. Ramble will try again next time it starts." = "Гласът ви не можа да се изтрие напълно. Ramble ще опита отново при следващото стартиране.";
 "Couldn’t delete what Ramble learned about your lips. Ramble will try again next time it starts." = "Наученото от Ramble за устните ви не можа да се изтрие. Ramble ще опита отново при следващото стартиране.";
 "Couldn’t delete everything Ramble learned. Ramble will try again next time it starts." = "Не всичко, научено от Ramble, можа да бъде изтрито. Ramble ще опита отново при следващото стартиране.";
@@ -454,8 +454,8 @@
 "Close" = "Затвори";
 "Clear" = "Изчисти";
 "Speak your first sentence." = "Кажете първото си изречение.";
-"Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "Достъпността е изключена, затова опитайте тук. Можете да разрешите писане в други приложения по всяко време.";
-"That is how it works. Turn on Accessibility in Settings to type in any app." = "Ето така работи. Включете Достъпност в настройките, за да пишете във всяко приложение.";
+"Accessibility is off, so try a quick test here. You can turn on typing in other apps anytime." = "Разрешението „Accessibility“ е изключено, затова опитайте тук. Можете да разрешите писане в други приложения по всяко време.";
+"That is how it works. Turn on Accessibility in Settings to type in any app." = "Ето така работи. Включете „Accessibility“ в System Settings, за да пишете във всяко приложение.";
 "Try saying" = "Опитайте да кажете";
 "Your first sentence" = "Първото ви изречение";
 "“Hello Ramble, this is my first sentence.”" = "„Здравей, Ramble, това е първото ми изречение.“";
@@ -504,7 +504,7 @@
 "Whispers" = "Шепот";
 "Lips" = "Устни";
 "Year" = "Година";
-"%@ spoken, not typed." = "%@ изговорени, не написани.";
+"%@ spoken, not typed." = "С глас вместо с клавиатура: %@.";
 "I talk most around %@." = "Най-много говоря около %@.";
 "My fastest dictation: %@." = "Най-бързата ми диктовка: %@.";
 "%@ words a minute" = "%@ думи в минута";
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "„Никой друг не трябва да чува това.“";
 "Whispering works in any app, too." = "И шепотът работи във всяко приложение.";
 "Lip reading added the underlined words." = "Подчертаните думи са добавени от четенето по устните.";
-"Lip reading took out words that someone else said." = "Четенето по устните махна думи, казани от някой друг.";
+"Lip reading took out words that someone else said." = "При четенето по устните отпаднаха някои думи.";
 "Lip reading changed nothing this time." = "Този път четенето по устните не промени нищо.";
 "That was your normal voice, not a whisper. Try again, softer." = "Това беше обикновеният ви глас, а не шепот. Опитайте отново, по-тихо.";
 "Add my whisper" = "Добави шепота ми";
