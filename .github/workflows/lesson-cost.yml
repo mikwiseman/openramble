@@ -1,13 +1,12 @@
 name: Lesson cost
 
-# What a lesson costs on a small Mac, today's and the one with thin matrices
-# (research/voice-learning-2026-12/mlx/thin.py). Runs only on the branch it was written on.
+# One whole lesson with thin matrices on a small Mac, for three readers of LibriSpeech
+# (research/voice-learning-2026-12/mlx/whole.py). Runs only on the branch it was written on.
 on:
   push:
     branches: ["claude/project-thread-6cfwh0"]
     paths:
       - .github/workflows/lesson-cost.yml
-      - research/voice-learning-2026-12/mlx/**
 
 permissions:
   contents: read
@@ -17,109 +16,34 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  cost:
-    name: Lesson cost on ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+  whole:
+    name: Whole lessons on macos-15
+    runs-on: macos-15
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - name: This Mac
-        run: |
-          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
-          system_profiler SPDisplaysDataType | head -20
-      - name: MLX, the model, and twelve sentences read by the Mac's own voice
+      - name: MLX, the engine, the models and the books
         run: |
           python3 -m venv v && v/bin/pip -q install mlx==0.33.0 numpy
-          v/bin/python -c "import mlx.core as mx; print(mx.metal.is_available(), mx.device_info())"
-          # The model that the app ships, by the app's own list.
+          cmake -S engine -B engine/build -DCMAKE_BUILD_TYPE=Release -DORE_METAL=OFF > /dev/null
+          cmake --build engine/build --config Release --parallel 3 > build.log 2>&1 || { tail -40 build.log; exit 1; }
+          # The models that the app ships, by the app's own lists.
           v/bin/python - <<'P' > where
           import json
-          m = json.load(open("Packages/LocalASR/Sources/LocalASR/Resources/model-manifest.json"))
-          f = m["files"][0]
-          print(f"https://huggingface.co/{m['repository']}/resolve/{m['revision']}/{f['path']}", f["sha256"])
+          for name, end in (("model", ".gguf"), ("diarization-model", "wespeaker_v2.mlmodelc/weights/weight.bin")):
+              m = json.load(open(f"Packages/LocalASR/Sources/LocalASR/Resources/{name}-manifest.json"))
+              f, = (f for f in m["files"] if f["path"].endswith(end))
+              print(name, f"https://huggingface.co/{m['repository']}/resolve/{m['revision']}/{f['path']}", f["sha256"])
           P
-          read -r url sum < where
-          curl -sSL --fail --retry 3 -o voice.gguf "$url"
-          echo "$sum  voice.gguf" | shasum -a 256 -c -
-          mkdir wav && n=0
-          while read -r line; do
-            say -o "wav/$n.wav" --data-format=LEI16@16000 "$line"
-            v/bin/python - "$n" "$line" <<'P' >> clips.jsonl
-          import json, sys, wave
-          n, text = sys.argv[1:]
-          with wave.open(f"wav/{n}.wav") as w:
-              print(json.dumps({"id": n, "audio": f"{n}.wav", "text": text, "duration": w.getnframes() / w.getframerate()}))
-          P
-            n=$((n + 1))
-          done <<'S'
-          The kettle is on the stove and the bread is still warm.
-          Please send the long letter to my sister before Friday.
-          We walked along the river until the lamps came on.
-          There is a small blue boat behind the old harbour wall.
-          Could you read the second page to me once more?
-          My neighbour grows tomatoes, beans and very large pumpkins.
-          The train to the mountains leaves at seven in the morning.
-          I forgot my umbrella, so I waited under the bridge.
-          She painted the kitchen yellow and the hall dark green.
-          Tomorrow we meet at the library, next to the fountain.
-          The dog ran after the ball and came back with a stick.
-          Turn the music down a little, I am on the phone.
-          S
-          cat clips.jsonl
-      - name: The same sentences alone, two and six at a time
+          while read -r name url sum; do
+            curl -sSL --fail --retry 3 -o "$name.bin" "$url"
+            echo "$sum  $name.bin" | shasum -a 256 -c -
+          done < where
+          curl -sSL --fail --retry 5 -C - -o books.tar.gz https://www.openslr.org/resources/12/dev-clean.tar.gz
+          echo "76f87d090650617fca0cac8f88b9416e0ebf80350acb97b343a85fa903728ab3  books.tar.gz" | shasum -a 256 -c -
+          tar xzf books.tar.gz
+          find LibriSpeech -name "*.flac" -print0 | xargs -0 -n 1 -P 3 sh -c 'afconvert -f WAVE -d LEI16@16000 -c 1 "$0" "${0%.flac}.wav"'
+          find LibriSpeech -name "*.wav" | wc -l
+      - name: Three readers
         run: |
-          v/bin/python - <<'P'
-          import json, wave
-          rows = [json.loads(x) for x in open("clips.jsonl")]
-          for many in (1, 2, 6):
-              with open(f"by{many}.jsonl", "w") as out:
-                  for at in range(0, len(rows), many):
-                      now, name = rows[at:at + many], f"{many}-{at}.wav"
-                      with wave.open("wav/" + name, "wb") as w:
-                          w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000)
-                          for r in now:
-                              w.writeframes(wave.open("wav/" + r["audio"]).readframes(1 << 30))
-                      print(json.dumps({"id": name, "audio": name, "text": " ".join(r["text"] for r in now), "duration": sum(r["duration"] for r in now)}), file=out)
-          P
-      - name: Cost
-        run: |
-          for many in 1 2; do
-            echo "$many at a time" | tee -a "$GITHUB_STEP_SUMMARY"
-            v/bin/python research/voice-learning-2026-12/mlx/thin.py cost by$many.jsonl wav voice.gguf | tee -a "$GITHUB_STEP_SUMMARY"
-          done
-      - name: Where the time goes
-        run: |
-          cat > parts.py <<'P'
-          import json, random, sys, time
-          sys.path.insert(0, "research/voice-learning-2026-12/mlx")
-          import mlx.core as mx
-          import teach, thin
-          from model import Model
-          pupil = thin.Pupil(Model("voice.gguf", teach.device()))
-          rows = [json.loads(x) for x in open("by2.jsonl")]
-          some = thin.Lessons(pupil, rows, "wav")
-          (r, ids), p, key = some.items[0], pupil.start(1), mx.random.key(1)
-          whole = thin.join(p)
-          def took(name, f, n=6):
-              f(), f()
-              began = time.time()
-              for _ in range(n):
-                  f()
-              print(f"{name}: {(time.time() - began) / n * 1000:.0f} ms", flush=True)
-          clip = some.clip(r, ids)
-          x = clip[0][None]
-          keys = [list(mx.random.split(k, 11)) for k in mx.random.split(key, 33)]
-          print(r["duration"], "s,", x.shape[1], "frames,", len(ids), "pieces")
-          took("front", lambda: mx.eval(some.clip(r, ids)[0]))
-          took("there", lambda: mx.eval(pupil.forward(p, x, keys)[0]))
-          took("there and back", lambda: mx.eval(thin.leaves(pupil.slope(p, [clip], key)[1])))
-          all = [some.clip(*i) for i in some.items]
-          took("there and back, six of these at once", lambda: mx.eval(thin.leaves(pupil.slope(p, all, key)[1])), 3)
-          step = teach.Steps({"all": mx.zeros_like(whole)}, thin.RATE)
-          took("step", lambda: step({"all": whole}, {"all": whole}))
-          P
-          v/bin/python parts.py | tee -a "$GITHUB_STEP_SUMMARY"
+          v/bin/python -u research/voice-learning-2026-12/mlx/whole.py LibriSpeech/dev-clean model.bin diarization-model.bin engine/build/ore-cli out 3 | tee -a "$GITHUB_STEP_SUMMARY"

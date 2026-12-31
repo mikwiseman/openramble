@@ -9,10 +9,11 @@ whether it helps anybody is not known yet. If it does, the same steps go to MLX 
 | `model.py` | reads the app's model file and computes it: mel, encoder, the network of past words, the joint network, the pieces of a text |
 | `loss.py` | the TDT loss of one clip and its gradient |
 | `teach.py` | the recipe of `../../daily-teach/server/learn.py`; writes the numbers `../../daily-teach/fold.py` reads |
+| `thin.py` | a second way to teach, with thin matrices beside every matrix of the encoder and the joint network, and what it costs; see its own section |
 | `crowd.py` | makes the public clips the model is held on: one voice, voices over each other, strangers alone, with and without Voice Lock |
 | `measure.py` | what it costs on this computer (`cost`), and whether the loss on lessons nobody taught falls (`learns`) |
 | `collect.py`, `pack.py`, `company.md` | the file of other people's clips that the app downloads: where they come from, and how it is made again |
-| `test_loss.py`, `test_crowd.py`, `test_model.py` | see "How it was checked" |
+| `test_loss.py`, `test_crowd.py`, `test_model.py`, `test_thin.py` | see "How it was checked" |
 
 ## Run it
 
@@ -168,3 +169,33 @@ goes forward twice and back once each time, a public clip once and once. That ma
 
 Up to N = 8 the memory is no obstacle for an M1 with 8 GB. N = 32 fits by the numbers, but beside macOS and open programs it will be tight. The program then
 puts checkpoints between the blocks by itself.
+
+## A second way: thin matrices (31 December 2026)
+
+For somebody who has read known sentences there is a stronger lesson. Beside each of the 11 matrices of every block and the 3 of the joint network stands a thin one of rank 8, 9.3 million
+numbers in all where the first way has 65,536. It hears each lesson 20 times, slower, as it is or faster and with parts of the picture blanked, in one training and without clips of other people.
+`thin.py` computes it, and `Packages/LessonHelper` has the same in Swift (`ThinPupil`). Nothing of the app calls it yet.
+
+**Is it right?** With a tenth left out by chance the slopes agree with finite differences to 3 parts of 100, along all numbers and along the joint network's alone. The PyTorch program that chose
+this lesson gives the same slopes to 1 part in 80,000, the Swift one to 5 in 1,000 or better. Half floats on an M1 differ from whole ones by 1.6 parts of 100.
+
+**What it costs.** An M1 with 7 GB (`macos-15`, one of GitHub's, virtual), twelve sentences read by the Mac's own voice, 33 s in all, 3 passes, of which the first is slower. "Today" is the first way
+with all 32 blocks and as much of other people as of the person. Seconds for a minute of lessons and pass, in passes 2 and 3; the time is reckoned from the faster of the two, for 21 minutes of lessons.
+
+| | a sentence of 2.8 s | two together, 5.5 s | MLX's memory at most | 21 minutes of lessons |
+|---|---|---|---|---|
+| today (3 passes, 3 trainings) | 12.9 and 11.9 | 9.3 and 9.4 | 1.9 GB | 29 to 37 min |
+| thin, one clip after the other (20 passes) | 18.7 and 18.2 | 13.8 and 15.8 | 2.2 GB | 96 to 128 min |
+| **thin, as it is now** (20 passes) | 10.4 and 8.9 | 8.5 and 11.9 | 2.4 GB | **59 to 62 min** |
+
+Three things made it twice as fast without another result: the clips of a step go through the blocks together, the next block is prepared while the graphics processor computes this one, and all
+numbers lie in one row, so that a step is one piece of work and not 700 (49 ms instead of 149). As with the first way, cells of the loss that no way passes are left out from the second time on.
+
+An M4 Pro took 9.4 minutes for today's lesson in the finished helper. With the same ratio the new one takes it 15 to 20 minutes: reckoned, not measured. The numbers of two runs on GitHub's machine
+lie up to a third apart. Not measured: a whole lesson from end to end, the Swift one on a Mac, and what a dictation waits meanwhile.
+
+**Into the model file.** The matrices are written anew in the file's 8 bits. What a lesson changed by less than half a step gets lost. After three steps of training
+that is a seventh of what was won on one sentence; after the 800 of a whole lesson it wasn't measured apart, but every reading that chose this lesson was from a written file.
+
+    python3 thin.py cost LESSONS.jsonl WAVDIR MODEL.gguf
+    MODEL=... CLIP=... TEXT=... python3 -m unittest -v test_thin

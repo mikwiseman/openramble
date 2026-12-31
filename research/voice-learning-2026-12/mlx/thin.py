@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """A second way to teach: beside every matrix of the encoder and of the joint network stands a thin one of rank 8, and nothing else is taught.
 
+    thin.py teach LESSONS.jsonl WAVDIR MODEL.gguf OUT.gguf        a copy of the model file with what these lessons taught
     thin.py cost LESSONS.jsonl WAVDIR MODEL.gguf [thin|today]     what a minute of lessons costs on this computer in one pass; without a way, one after the other
     thin.py reference LESSONS.jsonl WAVDIR MODEL.gguf OUT.safetensors     the slope of the shortest lesson, for ThinTests.swift in Packages/LessonHelper
     thin.py same LESSONS.jsonl WAVDIR MODEL.gguf                  whether half floats on the graphics processor give the slopes of whole ones on the common one
@@ -14,7 +15,9 @@ app's own helper (Packages/LessonHelper, Pupil.swift). So what is left out by ch
 the other, as teach.py has it, is slow here: a graphics processor needs nearly as long to begin a little work as to do much, and a sentence is little.
 """
 import json
+import os
 import random
+import shutil
 import subprocess
 import sys
 import time
@@ -237,6 +240,38 @@ def training(lessons, seed=1, passes=PASSES, tell=print):
     return p
 
 
+def eight(x):
+    """The bytes of a matrix in the file's 8 bits: 32 values of a row share one half float, which says how much a step is."""
+    g = x.reshape(-1, 32).astype("f4")
+    size = np.abs(g).max(1, keepdims=True) / 127
+    q = g / np.where(size > 0, size, 1)
+    out = np.empty((len(g), 34), "u1")
+    out[:, :2], out[:, 2:] = size.astype("<f2").view("u1"), (np.sign(q) * np.floor(np.abs(q) + .5)).astype("i1").view("u1")
+    return out.tobytes()
+
+
+def save(model, p, to):
+    """The model file once more, with W + B A in place of every W."""
+    shutil.copyfile(model.file.bytes.filename, to)
+    os.chmod(to, 0o600)         # what is learned from a voice is for its owner's eyes only
+    with open(to, "r+b") as f:
+        for i, d in enumerate(p):
+            for n, (a, b) in d.items():
+                name = f"joint.{n}.weight" if i == model.blocks else f"enc.blocks.{i}.{n}.weight"
+                w = model.file(name)
+                f.seek(model.file.places[name][2])
+                f.write(eight(w + np.array(b @ a).reshape(w.shape)))
+
+
+def teach_all(lessons, wavs, model, out):
+    began, m = time.time(), Model(model, teach.device())
+    some = Lessons(Pupil(m), [json.loads(x) for x in Path(lessons).read_text(encoding="utf-8").splitlines()], wavs)
+    minutes = sum(r["duration"] for r, _ in some.items) / 60
+    p = training(some, tell=lambda x: print("  " + x, flush=True))
+    save(m, p, out)
+    print(f"{len(some.items)} lessons, {minutes:.1f} min, taught in {(time.time() - began) / 60:.1f} min with at most {mx.get_peak_memory() / 1e9:.2f} GB", flush=True)
+
+
 def cost(lessons, wavs, model, way):
     rows = [json.loads(x) for x in Path(lessons).read_text(encoding="utf-8").splitlines()]
     began, clock = time.time(), []
@@ -304,6 +339,8 @@ if __name__ == "__main__":
             subprocess.run([sys.executable, __file__, what, *rest, way], check=True)
     elif what == "reference":
         reference(*rest)
+    elif what == "teach":
+        teach_all(*rest)
     elif what == "same":
         same(*rest)
     else:
