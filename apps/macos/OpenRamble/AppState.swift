@@ -2490,6 +2490,8 @@ public final class AppState {
     /// `nonisolated(unsafe)` so `AppState.deinit` can guarantee camera shutdown.
     @ObservationIgnored nonisolated(unsafe) var lipCameraStorage: (any LipCameraCapturing)?
     @ObservationIgnored var lipJoinerStorage: (path: String, joiner: any LipPieceJoining)?
+    /// Only where the file of a trial lies there (`russianLips`).
+    @ObservationIgnored var russianLipsReader: OreRussianLips?
     @ObservationIgnored var lipVoiceMatcherStorage: (path: String, matcher: (any LipVoiceMatching)?)?
     @ObservationIgnored var lipTakeCoordinatorStorage: LipTakeCoordinator?
     @ObservationIgnored var lipLearnerStorage: (path: String, learner: any LipMapAdapting)?

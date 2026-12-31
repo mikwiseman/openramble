@@ -599,7 +599,7 @@ extension AppState {
             noFaceVoiceProvider = nil
         }
 
-        return LipReadingSource(
+        var source = LipReadingSource(
             config: config,
             camera: camera,
             joiner: joiner,
@@ -613,6 +613,9 @@ extension AppState {
             voiceMatcher: voiceMatcher,
             ownerVoiceProvider: noFaceVoiceProvider
         )
+        // A line that is read into the lesson only shows whose mouth it is.
+        if !isRead { source.russian = russianLips() }
+        return source
     }
 
     /// Runs the frozen camera-free mark-anchored Voice Lock form (`M_NoCam`)

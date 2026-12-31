@@ -19,6 +19,13 @@ for 80 ms, that is for two pictures. Four small layers carry it in: a norm, a ma
    without any sound do, by more than 0.1 (natural log) for each piece, Ramble's own sentence stays.
 2. The two looks have to be surer of their own sentence than of Ramble's, by more than 6 (natural log of the whole sentence). Otherwise Ramble's stays.
 
+## In the Mac app
+
+`RussianLips` (DictationCore) holds the two rules and puts the reader's words into Ramble's marks and capitals. `OreRussianLips` (LocalASR) asks the engine.
+The app looks for `LipReader/russian-trial/lips-ru.gguf` below its models in every dictation. Without that file, which nobody is offered, nothing of this runs.
+With it the reader is asked only while "Read my lips" and "Only me" are on, for a take of at most 12 seconds that Ramble wrote in Russian words alone, and only if
+a mouth was seen for half of it. Whoever dictates waits at most 6 seconds after the key. Later than that, or with any doubt, Ramble's own sentence is written.
+
 ## The programs
 
 `pack_ru.py` puts the taught reader and its pieces of words into the engine's file. `try_lips.c` reads takes that a graphics card has read before and prints the
