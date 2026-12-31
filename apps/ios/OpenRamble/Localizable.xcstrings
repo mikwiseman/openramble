@@ -2185,13 +2185,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld sana lisätty."
+                  "value": "%lld merkintä lisätty."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld sanaa lisätty."
+                  "value": "%lld merkintää lisätty."
                 }
               }
             }
@@ -2645,13 +2645,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld sana muutettu."
+                  "value": "%lld merkintä muutettu."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld sanaa muutettu."
+                  "value": "%lld merkintää muutettu."
                 }
               }
             }
@@ -11114,7 +11114,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopioi sen heti valmiina. Leikepöytä pysyy tällä %@-laitteella."
+            "value": "Kopioi apissa äänitetyt sanelut vain tämän %@-laitteen leikepöydälle."
           }
         },
         "fr": {
@@ -18738,7 +18738,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jokaisen sanelun ääni säilyy. Napauta mitä tahansa sanaa, niin kuulet sen kohdan."
+            "value": "Avaa äänineen tallennettu sanelu ja kuuntele sana napauttamalla sitä."
           }
         },
         "fr": {
@@ -18892,7 +18892,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kaikki tiedoston sanat ovat jo täällä."
+            "value": "Kaikki tiedoston merkinnät ovat jo täällä."
           }
         },
         "fr": {
@@ -28044,7 +28044,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Musiikki soi AirPodeissa täydellä äänellä."
+            "value": "Musiikin äänenlaatu säilyy AirPodeissa."
           }
         },
         "fr": {
@@ -28832,7 +28832,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saneluja ei ole vielä."
+            "value": "Tallennettua tekstiä ei ole saatavilla."
           }
         },
         "fr": {
@@ -48229,7 +48229,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ääntä ei voitu lukea."
+            "value": "Ramble ei voinut avata tiedostoa tai tallentaa sanelua."
           }
         },
         "fr": {
@@ -52097,7 +52097,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Viimeisimmän sanelusi sanat."
+            "value": "Viimeisin tallennettu sanelu, jossa on tekstiä."
           }
         },
         "fr": {
@@ -58945,7 +58945,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kirjoittaa äänitiedostossa puhutut sanat tällä laitteella. Tiedosto säilytetään saneluna Ramblessa."
+            "value": "Kirjoittaa äänitiedostossa puhutut sanat tällä laitteella. Tätä varten Ramblen on voitava tallentaa sanelu."
           }
         },
         "fr": {
