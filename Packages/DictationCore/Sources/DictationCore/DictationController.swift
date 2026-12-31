@@ -76,7 +76,9 @@ private final class DictationOverlayDispatcher: @unchecked Sendable {
             pending.removeAll(keepingCapacity: true)
             if let loss { pending.append(loss) }
         }
-        if command.slot == .earlier, !command.isLoss, pending.contains(where: { $0.slot == .earlier && $0.isLoss }) {
+        // An older paste may report words waiting for a click while the
+        // new microphone's loss is still waiting in the current slot.
+        if !command.isLoss, pending.contains(where: { $0.slot == command.slot && $0.isLoss }) {
             lock.unlock()
             return
         }
@@ -7340,6 +7342,9 @@ public final class DictationController {
         }
         // They are speaking into nothing, and hear of it now.
         forgetNextTake(at: index)
+        // The failed press still counts when the previous take reports
+        // its own ending. A dropped shortcut, by contrast, does not.
+        if index == nextTakes.count { shownTake = session }
         let notice = cameTooLate || timedOut
             ? Self.microphoneCameTooLate
             : Self.microphoneStopped(.lost, reason: .captureFailed)

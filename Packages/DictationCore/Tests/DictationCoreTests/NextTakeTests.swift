@@ -2162,3 +2162,51 @@ extension NextTakeTests {
         XCTAssertEqual(shown.map(\.isOfEarlierTake), [true])
     }
 }
+
+extension NextTakeTests {
+    /// A failed microphone has already spoken to the host. A failed
+    /// paste has its card there too, but the window still owes the loss.
+    func testAnUnreadMicrophoneLossSurvivesTheEarlierPastesFailure() async throws {
+        let capture = QueueCapture(), panel = BusyPanel(), recognizer = HeldRecognizer(["First."])
+        let inserter = QueueInserter()
+        await capture.refuseStart(2)
+        inserter.refuse("First.")
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+            transcribeSamples: { try await recognizer.write($0) },
+            inserter: inserter, overlay: panel, sounds: FakeSounds()
+        )
+        var told: [NoticeTopic] = []
+        controller.onNotice = { told.append($0.topic) }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("first microphone") { controller.state == .listening }
+        controller.stop()
+        try await until("busy panel") { await panel.gate.isWaitedAt }
+        try await until("first reader") { await recognizer.asked == [1] }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("failed microphone") { !told.isEmpty }
+        await recognizer.letWrite(1)
+        try await until("failed paste") { controller.state == .idle }
+        XCTAssertEqual(told, [.speechIsLost, .notPasted])
+        XCTAssertEqual(controller.pendingRecovery?.text, "First.")
+        await panel.gate.open()
+        try await until("dismissal") { await panel.dismissed }
+        let shown = await panel.notices
+        XCTAssertEqual(shown.map(\.topic), [.speechIsLost])
+        XCTAssertEqual(shown.map(\.isOfEarlierTake), [false])
+    }
+
+    func testAnEmptyFirstTakeIsEarlierThanAFailedMicrophone() async throws {
+        let controller = makeController([""])
+        await capture.refuseStart(2)
+        try await sayTheFirst(controller)
+        press(controller)
+        try await until("failed microphone") { await overlay.notices.count == 1 }
+        inserter.setHeld(false)
+        await recognizer.letWrite(1)
+        try await until("both endings") { await overlay.dismissCount == 1 }
+        let shown = await overlay.notices
+        XCTAssertEqual(shown.map(\.topic), [.speechIsLost, .noSound])
+        XCTAssertEqual(shown.map(\.isOfEarlierTake), [false, true])
+    }
+}
