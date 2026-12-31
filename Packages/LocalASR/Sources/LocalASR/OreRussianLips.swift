@@ -246,7 +246,7 @@ public final class OreRussianLips: RussianLipsReading, @unchecked Sendable {
             guard length >= 0 else { return nil }
             var bytes = [CChar](repeating: 0, count: length + 1)
             guard bytes.withUnsafeMutableBufferPointer({ Int(tell($0.baseAddress, $0.count)) }) == length else { return nil }
-            return String(cString: bytes)
+            return String(decoding: bytes.dropLast().map(UInt8.init(bitPattern:)), as: UTF8.self)
         }
     }
 }
