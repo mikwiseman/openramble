@@ -294,10 +294,10 @@ class TheWorkflow(unittest.TestCase):
         names = ("night", "dictation", "core", "iphone", "intel", "mac_image", "lessons")
         jobs, said = self.step("          # At night all tests of the Mac run", "\n\n  core:\n", EVENT_NAME=event, NO_MAC=no_mac,
                                **{name.upper(): str(name in areas).lower() for name in names})
-        return jobs | (areas & {"android", "rust", "desktop", "web", "cli"}), said
+        return jobs | (areas & {"android", "engine", "rust", "desktop", "web", "cli"}), said
 
     NIGHT = {"packages", "mac-app", "mac-core", "iphone-and-ipad"}
-    LINUX = {"android", "rust", "desktop", "web", "cli", "dictation", "lesson-helper"}
+    LINUX = {"android", "engine", "rust", "desktop", "web", "cli", "dictation", "lesson-helper"}
 
     def test_a_small_change_starts_little(self):
         for path, jobs in {
@@ -317,6 +317,12 @@ class TheWorkflow(unittest.TestCase):
         path = "Packages/LocalASR/Sources/LocalASR/OreAdapter.swift"
         self.assertEqual(self.started(path)[0], {"dictation", "core"})
         self.assertEqual(self.started(path, event="push", ref="refs/heads/main")[0], {"dictation", "core", "intel"})
+
+    def test_the_engine_runs_its_own_tests(self):
+        self.assertIn("engine", self.started("engine/src/ore_lips.c")[0])
+        # And on a Mac as well, for the graphics code.
+        self.assertIn("./scripts/ci/engine-tests.sh", self.jobs()["engine"])
+        self.assertIn("./scripts/ci/engine-tests.sh", self.jobs()["mac-core-bridge"])
 
     def test_everything_runs_at_night_and_whenever_the_workflow_changed(self):
         self.assertEqual(self.started(event="schedule")[0], self.NIGHT | self.LINUX | {"intel", "mac-image"})

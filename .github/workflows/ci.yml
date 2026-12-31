@@ -56,6 +56,7 @@ jobs:
       intel: ${{ steps.proven.outputs.intel }}
       lesson_helper: ${{ steps.proven.outputs.lesson_helper }}
       android: ${{ steps.detect.outputs.android }}
+      engine: ${{ steps.detect.outputs.engine }}
       rust: ${{ steps.detect.outputs.rust }}
       desktop: ${{ steps.detect.outputs.desktop }}
       cli: ${{ steps.detect.outputs.cli }}
@@ -103,6 +104,7 @@ jobs:
           area intel '^(Packages/(LocalASR|CohereEar)/|engine/)'
           area lessons '^(Packages/(LessonHelper|VoiceLessons)/|engine/)'
           area android '^(apps/android/|engine/|core/|design/|rust-toolchain\.toml|scripts/(test-android\.sh|build-android-native\.sh|generate-tokens\.py|check-network-surface\.sh))'
+          area engine '^engine/'
           area rust '^(core/|engine/|Cargo\.|rust-toolchain\.toml|apps/desktop/|apps/cli/)'
           area desktop '^(apps/desktop/|core/|engine/|Cargo\.|rust-toolchain\.toml|design/|glass/)'
           # Of the desktop app's page the browser version has the look, the reeds and the words, and nothing of ui/window.
@@ -493,6 +495,18 @@ jobs:
         shell: bash
         run: scripts/check-desktop-portability.sh --objects "$(ls -td target/debug/build/ramble-engine-*/out | head -1)"
 
+  # The recognition engine's own tests, each with a small model that it makes itself.
+  # What only a Mac compiles of it runs in "Mac core and bridge" at night.
+  engine:
+    name: Recognition engine
+    needs: changes
+    if: needs.changes.outputs.engine == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: ./scripts/ci/engine-tests.sh
+
   # Nearly all tests of DictationCore and LocalASR, on machines that nobody waits
   # for, and whether the text steps still write what the Rust side repeats. Whoever
   # broke something knows it here after a few minutes.
@@ -746,6 +760,9 @@ jobs:
           cargo test --no-fail-fast -p ramble-core -p ramble-text -p ramble-model -p ramble-audio -p ramble-history -p ramble-engine -p ramble-recall -p ramble-sync -p ramble-page -p ramble-web -p ramble-ffi -p ramble-game \
             --all-features
 
+      - name: The recognition engine, its graphics code too
+        run: ./scripts/ci/engine-tests.sh
+
       - name: The shared core for Swift
         uses: ./.github/actions/shared-core
         with:
@@ -931,7 +948,7 @@ jobs:
   # One list of what the night found, for whoever changed it last. It stops no version.
   morning:
     name: Red this morning
-    needs: [core, test, mac-app-release, ios, android, shared-core, dictation-on-linux, lesson-helper, linux-server, desktop, web, mac-core-bridge, network-surface, scripts, intel, feed]
+    needs: [core, test, mac-app-release, ios, android, shared-core, engine, dictation-on-linux, lesson-helper, linux-server, desktop, web, mac-core-bridge, network-surface, scripts, intel, feed]
     if: always() && github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 10

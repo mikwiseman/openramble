@@ -36,6 +36,7 @@ SAYS = (
     re.compile(r"(?m)^test ([\w:]+)()(?: - should panic)? \.\.\. FAILED$"),
     re.compile(r"(?m)^(?:FAIL|ERROR): (\w+) \(([\w.]+)\)$"),
     re.compile(r"(?m)^✘ Test \"?(.+?)\"?()(?:\(\))? (?:failed|recorded)"),
+    re.compile(r"(?m)^\s+\d+ - (\w+)() \((?:Failed|Timeout|SEGFAULT|Subprocess aborted|Not Run)\)$"),
     re.compile(r"(?m)^✖ (.+?)() \(\d[\d.]*ms\)$"),
     re.compile(r"(?m)^(\w+(?:\.\w+)*) > (\w+)(?:\(\))? FAILED$"),
 )
@@ -67,7 +68,7 @@ def last_change(test: str) -> str:
     def git(*words: str) -> str:
         return subprocess.run(["git", *words], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     name = re.split(r"::|/", test)[-1]
-    files = git("grep", "-lwF", name, "--", "*.swift", "*.rs", "*.py", "*.kt", "*.mjs").splitlines()
+    files = git("grep", "-lwF", name, "--", "*.swift", "*.rs", "*.py", "*.kt", "*.mjs", "*.c").splitlines()
     return git("log", "-1", "--format=%s", "--", files[0]) if files else ""
 
 

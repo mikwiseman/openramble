@@ -1765,6 +1765,9 @@ static told simple_search(ore_lips * a, ore_lips * b, double weight, int beam, i
 
 static void check_two_looks(uint32_t mtype, const char * label) {
     enum { T = 12 };
+    // The graphics processor's checks before this one draw numbers too. From here on a Mac makes
+    // the same net as every other machine, one that writes sentences and ends them.
+    rng = 1005u;
     net * w = make_net(mtype);
     add_ear(w, mtype);
     // The end piece has to come up now and then: it gets a word's place that the net likes.
@@ -1834,7 +1837,7 @@ static void check_two_looks(uint32_t mtype, const char * label) {
                   ore_lips_two_sure(s[0], s[1], 0.6f, got, 0, NULL) == ORE_ERR_INVALID, "%s: what may not be asked", label);
         // Stopped in the middle, and without memory.
         times_asked = 0;
-        stop_at     = 9;
+        stop_at     = 2;  // a sentence of nothing but its end asks nine times
         ore_lips_set_abort(s[1], stop_cb, NULL);
         CHECK(ore_lips_two_write(s[0], s[1], 0.6f, 4, got, &n, &sure) == ORE_ERR_ABORTED && n == 0 && isinf(sure), "%s: stop", label);
         ore_lips_set_abort(s[1], NULL, NULL);
