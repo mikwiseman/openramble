@@ -211,7 +211,7 @@ final class InPlaceDictation {
         }
         // A take can be let go of in the moment its microphone opens. Then
         // nothing failed, and there is no take either.
-        guard failure == nil, !letGo else {
+        guard failure == nil, !letGo, !sink.isFull else {
             // Open, and not wanted any more. Closed here, so that the next
             // take cannot start before this microphone is shut.
             if failure == nil { await microphone.stop() }
@@ -220,7 +220,9 @@ final class InPlaceDictation {
             phase = .idle
             await rest()
             // Let go of before the microphone was open: nothing was asked for.
-            if !letGo, !(failure is CancellationError) {
+            if !letGo, sink.isFull {
+                startProblem = String(localized: "There isn’t enough free space on this \(DeviceName.current).")
+            } else if !letGo, !(failure is CancellationError) {
                 startProblem = String(localized: "Microphone unavailable. Check microphone access and try again.")
             }
             return false
@@ -312,6 +314,9 @@ final class InPlaceDictation {
         guard duration >= Self.shortestTake else {
             live?.cancel()
             KeyboardTakes.remove(take.id, in: take.folder)
+            if take.sink.isFull {
+                return .nothing(String(localized: "There isn’t enough free space on this \(DeviceName.current)."))
+            }
             return .nothing(String(localized: "Recording too short. Try again."))
         }
         // The microphone is closed, so its stream ends: wait until the page

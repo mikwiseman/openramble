@@ -45,6 +45,9 @@ final class AudioSink: @unchecked Sendable {
     /// How loud it is right now, in decibels under the loudest there is.
     var decibels: Float { lock.withLock { paused ? -.infinity : loudness } }
 
+    /// The file took no more sound, as on a full disk.
+    var isFull: Bool { lock.withLock { full } }
+
     var isPaused: Bool {
         get { lock.withLock { paused } }
         set {
