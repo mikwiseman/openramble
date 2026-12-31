@@ -570,6 +570,8 @@ pub fn set_voice_lock_enabled(
         .voice_lock()
         .set_enabled(enabled)
         .map_err(|error| action_error("error.voiceLock", &error))?;
+    dictation.audience_changed();
+    crate::said::clear_live_words(&app);
     let status = current_voice_lock_status(&dictation);
     crate::tray::speak(&app);
     Ok(status)
@@ -585,6 +587,8 @@ pub fn reset_voice_lock(
         .voice_lock()
         .reset()
         .map_err(|error| action_error("error.voiceLock", &error))?;
+    dictation.audience_changed();
+    crate::said::clear_live_words(&app);
     dictation.clear_cleaner_owner();
     dictation.cafe().forget();
     if let Some(game) = app.try_state::<Arc<VoiceGame>>() {

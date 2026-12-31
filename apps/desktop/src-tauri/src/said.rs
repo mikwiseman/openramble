@@ -292,6 +292,17 @@ struct LiveWordsNow {
     words: String,
 }
 
+/// Clear any live words shown in the main window (for example after Voice Lock changes).
+pub fn clear_live_words(app: &tauri::AppHandle) {
+    let _ = app.emit_to(
+        "main",
+        "live-words",
+        LiveWordsNow {
+            words: String::new(),
+        },
+    );
+}
+
 /// Send the page what was understood so far of the take that runs, each time a
 /// part of it was recognized, and only while somebody can see it.
 pub fn send_live_words(app: &tauri::AppHandle, dictation: &Arc<Dictation>) {

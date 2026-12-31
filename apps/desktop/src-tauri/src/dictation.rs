@@ -508,6 +508,8 @@ pub struct Dictation {
     line: Arc<Line>,
     capture: Mutex<Option<Capture>>,
     stream: Mutex<Option<StreamedTake>>,
+    /// Voice Lock audience `(is_enabled, knows_voice, reset_generation)` when the open take began.
+    stream_audience: Mutex<Option<(bool, bool, u64)>>,
     second: second::SecondEars,
     cleaner: cleaner::CleanerSlot,
     machine_capability: OnceLock<cleaner::MachineCapabilitySlot>,
@@ -634,6 +636,7 @@ pub struct Ended {
     /// Nothing where no microphone was open.
     sound: Option<TakeSound>,
     stream: Option<StreamedTake>,
+    stream_audience: Option<(bool, bool, u64)>,
     files: Option<TakeFiles>,
     take: TrackedTake,
     target: Option<Target>,
@@ -702,6 +705,7 @@ impl Dictation {
             line: Arc::default(),
             capture: Mutex::new(None),
             stream: Mutex::new(None),
+            stream_audience: Mutex::new(None),
             second: second::SecondEars::default(),
             cleaner: cleaner::CleanerSlot::open(&root),
             machine_capability: OnceLock::new(),
@@ -793,6 +797,7 @@ impl Dictation {
             line: Arc::default(),
             capture: Mutex::new(None),
             stream: Mutex::new(None),
+            stream_audience: Mutex::new(None),
             second: second::SecondEars::default(),
             cleaner: cleaner::CleanerSlot::open(&root),
             machine_capability: OnceLock::new(),
@@ -1473,6 +1478,7 @@ impl Dictation {
 
         // The optional policy waits for release. No speculative recognition
         // or name check can occupy the Voice session on one of these takes.
+        let started_audience = self.voice_lock_audience();
         let opened = if hebrew.is_some() {
             Capture::start_kept(&mut files)
         } else {
@@ -1543,6 +1549,10 @@ impl Dictation {
                     .stream
                     .lock()
                     .unwrap_or_else(|poisoned| poisoned.into_inner()) = started_stream;
+                *self
+                    .stream_audience
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(started_audience);
                 *self
                     .capture
                     .lock()
@@ -1675,12 +1685,48 @@ impl Dictation {
         }
     }
 
+    /// Whose words are written has changed (Voice Lock toggled or reset).
+    /// Discard any committed or speculative streamed segments, optional live
+    /// helpers, and live preview words so the take falls back to whole-take
+    /// recognition under the current Voice Lock setting.
+    pub fn audience_changed(&self) {
+        if let Some(mut stream) = self
+            .stream
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take()
+        {
+            stream.cancel();
+        }
+        *self
+            .stream_audience
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+        self.second.take();
+        self.second.take_leading();
+        self.cleaner.take_live();
+        self.cleaner.take_early_english();
+        self.live.clear();
+    }
+
+    fn voice_lock_audience(&self) -> (bool, bool, u64) {
+        (
+            self.voice_lock.is_enabled(),
+            self.voice_lock.knows_voice(),
+            self.voice_lock.reset_generation(),
+        )
+    }
+
     /// A take that records with `capture`, for whoever has neither a model nor
     /// a microphone.
     #[cfg(test)]
     pub(crate) fn record_with(&self, capture: Capture) {
         self.machine().handle(Event::Pressed, true);
         self.machine().handle(Event::CaptureStarted, true);
+        *self
+            .stream_audience
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(self.voice_lock_audience());
         *self.capture.lock().unwrap() = Some(capture);
     }
 
@@ -1951,6 +1997,11 @@ impl Dictation {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .take();
+        let stream_audience = self
+            .stream_audience
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take();
         if let Some(stream) = &stream {
             stream.key_up();
         }
@@ -2015,6 +2066,7 @@ impl Dictation {
             machine: std::mem::take(&mut *self.machine()),
             sound,
             stream,
+            stream_audience,
             files,
             take,
             target,
@@ -2035,6 +2087,7 @@ impl Dictation {
             machine,
             sound,
             stream,
+            stream_audience,
             mut files,
             take,
             target,
@@ -2043,7 +2096,14 @@ impl Dictation {
         } = ended;
         *self.writing() = machine;
         let mut take = Some(take);
-        let outcome = self.write_sound(sound, stream, target, &mut files, &mut take);
+        let outcome = self.write_sound(
+            sound,
+            stream,
+            stream_audience,
+            target,
+            &mut files,
+            &mut take,
+        );
         // Whoever holds a dictation that has no words yet has taken its files.
         if let Some(files) = files {
             files.remove();
@@ -2054,11 +2114,17 @@ impl Dictation {
     fn write_sound(
         &self,
         sound: Option<TakeSound>,
-        active_stream: Option<StreamedTake>,
+        mut active_stream: Option<StreamedTake>,
+        stream_audience: Option<(bool, bool, u64)>,
         target: Option<Target>,
         files: &mut Option<TakeFiles>,
         take: &mut Option<TrackedTake>,
     ) -> Outcome {
+        if stream_audience != Some(self.voice_lock_audience()) {
+            if let Some(mut stale) = active_stream.take() {
+                stale.cancel();
+            }
+        }
         let Some(TakeSound {
             probe,
             held,
@@ -3926,6 +3992,10 @@ impl Dictation {
             stream.cancel();
         }
         *self
+            .stream_audience
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+        *self
             .capture
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
@@ -4766,6 +4836,7 @@ pub(crate) mod tests {
             line: Arc::default(),
             capture: Mutex::new(None),
             stream: Mutex::new(None),
+            stream_audience: Mutex::new(None),
             second: second::SecondEars::default(),
             cleaner: cleaner::CleanerSlot::open(root),
             machine_capability: OnceLock::new(),
@@ -6540,6 +6611,69 @@ pub(crate) mod tests {
             rows[0].text,
             "План готов. Мы открыли Qwen и Smurfit вместе."
         );
+    }
+
+    #[test]
+    fn committed_streamed_segments_are_discarded_when_voice_lock_changes_mid_take() {
+        let root = fresh_root("audience-change");
+        let mut dictation = dictation_keeping_history_in(root.join("History"), &root);
+        dictation.stand_in = Some(StandIn {
+            hears: Box::new(|| Capture::that_heard(&[0.2; 6 * 16_000])),
+            writes: Box::new(|_| "Whole take with everyone speaking.".into()),
+        });
+        dictation.voice_lock().set_enabled(true).unwrap();
+
+        let samples = vec![0.2; 6 * 16_000];
+        let (committed, done) = std::sync::mpsc::channel();
+        let (stream, mut send) =
+            StreamedTake::start(16_000, dictation.live.begin(), move |_, _, _| {
+                committed.send(()).unwrap();
+                // Committed while Voice Lock was on: dropped the words as another voice.
+                Ok(Answer {
+                    recognized: ramble_engine::Recognized {
+                        text: String::new(),
+                        words: Vec::new(),
+                        truncated: false,
+                        used_speaker_conditioning: true,
+                    },
+                    review: false,
+                    run: 0,
+                })
+            });
+        dictation.record_with(Capture::that_heard(&samples));
+        send(crate::stream::Piece::Finished(samples));
+        drop(send);
+        done.recv_timeout(std::time::Duration::from_secs(2))
+            .unwrap();
+        *dictation.stream.lock().unwrap() = Some(stream);
+
+        // Turn Voice Lock off before the take finishes.
+        dictation.voice_lock().set_enabled(false).unwrap();
+
+        assert_eq!(
+            dictation.finish(std::time::Duration::from_secs(6), None),
+            Outcome::Inserted,
+            "changing Voice Lock mid-take must discard earlier committed segments and run whole-take recognition"
+        );
+        let rows = dictation.history().load();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].text, "Whole take with everyone speaking.");
+
+        // Also check explicit audience_changed(): cancels active stream and stops live preview words.
+        let heard_rx = dictation.live().listen();
+        let live_take = dictation.live.begin();
+        live_take.hear("Stranger words");
+        let preview = heard_rx.recv().unwrap();
+        assert_eq!(
+            dictation.live_words(&preview).as_deref(),
+            Some("Stranger words")
+        );
+        let (stream2, _send2) = StreamedTake::start(16_000, live_take, |_, _, _| unreachable!());
+        *dictation.stream.lock().unwrap() = Some(stream2);
+        dictation.audience_changed();
+        assert!(dictation.stream.lock().unwrap().is_none());
+        assert_eq!(dictation.live_words(&preview), None);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
