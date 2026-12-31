@@ -9012,6 +9012,7 @@ public final class AppState {
     private func applyPermissionSnapshot(accessibility: Bool, microphone: Bool, microphoneRefused refused: Bool) {
         let previousAccessibility = accessibilityGranted
         let previousMicrophone = microphoneGranted
+        let previousMicrophoneRefused = microphoneRefused
         if previousMicrophone != microphone { gameGrantRevision &+= 1 }
         if !accessibility, pendingGamePress != nil { pendingGamePress = nil }
         if previousMicrophone, !microphone {
@@ -9027,6 +9028,13 @@ public final class AppState {
         // Refused before this run, or in System Settings: macOS will not ask
         // again, so setup shows the switch instead of promising a question.
         if refused, !microphoneRefused { microphoneRefused = true }
+
+        // Turned back on in System Settings after a refusal: bring Ramble
+        // forward, matching Accessibility, so the person doesn't have to hunt
+        // for it behind System Settings.
+        if microphone, !previousMicrophone, previousMicrophoneRefused {
+            activateApplication()
+        }
 
         if accessibility {
             // The person turned it on in the System Settings window we opened.

@@ -12,6 +12,15 @@ final class PermissionStatusTests: XCTestCase {
 
         XCTAssertEqual(status.actionTitle, "Allow")
         XCTAssertEqual(status.accessibilityValue, "Permission not granted")
+
+        let refused = PermissionStatus.microphone(
+            granted: false,
+            refused: true,
+            detail: "To hear your speech."
+        )
+        XCTAssertEqual(refused.detail, "The microphone is off for Ramble.")
+        XCTAssertEqual(refused.actionTitle, "Open System Settings")
+        XCTAssertEqual(refused.actionAccessibilityLabel, "Open System Settings: Microphone")
     }
 
     /// The issued button resolution does not show: there is nothing more to press.

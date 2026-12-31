@@ -34,6 +34,26 @@ struct PermissionStatus: Equatable {
         explicitActionTitle = actionTitle
     }
 
+    static func microphone(
+        granted: Bool,
+        refused: Bool,
+        detail: String
+    ) -> PermissionStatus {
+        if granted {
+            return PermissionStatus(title: L10n.tr("Microphone"), detail: detail, granted: true)
+        }
+        if refused {
+            return .init(
+                title: L10n.tr("Microphone"),
+                detail: L10n.tr("The microphone is off for Ramble."),
+                granted: false,
+                value: L10n.tr("Permission not granted"),
+                actionTitle: L10n.tr("Open System Settings")
+            )
+        }
+        return PermissionStatus(title: L10n.tr("Microphone"), detail: detail, granted: false)
+    }
+
     static func accessibility(
         state: AccessibilityPermissionState,
         detail: String,

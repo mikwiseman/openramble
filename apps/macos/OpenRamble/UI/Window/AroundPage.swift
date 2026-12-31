@@ -565,7 +565,7 @@ private struct AroundButtons: View {
             let step = WelcomeStep.microphone(isGranted: false, isRefused: state.microphoneRefused)
             ForEach(step.acts, id: \.self) { act in
                 main(act.title) {
-                    ear.isAwaited = act == .allowMicrophone
+                    ear.isAwaited = true
                     if act == .microphoneSettings { state.openMicrophoneSettings() } else { state.requestMicrophone() }
                 }
                 .accessibilityHint(L10n.mac("The microphone"))

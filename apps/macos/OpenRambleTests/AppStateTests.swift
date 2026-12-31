@@ -382,6 +382,7 @@ final class AppStateTests: XCTestCase {
 
         XCTAssertTrue(state.microphoneGranted)
         XCTAssertFalse(state.microphoneRefused)
+        XCTAssertEqual(harness.microphonePermissionFlow.activationCount, 1)
     }
 
     /// "Don't Allow" was chosen in an earlier run, or the switch was turned

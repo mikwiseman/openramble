@@ -179,7 +179,10 @@ struct PermissionsRow: View {
             SettingRow(title: Setting.permissions.title, hint: hint) { EmptyView() }
             // What is allowed needs no line of its own.
             if !state.microphoneGranted {
-                PermissionLine(status: microphone, act: state.requestMicrophone)
+                PermissionLine(
+                    status: microphone,
+                    act: state.microphoneRefused ? state.openMicrophoneSettings : state.requestMicrophone
+                )
             }
             if state.accessibilityState != .granted {
                 PermissionLine(status: typing, act: allowTyping)
@@ -219,10 +222,10 @@ struct PermissionsRow: View {
     }
 
     private var microphone: PermissionStatus {
-        PermissionStatus(
-            title: L10n.tr("Microphone"),
-            detail: L10n.tr("Hears your voice during dictation and recordings you start."),
-            granted: state.microphoneGranted
+        PermissionStatus.microphone(
+            granted: state.microphoneGranted,
+            refused: state.microphoneRefused,
+            detail: L10n.tr("Hears your voice during dictation and recordings you start.")
         )
     }
 
