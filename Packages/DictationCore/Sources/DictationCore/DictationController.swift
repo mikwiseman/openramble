@@ -7310,9 +7310,6 @@ public final class DictationController {
         }
         // They are speaking into nothing, and hear of it now.
         forgetNextTake(at: index)
-        // The failed microphone is no longer opening. Let the panel speak the failure now.
-        let writing = state == .transcribing || !nextTakes.isEmpty
-        tellPanel(writing ? .transcribing : nil, elapsed: nextTakes.last?.length ?? recordedLength, session: session)
         let notice = cameTooLate || timedOut
             ? Self.microphoneCameTooLate
             : Self.microphoneStopped(.lost, reason: .captureFailed)
@@ -7424,16 +7421,6 @@ public final class DictationController {
                 disposer.submit(recording.url)
             }
         }
-        // The one before it may still be written, and then the panel says so.
-        if state == .transcribing, let current = currentSession {
-            let last = nextTakes.last
-            tellPanel(.transcribing, elapsed: last?.length ?? recordedLength, session: last?.session ?? current)
-        } else if state == .inserting, let current = currentSession, nextTakes.isEmpty {
-            tellPanel(.inserting, elapsed: 0, session: current)
-        } else {
-            tellPanel(nil, elapsed: 0, session: take.session)
-        }
-        shownTake = nextTakes.last?.session ?? currentSession ?? take.session
     }
 
     private func forgetNextTake(at index: Int) {
@@ -7452,6 +7439,19 @@ public final class DictationController {
         isHandsFreeActive = nextTakes.last.map { $0.isOpen && $0.isHandsFree } ?? false
         giveBackMicrophone(take.session)
         letTheWordsLand()
+
+        // Only the last press had the window. Restore its predecessor
+        // even if the state is unchanged and tellPanel sends no command.
+        guard index == nextTakes.count else { return }
+        if let last = nextTakes.last {
+            shownTake = last.session
+            tellPanel(.transcribing, elapsed: last.length, session: last.session)
+        } else if let current = currentSession {
+            shownTake = current
+            tellPanel(state, elapsed: state == .transcribing ? recordedLength : 0, session: current)
+        } else {
+            tellPanel(nil, elapsed: 0, session: take.session)
+        }
     }
 
     /// The running take has its words. The recognizer is free for the next one,

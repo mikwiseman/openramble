@@ -2057,3 +2057,52 @@ extension NextTakeTests {
         XCTAssertEqual(inserter.pasted, ["Second. > Field 2", "Third. > Field 3"])
     }
 }
+
+extension NextTakeTests {
+    func testDroppingTheThirdKeyRestoresWritingDuringTheFirstPaste() async throws {
+        let controller = makeController()
+        inserter.holdOn(true)
+        defer { inserter.holdOn(false) }
+        try await sayTheFirst(controller)
+        await recognizer.letWrite(1)
+        try await until("first paste") { !inserter.pasted.isEmpty }
+        press(controller)
+        try await until("second microphone") { await capture.opened.count == 2 }
+        release(controller)
+        try await until("second release") { await capture.closed.count == 2 }
+        press(controller)
+        try await until("third microphone") { await capture.opened.count == 3 }
+        try await until("third panel") { await overlay.presentedStates.last == .listening }
+        XCTAssertTrue(controller.dropNextTake())
+        inserter.setHeld(false)
+        try await until("second panel") {
+            if await overlay.dismissCount > 0 { return true }
+            return await overlay.presentedStates.last == .transcribing
+        }
+        let dismissals = await overlay.dismissCount
+        XCTAssertEqual(dismissals, 0)
+        inserter.holdOn(false)
+        await recognizer.letWrite(2)
+        try await until("both endings") { controller.state == .idle }
+        XCTAssertEqual(inserter.pasted, ["First. > Letter", "Second. > Letter"])
+    }
+
+    func testLockDropsAnUnopenedKeyWithoutRelabellingTheFirstNotice() async throws {
+        let gate = Gate(), controller = makeController([""], preparingStopDeadline: .seconds(5))
+        await capture.holdNextStart(until: gate)
+        press(controller)
+        try await until("first microphone opening") { await gate.isWaitedAt }
+        release(controller)
+        press(controller)
+        XCTAssertTrue(controller.isNextTakeOpen)
+        controller.stopForSessionLock()
+        inserter.setHeld(false)
+        controller.interrupt(reason: "Microphone disconnected.")
+        await gate.open()
+        try await until("first and only ending") { await overlay.dismissCount == 1 }
+        let shown = await overlay.notices
+        XCTAssertEqual(shown.map(\.isOfEarlierTake), [false])
+        let opened = await capture.opened
+        XCTAssertEqual(opened.count, 1)
+    }
+}
