@@ -1101,6 +1101,7 @@ final class NothingLostTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: file) }
         let (_, continuation) = AsyncStream<[Float]>.makeStream()
         let sink = try AudioSink(url: file, continuation: continuation)
+        XCTAssertFalse(sink.isFull)
         let told = OSAllocatedUnfairLock(initialState: 0)
         sink.onFull = { _ in told.withLock { $0 += 1 } }
 
@@ -1114,6 +1115,7 @@ final class NothingLostTests: XCTestCase {
         let frames = sink.close()
         setrlimit(RLIMIT_FSIZE, &before)
 
+        XCTAssertTrue(sink.isFull)
         XCTAssertEqual(told.withLock { $0 }, 1)
         XCTAssertEqual(Double(frames) / 16_000, 2, accuracy: 0.6)
         XCTAssertEqual(try AudioFileReader().samples(from: file).count, frames, "what it holds can be read")

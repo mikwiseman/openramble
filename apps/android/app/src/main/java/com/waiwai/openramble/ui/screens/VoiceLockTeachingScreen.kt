@@ -2,6 +2,7 @@ package com.waiwai.openramble.ui.screens
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
@@ -97,9 +98,11 @@ fun VoiceLockTeachingScreen(
         }
     }
 
+    val activity = LocalActivity.current
     DisposableEffect(Unit) {
+        // Turning the phone redraws the page and does not end the lesson.
         onDispose {
-            dictation.resetVoiceLockTeachingUI()
+            if (activity?.isChangingConfigurations != true) dictation.resetVoiceLockTeachingUI()
         }
     }
 

@@ -280,7 +280,7 @@ extension WebMicrophone {
     <script>
     'use strict';
     let context = null, stream = null, source = null, node = null;
-    let watch = 0, lastBeat = 0, closing = false, attempt = 0;
+    let watch = 0, lastBeat = 0, lastSound = 0, closing = false, attempt = 0;
     const say = (message) => window.webkit.messageHandlers.\(channel).postMessage(message);
 
     function encode(samples) {
@@ -296,11 +296,12 @@ extension WebMicrophone {
       attempt += 1;
       clearInterval(watch);
       watch = 0;
+      lastSound = 0;
       closing = false;
       if (node) { node.onaudioprocess = null; node.disconnect(); node = null; }
       if (source) { source.disconnect(); source = null; }
       if (stream) { stream.getTracks().forEach((track) => track.stop()); stream = null; }
-      if (context) { context.close(); context = null; }
+      if (context) { context.onstatechange = null; context.close(); context = null; }
     }
 
     function end() {
@@ -313,6 +314,7 @@ extension WebMicrophone {
       source = input;
       node = context.createScriptProcessor(4096, 1, 1);
       node.onaudioprocess = (event) => {
+        lastSound = performance.now();
         say({rate: context.sampleRate, sound: encode(event.inputBuffer.getChannelData(0))});
         if (closing) end();
       };
@@ -321,8 +323,14 @@ extension WebMicrophone {
       source.connect(node);
       node.connect(quiet);
       quiet.connect(context.destination);
-      lastBeat = performance.now();
-      watch = setInterval(() => { if (performance.now() - lastBeat > 3000) end(); }, 500);
+      lastBeat = lastSound = performance.now();
+      context.onstatechange = () => {
+        if (context && context.state !== 'running') end();
+      };
+      watch = setInterval(() => {
+        const now = performance.now();
+        if (now - lastBeat > 3000 || now - lastSound > 2000) end();
+      }, 500);
     }
 
     function failed(error) {

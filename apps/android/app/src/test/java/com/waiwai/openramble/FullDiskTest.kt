@@ -182,6 +182,28 @@ class FullDiskTest {
         assertEquals(8000, WavFile.readAsFloats(file).size)
     }
 
+    @Test
+    fun stoppingDuringAnEmptyOrErrorReadEndsAtOnce() {
+        for (answer in listOf(0, -3)) {
+            val file = tmp.newFile("stop-$answer.wav")
+            var active = true
+            var pauses = 0
+            val end = AudioRecorder.capture(
+                read = {
+                    active = false
+                    answer
+                },
+                destination = file,
+                previousBytes = 0L,
+                running = { active },
+                onSound = { _, _ -> },
+                pause = { pauses++ },
+            )
+            assertEquals(CaptureEnd.STOPPED, end)
+            assertEquals(0, pauses)
+        }
+    }
+
     /**
      * A call: Android hands out silence, says so [late] reads after it began, and as late when it is over. The room is
      * counted from 1, a tenth of a second at a time, so the file tells which moments are in it.

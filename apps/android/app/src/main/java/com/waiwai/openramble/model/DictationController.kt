@@ -504,6 +504,7 @@ class DictationController(
 
     /** The app is closed. With "Never" a dictation without words, or in another voice, stays only until then. */
     fun onClosed() {
+        clearStageResult()
         if (settings.state.value.keepDictations == KeepDictations.NEVER) forgetWhatIsDone()
     }
 
@@ -526,6 +527,7 @@ class DictationController(
     var isOnScreen = false
         set(value) {
             field = value
+            if (!value && teachingJob?.isActive == true) stopVoiceLockTeaching()
             endWithoutScreen()
         }
 

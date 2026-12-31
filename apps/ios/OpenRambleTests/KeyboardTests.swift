@@ -108,6 +108,14 @@ final class KeyboardMemoryTests: XCTestCase {
         XCTAssertEqual(KeyboardMemory.maxSeconds(headroom: 0), 20)
     }
 
+    func testWarmModelCountsItsOwnMemoryWhenReassessingHeadroom() {
+        XCTAssertEqual(KeyboardMemory.maxSeconds(headroom: 59 * 1_048_576, modelOpen: true), 20)
+        XCTAssertEqual(KeyboardMemory.maxSeconds(headroom: 59 * 1_048_576 - 1, modelOpen: true), 8)
+        XCTAssertEqual(KeyboardMemory.maxSeconds(headroom: 26 * 1_048_576, modelOpen: true), 8)
+        XCTAssertNil(KeyboardMemory.maxSeconds(headroom: 26 * 1_048_576 - 1, modelOpen: true))
+        XCTAssertEqual(KeyboardMemory.maxSeconds(headroom: 0, modelOpen: true), 20)
+    }
+
     func testNeverSwitchAppsOrSilentlyBypassVoiceLock() {
         XCTAssertEqual(KeyboardStart(fullAccess: false, model: true, locked: false), .needsAccess)
         XCTAssertEqual(KeyboardStart(fullAccess: true, model: false, locked: true), .needsModel)
