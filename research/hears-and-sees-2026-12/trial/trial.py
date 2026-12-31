@@ -10,8 +10,10 @@ file is taken out again, unless the person clicks "Keep it".
 
 Nothing leaves this Mac. What was heard of these made-up sentences stays in `results/` beside this script.
 Ramble looks for the file anew in every dictation, so it needs no restart in between.
+
+For another model or another language, lay a `setting.json` beside this script (see SETTING).
 """
-import argparse, atexit, hashlib, json, os, random, re, secrets, shutil, signal, subprocess, sys, threading, time
+import argparse, atexit, contextlib, hashlib, json, os, random, re, secrets, signal, subprocess, sys, threading, time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -20,6 +22,11 @@ HERE = Path(__file__).resolve().parent
 APP = "is.waiwai.dictation"
 SUM = "62c2fa32695ac00f93598bed76ce8f396dcc110889197233e6c32dce695362d8"
 NAME = "ramble-hears-and-sees-en.ormouth"
+PLACE = "LipReader/sees.ormouth"        # where Ramble looks for it, below its models
+LINE = "seen-while-hearing"             # Ramble's log says `lips seen-while-hearing ms=150 result=a-sentence` when it was asked
+NEEDS = "0.79.0"
+TALK = "an English talk"
+ALOUD = False                           # whispers, or the voice as it is
 
 WARM_UP = [
     "Good morning, please start the call without me today.",
@@ -42,6 +49,23 @@ SENTENCES = [
     "Nobody answered the phone, so I wrote them a short message.",
 ]
 
+# What `setting.json` may change, and the name it has here. What it leaves out stays as it is.
+SETTING = {"file": "NAME", "sha256": "SUM", "place": "PLACE", "line": "LINE", "version": "NEEDS", "talk": "TALK",
+           "aloud": "ALOUD", "warm_up": "WARM_UP", "sentences": "SENTENCES"}
+
+
+def use(path):
+    if not path.exists():
+        return
+    given = json.loads(path.read_text(encoding="utf-8"))
+    if unknown := given.keys() - SETTING.keys():
+        sys.exit(f"{path.name}: nobody knows {', '.join(sorted(unknown))}")
+    if "sentences" in given and (len(set(given["sentences"])) < 6 or len(set(given["sentences"])) % 2
+                                 or len(set(given["sentences"])) != len(given["sentences"])):
+        sys.exit(f"{path.name}: an even number of different sentences, six or more")
+    globals().update({SETTING[key]: value for key, value in given.items()})
+
+
 # --- Counting -------------------------------------------------------------------------------------------------------
 
 SHORT = {"let's": "let us", "i'd": "i would", "i'm": "i am", "we're": "we are", "it's": "it is", "that's": "that is",
@@ -50,7 +74,7 @@ SHORT = {"let's": "let us", "i'd": "i would", "i'm": "i am", "we're": "we are", 
 
 
 def words(text):
-    found = re.findall(r"[^\W_]+(?:'[^\W_]+)*", text.lower().replace("’", "'"))
+    found = re.findall(r"[^\W_]+(?:'[^\W_]+)*", text.lower().replace("’", "'").replace("ё", "е"))
     return " ".join(SHORT.get(word, word) for word in found).split()
 
 
@@ -123,13 +147,19 @@ class Model:
     """Puts the file where Ramble looks for it and takes it away. It is only ever moved, so Ramble needn't open it anew."""
 
     def __init__(self, source, models):
-        self.source, self.place = source, models / "LipReader" / "sees.ormouth"
+        self.source, self.place = source, models / PLACE
         self.rest, self.mark = HERE / "resting.ormouth", HERE / "trial-is-running"
         self.keeps = False
 
     @staticmethod
     def is_ours(path):
-        return path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == SUM
+        if not path.is_file():
+            return False
+        whole = hashlib.sha256()
+        with path.open("rb") as file:
+            while part := file.read(1 << 20):
+                whole.update(part)
+        return whole.hexdigest() == SUM
 
     def problem(self):
         if not self.is_ours(self.source):
@@ -140,7 +170,7 @@ class Model:
 
     def begin(self):
         self.take_out()
-        shutil.copyfile(self.source, self.rest)
+        os.link(self.source, self.rest)     # a second name and no second copy, because a model can be large
         self.mark.touch()
 
     def show(self, is_in):
@@ -156,8 +186,11 @@ class Model:
         """Removes only what a trial has laid there."""
         if self.keeps:
             return
-        if self.mark.exists() and self.is_ours(self.place):
-            self.place.unlink()
+        if self.mark.exists():
+            if self.is_ours(self.place):
+                self.place.unlink()
+            with contextlib.suppress(OSError):
+                self.place.parent.rmdir()   # only if nothing else lies there
         self.rest.unlink(missing_ok=True)
         self.mark.unlink(missing_ok=True)
 
@@ -192,7 +225,7 @@ class Ramble:
             self.hear(line)
 
     def hear(self, line):
-        found = re.search(r"\blips (?:camera=|seen-while-hearing).*", line)
+        found = re.search(rf"\blips (?:camera=|{re.escape(LINE)}\b).*", line)
         if found:
             with self.lock:
                 self.lines.append((time.monotonic(), found.group(0).strip()))
@@ -210,7 +243,7 @@ class Ramble:
             if camera or time.monotonic() >= end or not self.log:
                 break
             time.sleep(0.05)
-        seat = next((l for l in reversed(lines) if l.startswith("lips seen-while-hearing")), None)
+        seat = next((l for l in reversed(lines) if l.startswith(f"lips {LINE}")), None)
         part = lambda line, key: (re.search(key + r"=([^\s]+)", line or "") or [None, None])[1]
         return {"result": part(camera, "result"), "face": part(camera, "face"), "opened": part(camera, "opened"),
                 "asked": part(seat, "result"), "ms": int(part(seat, "ms") or 0)}
@@ -223,10 +256,10 @@ class Ramble:
     def obstacles(models):
         app = subprocess.run(["defaults", "read", "/Applications/OpenRamble.app/Contents/Info.plist",
                               "CFBundleShortVersionString"], capture_output=True, text=True).stdout.strip()
-        version = tuple(int(n) for n in re.findall(r"\d+", app)[:3])
+        number = lambda version: tuple(int(n) for n in re.findall(r"\d+", version)[:3])
         found = []
-        if version < (0, 79, 0):
-            found.append("This trial needs Ramble 0.79.0 or newer.")
+        if number(app) < number(NEEDS):
+            found.append(f"This trial needs Ramble {NEEDS} or newer.")
         if subprocess.run(["pgrep", "-qf", "OpenRamble.app/Contents/MacOS/OpenRamble"]).returncode:
             found.append("Open Ramble.")
         if setting("lipReadingEnabled") != "1":
@@ -249,6 +282,15 @@ REPEATS = {
 }
 
 
+def repeat(log):
+    """What to say if a take should come once more. It may never depend on whether the model's file was there."""
+    if not ALOUD:
+        return REPEATS.get(log["result"])
+    # For a voice Ramble looks at the lips only with the file, and has such a result only then. The face is counted always.
+    share = re.fullmatch(r"(\d+)%", log["face"] or "")
+    return REPEATS["no-face"] if share and int(share[1]) < 50 else None
+
+
 # --- The trial --------------------------------------------------------------------------------------------------------
 
 class Trial:
@@ -259,12 +301,14 @@ class Trial:
         self.takes, self.quiet, self.began, self.file = [], [], time.monotonic(), None
 
     def view(self):
-        view = {"stage": self.stage, "hint": self.hint, "at": self.at}
+        view = {"stage": self.stage, "hint": self.hint, "at": self.at, "aloud": ALOUD}
         if self.stage == "start":
             view["obstacles"] = [p for p in [self.model.problem()] if p] + self.ramble.obstacles(self.models)
             view["isBusy"] = os.getloadavg()[0] > (os.cpu_count() or 8)
         elif self.stage == "quiet":
             view.update(sentence=WARM_UP[self.at % len(WARM_UP)], of=len(WARM_UP), at=self.at)
+        elif self.stage == "noise":
+            view["talk"] = TALK
         elif self.stage == "whisper":
             view.update(sentence=self.plan[self.at][0], of=len(self.plan))
         elif self.stage == "over":
@@ -281,7 +325,8 @@ class Trial:
         self.hint = None
         if self.stage == "start" and not self.view()["obstacles"]:
             self.model.begin()
-            self.next("noise" if self.ramble.knows_the_mouth() else "quiet")
+            # Only whispers make a mouth known, so there is nothing to warm up for a voice.
+            self.next("noise" if ALOUD or self.ramble.knows_the_mouth() else "quiet")
         elif self.stage == "noise":
             self.next("whisper")
 
@@ -299,7 +344,7 @@ class Trial:
         if self.stage not in ("quiet", "whisper") or said.get("at") != self.at:
             return
         heard, log = str(said.get("text", ""))[:2000], self.ramble.about(self.began)
-        self.hint = REPEATS.get(log["result"])
+        self.hint = repeat(log)
         if self.stage == "quiet":
             self.quiet.append(log)
             # It is remembered a moment after the words are typed.
@@ -401,6 +446,7 @@ def main():
     ask.add_argument("--no-browser", action="store_true")
     ask.add_argument("--no-log", action="store_true")
     options = ask.parse_args()
+    use(HERE / "setting.json")
     model = Model(HERE / NAME, options.models)
     if options.take_out:
         model.take_out()
