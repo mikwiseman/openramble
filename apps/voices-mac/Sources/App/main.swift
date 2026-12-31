@@ -32,7 +32,10 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
 
-    func applicationWillTerminate(_ notification: Notification) { shell?.hush() }
+    func applicationWillTerminate(_ notification: Notification) {
+        shell?.hush()
+        shell?.forget()
+    }
 
     private static func menus(_ title: String, _ say: (String, String) -> String) -> NSMenu {
         let bar = NSMenu()

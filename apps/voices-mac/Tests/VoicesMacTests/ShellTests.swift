@@ -84,8 +84,8 @@ final class ShellTests: XCTestCase {
         eye.isFaceThere = true
         try await person.press("I’m ready")
         try await person.records()
-        // The made-up microphones hear a tone, which is a voice, and the first page is read aloud.
-        try await Task.sleep(for: .seconds(8))
+        // The made-up microphones hear a tone, which is a voice, and the first page is read aloud. It takes 20 seconds at least.
+        try await Task.sleep(for: .seconds(21))
         try await person.press("Next")
         try await person.sees("2 of 13")
         let kept = try await person.js("""

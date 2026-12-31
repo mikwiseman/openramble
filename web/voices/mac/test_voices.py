@@ -3,6 +3,7 @@
 import contextlib
 import io
 import json
+import re
 import tempfile
 import unittest
 import unittest.mock
@@ -34,7 +35,7 @@ class MacTests(unittest.TestCase):
         self.downloads.mkdir()
         self.box = Path(folder.name) / "box"
 
-    def file(self, name="1", person=ANNA, takes=1, before=(), spoil=(), folder=None, kind="voice", filmed=False, steps=(), **letter):
+    def file(self, name="1", person=ANNA, takes=1, before=(), spoil=(), folder=None, kind="voice", filmed=False, steps=(), under=5, **letter):
         """A file as the app makes it. Gives the names of the recordings in it."""
         ids = [str(uuid.uuid4()) for _ in range(takes)] if isinstance(takes, int) else takes
         channels = 3 if steps else 1
@@ -42,7 +43,7 @@ class MacTests(unittest.TestCase):
         films = {one: b"film of " + one.encode() for one in ids} if filmed else {}
         about = [{"id": one, "kind": "read", "text": "Hello.", "rate": 48000, "channels": channels, "bits": 16, "seconds": 2, "bytes": len(sounds[one]), "crc": zlib.crc32(sounds[one]), **({"film": {"began": -0.1, "bytes": len(films[one]), "crc": zlib.crc32(films[one])}} if filmed else {})} for one in ids]
         for one, step in zip(about, steps):
-            one["kind"] = step
+            one.update(kind=step, noise={"kind": "talkers", "under": under})
         whole = {"version": 1, "person": person, "signed": PAPERS, "takes": about, "all": [*before, *ids], **letter}
         path = (folder or self.downloads) / f"ramble-{kind}-{person[:4]}-{name}.zip"
         with zipfile.ZipFile(path, "w") as made:
@@ -223,11 +224,12 @@ class MacTests(unittest.TestCase):
 
     def test_the_list_says_who_is_complete(self):
         steps = ["aloud", "lesson", *["whisper"] * 10, "silent"]
-        for person, have in ((ANNA, steps), (BORIS, [*steps[:-2], "silent"])):
-            self.file(person=person, takes=len(have), steps=have, kind="whisper", round="whisper")
+        # The second lost a sentence on the way, and the phone of the third was too soft.
+        for person, have, under in ((ANNA, steps, 5), (BORIS, [*steps[:-2], "silent"], 5), ("c" * 8 + ANNA[8:], steps, 13)):
+            self.file(person=person, takes=len(have), steps=have, under=under, kind="whisper", round="whisper")
         self.assertEqual(self.run_it("--whispers", "receive", "--downloads", str(self.downloads))[0], 0)
         said = self.run_it("--whispers", "list")[1]
-        self.assertRegex(said, r"13 recordings, .*, complete\n")
+        self.assertEqual(len(re.findall(r"13 recordings, .*, complete\n", said)), 1)
         self.assertRegex(said, r"12 recordings, .* missing\n")
         self.assertIn("Complete: 1.\n", said)
 

@@ -14,7 +14,7 @@ import { open } from "./microphone.js";
 import { offer } from "./offer.js";
 import { farewell, fitting, give, pack, shareable, way } from "./parcel.js";
 import { choose, topic } from "./plan.js";
-import { isMacApp } from "./shell.js";
+import { forgetFiles, isMacApp } from "./shell.js";
 import { HIGH, signature, WIDE } from "./signature.js";
 
 const json = async (path) => (await fetch(new URL(path, import.meta.url))).json();
@@ -318,6 +318,7 @@ async function eraseAll() {
   const wasSent = (await given()).some((take) => take.state !== "ready");
   const leaves = wasSent ? [me.signed ? me.id : null, me.guest].filter(Boolean) : [];
   await keep.forget();
+  await forgetFiles();
   me = { id: crypto.randomUUID(), language: me.language, game: me.game, isInvited: me.isInvited, ...(leaves.length ? { leaves } : {}) };
   await keep.savePerson(me);
   if (leaves.length) goodbye();

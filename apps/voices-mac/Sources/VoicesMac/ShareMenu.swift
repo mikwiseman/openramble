@@ -33,7 +33,7 @@ public final class ShareMenu: NSObject, @preconcurrency NSSharingServicePickerDe
         guard let file = items.first as? URL else { return proposed }
         let picture = NSImage(systemSymbolName: "square.and.arrow.down", accessibilityDescription: nil) ?? NSImage()
         let save = NSSharingService(title: saveWords, image: picture, alternateImage: nil) { [weak self] in
-            MainActor.assumeIsolated { self?.finish(Self.save(file) ? "save" : nil) }
+            MainActor.assumeIsolated { self?.finish(Self.save(file) ? "save" : "failed") }
         }
         return [save] + proposed
     }
@@ -47,7 +47,10 @@ public final class ShareMenu: NSObject, @preconcurrency NSSharingServicePickerDe
 
     public func sharingService(_ service: NSSharingService, didShareItems items: [Any]) { finish("share") }
 
-    public func sharingService(_ service: NSSharingService, didFailToShareItems items: [Any], error: any Error) { finish(nil) }
+    public func sharingService(_ service: NSSharingService, didFailToShareItems items: [Any], error: any Error) {
+        // Whoever closes the window of a messenger chose nothing, and that is no fault.
+        finish((error as? CocoaError)?.code == .userCancelled ? nil : "failed")
+    }
 
     /// Into Downloads, under a name that is free there.
     static func save(_ file: URL, into folder: URL = .downloadsDirectory, shows: Bool = true) -> Bool {

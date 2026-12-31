@@ -5,7 +5,7 @@ import WebKit
 /// the whisper round, and the Mac's share menu for the file that they make.
 @MainActor
 public final class Shell: NSObject {
-    /// Gives a file away: the file, the words for saving it, and "share", "save" or nil for how it went.
+    /// Gives a file away: the file, the words for saving it, and "share", "save" or "failed" for how it went, and nil when the person chose nothing.
     public typealias Give = @MainActor (URL, String, NSView) async -> String?
 
     public let view: WKWebView
@@ -27,7 +27,6 @@ public final class Shell: NSObject {
         pages = Pages(folder: folder)
         (self.ear, self.eye, self.give) = (ear, eye, give)
         files = FileManager.default.temporaryDirectory.appending(path: "voices-files")
-        try? FileManager.default.removeItem(at: files)
         let setting = WKWebViewConfiguration()
         setting.websiteDataStore = store
         setting.setURLSchemeHandler(pages, forURLScheme: Pages.scheme)
@@ -35,6 +34,7 @@ public final class Shell: NSObject {
         setting.mediaTypesRequiringUserActionForPlayback = []
         view = WKWebView(frame: .zero, configuration: setting)
         super.init()
+        forget()
         setting.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "voices")
         view.navigationDelegate = self
         pages.sight = { eye?.sight }
@@ -51,6 +51,12 @@ public final class Shell: NSObject {
         pages.forgetFilm()
         pages.stream?.end()
         pages.stream = nil
+    }
+
+    /// Deletes every file that the page has made here. The page itself still has what it needs to make them again.
+    public func forget() {
+        arrived = [:]
+        try? FileManager.default.removeItem(at: files)
     }
 
     private func listen(looks: Bool) async throws -> [String: Any] {
@@ -89,7 +95,7 @@ public final class Shell: NSObject {
         // A file is given away once: under the same name another one can come later.
         var file = arrived.removeValue(forKey: name)
         if file == nil { file = await withCheckedContinuation { expected[name] = $0 } }
-        guard let file else { return nil }
+        guard let file else { return "failed" }
         return await give(file, saveWords, view)
     }
 
@@ -135,6 +141,9 @@ extension Shell: WKScriptMessageHandlerWithReply {
             }
         case "stop":
             hush()
+            return (NSNull(), nil)
+        case "forget":
+            forget()
             return (NSNull(), nil)
         case "share":
             guard let name = asked["name"] as? String else { return (nil, "TypeError") }

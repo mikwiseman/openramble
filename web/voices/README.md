@@ -255,13 +255,16 @@ back" is on "My voice", as large as everything else there.
 
 ## The whisper round
 
-`whisper/` is a small round beside the game: somebody reads 15 seconds aloud, whispers
-ten sentences to their MacBook, first alone and then beside two voices from a phone, is
-silent for half a minute, and sends one file. It takes about ten minutes.
+`whisper/` is a small round beside the game: somebody reads half a minute aloud and half a
+minute in a whisper, whispers ten sentences to their MacBook, first alone and then beside
+two voices from a phone, is silent for half a minute, and sends one file. It takes about
+ten minutes. What becomes of the files, and what counts, stands in
+[research/whisper-round-2026-12](../../research/whisper-round-2026-12/README.md).
 
 It is for something else than the game. These recordings are played to dictation apps,
 Ramble among them, to count which one understands a whisper, and **they may teach
-nothing**. So everything of theirs is kept apart: one paper of their own (in
+nothing**, except that Ramble listens to the first two of them, as it does for everybody
+who shows it their voice, and forgets them after the count. So everything of theirs is kept apart: one paper of their own (in
 `whisper/words.json`, with a second tick for publishing the sound that is free to leave
 out), a store of their own, files that are called `ramble-whisper-…`, a folder of their
 own on the Mac, and an app of their own:
@@ -273,8 +276,9 @@ python3 web/voices/mac/voices.py --whispers list           # who is complete, an
 ```
 
 Complete are both samples, all ten sentences and the silence, each with three
-microphones. The app makes no file before that, so whoever isn't complete lost
-something on the way.
+microphones, and at least four of the sentences beside the two voices as loud as they
+should be. The app makes no file before everything is said, so whoever lacks a recording
+lost it on the way.
 
 **What to send people.** The ZIP with the app, and `web/voices/sounds/colleagues.mp3`,
 named `two-voices.mp3`. The app can send that sound to a phone as well, but only by
@@ -292,6 +296,19 @@ comparison is counted, within a year in any case. `voices.py --whispers forget-f
 does that, and `list` says how old the oldest film is. The game never opens a camera:
 its app has no right to, and `scripts/check-network-surface.sh` keeps it so.
 
+- **The two samples** last 20 seconds at least. Ramble judges a sample in pieces of 3.5
+  seconds and needs four good ones. Any take ends after two minutes, as a break: whoever
+  is silent so long has gone away, and nobody films an empty chair.
+- **What the app keeps.** Everything lies in the page's own store until the person deletes
+  it, which they can from the moment they signed. The files that it hands to the share
+  menu go when they do that, and whenever the app is closed. A copy in Downloads is the
+  person's own, and the app says so.
+- **Where the sound goes.** Three of the other apps work online, in the USA. The paper names
+  their makers, says that a contract holds each of them to Europe's rules, and asks for the
+  voiceprint by its name. Before the app goes out these contracts have to be in hand, or
+  the name goes out of the paper. Nobody from Washington State takes part, besides
+  Russia and Illinois: its law counts a voice and a face as health data, wants papers of
+  its own for them, and spares no small company (RCW 19.373).
 - **Three microphones and one clock.** The round needs the three microphones of a
   MacBook side by side, so it runs in its app and a browser is told so. In `film.began`
   each take says where its first picture lies in the sound, in seconds.

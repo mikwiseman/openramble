@@ -1,0 +1,63 @@
+# What counts as right, for each of the 40 sentences of the whisper round.
+# Written on 30 December 2026 from the sentences alone, before anybody recorded
+# and before any app heard anything. The same list holds for every app.
+#
+# {a|b|c}: each of these is right, and the first is what the person reads.
+# Capital letters, stops and hyphens don't matter and need no entry.
+#
+# In the list are only other ways to write the same words:
+#   numbers and times as figures or as words
+#   "I am" and "I'm", "do not" and "don't", "the book is" and "the book's"
+#   British and American spelling
+#   words that are written together or apart
+#   first names that sound the same
+# Another word with the same meaning is a mistake ("everyone" for "everybody"),
+# and so is one that nobody said ("8:30 PM").
+
+# Set a
+Can you move our call to Thursday, I need {one|1} more day for the slides.
+Tell {Hannah|Hanna} the keys are under the blue {flower pot|flowerpot} by the door.
+{Rewrite|Re-write} this {email|e-mail} so that it sounds friendly but still says no.
+{I am|I'm} on the night train, so {I will|I'll} answer everything tomorrow morning.
+Make a list of {five|5} cheap dinners I can cook with rice and eggs.
+The {table is|table's} booked for {seven|7} people at {half past eight|half past 8|8:30|eight thirty}, under Morgan.
+Explain this error to me as if {I had|I'd} never written any code.
+Please {don't|do not} ring the bell, the {baby has|baby's} just fallen asleep.
+Write a short story about a {lighthouse|light house} keeper {who is|who's} afraid of the dark.
+Send Oliver the invoice for March, it was {240 euros|240 euro|€240|240 €|240 EUR|EUR 240|two hundred forty euros|two hundred and forty euros|two forty euros}.
+
+# Set b
+I left my charger in the meeting room, could you bring it down.
+Turn these notes into a plan with {one|1} clear step for every day.
+The doctor said {it is|it's} nothing serious, so stop worrying.
+Find out why the {login page is|login page's|log in page is|log in page's} so slow on old phones.
+We land at {ten past six|ten past 6|10 past six|10 past 6|6:10|six ten}, please wait at the exit near the bakery.
+Give me {three|3} names for a small shop that repairs bicycles.
+Ask {Victoria|Viktoria} if her brother still has the big tent.
+Compare both offers and tell me which {one is|one's} cheaper after {two|2} years.
+{I will|I'll} be late, start without me and save me a piece of cake.
+Room {318 is|three eighteen is|three one eight is|three hundred eighteen is|three hundred and eighteen is|3 18 is|3 1 8 is|318's} too warm, can Daniel turn the heating down.
+
+# Set c
+The movie was fine, but the {book is|book's} {a hundred times|one hundred times|100 times|a 100 times|100x} better.
+Write a test that fails when the shopping {basket is|basket's} empty.
+{Don't|Do not} tell Grandpa about the party, he still thinks we forgot.
+Shorten this text to {three|3} sentences and keep the joke at the end.
+My {neighbour is|neighbor is|neighbour's|neighbor's} feeding the cat until we come back on Sunday.
+What should I pack for {four|4} rainy days in Scotland.
+Tell the team we ship on Monday, and that {I am|I'm} proud of them.
+Draw me a simple map from the station to the old {harbour|harbor}.
+{Julia|Giulia} needs {12|twelve} copies of the report before lunch.
+The code for the {garage is|garage's} {4071|4,071|40 71|4 0 7 1|four zero seven one|four oh seven one|four o seven one|forty seventy one|four thousand seventy one|four thousand and seventy one}, but Peter has the spare key.
+
+# Set d
+I have to whisper, everybody in this {carriage is|carriage's} asleep.
+Change the button to green and move it a little to the left.
+Could you water the plants and open a window for an hour.
+Make a quiz about planets for my daughter, not too difficult.
+The parcel came, but the glass {inside is|inside's} broken again.
+Translate this letter and mark every sentence {you are not|you're not|you aren't} sure about.
+{Let's|Let us} not decide tonight, {we are|we're} both tired and hungry.
+Which of these ideas would you drop first, and why.
+Tell {Sophie|Sofie|Sophy} that flight {562|five sixty two|five six two|five hundred sixty two|five hundred and sixty two|5 62|5 6 2} now leaves from the other terminal.
+{Lucas|Lukas} wants to pay {90|ninety} for the bike, I think {that is|that's} fair.

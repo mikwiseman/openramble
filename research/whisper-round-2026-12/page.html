@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>The whisper round, app by app</title>
+<link rel="stylesheet" href="page.css">
+<header>
+  <span class="name"><svg viewBox="0 0 16 16" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M1 3.5H4.5V5.5C5.6 3.3 7.4 2 9.5 2V6.5C6.4 6.5 5 8 5 11V14H1Z"/><circle cx="13" cy="4.25" r="1.75"/></svg>The whisper round</span>
+  <span id="corner"><span id="rehearsal" hidden>A rehearsal</span><button id="leave" class="pill is-quiet" hidden>Stop here</button></span>
+</header>
+
+<main>
+  <section id="start">
+    <h1>Who listens now?</h1>
+    <p class="say">Every app hears the same whispers. You press its keys, and it types into this page. Everything is kept, so you can go on another day.</p>
+    <div id="apps"></div>
+  </section>
+
+  <section id="setup" hidden>
+    <h1></h1>
+    <p class="say">Set it like this, everything else as installed. Its key starts it with one press and stops it with another.</p>
+    <ul id="before"></ul>
+    <form id="who">
+      <label>Version <input class="well" name="version" required autocomplete="off" placeholder="from its About window"></label>
+      <label>Settings <input class="well" name="setup" required autocomplete="off"></label>
+      <div class="acts"><button class="pill is-ink">All of it is set</button><button type="button" id="out" class="pill is-quiet">Storing or training can’t be switched off</button></div>
+    </form>
+  </section>
+
+  <section id="check" hidden>
+    <h1>Does it hear the whispers?</h1>
+    <p class="say">In System Settings, Sound, both Output and Input stand on ZoomAudioDevice. The app’s own microphone is “System default”.</p>
+    <p id="heard" class="hint" role="status"></p>
+    <div class="acts"><button id="check-again" class="pill">Check again</button><button id="begin" class="pill is-ink" hidden>Begin</button></div>
+  </section>
+
+  <section id="sitting" hidden>
+    <h1 id="do" role="status"></h1>
+    <p id="tell" class="say" role="status"></p>
+    <div id="bar"><i></i></div>
+    <textarea id="box" class="well" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" aria-label="The app types here"></textarea>
+    <div class="acts"><button id="go" class="pill is-ink"></button></div>
+    <div id="more"><p>Once more, <span id="left"></span></p><button value="a wrong key">a wrong key</button><button value="it wasn't listening">it wasn’t listening</button><button value="it crashed or was offline">it crashed or was offline</button></div>
+  </section>
+
+  <section id="pause" hidden>
+    <h1>Stand up for a moment.</h1>
+    <p class="say" id="so-far"></p>
+    <div class="acts"><button id="go-on" class="pill is-ink">Go on</button><button id="enough" class="pill">Enough for today</button></div>
+  </section>
+
+  <section id="end" hidden>
+    <h1></h1>
+    <p class="say">Please open the app’s own history and delete the whispers there.</p>
+    <div class="acts"><button id="next" class="pill is-ink">The next app</button></div>
+  </section>
+</main>
+<footer><p id="count"></p></footer>
+<script src="page.js"></script>
+</html>

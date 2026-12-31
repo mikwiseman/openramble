@@ -7,6 +7,8 @@ name: Recording apps
 on:
   workflow_dispatch:
   pull_request:
+    # As in ci.yml: taking off the label "no mac" starts what it held back.
+    types: [opened, synchronize, reopened, unlabeled]
     paths:
       - web/voices/**
       - apps/voices-mac/**
@@ -36,6 +38,7 @@ jobs:
 
   mac:
     name: Recording apps for the Mac
+    if: github.event_name != 'pull_request' || !contains(github.event.pull_request.labels.*.name, 'no mac')
     # An Intel machine is free within minutes, and nothing here needs another.
     runs-on: macos-26-intel
     timeout-minutes: 30

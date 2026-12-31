@@ -82,8 +82,8 @@ describe("the rooms", () => {
   });
   test("the papers name the film, and the free tick leaves it out", () => {
     const text = JSON.stringify(words.paper.parts);
-    for (const part of [/the film of my face/, /no other app/, /never published/, /deleted as soon as the comparison is counted, and never later than one year/, /No speech recognition and no lip reading is taught/, /nor my face is used to find out who I am/]) assert.match(text, part);
-    assert.match(words.agree, /film of my face/);
+    for (const part of [/the film of my face/, /no other app/, /never published/, /deleted as soon as the comparison is counted, and never later than one year/, /That is a voiceprint/, /Nothing else is taught with my recordings/, /gets used to my voice and my lips/, /An app may keep a copy on the Mac/, /in the USA/, /Washington State/, /nor my face is used to find out who I am/]) assert.match(text, part);
+    assert.match(words.agree, /film of my face, to the voiceprint, and to sending my whispers to companies in the USA/);
     assert.match(words.publish, /The film is never published/);
     assert.match(words.frontHow, /camera films your face/);
   });
@@ -98,8 +98,8 @@ const RATE = 48_000;
  * in front of it, and a phone two steps away. `whisper`, `voice` and `phone` are
  * how loud each of them is now.
  */
-function macbook({ channels = 3, refuses = null, name }) {
-  const mac = { whisper: 0, voice: 0, phone: 0, isFaceThere: true, asked: [], films: 0, at: 0, isOpen: false, shared: [], how: "share" };
+function macbook({ channels = 3, rate = RATE, refuses = null, name }) {
+  const mac = { haste: HASTE, whisper: 0, voice: 0, phone: 0, isFaceThere: true, asked: [], films: 0, at: 0, isOpen: false, shared: [], how: "share" };
   let [filmed, chance, answer] = [null, 1, null];
   const noise = () => { chance = (chance * 48_271) % 2_147_483_647; return chance / 1_073_741_824 - 1; };
   const buzz = (pitch) => ((mac.at * pitch) / RATE) % 1 - 0.5;
@@ -110,7 +110,7 @@ function macbook({ channels = 3, refuses = null, name }) {
       if (refuses) return { error: refuses };
       mac.isOpen = more.look === true;
       mac.at = 0;
-      return { rate: RATE, channels, lift: 28, model: "Mac16,8" };
+      return { rate, channels, lift: 28, model: "Mac16,8" };
     }
     if (ask === "stop") { mac.isOpen = false; answer?.end(); }
     if (ask === "film") filmed = mac.at;
@@ -129,7 +129,7 @@ function macbook({ channels = 3, refuses = null, name }) {
     answer = given;
     given.writeHead(200, { "Content-Type": "application/octet-stream" });
     const every = setInterval(() => {
-      const count = 960 * HASTE;
+      const count = 960 * mac.haste;
       const frames = Buffer.alloc(count * channels * 3);
       for (let frame = 0; frame < count; frame += 1, mac.at += 1) {
         const sound = (noise() * 0.5 * mac.whisper + buzz(130) * mac.voice) * syllable(2) + buzz(170) * (0.3 + syllable(3)) * mac.phone + noise() * 0.0005;
@@ -207,7 +207,7 @@ describe("the page", () => {
         await page.waitForFunction(() => document.querySelector(".mirror.is-recorded") && document.querySelector(".is-ink:not(:disabled)")?.textContent === "Next");
         const text = await page.locator(".words").textContent();
         Object.assign(mine, { whisper: how === "whisper" ? 0.05 : 0, voice: how === "voice" ? 0.3 : 0 });
-        await waits(seconds ?? text.length / 20);
+        await waits(seconds ?? text.length / 16);
         Object.assign(mine, { whisper: 0, voice: 0 });
         await page.keyboard.press("Space");
         await page.waitForFunction(() => !document.querySelector(".mirror.is-recorded"));
@@ -232,7 +232,7 @@ describe("the page", () => {
     assert.deepEqual(anna.mac.asked[0], { ask: "listen", look: true });
     await anna.says("voice");
     await anna.sees("Now whisper. Only air, no voice.");
-    const first = await anna.says("voice", 6);
+    const first = await anna.says("voice");
     await anna.sees("There was some voice in it.");
     assert.equal(await anna.says("whisper"), first);
     const read = [];
@@ -296,16 +296,21 @@ describe("the page", () => {
     const quieter = takes[11].noise.under - takes[9].noise.under;
     assert.ok(quieter > 1.2 && quieter < 3, `${quieter} dB`);
 
+    // The first messenger loses it, and she is told.
+    anna.mac.how = "failed";
+    await anna.gives("Send");
+    await anna.sees("That didn’t go out.");
+    anna.mac.how = "share";
     const path = await anna.gives("Send");
     assert.match(path, /ramble-whisper-[0-9a-f]{4}-1\.zip$/);
     await anna.sees("Thank you.");
-    assert.deepEqual(anna.mac.shared.map((name) => name.replace(/-[0-9a-f]{4}-/, "-")), ["two-voices.mp3", "ramble-whisper-1.zip"]);
+    assert.deepEqual(anna.mac.shared.map((name) => name.replace(/-[0-9a-f]{4}-/, "-")), ["two-voices.mp3", "ramble-whisper-1.zip", "ramble-whisper-1.zip"]);
     // Its papers allow no teaching, so the shelf of the voices refuses it.
     assert.match(tool("receive", path).stdout, /other papers/);
     assert.match(tool("--whispers", "receive", path).stdout, /001, Anna Example: 13 new recordings/);
     const [{ signed }] = JSON.parse(await readFile(join(work, "box/signed/001.json"), "utf8"));
     assert.equal(signed.publish, true);
-    assert.match(signed.documents[0].text, /Test, 1 Street[\s\S]*Wispr Flow[\s\S]*computers that Test controls[\s\S]*I agree, also to the film of my face\.[\s\S]*CC BY 4\.0/);
+    assert.match(signed.documents[0].text, /Test, 1 Street[\s\S]*Wispr Flow[\s\S]*computers that Test controls[\s\S]*I agree, also to the film of my face, to the voiceprint[\s\S]*CC BY 4\.0/);
     assert.doesNotMatch(signed.documents[0].text, /[{}[\]]/);
     // Each sound has its own film beside it: the second lesson has the third one.
     assert.equal(await readFile(join(work, `box/recordings/001/${takes[1].id}.mp4`), "utf8"), "film 3");
@@ -322,6 +327,7 @@ describe("the page", () => {
     await anna.press("Delete");
     await anna.sees("Deleted here.");
     assert.deepEqual(await anna.kept(), []);
+    assert.equal(anna.mac.asked.at(-1).ask, "forget", "the app deletes the files that it was handed");
     assert.match(tool("--whispers", "receive", await anna.gives("Send the note")).stdout, /13 recordings were deleted/);
     assert.deepEqual(await readdir(join(work, "box/recordings")), []);
     assert.deepEqual([anna.troubles, anna.asked], [[], []]);
@@ -336,7 +342,19 @@ describe("the page", () => {
     await boris.press("Stop");
     await boris.sees("A break.");
     assert.equal(boris.mac.isOpen, false);
+    await boris.sees("Delete my recordings");
     await boris.page.reload();
+    await boris.sees("Delete my recordings");
+    await boris.press("Go on");
+    await boris.press("I’m ready");
+    await boris.sees("2 of 13");
+    // He goes to the door, and nobody films his chair for longer than two minutes.
+    await boris.page.waitForSelector(".mirror.is-recorded");
+    boris.mac.haste = 100;
+    await boris.sees("A break.");
+    assert.equal(boris.mac.isOpen, false);
+    assert.equal((await boris.kept()).length, 1);
+    boris.mac.haste = HASTE;
     await boris.press("Go on");
     await boris.press("I’m ready");
     await boris.sees("2 of 13");
@@ -345,7 +363,7 @@ describe("the page", () => {
     boris.mac.isFaceThere = false;
     await boris.says("whisper");
     await boris.sees("The camera didn’t see your face.");
-    await boris.says("voice", 6);
+    await boris.says("voice");
     await boris.sees("3 of 13");
     const [, lesson] = await boris.kept();
     assert.deepEqual([lesson.trouble, lesson.asked], ["voice", 2]);
@@ -374,6 +392,7 @@ describe("the page", () => {
     ["no right to look", { refuses: "CameraNotAllowedError" }, "The Mac doesn’t let the app see you."],
     ["a shut lid", { refuses: "CameraNotFoundError" }, "The MacBook’s own camera isn’t there."],
     ["headphones", { channels: 1 }, "These aren’t the MacBook’s own three microphones."],
+    ["another speed", { rate: 44_100 }, "The MacBook’s microphone runs at another speed."],
   ]) test(`${what} is said in words, and everything is closed`, async () => {
     const one = await visit(traits);
     await one.press("Begin");

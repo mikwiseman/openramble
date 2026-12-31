@@ -9,7 +9,7 @@ import * as keep from "../keep.js";
 import { FRAME, measure } from "../loud.js";
 import { open } from "../microphone.js";
 import { farewell, filled, give, pack } from "../parcel.js";
-import { cut, film, isMacApp } from "../shell.js";
+import { cut, film, forgetFiles, isMacApp } from "../shell.js";
 import { mirror } from "./mirror.js";
 import { listenFor, wrong } from "./pitch.js";
 import { GONE, middle, placeOf, stepsOf } from "./rooms.js";
@@ -22,12 +22,19 @@ const LANGUAGE = "en";
 const ROUND = "whisper";
 /** So many seconds the person says nothing, while the talkers go on. */
 const SILENCE = 30;
+/** So many seconds a sample lasts at least. Ramble judges it in pieces of 3.5 seconds and needs four good ones. */
+const SAMPLE = 20;
+/** So many seconds a take lasts at most. Whoever is still silent then has gone away, and a film of five minutes is too large for the other Mac. */
+const LONGEST = 120;
+const isSample = ({ kind }) => ["aloud", "lesson"].includes(kind);
 /** What the person sends to their phone, and what it is called there. */
 const [TALKERS, ON_PHONE] = ["colleagues.mp3", "two-voices.mp3"];
 /** So many seconds of the two alone say how loud they are: they never pause longer than half a second. */
 const LISTEN = 1.5;
 /** The three microphones of a MacBook, one by one. */
 const MICROPHONES = 3;
+/** The samples a second at which every app hears them later. */
+const RATE = 48_000;
 /** The last press is still in the air when a new take could begin. */
 const SETTLE = 450;
 /** So often a sentence is asked for again. Then it stays as it is, and the file says so. */
@@ -84,6 +91,7 @@ async function front() {
   show("", {
     inside: [el("h1", {}, say("front")), el("p", { class: "say" }, say("frontText")), el("p", { class: "how" }, say("frontHow"))],
     acts: [button(isBegun ? "goOn" : "begin", me.signed ? before : paper)],
+    right: me.signed ? erase() : null,
   });
 }
 
@@ -147,7 +155,7 @@ function closeEar() {
   stayAwake(false);
 }
 
-const TROUBLES = { NotAllowedError: "blocked", NotFoundError: "noMicrophone", CameraNotAllowedError: "cameraBlocked", CameraNotFoundError: "noCamera", OneMicrophone: "oneMicrophone" };
+const TROUBLES = { NotAllowedError: "blocked", NotFoundError: "noMicrophone", CameraNotAllowedError: "cameraBlocked", CameraNotFoundError: "noCamera", OneMicrophone: "oneMicrophone", OtherRate: "otherRate" };
 
 /** Opens the MacBook's own microphones and its camera. Says false when a page about that is shown instead. */
 async function listening() {
@@ -157,9 +165,11 @@ async function listening() {
   foot.querySelector(".is-ink").disabled = true;
   try {
     const next = await open({ lost: paused, isSeen: true });
-    if (asked !== shown || next.shape.channels !== MICROPHONES) next.close();
+    const { channels, rate } = next.shape;
+    const trouble = channels !== MICROPHONES ? "OneMicrophone" : rate !== RATE ? "OtherRate" : null;
+    if (asked !== shown || trouble) next.close();
     if (asked !== shown) return false;
-    if (next.shape.channels !== MICROPHONES) throw Object.assign(new Error("one microphone"), { name: "OneMicrophone" });
+    if (trouble) throw Object.assign(new Error(`${channels} microphones, ${rate} Hz`), { name: trouble });
     ear = next;
   } catch (error) {
     console.error(error);
@@ -181,7 +191,7 @@ function problem(id) {
 /** The microphones went away by themselves, or the person stopped: the sentence is read again. */
 function paused() {
   leave();
-  show("", { inside: [el("h1", {}, say("paused")), el("p", { class: "say" }, say("pausedText"))], acts: [button("resume", before)] });
+  show("", { inside: [el("h1", {}, say("paused")), el("p", { class: "say" }, say("pausedText"))], acts: [button("resume", before)], right: erase() });
 }
 
 function leave() {
@@ -206,7 +216,7 @@ function talkers(step) {
   const play = pill(say("talkersPlay"), () => loudness(step));
   const send = pill(say("talkersSend"), async () => {
     const sound = await (await answer(`../sounds/${TALKERS}`)).blob();
-    const how = await give(new File([sound], ON_PHONE, { type: "audio/mpeg" }), say("save")).catch(() => { small(say("broken")); });
+    const how = await give(new File([sound], ON_PHONE, { type: "audio/mpeg" }), say("save")).catch(() => { small(say("unsent")); });
     if (!how) return;
     send.classList.remove("is-ink");
     play.classList.add("is-ink");
@@ -290,7 +300,7 @@ async function finish(take) {
   const round = (value) => Math.round(value * 100) / 100;
   const heard = listenFor(keep.firstOf(await keep.pieces(record.id), record), record.rate);
   // Nobody whispers 32 letters a second. This is about time, never about words.
-  let trouble = take.seconds < record.text.length / 32 ? "early" : null;
+  let trouble = take.seconds < (isSample(record) ? SAMPLE : record.text.length / 32) ? "early" : null;
   // Beside the talkers it is their voice that has a pitch.
   if (!trouble && record.room === "quiet") trouble = wrong(heard);
   if (trouble === "voice" && record.kind === "aloud") trouble = null;
@@ -332,7 +342,7 @@ function reading(step, asked, trouble = null) {
   const count = isSilent ? el("p", { class: "count" }, String(SILENCE)) : null;
   const hint = el("p", { class: "hint", role: "status" }, trouble ? say(trouble) : "");
   show("speaks", {
-    inside: [face.node, el("p", { class: "how" }, how), count ?? el("p", { class: "words" }, step.text), hint],
+    inside: [face.node, el("p", { class: "how" }, how), count ?? el("p", { class: isSample(step) ? "words is-long" : "words" }, step.text), hint],
     acts: isSilent ? [] : [done], small: say("step", { n: step.at + 1, of: steps().length }), right: pill(say("stop"), paused, "is-quiet"),
   });
   const mine = shown;
@@ -346,14 +356,14 @@ function reading(step, asked, trouble = null) {
     face.records(true);
     done.disabled = false;
     done.focus({ preventScroll: true });
-    if (isSilent) countDown();
+    follow();
   }, SETTLE);
 
-  async function countDown() {
+  async function follow() {
     while (mine === shown && running) {
-      const left = Math.ceil(SILENCE - running.seconds);
-      if (left <= 0) return finished();
-      write(count, String(left));
+      const left = Math.ceil((isSilent ? SILENCE : LONGEST) - running.seconds);
+      if (left <= 0) return isSilent ? finished() : paused();
+      if (isSilent) write(count, String(left));
       await new Promise((go) => setTimeout(go, 100));
     }
   }
@@ -367,16 +377,18 @@ function reading(step, asked, trouble = null) {
     running = null;
     done.disabled = true;
     if (step.room !== "quiet") write(hint, say("between"));
+    let wrongWith;
     try {
-      const wrongWith = await finish(take);
-      if (mine !== shown) return;
-      if (wrongWith === "gone") loudness(step, true);
-      else if (wrongWith) reading(step, asked + 1, wrongWith);
-      else await next();
+      wrongWith = await finish(take);
     } catch (error) {
       await keep.drop(take.record.id).catch(() => {});
-      failed(error);
+      return failed(error);
     }
+    if (mine !== shown) return;
+    if (wrongWith === "gone") loudness(step, true);
+    else if (wrongWith) reading(step, asked + 1, wrongWith);
+    // This take is good, and stays, whatever happens to what comes after it.
+    else next().catch(failed);
   }
 }
 
@@ -388,7 +400,7 @@ async function sending() {
   await keep.savePerson(me);
   const parcel = await pack({ person: me.id, number: me.files, signed: me.signed, isTry: place.try, takes, before: [], soundOf: keep.pieces, filmOf: keep.film, round: ROUND });
   const send = button("send", async () => {
-    const how = await give(parcel, say("save")).catch(() => { small(say("broken")); });
+    const how = await give(parcel, say("save")).catch(() => { small(say("unsent")); });
     if (!how) return;
     me.sent = new Date().toISOString();
     await keep.savePerson(me);
@@ -410,11 +422,12 @@ const erase = () => {
     // Who has a file has sent it, or may have: the note goes to everybody.
     const note = farewell(me.id, ROUND);
     await keep.forget();
+    await forgetFiles();
     me = fresh();
     await keep.savePerson(me);
     show("", {
       inside: [el("h1", {}, say("noteTitle")), el("p", { class: "say" }, say("noteText"))],
-      acts: [pill(say("done"), front), button("noteSend", () => give(note, say("save")).catch(() => small(say("broken"))))],
+      acts: [pill(say("done"), front), button("noteSend", () => give(note, say("save")).catch(() => small(say("unsent"))))],
     });
   }), "is-quiet");
   return word;

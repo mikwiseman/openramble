@@ -63,6 +63,14 @@ export async function cut() {
 
 /**
  * The Mac's share menu for a file that the page has just handed to the app, with
- * "Save the file" on top. Says "share", "save", or null when it was closed.
+ * "Save the file" on top. Says "share", "save", or null when it was closed, and
+ * throws when the file went nowhere.
  */
-export const share = (name, save) => ask({ ask: "share", name, save });
+export async function share(name, save) {
+  const how = await ask({ ask: "share", name, save });
+  if (how === "failed") throw new Error("the file went nowhere");
+  return how;
+}
+
+/** The app deletes the files that it was handed. A browser keeps none. */
+export const forgetFiles = async () => { if (isMacApp) await ask({ ask: "forget" }); };

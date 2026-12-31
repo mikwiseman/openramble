@@ -170,8 +170,11 @@ class Shelf:
         return [json.loads(one.read_text(encoding="utf-8")) for one in sorted((self.folder / "recordings" / number).glob("*.json"))]
 
     def is_complete(self, number):
-        """Whether a person of the whisper round counts: both samples, ten sentences and the silence, each with three microphones."""
-        return sorted(take["kind"] for take in self.takes(number) if take.get("channels") == 3) == ROUND
+        """Whether a person of the whisper round counts: both samples, ten sentences and the silence, each with three microphones,
+        and four of the sentences beside two voices as loud as they should be (-4 to 12 dB under the whisper)."""
+        takes = [take for take in self.takes(number) if take.get("channels") == 3]
+        beside = [take for take in takes if take["kind"] == "whisper" and -4 <= take["noise"].get("under", 99) <= 12]
+        return sorted(take["kind"] for take in takes) == ROUND and len(beside) >= 4
 
     def missing(self, number):
         """How many recordings left the person's device and are not here."""
@@ -262,7 +265,7 @@ class Shelf:
             papers[-1]["withdrawn"] = now()
             self.put(self.folder / "signed" / f"{number}.json", papers)
         return (f"{number}, {name}, took the consent back: {count} recordings were deleted here."
-                "\n   Please delete them in your chat with them, on your backup disk, and in every copy made for {'the comparison, published ones too' if self.of else 'teaching too'}.")
+                f"\n   Please delete them in your chat with them, on your backup disk, and in every copy made for {'the comparison, published ones too' if self.of else 'teaching too'}.")
 
 
     def films(self):

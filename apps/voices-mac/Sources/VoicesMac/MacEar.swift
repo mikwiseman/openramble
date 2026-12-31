@@ -13,7 +13,11 @@ public final class MacEar: Ear {
 
     private var device = AudioDeviceID(0)
     private var proc: AudioDeviceIOProcID?
+    /// What asks macOS for the three. It stays a moment after nobody listens any more, and whoever
+    /// listens again by then takes it over.
     private var engine: AVAudioEngine?
+    private var goes: Task<Void, Never>?
+    private var hasThree = false
     private var watches: [() -> Void] = []
     private let queue = DispatchQueue(label: "voices.ear", qos: .userInteractive)
 
@@ -41,6 +45,7 @@ public final class MacEar: Ear {
             AudioDeviceDestroyIOProcID(device, proc)
         }
         proc = nil
+        hasThree = false
         stopVoiceProcessing()
     }
 
@@ -49,6 +54,16 @@ public final class MacEar: Ear {
     /// Only the wish counts: the engine never runs, and the voice processing never touches the
     /// sound. Ramble asks in the same way, see `ThreeMicCaptureInput.swift`.
     private func askForThree() async {
+        goes?.cancel()
+        goes = nil
+        if engine == nil { startVoiceProcessing() }
+        if engine != nil { hasThree = await channels(become: { $0 > 1 }) }
+        if hasThree { return }
+        stopVoiceProcessing()
+        _ = await channels(become: { $0 == 1 })
+    }
+
+    private func startVoiceProcessing() {
         autoreleasepool {
             let engine = AVAudioEngine()
             do {
@@ -59,17 +74,19 @@ public final class MacEar: Ear {
                 self.engine = engine
             } catch {}
         }
-        if engine != nil, await channels(become: { $0 > 1 }) { return }
-        stopVoiceProcessing()
-        _ = await channels(become: { $0 == 1 })
     }
 
-    /// Letting go of the engine ends it. `setVoiceProcessingEnabled(false)` must not be called on
-    /// the way: Ramble died in it.
+    /// Letting go of the engine ends it, but not at once. When the Mac's sound goes to other
+    /// headphones, macOS moves the engine there by itself, on threads of its own, and both at once
+    /// ended Ramble before, see `MicrophoneOwner.untilDevicesSettle`. Nor must
+    /// `setVoiceProcessingEnabled(false)` be called on the way: Ramble died in it.
     private func stopVoiceProcessing() {
-        autoreleasepool {
-            engine?.stop()
-            engine = nil
+        guard engine != nil, goes == nil else { return }
+        goes = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled, let self else { return }
+            autoreleasepool { self.engine = nil }
+            goes = nil
         }
     }
 
@@ -88,7 +105,7 @@ public final class MacEar: Ear {
         let device = device
         guard let format = Self.format(of: device), format.mBitsPerChannel == 32, format.mFormatFlags & kAudioFormatFlagIsFloat != 0 else { throw EarTrouble.broken }
         let heard = Int(format.mChannelsPerFrame)
-        let kept = engine == nil ? 1 : heard
+        let kept = hasThree ? heard : 1
 
         let once = Once { DispatchQueue.main.async { MainActor.assumeIsolated(lost) } }
         var made: AudioDeviceIOProcID?
