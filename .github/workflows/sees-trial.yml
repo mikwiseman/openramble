@@ -1,0 +1,71 @@
+name: What sees the lips, downloaded and tried (a trial, not merged)
+
+# The click on "Read my lips" in the app's own code, with the public files, and a free talk as the person
+# (Corey Stephan, "FOSS for the Professional Historian", FOSDEM 2021, CC BY 2.0 BE). Then all tests of the app
+# and of LocalASR, because a pull request runs only the core. Not meant for main.
+on:
+  push:
+    branches: [claude/project-thread-kq6f8v]
+    paths:
+      - .github/workflows/sees-trial.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sees-trial
+  cancel-in-progress: true
+
+jobs:
+  all:
+    name: Downloaded and tried
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: ./scripts/ci/xcode.sh
+      - run: ./scripts/pinned-xcodegen.sh >/dev/null
+      - name: The shared core for Swift
+        uses: ./.github/actions/shared-core
+        with:
+          platforms: macos
+      - name: Build the app and its tests
+        run: |
+          cd apps/macos
+          XCODEGEN=$(../../scripts/pinned-xcodegen.sh)
+          "$XCODEGEN" generate
+          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=arm64' \
+            CODE_SIGNING_ALLOWED=NO build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || {
+            grep -E "error:|BUILD" "$RUNNER_TEMP/build.log" | sort -u | head -60
+            exit 1
+          }
+          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=arm64' \
+            -showBuildSettings 2>/dev/null | awk '$1=="BUILT_PRODUCTS_DIR"{print "BUILT=" $3; exit}' >> "$GITHUB_ENV"
+      - name: The film and the two models that everybody has
+        run: |
+          sysctl -n hw.memsize machdep.cpu.brand_string; df -h / | tail -1
+          command -v ffmpeg >/dev/null || brew install --quiet ffmpeg >/dev/null
+          python3 .github/workflows/sees_trial.py "$RUNNER_TEMP/film" "$RUNNER_TEMP/models"
+      - name: The click, the three downloads and the sentences
+        run: |
+          PLATFORM="$(xcrun --sdk macosx --show-sdk-platform-path)/Developer"
+          mkdir -p "$RUNNER_TEMP/home" "$RUNNER_TEMP/support"
+          TESTS=$(find "$BUILT" -name OpenRambleTests.xctest -maxdepth 5 | head -1)
+          set -o pipefail
+          env HOME="$RUNNER_TEMP/home" CFFIXED_USER_HOME="$RUNNER_TEMP/home" OPENRAMBLE_SUPPORT_ROOT="$RUNNER_TEMP/support" \
+            SEES_FILM="$RUNNER_TEMP/film" LIPS_FILM_MODELS="$RUNNER_TEMP/models" \
+            DYLD_FRAMEWORK_PATH="$PLATFORM/Library/Frameworks:$BUILT/PackageFrameworks:$BUILT" \
+            DYLD_LIBRARY_PATH="$PLATFORM/usr/lib:$BUILT/PackageFrameworks:$BUILT" \
+            "$(xcrun --find xctest)" -XCTest OpenRambleTests.EverydayLipsFilmTests/testTheDownloadedLayersHearAndSee "$TESTS" 2>&1 \
+            | grep -E "^LIPS |error:|Executed|passed|failed|seen-while" | cut -c1-300
+      - name: The app's tests
+        if: ${{ !cancelled() }}
+        run: ./scripts/ci/mac-tests.py app
+      - name: The tests of LocalASR
+        if: ${{ !cancelled() }}
+        run: |
+          swift build --package-path Packages/LocalASR --build-tests -Xswiftc -warnings-as-errors > "$RUNNER_TEMP/asr.log" 2>&1 || {
+            grep -E "error:|warning:" "$RUNNER_TEMP/asr.log" | sort -u | head -40
+            exit 1
+          }
+          ./scripts/ci/mac-tests.py LocalASR

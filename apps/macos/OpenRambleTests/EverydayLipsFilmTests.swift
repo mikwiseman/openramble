@@ -292,14 +292,16 @@ final class EverydayLipsFilmTests: XCTestCase {
 
     // MARK: - The app
 
-    private func open(models: URL) async throws {
+    private func open(models: URL, hasReader: Bool = true) async throws {
         harness = try AppHarness()
         harness.defaults.set(true, forKey: "onboardingCompleted")
         try harness.installModel(cloningFrom: models.appending(path: "voice"))
         try harness.installDiarizationModel(cloningFrom: models.appending(path: "speakers"))
+        if hasReader {
         let reader = try AppPaths(root: harness.root).models().appending(path: "LipReader/lips.gguf")
         try FileManager.default.createDirectory(at: reader.deletingLastPathComponent(), withIntermediateDirectories: true)
         try FileManager.default.copyItem(at: models.appending(path: "lips.gguf"), to: reader)
+        }
         harness.recognizer = LocalTranscriber(engine: OreAdapter())
         harness.lipReadingBuildEnabled = true
         harness.screenCameraPermission = .granted
@@ -802,5 +804,99 @@ private final class FilmCutter: LipPixelBufferCutting, @unchecked Sendable {
         guard 0..<scene.count ~= n else { return .unseen(at: timestampSeconds) }
         func one(_ all: Data) -> [UInt8] { [UInt8](all.dropFirst(n * size).prefix(size)) }
         return LipCutFrame(timestampSeconds: timestampSeconds, lip: one(lip), face: one(face), faceSeen: true)
+    }
+}
+
+// MARK: - A trial, not for main: the downloaded files together
+
+extension EverydayLipsFilmTests {
+    private struct Sentences: Decodable {
+        /// 16,000 a second: what teaches Voice Lock, and somebody else.
+        let voice, other: String
+        let takes: [Plan.Take]
+    }
+
+    /// The click on "Read my lips" fetches all three files from their public addresses, and they work together in the
+    /// app's own hands: its face finder, its lip reader, Voice Lock and the English model.
+    func testTheDownloadedLayersHearAndSee() async throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let place = env["SEES_FILM"], let models = env["LIPS_FILM_MODELS"] else { throw XCTSkip("only in the trial") }
+        folder = URL(fileURLWithPath: place, isDirectory: true)
+        let plan = try JSONDecoder().decode(Sentences.self, from: Data(contentsOf: folder.appending(path: "sees.json")))
+        try await open(models: URL(fileURLWithPath: models, isDirectory: true), hasReader: false)
+        let app = state!
+
+        app.secondEars.memory = 16 << 30
+        app.voicePack.isMacBook = true
+        app.voicePack.open(VoicePackStore(modelsRoot: try AppPaths(root: harness.root).models(), memory: 16 << 30))
+        await app.voicePack.refresh()
+        XCTAssertEqual(app.voicePack.comesAlongWithTheLips, [.seeingLayers])
+        let clicked = ContinuousClock.now
+        _ = app.turnOnLips()
+        say("the click asks for \(app.voicePack.asked.count) downloads")
+        while app.voicePack.readyFiles[.seeingLayers] == nil || !app.voicePack.asked.isEmpty, Self.seconds(since: clicked) < 1_200 {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        let layers = try XCTUnwrap(app.installedSeeingLayers, "it never came")
+        let bytes = try FileManager.default.attributesOfItem(atPath: layers)[.size] as? Int
+        XCTAssertEqual(bytes, 11_611_136)
+        say("all three files are here after \(Self.seconds(since: clicked)) s")
+
+        try await learnVoice(from: try Self.floats(folder.appending(path: plan.voice)))
+        app.prepareSecondEars()
+        for _ in 0..<1_200 where !app.secondEars.hearsVoicesInEnglish { try await Task.sleep(for: .milliseconds(100)) }
+        let person: @Sendable ([Float]) async -> SpeakerConditioning? = { samples in
+            await app.voice(in: samples).flatMap { SpeakerConditioning($0) }
+        }
+        let hear = try XCTUnwrap(app.secondEars.sureEnglish), follow = try XCTUnwrap(app.secondEars.englishFollowing(person))
+        let see = try XCTUnwrap(app.secondEars.englishSeeing(with: URL(fileURLWithPath: layers), person))
+        let model = try XCTUnwrap(LipReadingPolicy.LocalModelPath(app.lipReadingConfiguration().developerModelPath))
+        let reader = app.resolvedLipJoiner(for: model), other = try Self.floats(folder.appending(path: plan.other))
+
+        var count = [String: Int](), all = 0, films = 0, before: LipSight?, slowest = 0, place = 0
+        for (number, take) in plan.takes.enumerated() {
+            let own = try Self.floats(folder.appending(path: try XCTUnwrap(take.sound))), seconds = Double(own.count) / 16_000
+            let snapshot = try await Self.cut(try await scene(of: take))
+            guard let film = LipLessonFilm(snapshot, lasting: seconds, words: []) else { say("\(number + 1): no face"); continue }
+            let told = await reader.look(LipLookRequest(crops: film.crops, sessionID: DictationSessionID(), deadline: .seconds(120)))
+            let raw = await told?.sight?()
+            guard let raw, let sight = raw.beside(soundLasting: seconds, startingLate: film.crops.firstFrameTimestamp - 50) else {
+                XCTFail("\(number + 1): the lips weren't read")
+                continue
+            }
+            films += 1
+            // Somebody else, as loud as the person.
+            let theirs = Array(other[place..<place + own.count])
+            place += own.count
+            func power(_ x: [Float]) -> Float { (x.reduce(0) { $0 + $1 * $1 } / Float(x.count)).squareRoot() }
+            let gain = power(own) / max(power(theirs), 1e-6), both = zip(own, theirs).map { ($0 + gain * $1) * 0.5 }
+
+            let said = Self.words(await hear(own)?.map(\.text).joined(separator: " ") ?? "")
+            let first = await hear(both)?.map(\.text).joined(separator: " ") ?? ""
+            let led = await follow(first, both)
+            let began = ContinuousClock.now
+            let seen = await see(first, sight, both)
+            slowest = max(slowest, Int(began.duration(to: .now) / .milliseconds(1)))
+            XCTAssertNotNil(seen, "\(number + 1): the engine refused the file")
+            var wrong = [("alone", first), ("with the voice", led ?? ""), ("with the lips", seen ?? "")]
+            if let before, let strange = before.beside(soundLasting: seconds, startingLate: 0) {
+                wrong.append(("with lips that say something else", await see(first, strange, both) ?? ""))
+            }
+            let counted = wrong.map { ($0.0, Self.wrong(said, Self.words($0.1))) }
+            for (name, n) in counted { count[name, default: 0] += n }
+            all += said.count
+            say("\(number + 1): \(String(format: "%.1f", seconds)) s, \(said.count) words, wrong " + counted.map { "\($0.0) \($0.1)" }.joined(separator: ", "))
+            if before == nil {
+                let foreign = LipSight(rows: sight.rows, seen: sight.seen, reader: sight.reader &+ 1)
+                let refused = await see(first, foreign, both)
+                XCTAssertNil(refused, "another lip reader's numbers were taken")
+            }
+            before = raw
+        }
+        say("\(films) of \(plan.takes.count) films, \(all) words, wrong: " + count.sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
+        say("slowest with the lips \(slowest) ms, \(Int(Self.footprint())) MB")
+        XCTAssertGreaterThanOrEqual(4 * films, 3 * plan.takes.count)
+        XCTAssertLessThan(count["with the lips"] ?? .max, count["alone"] ?? 0)
+        app.secondEars.rest()
     }
 }
