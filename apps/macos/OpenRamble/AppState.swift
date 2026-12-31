@@ -11300,6 +11300,13 @@ public final class AppState {
 
         engineWarmupTaskRevision &+= 1
         let revision = engineWarmupTaskRevision
+        if transcriber != nil, modelState.isReady {
+            isEngineReady = false
+            isPreparingEngine = true
+            if engineWarmupRetryTask == nil, preparationTimer == nil {
+                beginPreparationCountdown(phase: .loadingRecognizer)
+            }
+        }
         let task = Task { @MainActor [weak self] in
             guard let self else { return EngineWarmupOutcome.skipped }
             return await self.performEngineWarmup()
@@ -11308,6 +11315,10 @@ public final class AppState {
         let outcome = await task.value
         if engineWarmupTaskRevision == revision {
             engineWarmupTask = nil
+            if engineWarmupRetryTask == nil, !preparationContinues(after: outcome) {
+                isPreparingEngine = false
+                endPreparationCountdown()
+            }
         }
 
         if allowAutomaticRetry, preparationContinues(after: outcome) {
@@ -11336,7 +11347,7 @@ public final class AppState {
         // The retry loop owns one continuous countdown across its waits; a
         // lone attempt owns its own. Whoever owns it also ends it, so the
         // indicator never blinks between two attempts of the same preparation.
-        if engineWarmupRetryTask == nil {
+        if engineWarmupRetryTask == nil, preparationTimer == nil {
             beginPreparationCountdown(phase: .loadingRecognizer)
         }
         defer {

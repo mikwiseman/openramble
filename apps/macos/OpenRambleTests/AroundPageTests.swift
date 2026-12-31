@@ -37,6 +37,27 @@ final class AroundPageTests: XCTestCase {
         XCTAssertFalse(WelcomeTrialRules.shouldFocusPad(mode: .dictation, isCovered: false, isEditorFocused: true))
     }
 
+    /// The first engine warm-up refuses key presses until it finishes, so the
+    /// walk stays on the wait scene while that warm-up runs and advances once
+    /// ready — without stranding setup if an idle engine unloads later.
+    func testTheWalkWaitsForFirstEngineWarmupWithoutStrandingColdRest() {
+        XCTAssertFalse(AroundWait.canAdvance(
+            modelReady: false, isEngineReady: false, hasEngineBeenReady: false, isPreparingEngine: false
+        ))
+        XCTAssertFalse(AroundWait.canAdvance(
+            modelReady: true, isEngineReady: false, hasEngineBeenReady: false, isPreparingEngine: true
+        ))
+        XCTAssertTrue(AroundWait.canAdvance(
+            modelReady: true, isEngineReady: true, hasEngineBeenReady: true, isPreparingEngine: false
+        ))
+        XCTAssertTrue(AroundWait.canAdvance(
+            modelReady: true, isEngineReady: false, hasEngineBeenReady: true, isPreparingEngine: true
+        ))
+        XCTAssertTrue(AroundWait.canAdvance(
+            modelReady: true, isEngineReady: false, hasEngineBeenReady: false, isPreparingEngine: false
+        ))
+    }
+
     func testWhoeverComesToRambleIsShownAround() {
         let window = WindowModel()
         window.carryOut(.page(.welcome))

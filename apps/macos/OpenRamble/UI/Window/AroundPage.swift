@@ -52,7 +52,7 @@ struct AroundPage: View {
         .onChange(of: state.accessibilityGranted) { _, isGranted in
             if isGranted, scene == .typing { goOn() }
         }
-        .onChange(of: state.modelState.isReady) { _, isReady in
+        .onChange(of: state.aroundFacts.knowsTheWords) { _, isReady in
             if isReady, scene == .wait { goOn() }
         }
         .onChange(of: state.microphoneGranted) { _, isGranted in
@@ -341,11 +341,13 @@ private struct AroundWords: View {
     /// Nobody has to stay for it: the download goes on without this page.
     @ViewBuilder
     private var wait: some View {
-        let model = WelcomeModel(state.modelState, status: state.speechModelStatus)
-        title(L10n.mac("One download, then you can talk."))
-        lead(model.hint).monospacedDigit()
+        let status = state.speechModelStatus
+        let model = WelcomeModel(state.modelState, status: status)
+        let isWarmingUp = state.modelState.isReady && !state.isEngineReady && state.isPreparingEngine
+        title(isWarmingUp ? status.title : L10n.mac("One download, then you can talk."))
+        lead(isWarmingUp ? (status.progressLabel ?? status.detail ?? model.hint) : model.hint).monospacedDigit()
         underTheLead {
-            if let share = model.progress {
+            if let share = isWarmingUp ? status.progress : model.progress {
                 ProgressView(value: min(max(share, 0), 1))
                     .progressViewStyle(.linear)
                     .tint(Bauspiel.Palette.ink)
@@ -839,8 +841,16 @@ final class AroundEar {
 extension AppState {
     var aroundFacts: AroundFacts {
         AroundFacts(
-            hearsYou: microphoneGranted, typesForYou: accessibilityGranted, knowsTheWords: modelState.isReady,
-            canGetEnglish: mayOfferEnglish, isInEnglish: L10n.shared.language == .english
+            hearsYou: microphoneGranted,
+            typesForYou: accessibilityGranted,
+            knowsTheWords: AroundWait.canAdvance(
+                modelReady: modelState.isReady,
+                isEngineReady: isEngineReady,
+                hasEngineBeenReady: hasEngineBeenReady,
+                isPreparingEngine: isPreparingEngine
+            ),
+            canGetEnglish: mayOfferEnglish,
+            isInEnglish: L10n.shared.language == .english
         )
     }
 

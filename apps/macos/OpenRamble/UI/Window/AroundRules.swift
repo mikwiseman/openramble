@@ -49,6 +49,26 @@ struct AroundFacts: Equatable, Sendable {
     var isReady: Bool { hearsYou && knowsTheWords }
 }
 
+/// Whether the walk may leave the download scene and ask for the first
+/// sentence.
+///
+/// The first warm-up of the engine blocks key presses until it finishes.
+/// Waiting here only while that warm-up is actively running lets a CPU-only
+/// Mac finish loading before inviting the person to hold the key, without
+/// stranding setup when an unloaded engine is resting.
+enum AroundWait {
+    static func canAdvance(
+        modelReady: Bool,
+        isEngineReady: Bool,
+        hasEngineBeenReady: Bool,
+        isPreparingEngine: Bool
+    ) -> Bool {
+        guard modelReady else { return false }
+        if isEngineReady || hasEngineBeenReady { return true }
+        return !isPreparingEngine
+    }
+}
+
 /// Where the person is on the walk. Nobody comes past the same scene twice, and
 /// what cannot be played is not shown.
 struct AroundWalk: Equatable, Sendable {
