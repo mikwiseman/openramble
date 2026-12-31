@@ -7706,7 +7706,7 @@ public final class DictationController {
     }
 
     private func sawTooFewPictures(in session: DictationSessionID) -> Bool {
-        lastSight?.session == session && lastSight?.report.sawTooLittle == true
+        lastSight?.session == session && lastSight?.report.obstacle == .tooFewPictures
     }
 
     private func remainingBudget(

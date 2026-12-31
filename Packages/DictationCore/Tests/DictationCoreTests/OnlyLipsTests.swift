@@ -150,6 +150,7 @@ final class OnlyLipsTests: XCTestCase {
         var opens = 0.0, seconds = 4.0
         /// Only every so many of its 25 pictures a second came.
         var each = 1
+        var faceObservation: EyesFaceObservation? = nil
         var says = OnlyLipsTests.guess
         var sureness = -0.2
         var asked = Asked()
@@ -167,7 +168,9 @@ final class OnlyLipsTests: XCTestCase {
                 cameraUID: "one", audioStartTimestamp: first, audioEndTimestamp: audioEndTimestamp,
                 cuts: stride(from: 0, to: Int(seconds * 25), by: each).filter { Double($0) / 25 >= opens }.map {
                     let time = first + Double($0) / 25
-                    return $0 < hidden ? .unseen(at: time) : .init(timestampSeconds: time, lip: crop, face: crop, faceSeen: true)
+                    return $0 < hidden
+                        ? .unseen(at: time)
+                        : .init(timestampSeconds: time, lip: crop, face: crop, faceSeen: true, faceObservation: faceObservation)
                 }
             )
         }
@@ -527,6 +530,12 @@ final class OnlyLipsTests: XCTestCase {
         let voice = BlankWhisperTests.sound(breath: 0.01, voice: 0.05)
         let refused = try await dictate(Film(each: 3, sureness: -0.7), samples: voice)
         XCTAssertEqual(refused.notices.map(\.topic), [.notYou])
+        // Low frame rate alongside another obstacle (such as two faces in the picture) must not blame the light.
+        let twoFaces = EyesFaceObservation(faceCount: 2, centerX: 100, centerY: 100, size: 80, nextSize: 75)
+        let crowded = try await dictate(Film(each: 3, faceObservation: twoFaces))
+        XCTAssertEqual(crowded.typed, [])
+        XCTAssertEqual(crowded.reports.last, .severalFaces)
+        XCTAssertEqual(crowded.unheard, [.tooQuiet])
     }
 
     /// A camera needs a moment to open, and the person has begun by then.
