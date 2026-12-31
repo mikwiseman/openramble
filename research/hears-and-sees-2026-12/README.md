@@ -75,6 +75,18 @@ English model's file is 1.0. A processor alone is too slow for it.
 - The lip reader has to be the one it learned with, without a personal lesson worn. The file carries its mark (`ore_lips_model_mark`).
 - It learned on pieces of 1 to 20 seconds and was counted up to 12.
 
+## Through the app's own code
+
+31 December 2026, one of GitHub's Macs, with the public files. The click on "Read my lips" downloaded the lip reader, the English model and
+this file in 44 seconds. Then the app's face finder, lip reader, Voice Lock and English model read 14 sentences of one free talk (Corey Stephan,
+"FOSS for the Professional Historian", FOSDEM 2021, CC BY 2.0 BE). They were turned into computed whispers, with another talk laid under them
+twice as loud. Of 160 words were wrong, against what the English model writes for the clear voice: 85 following the voice alone, 37 with this file, and
+42 with this file and lips that say another sentence. Spoken aloud and as loud as the other talk, 210 words: 4 without lips, 8 with them. There the
+app's ears agree and nobody asks this file.
+
+That shows that the parts work together, and no more. It is one person, and their talk is among those that the lesson was chosen from. 37 against 42 is too
+close to say how much the right lips did here.
+
 ## Not known
 
 Seconds on a smaller Mac than the one above. Real whispers at a desk: every room here is computed.
