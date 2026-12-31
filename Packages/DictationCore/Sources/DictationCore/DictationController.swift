@@ -1818,6 +1818,18 @@ public final class DictationController {
         }
     }
 
+    /// Sleep stops the open microphone. A full buffer also names its
+    /// session, so a late callback cannot stop a later dictation.
+    @discardableResult
+    public func stopEarly(session: DictationSessionID? = nil, saying notice: DictationNotice) -> Bool {
+        guard let take = nextTakes.last?.take ?? currentTake,
+              session == nil || session == take.id,
+              isNextTakeOpen || takeBeingSaid == take.id,
+              stopAtCaptureMemoryLimit(session: take.id) else { return false }
+        take.earlyStopNotice = notice
+        return true
+    }
+
     /// Capture reached its bounded in-memory safety limit while disk spill was
     /// unavailable. Finish the complete retained take through the ordinary
     /// transcription path, independent of hotkey/hands-free gesture policy.
@@ -6612,6 +6624,8 @@ public final class DictationController {
         _ session: DictationSessionID, saying notice: DictationNotice?, audioNotSaved: Bool = false,
         lostAudio: Duration? = nil
     ) async -> DictationNotice? {
+        let notice = notice ?? currentTake?.earlyStopNotice
+        currentTake?.earlyStopNotice = nil
         let amended: DictationNotice?
         if let amendTakeNotice {
             amended = amendTakeNotice(notice)
@@ -7137,6 +7151,11 @@ public final class DictationController {
     /// woke up after cancellation, otherwise he would have extinguished the new one already in progress.
     private func cleanup(session: DictationSessionID) async {
         guard isCurrent(session) else { return }
+        // A quiet ending may have had neither text nor a notice of its own.
+        if let notice = currentTake?.earlyStopNotice, !cancellationRequested {
+            await report(notice, session: session)
+            guard isCurrent(session) else { return }
+        }
         streamedSegments?.cancel()
         streamedSegments = nil
         earlyReadings?.cancel()
@@ -7747,6 +7766,7 @@ public final class DictationController {
         allowCancellation: Bool = false
     ) async -> Bool {
         guard isCurrent(session), allowCancellation || !cancellationRequested else { return false }
+        currentTake?.earlyStopNotice = nil
         onNotice?(notice)
         guard isCurrent(session), allowCancellation || !cancellationRequested else { return false }
         playAttentionOnce(for: notice, session: session, allowCancellation: allowCancellation)

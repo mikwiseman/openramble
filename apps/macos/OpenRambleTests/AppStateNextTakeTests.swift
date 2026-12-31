@@ -572,6 +572,9 @@ final class AppStateNextTakeTests: XCTestCase {
         try await until("both") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
         let isRecording = await harness.capture.isRecording
         XCTAssertFalse(isRecording)
+        try await until("stop notice") { await self.harness.overlay.notices.contains { $0.topic == .stoppedEarly } }
+        let shown = await harness.overlay.notices
+        XCTAssertEqual(shown.filter { $0.topic == .stoppedEarly }.map(\.isOfEarlierTake), [false])
     }
 
     func testDeleteAllForgetsWordsHiddenBehindTheSecondTake() async throws {

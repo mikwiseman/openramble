@@ -1313,6 +1313,32 @@ final class NextTakeTests: XCTestCase {
         XCTAssertEqual(inserter.pasted.count, 2)
     }
 
+    func testOnlyTheTakeCutOffBySleepOrAFullBufferSaysItStoppedEarly() async throws {
+        for sleep in [true, false] {
+            let controller = makeController()
+            var amended: [NoticeTopic?] = []
+            controller.amendTakeNotice = { amended.append($0?.topic); return $0 }
+            if !sleep { inserter.refuse("First.") }
+            try await sayTheFirst(controller)
+            let first = try XCTUnwrap(controller.currentSessionID)
+            press(controller)
+            try await until("next microphone") { await capture.opened.count == 2 }
+            let second = try XCTUnwrap(controller.lastAdmission)
+            let notice = DictationNotice(kind: .warning, topic: .stoppedEarly, message: "Cut off.")
+            XCTAssertFalse(controller.stopEarly(session: first, saying: notice))
+            XCTAssertTrue(controller.stopEarly(session: sleep ? nil : second, saying: notice))
+            XCTAssertFalse(controller.stopEarly(session: second, saying: notice))
+            inserter.setHeld(false)
+            await recognizer.letWrite(1)
+            await recognizer.letWrite(2)
+            try await until("both endings") { controller.state == .idle }
+            try await until("window finished") { await overlay.dismissCount > 0 }
+            XCTAssertEqual(amended, [sleep ? nil : .notPasted, .stoppedEarly])
+            let shown = await overlay.notices
+            XCTAssertEqual(shown.filter { $0.topic == .stoppedEarly }.map(\.isOfEarlierTake), [false])
+        }
+    }
+
     /// Without a model or with dictation off a press is nothing, as ever.
     func testAPressThatMayNotDictateOpensNothing() async throws {
         let controller = makeController()

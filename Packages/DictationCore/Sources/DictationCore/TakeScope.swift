@@ -11,6 +11,8 @@ public final class TakeScope: @unchecked Sendable {
     /// What time it is for everything that ends with `end`.
     let clock: any LipDeadlineClock
     @MainActor var microphone: String?
+    /// A sleep or full buffer can stop this microphone while an older take finishes.
+    @MainActor var earlyStopNotice: DictationNotice?
     @MainActor var voiceReading: UsualVoice.Reading?
     /// Outlives the capture buffers so shutdown still reaches a take waiting to paste.
     @MainActor var camera: EnglishHelperReads?

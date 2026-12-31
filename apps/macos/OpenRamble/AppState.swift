@@ -2568,8 +2568,6 @@ public final class AppState {
     /// its paste, and whether that key is up again. If the text landed, the
     /// person went on: the press starts its take once the paste is done.
     @ObservationIgnored private var pressDuringRecovery: (target: TargetApplication?, released: ContinuousClock.Instant?)?
-    /// A message that waits for the end of the session.
-    @ObservationIgnored private var noticeAfterSession: DictationNotice?
     @ObservationIgnored var microphoneLevelDriver: any MicrophoneLevelDriving
     /// How far the microphone was turned up in the take that is running or just ended.
     @ObservationIgnored var takeLevel: MicrophoneLevel?
@@ -3112,10 +3110,7 @@ public final class AppState {
                     // finish the complete retained take normally instead of
                     // dropping history or continuing into unrecoverable audio.
                     Task { @MainActor in
-                        guard let self,
-                              self.controller?.stopAtCaptureMemoryLimit(session: session) == true
-                        else { return }
-                        self.noticeAfterSession = Self.stoppedEarly(Self.soundNotSaved)
+                        self?.controller?.stopEarly(session: session, saying: Self.stoppedEarly(Self.soundNotSaved))
                     }
                 },
                 {
@@ -3577,7 +3572,6 @@ public final class AppState {
                 self?.currentDictationSession = state == .idle ? nil : self?.controller?.currentSessionID
                 self?.dictationState = state
                 self?.showSwitchMarks()
-                self?.flushNoticeAfterSession(state)
                 self?.goWhereItWasAsked()
                 self?.followAnswer()
                 // A take that ended without saying anything leaves nothing
@@ -3713,9 +3707,6 @@ public final class AppState {
                         )
                     }
                 }
-                // The kernel explained itself. Your own explanation on top of his words would be
-                // worse than silence: the session has one reason for ending, not two.
-                self?.noticeAfterSession = nil
             }
             controller.onHandsFreeChange = { [weak self] active in
                 // The monitor needs to know the mode: in it, a single press means
@@ -4528,8 +4519,7 @@ public final class AppState {
     /// not keep it, History's sentence joins the take's own notice, or the
     /// reason this app stopped the take, instead of hiding it or being hidden
     /// by it. Words that are there without their sound need no message.
-    private func takeEndingNotice(_ notice: DictationNotice?) -> DictationNotice? {
-        let said = notice ?? noticeAfterSession
+    private func takeEndingNotice(_ said: DictationNotice?) -> DictationNotice? {
         guard let problem = takeSaveNotice?.takeProblem() else { return said }
         guard problem == .dictation else {
             diagnostics.record(.dictationWarning, failureReason: .storage)
@@ -4543,7 +4533,6 @@ public final class AppState {
                 kind: .warning, topic: .notSaved, message: notKept, wordsDidNotLand: false, reason: .storage
             )
         }
-        noticeAfterSession = nil
         return DictationNotice(
             // Words History could not keep are no longer mere info.
             kind: said.kind == .info ? .warning : said.kind,
@@ -6132,8 +6121,7 @@ public final class AppState {
 
     /// What was said before bed has already been written down. Let's recognize it and not throw it away.
     private func stopRecordingForSleep() {
-        noticeAfterSession = Self.stoppedEarly(L10n.mac("Recording stopped early. Check the text."))
-        stopCurrentRecording()
+        controller?.stopEarly(saying: Self.stoppedEarly(L10n.mac("Recording stopped early. Check the text.")))
     }
 
     /// The computer woke up.
@@ -6509,17 +6497,6 @@ public final class AppState {
               !isRecyclingEngine
         else { return }
         pingEngine(deadline: .seconds(10))
-    }
-
-    /// Say what was waiting for the end of the session.
-    ///
-    /// It’s impossible to say right away: after stopping, the kernel redraws the panel
-    /// under “I recognize”, and the explanation lives on the screen for a split second. And say
-    /// it is necessary - otherwise it is not clear why the recording was cut off mid-sentence.
-    private func flushNoticeAfterSession(_ state: DictationState) {
-        guard state == .idle, let pending = noticeAfterSession else { return }
-        noticeAfterSession = nil
-        notify(pending)
     }
 
     /// Finish the running recording as a human would finish it.
