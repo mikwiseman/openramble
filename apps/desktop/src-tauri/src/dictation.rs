@@ -2968,6 +2968,7 @@ impl Dictation {
                             if !suppressed_all
                                 && !stranger
                                 && !truncated
+                                && !first.output.text.trim().is_empty()
                                 && heard_count == effective_words.len() =>
                         {
                             check
@@ -4133,6 +4134,7 @@ impl Dictation {
             }
         }
         self.clear_last_dictation();
+        self.second.forget_last();
         self.held.clear();
         let before = self.history.load();
         let cleared = self
