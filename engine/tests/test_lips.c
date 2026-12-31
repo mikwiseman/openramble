@@ -516,11 +516,42 @@ static void d_turn(double * x, int T, int heads, int hd) {
         }
 }
 
+// What the next d_encode hears, and whether its eyes are closed.
+static const float * d_ear;
+static int           d_ear_rows, d_shut;
+enum { EAR_DIM = 96 };
+
+static void add_ear(net * w, uint32_t mtype) {
+    add_vec(w, "ear.", "norm.weight", EAR_DIM, 0.1, 1.0);
+    add_vec(w, "ear.", "norm.bias", EAR_DIM, 0.05, 0.0);
+    add_lin(w, "ear.", "two", EAR_DIM, 2 * w->D, mtype, 1);
+    add_lin(w, "ear.", "into", w->D, w->D, mtype, 1);
+    add_lin(w, "ear.", "tail", w->D, w->D, mtype, 1);
+}
+
+// One row for each picture, zero where the hearing has ended. NULL when nothing is heard.
+static double * d_hear(const net * w, int T) {
+    if (!d_ear) return NULL;
+    double * h = droom((size_t) T * w->D), * in = droom(EAR_DIM), * n = droom(EAR_DIM), * two = droom((size_t) 2 * w->D);
+    for (int t = 0; t < T && t / 2 < d_ear_rows; ++t) {
+        for (int i = 0; i < EAR_DIM; ++i) in[i] = d_ear[(size_t) (t / 2) * EAR_DIM + i];
+        d_ln(in, n, EAR_DIM, find_t(w, "ear.norm.weight")->v, find_t(w, "ear.norm.bias")->v, 1e-5);
+        d_mul(find_t(w, "ear.two.weight")->v, find_t(w, "ear.two.bias")->v, EAR_DIM, 2 * w->D, n, 1, two);
+        for (int i = 0; i < w->D; ++i) h[(size_t) t * w->D + i] = d_gelu(two[(t & 1) * w->D + i]);
+    }
+    free(in); free(n); free(two);
+    return h;
+}
+
 static double * d_encode(const net * w, const uint8_t * lip, const uint8_t * face, int T) {
     const int D = w->D, FF = w->FF;
     double * fa = droom((size_t) T * D), * li = droom((size_t) T * D);
     d_see(w, "face.", face, T, fa);
     d_see(w, "lip.", lip, T, li);
+    if (d_shut) {
+        memset(fa, 0, sizeof(double) * (size_t) T * D);
+        memset(li, 0, sizeof(double) * (size_t) T * D);
+    }
     double * j = droom((size_t) T * 3 * D), * n = droom((size_t) T * 3 * D);
     const double * lng = find_t(w, "layer_norm.weight")->v, * lnb = find_t(w, "layer_norm.bias")->v;
     for (int t = 0; t < T; ++t) {
@@ -533,6 +564,11 @@ static double * d_encode(const net * w, const uint8_t * lip, const uint8_t * fac
     free(fa); free(li); free(j); free(n);
 
     double * a = droom((size_t) T * FF), * b = droom((size_t) T * FF), * c = droom((size_t) T * FF), * d = droom((size_t) T * FF);
+    double * h = d_hear(w, T);
+    if (h) {
+        d_mul(find_t(w, "ear.into.weight")->v, find_t(w, "ear.into.bias")->v, D, D, h, T, a);
+        for (size_t i = 0; i < (size_t) T * D; ++i) x[i] += a[i];
+    }
     char nm[96];
     for (int l = 0; l < w->enc_layers; ++l) {
         char p[32];
@@ -618,7 +654,11 @@ static double * d_encode(const net * w, const uint8_t * lip, const uint8_t * fac
         snprintf(nm, sizeof(nm), "%spost_layernorm.weight", p);   d_rms(x, a, find_t(w, nm)->v, T, D);
         memcpy(x, a, sizeof(double) * (size_t) T * D);
     }
-    free(a); free(b); free(c); free(d);
+    if (h) {
+        d_mul(find_t(w, "ear.tail.weight")->v, find_t(w, "ear.tail.bias")->v, D, D, h, T, a);
+        for (size_t i = 0; i < (size_t) T * D; ++i) x[i] += a[i];
+    }
+    free(a); free(b); free(c); free(d); free(h);
     return x;
 }
 
@@ -1526,6 +1566,295 @@ static void check_learned(uint32_t mtype, const char * label) {
     free_net(w); free_net(part); free_net(still);
 }
 
+// A reader that also hears, and one with closed eyes.
+static void check_ear(uint32_t mtype, const char * label) {
+    enum { T = 9 };
+    const double bar = mtype == ORE_T_F32 ? 5e-4 : 0.15;
+    net *        w   = make_net(mtype);
+    bytes        deaf_file = serialize(w, "flare-lips", NULL);
+    add_ear(w, mtype);
+    bytes            file = serialize(w, "flare-lips", NULL);
+    const char *     err  = "sentinel";
+    ore_lips_model * m    = ore_lips_model_open_memory(file.p, file.n, &err);
+    ore_lips_model * deaf = ore_lips_model_open_memory(deaf_file.p, deaf_file.n, NULL);
+    CHECK(m && deaf && err == NULL, "%s: refused: %s", label, err ? err : "?");
+    if (!m || !deaf) return;
+    CHECK(ore_lips_model_ear_dim(m) == EAR_DIM && ore_lips_model_ear_dim(deaf) == 0 && ore_lips_model_ear_dim(NULL) == 0,
+          "%s: width of the hearing", label);
+    CHECK(ore_lips_model_mark(m) == ore_lips_model_mark(deaf), "%s: the mark is about the reader's own norms", label);
+
+    uint8_t * lip  = (uint8_t *) malloc((size_t) T * LIPS_FRAME_PIXELS);
+    uint8_t * face = (uint8_t *) malloc((size_t) T * LIPS_FRAME_PIXELS);
+    make_frames(lip, face, T);
+    float ear[6 * EAR_DIM];
+    for (int i = 0; i < 6 * EAR_DIM; ++i) ear[i] = 0.4f + 3.0f * rnd_f();
+    const size_t n = (size_t) T * (size_t) w->D, size = n * sizeof(float);
+    float *      plain = (float *) malloc(size), * got = (float *) malloc(size), * other = (float *) malloc(size);
+    float *      first[4] = { NULL, NULL, NULL, NULL }, * own[4];
+    // rows of hearing (0: none), closed eyes. 5 rows are 10 pictures, one more than there are; 3 end before the pictures do.
+    const int how[4][2] = { { 5, 0 }, { 3, 0 }, { 5, 1 }, { 0, 1 } };
+    double *  ref[4];
+    double    ref_lp[4][64];
+    const int seq[3] = { 2, 11, 30 };
+    for (int i = 0; i < 4; ++i) {
+        d_ear      = how[i][0] ? ear : NULL;
+        d_ear_rows = how[i][0];
+        d_shut     = how[i][1];
+        ref[i]     = d_encode(w, lip, face, T);
+        d_decode_seq(w, ref[i], T, seq, 3, ref_lp[i]);
+    }
+    d_ear  = NULL;
+    d_shut = 0;
+    for (int i = 0; i < 4; ++i) own[i] = (float *) malloc(size); // what this table gave
+
+    const char * tables[] = { "generic", "neon", "avx512", "avx512+avx2", "avx2", "sse" };
+    for (size_t k = 0; k < sizeof(tables) / sizeof(*tables); ++k) {
+        for (int th = 1; th <= 3; th += 2) {
+            ore_lips * s = ore_lips_open_kernels(m, th, tables[k]);
+            ore_lips * z = ore_lips_open_kernels(deaf, th, tables[k]);
+            if (!s || !z) {
+                ore_lips_close(s);
+                ore_lips_close(z);
+                continue;
+            }
+            CHECK(ore_lips_encode(z, lip, face, T, plain) == ORE_OK && ore_lips_encode(s, lip, face, T, got) == ORE_OK &&
+                      memcmp(plain, got, size) == 0, "%s/%s: with nothing heard it reads otherwise", label, tables[k]);
+            for (int i = 0; i < 4; ++i) {
+                CHECK(ore_lips_set_ear(s, how[i][0] ? ear : NULL, how[i][0], EAR_DIM) == ORE_OK, "%s/%s: hand over", label, tables[k]);
+                const ore_status st = how[i][1] ? ore_lips_encode_shut(s, T, got) : ore_lips_encode(s, lip, face, T, got);
+                CHECK(st == ORE_OK && ore_lips_frames(s) == T, "%s/%s: way %d", label, tables[k], i);
+                const double off = rel_max_err(got, ref[i], n);
+                CHECK(off < bar, "%s/%s: way %d is %.5f off", label, tables[k], i, off);
+                float lp[64];
+                int   node = -1;
+                for (int q = 0; q < 3; ++q) CHECK(ore_lips_next(s, node, seq[q], lp, &node) == ORE_OK, "%s: next", label);
+                const double lp_off = rel_max_err(lp, ref_lp[i], (size_t) w->vocab);
+                CHECK(lp_off < bar, "%s/%s: way %d writes %.5f off", label, tables[k], i, lp_off);
+                memcpy(own[i], got, size);
+                if (!first[i]) {
+                    first[i] = (float *) malloc(size);
+                    memcpy(first[i], got, size);
+                } else if (strcmp(tables[k], "sse") != 0) {
+                    CHECK(memcmp(first[i], got, size) == 0, "%s: %s (%d threads) way %d differs", label, tables[k], th, i);
+                }
+            }
+            // Handed over while the pictures are still coming, and from the rows of the eyes.
+            CHECK(ore_lips_set_ear(s, NULL, 0, 0) == ORE_OK && ore_lips_begin(s) == ORE_OK &&
+                      ore_lips_feed(s, lip, face, 4) == ORE_OK && ore_lips_set_ear(s, ear, 5, EAR_DIM) == ORE_OK &&
+                      ore_lips_feed(s, lip + 4 * LIPS_FRAME_PIXELS, face + 4 * LIPS_FRAME_PIXELS, T - 4) == ORE_OK &&
+                      ore_lips_finish(s, got) == ORE_OK, "%s/%s: while it is fed", label, tables[k]);
+            CHECK(memcmp(own[0], got, size) == 0, "%s/%s: fed in pieces it hears otherwise", label, tables[k]);
+            memcpy(other, ore_lips_rows(s), size);
+            CHECK(ore_lips_encode_rows(s, other, T, got) == ORE_OK && memcmp(own[0], got, size) == 0,
+                  "%s/%s: from the rows of the eyes", label, tables[k]);
+            // Taken back, by NULL and by a trim.
+            CHECK(ore_lips_set_ear(s, NULL, 5, EAR_DIM) == ORE_OK && ore_lips_encode(s, lip, face, T, got) == ORE_OK &&
+                      memcmp(plain, got, size) == 0, "%s/%s: taken back it still hears", label, tables[k]);
+            CHECK(ore_lips_set_ear(s, ear, 5, EAR_DIM) == ORE_OK, "%s: again", label);
+            ore_lips_trim(s);
+            CHECK(ore_lips_encode(s, lip, face, T, got) == ORE_OK && memcmp(plain, got, size) == 0,
+                  "%s/%s: after a trim it still hears", label, tables[k]);
+            // What may not be handed over.
+            CHECK(ore_lips_set_ear(s, ear, 5, EAR_DIM - 32) == ORE_ERR_INVALID && ore_lips_set_ear(s, ear, -1, EAR_DIM) == ORE_ERR_INVALID &&
+                      ore_lips_set_ear(s, ear, ORE_LIPS_MAX_FRAMES + 1, EAR_DIM) == ORE_ERR_INVALID &&
+                      ore_lips_set_ear(NULL, ear, 5, EAR_DIM) == ORE_ERR_INVALID && ore_lips_set_ear(z, ear, 5, EAR_DIM) == ORE_ERR_INVALID &&
+                      ore_lips_encode_shut(NULL, T, NULL) == ORE_ERR_INVALID && ore_lips_encode_shut(s, -1, NULL) == ORE_ERR_INVALID &&
+                      ore_lips_encode_shut(s, ORE_LIPS_MAX_FRAMES + 1, NULL) == ORE_ERR_INVALID && ore_lips_encode_shut(s, 0, NULL) == ORE_OK,
+                  "%s/%s: what may not be handed over", label, tables[k]);
+            // Stopped, and without memory: refused, and right again afterwards.
+            CHECK(ore_lips_set_ear(s, ear, 5, EAR_DIM) == ORE_OK, "%s: again", label);
+            times_asked = 0;
+            stop_at     = 1;
+            ore_lips_set_abort(s, stop_cb, NULL);
+            CHECK(ore_lips_encode_shut(s, T, NULL) == ORE_ERR_ABORTED && ore_lips_frames(s) == 0, "%s/%s: stop", label, tables[k]);
+            ore_lips_set_abort(s, NULL, NULL);
+            CHECK(ore_lips_encode_shut(s, T, got) == ORE_OK && memcmp(own[2], got, size) == 0,
+                  "%s/%s: after a stop", label, tables[k]);
+            long left_out = 0;
+            for (refuse_at = 0; k == 0 && th == 1 && refuse_at < 200; ++refuse_at) {
+                ore_lips_trim(s);
+                asked = 0;
+                ore_status st = ore_lips_set_ear(s, ear, 5, EAR_DIM);
+                if (st == ORE_OK) st = ore_lips_encode_shut(s, T, got);
+                if (st == ORE_OK && asked <= refuse_at) break;
+                CHECK(st == ORE_ERR_MEMORY || st == ORE_OK, "%s/%s: refused memory %ld gives %d", label, tables[k], refuse_at, (int) st);
+                left_out += st == ORE_ERR_MEMORY;
+            }
+            refuse_at = -1;
+            CHECK((k > 0 || th > 1 || left_out > 4) && memcmp(own[2], got, size) == 0, "%s/%s: %ld places without memory", label, tables[k], left_out);
+            ore_lips_close(s);
+            ore_lips_close(z);
+        }
+    }
+    // Broken files: one of the layers missing, or of another width.
+    const char * const names[] = { "ear.norm.weight", "ear.norm.bias", "ear.two.weight", "ear.two.bias", "ear.into.weight",
+                                   "ear.into.bias",   "ear.tail.weight", "ear.tail.bias" };
+    for (size_t i = 0; i < sizeof(names) / sizeof(*names); ++i) {
+        for (int kind = 0; kind < 2; ++kind) {
+            tdesc *   t    = find_t(w, names[i]);
+            const int n_in = t->n_in;
+            const char was = t->name[4];
+            if (kind == 0) t->name[4] = 'x';
+            if (kind == 1) t->n_in = n_in / 2;
+            bytes            broken = serialize(w, "flare-lips", NULL);
+            ore_lips_model * q      = ore_lips_model_open_memory(broken.p, broken.n, NULL);
+            CHECK(q == NULL, "%s: %s broken (%d) still opened", label, names[i], kind);
+            ore_lips_model_close(q);
+            free(broken.p);
+            t->name[4] = was;
+            t->n_in    = n_in;
+        }
+    }
+    for (int i = 0; i < 4; ++i) { free(first[i]); free(own[i]); free(ref[i]); }
+    free(plain); free(got); free(other); free(lip); free(face);
+    ore_lips_model_close(m);
+    ore_lips_model_close(deaf);
+    free(file.p); free(deaf_file.p);
+    free_net(w);
+}
+
+// The same search told as simply as possible: every sentence is read again from its beginning in a session of its own.
+typedef struct { double sum; int n, w[ORE_LIPS_MAX_WRITTEN + 1]; } told;
+static void joined_chances(ore_lips * a, ore_lips * b, double weight, const int * w, int n, int V, double * out) {
+    float lp[2][64];
+    for (int side = 0; side < (b ? 2 : 1); ++side) {
+        int node = -1;
+        CHECK(ore_lips_next(side ? b : a, -1, 2, lp[side], &node) == ORE_OK, "simple search: begin");
+        for (int i = 0; i < n; ++i) CHECK(ore_lips_next(side ? b : a, node, w[i], lp[side], &node) == ORE_OK, "simple search: step");
+    }
+    double sum = 0;
+    for (int t = 0; t < V; ++t) sum += exp(out[t] = b ? weight * lp[0][t] + (1 - weight) * lp[1][t] : lp[0][t]);
+    for (int t = 0; t < V; ++t) out[t] -= log(sum);
+}
+static told simple_search(ore_lips * a, ore_lips * b, double weight, int beam, int V, int most) {
+    static told now[16], next[16];
+    told        best  = { -INFINITY, 0, { 0 } };
+    double      score = -INFINITY;
+    int         rows = 1, ended = 0;
+    memset(&now[0], 0, sizeof(now[0]));
+    for (int n = 1; n <= most && rows > 0 && ended < beam; ++n) {
+        static double lp[16][64];
+        for (int r = 0; r < rows; ++r) {
+            joined_chances(a, b, weight, now[r].w, now[r].n, V, lp[r]);
+            lp[r][0] = lp[r][1] = lp[r][3] = -99;
+        }
+        int kept = 0;
+        for (int i = 0; i < 2 * beam && i < rows * V && kept < beam; ++i) {
+            int    br = -1, bt = -1;
+            double top = -INFINITY;
+            for (int r = 0; r < rows; ++r) {
+                for (int t = 0; t < V; ++t) {
+                    if (now[r].sum + lp[r][t] > top) top = now[r].sum + lp[r][t], br = r, bt = t;
+                }
+            }
+            lp[br][bt] = -INFINITY;
+            if (bt == 2) {
+                ++ended;
+                if (top / n > score) score = top / n, best = now[br], best.sum = top;
+            } else {
+                next[kept]                  = now[br];
+                next[kept].w[next[kept].n++] = bt;
+                next[kept++].sum            = top;
+            }
+        }
+        memcpy(now, next, sizeof(now));
+        rows = kept;
+    }
+    return best;
+}
+
+static void check_two_looks(uint32_t mtype, const char * label) {
+    enum { T = 12 };
+    net * w = make_net(mtype);
+    add_ear(w, mtype);
+    // The end piece has to come up now and then: it gets a word's place that the net likes.
+    tdesc * e = find_t(w, "dec.embed_tokens.weight");
+    for (int i = 0; i < w->D; ++i) {
+        const float f = (float) (0.55 * (e->v[(size_t) 7 * w->D + i] + e->v[(size_t) 19 * w->D + i]));
+        memcpy(e->raw + 4 * ((size_t) 2 * w->D + i), &f, 4);
+        e->v[(size_t) 2 * w->D + i] = f;
+    }
+    bytes            file = serialize(w, "flare-lips", NULL);
+    ore_lips_model * m    = ore_lips_model_open_memory(file.p, file.n, NULL);
+    CHECK(m != NULL, "%s: refused", label);
+    if (!m) return;
+    uint8_t * lip  = (uint8_t *) malloc((size_t) T * LIPS_FRAME_PIXELS);
+    uint8_t * face = (uint8_t *) malloc((size_t) T * LIPS_FRAME_PIXELS);
+    make_frames(lip, face, T);
+    float ear[6 * EAR_DIM];
+    int   ended = 0, longest = 0;
+    for (int turn = 0; turn < 4; ++turn) {
+        for (int i = 0; i < 6 * EAR_DIM; ++i) ear[i] = 3.0f * rnd_f();
+        ore_lips * s[4];
+        for (int i = 0; i < 4; ++i) {
+            s[i] = ore_lips_open_kernels(m, 2, NULL);
+            CHECK(ore_lips_set_ear(s[i], ear, 6, EAR_DIM) == ORE_OK, "%s: hand over", label);
+            CHECK((i & 1 ? ore_lips_encode_shut(s[i], T, NULL) : ore_lips_encode(s[i], lip, face, T, NULL)) == ORE_OK, "%s: look", label);
+        }
+        const float weights[] = { 0.6f, 0.3f, 1.0f };
+        for (int i = 0; i < 6; ++i) {
+            const int   alone = i >= 3, beam = 1 + 3 * (i % 3 != 1);
+            const float share = weights[i % 3];
+            int         got[ORE_LIPS_MAX_WRITTEN], n = -1;
+            float       sure = 1.0f, again = 1.0f;
+            CHECK(ore_lips_two_write(s[0], alone ? NULL : s[1], share, beam, got, &n, &sure) == ORE_OK, "%s: write", label);
+            const told want = simple_search(s[2], alone ? NULL : s[3], share, beam, w->vocab, T / 3 + 8);
+            CHECK(n == want.n && memcmp(got, want.w, (size_t) n * sizeof(int)) == 0, "%s: turn %d way %d wrote another sentence (%d, %d)",
+                  label, turn, i, n, want.n);
+            CHECK(isinf(want.sum) ? isinf(sure) : fabs(sure - want.sum) < 2e-3, "%s: sure %.4f, not %.4f", label, sure, want.sum);
+            if (!isinf(sure)) {
+                CHECK(ore_lips_two_sure(s[0], alone ? NULL : s[1], share, got, n, &again) == ORE_OK && fabsf(again - sure) < 2e-3f,
+                      "%s: asked again %.4f, not %.4f", label, again, sure);
+                ++ended;
+                longest = ORE_MAX(longest, n);
+            }
+            // A sentence that is given, against the simple sum.
+            const int given[5] = { 9, 3, 30, 9, 41 };
+            double    sum = 0, lp[64];
+            for (int q = 0; q <= 5; ++q) {
+                joined_chances(s[2], alone ? NULL : s[3], share, given, q, w->vocab, lp);
+                sum += lp[q < 5 ? given[q] : 2];
+            }
+            CHECK(ore_lips_two_sure(s[1], NULL, 1.0f, given, 0, &again) == ORE_OK && again < 0, "%s: the empty sentence", label);
+            CHECK(ore_lips_two_sure(s[0], alone ? NULL : s[1], share, given, 5, &again) == ORE_OK && fabs(again - sum) < 2e-3,
+                  "%s: a given sentence %.4f, not %.4f", label, again, sum);
+        }
+        int   got[ORE_LIPS_MAX_WRITTEN], n = 5;
+        float sure = 1.0f;
+        CHECK(ore_lips_two_write(NULL, s[1], 0.6f, 4, got, &n, &sure) == ORE_ERR_INVALID && n == 0 && isinf(sure) &&
+                  ore_lips_two_write(s[0], s[0], 0.6f, 4, got, &n, NULL) == ORE_ERR_INVALID &&
+                  ore_lips_two_write(s[0], s[1], 1.5f, 4, got, &n, NULL) == ORE_ERR_INVALID &&
+                  ore_lips_two_write(s[0], s[1], NAN, 4, got, &n, NULL) == ORE_ERR_INVALID &&
+                  ore_lips_two_write(s[0], s[1], 0.6f, 0, got, &n, NULL) == ORE_ERR_INVALID &&
+                  ore_lips_two_write(s[0], s[1], 0.6f, 17, got, &n, NULL) == ORE_ERR_INVALID &&
+                  ore_lips_two_write(s[0], s[1], 0.6f, 4, NULL, &n, NULL) == ORE_ERR_INVALID &&
+                  ore_lips_two_write(s[0], s[1], 0.6f, 4, got, NULL, NULL) == ORE_ERR_INVALID &&
+                  ore_lips_two_sure(s[0], s[1], 0.6f, NULL, 2, &sure) == ORE_ERR_INVALID &&
+                  ore_lips_two_sure(s[0], s[1], 0.6f, got, ORE_LIPS_MAX_NEXT, &sure) == ORE_ERR_INVALID &&
+                  ore_lips_two_sure(s[0], s[1], 0.6f, got, 0, NULL) == ORE_ERR_INVALID, "%s: what may not be asked", label);
+        // Stopped in the middle, and without memory.
+        times_asked = 0;
+        stop_at     = 9;
+        ore_lips_set_abort(s[1], stop_cb, NULL);
+        CHECK(ore_lips_two_write(s[0], s[1], 0.6f, 4, got, &n, &sure) == ORE_ERR_ABORTED && n == 0 && isinf(sure), "%s: stop", label);
+        ore_lips_set_abort(s[1], NULL, NULL);
+        for (refuse_at = 0; refuse_at < 2; ++refuse_at) {
+            asked = 0;
+            CHECK(ore_lips_two_write(s[0], s[1], 0.6f, 4, got, &n, &sure) == ORE_ERR_MEMORY && n == 0, "%s: without memory %ld", label, refuse_at);
+        }
+        refuse_at = asked = 0;
+        CHECK(ore_lips_two_sure(s[0], s[1], 0.6f, got, 0, &sure) == ORE_ERR_MEMORY && isinf(sure), "%s: sure without memory", label);
+        refuse_at = -1;
+        ore_lips_trim(s[1]);
+        CHECK(ore_lips_two_write(s[0], s[1], 0.6f, 4, got, &n, &sure) == ORE_ERR_INVALID, "%s: a look that is gone", label);
+        for (int i = 0; i < 4; ++i) ore_lips_close(s[i]);
+    }
+    CHECK(ended >= 6 && longest >= 2, "%s: only %d sentences came to an end, the longest of %d", label, ended, longest);
+    ore_lips_model_close(m);
+    free(lip); free(face); free(file.p);
+    free_net(w);
+}
+
 int main(int argc, char ** argv) {
     const char * path = argc > 1 ? argv[1] : "lips_selftest.gguf";
     check_accuracy_and_pieces(path, ORE_T_F32, "f32");
@@ -1534,6 +1863,10 @@ int main(int argc, char ** argv) {
     check_embedded_vocab();
     check_learned(ORE_T_F32, "learned f32");
     check_learned(ORE_T_Q8_0, "learned q8_0");
+    check_ear(ORE_T_F32, "ear f32");
+    check_ear(ORE_T_Q8_0, "ear q8_0");
+    check_two_looks(ORE_T_F32, "two looks f32");
+    check_two_looks(ORE_T_Q8_0, "two looks q8_0");
     remove(path);
     if (failures == 0) printf("ok: ore_lips\n");
     return failures == 0 ? 0 : 1;

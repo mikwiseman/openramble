@@ -27,6 +27,7 @@ enum {
     LIPS_CROP_PIXELS    = ORE_LIPS_CROP_SIZE * ORE_LIPS_CROP_SIZE,
     LIPS_STEM_IN        = 80, // 5 frames * 4 * 4 pixels
     LIPS_MAX_RANK       = 64, // of what a lesson adds beside a matrix
+    LIPS_MAX_EAR        = 2048, // numbers in one row of hearing
 };
 
 // The norms of a Conformer layer.
@@ -112,6 +113,11 @@ struct ore_lips_model {
     lips_dec_layer dec[LIPS_MAX_DEC_LAYERS];
     const float *  dg, * db;
     const float *  emb; // [vocab][d_model] F32
+    // Optional layers that bring in what a recognizer heard (see ore_lips_set_ear). ear_dim 0: none.
+    int            ear_dim;            // e.g. 1024
+    const float *  ear_ng, * ear_nb;   // [ear_dim]
+    lips_lin       ear_two;            // ear_dim -> 2 * d_model: one row of hearing lasts two pictures
+    lips_lin       ear_into, ear_tail; // d_model -> d_model, added before and after the Conformer
     // Optional embedded dict.wrd.txt and spm.model metadata (zero-copy strings into mapped GGUF).
     int            has_dict;
     const char **  dict_piece;     // [vocab]
@@ -148,6 +154,7 @@ enum {
     LB_FACE_OUT, LB_LIP_OUT, LB_JOIN_IN, LB_JOIN_NORM, LB_JOINED,
     LB_ENC, LB_ENC_A, LB_ENC_B, LB_ENC_C, LB_ENC_D,
     LB_DEC_X, LB_DEC_A, LB_DEC_B, LB_DEC_KV, LB_DEC_F,
+    LB_EAR, LB_EAR_NORM, LB_EAR_H,
     LB_COUNT
 };
 
@@ -180,6 +187,9 @@ struct ore_lips {
     int       stage_cap;        // frame capacity of stage_lip / stage_face
     uint8_t * stage_lip;
     uint8_t * stage_face;
+
+    // Rows of hearing in LB_EAR for the encodings to come, 0 when nothing was heard.
+    int ear_rows;
 
     // Encoded clip state.
     int     T;

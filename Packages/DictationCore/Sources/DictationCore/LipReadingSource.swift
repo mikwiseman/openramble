@@ -264,6 +264,8 @@ public struct LipReadingSource: Sendable {
     /// no face so mark-anchored `M_NoCam` can still filter strangers without a
     /// face. Defaults to `nil`.
     public let ownerVoiceProvider: (@Sendable (_ samples: [Float], _ sampleRate: Int) async -> LipVoiceMatchGate.VoiceLikeness?)?
+    /// Who reads Russian words again that were spoken aloud, in one person's own trial.
+    public var russian: RussianLipsSource?
 
     public init(
         config: LipReadingPolicy.Configuration,
