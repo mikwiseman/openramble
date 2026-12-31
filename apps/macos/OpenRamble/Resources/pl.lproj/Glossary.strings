@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Gotowe. Przytrzymaj %@ i mów.";
 "Listening. Press %@ to finish." = "Słucham. Naciśnij %@, aby zakończyć.";
 "Paused. Press %@ to finish." = "Wstrzymano. Naciśnij %@, aby zakończyć.";
-"only your microphone" = "tylko Twój mikrofon";
+"only your microphone" = "bez dźwięku Maca";
 "not your microphone" = "bez Twojego mikrofonu";
 "no sound coming in" = "nie dociera dźwięk";
 
@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Usunąć starsze dyktowania?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Jeśli nie powstał tekst, dźwięk może pozostać, dopóki nie zakończysz Ramble. Niedokończone dyktowania czekają w menu w pozycji „Odzyskane nagrania”. Ramble usuwa je po 7 dniach albo przy następnym otwarciu.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Jeśli nie powstał tekst, dźwięk może pozostać, dopóki nie zakończysz Ramble. Niedokończone dyktowania czekają w menu w pozycji „Odzyskane nagrania”. Gdy Ramble jest otwarty, usuwa nagrania starsze niż 7 dni. Jeśli folder się zapełni, może je usunąć wcześniej.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Zapisane dyktowania i ich dźwięk zostaną usunięte, w tym przypięte dyktowania i dźwięk z folderu „Odzyskane nagrania”.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Dyktowania starsze niż %@ i ich nagrania zostaną usunięte z tego Maca. Przypięte pozostaną.";
 "Export or delete" = "Eksportuj lub usuń";
@@ -180,7 +180,7 @@
 "my voice" = "z moim głosem";
 "no voice" = "bez głosu";
 "the Mac’s sound" = "z dźwiękiem Maca";
-"no sound" = "bez dźwięku";
+"no sound" = "bez dźwięku Maca";
 "my camera" = "z moją kamerą";
 "no camera" = "bez kamery";
 
@@ -336,7 +336,7 @@
 
 /* HomeRules */
 "%@ saved, compared with typing" = "%@ szybciej niż na klawiaturze";
-"%@ saved" = "oszczędzone %@";
+"%@ saved" = "zaoszczędzono %@";
 "%@ in a row" = "%@ z rzędu";
 
 /* ChosenPage */
@@ -504,10 +504,10 @@
 "Whispers" = "Szept";
 "Lips" = "Usta";
 "Year" = "Rok";
-"%@ spoken, not typed." = "%@ – powiedziane, nie wpisane.";
+"%@ spoken, not typed." = "%@ głosem, bez klawiatury.";
 "I talk most around %@." = "Najwięcej mówię około %@.";
 "My fastest dictation: %@." = "Moje najszybsze dyktowanie: %@.";
-"%@ words a minute" = "%@ słów na minutę";
+"%@ words a minute" = "%@ sł./min";
 "Usually %@. People type about %@." = "Zwykle %@. Ludzie piszą z prędkością około %@.";
 "How often do I say %@?" = "Jak często mówię %@?";
 "Not yet." = "Jeszcze ani razu.";
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "„Nikt inny nie musi tego słyszeć.”";
 "Whispering works in any app, too." = "Szept też działa w każdej aplikacji.";
 "Lip reading added the underlined words." = "Podkreślone słowa dodało czytanie z ruchu warg.";
-"Lip reading took out words that someone else said." = "Czytanie z ruchu warg usunęło słowa, które powiedział ktoś inny.";
+"Lip reading took out words that someone else said." = "Czytanie z ruchu warg usunęło niektóre słowa.";
 "Lip reading changed nothing this time." = "Tym razem czytanie z ruchu warg niczego nie zmieniło.";
 "That was your normal voice, not a whisper. Try again, softer." = "To był zwykły głos, a nie szept. Spróbuj jeszcze raz, ciszej.";
 "Add my whisper" = "Dodaj mój szept";

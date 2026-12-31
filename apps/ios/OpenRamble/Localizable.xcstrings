@@ -11174,7 +11174,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopiuje je, gdy jest gotowe. Schowek zostaje na tym urządzeniu (%@)."
+            "value": "Kopiuje tekst dyktowany w aplikacji tylko do schowka na tym urządzeniu (%@)."
           }
         },
         "pt": {
@@ -18798,7 +18798,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Każde dyktowanie zachowuje nagranie. Stuknij w dowolne słowo, aby usłyszeć ten moment."
+            "value": "Otwórz zapisane dyktowanie z nagraniem i stuknij w słowo, aby je usłyszeć."
           }
         },
         "pt": {
@@ -28892,7 +28892,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nie ma jeszcze żadnych dyktowań."
+            "value": "Brak dostępnego tekstu z zapisanych dyktowań."
           }
         },
         "pt": {
@@ -48289,7 +48289,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nie udało się odczytać tego dźwięku."
+            "value": "Ramble nie może otworzyć pliku lub zapisać dyktowania."
           }
         },
         "pt": {
@@ -52157,7 +52157,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Słowa Twojego ostatniego dyktowania."
+            "value": "Ostatnie zapisane dyktowanie zawierające tekst."
           }
         },
         "pt": {
@@ -59005,7 +59005,7 @@
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zapisuje słowa wypowiedziane w pliku audio, na tym urządzeniu. Plik zostaje zachowany jako dyktowanie w Ramble."
+            "value": "Zapisuje słowa wypowiedziane w pliku audio, na tym urządzeniu. W tym celu Ramble musi mieć możliwość zapisania dyktowania."
           }
         },
         "pt": {
