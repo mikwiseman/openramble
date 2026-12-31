@@ -159,6 +159,7 @@ test("the Android keyboard picker uses the same translated name as Settings", ()
 test("neither Stop nor the time limit promises to save a recording", () => {
   const saves = {
     en: /kept|keeps/iu,
+    bg: /запазен|запазва/iu,
   };
   const promises = [];
   for (const [code, verb] of Object.entries(saves)) {
