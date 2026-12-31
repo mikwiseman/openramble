@@ -30,6 +30,7 @@ static int test_reserve(ore_qact * a, int rows, int n, int block) {
 #define calloc test_calloc
 #define realloc test_realloc
 #include "../src/ore_scribe.c"
+#include "mapped_pages.h"
 #undef ore_alloc
 #undef ore_qact_reserve
 #undef calloc
@@ -977,6 +978,8 @@ static void check_network(const char * path, uint32_t type, int other, const cha
                       memcmp(once, s->sound, N * sizeof(float)) == 0,
                   "%s: a second reading on the graphics processor differs", what);
             free(once);
+            CHECK(copied_pages(ore_gguf_base(m->g), ore_gguf_file_bytes(m->g)) == 0,
+                  "%s: the graphics processor made its own copy of the model file", what);
             if (c % 2) check_guesses(w, s, clip, n, what);
             check_judge(w, s, clip, n, exact ? 1e-2 : 0.3, what);
             CHECK(s->timings.graphics, "%s: judging fell back to the processor", what);
@@ -2394,6 +2397,8 @@ static void check_voice_lock(const char * path) {
                 CHECK(ore_scribe_set_speaker_cond(sgpu, e0, fddt_ref, fT_ref) == ORE_OK &&
                           ore_scribe_run(sgpu, c_lk, n_lk, "en") == ORE_OK && sgpu->timings.graphics,
                       "run_locked: seq gpu");
+                CHECK(m->lock->is_mmap && copied_pages(m->lock->base, m->lock->size) == 0,
+                      "run_locked: the graphics processor made its own copy of the lesson");
                 float * ref_snd_gpu = (float *) malloc(N_lk * sizeof(float));
                 char *  ref_txt_gpu = strdup(ore_scribe_text(sgpu));
                 memcpy(ref_snd_gpu, sgpu->sound, N_lk * sizeof(float));

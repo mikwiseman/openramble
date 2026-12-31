@@ -182,7 +182,10 @@ static int map_file(ore_gguf * g, const char * path) {
     if (fd < 0) return 0;
     struct stat st;
     if (fstat(fd, &st) != 0 || st.st_size <= 0) { close(fd); return 0; }
-    void * p = mmap(NULL, (size_t) st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
+    // Shared, although nobody writes: of a private mapping Metal makes a copy of
+    // every page it reads, the whole model once more as memory that can only go
+    // to the swap. Shared pages belong to the file, and macOS may drop them.
+    void * p = mmap(NULL, (size_t) st.st_size, PROT_READ, MAP_SHARED, fd, 0);
     close(fd);
     if (p == MAP_FAILED) return 0;
     g->base = (const uint8_t *) p;
