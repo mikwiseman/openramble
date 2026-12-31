@@ -181,6 +181,7 @@ test("neither Stop nor the time limit promises to save a recording", () => {
     ro: /păstrată|păstrează/iu,
     ru: /сохранится|сохраняет/iu,
     sk: /uložená|uloží/iu,
+    sl: /ohrani/iu,
   };
   const promises = [];
   for (const [code, verb] of Object.entries(saves)) {
