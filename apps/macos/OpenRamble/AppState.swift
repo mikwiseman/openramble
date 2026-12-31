@@ -3481,6 +3481,10 @@ public final class AppState {
             controller.onOthersOnly = { audio in
                 engineLog.notice("voice lock others only audio=\(String(format: "%.2f", audio.appSeconds), privacy: .public)s")
             }
+            controller.hasWhisperedVoiceMark = { [weak self] in
+                guard let self else { return false }
+                return self.voiceLockEnabled && self.hasWhisperedVoiceMark
+            }
             controller.whisperVoice = { [weak self] samples in
                 guard let self else { return nil }
                 let active = await MainActor.run { self.voiceLockEnabled && self.hasWhisperedVoiceMark }

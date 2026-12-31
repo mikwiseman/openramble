@@ -805,8 +805,8 @@ extension DictationController {
         return WhisperMode.assess(hasWhisperedMark: true, steps: voice.whisperSteps).isActive
     }
 
-    /// Whether a whisper is most likely somebody else's: `WhisperMode.isUnlikeThePerson`. Asked
-    /// only where Ramble knows the person's whisper: nobody else has a `listener`.
+    /// A comparison with the taught whisper can keep somebody else's words out.
+    /// If that comparison ran out of time, leave the words in History too.
     func isSomebodyElsesWhisper(
         _ samples: [Float], by listener: LeadingEarSource.Listener?, in scope: TakeScope, refused: RefusedSound,
         retryUntil: ContinuousClock.Instant? = nil
@@ -818,11 +818,14 @@ extension DictationController {
         ) {
             return WhisperMode.isUnlikeThePerson(voice.whisperSteps)
         }
+        guard hasWhisperedVoiceMark?() != false, samples.count <= Self.longestWhisper else { return false }
+        let door = SecondReadingDoor(refused)
         // Releasing the next key ends optional waits, including an unfinished voice check.
         // That take may already be gone. Give the check only the time left in the blank reading.
-        guard let retryUntil, lastAdmission != scope.id, scope.isAlive, scope.remaining() == .zero,
-              samples.count <= Self.longestWhisper else { return false }
-        let allowed = SecondReadingDoor(refused).allowedAudio(in: samples)
+        guard let retryUntil, lastAdmission != scope.id, scope.isAlive, scope.remaining() == .zero else {
+            return scope.whisperCheckTimedOut(ranges: door.allowedRanges(in: samples.indices))
+        }
+        let allowed = door.allowedAudio(in: samples)
         guard !allowed.isEmpty else { return false }
         let left = ContinuousClock.now.duration(to: retryUntil)
         guard left > .zero else { return true }

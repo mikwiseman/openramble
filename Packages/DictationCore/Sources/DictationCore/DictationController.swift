@@ -805,6 +805,9 @@ public final class DictationController {
     /// Optional whisper-voice listener used when a whispered mark is active even
     /// if no second-ear helper is installed. Falls back from `secondEar?.whisperVoice`.
     public var whisperVoice: LeadingEarSource.Listener?
+    /// The Mac installs its fallback even without a lesson. If no time was left to
+    /// ask it, a missing lesson must not be mistaken for a missed comparison.
+    public var hasWhisperedVoiceMark: (@MainActor () -> Bool)?
     /// Optional ordinary spoken-mark recognition used when whisper mode wrote
     /// nothing and `EmptyTakeFallback` confirms the take fits the owner by the
     /// ordinary spoken measure. Must still run with spoken Voice Lock on.
