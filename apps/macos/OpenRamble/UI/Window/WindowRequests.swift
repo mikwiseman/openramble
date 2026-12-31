@@ -64,6 +64,7 @@ extension WindowModel {
             asksAboutLips = true
         case .page(.recordScreen): askForTheScreen(from: visit)
         case .page(.welcome): walkAround()
+        case .page(.settings): openSettings(.dictation)
         case let .page(page): go(to: page)
         case let .settings(group): openSettings(group)
         case let .setting(setting): openSettings(setting.group, at: setting)

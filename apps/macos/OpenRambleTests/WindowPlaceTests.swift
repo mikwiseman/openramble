@@ -126,6 +126,28 @@ final class WindowPlaceTests: XCTestCase {
         XCTAssertEqual(window.isListHidden, true, "what the person folded away stays away")
     }
 
+    /// ⌘, (and `.page(.settings)`) always opens Settings at its first page, not the last sub-page visited.
+    @MainActor
+    func testSettingsShortcutOpensTheFirstPageOfSettings() {
+        let window = WindowModel()
+        window.carryOut(.setting(.recordKeys))
+        XCTAssertEqual(window.settingsGroup, .shortcuts)
+        XCTAssertEqual(window.pointedSetting, .recordKeys)
+
+        window.carryOut(.page(.home))
+        window.carryOut(.page(.settings))
+        XCTAssertEqual(window.page, .settings)
+        XCTAssertEqual(window.settingsGroup, .dictation)
+        XCTAssertNil(window.pointedSetting)
+
+        window.carryOut(.settings(.ramble))
+        window.carryOut(.page(.home))
+        window.carryOut(.settings(.dictation))
+        XCTAssertEqual(window.page, .settings)
+        XCTAssertEqual(window.settingsGroup, .dictation)
+        XCTAssertNil(window.pointedSetting)
+    }
+
     @MainActor
     func testReturnAndEscapeBelongToTheSearchWhileItIsTyped() {
         let window = WindowModel()

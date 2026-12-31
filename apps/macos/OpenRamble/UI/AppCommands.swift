@@ -10,7 +10,7 @@ struct AppCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .appSettings) {
-            Button(L10n.tr("Settings…")) { show(.page(.settings)) }
+            Button(L10n.tr("Settings…")) { show(.settings(.dictation)) }
                 .keyboardShortcut(",", modifiers: .command)
         }
         CommandGroup(replacing: .newItem) {
