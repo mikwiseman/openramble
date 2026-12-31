@@ -445,10 +445,9 @@ final class ScreenReaderTests: XCTestCase {
         state.makeGameMicrophone = { _ in mic }
         await state.refreshModelState()
         state.reloadHistoryForTests()
-        func kept() -> [String: String] {
-            harness.defaults.dictionaryRepresentation()
-                .filter { !$0.key.hasPrefix("NS") && !$0.key.hasPrefix("Apple") }
-                .mapValues { String(describing: $0) }
+        // Ramble's own settings alone: macOS writes into the common ones whenever it likes.
+        func kept() -> [String: String]? {
+            harness.defaults.persistentDomain(forName: harness.suiteName)?.mapValues { String(describing: $0) }
         }
 
         for size in [NSSize(width: 1_180, height: 760), NSSize(width: 620, height: 560)] {
@@ -458,7 +457,7 @@ final class ScreenReaderTests: XCTestCase {
             let window = show(state, model)
             window.setContentSize(size)
             try await Task.sleep(for: .milliseconds(200))
-            let before = kept()
+            let before = try XCTUnwrap(kept())
 
             state.startOnboardingReplay()
             model.carryOut(.page(.welcome))

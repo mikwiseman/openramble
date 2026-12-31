@@ -886,7 +886,8 @@ final class OverlayModel: ObservableObject {
         announceContent()
     }
 
-    /// The take went hands-free, or stopped being so.
+    /// The take went hands-free, or stopped being so. Only this ends it: `hide()` can come late, when
+    /// the next take is hands-free already.
     func setHandsFree(finishKey: String?, teaches: Bool = false) {
         guard handsFreeFinishKey != finishKey else { return }
         teachesFinishKey = teaches
@@ -1004,8 +1005,6 @@ final class OverlayModel: ObservableObject {
             // The next dictation gets its tone again.
             hasCuedThisTake = false
             hasCuedHandsFree = false
-            // Hands-free belongs to one take, like the model wait.
-            handsFreeFinishKey = nil
             // The next block comes up under a pointer that only lies there.
             setPointed(false)
             isRamblePaused = false
