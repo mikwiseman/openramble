@@ -273,12 +273,8 @@ final class HistoryLineTests: XCTestCase {
     }
 
     func testTheYearIsSharedAsAPictureWithItsYearInTheName() async throws {
-        let numbers = numbers
-        var shared = await NumbersView.shared(numbers, in: EnvironmentValues())
-        // Without a picture the words go out, also when a busy simulator drew none: see `inThreeTurns`.
-        for _ in 1...2 where !(shared is URL) {
-            shared = await NumbersView.shared(numbers, in: EnvironmentValues())
-        }
+        // One try is enough, also on a machine whose graphics are busy: the processor draws it.
+        let shared = await NumbersView.shared(numbers, in: EnvironmentValues())
         let file = try XCTUnwrap(shared as? URL)
         let year = Calendar(identifier: .gregorian).component(.year, from: .now)
         XCTAssertEqual(file.lastPathComponent, "Ramble \(year).png")
@@ -286,6 +282,10 @@ final class HistoryLineTests: XCTestCase {
         let about = try XCTUnwrap(CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any])
         XCTAssertEqual(about[kCGImagePropertyPixelWidth] as? Int, 2160)
         XCTAssertEqual(about[kCGImagePropertyPixelHeight] as? Int, 2700)
+        let picture = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
+        let bytes = try XCTUnwrap(picture.dataProvider?.data as Data?), across = 1080 * picture.bitsPerPixel / 8
+        let shades = Set((0..<270).map { bytes[$0 * 10 * picture.bytesPerRow + across] })
+        XCTAssertGreaterThan(shades.count, 4, "there is a drawing on it")
         let attached = XCTAttachment(contentsOfFile: file)
         attached.lifetime = .keepAlways
         add(attached)

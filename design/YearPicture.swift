@@ -99,7 +99,9 @@ struct YearPicture: View {
         image(days, words: words, in: environment).flatMap(png)
     }
 
-    /// The same before it is packed. Only this needs the main actor.
+    /// The same before it is packed. Only this needs the main actor. The
+    /// processor draws it: graphics that are busy, or that a phone forbids once
+    /// the app has left the screen, hand over an image with nothing in it.
     @MainActor
     static func image(_ days: [YearDay], words: String, in environment: EnvironmentValues) -> CGImage? {
         let picture = YearPicture(days: days, words: words, isOnPaper: true)
@@ -107,10 +109,18 @@ struct YearPicture: View {
             .environment(\.colorScheme, environment.colorScheme)
             .environment(\.layoutDirection, environment.layoutDirection)
             .environment(\.locale, environment.locale)
-        let renderer = ImageRenderer(content: picture)
-        renderer.scale = 2
-        renderer.isOpaque = true
-        return renderer.cgImage
+        let scale = 2.0
+        var image: CGImage?
+        ImageRenderer(content: picture).render(rasterizationScale: scale) { size, draw in
+            guard let colours = CGColorSpace(name: CGColorSpace.sRGB), let sheet = CGContext(
+                data: nil, width: Int(size.width * scale), height: Int(size.height * scale),
+                bitsPerComponent: 8, bytesPerRow: 0, space: colours, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+            ) else { return }
+            sheet.scaleBy(x: scale, y: scale)
+            draw(sheet)
+            image = sheet.makeImage()
+        }
+        return image
     }
 
     nonisolated static func png(_ image: CGImage) -> Data? {
