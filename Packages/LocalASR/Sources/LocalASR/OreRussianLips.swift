@@ -9,6 +9,9 @@ import ORE
 /// It only opens the file that somebody laid there by hand. It never downloads anything, and writes
 /// no picture, no sound and no word to disk or to a log. One take is read at a time, and a newer one
 /// stops the work of the one before.
+///
+/// Half of the work needs only the pictures. `lookAhead` does it while the recognizer still listens, and
+/// `read` goes on from there. Without it `read` does everything itself, with the same numbers.
 public final class OreRussianLips: RussianLipsReading, @unchecked Sendable {
     /// How much of a next piece the open eyes decide. The rest is the same take read with closed eyes.
     private static let openEyes: Float = 0.6
@@ -18,6 +21,8 @@ public final class OreRussianLips: RussianLipsReading, @unchecked Sendable {
     private let queue = DispatchQueue(label: "is.waiwai.dictation.russian-lips", qos: .userInitiated)
     private let lock = NSLock()
     private var stop: Stop?
+    /// Of the look ahead. The question about the same take doesn't stop it, the next take does.
+    private var early: Stop?
     /// Only on `queue`.
     private var open: Open?
     private var pressure: DispatchSourceMemoryPressure?
@@ -40,8 +45,27 @@ public final class OreRussianLips: RussianLipsReading, @unchecked Sendable {
 
     /// Gives the memory back. A take that is being read ends first, without an answer.
     public func rest() {
-        lock.withLock { stop }?.now()
+        lock.withLock { [stop, early] }.forEach { $0?.now() }
         queue.async { [self] in open = nil }
+    }
+
+    public func lookAhead(at film: LipCropSequence, until end: ContinuousClock.Instant) async {
+        let early = Stop(at: end)
+        lock.withLock {
+            self.stop?.now()
+            self.early?.now()
+            self.early = early
+        }
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                queue.async { [self] in
+                    if !early.isAsked { _ = opened()?.look(at: film, until: early) }
+                    continuation.resume()
+                }
+            }
+        } onCancel: {
+            early.now()
+        }
     }
 
     public func read(_ take: RussianLips.Take) async -> RussianLips.Answer? {
@@ -92,76 +116,114 @@ public final class OreRussianLips: RussianLipsReading, @unchecked Sendable {
         func now() { lock.withLock { asked = true } }
     }
 
-    /// The file with two sessions: one has its eyes open, the other one closed.
+    /// The file with four sessions. Each of them reads the take once in its own way, so none does it twice.
     private final class Open {
         let mark: Mark
         private let model: OpaquePointer
-        private let seeing: OpaquePointer
-        private let blind: OpaquePointer
+        /// With open eyes and without the sound, then with it.
+        private let seeing: OpaquePointer, both: OpaquePointer
+        /// With closed eyes and without the sound, then with it.
+        private let nothing: OpaquePointer, hearing: OpaquePointer
+        private var sessions: [OpaquePointer] { [seeing, both, nothing, hearing] }
         private let pieces: [String]
         private let numbers: [String: Int]
         private let cutter: SentencePieceCutter
+        /// What the eyes made of the film that `seeing` and `nothing` have read. Gone with its take.
+        private var seen: (film: LipCropSequence, rows: [Float])?
 
         init?(path: String, mark: Mark) {
             guard let model = ore_lips_model_open(path, nil) else { return nil }
-            guard ore_lips_model_ear_dim(model) > 0, let words = Self.words(of: model),
-                  let seeing = ore_lips_open(model, 0) else {
+            let opened = (0..<4).compactMap { _ in ore_lips_open(model, 0) }
+            guard ore_lips_model_ear_dim(model) > 0, let words = Self.words(of: model), opened.count == 4 else {
+                opened.forEach { ore_lips_close($0) }
                 ore_lips_model_close(model)
                 return nil
             }
-            guard let blind = ore_lips_open(model, 0) else {
-                ore_lips_close(seeing)
-                ore_lips_model_close(model)
-                return nil
-            }
-            (self.mark, self.model, self.seeing, self.blind) = (mark, model, seeing, blind)
+            (self.mark, self.model) = (mark, model)
+            (seeing, both, nothing, hearing) = (opened[0], opened[1], opened[2], opened[3])
             (pieces, cutter) = words
             numbers = SentencePieceCutter.buildDictTable(pieces)
         }
 
         deinit {
-            ore_lips_close(seeing)
-            ore_lips_close(blind)
+            sessions.forEach { ore_lips_close($0) }
             ore_lips_model_close(model)
+        }
+
+        /// All that can be done before anybody knows what was heard.
+        func look(at film: LipCropSequence, until stop: Stop) -> Bool {
+            if seen?.film == film { return true }
+            seen = nil
+            let count = Int32(film.frameCount)
+            guard film.isValid else { return false }
+            return during(stop) {
+                var rows: [Float]?, isShut = false
+                Self.together(
+                    { isShut = listen(nothing, to: nil) && ore_lips_encode_shut(nothing, count, nil) == ORE_OK },
+                    { rows = eyes(on: film) }
+                )
+                guard isShut, var rows, let closed = closedEyes() else { return false }
+                // Where no mouth was seen they are closed: that isn't zero, and a black picture isn't it either.
+                for picture in 0..<film.frameCount where !film.faceSeen[picture] {
+                    rows.replaceSubrange((picture * closed.count)..<((picture + 1) * closed.count), with: closed)
+                }
+                guard listen(seeing, to: nil), encode(seeing, rows, count) else { return false }
+                seen = (film, rows)
+                return true
+            }
         }
 
         /// The way that was counted on people nobody had read: the sentence that open and closed eyes write
         /// together, and before it the question whether this face goes with this voice.
         func read(_ take: RussianLips.Take, until stop: Stop) -> RussianLips.Answer? {
-            let count = Int32(take.film.frameCount), hearing = take.hearing
-            guard take.film.isValid, hearing.dim == Int(ore_lips_model_ear_dim(model)), hearing.frameCount > 0,
-                  hearing.frames.count == hearing.frameCount * hearing.dim else { return nil }
+            let count = Int32(take.film.frameCount), sound = take.hearing
+            guard sound.dim == Int(ore_lips_model_ear_dim(model)), sound.frameCount > 0,
+                  sound.frames.count == sound.frameCount * sound.dim else { return nil }
             let own = cutter.encodeDictIDs(take.words.joined(separator: " "), dict: numbers).map(Int32.init)
-            guard !own.isEmpty, own.count < Int(ORE_LIPS_MAX_NEXT) else { return nil }
-            for session in [seeing, blind] {
+            guard !own.isEmpty, own.count < Int(ORE_LIPS_MAX_NEXT), look(at: take.film, until: stop), let rows = seen?.rows else { return nil }
+            defer { seen = nil }
+            return during(stop) {
+                // What is heard with closed eyes, and the same take with everything.
+                var heard: [Int32] = [], isRead = false
+                Self.together(
+                    {
+                        guard listen(hearing, to: sound), ore_lips_encode_shut(hearing, count, nil) == ORE_OK else { return }
+                        heard = write(hearing, nil)?.words ?? []
+                    },
+                    { isRead = listen(both, to: sound) && encode(both, rows, count) }
+                )
+                // How likely the lips alone make what is heard, and how likely nothing at all does.
+                guard isRead, !heard.isEmpty, let byLips = sureness(of: heard, seeing, nil),
+                      let byNothing = sureness(of: heard, nothing, nil) else { return nil }
+                let fit = (byLips - byNothing) / Double(heard.count + 1)
+                guard fit > RussianLips.fits else { return RussianLips.Answer(fit: fit) }
+                guard let said = write(both, hearing), let ramble = sureness(of: own, both, hearing) else { return nil }
+                return RussianLips.Answer(fit: fit, words: words(said.words), gain: said.sureness - ramble)
+            }
+        }
+
+        /// Two sessions at work at once. Neither touches what the other one writes.
+        private static func together(_ first: () -> Void, _ second: () -> Void) {
+            withoutActuallyEscaping(first) { first in
+                withoutActuallyEscaping(second) { second in
+                    nonisolated(unsafe) let works = [first, second]
+                    DispatchQueue.concurrentPerform(iterations: 2) { works[$0]() }
+                }
+            }
+        }
+
+        private func during<Said>(_ stop: Stop, _ work: () -> Said) -> Said {
+            for session in sessions {
                 ore_lips_set_abort(session, { user in
                     guard let user else { return 0 }
                     return Unmanaged<Stop>.fromOpaque(user).takeUnretainedValue().isAsked ? 1 : 0
                 }, Unmanaged.passUnretained(stop).toOpaque())
             }
             defer {
-                for session in [seeing, blind] {
-                    ore_lips_set_abort(session, nil, nil)
-                    ore_lips_set_ear(session, nil, 0, 0)
-                }
+                for session in sessions { ore_lips_set_abort(session, nil, nil) }
                 withExtendedLifetime(stop) {}
             }
-
-            // What is heard, with closed eyes.
-            guard listen(blind, to: hearing), ore_lips_encode_shut(blind, count, nil) == ORE_OK,
-                  let heard = write(blind, nil)?.words, !heard.isEmpty else { return nil }
-            // How likely the lips alone make that, and how likely nothing at all does.
-            guard let rows = look(at: take.film), encode(seeing, rows, count), let seen = sureness(of: heard, seeing, nil),
-                  listen(blind, to: nil), ore_lips_encode_shut(blind, count, nil) == ORE_OK,
-                  let nothing = sureness(of: heard, blind, nil) else { return nil }
-            let fit = (seen - nothing) / Double(heard.count + 1)
-            guard fit > RussianLips.fits else { return RussianLips.Answer(fit: fit) }
-
-            // The same take once more with everything.
-            guard listen(seeing, to: hearing), encode(seeing, rows, count),
-                  listen(blind, to: hearing), ore_lips_encode_shut(blind, count, nil) == ORE_OK,
-                  let both = write(seeing, blind), let ramble = sureness(of: own, seeing, blind) else { return nil }
-            return RussianLips.Answer(fit: fit, words: words(both.words), gain: both.sureness - ramble)
+            return work()
         }
 
         private func listen(_ session: OpaquePointer, to hearing: EncoderTapFrames?) -> Bool {
@@ -171,12 +233,9 @@ public final class OreRussianLips: RussianLipsReading, @unchecked Sendable {
             }
         }
 
-        /// What the eyes make of the pictures. Where no mouth was seen they are closed, as `blind` has them
-        /// for this take: that isn't zero, and a black picture isn't it either.
-        private func look(at film: LipCropSequence) -> [Float]? {
-            let count = film.frameCount, width = Int(ore_lips_model_dim(model))
-            guard let closed = ore_lips_rows(blind).map({ Array(UnsafeBufferPointer(start: $0, count: width)) }) else { return nil }
-            var rows = [Float](repeating: 0, count: count * width)
+        private func eyes(on film: LipCropSequence) -> [Float]? {
+            let count = film.frameCount
+            var rows = [Float](repeating: 0, count: count * Int(ore_lips_model_dim(model)))
             let isRead = ore_lips_begin(seeing) == ORE_OK
                 && film.lip.withUnsafeBufferPointer { lip in
                     film.face.withUnsafeBufferPointer { face in
@@ -184,11 +243,12 @@ public final class OreRussianLips: RussianLipsReading, @unchecked Sendable {
                     }
                 }
                 && rows.withUnsafeMutableBufferPointer { ore_lips_finish_rows(seeing, $0.baseAddress, Int32(count)) == ORE_OK }
-            guard isRead else { return nil }
-            for picture in 0..<count where !film.faceSeen[picture] {
-                rows.replaceSubrange((picture * width)..<((picture + 1) * width), with: closed)
-            }
-            return rows
+            return isRead ? rows : nil
+        }
+
+        /// The row that `nothing` has for every picture.
+        private func closedEyes() -> [Float]? {
+            ore_lips_rows(nothing).map { Array(UnsafeBufferPointer(start: $0, count: Int(ore_lips_model_dim(model)))) }
         }
 
         private func encode(_ session: OpaquePointer, _ rows: [Float], _ count: Int32) -> Bool {

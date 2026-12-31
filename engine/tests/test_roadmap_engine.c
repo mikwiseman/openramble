@@ -532,33 +532,40 @@ static void test_trie_weighted_session_and_benchmark_3000(void) {
         term_lens[i]    = (i % 3 == 0) ? 5 : 4;
     }
 
-    const double t0 = ore_now_ms();
-    ore_trie * big  = ore_trie_create(N_TERMS * 3);
-    CHECK(big != NULL, "trie-bench: create failed");
-    for (int i = 0; i < N_TERMS; ++i) {
-        const ore_vocab_tier tier = (i < 300) ? ORE_VOCAB_TIER_USER : ORE_VOCAB_TIER_CONTEXT;
-        const float          w    = ore_trie_tier_default_weight(tier);
-        if (!ore_trie_insert(big, term_toks[i], term_lens[i], w, w, tier)) {
-            CHECK(0, "trie-bench: insert %d failed", i);
-            break;
+    // The shortest of ten rounds counts: a busy machine makes any one of them long.
+    ore_trie * big      = NULL;
+    double     build_ms = 1e9, lookup_ms = 1e9;
+    int        exact_hits = 0;
+    for (int round = 0; round < 10; ++round) {
+        ore_trie_destroy(big);
+        const double t0 = ore_now_ms();
+        big             = ore_trie_create(N_TERMS * 3);
+        CHECK(big != NULL, "trie-bench: create failed");
+        for (int i = 0; i < N_TERMS; ++i) {
+            const ore_vocab_tier tier = (i < 300) ? ORE_VOCAB_TIER_USER : ORE_VOCAB_TIER_CONTEXT;
+            const float          w    = ore_trie_tier_default_weight(tier);
+            if (!ore_trie_insert(big, term_toks[i], term_lens[i], w, w, tier)) {
+                CHECK(0, "trie-bench: insert %d failed", i);
+                break;
+            }
         }
-    }
-    CHECK(ore_trie_finalize(big), "trie-bench: finalize failed");
-    const double build_ms = ore_now_ms() - t0;
+        CHECK(ore_trie_finalize(big), "trie-bench: finalize failed");
+        build_ms = fmin(build_ms, ore_now_ms() - t0);
 
-    // Verify accuracy and lookup batch latency across all 3,000 terms (12,000+ O(1) lookups)
-    const double t1 = ore_now_ms();
-    int exact_hits  = 0;
-    for (int i = 0; i < N_TERMS; ++i) {
-        int           state = 0;
-        ore_trie_step step;
-        memset(&step, 0, sizeof(step));
-        for (int k = 0; k < term_lens[i]; ++k) {
-            state = ore_trie_next(big, state, term_toks[i][k], &step);
+        // Verify accuracy and lookup batch latency across all 3,000 terms (12,000+ O(1) lookups)
+        const double t1 = ore_now_ms();
+        exact_hits      = 0;
+        for (int i = 0; i < N_TERMS; ++i) {
+            int           state = 0;
+            ore_trie_step step;
+            memset(&step, 0, sizeof(step));
+            for (int k = 0; k < term_lens[i]; ++k) {
+                state = ore_trie_next(big, state, term_toks[i][k], &step);
+            }
+            if (state > 0 && step.is_end && step.depth == term_lens[i]) ++exact_hits;
         }
-        if (state > 0 && step.is_end && step.depth == term_lens[i]) ++exact_hits;
+        lookup_ms = fmin(lookup_ms, ore_now_ms() - t1);
     }
-    const double lookup_ms = ore_now_ms() - t1;
 
     printf("  [bench] 3,000-term ore_trie: nodes=%d, build=%.3f ms, 3,000-term lookup batch=%.3f ms\n",
            ore_trie_node_count(big), build_ms, lookup_ms);
