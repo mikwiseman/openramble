@@ -14,6 +14,11 @@ Reviewed 27 December 2026. These are observations from public product pages and 
 | [Apple Dictation](https://support.apple.com/guide/mac-help/use-dictation-mh40584/mac) | The built-in experience is the starting point for many Mac users. | Measure time from a clean profile to first successful insertion. Include system permissions and language setup. |
 | [ДИКТАТР on Product Radar](https://productradar.ru/product/diktatr/) | A Russian audience can already find local Apple dictation and translation. | Let people try a Russian sentence with an English name, a nearby voice and a pause. Record what they changed afterward. |
 
+## Whispering beside people who talk
+
+> **31 Dec 2026 · Mac · Wispr Flow, Typeless, Superwhisper, Apple Dictation · ready, nothing recorded**
+> How many words of 100 does each app get wrong when 25 people whisper beside two voices? The rule, both counting programs and the recording app are finished before anybody records. [Rule and tools](../whisper-round-2026-12/README.md). Tried with made-up people only. Nobody may try a model on its 40 sentences before the count.
+
 ## What to show in a launch
 
 The [Product Hunt category](https://www.producthunt.com/categories/ai-dictation-apps) is useful for finding alternatives and reading how people describe their needs. Rankings, comments and download size are poor proxies for dictation quality.

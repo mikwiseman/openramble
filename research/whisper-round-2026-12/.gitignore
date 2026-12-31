@@ -1,0 +1,5 @@
+# What the kit makes here. built/ holds the network that aims, which is in no repository.
+reader/built/
+soundway
+differences.txt
+__pycache__/
