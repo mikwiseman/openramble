@@ -294,6 +294,7 @@ internal enum class CaptureEnd {
  */
 open class AudioRecorder {
     private val recording = AtomicBoolean(false)
+    private val recordLock = Any()
     private var worker: Thread? = null
     private var audioRecord: AudioRecord? = null
     private var outputFile: File? = null
@@ -414,7 +415,7 @@ open class AudioRecorder {
         activeInputDeviceUid = null
         activeInputDeviceName = null
         outputFile = destination
-        audioRecord = record
+        synchronized(recordLock) { audioRecord = record }
         awaySince = 0L
         brokenOff = null
         try {
@@ -424,8 +425,10 @@ open class AudioRecorder {
             // During a call it begins like that, and nothing changes that Android would tell.
             if (record.activeRecordingConfiguration?.isClientSilenced == true) silenced(true)
         } catch (failure: Throwable) {
+            synchronized(recordLock) {
+                if (audioRecord === record) audioRecord = null
+            }
             record.release()
-            audioRecord = null
             throw failure
         }
         recording.set(true)
@@ -488,9 +491,12 @@ open class AudioRecorder {
                 onSound = { samples, count -> heard(record, samples, count, session, onFrame) },
             )
         } finally {
-            runCatching { record.unregisterAudioRecordingCallback(silence) }
-            runCatching { record.stop() }
-            runCatching { record.release() }
+            synchronized(recordLock) {
+                if (audioRecord === record) audioRecord = null
+                runCatching { record.unregisterAudioRecordingCallback(silence) }
+                runCatching { record.stop() }
+                runCatching { record.release() }
+            }
             currentLevel = 0f
             clearPreviewRing(session)
         }
@@ -531,9 +537,14 @@ open class AudioRecorder {
     open fun stop(): Pair<File?, Double> {
         val session = ringSession
         recording.set(false)
+        synchronized(recordLock) {
+            runCatching { audioRecord?.stop() }
+        }
         worker?.join(3_000L)
         worker = null
-        audioRecord = null
+        synchronized(recordLock) {
+            audioRecord = null
+        }
         val file = outputFile
         val dur = durationSeconds
         outputFile = null
@@ -569,6 +580,7 @@ open class AudioRecorder {
                     if (previousBytes == 0L) WavFile.writeHeader(out, 0L)
                     while (running()) {
                         val count = read(samples)
+                        if (count <= 0 && !running()) break
                         val away = isAway()
                         if (count == 0 && (away || ++empty < EMPTY_READS)) {
                             pause()
