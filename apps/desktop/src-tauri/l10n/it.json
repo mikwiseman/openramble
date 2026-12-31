@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "In attesa del modello vocale",
   "meetings.you": "Tu",
   "nav.dictate": "Detta",
-  "notice.askKeys": "Il desktop chiede due cose: quali tasti tieni premuti per dettare e se Ramble può scrivere per te. La seconda volta, attiva l’interruttore prima di confermare.",
+  "notice.askKeys": "Il desktop chiede due cose: quali tasti tieni premuti per dettare e se Ramble può scrivere per te. La seconda volta, attiva l’interruttore prima di confermare. Dopo ogni dettatura, in alto può comparire per qualche secondo il simbolo della condivisione dello schermo. Ramble non vede il tuo schermo.",
   "notice.askTyping": "Ramble non può ancora scrivere per te, quindi copia il testo: premi Ctrl+V per incollarlo. Il desktop te lo chiederà. Attiva l’interruttore prima di confermare.",
   "notice.clipboardOnly": "Questo desktop non lascia scrivere le app in altre finestre, quindi Ramble copia il testo: premi Ctrl+V per incollarlo.",
   "notice.devicesDamaged": "L’elenco dei tuoi dispositivi era danneggiato. Aggiungili di nuovo.",

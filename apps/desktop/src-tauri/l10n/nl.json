@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "Wachten op het spraakmodel",
   "meetings.you": "Jij",
   "nav.dictate": "Dicteren",
-  "notice.askKeys": "Je desktop vraagt twee dingen: welke toetsen je ingedrukt houdt om te dicteren en of Ramble voor je mag typen. Zet de tweede keer de schakelaar aan voordat je bevestigt.",
+  "notice.askKeys": "Je desktop vraagt twee dingen: welke toetsen je ingedrukt houdt om te dicteren en of Ramble voor je mag typen. Zet de tweede keer de schakelaar aan voordat je bevestigt. Na elk dictaat kan er bovenaan een paar seconden een teken voor schermdeling staan. Ramble kan je scherm niet zien.",
   "notice.askTyping": "Ramble mag nog niet voor je typen, dus het kopieert je tekst: druk op Ctrl+V om te plakken. Je desktop vraagt je erom. Zet de schakelaar aan voordat je bevestigt.",
   "notice.clipboardOnly": "Op deze desktop mogen apps niet in andere vensters typen, dus Ramble kopieert je tekst: druk op Ctrl+V om te plakken.",
   "notice.devicesDamaged": "De lijst met je apparaten was beschadigd. Voeg ze opnieuw toe.",

@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "Väntar på talmodellen",
   "meetings.you": "Du",
   "nav.dictate": "Diktera",
-  "notice.askKeys": "Skrivbordsmiljön frågar två saker: vilka tangenter du håller nere för att diktera och om Ramble får skriva åt dig. Slå på reglaget innan du bekräftar den andra gången.",
+  "notice.askKeys": "Skrivbordsmiljön frågar två saker: vilka tangenter du håller nere för att diktera och om Ramble får skriva åt dig. Slå på reglaget innan du bekräftar den andra gången. Efter varje diktering kan ett tecken för skärmdelning synas högst upp i några sekunder. Ramble kan inte se din skärm.",
   "notice.askTyping": "Ramble får inte skriva åt dig än, så texten kopieras: tryck på Ctrl+V för att klistra in. Skrivbordsmiljön frågar dig om det. Slå på reglaget innan du bekräftar.",
   "notice.clipboardOnly": "Den här skrivbordsmiljön låter inte appar skriva i andra fönster, så Ramble kopierar din text: tryck på Ctrl+V för att klistra in.",
   "notice.devicesDamaged": "Listan över dina enheter var skadad. Lägg till dem igen.",

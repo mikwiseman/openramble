@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "Čeká na řečový model",
   "meetings.you": "Vy",
   "nav.dictate": "Diktovat",
-  "notice.askKeys": "Pracovní prostředí se zeptá na dvě věci: které klávesy budete při diktování držet a zda smí Ramble psát za vás. Podruhé před potvrzením zapněte přepínač.",
+  "notice.askKeys": "Pracovní prostředí se zeptá na dvě věci: které klávesy budete při diktování držet a zda smí Ramble psát za vás. Podruhé před potvrzením zapněte přepínač. Po každém diktování se může nahoře na pár sekund objevit značka sdílení obrazovky. Ramble vaši obrazovku nevidí.",
   "notice.askTyping": "Ramble za vás zatím nesmí psát, proto text zkopíruje: vložte ho stisknutím Ctrl+V. Pracovní prostředí se vás na to zeptá. Před potvrzením zapněte přepínač.",
   "notice.clipboardOnly": "Toto pracovní prostředí nedovoluje aplikacím psát do jiných oken, proto Ramble text zkopíruje: vložte ho stisknutím Ctrl+V.",
   "notice.devicesDamaged": "Seznam vašich zařízení byl poškozený. Přidejte je znovu.",

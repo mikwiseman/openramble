@@ -173,7 +173,7 @@
   "meetings.waitingForModel": "Waiting for the speech model",
   "meetings.you": "You",
   "nav.dictate": "Dictate",
-  "notice.askKeys": "Your desktop asks two things: which keys you hold to dictate, and whether Ramble may type for you. The second time, turn the switch on before you confirm.",
+  "notice.askKeys": "Your desktop asks two things: which keys you hold to dictate, and whether Ramble may type for you. The second time, turn the switch on before you confirm. After each dictation, a sign for screen sharing may stand at the top for a few seconds. Ramble can’t see your screen.",
   "notice.askTyping": "Ramble may not type for you yet, so it copies your text: press Ctrl+V to paste. Your desktop asks you about it. Turn the switch on before you confirm.",
   "notice.clipboardOnly": "This desktop blocks apps from typing into other windows, so Ramble copies your text: press Ctrl+V to paste.",
   "notice.devicesDamaged": "The list of your devices was damaged. Add them again.",

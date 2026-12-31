@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "Várakozás a beszédmodellre",
   "meetings.you": "Ön",
   "nav.dictate": "Diktálás",
-  "notice.askKeys": "Az asztali környezet két dolgot kérdez: mely billentyűket tartja nyomva diktáláskor, és gépelhet-e a Ramble Ön helyett. Másodszorra kapcsolja be a kapcsolót, mielőtt megerősíti.",
+  "notice.askKeys": "Az asztali környezet két dolgot kérdez: mely billentyűket tartja nyomva diktáláskor, és gépelhet-e a Ramble Ön helyett. Másodszorra kapcsolja be a kapcsolót, mielőtt megerősíti. Minden diktálás után néhány másodpercre megjelenhet felül a képernyőmegosztás jele. A Ramble nem látja az Ön képernyőjét.",
   "notice.askTyping": "A Ramble még nem gépelhet Ön helyett, ezért kimásolja a szöveget: a beillesztéshez nyomja meg a Ctrl+V billentyűket. Az asztali környezet megkérdezi Önt erről. Kapcsolja be a kapcsolót, mielőtt megerősíti.",
   "notice.clipboardOnly": "Ez az asztali környezet nem engedi, hogy az alkalmazások más ablakokba gépeljenek, ezért a Ramble kimásolja a szöveget: a beillesztéshez nyomja meg a Ctrl+V billentyűket.",
   "notice.devicesDamaged": "Az eszközei listája megsérült. Adja hozzá őket újra.",

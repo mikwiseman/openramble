@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "En attente du modèle vocal",
   "meetings.you": "Vous",
   "nav.dictate": "Dicter",
-  "notice.askKeys": "Votre environnement de bureau pose deux questions : quelles touches vous maintenez pour dicter, et si Ramble peut écrire à votre place. La deuxième fois, activez l’interrupteur avant de confirmer.",
+  "notice.askKeys": "Votre environnement de bureau pose deux questions : quelles touches vous maintenez pour dicter, et si Ramble peut écrire à votre place. La deuxième fois, activez l’interrupteur avant de confirmer. Après chaque dictée, un symbole de partage d’écran peut s’afficher en haut pendant quelques secondes. Ramble ne voit pas votre écran.",
   "notice.askTyping": "Ramble ne peut pas encore écrire à votre place, alors il copie votre texte : appuyez sur Ctrl+V pour le coller. Votre environnement de bureau vous pose la question. Activez l’interrupteur avant de confirmer.",
   "notice.clipboardOnly": "Cet environnement de bureau ne laisse pas les apps écrire dans d’autres fenêtres, alors Ramble copie votre texte : appuyez sur Ctrl+V pour le coller.",
   "notice.devicesDamaged": "La liste de vos appareils était endommagée. Ajoutez-les à nouveau.",

@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "Gaida runas modeli",
   "meetings.you": "Jūs",
   "nav.dictate": "Diktēt",
-  "notice.askKeys": "Darbvirsma jautā divas lietas: kurus taustiņus turēsiet nospiestus diktējot un vai Ramble drīkst rakstīt jūsu vietā. Otrajā reizē pirms apstiprināšanas ieslēdziet slēdzi.",
+  "notice.askKeys": "Darbvirsma jautā divas lietas: kurus taustiņus turēsiet nospiestus diktējot un vai Ramble drīkst rakstīt jūsu vietā. Otrajā reizē pirms apstiprināšanas ieslēdziet slēdzi. Pēc katras diktēšanas augšā uz dažām sekundēm var parādīties ekrāna kopīgošanas zīme. Ramble neredz jūsu ekrānu.",
   "notice.askTyping": "Ramble vēl nedrīkst rakstīt jūsu vietā, tāpēc tas nokopē tekstu: ielīmējiet to ar Ctrl+V. Darbvirsma jums par to pajautās. Pirms apstiprināšanas ieslēdziet slēdzi.",
   "notice.clipboardOnly": "Šī darbvirsma neļauj lietotnēm rakstīt citos logos, tāpēc Ramble nokopē tekstu: ielīmējiet to ar Ctrl+V.",
   "notice.devicesDamaged": "Jūsu ierīču saraksts bija bojāts. Pievienojiet tās vēlreiz.",

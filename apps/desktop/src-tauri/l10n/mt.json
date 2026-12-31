@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "Qed jistenna l-mudell tad-diskors",
   "meetings.you": "Int",
   "nav.dictate": "Iddetta",
-  "notice.askKeys": "Id-desktop jistaqsik żewġ affarijiet: liema tasti żżomm magħfusa biex tiddetta, u jekk Ramble jistax jikteb minflokok. It-tieni darba, ixgħel is-swiċċ qabel ma tikkonferma.",
+  "notice.askKeys": "Id-desktop jistaqsik żewġ affarijiet: liema tasti żżomm magħfusa biex tiddetta, u jekk Ramble jistax jikteb minflokok. It-tieni darba, ixgħel is-swiċċ qabel ma tikkonferma. Wara kull dettatura, fuq nett jista’ jidher għal ftit sekondi sinjal tal-qsim tal-iskrin. Ramble ma jarax l-iskrin tiegħek.",
   "notice.askTyping": "Ramble għadu ma jistax jikteb minflokok, għalhekk jikkopja t-test tiegħek: agħfas Ctrl+V biex twaħħlu. Id-desktop jistaqsik dwar dan. Ixgħel is-swiċċ qabel ma tikkonferma.",
   "notice.clipboardOnly": "Dan id-desktop ma jħallix lill-apps jiktbu f’twieqi oħra, għalhekk Ramble jikkopja t-test tiegħek: agħfas Ctrl+V biex twaħħlu.",
   "notice.devicesDamaged": "Il-lista tal-apparati tiegħek kellha l-ħsara. Erġa’ żidhom.",

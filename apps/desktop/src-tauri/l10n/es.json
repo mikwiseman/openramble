@@ -169,7 +169,7 @@
   "meetings.waitingForModel": "Esperando al modelo de voz",
   "meetings.you": "Tú",
   "nav.dictate": "Dictar",
-  "notice.askKeys": "Tu escritorio pregunta dos cosas: qué teclas mantienes pulsadas para dictar y si Ramble puede escribir por ti. La segunda vez, activa el interruptor antes de confirmar.",
+  "notice.askKeys": "Tu escritorio pregunta dos cosas: qué teclas mantienes pulsadas para dictar y si Ramble puede escribir por ti. La segunda vez, activa el interruptor antes de confirmar. Después de cada dictado puede aparecer arriba, unos segundos, el símbolo de pantalla compartida. Ramble no puede ver tu pantalla.",
   "notice.askTyping": "Ramble todavía no puede escribir por ti, así que copia tu texto: pulsa Ctrl+V para pegarlo. Tu escritorio te preguntará por ello. Activa el interruptor antes de confirmar.",
   "notice.clipboardOnly": "Este escritorio no deja que las apps escriban en otras ventanas, así que Ramble copia tu texto: pulsa Ctrl+V para pegarlo.",
   "notice.devicesDamaged": "La lista de tus dispositivos estaba dañada. Añádelos de nuevo.",
