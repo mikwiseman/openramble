@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Gata. Țineți apăsat %@ și vorbiți.";
 "Listening. Press %@ to finish." = "Ascult. Apăsați %@ pentru a încheia.";
 "Paused. Press %@ to finish." = "În pauză. Apăsați %@ pentru a încheia.";
-"only your microphone" = "doar microfonul dvs.";
+"only your microphone" = "fără sunetul Mac-ului";
 "not your microphone" = "fără microfonul dvs.";
 "no sound coming in" = "nu vine sunet";
 
@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Ștergeți dictările mai vechi?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Dacă nu a ieșit niciun text, sunetul poate rămâne până când ieșiți din Ramble. Dictările neterminate așteaptă în meniu, la „Înregistrări recuperate”. Ramble le șterge după 7 zile sau la următoarea deschidere.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Dacă nu a ieșit niciun text, sunetul poate rămâne până când ieșiți din Ramble. Dictările neterminate așteaptă în meniu, la „Înregistrări recuperate”. Cât timp este deschisă, aplicația Ramble șterge înregistrările mai vechi de 7 zile. Dacă se umple dosarul, le poate șterge mai devreme.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Se vor șterge dictările salvate și sunetul lor, inclusiv dictările fixate și sunetul din „Înregistrări recuperate”.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Dictările mai vechi de %@ și sunetul lor vor fi șterse de pe acest Mac. Cele fixate rămân.";
 "Export or delete" = "Export sau ștergere";
@@ -180,7 +180,7 @@
 "my voice" = "cu vocea mea";
 "no voice" = "fără voce";
 "the Mac’s sound" = "cu sunetul Mac-ului";
-"no sound" = "fără sunet";
+"no sound" = "fără sunetul Mac-ului";
 "my camera" = "cu camera mea";
 "no camera" = "fără cameră";
 
@@ -336,7 +336,7 @@
 
 /* HomeRules */
 "%@ saved, compared with typing" = "%@ mai repede decât la tastatură";
-"%@ saved" = "%@ economisite";
+"%@ saved" = "Timp economisit: %@";
 "%@ in a row" = "%@ la rând";
 
 /* ChosenPage */
@@ -504,10 +504,10 @@
 "Whispers" = "Șoapte";
 "Lips" = "Buze";
 "Year" = "An";
-"%@ spoken, not typed." = "%@ rostite, nu tastate.";
+"%@ spoken, not typed." = "Cu vocea, fără tastatură: %@.";
 "I talk most around %@." = "Cel mai mult vorbesc în jur de %@.";
 "My fastest dictation: %@." = "Cea mai rapidă dictare a mea: %@.";
-"%@ words a minute" = "%@ de cuvinte pe minut";
+"%@ words a minute" = "%@ cuv./min";
 "Usually %@. People type about %@." = "De obicei %@. Oamenii tastează cam %@.";
 "How often do I say %@?" = "Cât de des spun %@?";
 "Not yet." = "Încă niciodată.";
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "„Nimeni altcineva nu trebuie să audă asta.”";
 "Whispering works in any app, too." = "Și șoptitul funcționează în orice aplicație.";
 "Lip reading added the underlined words." = "Cuvintele subliniate au fost adăugate prin citirea pe buze.";
-"Lip reading took out words that someone else said." = "Citirea pe buze a scos cuvinte spuse de altcineva.";
+"Lip reading took out words that someone else said." = "Citirea pe buze a eliminat câteva cuvinte.";
 "Lip reading changed nothing this time." = "De data aceasta, citirea pe buze nu a schimbat nimic.";
 "That was your normal voice, not a whisper. Try again, softer." = "Aceasta a fost vocea dvs. obișnuită, nu o șoaptă. Încercați din nou, mai încet.";
 "Add my whisper" = "Adăugați șoapta mea";

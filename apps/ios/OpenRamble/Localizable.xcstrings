@@ -11186,7 +11186,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "O copiază când este gata. Clipboardul rămâne pe acest %@."
+            "value": "Copiază dictările înregistrate în aplicație doar în clipboardul de pe acest %@."
           }
         },
         "ru": {
@@ -18810,7 +18810,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fiecare dictare își păstrează sunetul. Apăsați pe orice cuvânt ca să auziți acel moment."
+            "value": "Deschideți o dictare salvată cu sunet și apăsați pe un cuvânt pentru a-l asculta."
           }
         },
         "ru": {
@@ -28904,7 +28904,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Încă nu există dictări."
+            "value": "Nu există text salvat disponibil."
           }
         },
         "ru": {
@@ -48301,7 +48301,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fișierul audio nu a putut fi citit."
+            "value": "Ramble nu a putut deschide fișierul sau salva dictarea."
           }
         },
         "ru": {
@@ -52169,7 +52169,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuvintele celei mai recente dictări."
+            "value": "Cea mai recentă dictare salvată care conține text."
           }
         },
         "ru": {
@@ -59017,7 +59017,7 @@
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transcrie cuvintele rostite într-un fișier audio, pe acest dispozitiv. Fișierul este păstrat ca dictare în Ramble."
+            "value": "Transcrie cuvintele rostite într-un fișier audio, pe acest dispozitiv. Pentru aceasta, Ramble trebuie să poată salva dictarea."
           }
         },
         "ru": {
