@@ -11093,6 +11093,12 @@
             "value": "Την αντιγράφει μόλις είναι έτοιμη. Το πρόχειρο μένει σε αυτό το %@."
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies dictations recorded in the app to the clipboard on this %@ only."
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -18709,6 +18715,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Κάθε υπαγόρευση κρατά τον ήχο της. Πατήστε μια λέξη για να ακούσετε εκείνη τη στιγμή."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a saved dictation with audio and tap a word to hear it."
           }
         },
         "es": {
@@ -28797,6 +28809,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Δεν υπάρχουν ακόμη υπαγορεύσεις."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No saved text is available."
           }
         },
         "es": {
@@ -48190,6 +48208,12 @@
             "value": "Δεν ήταν δυνατή η ανάγνωση του ήχου."
           }
         },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble couldn’t open the file or save the dictation."
+          }
+        },
         "es": {
           "stringUnit": {
             "state": "translated",
@@ -52050,6 +52074,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Οι λέξεις της πιο πρόσφατης υπαγόρευσής σας."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The latest saved dictation with text."
           }
         },
         "es": {
@@ -58892,6 +58922,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Γράφει τις λέξεις που ακούγονται σε ένα αρχείο ήχου, σε αυτή τη συσκευή. Το αρχείο διατηρείται ως υπαγόρευση στο Ramble."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writes the words spoken in an audio file, on this device. This action needs Ramble to save the dictation."
           }
         },
         "es": {

@@ -931,3 +931,53 @@ fn a_muted_room_cannot_turn_silent_level_frames_into_a_spoken_take() {
     );
     assert!(game.view().lines.is_empty());
 }
+
+#[test]
+fn the_whisper_round_can_end_with_no_sleeps_and_one_word() {
+    let pages = six_pages();
+    let first = pages[0].text.split_whitespace().next().unwrap().to_owned();
+    let mut game = WhisperGame::new(pages, "en".into(), Vec::new());
+    pass_room(&mut game);
+
+    // One spoken take and two voiced attempts at each whisper.
+    for _ in 0..6 * 3 {
+        for _ in 0..30 {
+            game.step(WhisperEvent::Frame {
+                level: -24.0,
+                clipped: 0.0,
+                voicing: 0.9,
+                is_voiced: true,
+            });
+        }
+        game.step(WhisperEvent::Next);
+        for _ in 0..30 {
+            game.step(WhisperEvent::Frame {
+                level: -64.0,
+                clipped: 0.0,
+                voicing: 0.0,
+                is_voiced: false,
+            });
+        }
+    }
+    game.step(WhisperEvent::Written {
+        take: 1,
+        words: Some(first),
+    });
+    let outcome = game.outcome();
+    assert_eq!(game.view().scene, WhisperScene::Over);
+    assert_eq!((outcome.slept, outcome.total_pages), (0, 6));
+    assert_eq!(outcome.whisper_words_caught, 1);
+
+    // The title covers every non-perfect score. The bonus has a single template.
+    let words: serde_json::Value = serde_json::from_str(ramble_game::WORDS).unwrap();
+    let title = words["en"]["whisperEndSome"].as_str().unwrap();
+    let bonus = words["en"]["whisperEndCaught"]
+        .as_str()
+        .unwrap()
+        .replace("{n}", &outcome.whisper_words_caught.to_string());
+    assert!(bonus.contains('1'));
+    assert!(
+        !title.contains("most") && !bonus.contains("1 whispered words"),
+        "{title} {bonus}"
+    );
+}

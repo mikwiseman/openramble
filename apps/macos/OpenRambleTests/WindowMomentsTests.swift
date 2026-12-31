@@ -594,7 +594,9 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertEqual(ScreenWords.display(1, of: [displays[0]], here: 7), "this display", "there is only one")
         XCTAssertEqual(ScreenWords.display(nil, of: [], here: nil), "this display")
         XCTAssertEqual(ScreenWords.voice(true), "my voice")
-        XCTAssertEqual(ScreenWords.sound(false), "no sound")
+        // Voice can be on with the Mac's sound off.
+        XCTAssertTrue(ScreenWords.sound(false).contains("Mac"))
+        XCTAssertNotEqual(ScreenWords.sound(false), ScreenWords.sound(true))
         XCTAssertEqual(ScreenWords.camera(false), "no camera")
         let sentence = Sentence(L10n.mac("Record %@ with %@, %@ and %@."))
         XCTAssertEqual(
