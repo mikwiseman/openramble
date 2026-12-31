@@ -29,7 +29,7 @@ use ramble_engine::{Cut, Engine, EngineError, SpeakerConditioning, Watch};
 use ramble_history::flags::MomentFlag;
 use ramble_history::kept::{self, Unread};
 use ramble_history::stats::count_words;
-use ramble_history::{HistoryEntry, HistoryStore, ReferenceDate};
+use ramble_history::{HistoryEntry, HistoryStore, ReferenceDate, UnconfirmedWords};
 use ramble_model::{Manifest, ModelState, ModelStore};
 use ramble_text::paragraphs;
 use ramble_text::pipeline::TextPipeline;
@@ -1363,7 +1363,7 @@ impl Dictation {
     fn find_own_names(&self, rows: &[HistoryEntry]) {
         let texts: Vec<&str> = rows
             .iter()
-            .filter(|row| !row.voice_lock_suppressed)
+            .filter(|row| !row.voice_lock_suppressed && row.unconfirmed_words.is_none())
             .map(|row| row.text.as_str())
             .collect();
         let found = ramble_text::own_names::found(&texts);
@@ -2706,7 +2706,14 @@ impl Dictation {
     ) -> std::io::Result<WindowTake> {
         if words.trim().is_empty() {
             if !heard.trim().is_empty() {
-                self.remember_marked(stamp, heard, samples, voice_locked, flags)?;
+                self.remember_entry(
+                    stamp,
+                    heard,
+                    samples,
+                    voice_locked,
+                    Some(UnconfirmedWords::TakenBack),
+                    flags,
+                )?;
             }
             return Ok(WindowTake {
                 nothing_to_insert: true,
@@ -3430,14 +3437,29 @@ impl Dictation {
             return Outcome::DroppedSilently;
         }
         // What was heard, not what cleanup left: that is what a person
-        // needs to undo a take-back they did not mean.
+        // needs to undo a take-back they did not mean. Marked unconfirmed so it
+        // stays out of Copy last dictation, word totals, OwnNames, and Continue.
         let stamp = Stamp::for_take(files.as_ref(), take.map(TrackedTake::id));
-        match self.remember_marked(stamp.clone(), heard, samples, false, &[]) {
+        match self.remember_entry(
+            stamp.clone(),
+            heard,
+            samples,
+            false,
+            Some(UnconfirmedWords::TakenBack),
+            &[],
+        ) {
             Ok(true) => Outcome::TakenBack,
             Ok(false) => Outcome::NothingToInsert,
             Err(_) => {
                 let sound = (samples, ramble_audio::ENGINE_SAMPLE_RATE);
-                self.hold(stamp, heard, false, sound, files);
+                self.hold_entry(
+                    stamp,
+                    heard,
+                    false,
+                    Some(UnconfirmedWords::TakenBack),
+                    sound,
+                    files,
+                );
                 Outcome::FailedHeld(
                     "Nothing left to insert after cleanup, and the take couldn't be saved to History."
                         .into(),
@@ -3748,6 +3770,18 @@ impl Dictation {
         (samples, rate): (&[f32], u32),
         files: &mut Option<TakeFiles>,
     ) {
+        self.hold_entry(stamp, words, voice_locked, None, (samples, rate), files);
+    }
+
+    fn hold_entry(
+        &self,
+        stamp: Stamp,
+        words: &str,
+        voice_locked: bool,
+        unconfirmed_words: Option<UnconfirmedWords>,
+        (samples, rate): (&[f32], u32),
+        files: &mut Option<TakeFiles>,
+    ) {
         let mut files = files.take();
         if let Some(files) = &mut files {
             files.settle();
@@ -3758,6 +3792,7 @@ impl Dictation {
             text: words.trim().to_string(),
             audio_file_name: None,
             voice_lock_suppressed: voice_locked,
+            unconfirmed_words,
         };
         self.held
             .add(entry, (Arc::new(samples.to_vec()), rate), files);
@@ -3771,6 +3806,7 @@ impl Dictation {
             text: words.trim().to_string(),
             audio_file_name: None,
             voice_lock_suppressed: false,
+            unconfirmed_words: None,
         };
         self.held.add_text(entry);
     }
@@ -3918,30 +3954,30 @@ impl Dictation {
         clears: u64,
     ) -> Result<bool, String> {
         // As a dictation keeps it: where cleanup took every word back, what
-        // was heard.
-        let words = if words.trim().is_empty() {
-            heard
-        } else {
-            words
-        };
+        // was heard, marked unconfirmed so it stays out of totals and names.
+        let taken_back = words.trim().is_empty() && !heard.trim().is_empty();
+        let words = if taken_back { heard } else { words };
         if words.trim().is_empty() {
             return Ok(false);
         }
+        let unconfirmed = taken_back.then_some(UnconfirmedWords::TakenBack);
         let _publish = self.publish_lock();
         if self.folder.clears() != clears {
             return Ok(false);
         }
-        if !self.held.write(id, &words, suppressed) {
+        if !self.held.write_entry(id, &words, suppressed, unconfirmed) {
             let rows = self
                 .history
-                .replace_text(id, &words, suppressed)
+                .replace_text_entry(id, &words, suppressed, unconfirmed)
                 .map_err(|error| error.to_string())?;
             self.find_own_names(&rows);
             if !rows.iter().any(|row| row.id == id) {
                 return Ok(false);
             }
         }
-        self.count(&words, samples, suppressed);
+        if !taken_back {
+            self.count(&words, samples, suppressed);
+        }
         Ok(true)
     }
 
@@ -4020,7 +4056,11 @@ impl Dictation {
             .load()
             .into_iter()
             .filter(|entry| !deleted.contains(&entry.id))
-            .find(|entry| !entry.voice_lock_suppressed && !entry.text.trim().is_empty())
+            .find(|entry| {
+                !entry.voice_lock_suppressed
+                    && entry.unconfirmed_words.is_none()
+                    && !entry.text.trim().is_empty()
+            })
             .map(|entry| entry.text)
     }
 
@@ -4161,12 +4201,33 @@ impl Dictation {
         voice_lock_suppressed: bool,
         flags: &[MomentFlag],
     ) -> std::io::Result<bool> {
-        if !voice_lock_suppressed {
+        self.remember_entry(stamp, text, samples, voice_lock_suppressed, None, flags)
+    }
+
+    fn remember_entry(
+        &self,
+        stamp: Stamp,
+        text: &str,
+        samples: &[f32],
+        voice_lock_suppressed: bool,
+        unconfirmed_words: Option<UnconfirmedWords>,
+        flags: &[MomentFlag],
+    ) -> std::io::Result<bool> {
+        let confirmed = !voice_lock_suppressed && unconfirmed_words.is_none();
+        if confirmed {
             self.note_last(&stamp.id, text);
         }
-        self.count(text, samples, voice_lock_suppressed);
+        self.count(text, samples, !confirmed);
         let rate = ramble_audio::ENGINE_SAMPLE_RATE;
-        self.store_take(stamp, text, samples, rate, voice_lock_suppressed, flags)
+        self.store_take_entry(
+            stamp,
+            text,
+            samples,
+            rate,
+            voice_lock_suppressed,
+            unconfirmed_words,
+            flags,
+        )
     }
 
     /// Write a take to History, and say whether it is there.
@@ -4177,6 +4238,28 @@ impl Dictation {
         samples: &[f32],
         rate: u32,
         voice_lock_suppressed: bool,
+        flags: &[MomentFlag],
+    ) -> std::io::Result<bool> {
+        self.store_take_entry(
+            stamp,
+            text,
+            samples,
+            rate,
+            voice_lock_suppressed,
+            None,
+            flags,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn store_take_entry(
+        &self,
+        stamp: Stamp,
+        text: &str,
+        samples: &[f32],
+        rate: u32,
+        voice_lock_suppressed: bool,
+        unconfirmed_words: Option<UnconfirmedWords>,
         flags: &[MomentFlag],
     ) -> std::io::Result<bool> {
         if self.preferences.keeps_nothing() {
@@ -4196,13 +4279,14 @@ impl Dictation {
             return Err(std::io::Error::other(error.to_string()));
         }
         let source = written.is_ok().then_some(audio.as_path());
-        let kept = self.history.record_marked(
+        let kept = self.history.record_entry(
             text,
             source,
             limit,
             date,
             id.clone(),
             voice_lock_suppressed,
+            unconfirmed_words,
         );
         let _ = std::fs::remove_file(&audio);
         let mut rows = kept?;
@@ -4978,6 +5062,108 @@ pub(crate) mod tests {
         );
         assert_eq!(kept.history().load().len(), 1);
 
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn taken_back_words_stay_in_history_but_out_of_last_copy_totals_names_and_continuation() {
+        let root = fresh_root("taken-back-isolation");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let samples = [0.1_f32; 16_000];
+
+        // One confirmed dictation first.
+        dictation
+            .keep_window_take(
+                Stamp::now(),
+                "Send the draft to Elena.",
+                "Send the draft to Elena.".into(),
+                &samples,
+                false,
+                &[],
+                None,
+            )
+            .unwrap();
+        assert_eq!(
+            dictation.last_dictation_text().as_deref(),
+            Some("Send the draft to Elena.")
+        );
+        let words_before = dictation.roadmap().stats().total_words;
+        assert_eq!(words_before, 5);
+
+        // Two taken-back takes containing a Latin name inside Russian text (which would
+        // normally meet OwnNames::MINIMUM_TAKES == 2 and teach the vocabulary).
+        for _ in 0..2 {
+            assert_eq!(
+                dictation.keep_taken_back(
+                    "Открыть Zorgon завтра утром. Scratch that.",
+                    &samples,
+                    &mut None
+                ),
+                Outcome::TakenBack
+            );
+        }
+        // And a window take where cleanup removed every word.
+        let window = dictation
+            .keep_window_take(
+                Stamp::now(),
+                "Позвонить Xylar сейчас. Scratch that.",
+                String::new(),
+                &samples,
+                false,
+                &[],
+                None,
+            )
+            .unwrap();
+        assert!(window.nothing_to_insert);
+
+        let rows = dictation.history().load();
+        assert_eq!(
+            rows.len(),
+            4,
+            "taken-back takes remain in History for recovery"
+        );
+        assert_eq!(
+            dictation.last_dictation_text().as_deref(),
+            Some("Send the draft to Elena."),
+            "Copy last dictation must not return taken-back words"
+        );
+        // Even after a restart (in-memory cache empty), History fallback skips taken-back rows.
+        dictation.clear_last_dictation();
+        assert_eq!(
+            dictation.last_dictation_text().as_deref(),
+            Some("Send the draft to Elena."),
+            "History fallback for Copy last dictation must skip taken-back entries"
+        );
+        assert_eq!(
+            dictation.roadmap().stats().total_words,
+            words_before,
+            "taken-back words must not count toward totals"
+        );
+        assert!(
+            !dictation
+                .vocabulary
+                .lock()
+                .unwrap()
+                .own_names
+                .iter()
+                .any(|name| name == "Zorgon"),
+            "taken-back words must not teach OwnNames"
+        );
+        let taken_back_id = &rows[0].id;
+        let part = NextPart {
+            id: "next-part".into(),
+            words: "More words.",
+            samples_16k: &samples,
+            flags: &[],
+            began: ReferenceDate::now(),
+        };
+        assert!(
+            dictation
+                .roadmap()
+                .continue_dictation(dictation.history(), &dictation.folder, taken_back_id, part)
+                .is_err(),
+            "a taken-back dictation must not be continuable"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 

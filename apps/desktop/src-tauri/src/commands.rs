@@ -383,8 +383,9 @@ pub fn dictation_history(
             let has_audio = dictation.has_sound(&entry, held, &sounds);
             HistoryRow {
                 at: unix(entry.date),
-                // There is no stored dictation for a held one to grow in.
-                continue_until: if held {
+                // There is no stored dictation for a held one to grow in, and
+                // unconfirmed (e.g. taken-back) words are never continued.
+                continue_until: if held || entry.unconfirmed_words.is_some() {
                     0.0
                 } else {
                     unix(dictation.roadmap().continue_until(&entry))
@@ -2259,6 +2260,7 @@ mod tests {
             text: "Old held.".into(),
             audio_file_name: None,
             voice_lock_suppressed: false,
+            unconfirmed_words: None,
         });
         dictation.set_waiting_for(
             "wait-1",
@@ -2304,6 +2306,7 @@ mod tests {
             text: "New held.".into(),
             audio_file_name: None,
             voice_lock_suppressed: false,
+            unconfirmed_words: None,
         });
         dictation.set_waiting_for(
             "wait-2",
