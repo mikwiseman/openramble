@@ -1,0 +1,52 @@
+name: All tests of the Mac app on one Mac (a trial, not merged)
+
+# A pull request runs only the core (scripts/ci/core-tests.txt), and the new tests aren't part of it.
+# This runs all of the app's and the packages' tests once, on one machine. Not meant for main.
+on:
+  push:
+    branches: [claude/project-thread-kq6f8v]
+    paths:
+      - .github/workflows/learn-my-lips-trial.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: learn-my-lips-trial
+  cancel-in-progress: true
+
+jobs:
+  all:
+    name: App and packages
+    runs-on: xcode-27
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: ./scripts/ci/xcode.sh
+      - run: ./scripts/pinned-xcodegen.sh >/dev/null
+      - name: The shared core for Swift
+        uses: ./.github/actions/shared-core
+        with:
+          platforms: macos
+      - name: Build the app and its tests
+        run: |
+          cd apps/macos
+          XCODEGEN=$(../../scripts/pinned-xcodegen.sh)
+          "$XCODEGEN" generate
+          xcodebuild -project OpenRamble.xcodeproj -scheme OpenRamble -destination 'platform=macOS,arch=arm64' \
+            CODE_SIGNING_ALLOWED=NO build-for-testing > "$RUNNER_TEMP/build.log" 2>&1 || {
+            grep -E "error:|BUILD" "$RUNNER_TEMP/build.log" | sort -u | head -60
+            exit 1
+          }
+      - name: The app's tests
+        run: ./scripts/ci/mac-tests.py app
+      - name: The packages' tests
+        if: ${{ !cancelled() }}
+        run: |
+          for package in DictationCore LocalASR VoiceLessons; do
+            swift build --package-path "Packages/$package" --build-tests -Xswiftc -warnings-as-errors > "$RUNNER_TEMP/$package.log" 2>&1 || {
+              grep -E "error:|warning:" "$RUNNER_TEMP/$package.log" | sort -u | head -40
+              exit 1
+            }
+          done
+          ./scripts/ci/mac-tests.py DictationCore LocalASR VoiceLessons
