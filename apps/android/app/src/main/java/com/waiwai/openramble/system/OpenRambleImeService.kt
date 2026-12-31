@@ -426,7 +426,11 @@ class OpenRambleImeService : InputMethodService() {
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
         currentHostPackage = attribute?.packageName
-        if (restarting) editor.current(currentInputConnection) else editor.finish()
+        if (restarting) {
+            if (editor.current(currentInputConnection) == null) stopKeyboardRecording()
+        } else {
+            finishEditor()
+        }
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
@@ -443,17 +447,17 @@ class OpenRambleImeService : InputMethodService() {
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
-        editor.finish()
+        finishEditor()
         super.onFinishInputView(finishingInput)
     }
 
     override fun onFinishInput() {
-        editor.finish()
+        finishEditor()
         super.onFinishInput()
     }
 
     override fun onUnbindInput() {
-        editor.finish()
+        finishEditor()
         super.onUnbindInput()
     }
 
@@ -461,17 +465,28 @@ class OpenRambleImeService : InputMethodService() {
     override fun onWindowHidden() {
         super.onWindowHidden()
         backspaceRepeater?.let { handler.removeCallbacks(it) }
-        if (mic() == ImeMic.LISTENING) onRecordTapped()
+        stopKeyboardRecording()
         // Nothing is drawn until the keys start again, which looks at the state anew.
         stateJob?.cancel()
     }
 
     override fun onDestroy() {
-        editor.finish()
+        finishEditor()
         backspaceRepeater?.let { handler.removeCallbacks(it) }
         stateJob?.cancel()
         serviceScope.cancel()
         super.onDestroy()
+    }
+
+    private fun finishEditor() {
+        editor.finish()
+        stopKeyboardRecording()
+    }
+
+    private fun stopKeyboardRecording() {
+        val dictation = container()?.dictation ?: return
+        val ui = dictation.ui.value
+        if (ui.isRecording && ui.fromKeyboard) dictation.stopAndTranscribe()
     }
 
     private fun container() = (application as? OpenRambleApp)?.container
