@@ -115,6 +115,61 @@ class TrialTests(unittest.TestCase):
         trial.Model(self.here / trial.NAME, self.models).take_out()
         self.assertFalse(self.place.exists())
 
+    def test_a_setting_brings_another_model_and_another_language(self):
+        kept = {name: getattr(trial, name) for name in trial.SETTING.values()}
+        self.addCleanup(lambda: vars(trial).update(kept))
+        said = [f"Ещё одно предложение номер {n}." for n in "один два три четыре пять шесть".split()]
+        setting = self.here / "setting.json"
+        setting.write_text(trial.json.dumps({"place": "LipReader/ru.bin", "line": "seen-ru", "talk": "a Russian talk", "sentences": said}))
+        trial.use(setting)
+        self.model = trial.Model(self.here / trial.NAME, self.models)
+        self.place = self.models / "LipReader/ru.bin"
+        one = trial.Trial(self.model, FakeRamble(), self.models)
+        self.assertEqual(one.step("go", {})["talk"], "a Russian talk")
+        one, seen = self.whole(lambda sentence, way: sentence.replace("ё", "е"))
+        self.assertEqual((len(seen), all(seen), one.view()["result"]["with"]["wrong"]), (12, True, 0))
+        ramble = trial.Ramble(listens=False)
+        ramble.hear("x lips seen-ru ms=90 result=a-sentence")
+        ramble.hear("x lips camera=open face=97% opened=0.6s result=had-a-say")
+        self.assertEqual((ramble.about(0)["asked"], ramble.about(0)["ms"]), ("a-sentence", 90))
+
+    def test_a_voice_is_not_asked_to_whisper(self):
+        self.addCleanup(setattr, trial, "ALOUD", False)
+        trial.ALOUD = True
+        one = trial.Trial(self.model, FakeRamble("spoken-aloud", knows=False), self.models)
+        self.assertEqual(one.step("go", {})["stage"], "noise")
+        self.assertTrue(one.step("go", {})["aloud"])
+        self.assertIsNone(one.step("text", {"at": 0, "text": "x"})["hint"])
+        self.assertEqual((one.at, len(one.takes)), (1, 1))
+
+    def test_a_voice_is_repeated_for_the_face_alone(self):
+        self.addCleanup(setattr, trial, "ALOUD", False)
+        trial.ALOUD = True
+        # These results come only with the model's file, so they must decide nothing.
+        for result in trial.REPEATS:
+            self.assertIsNone(trial.repeat({"result": result, "face": "80%"}))
+            self.assertEqual(trial.repeat({"result": result, "face": "12%"}), trial.REPEATS["no-face"])
+        for face in (None, "no", "unknown", "50%"):
+            self.assertIsNone(trial.repeat({"result": "no-face", "face": face}))
+
+    def test_a_folder_that_only_the_trial_needed_goes_with_it(self):
+        with mock.patch.object(trial, "PLACE", "LipReader/of-a-trial/lips.bin"):
+            model = trial.Model(self.here / trial.NAME, self.models)
+        for ends_inside in (True, False):
+            model.begin(), model.show(True)
+            self.assertTrue(model.place.exists())
+            model.show(ends_inside)
+            model.take_out()
+            self.assertEqual([p.name for p in (self.models / "LipReader").iterdir()], ["lips.gguf"])
+        self.assertTrue((self.here / trial.NAME).exists())
+
+    def test_a_setting_with_a_mistake_is_refused(self):
+        for given in ({"sentence": []}, {"sentences": ["one", "two", "three", "four", "five", "six", "seven"]}, {"sentences": ["one"] * 8}):
+            setting = self.here / "setting.json"
+            setting.write_text(trial.json.dumps(given))
+            with self.assertRaises(SystemExit):
+                trial.use(setting)
+
     def test_the_lines_of_the_log_are_read(self):
         ramble = trial.Ramble(listens=False)
         ramble.hear("2026-12-31 01:00:00 Df OpenRamble[1:2] [is.waiwai.dictation:engine] lips seen-while-hearing ms=150 result=a-sentence")
