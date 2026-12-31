@@ -22,7 +22,7 @@ from words import GROUP, mistakes, read_accepted, said, words
 
 KIT = Path(__file__).resolve().parent
 LISTED = [said(form) for form in read_accepted(KIT / "accepted.txt").values()]
-FIXED = "Ramble's version: 0.80.0 . Date: 4 January 2027. FIXED"
+PRACTICE = "090 reads the practice sound\n"
 APPS = list(serve.APPS)
 
 
@@ -59,9 +59,12 @@ class Kit(unittest.TestCase):
         prepare.HERE = self.folder / "kit"
         prepare.HERE.mkdir()
         shutil.copy(KIT / "accepted.txt", prepare.HERE)
-        (prepare.HERE / "RULE.md").write_text(f"What counts.\n\n{FIXED}\n")
-        self.version = "0.80.0"
+        (prepare.HERE / "RULE.md").write_text("What counts.\n\nNot fixed yet.\n")
+        self.version, self.commit = "0.80.0", "a" * 40
+        prepare.fix(self.version, self.commit)
         self.shelf, self.round, self.g = self.folder / "shelf", self.folder / "round", np.random.default_rng(1)
+        self.arrive(90)
+        (self.shelf / "left-out.txt").write_text(PRACTICE)
 
     def arrive(self, number, day=1, change=lambda takes: takes, name="", **about):
         """Somebody's recordings, as voices.py put them."""
@@ -99,12 +102,11 @@ class Prepare(Kit):
         self.arrive(2)
         made = self.prepare()
         mine = [take for take in made["takes"] if take["person"] == "001"]
-        self.assertEqual([take["kind"] for take in mine], ["practice"] + ["whisper"] * 10 + ["silent"])
-        self.assertEqual([take["room"] for take in mine[1:11]], ["quiet"] * 4 + ["outside", "softer", "softer", "softer", "outside", "as loud"])
+        self.assertEqual([take["kind"] for take in mine], ["whisper"] * 10 + ["silent"])
+        self.assertEqual([take["room"] for take in mine[:10]], ["quiet"] * 4 + ["outside", "softer", "softer", "softer", "outside", "as loud"])
         self.assertEqual([take["trouble"] for take in mine if take["trouble"]], ["unseen"])
-        self.assertEqual(sum(take["kind"] == "practice" for take in made["takes"]), 1)
         self.assertEqual((made["faults"], made["rehearsal"], made["first"]), ([], False, "2027-01-01T10:00:00Z"))
-        with wave.open(str(self.round / mine[1]["sound"])) as file:
+        with wave.open(str(self.round / mine[0]["sound"])) as file:
             self.assertEqual((file.getframerate(), file.getnchannels(), file.getnframes()), (48000, 1, 14400))
             heard = np.frombuffer(file.readframes(14400), "<i2") / 32767
         with wave.open(str(self.shelf / f"recordings/001/{takes[2]['id']}.wav")) as file:
@@ -124,12 +126,13 @@ class Prepare(Kit):
         self.arrive(31, name="Somebody else")
         self.arrive(32, day=30)
         self.arrive(34, change=lambda takes: [dict(take, noise=dict(take["noise"], under=15)) if take["at"] > 8 else take for take in takes])
-        (self.shelf / "left-out.txt").write_text("004 works on Ramble\n")
+        (self.shelf / "left-out.txt").write_text(PRACTICE + "004 works on Ramble\n")
         made = self.prepare()
         why = {one["person"]: one["why"] for one in made["people"] if one["why"]}
         self.assertEqual(why, {"004": "works on Ramble", "026": "not complete, 12 of 13 takes", "027": "has a take that isn't from three microphones",
                                "028": "has the name of somebody who is counted already", "029": "took the consent back", "030": "is a try",
-                               "032": "came more than 28 days after the first file", "034": "only 3 sentences beside the two voices as loud as they should be"})
+                               "032": "came more than 28 days after the first file", "034": "only 3 sentences beside the two voices as loud as they should be",
+                               "090": "reads the practice sound"})
         self.arrive(33)
         shutil.rmtree(self.round)
         self.assertEqual([one["person"] for one in self.prepare()["people"] if one["why"] == "came after the first 25"], ["033"])
@@ -142,14 +145,59 @@ class Prepare(Kit):
         self.arrive(1)
         self.arrive(2, **{"try": True})
         made = self.prepare(rehearsal=True)
-        self.assertEqual({one["person"]: one["why"] for one in made["people"]}, {"001": "is no try", "002": ""})
+        self.assertEqual({one["person"]: one["why"] for one in made["people"]}, {"001": "is no try", "002": "", "090": "is no try"})
         self.assertIn("never to be counted", prepare.tell(made))
+        self.fails("fixed already", prepare.fix, "0.81.0", self.commit)
+        # After that no word changes, not even before anybody has sent a file.
+        rule, more = prepare.HERE / "RULE.md", prepare.HERE / "accepted.txt"
+        for path, was in ((rule, "What counts"), (more, "{half past eight|")):
+            good = path.read_text()
+            self.assertIn(was, good)
+            path.write_text(good.replace(was, was + "8:45|", 1))
+            self.fails("changed after it was fixed", prepare.prepare, self.shelf, self.folder / "other")
+            path.write_text(good)
         shutil.copy(KIT / "RULE.md", prepare.HERE)
         if "Not fixed yet" in (KIT / "RULE.md").read_text():
             self.fails("RULE.md isn't fixed yet", prepare.prepare, self.shelf, self.folder / "other")
+            self.fails("the whole commit", prepare.fix, "0.80.0", "14ecd5ce87")
+            prepare.fix("0.80.0", self.commit)
+            self.assertEqual(prepare.fixed_rule()[1:], ("0.80.0", self.commit))
+
+    def test_a_recording_that_lost_something_stops_everything(self):
+        self.arrive(2)
+        takes, home = self.arrive(1), self.shelf / "recordings/001"
+        # The end is gone, and the header still promises it. Of the sample, which Ramble alone hears,
+        # a piece was missing before it was packed: a whole file, and shorter than the recorder counted.
+        end = home / f"{takes[6]['id']}.wav"
+        end.write_bytes(end.read_bytes()[:-9 * 4800])
+        (home / f"{takes[0]['id']}.wav").write_bytes(rehearse.sound_of(self.g, dict(takes[0], seconds=0.2)))
+        self.fails("  001: take 0 holds 0.20 of 0.30 seconds\n  001: take 6 holds 0.20 of 0.30 seconds\nAsk for the file again", self.prepare)
+        self.assertFalse(self.round.exists())
+        (self.shelf / "left-out.txt").write_text(PRACTICE + "001 lost a piece on the way\n")
+        self.assertEqual({take["person"] for take in self.prepare()["takes"]}, {"002", "090"})
+
+    def test_nobody_who_counts_reads_the_practice_sound(self):
+        self.arrive(1, day=3)
+        made = self.prepare()
+        self.assertEqual([(take["person"], take["at"]) for take in made["takes"] if take["kind"] == "practice"], [("090", 0)])
+        # The four weeks don't begin with a file that can't count.
+        self.assertEqual(made["first"], "2027-01-03T10:00:00Z")
+        with contextlib.redirect_stdout(io.StringIO()) as screen:
+            prepare.forget("090", self.round)
+        self.assertIn("There is no practice sound any more", screen.getvalue())
+        self.arrive(90, left="2027-01-04T10:00:00Z")
+        self.fails("There is no practice sound", prepare.prepare, self.shelf, self.folder / "other")
 
 
 class Count(Kit):
+    def second(self):
+        """What the second program prints."""
+        self.addCleanup(setattr, second, "HERE", second.HERE)
+        second.HERE = prepare.HERE
+        with contextlib.redirect_stdout(io.StringIO()) as screen:
+            second.main(self.round)
+        return screen.getvalue()
+
     def read(self, made, texts=lambda row, take: take["said"], rows=(*APPS, "ramble", "ramble-new")):
         """Every row reads every take. `texts` says what it writes."""
         (self.round / "answers").mkdir(exist_ok=True)
@@ -158,7 +206,7 @@ class Count(Kit):
                 for take in made["takes"]:
                     if take["kind"] != "practice":
                         text = texts(row, take)
-                        line = {"person": take["person"], "take": take["take"], "row": row, "text": text, "waited": "", "version": self.version} if row.startswith("ramble") else \
+                        line = {"person": take["person"], "take": take["take"], "row": row, "text": text, "waited": "", "version": self.version, "build": "161", "commit": self.commit} if row.startswith("ramble") else \
                             {"app": row, "version": "1", "setup": "as installed", "take": take["take"], "text": text, "status": "ok" if text else "empty", "why": "", "late": False, "heard_db": 0.1}
                         out.write(json.dumps(line) + "\n")
 
@@ -189,6 +237,7 @@ class Count(Kit):
         # A story of 300 words has missed the sentence, not more.
         missed = sum(len(words(take["said"])) for take in made["takes"] if take["at"] in (6, 7, 9))
         self.assertRegex(text, rf"\n  Typeless  +{100 * missed / spoken:.1f} wrong of 100")
+        self.assertIn("4 other apps were tried.", text)
         self.assertIn("With every added word counted: 4.00 times", text)
         self.assertIn("With Ramble 16 people had fewer mistakes than with Wispr Flow, 0 as many, 0 more.", text)
         self.assertIn("nothing taught and no camera: 2.00 times", text)
@@ -203,8 +252,6 @@ class Count(Kit):
 
     def test_both_programs_count_the_same(self):
         """On the real sentences with everything that an app can do to them."""
-        self.addCleanup(setattr, second, "HERE", second.HERE)
-        second.HERE = prepare.HERE
         for number in range(1, 17):
             self.arrive(number, change=lambda takes: takes[:-1] if number == 3 else takes)
         made, forms = self.prepare(), {tuple(words(said(form))): form for form in read_accepted(KIT / "accepted.txt").values()}
@@ -213,7 +260,7 @@ class Count(Kit):
         def texts(row, take):
             right = GROUP.sub(lambda group: pick(group[1].split("|")), forms.get(tuple(words(take["said"])), "")).split()
             lost = [word for word in right if self.g.random() > 0.1]
-            return " ".join(pick([right, right, lost, lost[::-1], [*lost, "e-mail", "’tis", "7:30"], ["..."], [], ["story"] * 90]))
+            return " ".join(pick([right, right, lost, lost[::-1], [*lost, "e-mail", "’tis", "7:30", "е\u0308лка"], ["..."], [], ["story"] * 90]))
         self.read(made, texts)
         lines = [json.loads(line) for line in (self.round / "answers/typeless.jsonl").read_text().splitlines()]
         with open(self.round / "answers/typeless.jsonl", "a") as out:   # some come once more, and the last one counts
@@ -223,11 +270,48 @@ class Count(Kit):
             out.write(json.dumps({"status": "out", "why": "no contract", "take": ""}) + "\n")
         self.judged("Which of these {ideas|I does} would you drop first, and why.\n")
         count.count_once(self.round)
-        with contextlib.redirect_stdout(io.StringIO()):
-            second.main(self.round)
+        self.assertIn("3 other apps were tried.", self.second())
         first, other = ((self.round / name).read_text() for name in ("counts.tsv", "second.tsv"))
         self.assertEqual(first, other)
         self.assertEqual(len(first.splitlines()), 1 + 5 * 15 * 11)
+        # Another app less, and there is nobody left to compare with.
+        for app in ("typeless", "wispr-flow"):
+            (self.round / f"answers/{app}.jsonl").write_text(json.dumps({"status": "out", "why": "no contract", "take": ""}) + "\n")
+        self.fails("fewer than two other apps", count.count_once, self.round)
+        self.fails("fewer than two other apps", self.second)
+
+    def test_a_rehearsal_says_so_in_both_programs(self):
+        for number in range(1, 17):
+            self.arrive(number, **{"try": True})
+        self.commit = "of a try"
+        self.read(self.prepare(rehearsal=True), lambda row, take: take["said"] if row == "ramble" else "")
+        self.judged()
+        self.assertTrue(count.count_once(self.round).startswith("A REHEARSAL. Nothing here is a result."))
+        screen = self.second()
+        self.assertTrue(screen.startswith("A REHEARSAL. Nothing here is a result."))
+        self.assertIn("In a real round: step 1", screen)
+
+    def test_nobody_is_played_more_often_than_the_rule_allows(self):
+        self.arrive(1)
+        made = self.prepare()
+        self.read(made)
+        self.judged()
+        take = next(take["take"] for take in made["takes"] if take["kind"] == "whisper")
+        with open(self.round / "answers/typeless.jsonl", "a") as out:
+            for _ in range(12):
+                out.write(json.dumps({"status": "played", "take": take, "text": ""}) + "\n")
+        self.fails("Typeless: 11 times something was played once more, and the rule allows 10", count.count_once, self.round)
+        self.fails("typeless was played something once more 11 times, and the rule allows 10", self.second)
+
+    def test_a_room_is_drawn_from_those_who_spoke_in_it(self):
+        self.arrive(1, change=lambda takes: [dict(take, noise=dict(take["noise"], under=13)) if take["at"] == 6 else take for take in takes])
+        for number in range(2, 17):
+            self.arrive(number)
+        self.read(self.prepare(), lambda row, take: "" if take["room"] == "outside" else take["said"])
+        self.judged()
+        outside = count.count_once(self.round).split("\nOutside: ")[1].splitlines()
+        self.assertTrue(outside[0].startswith("1 sentences of 1 people"))
+        self.assertIn("100.0 wrong of 100 (100.0 to 100.0)", outside[1])
 
     def test_nothing_is_opened_too_early_or_after_a_change(self):
         for number in (1, 2):
@@ -244,7 +328,14 @@ class Count(Kit):
         self.fails("First the judge", count.count_once, self.round)
         lines = (self.round / "answers/ramble.jsonl").read_text()
         (self.round / "answers/ramble.jsonl").write_text(lines.replace("0.80.0", "0.81.0"))
-        self.fails("RULE.md names Ramble 0.80.0, and it was read with 0.81.0", count.count_once, self.round)
+        self.fails("RULE.md names Ramble 0.80.0 of aaaaaaaaaaaa, and it was read with 0.81.0 (161) of aaaaaaaaaaaa", count.count_once, self.round)
+        # Another commit can carry the same version, and so can another build.
+        for was, other in (("a" * 40, "b" * 40), ('"161"', '"162"')):
+            (self.round / "answers/ramble.jsonl").write_text(lines.replace(was, other, 5))
+            self.fails("Ramble was read with more than one build", count.differences, self.round)
+            self.judged()
+            self.fails("Ramble was read with more than one build", self.second)
+            (self.round / "accepted-more.txt").unlink()
         (self.round / "answers/ramble.jsonl").write_text(lines)
         blind = count.differences(self.round)
         self.assertIn("[i'm > im]", blind)
@@ -260,7 +351,8 @@ class Count(Kit):
         self.assertIn("2 people: a direction and no sentence", text)
         self.assertIn("Apple Dictation was left out: storing can't be switched off. It heard nothing.", text)
         self.assertNotIn("“", text)
-        (prepare.HERE / "RULE.md").write_text("Something else.\n" + FIXED)
+        rule = prepare.HERE / "RULE.md"
+        rule.write_text(rule.read_text().replace("What", "Whatever"))
         self.fails("RULE.md was changed", count.count_once, self.round)
 
     def test_somebody_takes_the_consent_back_before_the_count(self):
@@ -311,10 +403,17 @@ class Serve(Kit):
         self.assertEqual((len(about["takes"]), [one["app"] for one in about["apps"]]), (12, APPS))
         self.assertNotIn(b"said", ask("round"))
         practice, take = made["takes"][0]["take"], made["takes"][1]["take"]
+        self.assertEqual(made["takes"][0]["kind"], "practice")
         for status in ("played", "broken", "played", "played", "ok"):   # the window was closed after the second time
             self.assertEqual(ask("answer", {"status": status}), b"{}")
         mine = next(one for one in json.loads(ask("round"))["apps"] if one["app"] == "typeless")
         self.assertEqual((mine["again"], mine["heard"], mine["version"]), (2, [take], "1"))
+        # A text that was kept and then found doubtful is played once more, also after the window was closed.
+        ask("answer", {"status": "broken", "why": "a second text came"})
+        self.assertEqual(next(one for one in json.loads(ask("round"))["apps"] if one["app"] == "typeless")["heard"], [])
+        # Ten times, and not one more, whatever the page says.
+        self.assertEqual([ask("answer", {"status": "played"}) for _ in range(9)], [b"{}"] * 8 + [400])
+        self.assertEqual(ask("answer", {"status": "played", "take": made["takes"][2]["take"]}), b"{}")
         self.assertEqual([ask("answer", row) for row in ({"status": "out"}, {"status": "ok", "take": practice}, {"status": "ok", "app": "x"})], [400] * 3)
         self.assertEqual((ask("round", Origin="https://example.com"), ask("takes.json"), ask("../kit/RULE.md")), (403, 404, 404))
         self.assertTrue(ask(made["takes"][1]["sound"]).startswith(b"RIFF"))

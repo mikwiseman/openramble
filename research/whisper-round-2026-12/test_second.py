@@ -3,6 +3,7 @@ import contextlib
 import hashlib
 import io
 import json
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,6 +12,18 @@ import second
 
 TABLE = "The table is booked for seven people at half past eight, under Morgan."  # 13 words
 SHOP = "Give me three names for a small shop that repairs bicycles."  # 11 words
+MADE = dict(version="0.80.0", commit="c" * 40, build="161")
+
+
+def fixed_kit(folder):
+    """The rule and the list as they are once the rule is fixed."""
+    folder.mkdir()
+    shutil.copy(second.HERE / "accepted.txt", folder)
+    above = b"What counts.\n\n"
+    whole = hashlib.sha256(above + (folder / "accepted.txt").read_bytes()).hexdigest()
+    last = f"Ramble's version: 0.80.0 . Commit: {'c' * 40} . Date: 4 January 2027 . Sum: {whole} . FIXED\n"
+    (folder / "RULE.md").write_bytes(above + last.encode())
+    return folder
 
 
 def small_round(folder):
@@ -22,12 +35,12 @@ def small_round(folder):
         return [dict(take=t, status=status, text=text) for t, status, text in lines]
 
     def reader(row, *texts):
-        return [dict(row=row, take=t, text=x, waited=w) for t, x, w in texts]
+        return [dict(MADE, row=row, take=t, text=x, waited=w) for t, x, w in texts]
 
     sums = {n: hashlib.sha256((second.HERE / n).read_bytes()).hexdigest()
             for n in ("RULE.md", "accepted.txt")}
     book = {
-        "rule": sums["RULE.md"], "accepted": sums["accepted.txt"],
+        "rehearsal": False, "rule": sums["RULE.md"], "accepted": sums["accepted.txt"],
         "people": [dict(person="001", why=""), dict(person="002", why=""),
                    dict(person="003", why="no silent half minute")],
         "takes": [take("t1", "001", "practice", "", "Read aloud."),
@@ -60,7 +73,10 @@ class Second(unittest.TestCase):
     def setUp(self):
         place = tempfile.TemporaryDirectory()
         self.addCleanup(place.cleanup)
-        self.folder = Path(place.name)
+        self.folder = Path(place.name) / "round"
+        self.folder.mkdir()
+        self.addCleanup(setattr, second, "HERE", second.HERE)
+        second.HERE = fixed_kit(Path(place.name) / "kit")
         small_round(self.folder)
 
     def run_it(self):
@@ -70,6 +86,7 @@ class Second(unittest.TestCase):
         return screen.getvalue()
 
     def test_words(self):
+        self.assertEqual(second.words_of("е\u0308лка"), ["ёлка"])
         self.assertEqual(second.words_of("E-mail ‘us’: DON’T I‘m heʼs I`d €5, 20% at 7:30_a.m. rock 'n' roll"),
                          "e mail us don't i'm he's i'd € 5 20 % at 7 30 a m rock n roll".split())
 
@@ -128,7 +145,11 @@ class Second(unittest.TestCase):
             (ramble, once + once.splitlines()[0] + "\n", "ramble read the take t2 twice"),
             (wispr, wispr.read_text().replace('"t3"', '"t9"'), "wispr-flow has no answer for the take t3"),
             (takes, json.dumps({**book, "rule": "0"}), "RULE.md is not the one"),
-            (takes, json.dumps({**book, "accepted": "0"}), "accepted.txt is not the one")]
+            (takes, json.dumps({**book, "accepted": "0"}), "accepted.txt is not the one"),
+            (ramble, once.replace("0.80.0", "0.79.1"), "RULE.md names 0.80.0 of c{12}, and ramble.jsonl says 0.79.1 of c{12}"),
+            (ramble, once.replace("161", "162", 1), "Ramble was read with more than one build"),
+            (wispr, wispr.read_text() + '{"take": "t2", "status": "played", "text": ""}\n' * 11,
+             "wispr-flow was played something once more 11 times, and the rule allows 10")]
         for path, fault, sentence in faults:
             good = path.read_text()
             self.run_it()
@@ -137,6 +158,19 @@ class Second(unittest.TestCase):
                 self.run_it()
             self.assertFalse((self.folder / "second.tsv").exists())
             path.write_text(good)
+
+    def test_the_rule_that_was_changed_after_it_was_fixed(self):
+        """Also where the round was made with the changed one."""
+        for name in ("RULE.md", "accepted.txt"):
+            path, takes = second.HERE / name, self.folder / "takes.json"
+            good, book = path.read_bytes(), takes.read_text()
+            path.write_bytes(b"# at least 7\n" + good)
+            key = "rule" if name == "RULE.md" else "accepted"
+            takes.write_text(json.dumps({**json.loads(book), key: hashlib.sha256(path.read_bytes()).hexdigest()}))
+            with self.subTest(name), self.assertRaisesRegex(SystemExit, "changed after the rule was fixed"):
+                self.run_it()
+            path.write_bytes(good)
+            takes.write_text(book)
 
 
 if __name__ == "__main__":

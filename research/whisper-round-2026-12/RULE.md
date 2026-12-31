@@ -1,6 +1,6 @@
 # Whispering beside people who talk: what counts
 
-Written before anybody recorded. This page holds once its last line names Ramble's version and the date and says FIXED. That happens before the first person gets the app. After that no word changes, and `count.py` gives no result if one does.
+Written before anybody recorded. This page holds once its last line names Ramble's version, its commit and the date and says FIXED. That happens before the first person gets the app. After that no word changes, here or in `accepted.txt`: the last line carries the sum of both, and neither program gives a result if it differs.
 
 ## The question
 
@@ -23,9 +23,9 @@ Beside the sentence always stand, on the same page: that the makers of Ramble ra
 
 25 adults with a MacBook that has Apple's chip and three microphones, who speak English well. Women and men. Nobody who helped Ramble learn, nobody whose whisper we know, nobody who works on Ramble or lives with somebody who does. They may try it, and are never counted. Whoever is left out stands in a list with the reason before their file is opened. Nobody counts twice.
 
-We stop at 25 people who count, or 28 days after the first file, whichever comes first. With fewer than 16 there is a direction and no sentence.
+We stop at 25 people who count, or 28 days after the first file of somebody who isn't left out, whichever comes first. With fewer than 16 there is a direction and no sentence.
 
-A person counts if the file holds the two samples, ten sentences and the silent half minute, each with three microphones, and if at least four of the ten sentences lie in the two rooms that decide. The recorder's own numbers say that, before anybody hears or reads a word. Whoever takes the consent back before the count goes out of everything.
+A person counts if the file holds the two samples, ten sentences and the silent half minute, each with three microphones, and if at least four of the ten sentences lie in the two rooms that decide. The recorder's own numbers say that, before anybody hears or reads a word. A recording that is shorter than the recorder counted has lost something on its way: then nothing is prepared before the file came again, or the person is left out. Whoever takes the consent back before the count goes out of everything.
 
 ## What is recorded
 
@@ -42,14 +42,16 @@ Every app hears the same recording once.
 | Row | What it gets |
 |---|---|
 | **Ramble** (this row decides) | Three microphones and the film. "Read my lips" is on. The two samples were given on its Voice page, one aloud and one whispered. The mouth was not taught |
-| Ramble, nothing taught, no camera | Three microphones. Told beside it |
+| Ramble, nothing taught, no camera | Three microphones. “Aim the microphones at me” and “More accurate English” are switched on, as “Read my lips” does it in the row above. A new Ramble has both off. Told beside it |
 | Wispr Flow, Typeless, Superwhisper, Apple Dictation | The first microphone, as loud as macOS gives it, through a cable inside the Mac |
 
 If Ramble refuses a sample of somebody, it reads that person without it. Nobody is left out for that.
 
-The other apps are the newest version of the day they begin, set up as installed, with English chosen, with storing and training switched off, and with nothing on that turns the sound down while they listen. Versions and settings are written down. An app that changes its version in the middle goes on, and both are named.
+The other apps are the newest version of the day they begin, set up as installed, with English chosen, with nothing stored at the maker and nothing trained, and with nothing on that turns the sound down while they listen. Whoever sits there looks at each of these settings before every sitting and ticks it, and what was ticked is written down with the version. An app that changes its version in the middle goes on, and both are named.
 
-A person presses every key of the other apps. A program plays the recordings to Ramble, to the app itself with the same three microphones and the film. Before each sitting one practice take shows that the app hears, and is never counted. A sentence is played again only for a technical reason, at most ten times in all for each app. After that, what didn't come counts as not written. A text that looks bad is no reason.
+A person presses every key of the other apps. A program plays the recordings to Ramble, to the app itself with the same three microphones and the film. Before each sitting one practice take shows that the app hears. It is the voice of somebody who is never counted. A sentence is played again only for a technical reason, at most ten times in all for each app. After that, what didn't come counts as not written, and what did come stays. A text that looks bad is no reason.
+
+Technical reasons are a wrong key, an app that wasn't listening, crashed or was offline, and two that the page finds by itself. The first is a sound that didn't arrive as it was played, because a tenth of a second is missing or it is more than 1.5 dB louder or quieter. Then the sitting stops until that is repaired. The second is another text for a sentence whose text was complete already.
 
 What counts is the text that stands in the field without a click. An app that writes nothing has missed every word of the sentence as it was read.
 
@@ -63,7 +65,7 @@ What counts is the text that stands in the field without a click. An app that wr
 - Nothing is opened before every app has read everybody.
 - One count. No second try on these people, whatever comes out.
 
-Told beside it: each room alone, how many people were better and worse, the same result with every added word counted, and the words that each app wrote while the person said nothing.
+Told beside it: each room alone, with the people who whispered in it, how many people were better and worse, the same result with every added word counted, and the words that each app wrote while the person said nothing.
 
 ## What is published
 
@@ -72,11 +74,11 @@ All sentences, all answers with what was played again, all counts, both programs
 ## What stops it
 
 - A change of Ramble after the version is named: the old version stays the one that is read.
-- An app that can't be switched to "don't store, don't train": it hears nothing and is left out, and we say so.
+- An app whose maker stores the sound or trains with it, and neither a switch nor the contract ends that: it hears nothing and is left out, and we say so. What an app keeps on this Mac alone is deleted after its last take.
 - An online app whose maker gives no contract for sound from Europe: the same.
 - Fewer than two other apps left: no sentence.
 - The first microphone sounds worse than what macOS gives an ordinary app. That is tried with one whisper before this page is fixed. If it is so, nobody records before the others get the better sound.
 
 ## Fixed
 
-Ramble's version: ______ . Date: ______ . Not fixed yet.
+Ramble's version: ______ . Commit: ______ . Date: ______ . Sum: ______ . Not fixed yet.

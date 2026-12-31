@@ -9,6 +9,7 @@ import json
 import random
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -16,6 +17,7 @@ OTHERS = ["apple-dictation", "superwhisper", "typeless", "wispr-flow"]
 DECIDE = ["softer", "as loud"]
 # The seed is fixed so that nobody can draw until the range suits.
 DRAWS, CUT, ENOUGH, SEED = 10_000, 100, 16, 1
+AGAIN = 10  # so often may something be played once more to one app
 
 
 def refuse(why):
@@ -29,7 +31,8 @@ def read(path):
 
 
 def words_of(text):
-    text = re.sub("[’‘ʼ`]", "'", text.lower())
+    # The same letter can be written as one sign or as two.
+    text = re.sub("[’‘ʼ`]", "'", unicodedata.normalize("NFC", text).lower())
     # [^\W_] is a letter or a digit of any language.
     return re.findall(r"[^\W_]+(?:'[^\W_]+)*|[€$£%]", text)
 
@@ -71,10 +74,27 @@ def mistakes(said, text, right):
     return min(apart(wrote, way) for way in right.get(tuple(asked), [asked]))
 
 
-def answers(folder):
+def fixed():
+    """The version and the commit in the last line of the rule. Its sum covers what stands above and accepted.txt."""
+    rule = (HERE / "RULE.md").read_bytes().rstrip()
+    end = rule.rfind(b"\n") + 1
+    named = re.search(r"version: (\S+) \. Commit: (\w+) .*Sum: (\w+) \. FIXED$", rule[end:].decode())
+    if not named or named[3] != hashlib.sha256(rule[:end] + (HERE / "accepted.txt").read_bytes()).hexdigest():
+        refuse("RULE.md or accepted.txt was changed after the rule was fixed, or it isn't fixed.")
+    return named[1], named[2]
+
+
+def answers(folder, named):
     """What each row wrote: {row: {take: text}}. An app that is left out is no row."""
     rows = {"ramble": {}, "ramble-new": {}}
-    for x in map(json.loads, read(folder / "ramble.jsonl").splitlines()):
+    ours = [json.loads(line) for line in read(folder / "ramble.jsonl").splitlines()]
+    makes = {(x["version"], x["commit"], x["build"]) for x in ours}
+    if len(makes) != 1:
+        refuse(f"Ramble was read with more than one build, or not at all: {len(makes)}.")
+    for version, commit, _ in makes:
+        if named and (version, commit) != named:
+            refuse(f"RULE.md names {named[0]} of {named[1][:12]}, and ramble.jsonl says {version} of {commit[:12]}.")
+    for x in ours:
         if x["take"] in rows[x["row"]]:
             refuse(f"{x['row']} read the take {x['take']} twice.")
         rows[x["row"]][x["take"]] = x["text"]
@@ -83,11 +103,16 @@ def answers(folder):
         if not any(x["status"] == "out" for x in lines):
             # Of two lines for one take the later one stays.
             rows[app] = {x["take"]: x["text"] for x in lines if x["status"] in ("ok", "empty")}
+            starts = [x["take"] for x in lines if x["status"] == "played"]
+            if len(starts) - len(set(starts)) > AGAIN:
+                refuse(f"{app} was played something once more {len(starts) - len(set(starts))} times, and the rule allows {AGAIN}.")
+    if len(rows) < 4:
+        refuse("fewer than two other apps are left, so there is no sentence.")
     return rows
 
 
 def count(folder):
-    """The people who count, and the lines of counts.tsv."""
+    """Whether it is a rehearsal, the people who count, and the lines of counts.tsv."""
     book = json.loads(read(folder / "takes.json"))
     for name, key in (("RULE.md", "rule"), ("accepted.txt", "accepted")):
         if hashlib.sha256((HERE / name).read_bytes()).hexdigest() != book[key]:
@@ -99,7 +124,7 @@ def count(folder):
     if unlisted:
         print(f"{len(unlisted)} sentences are not in accepted.txt: only their own words are right.")
     lines = []
-    for row, texts in sorted(answers(folder / "answers").items()):
+    for row, texts in sorted(answers(folder / "answers", None if book["rehearsal"] else fixed()).items()):
         for t in sorted(takes, key=lambda t: t["take"]):
             if t["take"] not in texts:
                 refuse(f"{row} has no answer for the take {t['take']}.")
@@ -107,7 +132,7 @@ def count(folder):
             wrong = len(words_of(text)) if silent else mistakes(t["said"], text, right)
             room = "silent" if silent else t["room"]
             lines.append((row, t["person"], t["take"], room, t["trouble"], asked, wrong))
-    return people, lines
+    return book["rehearsal"], people, lines
 
 
 def times(ramble, others):
@@ -137,7 +162,7 @@ def step(people, low):
             "step 3, fewer mistakes than every other app" if low > 1 else "step 4, no sentence")
 
 
-def tell(people, lines, title, size):
+def tell(rehearsal, people, lines, title, size):
     """One result on the screen. size says how many mistakes a sentence stands for."""
     print(f"\n{title}\nWrong words of 100, softer and as loud together:")
     wrong = {}
@@ -150,22 +175,24 @@ def tell(people, lines, title, size):
     low, high = drawn(people, wrong)
     sums = {row: sum(own.values()) for row, own in wrong.items()}
     figure = times(sums.pop("ramble"), sums.values())
-    print(f"The best other app makes {figure:.3f} times as many mistakes as Ramble.")
-    print(f"Range: {low:.3f} to {high:.3f}. By the rule: {step(len(people), low)}.")
+    print(f"{len(sums)} other apps were tried. The best other app makes {figure:.3f} times as many mistakes as Ramble.")
+    print(f"Range: {low:.3f} to {high:.3f}. {'In a real round' if rehearsal else 'By the rule'}: {step(len(people), low)}.")
 
 
 def main(folder):
     # A file of an earlier run must not be taken for the result of this one.
     (folder / "second.tsv").unlink(missing_ok=True)
-    people, lines = count(folder)
-    if not any(x[3] in DECIDE for x in lines) or not any(x[0] in OTHERS for x in lines):
-        refuse("there is no other app or no sentence that decides.")
+    rehearsal, people, lines = count(folder)
+    if not any(x[3] in DECIDE for x in lines):
+        refuse("there is no sentence that decides.")
+    if rehearsal:
+        print("A REHEARSAL. Nothing here is a result.")
     top = "row person take room trouble words mistakes".split()
     table = "".join("\t".join(map(str, x)) + "\n" for x in [top, *lines])
     (folder / "second.tsv").write_bytes(table.encode())
     print(f"{len(people)} people count.")
-    tell(people, lines, "THE COUNT", min)
-    tell(people, lines, "BESIDE IT, WITH EVERY ADDED WORD", lambda wrong, words: wrong)
+    tell(rehearsal, people, lines, "THE COUNT", min)
+    tell(rehearsal, people, lines, "BESIDE IT, WITH EVERY ADDED WORD", lambda wrong, words: wrong)
     print("\nWords written in the silent half minutes:")
     for row in sorted({x[0] for x in lines}):
         print(f"  {row:16}{sum(x[6] for x in lines if x[0] == row and x[3] == 'silent'):4}")

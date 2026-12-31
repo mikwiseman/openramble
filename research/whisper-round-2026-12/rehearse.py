@@ -128,7 +128,11 @@ def story(folder: Path, people: int, rates: dict, seed: int = 1) -> tuple:
     downloads, shelf, out = folder / "downloads", folder / "people", folder / "round"
     downloads.mkdir(parents=True)
     letters = [person(g, downloads, number) for number in range(people)]
+    # Somebody who is never counted reads the practice sound, with a luck of their own.
+    practises = person(np.random.default_rng(90), downloads, people)["person"]
     run(VOICES, "--folder", shelf, "--whispers", "receive", "--downloads", downloads, "--try")
+    number = next(one.stem for one in (shelf / "people").glob("*.json") if json.loads(one.read_text())["person"] == practises)
+    (shelf / "left-out.txt").write_text(f"{number} reads the practice sound\n")
     print(run(HERE / "prepare.py", "--rehearsal", shelf, out))
 
     takes = [take for letter in letters for take in letter["takes"][2:]]
@@ -157,7 +161,7 @@ def story(folder: Path, people: int, rates: dict, seed: int = 1) -> tuple:
             for letter in letters:
                 for take in letter["takes"][2:]:
                     text = typed(g, take["text"], planted[row, take["id"]])
-                    lines.write(json.dumps({"person": "", "take": take["id"], "row": row, "text": text, "waited": "", "version": "made up"}) + "\n")
+                    lines.write(json.dumps({"person": "", "take": take["id"], "row": row, "text": text, "waited": "", "version": "made up", "build": "1", "commit": "made up"}) + "\n")
     run(HERE / "count.py", "--differences", out)
     (out / "accepted-more.txt").write_text("")       # the judge found nothing
     result = run(HERE / "count.py", out)

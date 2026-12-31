@@ -17,12 +17,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 FONTS = HERE.parents[1] / "apps/desktop/ui"   # the letters of the app itself
 AGAIN = 10  # RULE.md: so many sentences may be played once more for each app
-# What has to be set before an app may listen, as the makers' own pages said on 30
-# December 2026. None was opened for this, so look whether it is still so.
+# What has to be so before an app may listen. Each line gets a tick, and the ticked lines
+# are what is written down. The names are from the makers' own pages, read on 30 and 31
+# December 2026. No app was opened for this, so look whether they are still called so.
 APPS = {
-    "wispr-flow": ("Wispr Flow", ["Data and Privacy: “Improve the model for everyone” off, “Dictation cloud storage” off. Look again after every sign-in", "“Context Awareness”: leave it, and write down how it stands", "“Mute music while dictating” off", "Language: English", "Updates: not in the middle of the round"]),
+    "wispr-flow": ("Wispr Flow", ["Data and Privacy: “Improve the model for everyone” off, “Dictation cloud storage” off. Look again after every sign-in", "“Context Awareness”: leave it, and write below how it stands", "“Mute music while dictating” off", "Language: English", "Updates: not in the middle of the round"]),
     "typeless": ("Typeless", ["“Cloud Sync” off, “Keep history” on Never", "What it calls product improvement: off. If there is no such switch, it hears nothing", "Audio: “Mute when dictating” off", "Language: English", "Updates: not in the middle of the round"]),
-    "superwhisper": ("Superwhisper", ["Only once its data agreement is in our hands. Without it, it hears nothing", "Application: “Keep recordings for” 1 day, “Error logging” off", "Language: English", "Updates: not in the middle of the round"]),
+    "superwhisper": ("Superwhisper", ["Its data agreement is in our hands and rules out storing at the maker and training. No switch was found for either, so without it the app hears nothing", "Application: “Error logging” off", "It keeps copies in ~/superwhisper/recordings on this Mac, and no switch was found for that: I delete them after the last take", "Language: English", "Updates: not in the middle of the round"]),
     "apple-dictation": ("Apple Dictation", ["System Settings, Keyboard, Dictation: on, language English. Its text there has to say that the Mac does it by itself", "Privacy & Security, Analytics & Improvements: “Improve Siri & Dictation” off", "Its version is the version of macOS"]),
 }
 KINDS = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -49,8 +50,10 @@ def state(folder: Path, app: str) -> dict:
     """How far an app is, without a word of what it wrote."""
     rows = rows_of(folder, app)
     last = rows[-1] if rows else {"version": "", "setup": ""}
+    # A text that was kept and then found doubtful is heard once more.
+    ends = {row["take"]: row["status"] for row in rows if row["status"] in ("ok", "empty", "broken")}
     return {"app": app, "name": APPS[app][0], "before": APPS[app][1], "version": last["version"], "setup": last["setup"],
-            "heard": sorted({row["take"] for row in rows if row["status"] in ("ok", "empty")}),
+            "heard": sorted(take for take, how in ends.items() if how != "broken"),
             "played": sorted({row["take"] for row in rows if row["status"] == "played"}), "again": again(rows),
             "out": next((row["why"] for row in rows if row["status"] == "out"), "")}
 
@@ -107,6 +110,8 @@ def handler(folder: Path):
             now = state(folder, row["app"])
             if now["out"] or (rows_of(folder, row["app"]) if row["status"] == "out" else row["take"] not in known):
                 return self.reply(400, "text/plain", b"this can't be written any more")
+            if row["status"] == "played" and row["take"] in now["played"] and now["again"] >= AGAIN:
+                return self.reply(400, "text/plain", b"nothing may be played once more")
             row["at"] = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
             (folder / "answers").mkdir(exist_ok=True)
             with open(folder / "answers" / f"{row['app']}.jsonl", "a", encoding="utf-8") as out:

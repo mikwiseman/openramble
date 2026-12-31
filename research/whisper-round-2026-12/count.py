@@ -6,6 +6,7 @@
 
 Neither says anything before every app has read everybody. Needs numpy.
 """
+import collections
 import functools
 import itertools
 import json
@@ -24,7 +25,6 @@ NAMES = {RAMBLE: "Ramble", UNTAUGHT: "Ramble, nothing taught, no camera", **{app
 DECIDE = ("softer", "as loud")                  # the rooms that decide, together
 DRAWS, OUTSIDE = 10_000, 100                    # so many draws over people, and so many left out at each end
 PEOPLE = 16                                     # fewer give a direction and no sentence
-CHANGED = 1.5                                   # dB: from here on the app changed the sound while it listened
 STEPS = {1: "Whispering beside people who talk: at most a third of the mistakes of the best other dictation app we tried.",
          2: "Whispering beside people who talk: at most half the mistakes of the best other dictation app we tried.",
          3: "Whispering beside people who talk: fewer mistakes than every other dictation app we tried."}
@@ -38,6 +38,8 @@ def load(folder: Path) -> tuple:
     for name, was in (("RULE.md", made["rule"]), ("accepted.txt", made["accepted"])):
         if prepare.checksum(name) != was:
             sys.exit(f"{name} was changed after the sounds were made. No result.")
+    if not made["rehearsal"]:
+        prepare.fixed_rule()
     takes = [take for take in made["takes"] if take["kind"] != "practice"]
     known, texts, notes, lacking = {take["take"] for take in takes}, {}, [], []
     for app in APPS:
@@ -50,14 +52,18 @@ def load(folder: Path) -> tuple:
         lacking += [f"{NAMES[app]}: {len(known - set(heard))} takes not heard yet"] * bool(known - set(heard))
         texts[app] = {take: row["text"] for take, row in heard.items()}
         used = sorted({f"{row['version']} ({row['setup']})" for row in heard.values()})
-        changed = sum(abs(row["heard_db"] or 0) > CHANGED for row in heard.values())
-        notes.append(f"{NAMES[app]} {', '.join(used)}. Played once more: {again(rows)}{', the rule allows ' + str(AGAIN) if again(rows) > AGAIN else ''}."
-                     + (f" In {changed} takes it changed the sound while it listened." if changed else ""))
+        lacking += [f"{NAMES[app]}: {again(rows)} times something was played once more, and the rule allows {AGAIN}"] * (again(rows) > AGAIN)
+        faults = collections.Counter(row["why"] for row in heard.values() if row["why"])
+        notes.append(f"{NAMES[app]} {', '.join(used)}. Played once more: {again(rows)}." + "".join(f" Kept all the same, {many} takes: {why}." for why, many in faults.items()))
     read = rows_of(folder, "ramble")
-    versions = sorted({row["version"] for row in read})
-    if read and not made["rehearsal"] and versions != [made["version"]]:
-        lacking.append(f"RULE.md names Ramble {made['version']}, and it was read with {', '.join(versions)}")
-    notes.append(f"Ramble {', '.join(versions)}.")
+    # The same version can be built from another commit, so all three have to be one.
+    builds = sorted({(row["version"], row["build"], row["commit"]) for row in read})
+    named = [f"{version} ({build}) of {commit[:12]}" for version, build, commit in builds]
+    if len(builds) > 1:
+        lacking.append(f"Ramble was read with more than one build: {', '.join(named)}")
+    elif builds and not made["rehearsal"] and builds[0][::2] != (made["version"], made["commit"]):
+        lacking.append(f"RULE.md names Ramble {made['version']} of {made['commit'][:12]}, and it was read with {named[0]}")
+    notes.append(f"Ramble {', '.join(named)}.")
     for name in (RAMBLE, UNTAUGHT):
         mine = [row for row in read if row["row"] == name and row["take"] in known]
         texts[name] = {row["take"]: row["text"] for row in mine}
@@ -152,15 +158,18 @@ def report(folder: Path) -> tuple:
         out.append(f"{title}: {len(chosen)} sentences of {int((spoken > 0).sum())} people, {int(spoken.sum())} words")
         if not chosen:
             return ""
-        many = draws(len(people))
+        # Whoever said nothing in this room can't be drawn for it.
+        there = spoken > 0
+        many = draws(int(there.sum()))
         for row in rows:
             mine = wrong(row, chosen)
-            low, high = ends(100 * (many @ mine) / np.maximum(many @ spoken, 1))
+            low, high = ends(100 * (many @ mine[there]) / (many @ spoken[there]))
             out.append(f"  {NAMES[row]:34} {100 * mine.sum() / spoken.sum():5.1f} wrong of 100 ({low:.1f} to {high:.1f})")
         return min(apps, key=lambda app: wrong(app, chosen).sum())
 
     def against(row: str, chosen: list, counted: dict = count) -> tuple:
-        ratio, low, high = proof(wrong(row, chosen, counted), np.array([wrong(app, chosen, counted) for app in apps]))
+        there = each(chosen, said.get) > 0
+        ratio, low, high = proof(wrong(row, chosen, counted)[there], np.array([wrong(app, chosen, counted)[there] for app in apps]))
         return low, "{} times as many ({} to {})".format(*(f"{one:.2f}" if one < np.inf else "endless" for one in (ratio, low, high)))
 
     best = table("SOFTER AND AS LOUD TOGETHER, THIS DECIDES", deciding)
@@ -168,7 +177,7 @@ def report(folder: Path) -> tuple:
         sys.exit("No sentence lies in the two rooms that decide.")
     low, figure = against(RAMBLE, deciding)
     reached = step(low)
-    out += [f"The best other app is {NAMES[best]}. Beside Ramble it has {figure}.", ""]
+    out += [f"{len(apps)} other apps were tried. The best other app is {NAMES[best]}. Beside Ramble it has {figure}.", ""]
     if len(people) < PEOPLE:
         out += [f"{len(people)} people: a direction and no sentence. The rule asks for {PEOPLE}."]
     elif made["rehearsal"]:

@@ -5,15 +5,17 @@
 const $ = id => document.getElementById(id);
 const wait = ms => new Promise(done => setTimeout(done, ms));
 const LEAD = 0.3, TAIL = 0.5;      // seconds of silence around a take
-const STILL = 1500;                // ms without a change, then the text is final
-const NOTHING = 3000;              // ms without a text, then Return says that nothing came
+const STILL = 700;                 // ms without a change, then Return may say that the text is complete
+const NOTHING = 10_000;            // ms without a text, then Return may say that nothing came
 const CHANGED = 1.5;               // dB: the app changed the sound while it listened
-const CHANGED_IT = "the app changed the sound";
+const RATE = 48_000, PIECE = RATE / 10;   // a tenth of a second is looked at alone
+const CHANGED_IT = "the app changed the sound", A_HOLE = "a part of the sound was missing";
+const TWO_TEXTS = "a second text came", NO_ANSWER = "it broke off, and nothing may be played once more";
 const HANDS = 6;                   // seconds a take costs besides its sound, an estimate
 const PEOPLE = 5;                  // so many people, then a pause
 const dB = ratio => 20 * Math.log10(ratio);
 
-let app, round, sound, tap, heard = [], queue = [], now = null, last = null, through = 0, source;
+let app, round, sound, tap, heard = [], queue = [], now = null, last = null, through = 0, source, slow;
 
 function show(id) {
   for (const part of document.querySelectorAll("section")) part.hidden = part.id !== id;
@@ -49,9 +51,14 @@ async function home() {
 function setup(one) {
   app = one;
   $("setup").querySelector("h1").textContent = one.name;
-  $("before").replaceChildren(...one.before.map(text => Object.assign(document.createElement("li"), { textContent: text })));
+  // Each line is ticked by whoever looked, at every sitting, and what was ticked is what is written down.
+  $("before").replaceChildren(...one.before.map(text => {
+    const line = document.createElement("label");
+    line.append(Object.assign(document.createElement("input"), { type: "checkbox", name: "before", value: text, required: true }), text);
+    return line;
+  }));
   $("who").elements.version.value = one.version;
-  $("who").elements.setup.value = one.setup || "as installed, English, storing and training off";
+  $("who").elements.more.value = one.setup.split(" | ").filter(part => !one.before.includes(part)).join(" | ");
   $("out").hidden = one.heard.length > 0;
   show("setup");
 }
@@ -113,11 +120,31 @@ function likeness(played, back) {
   };
   const room = back.length - played.length;
   let rough = best;
-  for (let lag = 0; lag < room; lag += 2) { const one = at(lag, 8); if (one.r > rough.r) rough = one; }
+  for (let lag = 0; lag < room; lag++) { const one = at(lag, 8); if (one.r > rough.r) rough = one; }
   for (let lag = Math.max(0, (rough.lag ?? 0) - 3); lag <= Math.min(room - 1, (rough.lag ?? 0) + 3); lag++) {
     const one = at(lag, 1); if (one.r > best.r) best = one;
   }
   return best;
+}
+
+/** How much louder or quieter the microphone heard a take than it was played, and what is wrong with that. */
+function compare(take) {
+  const sent = take.sound.getChannelData(0), back = allHeard();
+  const power = (list, from, to) => { let sum = 1e-12; for (let i = Math.max(0, from); i < Math.min(list.length, to); i++) sum += list[i] * list[i]; return sum; };
+  // Its loudest second says where the sound begins in what came back.
+  let from = 0;
+  for (let at = 0; at + RATE <= sent.length; at += PIECE) if (power(sent, at, at + RATE) > power(sent, from, from + RATE)) from = at;
+  const { lag = 0 } = likeness(sent.subarray(from, from + RATE), back.subarray(from, from + 1.5 * RATE));
+  // A piece is gone if less than a quarter of it came back, also when the neighbours lend it a hundredth of a second.
+  let pieces = 0, gone = 0;
+  for (let at = 0; at < sent.length; at += PIECE) {
+    const own = power(sent, at, at + PIECE);
+    if (own < 1e-8 * PIECE) continue;
+    pieces++;
+    if (power(back, at + lag - RATE / 100, at + lag + PIECE + RATE / 100) < own / 4) gone++;
+  }
+  const level = Math.round(10 * dB(Math.sqrt(power(back, 0, back.length) / power(sent, 0, sent.length)))) / 10;
+  return { level, fault: gone && gone < pieces ? A_HOLE : Math.abs(level) > CHANGED ? CHANGED_IT : "" };
 }
 
 async function check(problem = "") {
@@ -126,6 +153,10 @@ async function check(problem = "") {
   $("check-again").focus();
   $("heard").textContent = problem || "Three short sounds are played and listened to.";
   if (problem) return;
+  if (!round.takes.some(take => take.kind === "practice")) {
+    $("heard").textContent = "There is no practice sound, so nobody can see whether the app hears anything. prepare.py says what to do.";
+    return;
+  }
   try { await openSound(); } catch (error) {
     $("heard").textContent = `The browser may not use the microphone (${error.name}). Allow it for this page, then check again.`;
     return;
@@ -152,6 +183,7 @@ async function check(problem = "") {
 // ---- The takes
 
 async function begin() {
+  $("box").value = "";
   queue = [...round.takes.filter(take => take.kind === "practice"), ...leftOf(app)];
   through = 0;
   last = null;
@@ -163,6 +195,13 @@ async function ready() {
   const take = queue[0];
   now = null;
   if (!take) return finish();
+  // It was played, broke off, and the ten times are used up: by the rule what didn't come is not written.
+  if (app.played.includes(take.take) && app.again >= round.again) {
+    await write(take, "empty", { why: NO_ANSWER });
+    app.heard.push(take.take);
+    queue.shift();
+    return ready();
+  }
   if (last && last.take.person !== take.person && last.take.kind !== "practice" && ++through % PEOPLE === 0) return pause();
   const file = await (await fetch(take.sound)).arrayBuffer();
   const decoded = await sound.decodeAudioData(file);
@@ -177,7 +216,6 @@ async function ready() {
   $("bar").firstElementChild.style.width = "0";
   label("It listens, play");
   $("leave").disabled = false;
-  $("box").value = "";
   $("box").focus();
 }
 
@@ -192,9 +230,11 @@ function label(text) {
 
 async function start() {
   const take = now;
-  take.state = "playing";
+  take.state = "starting";
   $("leave").disabled = true;
   await late();
+  if (now !== take) return;
+  take.state = "playing";
   await write(take.take, "played");
   if (app.played.includes(take.take.take)) app.again++;
   else if (take.take.kind !== "practice") app.played.push(take.take.take);
@@ -204,38 +244,28 @@ async function start() {
   label("");
   heard = [];
   await play(take.sound, part => { $("bar").firstElementChild.style.width = `${part * 100}%`; });
-  if (now !== take) return;
   await wait(150);
-  take.heard = loudness(take);
-  take.state = "stopping";
-  take.changed = performance.now();
-  // An app that types while it listens can still change its mind, so its text
-  // is final only when the person says that the app has stopped.
-  take.live = $("box").value !== "";
+  if (now !== take || take.state !== "playing") return;
+  // Whether an app writes while it listens is seen in the practice take. If it doesn't,
+  // what came meanwhile was meant for the take before, and this one begins with an empty field.
+  if (take.take.kind === "practice") app.live = $("box").value !== "";
+  else if (!app.live) { await late(); $("box").value = ""; }
+  Object.assign(take, compare(take), { state: "stopping", changed: performance.now() });
   document.body.classList.add("stops");
   $("do").textContent = `Stop ${app.name}.`;
-  $("tell").textContent = take.live ? "When its text stands still, press Return." : "Its text comes by itself.";
-  label(take.live ? "It stands still" : "");
-  let seen = $("box").value;
+  // The field stays as it is until the person says that the app is done, and is read once.
+  let seen = $("box").value, told;
   while (now === take && take.state === "stopping") {
-    await wait(100);
     if ($("box").value !== seen) { seen = $("box").value; take.changed = performance.now(); }
-    const still = performance.now() - take.changed;
-    if (take.live) continue;
-    if ($("box").value !== "" && still > STILL) await keep("ok");
-    else if ($("box").value === "" && still > NOTHING && $("go").hidden) {
-      $("tell").textContent = "Nothing yet. If the app has stopped and nothing comes, press Return.";
-      label("Nothing came");
+    const still = performance.now() - take.changed, hasText = seen.trim() !== "";
+    const button = still < (hasText ? STILL : NOTHING) ? "" : hasText ? "Its text is complete" : "Nothing came";
+    if (button !== told) {
+      told = button;
+      $("tell").textContent = hasText ? "When nothing more comes, press Return." : button ? "Nothing yet. If the app has stopped and nothing comes, press Return." : "Its text comes by itself.";
+      label(button);
     }
+    await wait(100);
   }
-}
-
-/** How much louder or quieter the microphone heard it than it was played. */
-function loudness(take) {
-  const power = list => list.reduce((sum, x) => sum + x * x, 0);
-  const back = allHeard();
-  if (!back.length) return null;
-  return Math.round(10 * dB(Math.sqrt((power(back) + 1e-12) / (power(take.sound.getChannelData(0)) + 1e-12)))) / 10;
 }
 
 async function write({ take, kind }, status, { text = "", why = "", late = false, heardDb = null } = {}) {
@@ -246,29 +276,44 @@ async function write({ take, kind }, status, { text = "", why = "", late = false
 }
 
 async function keep(status, why = "") {
-  const take = now, text = status === "ok" ? $("box").value : "", heardDb = take.heard ?? null;
-  const isChanged = heardDb !== null && Math.abs(heardDb) > CHANGED && app.again < round.again;
+  const take = now, isPractice = take.take.kind === "practice", heardDb = take.level ?? null;
+  const text = status === "ok" ? $("box").value.trim() : "", fault = status === "broken" ? "" : take.fault;
+  const again = isPractice || app.again < round.again;
   take.state = "kept";
+  $("box").value = "";
   source.stop();
-  if (isChanged && status !== "broken") [status, why] = ["broken", CHANGED_IT];
+  // Where nothing may be played once more the text stays, and its line says what was wrong.
+  if (fault) [status, why] = [again ? "broken" : status, fault];
   await write(take.take, status, { text, why, heardDb });
+  // What still comes from a take that is played once more, or from practice, belongs to no other.
+  last = status === "broken" || isPractice ? null : { take: take.take, text, heardDb };
   if (status !== "broken") {
-    last = { take: take.take, text, status, heardDb };
     queue.shift();
     app.heard.push(take.take.take);
-  // What still comes from a take that is played once more belongs to no other.
-  } else last = null;
-  if (why === CHANGED_IT) { now = null; return check(`${app.name} made the sound ${Math.abs(heardDb).toFixed(0)} dB ${heardDb < 0 ? "quieter" : "louder"} while it listened. Look for “mute” or “pause other sound” in its settings and switch it off. Then check again: this take is played once more.`); }
+  }
+  if (fault) {
+    now = null;
+    const what = fault === A_HOLE ? `A part of the sound was missing while ${app.name} listened.` : `${app.name} made the sound ${Math.abs(heardDb).toFixed(0)} dB ${heardDb < 0 ? "quieter" : "louder"} while it listened.`;
+    return check(`${what} Look for “mute” or “pause other sound” in its settings and switch it off. Then check again: ${again ? "this take is played once more" : "this take stays as it is, because nothing may be played once more"}.`);
+  }
   await ready();
 }
 
-/** Text that comes when the next take already waits belongs to the one before. */
+/** Text that comes after the person went on belongs to the take before: nothing else was dictated. */
 async function late() {
-  if (!last || !$("box").value) return;
-  const text = $("box").value, before = last;
-  $("box").value = "";
-  Object.assign(before, { text: before.text + text, status: "ok" });
-  await write(before.take, "ok", { text: before.text, late: true, heardDb: before.heardDb });
+  const before = last, text = $("box").value.trim(), waits = now.state !== "playing";
+  if (!before || !text || text === before.text) return;
+  if (!before.text || before.late && waits) {
+    Object.assign(before, { text, late: true });
+    return write(before.take, "ok", { text, late: true, heardDb: before.heardDb });
+  }
+  // It had a text already. Nobody can say whether this one takes its place or goes on after it.
+  last = null;
+  if (app.again >= round.again) return;
+  await write(before.take, "broken", { why: TWO_TEXTS, heardDb: before.heardDb });
+  app.heard.splice(app.heard.indexOf(before.take.take), 1);
+  queue.splice(waits ? 0 : 1, 0, before.take);
+  if (waits) { $("box").value = ""; await ready(); }
 }
 
 function pause() {
@@ -286,12 +331,14 @@ function finish() {
 
 function go() {
   if (now?.state === "ready") start();
-  else if (now?.state === "stopping" && !$("go").hidden) keep($("box").value ? "ok" : "empty");
+  else if (now?.state === "stopping" && !$("go").hidden) keep($("box").value.trim() ? "ok" : "empty");
 }
 
 $("who").onsubmit = event => {
   event.preventDefault();
-  for (const key of ["version", "setup"]) app[key] = event.target.elements[key].value.trim();
+  const said = new FormData(event.target);
+  app.version = said.get("version").trim();
+  app.setup = [...said.getAll("before"), said.get("more").trim()].filter(Boolean).join(" | ");
   check();
 };
 $("out").onclick = async () => {
@@ -304,7 +351,7 @@ $("go").onclick = go;
 for (const button of $("more").querySelectorAll("button")) button.onclick = () => { if (now) keep("broken", button.value); };
 $("go-on").onclick = () => { last = null; show("sitting"); ready(); };
 for (const id of ["leave", "enough", "next"]) $(id).onclick = home;
-$("box").oninput = () => { if (now?.state === "ready") late(); };
+$("box").oninput = () => { clearTimeout(slow); slow = setTimeout(() => { if (now?.state === "ready") late(); }, STILL); };
 $("box").onblur = () => setTimeout(() => { if (now && document.hasFocus()) $("box").focus(); });
 for (const button of document.querySelectorAll("#sitting button")) button.onmousedown = event => event.preventDefault();
 document.addEventListener("keydown", event => {
