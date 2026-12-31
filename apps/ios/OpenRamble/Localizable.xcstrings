@@ -11120,7 +11120,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La copie dès qu’elle est prête. Le presse-papiers reste sur cet %@."
+            "value": "Copie les dictées enregistrées dans l’app uniquement dans le presse-papiers de cet %@."
           }
         },
         "he": {
@@ -18744,7 +18744,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaque dictée garde son audio. Touchez n’importe quel mot pour écouter ce passage."
+            "value": "Ouvrez une dictée enregistrée avec le son et touchez un mot pour l’écouter."
           }
         },
         "he": {
@@ -28838,7 +28838,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune dictée pour l’instant."
+            "value": "Aucun texte enregistré disponible."
           }
         },
         "he": {
@@ -43398,7 +43398,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La reconnaissance vocale, les noms des intervenants, les raccourcis vocaux et les réécritures fonctionnent sur cet %@. Pas de compte, pas de statistiques d’usage, pas de télémétrie."
+            "value": "La reconnaissance vocale, les étiquettes des intervenants, les raccourcis vocaux et les réécritures fonctionnent sur cet %@. Pas de compte, pas de statistiques d’usage, pas de télémétrie."
           }
         },
         "he": {
@@ -48235,7 +48235,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de lire cet audio."
+            "value": "Ramble n’a pas pu ouvrir le fichier ou enregistrer la dictée."
           }
         },
         "he": {
@@ -52103,7 +52103,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le texte de votre dernière dictée."
+            "value": "La dernière dictée enregistrée avec du texte."
           }
         },
         "he": {
@@ -58951,7 +58951,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transcrit les paroles d’un fichier audio, sur cet appareil. Le fichier est conservé comme dictée dans Ramble."
+            "value": "Transcrit les paroles d’un fichier audio, sur cet appareil. Pour cela, Ramble doit pouvoir enregistrer la dictée."
           }
         },
         "he": {
