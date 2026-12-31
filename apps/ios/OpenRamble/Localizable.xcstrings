@@ -11072,7 +11072,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zkopíruje ho, jakmile je hotové. Schránka zůstává na tomto zařízení (%@)."
+            "value": "Diktování pořízená v aplikaci zkopíruje jen do schránky na tomto zařízení (%@)."
           }
         },
         "da": {
@@ -18696,7 +18696,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Každé diktování si uchovává svůj zvuk. Klepnutím na libovolné slovo si tu chvíli poslechnete."
+            "value": "Otevřete uložené diktování se zvukem a klepnutím na slovo si ho poslechněte."
           }
         },
         "da": {
@@ -28790,7 +28790,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zatím tu nejsou žádná diktování."
+            "value": "Není k dispozici žádný uložený text."
           }
         },
         "da": {
@@ -48187,7 +48187,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tento zvuk se nepodařilo přečíst."
+            "value": "Ramble se nepodařilo otevřít soubor nebo uložit diktování."
           }
         },
         "da": {
@@ -52055,7 +52055,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slova vašeho posledního diktování."
+            "value": "Poslední uložené diktování s textem."
           }
         },
         "da": {
@@ -58903,7 +58903,7 @@
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zapíše slova vyslovená ve zvukovém souboru, přímo v tomto zařízení. Soubor se v Ramble uloží jako diktování."
+            "value": "Zapíše slova vyslovená ve zvukovém souboru, přímo v tomto zařízení. Ramble k tomu potřebuje diktování uložit."
           }
         },
         "da": {
