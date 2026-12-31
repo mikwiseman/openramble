@@ -54,6 +54,7 @@ final class AppStateShortSpeechTests: XCTestCase {
         let harness = try AppHarness()
         defer { harness.tearDown() }
         try harness.installModelMarker()
+        harness.recognizer = ReadinessControlledRecognizer()
         await harness.capture.setDuration(0.30)
         await harness.capture.setBufferedSamples((0..<4_800).map { sin(Float($0)) * 0.1 })
         let state = harness.makeState()
