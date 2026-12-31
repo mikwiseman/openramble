@@ -18,7 +18,7 @@ public enum SettingsDefaults {
     public static let appendsTrailingSpace = false
     public static let launchAtLogin = false
     public static let overlayPlacement: DictationOverlayPlacement = .top
-    public static let overlaySize: DictationOverlaySize = .normal
+    public static let overlaySize: DictationOverlaySize = .small
     public static let presence: AppPresence = .both
     public static let detailedLogging = true
     public static let stopsOnSilence = false

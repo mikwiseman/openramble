@@ -45,11 +45,11 @@ final class ReedMotionTests: XCTestCase {
     }
 
     /// The sun says "speak". Pressed right after a dictation, the key can be down for 0.9 s before the
-    /// microphone hears.
+    /// microphone hears. A page can also come up while the words are written.
     func testTheSunComesUpOnlyOnceTheMicrophoneHears() throws {
-        for still in [false, true] {
+        for (before, still) in [(ReedField.Phase.paused, false), (.paused, true), (.writing, false)] {
             let motion = ReedMotion(size: .stage)
-            motion.turn(to: .paused)
+            motion.turn(to: before)
             for picture in 0..<60 {
                 motion.move(width: 600, height: 200, at: Double(picture) / 60, still: still)
                 XCTAssertNil(motion.field?.sunNow, "picture \(picture)")

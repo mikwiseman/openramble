@@ -430,6 +430,27 @@ final class AppStateNextTakeTests: XCTestCase {
         try await until("both") { await harness.inserter.insertedTexts.count == 2 && state.dictationState == .idle }
     }
 
+    /// Which key finishes a take without holding is news once, and once more for another key.
+    func testTheKeyThatFinishesIsShownOnce() async throws {
+        let overlay = DictationOverlay(announcer: FakeAnnouncer())
+        harness.overlayOverride = overlay
+        let state = try await startHandsFree(on: TestSpeakers())
+        func showsTheKey() async throws -> Bool {
+            if !state.isHandsFreeActive { harness.monitor.onDoubleTap?() }
+            try await until("the window") { overlay.shownTake.content.mark == .handsFree }
+            let shows = overlay.shownTake.content.showsKeyCap
+            harness.monitor.onSingleTapWhileHandsFree?()
+            try await until("the end") { state.dictationState == .idle && overlay.shownTake.handsFreeFinishKey == nil }
+            return shows
+        }
+        var shows: [Bool] = []
+        for key in [state.hotkey, state.hotkey, .rightOption, .rightOption] {
+            state.hotkey = key
+            shows.append(try await showsTheKey())
+        }
+        XCTAssertEqual(shows, [true, false, true, false])
+    }
+
     func testSilenceEndsHandsFreeWhileThePreviousPausedTakeIsBeingWritten() async throws {
         let state = try await startHandsFree(on: TestSpeakers())
         state.handsFreeEnd = .two

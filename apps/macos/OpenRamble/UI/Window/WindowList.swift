@@ -20,6 +20,15 @@ final class ListModel {
     /// Where a search found its words, by item.
     private(set) var passages: [UUID: RecallPassage] = [:]
     private(set) var finds: [ListFind] = []
+    /// It found more of them, which wait behind a button.
+    private(set) var hidesFinds = false
+    /// The search for which all of them are asked for.
+    @ObservationIgnored private var asksForAll: String?
+
+    func showAllFinds(_ state: AppState, _ window: WindowModel) {
+        asksForAll = window.search.query
+        lookBesideTheList(state, window)
+    }
 
     /// The recording that is being named, and its name so far.
     private(set) var naming: UUID?
@@ -54,7 +63,7 @@ final class ListModel {
             if let id = lines[index].item?.id, chosen.contains(id) { rows.insert(first + index) }
         }
         if let live, chosen.contains(live) {
-            let liveRow = finds.isEmpty ? 0 : finds.count + 1
+            let liveRow = finds.isEmpty ? 0 : finds.count + (hidesFinds ? 2 : 1)
             if liveRow < count { rows.insert(liveRow) }
         }
         return rows.count == chosen.count ? rows : IndexSet()
@@ -76,14 +85,17 @@ final class ListModel {
     }
 
     func lookBesideTheList(_ state: AppState, _ window: WindowModel) {
-        finds = ListFind.matching(
+        let all = ListFind.matching(
             window.search.query,
             words: state.replacements,
             snippets: state.snippets,
             showsReadsMyLips: state.showsReadsMyLipsSetting,
             showsLearnMyLips: state.showsLearnMyLipsSetting,
-            showsForgetLips: state.showsForgetLearnedLipsSetting
+            showsForgetLips: state.showsForgetLearnedLipsSetting,
+            most: .max
         )
+        finds = asksForAll == window.search.query ? all : Array(all.prefix(ListFind.atFirst))
+        hidesFinds = finds.count < all.count
         if let hoveredFind, !finds.contains(hoveredFind) { self.hoveredFind = nil }
     }
 
@@ -227,6 +239,9 @@ struct WindowList: View {
 
     private enum Contents { case library, matches }
     @State private var expanded: Contents?
+    /// The table has these rows, and everything among them that is chosen. Before that it knows
+    /// only a part of a choice.
+    @State private var filled: Contents?
 
     var body: some View {
         let contents: Contents? = list.lines.isEmpty ? nil : list.showsResults ? .matches : .library
@@ -245,7 +260,7 @@ struct WindowList: View {
             .environment(\.sidebarRowSize, .small)
             .background(TendsTheTable(
                 state: state, window: window, list: list,
-                showsAllRows: showsAllRows, fullLibrary: showsAllRows && contents == .library
+                showsAllRows: showsAllRows, hasFilled: { filled = contents }
             ))
             .safeAreaInset(edge: .top, spacing: 0) { ListStart(state: state, list: list) }
             .safeAreaInset(edge: .bottom, spacing: 0) { ListEnd(state: state, window: window) }
@@ -282,7 +297,8 @@ struct WindowList: View {
     }
 
     private func choose(_ ids: Set<UUID>) {
-        guard let page = ListIndex.page(choosing: ids, from: window.page) else {
+        let isFilling = filled != (list.showsResults ? .matches : .library)
+        guard let page = ListIndex.page(choosing: ids, from: window.page, isFilling: isFilling) else {
             // A click under the rows, or one with ⌘ on the only chosen row, lets
             // go of all in the table. The sheet keeps what is open.
             if ids.isEmpty, !window.page.chosen.isEmpty { list.keepTheChoice() }
@@ -494,6 +510,14 @@ private struct ListRows: View {
                     .listRowSeparator(.hidden)
                     .listRowBackground(FindGround(find: find, list: list))
             }
+            if list.hidesFinds {
+                Button(L10n.tr("Show all")) { list.showAllFinds(state, window) }
+                    .buttonStyle(.pill(.quiet, height: WindowSize.row))
+                    // Its word starts where the words above it start.
+                    .padding(.leading, ListRow.inset - 16)
+                    .selectionDisabled()
+                    .listRowSeparator(.hidden)
+            }
         }
     }
 
@@ -665,16 +689,17 @@ private struct TendsTheTable: View {
     let window: WindowModel
     let list: ListModel
     let showsAllRows: Bool
-    let fullLibrary: Bool
+    let hasFilled: @MainActor () -> Void
 
     var body: some View {
         TableProbe(
             parts: list.contents.parts.map(\.id),
             hasFinds: !list.finds.isEmpty,
             isRecording: state.liveRecording != nil,
-            fullLibrary: fullLibrary,
+            showsAllRows: showsAllRows,
             lapses: list.lapses,
-            restoreChoice: restoreChoice
+            restoreChoice: restoreChoice,
+            hasFilled: hasFilled
         ) { count in
             list.rows(
                 of: window.page.chosen, live: state.liveRecording?.id,
@@ -685,19 +710,22 @@ private struct TendsTheTable: View {
 
     /// On opening and after a search, the table selects only the rows it has
     /// drawn. Several selected items can be pages apart.
-    private func restoreChoice(in table: NSTableView) {
+    /// - Returns: Whether the table had the whole choice already, or needs none.
+    private func restoreChoice(in table: NSTableView) -> Bool {
         let choice = window.page.chosen
-        guard choice.count > 1, window.search.isBlank, !list.showsResults, list.finds.isEmpty else { return }
+        guard choice.count > 1, window.search.isBlank, !list.showsResults, list.finds.isEmpty else { return true }
         let live = state.liveRecording?.id, first = live == nil ? 0 : 1
-        guard table.numberOfRows == list.lines.count + first else { return }
+        guard table.numberOfRows == list.lines.count + first else { return false }
         var rows = IndexSet()
         if let live, choice.contains(live) { rows.insert(0) }
         for (index, line) in list.lines.enumerated() {
             if let id = line.item?.id, choice.contains(id) { rows.insert(first + index) }
         }
         // A partial choice could replace the page's full choice in the binding.
-        guard rows.count == choice.count, rows != table.selectedRowIndexes else { return }
+        guard rows.count == choice.count else { return false }
+        guard rows != table.selectedRowIndexes else { return true }
         table.selectRowIndexes(rows, byExtendingSelection: false)
+        return false
     }
 }
 
@@ -718,9 +746,10 @@ private struct TableProbe: NSViewRepresentable {
     let parts: [ListPart.Kind]
     let hasFinds: Bool
     let isRecording: Bool
-    let fullLibrary: Bool
+    let showsAllRows: Bool
     let lapses: Int
-    let restoreChoice: @MainActor (NSTableView) -> Void
+    let restoreChoice: @MainActor (NSTableView) -> Bool
+    let hasFilled: @MainActor () -> Void
     /// The rows that are chosen, of so many.
     let chosen: @MainActor (Int) -> IndexSet
 
@@ -729,7 +758,7 @@ private struct TableProbe: NSViewRepresentable {
     func updateNSView(_ probe: Probe, context: Context) {
         let before = probe.shown
         let changed = before.map(isTheSame) != true
-        let filled = fullLibrary && before?.fullLibrary != true
+        let filled = showsAllRows && before?.showsAllRows != true
         probe.shown = self
         if let before, before.lapses != lapses {
             DispatchQueue.main.async { [weak probe] in probe?.chooseAgain() }
@@ -740,7 +769,7 @@ private struct TableProbe: NSViewRepresentable {
         DispatchQueue.main.async { [weak probe] in
             standing.forEach { $0.goBackToItsTop() }
             if changed { probe?.measureRowsInSight() }
-            if filled, let tables = probe?.tables, tables.count == 1 { restoreChoice(tables[0]) }
+            if filled { probe?.takeTheWholeChoice() }
         }
     }
 
@@ -756,6 +785,15 @@ private struct TableProbe: NSViewRepresentable {
             DispatchQueue.main.async { [weak self] in
                 self?.tables.forEach { $0.selectionHighlightStyle = .none }
             }
+        }
+
+        /// The rows can come a few turns after they were asked for, and the table may once more tell
+        /// of a part. So it is over when the whole choice has stood there for a turn.
+        func takeTheWholeChoice(turns: Int = 10) {
+            guard let shown, shown.showsAllRows else { return }
+            let tables = tables
+            if turns == 0 || tables.count == 1 && shown.restoreChoice(tables[0]) { return shown.hasFilled() }
+            DispatchQueue.main.async { [weak self] in self?.takeTheWholeChoice(turns: turns - 1) }
         }
 
         func chooseAgain() {

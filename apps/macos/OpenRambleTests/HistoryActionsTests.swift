@@ -206,6 +206,31 @@ final class HistoryActionsTests: XCTestCase {
         XCTAssertEqual(store.transcript(for: id)?.utterances.first?.text, "Он еще идёт.")
     }
 
+    /// A translation can take seconds. A word that is put right meanwhile isn't covered by one of the old words.
+    func testATranslationOfTheWordsBeforeACorrectionIsDropped() async throws {
+        final class SlowTranslator: OfflineTranslating, @unchecked Sendable {
+            let availability = OfflineTranslationAvailability.available
+            var meanwhile: @MainActor () -> Void = {}
+            func translate(_ text: String, targetLanguageCode _: String) async throws -> String {
+                await meanwhile()
+                return "[de] \(text)"
+            }
+        }
+        let state = try state(with: [words]), translator = SlowTranslator()
+        state.offlineTranslator = translator
+        let entry = try XCTUnwrap(state.history.first)
+        translator.meanwhile = {
+            state.fixWordInHistory(
+                entry: entry, WordCorrection(wordIndex: 5, spoken: "Anna", written: "Hanna", replaceAll: false, always: false)
+            )
+        }
+        await state.translateHistoryEntryAsync(entry, to: "de")
+        XCTAssertNil(state.translations[entry.id])
+        translator.meanwhile = {}
+        await state.translateHistoryEntryAsync(try XCTUnwrap(state.history.first), to: "de")
+        XCTAssertEqual(state.translations[entry.id]?.text.contains("Hanna"), true)
+    }
+
     /// The card names the language the words are in, whatever was chosen next.
     func testATranslationKnowsItsLanguage() throws {
         let state = try state(with: [words, "And one more."])

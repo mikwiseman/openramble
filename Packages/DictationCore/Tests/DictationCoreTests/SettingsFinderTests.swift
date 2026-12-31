@@ -277,7 +277,7 @@ final class SettingsFinderTests: XCTestCase {
         case .wordsPlace:
             [L10n.tr("Top", language: language), L10n.tr("Notch", language: language), L10n.tr("Bottom", language: language)]
         case .windowSize:
-            [mac("Normal"), mac("Small"), mac("Tiny")]
+            [mac("Tiny"), mac("Small"), mac("With details")]
         case .sendIt:
             [mac("In terminals")] + SendItTargetPolicy.defaultOptInAppCatalog.map(\.displayName)
         case .clicker:
@@ -328,7 +328,7 @@ final class SettingsFinderTests: XCTestCase {
         switch key {
         case .readsMyLips: [mac("Camera pictures stay in memory on this Mac and are never saved.")]
         case .learnMyLips: [mac("Saves measurements of how your lips move, only on this Mac.")]
-        case .windowSize: [mac("It gets bigger when you need to do something.")]
+        case .windowSize: [mac("It gets bigger when you point at it, or when you need to do something.")]
         case .handsFreeEnd: [mac("Only when you don’t hold the key")]
         case .quieterSound: [mac("Only on the Mac’s own speakers, and not during calls")]
         case .pauseMusic: [mac("Music in a browser keeps playing.")]

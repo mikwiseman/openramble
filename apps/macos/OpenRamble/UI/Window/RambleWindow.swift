@@ -63,7 +63,7 @@ struct RambleWindow: View {
             .animation(still ? nil : Bauspiel.Motion.move, value: shape)
             .onChange(of: shape.isNarrow) { window.isListHidden = nil }
             .onExitCommand {
-                if shape.showsList, shape.isNarrow { window.putListAway() } else { window.leave() }
+                if shape.showsList, shape.isNarrow { window.putListAway() } else { window.escape() }
             }
         }
         .sheet(isPresented: $window.isVoiceControlPresented) {

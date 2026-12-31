@@ -107,6 +107,11 @@ final class WindowListTests: XCTestCase {
         XCTAssertNil(ListIndex.page(choosing: [one], from: .said([one])))
         XCTAssertEqual(ListIndex.page(choosing: [one, two], from: .said([one])), .said([one, two]))
         XCTAssertEqual(ListIndex.page(choosing: [one], from: .settings), .said([one]))
+
+        // The table tells of the rows that it has so far. That is no click.
+        XCTAssertNil(ListIndex.page(choosing: [one], from: .said([one, two]), isFilling: true))
+        XCTAssertEqual(ListIndex.page(choosing: [one], from: .said([one, two])), .said([one]))
+        XCTAssertEqual(ListIndex.page(choosing: [one], from: .home, isFilling: true), .said([one]))
     }
 
     /// The list says nothing of these two, so they are heard beside it.

@@ -3,6 +3,12 @@ extension LipListeners {
     /// Hardly ever are so many letters the same by chance, where somebody else is in the picture.
     private static let somebodysLips = 0.3
 
+    /// Whether they can have a say there. Alone nobody needs them, and a longer film is read in stretches: over
+    /// so many of them guesses win against ears that hardly know themselves.
+    static func mayHelpSomebodyNew(_ signs: AimSigns, in samples: [Float]) -> Bool {
+        !signs.isAlone && Double(samples.count) <= LipReadingPolicy.longestTakeSeconds * 16_000
+    }
+
     /// The sentence of a whisper beside others. `free` is what the English model heard of everybody,
     /// `following` what it heard while it followed the person's last whisper or the average one
     /// (`LastWhisper`), and that takes the place of Voice Lock's in `LipTeam`. `ears` is what is written
@@ -20,7 +26,6 @@ extension LipListeners {
         free: String, following: String?, ears: String?, look: LipLook, othersWereLouder: Bool, in samples: [Float]
     ) async -> Said? {
         let followed = possible(following, in: samples)
-        // Over so many stretches guesses win against ears that hardly know themselves.
         guard let seen = await look.read(), seen.parts.isEmpty, !seen.sentence.isEmpty else { return nil }
         let isTheSame = followed.map { LipTeam.isNearly(free, $0) } ?? false
         guard look.mouth.mayCount(lips: seen.sentence, heard: followed ?? free, throughLock: followed != nil)
