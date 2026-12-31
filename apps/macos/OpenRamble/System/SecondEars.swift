@@ -246,10 +246,13 @@ final class SecondEars {
     }
 
     /// Whether Settings speaks of it: something of it is here, or it can be had
-    /// and the person knows the language.
+    /// and the person knows the language. English is always shown where this Mac
+    /// can download it, because whispers and "Read my lips" use it even on Macs
+    /// whose system and keyboards carry no "en" code.
     func isShown(_ language: SecondEar.Language) -> Bool {
         guard let state = states[language] else { return false }
-        return state != .notInstalled || canDownload(language) && (known.contains(language) || spoken.contains(language))
+        return state != .notInstalled
+            || canDownload(language) && (language == .english || known.contains(language) || spoken.contains(language))
     }
 
     var shown: [SecondEar.Language] { SecondEar.Language.allCases.filter { isShown($0) } }
