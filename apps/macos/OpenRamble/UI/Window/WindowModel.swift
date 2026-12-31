@@ -131,9 +131,14 @@ final class WindowModel {
     /// it, it stays.
     func putListAway() { if isListHidden == false { isListHidden = nil } }
 
-    /// The key of a button on the page. While somebody types a search, Return
-    /// and Escape belong to the search.
-    func key(_ shortcut: KeyboardShortcut) -> KeyboardShortcut? { isTypingSearch ? nil : shortcut }
+    /// The list covers the page in a narrow window.
+    var isListOverThePage: Bool { !page.isAlone && isNarrow && isListHidden == false }
+
+    /// The key of a button on the page. While somebody types a search, or the
+    /// list covers the page in a narrow window, Return and Escape belong to the list.
+    func key(_ shortcut: KeyboardShortcut) -> KeyboardShortcut? {
+        isTypingSearch || isListOverThePage ? nil : shortcut
+    }
 
     func forget(_ gone: Set<UUID>, next: UUID? = nil) { place.forget(gone, next: next) }
 

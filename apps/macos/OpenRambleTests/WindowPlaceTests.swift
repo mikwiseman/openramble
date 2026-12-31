@@ -135,6 +135,34 @@ final class WindowPlaceTests: XCTestCase {
         XCTAssertNil(window.key(.cancelAction))
     }
 
+    /// In a narrow window the opened list covers the page, so Return and Escape must not
+    /// fire shortcuts on the hidden page underneath.
+    @MainActor
+    func testReturnAndEscapeDoNotReachThePageBehindTheNarrowList() {
+        let window = WindowModel()
+        window.go(to: .recordScreen)
+        window.isNarrow = true
+        XCTAssertNotNil(window.key(.defaultAction))
+        XCTAssertNotNil(window.key(.cancelAction))
+
+        window.turnTheList()
+        XCTAssertEqual(window.isListHidden, false)
+        XCTAssertTrue(window.isListOverThePage)
+        XCTAssertNil(window.key(.defaultAction), "Return in the list would start recording the screen")
+        XCTAssertNil(window.key(.cancelAction), "Escape must put the list away before leaving the page")
+
+        window.putListAway()
+        XCTAssertFalse(window.isListOverThePage)
+        XCTAssertNotNil(window.key(.defaultAction))
+        XCTAssertNotNil(window.key(.cancelAction))
+
+        // A page that stands alone has no list to cover it.
+        window.isListHidden = false
+        window.go(to: .welcome)
+        XCTAssertFalse(window.isListOverThePage)
+        XCTAssertNotNil(window.key(.defaultAction))
+    }
+
     @MainActor
     func testAnEntryOfTheDictionaryWaitsWhileAnotherPageIsOpen() {
         let window = WindowModel()
