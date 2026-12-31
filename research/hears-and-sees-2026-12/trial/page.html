@@ -76,19 +76,19 @@ function show(now) {
   switch (now.stage) {
     case "start":
       if (now.obstacles.length) { title(now.obstacles[0], now.obstacles.slice(1).join(" ")); acts(["Look again", () => step("look"), true]) }
-      else { title("Ten minutes of whispering", (now.isBusy ? "Your Mac is busy with other work, and then Ramble may skip the new model. Later is better. " : "") + "Whisper what stands here into Ramble, looking at the screen. It begins in a quiet room."); acts(["Begin", () => step("go"), true]) }
+      else { title(now.aloud ? "Ten minutes in the noise" : "Ten minutes of whispering", (now.isBusy ? "Your Mac is busy with other work, and then Ramble may skip the new model. Later is better. " : "") + (now.aloud ? "Say what stands here into Ramble, looking at the screen." : "Whisper what stands here into Ramble, looking at the screen. It begins in a quiet room.")); acts(["Begin", () => step("go"), true]) }
       break
     case "quiet": title(now.sentence, now.hint || "Hold your key and whisper it. It is quiet around you."); break
     case "noise":
-      title("Now let somebody talk.", (now.hint ? now.hint + " " : "") + "Play an English talk on your phone, half a metre beside you, a little louder than your whisper. Leave it on until the end.")
+      title("Now let somebody talk.", (now.hint ? now.hint + " " : "") + `Play ${now.talk} on your phone, half a metre beside you, ${now.aloud ? "about as loud as you speak" : "a little louder than your whisper"}. Leave it on until the end.`)
       acts(["It is on", () => step("go"), true]); break
-    case "whisper": title(now.sentence, now.hint || "Whisper it."); break
+    case "whisper": title(now.sentence, now.hint || (now.aloud ? "Hold your key and say it." : "Whisper it.")); break
     case "over": over(now.result); break
     case "kept": title("It stays in your Ramble.", "Tell Claude, and it can become part of the next version."); acts(); break
     case "out": title("It is out again.", "Your Ramble is as it was."); acts(); break
   }
   if (whispers) {
-    acts(["Nothing came", () => send("")], ["I misspoke", () => step("again")], ...(now.stage === "whisper" && now.at > 11 ? [["Stop here", () => step("finish")]] : []))
+    acts(["Nothing came", () => send("")], ["I misspoke", () => step("again")], ...(now.stage === "whisper" && now.at >= now.of / 2 ? [["Stop here", () => step("finish")]] : []))
     listen()
   }
 }

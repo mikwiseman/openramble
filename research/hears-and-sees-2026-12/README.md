@@ -89,6 +89,8 @@ words, and takes the file out again at the end, also when its window is closed. 
 whisper: five wrong words of 100, and two more sentences better than worse, or the other way round. Nothing leaves the Mac. The model's file
 has to lie beside the script and isn't in this repository.
 
+A `setting.json` beside the script brings another model, another language or other sentences; `SETTING` in `trial.py` names what it may say.
+
 ## The programs
 
 `mouth_file.py` turns what PyTorch learned into the engine's file. `one-on-a-mac.sh` builds `one_bench.c` on a Mac and times readings with and without

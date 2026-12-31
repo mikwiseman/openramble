@@ -319,24 +319,27 @@ final class WhisperCadenceRegressionTests: XCTestCase {
 
     // MARK: - 6. Safety: non-cancelling shorter waiter + RefusedSound isolation + cancel/endOptionalWaits wakeup
 
+    /// The scans end when the test says so, and only what never woke would wait a minute: a busy Mac may take its time.
     func testTakeScopeNonCancellingJoinRefusedIsolationAndImmediateWakeup() async {
         let samples = Self.makeSamples(seconds: 2.0)
-        let scope = TakeScope(end: ContinuousClock.now + .seconds(3))
+        let scope = TakeScope(end: ContinuousClock.now + .seconds(60)), scan = Gate()
         let listenerCalls = Counter()
         let activeVoice = Self.fullVoice(whisperSteps: Self.activeWhisperSteps())
 
-        // Start slow full-take scan (200 ms).
+        func untilAsked(_ scan: Gate) async {
+            for _ in 0..<12_000 where await !scan.isWaitedAt { try? await Task.sleep(for: .milliseconds(5)) }
+        }
+
         let sharedTask = Task {
-            await scope.whisperVoice(samples: samples, ranges: [samples.indices], limit: .seconds(2)) { _ in
+            await scope.whisperVoice(samples: samples, ranges: [samples.indices], limit: .seconds(60)) { _ in
                 listenerCalls.increment()
-                try? await Task.sleep(for: .milliseconds(200))
+                await scan.pass()
                 return activeVoice
             }
         }
-        try? await Task.sleep(for: .milliseconds(20))
+        await untilAsked(scan)
 
-        // Shorter-deadline waiter cancelled directly at 35 ms exits promptly without hanging 200 ms or cancelling sharedTask.
-        let t0 = ContinuousClock.now
+        // A waiter that is cancelled goes while the shared scan still runs, and leaves it running.
         let joiner = Task {
             await scope.existingWhisperVoice(ranges: [samples.indices])
         }
@@ -344,9 +347,9 @@ final class WhisperCadenceRegressionTests: XCTestCase {
         joiner.cancel()
         let early = await joiner.value
         XCTAssertNil(early)
-        XCTAssertLessThan(t0.duration(to: .now), .milliseconds(120), "Cancelled waiter must exit promptly without hanging on shared scan")
+        await scan.open()
         let sharedValue = await sharedTask.value
-        XCTAssertEqual(sharedValue, activeVoice, "Cancelling a shorter waiter must not cancel the shared scan")
+        XCTAssertEqual(sharedValue, activeVoice, "The waiter must neither hang on the shared scan nor cancel it")
         XCTAssertEqual(listenerCalls.value, 1)
 
         // RefusedSound uses a distinct allowed-ranges key and never reuses full-take voice.
@@ -364,36 +367,24 @@ final class WhisperCadenceRegressionTests: XCTestCase {
         XCTAssertNil(refusedVoice)
         XCTAssertEqual(refusedCalls.value, 1, "RefusedSound subrange must not poison or reuse full-take voice cache")
 
-        // cancel() wakes suspended waiters immediately.
-        let cancelScope = TakeScope(end: ContinuousClock.now + .seconds(5))
-        let cancelWaiter = Task {
-            await cancelScope.whisperVoice(samples: samples, ranges: [samples.indices], limit: .seconds(5)) { _ in
-                try? await Task.sleep(for: .seconds(5))
-                return activeVoice
+        // Both wake whoever waits, while the scan still runs.
+        for endsTheTake in [true, false] {
+            let scope = TakeScope(end: ContinuousClock.now + .seconds(60)), scan = Gate()
+            let waiter = Task {
+                await scope.whisperVoice(samples: samples, ranges: [samples.indices], limit: .seconds(60)) { _ in
+                    await scan.pass()
+                    return activeVoice
+                }
             }
+            await untilAsked(scan)
+            let ended = ContinuousClock.now
+            if endsTheTake { scope.cancel() } else { scope.endOptionalWaits() }
+            let woken = await waiter.value
+            XCTAssertNil(woken)
+            XCTAssertLessThan(ended.duration(to: .now), .seconds(20))
+            XCTAssertEqual(scope.isAlive, !endsTheTake, "endOptionalWaits must leave take alive so plain words can paste")
+            await scan.open()
         }
-        try? await Task.sleep(for: .milliseconds(20))
-        let tc = ContinuousClock.now
-        cancelScope.cancel()
-        let cancelResult = await cancelWaiter.value
-        XCTAssertNil(cancelResult)
-        XCTAssertLessThan(tc.duration(to: .now), .milliseconds(120))
-
-        // endOptionalWaits() also wakes suspended waiters immediately while leaving take alive.
-        let endScope = TakeScope(end: ContinuousClock.now + .seconds(5))
-        let endWaiter = Task {
-            await endScope.whisperVoice(samples: samples, ranges: [samples.indices], limit: .seconds(5)) { _ in
-                try? await Task.sleep(for: .seconds(5))
-                return activeVoice
-            }
-        }
-        try? await Task.sleep(for: .milliseconds(20))
-        let te = ContinuousClock.now
-        endScope.endOptionalWaits()
-        let endResult = await endWaiter.value
-        XCTAssertNil(endResult)
-        XCTAssertLessThan(te.duration(to: .now), .milliseconds(120))
-        XCTAssertTrue(endScope.isAlive, "endOptionalWaits must leave take alive so plain words can paste")
     }
 
     // MARK: - 7. whisperLead skips eager processed(take) when .second wins, and cleaning resumes deferred writing
