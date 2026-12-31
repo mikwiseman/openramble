@@ -11,6 +11,8 @@ Words of 100 that stand under the wrong name, each name given to the person for 
 | Four meetings for choosing (ES2011b, IB4004, IS1008d, TS3004b) | 18,371 | 33.2 | 5.5 |
 | Four others (ES2004b, IS1009b, TS3003d, EN2002b) | 19,308 | 29.0 | 5.1 |
 
+With the numbers of the Mac's own voice network (below) it is 5.9 and 5.3.
+
 Every one of the eight became better. The worst are now at 7.8 and 8.1, both meetings in which people often talk at once. Four people were 96 to 239 voices behind the page, now they are 4 to 10, and 4 to 7 of them stand beside a paragraph.
 
 ## What was wrong
@@ -29,9 +31,27 @@ Tried and left out:
 - Counting the two windows that hear the same speech only once: 1,037 instead of 1,020 wrong words of 18,371.
 - Never giving a word to a voice that is not heard during it: 994 instead of 1,037, but in one meeting a sixth more parts, many of a single word.
 
+## Short recordings
+
+The same meetings cut into recordings of 5, 10 and 20 minutes, each told apart alone:
+
+| Length | Recordings | 0.79.1 | Now | The worst one now |
+|---|---|---|---|---|
+| 5 minutes | 23 and 26 | 32.1 and 26.4 | 7.5 and 5.8 | 28.0 |
+| 10 minutes | 10 and 12 | 29.4 and 25.4 | 5.8 and 5.5 | 16.4 |
+| 20 minutes | 4 and 5 | 26.6 and 25.9 | 3.8 and 5.7 | 8.9 |
+
+The first number is for the meetings for choosing, the second for the others. The ten-second windows are those of the whole meeting, only the grouping and the names begin anew.
+
+## On a Mac
+
+The app itself went through a call of 4:55 and a meeting in one room of 1:40, with the real models: the person's side from IS1008d, the other side and the room from TS3004b, 1630 to 1790 s and 1900 to 1970 s. No word changed, "You" stayed, given names stayed the second time. This is a hard stretch, very quiet and often with two people at once. Words of 100 under the wrong name in the call: 24 on the Mac, 18 with the ONNX files, 51 in 0.79.1. The Mac gave three sentences of one person to another, whose voice is close there, and showed five others where four people speak.
+
+Why the Mac differs: the Core ML file of the voice network squeezes its weights to 256 values each, down to the sine table. Built again from that file, the network gives nearly the same voices (0.995 to 0.999 alike) and the same result for this call, and so does sound that went through AAC (17 to 19). What tipped it was not found. The segmentation network, which the Mac runs in half precision, and Apple's own AAC are left. In so quiet a stretch a small difference moves a whole group.
+
 ## What this does not show
 
-- The two networks ran as public ONNX files, not through Core ML. The grouping, the parting and the names are the app's own Swift.
+- The large measurement ran on Linux: the grouping, the parting and the names are the app's own Swift, the two networks are the public ONNX files. The Mac's file was built again only for the voice network.
 - Only English, and only four people who sit in one room. No Russian meetings and no real calls were measured.
 - A word counts only where the recognizer and the people who wrote the meeting down agree on it within 0.6 s. Words spoken while another person talks are underrepresented.
 - The app cuts a live call in blocks of its own size, so on a Mac the cuts can fall a few hundredths of a second elsewhere.
