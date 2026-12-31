@@ -1,0 +1,16 @@
+# For a day: the recorder's tests, which only a Mac runs. Goes before the merge.
+name: Meetings check
+on:
+  push:
+    branches: ["claude/project-thread-3qfdnb"]
+    paths: [".github/workflows/meetings-check.yml"]
+permissions:
+  contents: read
+jobs:
+  recorder:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: ./scripts/ci/xcode.sh
+      - run: swift test --package-path Packages/DictationCore --filter 'SystemMeetingDefaultTests|MeetingCaptureTests|MeetingSegmentPolicyTests|CrossTalkGateTests'
