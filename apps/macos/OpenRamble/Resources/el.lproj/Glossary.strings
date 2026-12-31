@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Έτοιμο. Κρατήστε πατημένο το %@ και μιλήστε.";
 "Listening. Press %@ to finish." = "Ακούω. Πατήστε το %@ για ολοκλήρωση.";
 "Paused. Press %@ to finish." = "Σε παύση. Πατήστε το %@ για ολοκλήρωση.";
-"only your microphone" = "μόνο το μικρόφωνό σας";
+"only your microphone" = "χωρίς τον ήχο του Mac";
 "not your microphone" = "χωρίς το μικρόφωνό σας";
 "no sound coming in" = "δεν έρχεται ήχος";
 
@@ -108,9 +108,9 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Διαγραφή παλαιότερων υπαγορεύσεων;";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Αν δεν βγήκε κείμενο, ο ήχος μπορεί να μείνει μέχρι την έξοδο από το Ramble. Οι ημιτελείς υπαγορεύσεις περιμένουν στο μενού, στις «Ανακτημένες εγγραφές». Το Ramble τις διαγράφει μετά από 7 ημέρες ή όταν το ανοίξετε την επόμενη φορά.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Αν δεν βγήκε κείμενο, ο ήχος μπορεί να μείνει μέχρι την έξοδο από το Ramble. Οι ημιτελείς υπαγορεύσεις περιμένουν στο μενού, στις «Ανακτημένες εγγραφές». Όταν είναι ανοιχτό, το Ramble διαγράφει ηχογραφήσεις παλαιότερες από 7 ημέρες. Αν γεμίσει ο φάκελος, μπορεί να τις διαγράψει νωρίτερα.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Θα διαγραφούν οι αποθηκευμένες υπαγορεύσεις και ο ήχος τους, μαζί με τις καρφιτσωμένες υπαγορεύσεις και τον ήχο στον φάκελο «Ανακτημένες εγγραφές».";
-"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Οι υπαγορεύσεις άνω των %@ και ο ήχος τους διαγράφονται από αυτό το Mac. Οι καρφιτσωμένες μένουν.";
+"Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Οι υπαγορεύσεις που έχουν αποθηκευτεί για περισσότερο από %@ διαγράφονται από αυτό το Mac μαζί με τον ήχο τους. Οι καρφιτσωμένες μένουν.";
 "Export or delete" = "Εξαγωγή ή διαγραφή";
 "Nothing yet" = "Τίποτα ακόμη";
 "Something is missing" = "Κάτι λείπει";
@@ -180,7 +180,7 @@
 "my voice" = "με τη φωνή μου";
 "no voice" = "χωρίς φωνή";
 "the Mac’s sound" = "με τον ήχο του Mac";
-"no sound" = "χωρίς ήχο";
+"no sound" = "χωρίς τον ήχο του Mac";
 "my camera" = "με την κάμερά μου";
 "no camera" = "χωρίς κάμερα";
 
@@ -505,7 +505,7 @@
 "Lips" = "Χείλη";
 "Year" = "Έτος";
 "%@ spoken, not typed." = "%@ με τη φωνή, όχι με το πληκτρολόγιο.";
-"I talk most around %@." = "Μιλάω περισσότερο γύρω στις %@.";
+"I talk most around %@." = "Η ώρα που μιλάω περισσότερο: %@.";
 "My fastest dictation: %@." = "Η πιο γρήγορη υπαγόρευσή μου: %@.";
 "%@ words a minute" = "%@ λέξεις το λεπτό";
 "Usually %@. People type about %@." = "Συνήθως %@. Στο πληκτρολόγιο είναι περίπου %@.";
@@ -517,7 +517,7 @@
 "%@ whispered." = "%@ ψιθυριστά.";
 "Dictations: %@" = "Υπαγορεύσεις: %@";
 "Counted since %@" = "Μέτρηση από %@";
-"%@ changed by lip reading." = "Άλλαξαν με ανάγνωση χειλιών: %@.";
+"%@ changed by lip reading." = "Η ανάγνωση χειλιών άλλαξε %@.";
 "Above the line: the words I said. Below it: the words lip reading changed." = "Πάνω από τη γραμμή: οι λέξεις που είπα. Κάτω: οι λέξεις που άλλαξε η ανάγνωση χειλιών.";
 "Changed: %@" = "Άλλαξαν: %@";
 "Nothing to count here yet." = "Δεν υπάρχει κάτι να μετρηθεί εδώ ακόμη.";
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "«Κανείς άλλος δεν χρειάζεται να το ακούσει.»";
 "Whispering works in any app, too." = "Και ο ψίθυρος λειτουργεί σε κάθε εφαρμογή.";
 "Lip reading added the underlined words." = "Τις υπογραμμισμένες λέξεις τις πρόσθεσε η ανάγνωση χειλιών.";
-"Lip reading took out words that someone else said." = "Η ανάγνωση χειλιών έβγαλε λέξεις που είπε κάποιος άλλος.";
+"Lip reading took out words that someone else said." = "Η ανάγνωση χειλιών αφαίρεσε κάποιες λέξεις.";
 "Lip reading changed nothing this time." = "Αυτή τη φορά η ανάγνωση χειλιών δεν άλλαξε τίποτα.";
 "That was your normal voice, not a whisper. Try again, softer." = "Αυτή ήταν η κανονική σας φωνή, όχι ψίθυρος. Δοκιμάστε ξανά, πιο σιγά.";
 "Add my whisper" = "Προσθήκη του ψιθύρου μου";
