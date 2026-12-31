@@ -180,6 +180,47 @@ ore_status    ore_lips_finish_rows(ore_lips * lips, float * out_rows, int room);
 // Encodes a film from what the eyes gave for it instead of from its pictures.
 ore_status    ore_lips_encode_rows(ore_lips * lips, const float * rows, int n_frames, float * out_enc);
 
+// ---- a reader that also hears ----------------------------------------------
+//
+// A file may bring six more layers' numbers ("ear.norm", "ear.two", "ear.into",
+// "ear.tail"). Such a reader was taught with what the recognizer's encoder made
+// of the same take beside the pictures, one row for two pictures (80 ms). The
+// rows go through a norm and a matrix to one row for each picture, and are added
+// before the Conformer and once more after it. A file without these layers reads
+// as before, and so does one with them while nothing is handed over.
+
+// How many numbers a row of hearing has for this reader. 0: it can't hear.
+int ore_lips_model_ear_dim(const ore_lips_model * model);
+
+// Hands over [n_rows][dim], for every encoding from now on until NULL takes it
+// back. The rows are copied. What was encoded before stays, and pictures that are
+// being fed stay too, so it may be called at any time before ore_lips_finish.
+// Pictures after the last row are read as if nothing was heard there; rows after
+// the last picture are left out. ore_lips_trim forgets the rows.
+// ORE_ERR_INVALID if the reader can't hear or `dim` is another.
+ore_status ore_lips_set_ear(ore_lips * lips, const float * rows, int n_rows, int dim);
+
+// Encodes `n_frames` as if the eyes were closed: what is left is the hearing, or,
+// without it, what the reader would write about nothing. Whoever wants both looks
+// at one take opens two sessions of one model. Ends a stream that is being fed.
+ore_status ore_lips_encode_shut(ore_lips * lips, int n_frames, float * out_enc);
+
+// Writes one sentence from two looks at the same take, `open` read with open eyes
+// and `shut` with closed ones. Each next piece's log chances are joined, `weight`
+// of the open eyes and the rest of the closed ones, and made chances again; the
+// search follows `beam` (1 to 16) sentences and takes the ended one that is surest
+// for each of its pieces. `shut` NULL: the open eyes alone. `tokens` has room for
+// ORE_LIPS_MAX_WRITTEN; the end piece isn't among them. `*out_sure` (may be NULL)
+// receives the log chance of the whole sentence with its end, -INFINITY and
+// `*out_n` 0 if none came to an end. Pieces 0 begin, 1 nothing, 2 end, 3 unknown.
+enum { ORE_LIPS_MAX_WRITTEN = 110 };
+ore_status ore_lips_two_write(ore_lips * open, ore_lips * shut, float weight, int beam, int * tokens, int * out_n,
+                              float * out_sure);
+
+// How sure the same two looks are of a sentence that is known already: the log
+// chance of its `n` pieces and the end after them. n is at most ORE_LIPS_MAX_NEXT - 1.
+ore_status ore_lips_two_sure(ore_lips * open, ore_lips * shut, float weight, const int * tokens, int n, float * out_sure);
+
 typedef struct {
     double frontend_ms;  // ConvNeXt visual front ends (face + lip) and join
     double encoder_ms;   // Conformer encoder and cross-attention K/V

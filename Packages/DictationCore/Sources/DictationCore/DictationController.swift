@@ -211,13 +211,17 @@ private struct LipTake {
     /// What became of them. Nil while they may still be asked.
     var outcome: LipsReport.Outcome?
     var sight: LipsReport.Sight { handle.sight }
+    /// What Voice 5.1 makes of the sound, for a reader that hears as well (`RussianLips`).
+    let hears: EnglishLockTrack?
 
     init(
-        session: DictationSessionID, source: LipReadingSource, sound: LipLiveSound, by coordinator: LipTakeCoordinator
+        session: DictationSessionID, source: LipReadingSource, sound: LipLiveSound, hears: EnglishLockTrack?,
+        by coordinator: LipTakeCoordinator
     ) {
         self.session = session
         self.source = source
         self.coordinator = coordinator
+        self.hears = hears
         number = coordinator.beginTake(sessionID: session)
         handle = LipTakeCaptureHandle(sessionID: session, takeNumber: number, source: source, sound: sound)
     }
@@ -290,8 +294,33 @@ private struct LipTake {
         reading = Task(priority: .userInitiated) { await look() }
     }
 
+    /// When nobody waits any more for the Russian reader. Nil where it has nothing to do with this text.
+    func russianEnd(of text: String) -> ContinuousClock.Instant? {
+        guard let russian = source.russian, let released, RussianLips.words(of: text) != nil else { return nil }
+        return released + russian.patience
+    }
+
+    /// The sentence that a reader who hears and sees may put in the place of this Russian one.
+    func readRussian(_ text: String, samples: [Float], in scope: TakeScope, until end: ContinuousClock.Instant) async -> String? {
+        guard let russian = source.russian, let pictures else { return nil }
+        let clock = source.deadlineClock
+        let read = await scope.inTime(upTo: clock.now.duration(to: end)) { [source, session, hears] in
+            await russian.sentence(
+                for: text, samples: samples, hearing: hears?.sound(for: samples), pictures: { await pictures.value },
+                finder: source.cropFinder, session: session, clock: clock, until: end
+            )
+        }
+        switch read {
+        case let .success(sentence): return sentence
+        case let .failure(why): handle.lipsGaveNothing(why)
+        case nil: handle.lipsGaveNothing(.tooLate)
+        }
+        return nil
+    }
+
     /// The camera and the reader are done with this take, for good.
     func end() {
+        hears?.end()
         coordinator.cancelTake(takeNumber: number)
         handle.cancel()
         pictures?.cancel()
@@ -1352,11 +1381,11 @@ public final class DictationController {
         eyes = eyesTake
         let camera = eyesTake == nil ? lipCamera() : nil
         (streamedSegments, liveWords, earlyReadings, voiceCleanerTake) = launchCapture(
-            take: take, disposition: disposition, lipSound: camera?.sound,
+            take: take, disposition: disposition, lipSound: camera?.sound, lipHears: camera?.hears,
             eyesTake: eyesTake
         )
         lips = camera.map {
-            LipTake(session: session, source: $0.source, sound: $0.sound, by: coordinator(of: $0.source))
+            LipTake(session: session, source: $0.source, sound: $0.sound, hears: $0.hears, by: coordinator(of: $0.source))
         }
         onLivePreviewChange?(nil)
         onLiveWordsChange?(nil)
@@ -1382,12 +1411,13 @@ public final class DictationController {
     }
 
     /// `turn` is when the take may use the recognizer, where that is not now.
-    /// `lipSound` is there when the camera may help this take.
+    /// `lipSound` is there when the camera may help this take, and `lipHears` where its reader hears, too.
     private func launchCapture(
         take: TakeScope,
         disposition: RecordingDisposition,
         turn: TakeTurn? = nil,
         lipSound: LipLiveSound? = nil,
+        lipHears: EnglishLockTrack? = nil,
         eyesTake: EyesTake? = nil
     ) -> (
         stream: StreamedSegmentRecognizer?,
@@ -1439,7 +1469,7 @@ public final class DictationController {
         }
         let streamed = transcribeSamples.map { transcribe in
             let english = early?.english
-            let recorded = eyesTake?.english?.track
+            let recorded = eyesTake?.english?.track ?? lipHears
             let inTurn: @Sendable ([Float]) async throws -> ASRResult = { samples in
                 try await turn?.wait()
                 // The second one has begun already, and not with this very stretch.
@@ -2027,9 +2057,18 @@ public final class DictationController {
     private func limitOptionalWork(_ take: TakeScope, from release: ContinuousClock.Instant, hasCleaner: Bool) {
         let end = release + (hasCleaner
             ? VoiceCleanerSource.postKeyUpLimit - VoiceCleanerSource.timeToInsert
-            : max(Self.whisperPatience, Self.fromTheKey(secondEar?()?.limit(SecondEarSource.longestTake) ?? .zero)))
+            : max(
+                Self.whisperPatience, Self.fromTheKey(secondEar?()?.limit(SecondEarSource.longestTake) ?? .zero),
+                russianPatience(for: take.id)
+            ))
         take.cap(at: end)
         endOptionalWork(of: take, at: end)
+    }
+
+    /// Nothing, unless the file of one person's own trial lies there (`RussianLips`).
+    private func russianPatience(for session: DictationSessionID) -> Duration {
+        let lips = self.lips(for: session) ?? nextTakes.first { $0.session == session }?.lips
+        return lips?.source.russian?.patience ?? .zero
     }
 
     private func endOptionalWork(of take: TakeScope, at end: ContinuousClock.Instant) {
@@ -3872,7 +3911,7 @@ public final class DictationController {
                             ? postKeyUpBudgetEnd : nil
                     return await streamed?.settled(result, samples: samples, until: bound) ?? result
                 }
-                let recorded = self.eyes?.english?.track
+                let recorded = self.eyes?.english?.track ?? self.lips(for: session)?.hears
                 let framedRecognition: @Sendable () async throws -> ASRResult = {
                     [transcribe, transcribeSamples, readSamples, streamed, consumedSamples, hasSpeechAfter, writing] in
                     pickedUpBox.set(dispatchedAt.duration(to: clockNow()))
@@ -5581,11 +5620,28 @@ public final class DictationController {
         var byLips: LipsVersion?
         var readerAgreed = false
         func askTheLips() async -> Bool {
-            if let lips, let due = lipsDue {
+            if let lips, let usualDue = lipsDue {
                 let clock = lips.source.deadlineClock
+                let russianEnd = lips.russianEnd(of: effectiveText).map { min(optionalEnd, $0) }
+                let due = russianEnd ?? usualDue
                 var joined: String?
+                if let russianEnd, let bufferedSamples, !filterTookWords, !usedCleanedReading,
+                   door.allowsAll(of: bufferedSamples.indices),
+                   transformBeforeInsert == nil, recoveredText == nil {
+                    let said = await lips.readRussian(
+                        effectiveText.replacingOccurrences(of: String(ParagraphBreaks.marker), with: " "),
+                        samples: bufferedSamples, in: scope, until: russianEnd
+                    )
+                    guard shouldContinue(session) else {
+                        await discard(recording.url, session: session)
+                        await finishWithoutInsertion(session: session)
+                        return false
+                    }
+                    // They were asked after all, whatever the key-up said about words spoken aloud.
+                    if self.lips?.session == session { self.lips?.outcome = .noSay }
+                    joined = said.flatMap { door.admit(untimed: $0, heard: bufferedSamples.indices) }
                 // Words that only the whispered mark let through stay as they are.
-                if let pictures = lips.pictures, let bufferedSamples, !filterTookWords,
+                } else if let pictures = lips.pictures, let bufferedSamples, !filterTookWords,
                    door.allowsAll(of: bufferedSamples.indices),
                    transformBeforeInsert == nil,
                    recoveredText == nil, clock.now < due {
@@ -7154,14 +7210,14 @@ public final class DictationController {
         let camera = (take.isOpen && eyesTake == nil) ? lipCamera() : nil
         let heard = launchCapture(
             take: take.take, disposition: take.disposition, turn: take.turn,
-            lipSound: camera?.sound, eyesTake: eyesTake
+            lipSound: camera?.sound, lipHears: camera?.hears, eyesTake: eyesTake
         )
         (nextTakes[index].stream, nextTakes[index].live, nextTakes[index].early, nextTakes[index].cleaner) = heard
         if let stopped = take.stopped, heard.cleaner != nil {
             limitOptionalWork(take.take, from: stopped.released, hasCleaner: true)
         }
         nextTakes[index].lips = camera.map {
-            LipTake(session: take.session, source: $0.source, sound: $0.sound, by: coordinator(of: $0.source))
+            LipTake(session: take.session, source: $0.source, sound: $0.sound, hears: $0.hears, by: coordinator(of: $0.source))
         }
         nextTakes[index].eyes = eyesTake
     }
@@ -7495,9 +7551,12 @@ public final class DictationController {
 
     /// Asked at every key-down. Nil, and nothing is made, while the hidden
     /// switch is off or the camera may not be used.
-    private func lipCamera() -> (source: LipReadingSource, sound: LipLiveSound)? {
+    private func lipCamera() -> (source: LipReadingSource, sound: LipLiveSound, hears: EnglishLockTrack?)? {
         guard let source = lipReading?(), LipReadingPolicy.shouldCapture(source.config) == .capture else { return nil }
-        return (source, LipLiveSound(acoustics: source.acoustics, sampleRate: Self.sampleRate))
+        return (
+            source, LipLiveSound(acoustics: source.acoustics, sampleRate: Self.sampleRate),
+            source.russian == nil ? nil : EnglishLockTrack()
+        )
     }
 
     private func coordinator(of source: LipReadingSource) -> LipTakeCoordinator {

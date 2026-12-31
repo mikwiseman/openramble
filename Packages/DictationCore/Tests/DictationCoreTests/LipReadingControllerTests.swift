@@ -1109,6 +1109,106 @@ final class LipReadingControllerTests: XCTestCase {
         XCTAssertEqual(joiner.requests.count, 0, "Cyrillic text must never invoke the lip reader")
     }
 
+    // MARK: - Russian words with a reader that hears as well
+
+    private final class RussianReader: RussianLipsReading, @unchecked Sendable {
+        private let lock = NSLock()
+        private var asked: [RussianLips.Take] = []
+        private let answer: @Sendable () async -> RussianLips.Answer?
+        var takes: [RussianLips.Take] { lock.withLock { asked } }
+
+        init(_ answer: @escaping @Sendable () async -> RussianLips.Answer?) { self.answer = answer }
+
+        func read(_ take: RussianLips.Take) async -> RussianLips.Answer? {
+            lock.withLock { asked.append(take) }
+            return await answer()
+        }
+    }
+
+    /// One dictation of two seconds. The recognizer hands over what it made of the sound, as with "Only me".
+    private func dictateRussian(
+        _ heard: String, reader: RussianReader?, handsOverRows: Bool = true, patience: Duration = .seconds(20),
+        pipeline: any TextProcessing = TextPipeline()
+    ) async -> (pasted: [String], report: LipsReport.Outcome?, english: Int) {
+        let duration = 2.0, steps = 25
+        let samples = makeAudio(seconds: duration, loudRoom: true)
+        let capture = ScriptedAudioCapture(duration: duration, samples: samples), inserter = FakeInserter(), clock = ManualClock()
+        let camera = ScriptedLipCamera(mode: .normal(delaySeconds: 0, durationSeconds: duration))
+        let joiner = ScriptedLipJoiner(behavior: .fixed("english override"))
+        let words = heard.split(separator: " ").enumerated().map {
+            ASRResult.Word(text: String($1), start: Double($0) * 0.4 + 0.1, end: Double($0) * 0.4 + 0.4)
+        }
+        let recognized = ASRResult(
+            text: heard, words: words, audioDuration: duration, processingDuration: 0.01, usedSpeakerConditioning: true, engineRun: 1
+        )
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in recognized },
+            transcribeSamples: { _ in
+                if handsOverRows {
+                    FirstListen.current?.lockedFrames?(.init(frames: Array(repeating: 5, count: steps * 1024), frameCount: steps, dim: 1024))
+                }
+                return recognized
+            },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), pipeline: { _ in pipeline }
+        )
+        var report: LipsReport.Outcome?
+        controller.onLipsReport = { report = $0.outcome }
+        controller.lipReading = { [readyConfig] in
+            var source = LipReadingSource(config: readyConfig, camera: camera, joiner: joiner, nowSeconds: { clock.now }, isVoiceLockOn: { true })
+            source.russian = reader.map {
+                var russian = RussianLipsSource(reader: $0)
+                russian.patience = patience
+                return russian
+            }
+            return source
+        }
+        await runDictation(controller, clock: clock, advanceBy: duration)
+        return (await inserter.insertedTexts, report, joiner.requests.count)
+    }
+
+    func testRussianSentenceOfTheLipsIsPastedOnceWithRamblesMarks() async {
+        let reader = RussianReader { .init(fit: 0.5, words: ["мама", "мыла", "раму"], gain: 12) }
+        let done = await dictateRussian("Дама мыла раму.", reader: reader)
+        XCTAssertEqual(done.pasted, ["Мама мыла раму."])
+        XCTAssertEqual(done.report, .hadASay)
+        XCTAssertEqual(done.english, 0, "the English reader has nothing to do with it")
+        XCTAssertEqual(reader.takes.count, 1)
+        XCTAssertEqual(reader.takes.first?.hearing.frameCount, 25)
+        XCTAssertEqual(reader.takes.first?.film.frameCount, 50)
+        XCTAssertEqual(reader.takes.first?.words, ["дама", "мыла", "раму"])
+    }
+
+    func testRussianStaysAsHeardWithAnotherFaceADoubtOrNoAnswer() async {
+        let words = ["мама", "мыла", "раму"]
+        for answer in [RussianLips.Answer(fit: -0.2), .init(fit: 0.5, words: words, gain: 5), nil] {
+            let done = await dictateRussian("Дама мыла раму.", reader: RussianReader { answer })
+            XCTAssertEqual(done.pasted, ["Дама мыла раму."])
+            XCTAssertEqual(done.report, answer == nil ? .noAnswer : .noSay)
+        }
+    }
+
+    func testRussianReaderThatIsLateCostsNoWord() async {
+        let reader = RussianReader {
+            try? await Task.sleep(for: .seconds(20))
+            return .init(fit: 0.5, words: ["мама"], gain: 90)
+        }
+        let done = await dictateRussian("Дама мыла раму.", reader: reader, patience: .milliseconds(300))
+        XCTAssertEqual(done.pasted, ["Дама мыла раму."])
+        XCTAssertEqual(done.report, .tooLate)
+    }
+
+    func testRussianReaderIsNotAskedWithoutItsFileTheSoundOrAPlainRussianText() async {
+        let without = await dictateRussian("Дама мыла раму.", reader: nil)
+        XCTAssertEqual(without.pasted, ["Дама мыла раму."])
+        XCTAssertEqual(without.english, 0)
+        let reader = RussianReader { .init(fit: 0.5, words: ["мама"], gain: 90) }
+        let deaf = await dictateRussian("Дама мыла раму.", reader: reader, handsOverRows: false)
+        XCTAssertEqual(deaf.pasted, ["Дама мыла раму."])
+        let mixed = await dictateRussian("Открой GitHub сейчас.", reader: reader)
+        XCTAssertEqual(mixed.pasted, ["Открой GitHub сейчас."])
+        XCTAssertTrue(reader.takes.isEmpty)
+    }
+
     func testSwitchOffAndReleaseBuildNeverStartCameraOrReader() async {
         let configs: [LipReadingPolicy.Configuration] = [
             // Switch off
