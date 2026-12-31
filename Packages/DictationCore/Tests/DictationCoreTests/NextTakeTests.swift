@@ -3,7 +3,7 @@ import XCTest
 @testable import DictationCore
 
 /// A microphone that notes which take had it, and when.
-private actor QueueCapture: AudioCapturing {
+actor QueueCapture: AudioCapturing {
     private(set) var opened: [DictationSessionID] = []
     private(set) var closed: [DictationSessionID] = []
     private(set) var aborted: [DictationSessionID] = []
