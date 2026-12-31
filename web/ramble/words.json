@@ -497,7 +497,7 @@
     "web.unreached": "Descărcarea a eșuat. Verificați conexiunea și încercați din nou.",
     "web.busy": "Serverul cu modelul de vorbire nu funcționează acum. Încercați din nou mai târziu.",
     "web.damaged": "Modelul de vorbire este deteriorat. Descărcați-l din nou.",
-    "web.memory": "Nu este destulă memorie pentru modelul de vorbire. Închideți această filă și deschideți din nou pagina.",
+    "web.memory": "Nu este destulă memorie pentru modelul de vorbire. Eliberați memorie și alegeți „Încercați din nou” în această filă.",
     "web.broken": "Ceva nu a mers bine. Încercați din nou.",
     "web.unreadable": "Acest fișier nu are sunet pe care Ramble să-l poată citi.",
     "web.old": "Ramble nu poate rula în acest browser. Aplicația poate.",
