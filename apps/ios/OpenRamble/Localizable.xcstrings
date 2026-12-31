@@ -11150,7 +11150,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nukopijuoja, kai tik paruošta. Iškarpinė lieka šiame %@."
+            "value": "Programoje įrašytus diktavimus kopijuoja tik į šio %@ iškarpinę."
           }
         },
         "lv": {
@@ -18774,7 +18774,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kiekvienas diktavimas išsaugo savo garsą. Bakstelėkite bet kurį žodį, kad išgirstumėte tą vietą."
+            "value": "Atverkite su garsu išsaugotą diktavimą ir palieskite žodį, kad jį išgirstumėte."
           }
         },
         "lv": {
@@ -28868,7 +28868,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktavimų dar nėra."
+            "value": "Nėra pasiekiamo išsaugoto teksto."
           }
         },
         "lv": {
@@ -48265,7 +48265,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "To garso perskaityti nepavyko."
+            "value": "Programai Ramble nepavyko atidaryti failo arba išsaugoti diktavimo."
           }
         },
         "lv": {
@@ -52133,7 +52133,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jūsų naujausio diktavimo žodžiai."
+            "value": "Naujausias išsaugotas diktavimas su tekstu."
           }
         },
         "lv": {
@@ -58981,7 +58981,7 @@
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Šiame įrenginyje užrašo garso faile pasakytus žodžius. Failas išsaugomas programoje Ramble kaip diktavimas."
+            "value": "Šiame įrenginyje užrašo garso faile pasakytus žodžius. Tam programa Ramble turi galėti išsaugoti diktavimą."
           }
         },
         "lv": {
