@@ -204,8 +204,8 @@ extension DictationController {
             if let unasked { return unasked }
             return hadTime ? .notAsked : .first
         }
-        // Two or three words may be in another language, whatever was dictated last.
-        if isGuess || firstWords > 0 && !isEnglish {
+        // Two or three words spoken aloud may be in another language, whatever was dictated last.
+        if isGuess || mayBeLost && firstWords > 0 && !isEnglish {
             guard TwoReaders.isSureOfEnglish(second),
                   source.language(of: second.map(\.text).joined(separator: " ")) == .english else { return .notAsked }
         }
@@ -255,8 +255,7 @@ extension DictationController {
                     first: recognized.text, second: second.map(\.text).joined(separator: " "),
                     times: [TwoReaders.words(of: recognized), second],
                     isAlone: isAlone, isProven: isProven, isLost: mayBeLost,
-                    othersWereLouder: signs.othersWereLouder && !signs.isOfOneMicrophone,
-                    mayChangeWithoutLips: route == .blank || unasked == nil, look: seen, in: samples
+                    othersWereLouder: signs.othersWereLouder && !signs.isOfOneMicrophone, look: seen, in: samples
                 )
             }
             // Where nobody would have waited, they weren't too late.
