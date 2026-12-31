@@ -24,6 +24,8 @@ Ramble measures microphone volume. After a loud enough sound, it counts seconds 
 
 While you talk, a small window shows moving lines, red while Ramble listens. To change its size, open **Size of the dictation window** in Settings. On the Mac it’s under **Advanced**.
 
+The next two paragraphs are about 0.80, the next version for the Mac. Today’s 0.79 starts with **Normal**, which looks like **With details**.
+
 On the Mac, **Small** is the default. **Tiny** is hardly larger than a word. Both show the moving lines. The first time you talk hands-free, you also see which key finishes. You see that hint again if you use a different key. Changing size alone doesn’t bring it back.
 
 Choose **With details** or rest the pointer on the window to see more. While you hold the key, you see **Listening**. After ten seconds the time takes its place. Hands-free, you see the finishing key each time and the time appears beside it after ten seconds. Pointing also shows the switches for **Only me** and **Read my lips** when they’re ready to use.
