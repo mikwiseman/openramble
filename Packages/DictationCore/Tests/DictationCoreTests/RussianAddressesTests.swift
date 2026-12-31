@@ -66,4 +66,15 @@ final class RussianAddressesTests: XCTestCase {
             "Сервер запущен на localhost:3000"
         )
     }
+
+    func testThePipelineWritesLatinDomainWithSpokenColonPortAndSlashPath() {
+        XCTAssertEqual(
+            TextPipeline(mode: .prose).process("открой staging.example.com двоеточие 8080 слэш api").text,
+            "Открой staging.example.com:8080/api"
+        )
+        XCTAssertEqual(
+            TextPipeline(mode: .prose).process("открой сайт example.com: 5 причин").text,
+            "Открой сайт example.com: 5 причин"
+        )
+    }
 }

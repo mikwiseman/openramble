@@ -82,6 +82,7 @@ extension AppState {
     /// The person wants their lips read, and everything that this needs comes along.
     /// - Returns: Where they go first, as in `lipsNeedFirst`.
     func turnOnLips() -> WindowRequest? {
+        guard !hasUnreadableVoiceProfile else { return .page(.teachVoice) }
         lipsWereAskedFor = true
         readsMyLips = true
         // Also where the switch was on already, and something beside it was off.
@@ -119,8 +120,13 @@ extension AppState {
     static func switchOffLipsLeftOn(in environment: AppEnvironment) {
         let defaults = environment.defaults
         guard environment.lipReadingBuildEnabled, defaults.bool(forKey: lipReadingEnabledKey), !defaults.bool(forKey: lipsWereAskedForKey),
-              let support = try? environment.paths.support(),
-              !FileManager.default.fileExists(atPath: support.appending(path: "voice-lock-profile.json").path) else { return }
+              let support = try? environment.paths.support() else { return }
+        let store = VoiceLockProfileStore(fileURL: support.appending(path: "voice-lock-profile.json"))
+        if FileManager.default.fileExists(atPath: store.fileURL.path) {
+            // An unfinished first lesson also left a readable file after Forget my voice.
+            let voices = store.loadAll()
+            guard !voices.isEmpty, !voices.values.contains(where: { $0.isReady }) else { return }
+        }
         defaults.set(false, forKey: lipReadingEnabledKey)
     }
 

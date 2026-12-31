@@ -90,6 +90,34 @@ final class TypedSpacesTests: XCTestCase {
         }
     }
 
+    func testTimeBetweenKeysIsWhenTheyWerePressed() throws {
+        func afterSpace(
+            spaceHandledAt start: TimeInterval = 10, letterAt time: CGEventTimestamp,
+            handledAt now: TimeInterval, sinceClick: TimeInterval = 60
+        ) throws -> PauseKey.Verdict {
+            let keys = SystemSpacebarPauseInterceptor()
+            keys.minds = { _ in true }
+            keys.front = { (1, sinceClick) }
+            keys.onSpacebar = { true }
+            let space = try XCTUnwrap(CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_Space), keyDown: true))
+            space.flags = []
+            space.timestamp = 10_000_000_000
+            XCTAssertEqual(keys.hears(PressedKey(space), at: start), .isTaken)
+            let letter = try XCTUnwrap(CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_B), keyDown: true))
+            letter.flags = []
+            letter.keyboardSetUnicodeString(stringLength: 1, unicodeString: Array("b".utf16))
+            letter.timestamp = time
+            return keys.hears(PressedKey(letter), at: now)
+        }
+
+        // A short gap in the text, a longer one on the main thread.
+        XCTAssertEqual(try afterSpace(letterAt: 10_900_000_000, handledAt: 11.1), .passesBehind(spaces: 1))
+        // The opposite delay must leave a real pause in place.
+        XCTAssertEqual(try afterSpace(spaceHandledAt: 10.2, letterAt: 11_100_000_000, handledAt: 11.1), .passes)
+        // Click age is measured when the callback runs.
+        XCTAssertEqual(try afterSpace(letterAt: 10_900_000_000, handledAt: 11.1, sinceClick: 1), .passes)
+    }
+
     func testAKeyIsKnownByWhetherItWrites() throws {
         func press(_ code: Int, _ sign: String? = nil, _ held: CGEventFlags = []) throws -> PauseKey.Key {
             let event = try XCTUnwrap(CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(code), keyDown: true))
@@ -104,6 +132,8 @@ final class TypedSpacesTests: XCTestCase {
         }
         XCTAssertEqual(try press(kVK_Return, "\r"), .other)
         XCTAssertEqual(try press(kVK_Delete, "\u{7F}"), .other)
+        XCTAssertEqual(try press(kVK_JIS_Eisu), .other)
+        XCTAssertEqual(try press(kVK_JIS_Kana), .other)
         XCTAssertEqual(try press(kVK_LeftArrow, "\u{F702}"), .other)
         XCTAssertEqual(try press(kVK_Space, " "), .space(isRepeat: false))
         XCTAssertEqual(try press(kVK_Space, " ", .maskCommand), .other, "Spotlight")

@@ -104,14 +104,7 @@ extension AppState {
                 try await source.start { block in ring.append(block.samples) }
             } catch {
                 guard !Task.isCancelled else { return }
-                self.voiceLockTeachingState = .listening(
-                    enrolledSeconds: enrolled,
-                    requiredSeconds: required,
-                    level: 0,
-                    promptIndex: promptIndex,
-                    feedback: .microphoneMissing
-                )
-                return
+                return self.lessonLostMicrophone(enrolled: enrolled, required: required, line: promptIndex)
             }
             guard !Task.isCancelled else { return }
 
@@ -127,7 +120,9 @@ extension AppState {
 
                 let observation = ring.poll(at: Date(), lastActivity: &lastVoicedAt,
                                             minimumDBFS: floor)
-                if observation.gone { return self.stopVoiceLockTeaching() }
+                if observation.gone {
+                    return self.lessonLostMicrophone(enrolled: enrolled, required: required, line: promptIndex)
+                }
                 let level = observation.level
                 if observation.active, feedback == .silence { feedback = nil }
                 if observation.silent {

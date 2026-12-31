@@ -88,9 +88,19 @@ final class SecondEarAppTests: XCTestCase {
         let state = try await started()
         state.controller?.onLastLanguage?(.russian)
         XCTAssertEqual(harness.defaults.string(forKey: AppState.lastLanguageKey), "ru")
-        XCTAssertEqual(harness.makeState().controller?.expectsEnglish, false)
-        state.clearHistory()
+        let ramble = L10n.shared.language
+        defer { L10n.shared.language = ramble }
+        L10n.shared.language = .english
+        let restarted = harness.makeState()
+        XCTAssertEqual(restarted.controller?.expectsEnglish, false)
+        XCTAssertEqual(restarted.controller?.previousTakeLanguage, .russian)
+        XCTAssertEqual(restarted.secondEars.last, .russian)
+        XCTAssertTrue(restarted.canClearHistory, "even when only the language remains")
+        restarted.clearHistory()
         XCTAssertNil(harness.defaults.string(forKey: AppState.lastLanguageKey))
+        XCTAssertEqual(restarted.controller?.expectsEnglish, true)
+        XCTAssertNil(restarted.controller?.previousTakeLanguage)
+        XCTAssertEqual(restarted.secondEars.last, .english)
     }
 
     func testAFileOfAnotherSizeIsNoFile() async throws {

@@ -103,7 +103,7 @@ struct RambleWindow: View {
         return {
             // Nothing was said in what is chosen: the Mac's own answer to a key
             // that has nothing to do.
-            guard state.copyItems(window.shownChoice(in: state)) else { return NSSound.beep() }
+            guard state.copyItems(window.shownChoice(in: state), recordingTab: window.recordingTab) else { return NSSound.beep() }
             AccessibilityNotification.Announcement(L10n.tr("Copied")).post()
         }
     }
@@ -447,6 +447,10 @@ private struct FollowsTheApp: ViewModifier {
                 state.forgetHistorySearch()
             }
             .onReceive(player.$isPlaying) { state.isPlayingBack = $0 }
+            // The search outlives the sidebar. A correction can change only a transcript.
+            .onChange(of: state.history) { refreshSearch() }
+            .onChange(of: state.recordings) { refreshSearch() }
+            .onChange(of: state.loadedTranscripts) { refreshSearch() }
             .onChange(of: state.historyRequest) { carryOut() }
             .onChange(of: state.pendingSpotlightItemID) { showFound() }
             .onChange(of: state.liveRecording?.id) { _, id in
@@ -467,6 +471,10 @@ private struct FollowsTheApp: ViewModifier {
                 window.search.query = ""
                 player.pause()
             }
+    }
+
+    private func refreshSearch() {
+        if !window.search.isBlank { window.search.lookAgain() }
     }
 
     private func carryOut() {

@@ -282,6 +282,21 @@ final class AppStateIdleTests: XCTestCase {
         try await waitFor("the meeting to end") { state.meetingState == .idle }
     }
 
+    func testLessonThatLosesItsInputExplainsWhyItStopped() {
+        let state = harness.makeState()
+        let ring = VoiceLockTeachingRing()
+        let start = Date()
+        var last = start
+        state.voiceLockTeachingSource = LessonMicrophone(preferredInputDeviceID: nil)
+        _ = ring.poll(at: start, lastActivity: &last, minimumDBFS: -45)
+        let observation = ring.poll(at: start.addingTimeInterval(6), lastActivity: &last, minimumDBFS: -45)
+        if observation.gone { state.lessonLostMicrophone(enrolled: 3.5, required: 12, line: 1) }
+        XCTAssertNil(state.voiceLockTeachingSource)
+        XCTAssertEqual(VoiceStage(state.voiceLockTeachingState, isModelReady: true), .stopped(.noMicrophone))
+        state.stopVoiceLockTeaching()
+        XCTAssertEqual(state.voiceLockTeachingState, .idle)
+    }
+
     /// The voice lesson has a microphone of its own. It closes with the others,
     /// and the page is back at Start.
     func testALessonEndsWhenTheMacLocksSwitchesUsersOrSleeps() {

@@ -40,6 +40,7 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
 
     private let lock = NSLock()
     private var preferredInputDeviceID: AudioDeviceID?
+    private let watchesDefaultForLesson: Bool
     private var name: String?
     private var runningDeviceID: AudioDeviceID?
     private var runningKind: MicrophoneKind = .other
@@ -56,8 +57,15 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
         case engine(AVAudioEngine, observer: NSObjectProtocol)
     }
 
-    public init(preferredInputDeviceID: AudioDeviceID? = nil) {
+    public convenience init(preferredInputDeviceID: AudioDeviceID? = nil) {
+        self.init(preferredInputDeviceID: preferredInputDeviceID, watchesDefaultForLesson: false)
+    }
+
+    /// A lesson on System default pins its first device, but still needs to know
+    /// when the default moves away from it.
+    init(preferredInputDeviceID: AudioDeviceID?, watchesDefaultForLesson: Bool) {
         self.preferredInputDeviceID = preferredInputDeviceID
+        self.watchesDefaultForLesson = watchesDefaultForLesson
     }
 
     public var deviceName: String? {
@@ -233,7 +241,7 @@ public final class MicrophoneAudioSource: MeetingAudioSource, @unchecked Sendabl
         name = Self.name(of: device)
         runningDeviceID = device
         runningKind = MicrophoneKind(transport: CaptureInputs.transportType(of: device))
-        listenForChanges(device: device, format: sourceFormat, pinned: preferred != nil, onChanged: reportConfigChange)
+        listenForChanges(device: device, format: sourceFormat, pinned: preferred != nil && !watchesDefaultForLesson, onChanged: reportConfigChange)
     }
 
     // MARK: - Engine fallback

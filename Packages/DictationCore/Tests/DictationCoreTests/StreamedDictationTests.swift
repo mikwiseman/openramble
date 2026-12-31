@@ -868,6 +868,45 @@ final class StreamedDictationTests: XCTestCase {
         }
     }
 
+    func testCommittedSegmentsAreDiscardedWhenAudienceChanges() async {
+        let samples = [Float](repeating: 0.35, count: 96_000)
+        // OFF -> ON: segment 1 was decoded without speaker conditioning and included colleague speech.
+        let capture = StreamingCapture(samples: samples, segments: [48_000])
+        let inserter = FakeInserter(), onlyMe = UncheckedBox(false), calls = UncheckedBox(0)
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
+            transcribeSamples: { chunk in
+                calls.value += 1
+                if onlyMe.value {
+                    return ASRResult(
+                        text: "ship the fix.", audioDuration: Double(chunk.count) / 16_000,
+                        processingDuration: 0.01, usedSpeakerConditioning: true
+                    )
+                }
+                return ASRResult(
+                    text: "colleague lunch plans", audioDuration: Double(chunk.count) / 16_000,
+                    processingDuration: 0.01, usedSpeakerConditioning: false
+                )
+            },
+            readSamples: { _ in await capture.readSamples() },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), pipeline: { _ in TextPipeline() }
+        )
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        for _ in 0..<12_000 where controller.state != .listening || calls.value == 0 {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertEqual(calls.value, 1, "segment 1 must have finished decoding before the switch")
+        onlyMe.value = true
+        controller.audienceChanged()
+        controller.stop()
+        for _ in 0..<12_000 where controller.state != .idle {
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Ship the fix."])
+    }
+
     /// 1. Speculative finish on a 5 s take followed by key-up -> instant hit,
     /// zero re-decode, exact text match.
     func testSpeculativeFinishOnFiveSecondTakeHitsInstantlyWithZeroRedecode() async {

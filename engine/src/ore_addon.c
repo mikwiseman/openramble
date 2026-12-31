@@ -381,8 +381,8 @@ static int lora_parse_and_validate(ore_addon * a, const ore_addon_model_spec * s
         const uint64_t b_raw = (uint64_t) out_dim * (uint64_t) rank * 2u;
         const uint64_t b_aln = lora_align64(b_raw);
         if ((a_off & (ORLORA_ALIGN - 1u)) != 0u || (b_off & (ORLORA_ALIGN - 1u)) != 0u ||
-            a_off < cur_off || a_aln > data_bytes - a_off ||
-            b_off < a_off + a_aln || b_aln > data_bytes - b_off) {
+            a_off < cur_off || a_off > data_bytes || a_aln > data_bytes - a_off ||
+            b_off < a_off + a_aln || b_off > data_bytes || b_aln > data_bytes - b_off) {
             if (error) *error = "invalid orlora data offset";
             return 0;
         }

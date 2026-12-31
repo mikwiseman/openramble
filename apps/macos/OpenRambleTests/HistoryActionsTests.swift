@@ -52,6 +52,13 @@ final class HistoryActionsTests: XCTestCase {
         XCTAssertNotEqual(state.activeText(for: entry), words)
         XCTAssertTrue(state.copyHistoryEntry(entry))
         XCTAssertEqual(harness.copied.last, state.activeText(for: entry))
+
+        state.recordTranslatedText("Wir liefern am Freitag.", in: "de", for: entry.id)
+        XCTAssertTrue(state.copyHistoryEntry(entry))
+        XCTAssertEqual(harness.copied.last, "Wir liefern am Freitag.")
+        state.translations[entry.id]?.isShown = false
+        XCTAssertTrue(state.copyHistoryEntry(entry))
+        XCTAssertEqual(harness.copied.last, state.activeText(for: entry))
     }
 
     /// "Copied" is said only of what is on the clipboard.
@@ -81,6 +88,26 @@ final class HistoryActionsTests: XCTestCase {
         XCTAssertTrue(state.activeText(for: fixed).contains("Hanna"), "shaped from the words as they are now")
         await state.shapeHistoryEntryAsync(fixed, recipe: nil)
         XCTAssertEqual(state.activeText(for: fixed), fixed.text)
+    }
+
+    func testWorkFromBeforeACorrectionCannotCoverItAfterDeleteAndUndo() async throws {
+        let state = try state(with: [words])
+        let entry = try XCTUnwrap(state.history.first)
+        state.fixWordInHistory(
+            entry: entry, WordCorrection(wordIndex: 5, spoken: "Anna", written: "Hanna", replaceAll: false, always: false)
+        )
+        state.deleteHistoryEntries([entry.id])
+        XCTAssertTrue(state.history.isEmpty)
+        // Work queued with the old words completes while the corrected take is set aside.
+        await state.shapeHistoryEntryAsync(entry, recipe: .bullets)
+        state.recordTranslatedText("Anna", in: "de", of: entry.text, for: entry.id)
+        XCTAssertEqual(state.putBackDeleted(), [entry.id])
+        let back = try XCTUnwrap(state.history.first)
+        XCTAssertTrue(back.text.contains("Hanna"))
+        XCTAssertNil(state.shapedRambles[entry.id])
+        XCTAssertNil(state.translations[entry.id])
+        XCTAssertTrue(state.copyHistoryEntry(back))
+        XCTAssertEqual(harness.copied.last, back.text)
     }
 
     /// "Always" allows future spelling lessons. Remove the literal dictionary

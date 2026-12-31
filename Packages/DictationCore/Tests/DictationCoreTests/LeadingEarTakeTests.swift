@@ -440,4 +440,19 @@ final class LeadingEarTakeTests: XCTestCase {
         XCTAssertEqual(standing(["это", "нужно", "Figma", "завтра"], in: "это нужно\u{2029}Figma завтра"), [2])
         XCTAssertNil(standing(["это", "нужно"], in: "это не нужно"))
     }
+
+    func testMixedTakeRejectsLoopingEnglishStretch() async {
+        let loop = String(repeating: "meet me at nine ", count: 6)
+        let take = Take(
+            first: ["мы купим билеты and then we go home"],
+            leading: "мы купим билеты and then we go home",
+            english: [loop],
+            seconds: 5.0,
+            languages: [.russian, .english]
+        )
+        let written = await write(take)
+        let text = written.inserted.first ?? ""
+        XCTAssertFalse(EnglishEyesRule.loops(text), "looping English stretch must not be pasted: \(text)")
+        XCTAssertTrue(text.contains("and then we go home"), text)
+    }
 }

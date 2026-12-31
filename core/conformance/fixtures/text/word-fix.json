@@ -1,0 +1,20 @@
+[
+  {
+    "corrected" : "One — two",
+    "index" : 1,
+    "replacement" : "—",
+    "text" : "One — two"
+  },
+  {
+    "corrected" : "One or two",
+    "index" : 1,
+    "replacement" : "or",
+    "text" : "One — two"
+  },
+  {
+    "corrected" : "One “two,” three",
+    "index" : 1,
+    "replacement" : "two",
+    "text" : "One “too,” three"
+  }
+]

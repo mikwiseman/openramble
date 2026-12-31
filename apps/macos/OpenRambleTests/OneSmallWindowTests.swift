@@ -104,6 +104,33 @@ final class OneSmallWindowTests: XCTestCase {
         XCTAssertEqual(model.notice?.topic, .tooQuiet)
     }
 
+    func testRoutineEarlierNoticeDoesNotHidePermanentLossOrBlameTheNextTake() {
+        let lossModel = model()
+        var loss = DictationNotice(kind: .failure, topic: .speechIsLost, message: "Lost audio.")
+        loss.isOfEarlierTake = true
+        var routine = DictationNotice(kind: .info, topic: .nothingRecognized, message: "Nothing recognized.")
+        routine.isOfEarlierTake = true
+        lossModel.show(.listening, elapsed: 0)
+        lossModel.showNotice(loss)
+        lossModel.showNotice(routine)
+        lossModel.show(.transcribing, elapsed: 1)
+        lossModel.hide()
+        XCTAssertEqual(lossModel.notice?.topic, .speechIsLost)
+
+        let staleModel = model()
+        staleModel.show(.listening, elapsed: 0)
+        staleModel.showNotice(routine)
+        staleModel.show(.transcribing, elapsed: 1)
+        staleModel.showOutcome(.unsure)
+        staleModel.hide()
+        XCTAssertEqual(staleModel.outcome, .unsure)
+        staleModel.show(.listening, elapsed: 0)
+        staleModel.show(.transcribing, elapsed: 1)
+        staleModel.hide()
+        XCTAssertNil(staleModel.notice)
+        XCTAssertNil(staleModel.outcome)
+    }
+
     private func isOnlyATake(_ content: OverlayContent) -> Bool {
         content.isTake && content.waiting == nil && content.noticeActionTitle == nil
     }

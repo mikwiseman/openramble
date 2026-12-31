@@ -65,6 +65,8 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
     /// when known. Decoded optionally so older histories load untouched.
     public let holdReason: DraftHoldReason?
 
+    var unconfirmedWords: UnconfirmedWords?
+
     /// True when this dictation was left out of the text on purpose.
     public var isHeldForReview: Bool {
         isOtherVoice == true || holdReason != nil
@@ -120,6 +122,7 @@ public struct HistoryEntry: Identifiable, Equatable, Codable, Sendable {
         isVoiceRefused = try container.decodeIfPresent(Bool.self, forKey: .isVoiceRefused)
         words = try container.decodeIfPresent([WordTimestamp].self, forKey: .words)
         isUnfinished = try container.decodeIfPresent(Bool.self, forKey: .isUnfinished)
+        unconfirmedWords = try container.decodeIfPresent(UnconfirmedWords.self, forKey: .unconfirmedWords)
         isOtherVoice = try container.decodeIfPresent(Bool.self, forKey: .isOtherVoice)
         holdReason = (try? container.decodeIfPresent(DraftHoldReason.self, forKey: .holdReason)) ?? nil
     }
@@ -350,6 +353,7 @@ public struct DictationHistoryStore: Sendable {
         words: [WordTimestamp]? = nil,
         isOtherVoice: Bool = false,
         holdReason: DraftHoldReason? = nil,
+        unconfirmedWords: UnconfirmedWords? = nil,
         onAudioFailure: (() -> Void)? = nil
     ) throws -> [HistoryEntry] {
         let trimmedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -394,6 +398,7 @@ public struct DictationHistoryStore: Sendable {
             ),
             at: 0
         )
+        entries[0].unconfirmedWords = unconfirmedWords
         let kept = trimmed(entries, to: limit)
         do {
             try write(kept)
@@ -617,6 +622,7 @@ public struct DictationHistoryStore: Sendable {
             isOtherVoice: existing.isOtherVoice,
             holdReason: existing.holdReason
         )
+        entries[index].unconfirmedWords = existing.unconfirmedWords
         entries[index].continuedAt = existing.continuedAt
         try write(entries)
         return entries
@@ -674,6 +680,7 @@ public struct DictationHistoryStore: Sendable {
                 isOtherVoice: existing.isOtherVoice,
                 holdReason: existing.holdReason
             )
+            entries[index].unconfirmedWords = existing.unconfirmedWords
             entries[index].continuedAt = now
             try write(entries)
         } catch {

@@ -147,6 +147,19 @@ final class OreKeeperTests: XCTestCase {
         XCTAssertEqual(opened.withLock { $0 }, 1)
     }
 
+    /// The finished take waits for the paste. A deletion in between installs a new listener.
+    func testAnOldWhisperCannotReachANewListener() throws {
+        let provider = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { true })
+        let whisper = try XCTUnwrap(AimSigns([1, 0, 0, 0, 0, 0]))
+        let heard = OSAllocatedUnfairLock(initialState: [Int]())
+        provider.setWhisperListener { _ in heard.withLock { $0.append(1) } }
+        let deliver = try XCTUnwrap(provider.afterWriting([0.1], signs: [whisper]))
+        provider.setWhisperListener { _ in heard.withLock { $0.append(2) } }
+        deliver()
+        provider.heard([0.2], signs: [whisper])
+        XCTAssertEqual(heard.withLock { $0 }, [1, 2])
+    }
+
     /// Only what was aimed and whispered can lead the next whisper, and its first seconds are enough.
     func testOnlyAnAimedWhisperIsHandedOn() throws {
         let keepers = OreKeeperLoader(), handed = OSAllocatedUnfairLock(initialState: [Int]())
