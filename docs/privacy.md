@@ -48,7 +48,11 @@ The source code also includes a sound cleaner and "Learn from my dictations", wh
 
 ## Lips
 
-Where **Read my lips** is on, no picture and nothing about a face is stored. Lips may correct what Ramble heard only after they once said the same as the voice that Ramble knows. If it knows no voice, they count in a whisper in which they said the same as the microphones heard, and for ten minutes after it. Where it heard nobody, it writes what it reads from the lips in the picture. Whether they once said the same as a voice that it knows is kept in the settings as a yes or no. **Delete what it learned…**, behind the three dots beside **Read my lips** in Settings, removes it, and so do **Delete all** and **Delete my voice**.
+With **Read my lips** on, Ramble stores no picture and nothing about a face. It keeps a yes or no in Settings for whether the lips matched a voice it knows or a line it gave you to read. If you leave that lesson before saving a voice, Ramble forgets the match.
+
+Without a taught voice, lips can help with a whisper when they match what the microphones heard. A match with the whisper Ramble followed can help for another ten minutes. Ramble keeps that match only in memory. Where it heard nobody, it writes what it reads from the lips in the picture. Ramble cannot tell faces apart.
+
+**Delete what it learned…**, behind the three dots beside **Read my lips** in Settings, removes the saved yes or no, and so do **Delete all** and **Delete my voice**.
 
 The one exception is a lesson that no version offers yet: if you read sixteen lines for **Let Ramble learn my lips**, Ramble keeps what it learned about how your lips move, as numbers and never as a picture. **Delete what it learned…** and **Delete all** remove it.
 

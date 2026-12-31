@@ -346,6 +346,24 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertNil(state.turnOnOnlyMe())
     }
 
+    /// The first line can show whose mouth it is before enough lines
+    /// have been read to save a voice. Leaving ends that trust.
+    func testLeavingReadingBeforeAVoiceIsSavedForgetsTheMouth() async throws {
+        let state = try await makeState(downloader: OneFile(folder: harness.root), knowsVoice: false)
+        state.refreshScreenRecordingPermissions()
+        XCTAssertEqual(state.turnOnLips(), .tryIt(.reading))
+        try await waitUntil { state.voicePack.asked.isEmpty }
+        state.beginReading()
+        let lesson = try XCTUnwrap(state.readingLesson)
+        XCTAssertTrue(state.isReadingForLips)
+        lesson.surroundings.meetMouth()
+        XCTAssertTrue(state.resolvedLipTakeCoordinator().remembersMouth)
+        state.leaveReading()
+        XCTAssertFalse(state.knowsVoice)
+        XCTAssertFalse(state.resolvedLipTakeCoordinator().remembersMouth)
+        XCTAssertFalse(state.knowsYourMouth)
+    }
+
     /// With the last line aloud Ramble knows the voice and "Only me" is on. Whoever turns it off
     /// while they still read has turned it off: no camera, and the end doesn't turn it on again.
     func testWhoTurnsOnlyMeOffWhileReadingHasTurnedItOff() async throws {

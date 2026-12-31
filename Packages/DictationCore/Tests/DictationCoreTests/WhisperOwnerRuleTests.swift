@@ -1837,6 +1837,23 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertFalse(camera.mouth.isKnown())
     }
 
+    /// The app can start with the remembered bit from an unfinished lesson,
+    /// but no voice. Only a recent match may carry over to another whisper.
+    func testAnOldRememberedMouthDoesNotCountForeverWithoutAVoice() async throws {
+        let visitor = "please send the brown letter", mine = "did you see the game last night"
+        let old = LipTakeCoordinator(knowsMouth: true)
+        let take = try await newcomer(
+            [1, 0, 0, 0, 0, -6.0], hears: mine, following: mine, lips: visitor, mouth: old
+        )
+        XCTAssertEqual(take.typed, [Self.written(mine)])
+        let matched = try await newcomer(hears: visitor, following: visitor, lips: visitor, mouth: old)
+        XCTAssertEqual(matched.typed, [Self.written(visitor)])
+        let recent = try await newcomer(
+            [1, 0, 0, 0, 0, -6.0], hears: mine, following: mine, lips: visitor, mouth: old
+        )
+        XCTAssertEqual(recent.typed, [Self.written(visitor)])
+    }
+
     /// A colleague leans over and looks into the camera, a minute after the lips were right. The ears hear the
     /// person as well as ever, and the lips say something else altogether.
     func testAnotherFaceInThePictureChangesNothing() async throws {
