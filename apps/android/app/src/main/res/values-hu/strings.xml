@@ -275,10 +275,10 @@
     <string name="walk_title">Séta</string>
     <string name="walk_pause_note">Nem figyel, amíg nem folytatja.</string>
     <string name="walk_flag_note">Megjelöli ezt a pillanatot a felvételen.</string>
-    <string name="walk_last_flag">Utolsó jelölés: %1$s</string>
+    <string name="walk_last_flag">Utolsó könyvjelző: %1$s</string>
     <string name="walk_finish_note">Leállítja, és leírja a szavakat.</string>
-    <string name="moment_flag">Jelölés</string>
-    <string name="flags_count">Jelölések: %1$d</string>
+    <string name="moment_flag">Könyvjelző</string>
+    <string name="flags_count">Könyvjelzők: %1$d</string>
     <string name="history_flagged">Megjelöltek</string>
     <string name="stats_title">A számai</string>
     <string name="take_parts">Részek: %1$d</string>

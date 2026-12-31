@@ -19,6 +19,7 @@ import { lay } from "../lay.mjs";
 
 const { chromium, devices } = createRequire(import.meta.url)("playwright");
 const at = (path) => fileURLToPath(new URL(path, import.meta.url));
+const messages = JSON.parse(await readFile(at("../texts/words.json")));
 const MAC = at("../mac/voices.py");
 const KINDS = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".mp3": "audio/mpeg" };
 const PLACE = { ru: { who: "Проба, Улица 1", name: "Проба", contact: "a@b.example", country: "в Нигдении" }, en: { who: "Test, 1 Street", name: "Test", contact: "a@b.example", country: "in Nowhere" } };
@@ -345,6 +346,86 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.leaves();
   });
 
+  test("a microphone interruption can discard a first word", async () => {
+    const reader = await visit();
+    await reader.page.route("**/speech.wav", (route) => route.fulfill({ body: noise("test"), contentType: "audio/wav" }));
+    await reader.talks(0.2);
+    await reader.page.evaluate(() => window.room.tracks.at(-1).dispatchEvent(new Event("mute")));
+    await reader.sees(messages.en.paused);
+    assert.deepEqual(await reader.kept(), []);
+    const note = await reader.page.locator("#page .say").textContent();
+    await reader.leaves();
+    assert.match(note, /repeat/i);
+  });
+
+  test("a write failure can leave no words and a full device can retire a recent copy", async () => {
+    const reader = await visit({ path: "#invited" });
+    await reader.page.route("**/speech.wav", (route) => route.fulfill({ body: noise("test"), contentType: "audio/wav" }));
+    await reader.page.evaluate(async () => {
+      const keep = await import("./keep.js");
+      const time = new Date().toISOString();
+      await keep.savePiece("old", 0, new Uint8Array(100));
+      await keep.saveTake({ id: "old", state: "sent", time, sent: time, seconds: 1 });
+      const put = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (item, ...rest) {
+        if (this.name === "takes" && item.state === "open") throw new DOMException("", window.room.fault);
+        return put.call(this, item, ...rest);
+      };
+    });
+    const fail = async (fault) => {
+      await reader.room({ fault });
+      await reader.press(messages.en.talkStart);
+      await reader.page.getByRole("button", { name: messages.en.tryAgain }).waitFor();
+      return reader.page.locator("#page h1").textContent();
+    };
+    await reader.press(messages.en.talk);
+    const error = await fail("UnknownError");
+    assert.deepEqual((await reader.kept()).map(({ state }) => state), ["sent"]);
+    await reader.press(messages.en.tryAgain);
+    assert.equal(await fail("QuotaExceededError"), messages.en.full);
+    await reader.page.waitForFunction(async () => (await (await import("./keep.js")).takes())[0].state === "gone");
+    assert.deepEqual(await reader.page.evaluate(async () => (await import("./keep.js")).pieces("old")), []);
+    await reader.leaves();
+    assert.match(messages.en.spare, /space/);
+    assert.doesNotMatch(error, /is saved/);
+  });
+
+  // Saving the archive does not send it to the person who invited you.
+  for (const [locale, reminder, partial] of [
+    ["en", /remember to send/, /rest are only/],
+    ["ru", /не забудьте его отправить/, /Остальные только/],
+  ]) {
+    test(`a local download is not a delivery receipt in ${locale}`, async () => {
+      const words = messages[locale];
+      const reader = await visit({ path: "#invited", locale });
+      const add = () => reader.page.evaluate(async () => {
+        const keep = await import("./keep.js");
+        const id = crypto.randomUUID();
+        await keep.savePiece(id, 0, new Int16Array(8000));
+        await keep.saveTake({ id, state: "ready", kind: "talk", rate: 8000, seconds: 1, time: new Date().toISOString() });
+      });
+      await add();
+      await reader.page.reload();
+      await reader.press(words.mine);
+      await reader.press(words.send);
+      await reader.signs();
+      await reader.saves(words.saveFile);
+      await reader.press(words.done);
+      const note = async () => {
+        await reader.page.locator(".counts .say").waitFor();
+        return reader.page.locator(".counts .say").textContent();
+      };
+      const first = await note();
+      await add();
+      await reader.page.reload();
+      await reader.press(words.mine);
+      const next = await note();
+      await reader.leaves();
+      assert.match(first, reminder);
+      assert.match(next, partial);
+    });
+  }
+
   test("a file that got lost is noticed on the Mac and sent again", { timeout: 60_000 }, async () => {
     const anna = await visit({ path: "#invited" });
     await anna.press("Play");
@@ -370,7 +451,7 @@ describe("the app", { concurrency: 5 }, () => {
     assert.match(stdout, /1 new recordings[^]*1 recordings never arrived whole\./);
     assert.equal(status, 1);
     await anna.press("Done");
-    await anna.press("Send it again");
+    await anna.press(messages.en.sendAgain);
     await anna.saves();
     ({ status, stdout } = anna.receives());
     assert.match(stdout, /^001, Anna Example: 1 new recordings/);
@@ -395,7 +476,7 @@ describe("the app", { concurrency: 5 }, () => {
     await anna.press("My voice");
     await anna.sees("Your voice, less than a minute.");
     assert.deepEqual(await sound(), ["gone", false]);
-    assert.equal(await anna.page.getByText("Send it again").count(), 0);
+    assert.equal(await anna.page.getByText(messages.en.sendAgain).count(), 0);
     await anna.leaves();
   });
 
@@ -511,7 +592,7 @@ describe("the app", { concurrency: 5 }, () => {
     assert.deepEqual((await anna.kept()).map((take) => take.state), ["ready"]);
     await anna.room({ closes: false });
     await anna.press("Send");
-    await anna.sees("This device keeps a copy for 30 days");
+    await anna.sees(messages.en.spare.replace("{n}", "30"));
     const [name, type, more] = await anna.page.evaluate(() => window.room.shared);
     assert.match(name, /\.zip$/);
     assert.deepEqual([type, more], ["application/zip", 0]);

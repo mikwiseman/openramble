@@ -206,7 +206,7 @@
     <string name="settings_voice_lock_reset_title">Obrisati vaš glas iz Ramblea?</string>
     <string name="settings_voice_lock_reset_body">Ramble će opet zapisivati što svi govore, dok ponovno ne dodate svoj glas.</string>
     <string name="settings_block_screenshots">Blokiraj snimke zaslona</string>
-    <string name="settings_block_screenshots_note">Skriva Ramble i na popisu nedavnih aplikacija.</string>
+    <string name="settings_block_screenshots_note">Skriva i sadržaj aplikacije Ramble na popisu nedavnih aplikacija.</string>
     <string name="notice_discarded">Odbačeno</string>
     <string name="stage_headline">Dodirnite i govorite.</string>
     <string name="stage_tap_to_finish">Dodirnite za kraj</string>

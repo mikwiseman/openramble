@@ -588,6 +588,17 @@ test("several are copied and deleted together", { skip }, async () => {
   assert.ok(await page.$(at("delete")));
 });
 
+test("in Hebrew, filtering a selection down to one row gives a singular title", { skip }, async () => {
+  const page = await open("model=ready&language=he");
+  await openRow(page, "take-3");
+  await page.click('.row[data-id="take-1"]', { modifiers: ["Shift"] });
+  await isOn(page, "chosen");
+  assert.match(await text(page, ".sheet .title"), /^נבחרו:/);
+  await page.fill("#search", "contract");
+  await page.waitForFunction(() => document.querySelectorAll('.row[aria-selected="true"]').length === 1);
+  assert.match(await text(page, ".sheet .title"), /^נבחר:/);
+});
+
 test("a dictation is deleted from its menu and can come back", { skip }, async () => {
   const page = await open("model=ready");
   await openRow(page, "take-3");

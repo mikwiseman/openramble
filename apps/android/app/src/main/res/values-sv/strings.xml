@@ -275,10 +275,10 @@
     <string name="walk_title">Promenadläge</string>
     <string name="walk_pause_note">Lyssnar inte förrän du fortsätter.</string>
     <string name="walk_flag_note">Markerar det här ögonblicket i inspelningen.</string>
-    <string name="walk_last_flag">Senaste markering: %1$s</string>
+    <string name="walk_last_flag">Senaste bokmärke: %1$s</string>
     <string name="walk_finish_note">Stoppar och skriver ner orden.</string>
-    <string name="moment_flag">Markering</string>
-    <string name="flags_count">Markeringar: %1$d</string>
+    <string name="moment_flag">Bokmärke</string>
+    <string name="flags_count">Bokmärken: %1$d</string>
     <string name="history_flagged">Markerade</string>
     <string name="stats_title">Dina siffror</string>
     <string name="take_parts">Delar: %1$d</string>

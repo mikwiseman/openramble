@@ -275,10 +275,10 @@
     <string name="walk_title">Modalità passeggiata</string>
     <string name="walk_pause_note">Non ascolta finché non continui.</string>
     <string name="walk_flag_note">Contrassegna questo momento nella registrazione.</string>
-    <string name="walk_last_flag">Ultimo contrassegno: %1$s</string>
+    <string name="walk_last_flag">Ultimo segnalibro: %1$s</string>
     <string name="walk_finish_note">Si ferma e trascrive la registrazione.</string>
-    <string name="moment_flag">Contrassegna</string>
-    <string name="flags_count">Contrassegni: %1$d</string>
+    <string name="moment_flag">Segnalibro</string>
+    <string name="flags_count">Segnalibri: %1$d</string>
     <string name="history_flagged">Contrassegnate</string>
     <string name="stats_title">I tuoi numeri</string>
     <string name="take_parts">Parti: %1$d</string>

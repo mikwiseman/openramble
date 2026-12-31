@@ -147,3 +147,64 @@ test("a button says it as briefly as its language allows", () => {
   };
   assert.deepEqual(faults(long), []);
 });
+
+test("the Android keyboard picker uses the same translated name as Settings", () => {
+  const manifest = read("apps/android/app/src/main/AndroidManifest.xml");
+  const service = manifest.match(/<service\b[^>]*OpenRambleImeService"[^>]*>/)?.[0];
+  assert.match(service, /android:label="@string\/settings_keyboard_name"/);
+});
+
+// A microphone recording is a dictation. With Keep set to Never, even at
+// the time limit, the words are offered for copying without a History entry.
+test("neither Stop nor the time limit promises to save a recording", () => {
+  const saves = {
+    en: /kept|keeps/iu,
+    bg: /запазен|запазва/iu,
+    cs: /uložená|uloží/iu,
+    da: /gemt|gemmer/iu,
+    de: /erhalten|speichert/iu,
+    el: /διατηρηθεί|διατηρεί/iu,
+    es: /conservará|conserva/iu,
+    et: /jääb alles|säilitab/iu,
+    fi: /säilyy|säilyttää/iu,
+    fr: /conservé|conserve/iu,
+    he: /תישמר|שומר/iu,
+    hr: /sačuvana|čuva/iu,
+    hu: /megmarad|megtartja/iu,
+    it: /conservata|salva/iu,
+    lt: /išsaugotas|išsaugo/iu,
+    lv: /saglabāts|saglabā/iu,
+    mt: /iżommha|jżommha/iu,
+    nl: /bewaard|bewaart/iu,
+    pl: /zachowane|zachowuje/iu,
+    pt: /mantida|salva/iu,
+    ro: /păstrată|păstrează/iu,
+    ru: /сохранится|сохраняет/iu,
+    sk: /uložená|uloží/iu,
+    sl: /ohrani/iu,
+    sv: /sparas|sparar/iu,
+    uk: /збережено|зберігає/iu,
+  };
+  const promises = [];
+  for (const [code, verb] of Object.entries(saves)) {
+    for (const id of ["live.endsSoon", "window.stop"]) {
+      if (verb.test(tables.desktop[code][id])) promises.push(`${code} ${id}`);
+    }
+  }
+  assert.deepEqual(promises, []);
+});
+
+test("search names Settings as it appears in the window", () => {
+  const differs = ({ settings, "window.finds": heading }) => !heading.includes(settings);
+  assert.deepEqual(languages.filter((code) => differs(tables.desktop[code])), []);
+});
+
+test("a memory error points to the retry button in this tab", () => {
+  assert.deepEqual(languages.filter((code) => !browser[code]["web.memory"].includes(tables.desktop[code]["voice.retry"])), []);
+});
+
+test("the count in Walk and the recording tab use the same word for bookmarks", () => {
+  const name = (count) => count.split(/[,:]/)[0].trim();
+  const differs = (code) => name(tables.android[code].flags_count) !== name(tables.desktop[code]["recording.moments"]);
+  assert.deepEqual(languages.filter(differs), []);
+});

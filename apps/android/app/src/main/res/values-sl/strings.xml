@@ -161,7 +161,7 @@
     <string name="words_remove">Odstrani: %1$s</string>
 
     <string name="devices_title">Vaše naprave</string>
-    <string name="devices_note">Slovar in vaše število besed so v vseh napravah enaki, prek vašega omrežja in brez interneta.</string>
+    <string name="devices_note">Slovar in število besed sta v vseh vaših napravah enaka, prek vašega omrežja in brez interneta.</string>
     <string name="devices_add">Dodaj napravo</string>
     <string name="devices_looking">V drugi napravi odprite Ramble in tudi tam v nastavitvah izberite »%1$s«. Obe napravi morata biti v istem omrežju.</string>
     <string name="devices_connect">Poveži</string>
@@ -279,10 +279,10 @@
     <string name="walk_title">Sprehod</string>
     <string name="walk_pause_note">Ne posluša, dokler ne nadaljujete.</string>
     <string name="walk_flag_note">Označi ta trenutek v posnetku.</string>
-    <string name="walk_last_flag">Zadnja oznaka: %1$s</string>
+    <string name="walk_last_flag">Zadnji zaznamek: %1$s</string>
     <string name="walk_finish_note">Ustavi poslušanje in zapiše vaše besede.</string>
-    <string name="moment_flag">Oznaka</string>
-    <string name="flags_count">Oznake: %1$d</string>
+    <string name="moment_flag">Zaznamek</string>
+    <string name="flags_count">Zaznamki: %1$d</string>
     <string name="history_flagged">Označeni</string>
     <string name="stats_title">Vaše številke</string>
     <string name="take_parts">Deli: %1$d</string>

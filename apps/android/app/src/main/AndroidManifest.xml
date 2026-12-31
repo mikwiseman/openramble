@@ -80,7 +80,7 @@
         <service
             android:name=".system.OpenRambleImeService"
             android:exported="true"
-            android:label="@string/ime_name"
+            android:label="@string/settings_keyboard_name"
             android:permission="android.permission.BIND_INPUT_METHOD">
             <intent-filter>
                 <action android:name="android.view.InputMethod" />

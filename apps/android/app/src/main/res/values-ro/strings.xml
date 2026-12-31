@@ -256,7 +256,7 @@
     <string name="settings_voice_lock_getting_ready">Se pregătește „Doar eu”…</string>
     <string name="teach_counter">%1$d din 12 s</string>
     <string name="teach_phone_mic">Microfonul telefonului</string>
-    <string name="teach_privacy">Ce învață Ramble despre vocea dvs. rămâne pe acest telefon. Puteți șterge totul din Setări.</string>
+    <string name="teach_privacy">Ce învață Ramble despre vocea dvs. rămâne pe acest telefon. Pentru a șterge aceste date, alegeți „Ștergeți vocea mea” în Setări.</string>
     <string name="action_download">Descărcați</string>
     <string name="first_run_almost_ready">Aproape gata</string>
     <string name="first_run_see_all">Vedeți tot ce poate face Ramble</string>
@@ -279,7 +279,7 @@
     <string name="walk_flag_note">Marchează acest moment în înregistrare.</string>
     <string name="walk_last_flag">Ultimul marcaj: %1$s</string>
     <string name="walk_finish_note">Oprește înregistrarea și o transcrie.</string>
-    <string name="moment_flag">Marcați</string>
+    <string name="moment_flag">Marcaj</string>
     <string name="flags_count">Marcaje: %1$d</string>
     <string name="history_flagged">Marcate</string>
     <string name="stats_title">Cifrele dvs.</string>

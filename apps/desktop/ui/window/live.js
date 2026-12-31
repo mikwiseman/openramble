@@ -141,7 +141,7 @@ export function livePage(frame) {
     const isHidden = Boolean(text) && isCovered() && !isShown;
     return make("div", { className: "live-left" },
       why ? make("h1", { className: text ? "" : "live-said" }, say.say(why)) : make("h1", { className: "is-only-heard" }, say.label("window.lastRecording")),
-      text && !why && note(say.say("live.unkept"), { icon: null }),
+      text && note(say.say("live.unkept"), { icon: null }),
       isHidden && pill({ label: say.label("history.showText"), does: "show-text", act: () => ((isShown = true), drawWords()) }),
       text && !isHidden && own(text, "p", `live-said${isLarge(text) ? "" : " is-long"}`),
       make("div", { className: "live-left-acts" },
