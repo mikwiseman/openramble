@@ -39,7 +39,7 @@ final class RecordingPlayer: ObservableObject {
     private var sliceStopTask: Task<Void, Never>?
     /// Where a film will stand once it is open. Nil when none is being opened.
     private var filmStart: TimeInterval?
-    private var videoTimeObserver: Any?
+    private(set) var videoTimeObserver: Any?
     nonisolated(unsafe) private var configurationObserver: NSObjectProtocol?
 
     static let skipInterval: TimeInterval = 15
@@ -400,6 +400,10 @@ final class RecordingPlayer: ObservableObject {
             } else {
                 let place = self.filmStart ?? 0
                 self.filmStart = nil
+                if let observer = self.videoTimeObserver {
+                    video.removeTimeObserver(observer)
+                    self.videoTimeObserver = nil
+                }
                 self.videoFailedToLoad = true
                 self.videoPlayer = nil
                 // The sound alone stands where the film was asked to.

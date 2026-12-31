@@ -891,7 +891,8 @@ final class MeetingPipeline: @unchecked Sendable {
         while let first = heldMicrophone.first, heldMicrophoneFrames - first.count >= lookahead {
             heldMicrophone.removeFirst()
             heldMicrophoneFrames -= first.count
-            if let segment = policies[.microphone]?.observe(peak: first.peak, count: first.count) {
+            let peak = crossTalk.mayBelong(peak: first.peak) ? first.peak : 0
+            if let segment = policies[.microphone]?.observe(peak: peak, count: first.count) {
                 onSegment(segment)
             }
         }

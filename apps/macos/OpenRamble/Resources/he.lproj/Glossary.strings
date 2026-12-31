@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "ההקלטה נעצרה כי לא ניתן היה לשמור את השמע בדיסק.";
 "The microphone was disconnected." = "המיקרופון נותק.";
 "No audio is arriving from the microphone." = "לא מתקבל שמע מהמיקרופון.";
+"An AI app" = "יישום AI";
+"%@ asks:" = "%@ שואל:";
+"Answer" = "לענות";
+"Tap %@ to answer." = "לוחצים על %@ כדי לענות.";
+"%@ has your answer." = "%@: התשובה נמסרה.";

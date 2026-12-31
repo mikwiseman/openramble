@@ -12,6 +12,7 @@
 [No word is lost]
 # Two takes in a row, a full disk, a crash, quitting in the middle, pasting into the right window.
 AppStateNextTakeTests
+AppStateQuestionTests
 AppStateQuitTests
 AppStateWaitingWordsTests
 CaptureInterruptionTests

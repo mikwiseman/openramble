@@ -453,6 +453,18 @@ final class RecordingPlayerTests: XCTestCase {
         XCTAssertNil(player.loadedID)
     }
 
+    func testAnUnreadableFilmReleasesItsClockBeforePlayingSoundAlone() async throws {
+        let film = directory.appending(path: "unfinished.mp4")
+        try Data([0, 1, 2]).write(to: film)
+        player.load(id: UUID(), url: try recording(), videoURL: film)
+        XCTAssertNotNil(player.videoTimeObserver)
+        try await wait(.seconds(30)) { player.videoFailedToLoad }
+        XCTAssertTrue(player.videoFailedToLoad)
+        XCTAssertNil(player.videoTimeObserver)
+        XCTAssertNil(player.videoPlayer)
+        XCTAssertEqual(player.duration, 3, accuracy: 0.001)
+    }
+
     func testMissingVideoKeepsTheLocalAudioFallback() throws {
         player.load(
             id: UUID(),

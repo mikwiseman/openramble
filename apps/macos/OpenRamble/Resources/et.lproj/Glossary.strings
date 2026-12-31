@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "Salvestamine peatus, sest heli ei õnnestunud kettale salvestada.";
 "The microphone was disconnected." = "Mikrofon ühendati lahti.";
 "No audio is arriving from the microphone." = "Mikrofonist heli ei saabu.";
+"An AI app" = "TI-rakendus";
+"%@ asks:" = "%@ küsib:";
+"Answer" = "Vasta";
+"Tap %@ to answer." = "Vastamiseks vajutage klahvi %@.";
+"%@ has your answer." = "%@ sai teie vastuse.";

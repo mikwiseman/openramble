@@ -81,6 +81,8 @@ struct OverlayContent: Equatable {
     var voice: Voice?
     /// Words that could not land. The block grows to hold them.
     var waiting: WaitingWords?
+    /// What an AI app asks. While somebody speaks, it is what they answer.
+    var question: SpokenQuestion?
     /// How a waiting take ended, said once before the block leaves.
     var outcome: TakeOutcome?
     /// Live rolling transcript while speaking, when live preview is enabled.
@@ -148,6 +150,7 @@ struct OverlayContent: Equatable {
         // One short sentence, about a switch: the capsule is as wide as it.
         if case .switched(_, hint: nil) = outcome { return nil }
         if let waiting { return waiting.isCopied ? 356 : 384 }
+        if question != nil { return 384 }
         if let livePreview, !livePreview.isEmpty { return 360 }
         if noticeActionTitle != nil { return 320 }
         if title != nil, !titleIsLabel { return 320 }
@@ -158,10 +161,13 @@ struct OverlayContent: Equatable {
     var usesPanel: Bool { panelWidth != nil }
 
     /// Somebody speaks, or just did, and nothing else has to be said.
-    var isTake: Bool { waiting == nil && outcome == nil && tone == nil }
+    var isTake: Bool { waiting == nil && outcome == nil && tone == nil && !isAsked }
+
+    /// The question waits for its answer, and nobody speaks yet.
+    var isAsked: Bool { question != nil && mark == nil }
 
     /// Something in it can be pressed.
-    var hasButtons: Bool { waiting != nil || noticeActionTitle != nil || outcome == .unsure }
+    var hasButtons: Bool { waiting != nil || isAsked || noticeActionTitle != nil || outcome == .unsure }
 
     /// The one sign the capsule shows.
     var glyph: StateGlyph? {
@@ -186,10 +192,11 @@ struct OverlayContent: Equatable {
         }
     }
 
-    /// Whether the block shows what the person said. While it does, it is
+    /// Whether the block shows what the person said, or was asked. While it does, it is
     /// kept out of screen captures and recordings.
     var showsDictatedWords: Bool {
-        waiting != nil || !(livePreview ?? "").isEmpty
+        if case .answered = outcome { return true }
+        return waiting != nil || question != nil || !(livePreview ?? "").isEmpty
     }
 
     /// How long a state lasts before it earns a word or a spoken line.
@@ -201,6 +208,8 @@ struct OverlayContent: Equatable {
     ///     runs; `nil` while the key is held.
     ///   - teachesFinishKey: that key is shown in every size.
     ///   - waiting: words that could not land.
+    ///   - asked: a question that waits.
+    ///   - answered: the question that the running take answers.
     ///   - outcome: how a waiting take just ended.
     ///   - livePreview: live rolling words while speaking, or `nil`.
     ///   - key: the dictation key, as drawn and as spoken.
@@ -215,6 +224,8 @@ struct OverlayContent: Equatable {
         handsFreeFinishKey: String? = nil,
         teachesFinishKey: Bool = false,
         waiting: WaitingWords? = nil,
+        asked: SpokenQuestion? = nil,
+        answered: SpokenQuestion? = nil,
         outcome: TakeOutcome? = nil,
         livePreview: String? = nil,
         key: DictationHotkey = SettingsDefaults.hotkey,
@@ -259,6 +270,13 @@ struct OverlayContent: Equatable {
             )
         }
 
+        if let asked {
+            let label = [
+                L10n.mac("%@ asks:", asked.name) + " " + asked.text, L10n.mac("Tap %@ to answer.", key.title),
+            ].joined(separator: " ")
+            return OverlayContent(accessibilityLabel: label, voice: .speech(label, urgent: false), question: asked)
+        }
+
         var content = take(
             state: state, elapsed: elapsed, isWaitingForEngine: isWaitingForEngine, hasLingered: hasLingered,
             handsFreeFinishKey: handsFreeFinishKey, livePreview: livePreview, isPaused: isPaused
@@ -266,6 +284,7 @@ struct OverlayContent: Equatable {
         // They count while somebody speaks. Once the microphone has closed there is nothing to turn.
         if state == .listening { content.switches = switches }
         content.teachesFinishKey = teachesFinishKey
+        content.question = content.mark == nil ? nil : answered
         content.size = size
         // The key does not fit into the smallest one.
         return content.inSize(size == .tiny && content.showsKeyCap ? .small : size)

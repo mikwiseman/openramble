@@ -25,6 +25,9 @@ public struct MeetingSegmentPolicy: Sendable {
         /// Imported files can be much quieter than a live microphone. Use the
         /// same pause/cut policy without dropping sub-threshold audio.
         public var preserveQuietAudio: Bool
+        /// Where set, sound below its limit counts as silence, and the limit
+        /// follows the room.
+        public var quietVoice: QuietVoice?
 
         /// Shorter segments than dictation's, deliberately. Text appears
         /// sooner, and the worst wait a dictation can inherit from a decode
@@ -36,15 +39,21 @@ public struct MeetingSegmentPolicy: Sendable {
         )
 
         /// A live recording's default for each channel: `meeting`, with a
-        /// lower speech floor for the other side. Tapped playback can be far
-        /// quieter than a microphone, and a voice that never peaks at the
-        /// floor is never decoded: held-out English read speech fed in as the
-        /// other side lost over half its audio at 0.02. The microphone keeps
-        /// 0.02, because there a lower floor let sparse leakage from the
-        /// speakers past the echo gate and into You.
+        /// lower speech floor. Tapped playback can be far quieter than a
+        /// microphone, and a voice that never peaks at the floor is never
+        /// decoded: held-out English read speech fed in as the other side lost
+        /// over half its audio at 0.02. A person at the far end of the table is
+        /// as quiet: a microphone on the table lost half and a quarter of the
+        /// words of two meetings out of four. So is the room itself, and there
+        /// a quiet voice has to rise above it.
         public static func capture(channel: MeetingChannel) -> Parameters {
             var parameters = meeting
-            if channel == .system { parameters.speech.speechPeak = 0.005 }
+            parameters.speech.speechPeak = 0.005
+            if channel == .microphone {
+                parameters.quietVoice = QuietVoice(
+                    ordinary: meeting.speech.speechPeak, faintest: 0.005, oneVoice: false
+                )
+            }
             return parameters
         }
 
@@ -52,12 +61,14 @@ public struct MeetingSegmentPolicy: Sendable {
             speech: SpeechSegmenter.Parameters = SpeechSegmenter.Parameters(),
             hardCap: Duration = .seconds(20),
             forcedCutWindow: Duration = .seconds(1),
-            preserveQuietAudio: Bool = false
+            preserveQuietAudio: Bool = false,
+            quietVoice: QuietVoice? = nil
         ) {
             self.speech = speech
             self.hardCap = hardCap
             self.forcedCutWindow = forcedCutWindow
             self.preserveQuietAudio = preserveQuietAudio
+            self.quietVoice = quietVoice
         }
     }
 
@@ -75,6 +86,10 @@ public struct MeetingSegmentPolicy: Sendable {
     private var heardSpeech = false
     private var recent: [Frame] = []
     private var recentFrames = 0
+    private var quietVoice: QuietVoice?
+    private var limit: Float
+    /// The sound since the limit was last found.
+    private var tenth = Frame(peak: 0, count: 0)
 
     public init(
         channel: MeetingChannel,
@@ -88,6 +103,8 @@ public struct MeetingSegmentPolicy: Sendable {
         segmenter = SpeechSegmenter(parameters: parameters.speech, sampleRate: sampleRate)
         segmentStart = startFrame
         end = startFrame
+        quietVoice = parameters.quietVoice
+        limit = parameters.quietVoice?.ordinary ?? 0
     }
 
     private func frames(_ duration: Duration) -> Int {
@@ -105,9 +122,25 @@ public struct MeetingSegmentPolicy: Sendable {
     /// they finally spoke.
     static let leadingSilence: Duration = .seconds(1)
 
+    /// The pieces of a sound that is there as a whole, cut as while it came in.
+    static func pieces(of sound: ArraySlice<Float>, channel: MeetingChannel) -> [Range<Int>] {
+        var policy = MeetingSegmentPolicy(
+            channel: channel, parameters: .capture(channel: channel), startFrame: sound.startIndex
+        )
+        var pieces: [MeetingSegmentRef] = []
+        for start in stride(from: sound.startIndex, to: sound.endIndex, by: 1_600) {
+            let block = sound[start..<min(sound.endIndex, start + 1_600)]
+            let peak = block.reduce(0) { max($0, abs($1)) }
+            if let piece = policy.observe(peak: peak, count: block.count) { pieces.append(piece) }
+        }
+        if let last = policy.flush() { pieces.append(last) }
+        return pieces.map { $0.startFrame..<$0.endFrame }
+    }
+
     /// Feed one frame of written audio. Returns the segment it completed, if
     /// this frame completed one.
     public mutating func observe(peak: Float, count: Int) -> MeetingSegmentRef? {
+        let peak = counted(peak, count: count)
         end += count
         if peak >= parameters.speech.speechPeak { heardSpeech = true }
         remember(Frame(peak: peak, count: count))
@@ -153,6 +186,19 @@ public struct MeetingSegmentPolicy: Sendable {
         }
         guard heardSpeech || parameters.preserveQuietAudio, end > segmentStart else { return nil }
         return MeetingSegmentRef(channel: channel, startFrame: segmentStart, frameCount: end - segmentStart)
+    }
+
+    /// The peak, or silence if it is only the room. The limit is found over a
+    /// tenth of a second, however small the blocks are: over less, hiss jumps
+    /// about as far as a voice.
+    private mutating func counted(_ peak: Float, count: Int) -> Float {
+        guard quietVoice != nil else { return peak }
+        tenth = Frame(peak: max(tenth.peak, peak), count: tenth.count + count)
+        if tenth.count >= frames(.milliseconds(100)) {
+            limit = quietVoice?.limit(hearing: tenth.peak, for: Double(tenth.count) / Double(sampleRate)) ?? limit
+            tenth = Frame(peak: 0, count: 0)
+        }
+        return peak < limit ? 0 : peak
     }
 
     private mutating func remember(_ frame: Frame) {

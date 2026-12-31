@@ -56,7 +56,7 @@ final class LessonMicrophoneTests: XCTestCase {
     private let source = Source(), heard = Heard()
 
     private func lesson() -> LessonMicrophone {
-        LessonMicrophone(source, device: { [source] in source.isOpen ? source.device : nil }, pause: 0.01)
+        LessonMicrophone(source, input: source.device, selectedInput: { [source] in source.device }, pause: 0.01)
     }
 
     private func start(_ lesson: LessonMicrophone) async throws {
@@ -103,8 +103,21 @@ final class LessonMicrophoneTests: XCTestCase {
         try await start(lesson)
         source.device = 8
         source.fail(.configurationChanged)
-        await wait("tried and closed") { source.starts == 2 && !source.isOpen }
+        await wait("closed") { !source.isOpen }
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(source.starts, 1, "the new microphone must never open")
         lesson.stop()
+    }
+
+    func testSwitchWhileMeasuringTheInputDoesNotOpenAnotherMicrophone() async throws {
+        let lesson = lesson()
+        XCTAssertEqual(lesson.inputDeviceID, 7)
+        source.device = 8
+        do {
+            try await start(lesson)
+            XCTFail("the input changed before the lesson began")
+        } catch { XCTAssertTrue(error is MeetingSourceFailure) }
+        XCTAssertEqual(source.starts, 0)
     }
 
     func testAStoppedLessonNeverOpensItAgain() async throws {

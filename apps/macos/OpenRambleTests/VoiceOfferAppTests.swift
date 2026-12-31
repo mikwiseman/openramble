@@ -424,6 +424,17 @@ final class VoiceOfferAppTests: XCTestCase {
         now.value += 60
         let again = await state.isUntaughtWhisper(whisper, on: "another-mic", level: nil)
         XCTAssertTrue(again)
+
+        XCTAssertFalse(state.whispersHeard.isWhisper(.possible, at: now.value))
+        state.clearHistory()
+        now.value += 60
+        let afterDeletion = await state.isUntaughtWhisper(whisper, on: "another-mic", level: nil)
+        XCTAssertFalse(afterDeletion)
+        XCTAssertFalse(state.whispersHeard.isWhisper(.possible, at: now.value))
+        now.value += 60
+        let freshPair = await state.isUntaughtWhisper(whisper, on: "another-mic", level: nil)
+        XCTAssertTrue(freshPair)
+        XCTAssertTrue(state.whispersHeard.isWhisper(.possible, at: now.value))
     }
 
     func testFailedWhisperNeverHarmsSpokenVoiceAndLessonCooldownSuppressesSameDayOffer() async throws {

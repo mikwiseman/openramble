@@ -252,6 +252,16 @@ for the check.
     Wi-Fi off on one, add a word on both, switch it on again: both have both
     words. Click the name of the device beside My devices, choose Remove, and
     confirm the next word stays where it was added.
+24. A question of an AI app. In Terminal, run
+    `openramble listen --question "Green or blue?" --from "Claude Code"`. The
+    question stands in the small window, the microphone stays closed, and a
+    screenshot shows none of it. Tap the dictation key, say a few words and tap
+    it again: the words stand in Terminal's output, nothing is pasted, and the
+    window says who has the answer. Ask again and hold the key instead: that
+    dictation goes into the app in front, and the question is back afterwards.
+    Choose "Not now": the command says so and ends. Ask once more, tap, and
+    press ⌃C in Terminal while you speak: the microphone closes, and what you
+    said waits in the small window with Copy.
 
 Do not attach recordings or dictated text to bug reports. Record only the app
 version, macOS version, hardware, step number, and observed behavior.

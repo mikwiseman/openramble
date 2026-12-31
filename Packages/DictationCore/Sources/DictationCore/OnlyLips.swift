@@ -55,6 +55,7 @@ enum OnlyLips {
         /// Somebody whispered, and the words are certain. In an empty room they never are.
         var isCertain: Bool {
             guard signs?.soundsWhispered == true, isEnglish, words.count >= OnlyLips.fewestWords else { return false }
+            guard !EnglishEyesRule.loops(english) else { return false }
             guard expectsEnglish || TwoReaders.isSureOfEnglish(words) else { return false }
             let certainties = words.map(\.certainty).sorted()
             return certainties[(certainties.count - 1) / 2] >= OnlyLips.leastCertainty

@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "Η εγγραφή σταμάτησε επειδή ο ήχος δεν μπόρεσε να αποθηκευτεί στον δίσκο.";
 "The microphone was disconnected." = "Το μικρόφωνο αποσυνδέθηκε.";
 "No audio is arriving from the microphone." = "Δεν φτάνει ήχος από το μικρόφωνο.";
+"An AI app" = "Μια εφαρμογή ΤΝ";
+"%@ asks:" = "%@ ρωτά:";
+"Answer" = "Απάντηση";
+"Tap %@ to answer." = "Πατήστε %@ για να απαντήσετε.";
+"%@ has your answer." = "%@: η απάντησή σας παραδόθηκε.";

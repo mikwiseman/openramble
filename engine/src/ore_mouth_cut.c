@@ -146,9 +146,19 @@ static inline int32_t round_q16(double v) {
     return (int32_t) llround(v * 65536.0);
 }
 
+static int mouth_pose_valid_q16(const ore_mouth_image_view * img, const ore_mouth_pose * pose) {
+    if (!img || !img->data || !pose || img->width <= 0 || img->height <= 0 || img->stride <= 0) return 0;
+    if (!isfinite(pose->cx) || !isfinite(pose->cy) || !isfinite(pose->scale) || !isfinite(pose->angle)) return 0;
+    if (pose->scale <= 0.0f) return 0;
+    const double reach = 100.0 * (double) pose->scale;
+    if (fabs((double) pose->cx) + reach > 30000.0 || fabs((double) pose->cy) + reach > 30000.0) return 0;
+    return 1;
+}
+
 void ore_mouth_cut_88x88_scalar(const ore_mouth_image_view * img, const ore_mouth_pose * pose,
                                 uint8_t out_cut[ORE_MOUTH_CUT_PIXELS]) {
-    if (!img || !img->data || !pose || img->width <= 0 || img->height <= 0) {
+    if (!out_cut) return;
+    if (!mouth_pose_valid_q16(img, pose)) {
         memset(out_cut, 0, ORE_MOUTH_CUT_PIXELS);
         return;
     }
@@ -391,7 +401,8 @@ static inline void warp_row_88_subN_neon(
 void ore_mouth_cut_88x88(const ore_mouth_image_view * img, const ore_mouth_pose * pose,
                          uint8_t out_cut[ORE_MOUTH_CUT_PIXELS]) {
 #if ORE_MOUTH_USE_NEON
-    if (!img || !img->data || !pose || img->width <= 0 || img->height <= 0) {
+    if (!out_cut) return;
+    if (!mouth_pose_valid_q16(img, pose)) {
         memset(out_cut, 0, ORE_MOUTH_CUT_PIXELS);
         return;
     }
@@ -451,6 +462,13 @@ void ore_mouth_sample_patch_f32(
     int32_t pw, int32_t ph,
     float * out_patch
 ) {
+    if (!out_patch || pw <= 0 || ph <= 0) return;
+    if (!img || !img->data || !pose || img->width <= 0 || img->height <= 0 || img->stride <= 0 ||
+        !isfinite(pose->cx) || !isfinite(pose->cy) || !isfinite(pose->scale) || !isfinite(pose->angle) ||
+        pose->scale <= 0.0f || !isfinite(off_u) || !isfinite(off_v) || !isfinite(step_can)) {
+        memset(out_patch, 0, (size_t) pw * (size_t) ph * sizeof(float));
+        return;
+    }
     const float sc     = pose->scale;
     const float ca     = cosf(pose->angle) * sc;
     const float sa     = sinf(pose->angle) * sc;
@@ -464,6 +482,12 @@ void ore_mouth_sample_patch_f32(
     const float half_h = 0.5f * (float) (ph - 1);
     const float base_x = pose->cx + off_u * ca + off_v * vx - half_w * dux - half_h * dvx;
     const float base_y = pose->cy + off_u * sa + off_v * vy - half_w * duy - half_h * dvy;
+    const float span_x = fabsf(base_x) + fabsf((float) pw * dux) + fabsf((float) ph * dvx);
+    const float span_y = fabsf(base_y) + fabsf((float) pw * duy) + fabsf((float) ph * dvy);
+    if (!isfinite(span_x) || !isfinite(span_y) || span_x > 1e9f || span_y > 1e9f) {
+        memset(out_patch, 0, (size_t) pw * (size_t) ph * sizeof(float));
+        return;
+    }
 
     const int32_t                max_x  = img->width - 1;
     const int32_t                max_y  = img->height - 1;

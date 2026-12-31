@@ -480,6 +480,40 @@ final class OverlayModelTests: XCTestCase {
         XCTAssertNotNil(model.reeds.field)
     }
 
+    func testWakingWhilePausedCuesOnlyOnResume() {
+        for resume in [true, false] {
+            let voice = FakeAnnouncer(), window = OverlayModel(announcer: voice)
+            window.show(.preparing, elapsed: 0)
+            window.setHandsFree(finishKey: "Right Command")
+            window.setRamblePaused(true)
+            window.show(.listening, elapsed: 0)
+            XCTAssertFalse(window.isTicking)
+            XCTAssertEqual(voice.cues, 0)
+            if resume {
+                window.resumeRamble()
+                XCTAssertTrue(window.isTicking)
+                window.setRamblePaused(true)
+                window.resumeRamble()
+            }
+            window.setRamblePaused(false)
+            window.setHandsFree(finishKey: nil)
+            window.hide()
+            XCTAssertEqual(voice.cues, resume ? 1 : 0)
+        }
+    }
+
+    func testAPausedLongTakeStillShowsItsTime() {
+        model.show(.listening, elapsed: 3)
+        model.setRamblePaused(true)
+        let short = drawn()
+        model.show(.listening, elapsed: 75)
+        model.setRamblePaused(true)
+        XCTAssertEqual(model.content.reeds, .paused)
+        XCTAssertNotNil(model.content.elapsedTimer)
+        XCTAssertGreaterThan(drawn().width, short.width)
+        XCTAssertLessThanOrEqual(drawn().width, Bauspiel.Size.capsuleMaxWidth)
+    }
+
     func testPausedNobodyIsHeard() {
         model.show(.listening, elapsed: 3)
         model.updateInputLevel(0.5)
@@ -893,6 +927,35 @@ final class OverlayModelWaitingTests: XCTestCase {
         XCTAssertEqual(model.content.waiting, waiting)
     }
 
+    /// An AI app asks. The question waits like words do, a dictation goes first, and nothing moves under a
+    /// key that is down until it's known whether it only taps. While somebody answers, it says what.
+    func testAQuestionWaitsAndSaysWhoHearsTheAnswer() throws {
+        let question = try XCTUnwrap(SpokenQuestion("Green or blue?", from: "Claude Code", asker: 1))
+        model.setQuestion(question, answered: nil)
+        XCTAssertTrue(model.isVisible)
+        XCTAssertTrue(model.content.isAsked && model.content.hasButtons && model.content.showsDictatedWords)
+        XCTAssertTrue(announcer.messages.joined().contains(question.text))
+
+        model.show(.listening, elapsed: 0)
+        XCTAssertNil(model.content.question, "this dictation goes somewhere else")
+        model.hide()
+        XCTAssertTrue(model.content.isAsked)
+
+        model.setKeyDown(true)
+        model.show(.listening, elapsed: 0)
+        XCTAssertTrue(model.content.isAsked)
+        let cues = announcer.cues
+        model.setKeyDown(false)
+        XCTAssertEqual(announcer.cues, cues + 1, "the microphone is open")
+        model.setQuestion(question, answered: question)
+        XCTAssertTrue(model.content.isTake && !model.content.hasButtons)
+        XCTAssertEqual(model.content.question, question)
+
+        model.setQuestion(nil, answered: question)
+        model.hide()
+        XCTAssertFalse(model.isVisible)
+    }
+
     /// Whoever sees the words arrive needs no word about it. Who can't see it hears it, but
     /// never into an open microphone.
     func testWhatTheScreenShowsAnywayIsOnlySpoken() {
@@ -1032,6 +1095,28 @@ final class OverlayPanelSizeTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(250))
     }
 
+    func testWideLettersGetShowAllEvenBelowTheOldCharacterLimit() async throws {
+        let words = Text(verbatim: String(repeating: "文", count: 120))
+            .bauspiel(Bauspiel.Typography.wordsSmall)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        var offered = false
+        let excerpt = WaitingExcerpt(words: words) {
+            Color.clear.frame(height: 32).onAppear { offered = true }
+        }
+        let window = panel(OverlayModel(announcer: FakeAnnouncer()))
+        defer { window.close() }
+        let host = NSHostingView(rootView: excerpt.frame(width: 324))
+        window.contentView = host
+        window.setContentSize(host.fittingSize)
+        for _ in 0 ..< 12_000 {
+            host.layoutSubtreeIfNeeded()
+            if offered { break }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertTrue(offered)
+    }
+
     /// Waiting words are shown in full. The panel was once left at the size
     /// it was created with, and a block 384 points wide was drawn into 244
     /// and cut off on both sides: seen in a screenshot of the real panel.
@@ -1091,7 +1176,28 @@ final class OverlayPanelSizeTests: XCTestCase {
         try await settle()
         overlay.pointerMoved(to: CGPoint(x: panel.frame.minX + 4, y: panel.frame.midY))
         XCTAssertTrue(panel.ignoresMouseEvents)
+        let glass = overlay.shownTake.blockPlace
+        for x in [glass.minX + 1, glass.maxX - 1] {
+            for y in [glass.minY + 1, glass.maxY - 1] {
+                overlay.pointerMoved(to: CGPoint(x: panel.frame.minX + x, y: panel.frame.maxY - y))
+                XCTAssertTrue(panel.ignoresMouseEvents)
+            }
+        }
         overlay.pointerMoved(to: CGPoint(x: panel.frame.midX, y: panel.frame.midY))
         XCTAssertFalse(panel.ignoresMouseEvents)
+
+        // The same card comes back with the pointer already in the shadow.
+        let beside = CGPoint(x: panel.frame.minX + 4, y: panel.frame.midY)
+        overlay.setWaiting(nil, key: .rightCommand)
+        overlay.mouseLocation = { beside }
+        overlay.setWaiting(WaitingWords(words: "See you at seven.", cause: .targetChanged), key: .rightCommand)
+        let returned = try XCTUnwrap(overlay.activePanel)
+        for _ in 0 ..< 12_000 {
+            returned.contentView?.layoutSubtreeIfNeeded()
+            if returned.frame.contains(beside), returned.ignoresMouseEvents { break }
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertTrue(returned.frame.contains(beside))
+        XCTAssertTrue(returned.ignoresMouseEvents)
     }
 }

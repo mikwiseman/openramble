@@ -91,23 +91,25 @@ int ore_mouth_fit_similarity_damped(
     float sa_alpha,
     ore_mouth_pose * out_pose
 ) {
+    if (!src_u || !src_v || !dst_x || !dst_y || !weights || n <= 0 || !prior_pose || !out_pose) return 0;
+    if (!isfinite(prior_pose->scale) || !isfinite(prior_pose->angle) || !isfinite(sa_alpha)) return 0;
     double wsum = 0.0, mu = 0.0, mv = 0.0, mx = 0.0, my = 0.0;
     for (int i = 0; i < n; ++i) {
         const double w = (double) weights[i];
-        if (w <= 0.0) continue;
+        if (!isfinite(w) || w <= 0.0) continue;
         wsum += w;
         mu += w * (double) src_u[i];
         mv += w * (double) src_v[i];
         mx += w * (double) dst_x[i];
         my += w * (double) dst_y[i];
     }
-    if (wsum < 1e-9) return 0;
+    if (wsum < 1e-9 || !isfinite(mu) || !isfinite(mv) || !isfinite(mx) || !isfinite(my)) return 0;
     mu /= wsum; mv /= wsum; mx /= wsum; my /= wsum;
 
     double var_s = 0.0, sa = 0.0, sb = 0.0;
     for (int i = 0; i < n; ++i) {
         const double w = (double) weights[i];
-        if (w <= 0.0) continue;
+        if (!isfinite(w) || w <= 0.0) continue;
         const double du = (double) src_u[i] - mu;
         const double dv = (double) src_v[i] - mv;
         const double dx = (double) dst_x[i] - mx;
@@ -119,15 +121,20 @@ int ore_mouth_fit_similarity_damped(
 
     double sc  = (double) prior_pose->scale;
     double ang = (double) prior_pose->angle;
-    if (var_s >= 1e-6 && sa_alpha > 0.0f) {
+    if (var_s >= 1e-6 && isfinite(var_s) && isfinite(sa) && isfinite(sb) && sa_alpha > 0.0f) {
         const double a_raw  = sa / var_s;
         const double b_raw  = sb / var_s;
         const double sc_raw = sqrt(a_raw * a_raw + b_raw * b_raw);
-        if (sc_raw > 1e-5) {
+        if (sc_raw > 1e-5 && isfinite(sc_raw)) {
             const double ang_raw = atan2(b_raw, a_raw);
             double       dang    = ang_raw - ang;
-            while (dang >  3.141592653589793) dang -= 6.283185307179586;
-            while (dang < -3.141592653589793) dang += 6.283185307179586;
+            if (dang > 3.141592653589793 || dang < -3.141592653589793) {
+                if (fabs(dang) < 1e9) {
+                    dang -= nearbyint(dang * (1.0 / 6.283185307179586)) * 6.283185307179586;
+                } else {
+                    dang = atan2(sin(dang), cos(dang));
+                }
+            }
             sc  = sc + (double) sa_alpha * (sc_raw - sc);
             ang = ang + (double) sa_alpha * dang;
         }
@@ -182,7 +189,9 @@ void ore_mouth_tracker_reset_anchor(
     const ore_mouth_pose * vision_pose,
     const ore_mouth_vision_anchor * anchor
 ) {
-    if (!t) return;
+    if (!t || !img || !img->data || img->width <= 0 || img->height <= 0 || img->stride <= 0 || !vision_pose) return;
+    if (!isfinite(vision_pose->cx) || !isfinite(vision_pose->cy) || !isfinite(vision_pose->scale) ||
+        !isfinite(vision_pose->angle) || vision_pose->scale <= 0.0f) return;
     switch (t->kind) {
         case ORE_MOUTH_TRACKER_ICLK:       ore_mouth_iclk_reset(t->state, img, vision_pose); break;
         case ORE_MOUTH_TRACKER_KLT:        ore_mouth_klt_reset(t->state, img, vision_pose);  break;
@@ -199,7 +208,7 @@ void ore_mouth_tracker_reset(ore_mouth_tracker * t, const ore_mouth_image_view *
 ore_mouth_track_step ore_mouth_tracker_step(ore_mouth_tracker * t, const ore_mouth_image_view * img) {
     ore_mouth_track_step zero;
     memset(&zero, 0, sizeof(zero));
-    if (!t) return zero;
+    if (!t || !img || !img->data || img->width <= 0 || img->height <= 0 || img->stride <= 0) return zero;
     switch (t->kind) {
         case ORE_MOUTH_TRACKER_ICLK:       return ore_mouth_iclk_step(t->state, img);
         case ORE_MOUTH_TRACKER_KLT:        return ore_mouth_klt_step(t->state, img);

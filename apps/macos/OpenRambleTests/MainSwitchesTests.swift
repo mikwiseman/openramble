@@ -103,6 +103,33 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertNil(state.lipReadingSource())
     }
 
+    /// Even with "Only me" still switched on in preferences, an unreadable voice profile keeps
+    /// Voice Lock inactive, keeps the camera shut, and sends "Read my lips" to re-teach the voice.
+    func testUnreadableVoiceProfileKeepsLipsRestingEvenWhenOnlyMePrefIsOn() async throws {
+        harness.lipReadingBuildEnabled = true
+        let kept = try AppPaths(root: harness.root).support().appending(path: "voice-lock-profile.json")
+        try Data("broken".utf8).write(to: kept)
+        let state = try await makeState(knowsVoice: false)
+        XCTAssertTrue(state.hasUnreadableVoiceProfile)
+        state.voiceLockEnabled = true
+        state.readsMyLips = true
+        XCTAssertFalse(state.isOn(.onlyMe))
+        XCTAssertTrue(state.lipsRest)
+        XCTAssertFalse(state.isOn(.lips))
+        XCTAssertNil(state.lipReadingSource())
+
+        state.voiceLockEnabled = false
+        state.readsMyLips = false
+        XCTAssertEqual(state.turn(.lips, on: true), .page(.teachVoice))
+        XCTAssertFalse(state.readsMyLips)
+        XCTAssertEqual(state.turnOnLips(), .page(.teachVoice))
+        XCTAssertFalse(state.readsMyLips)
+
+        let voice = VoiceLockProfile(embedding: Self.voice, enrolledSeconds: 15, sampleCount: 1, enrolledDeviceUID: "mic")
+        XCTAssertTrue(state.saveVoice(voice))
+        XCTAssertFalse(state.hasUnreadableVoiceProfile)
+    }
+
     /// Before the camera opens and anything is downloaded, Home says so.
     func testTheLipsAskOnHomeFirst() async throws {
         harness.lipReadingBuildEnabled = true
@@ -378,6 +405,26 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertTrue(harness.makeState().readsMyLips)
     }
 
+    func testAnUnfinishedOldLessonDoesNotBringTheCameraBack() async throws {
+        harness.lipReadingBuildEnabled = true
+        let lesson = try await makeState(knowsVoice: false)
+        XCTAssertTrue(lesson.saveVoice(VoiceLockProfile(
+            embedding: Self.voice, enrolledSeconds: 3, sampleCount: 1, enrolledDeviceUID: "mic"
+        )))
+        harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        harness.screenCameraPermission = .notDetermined
+        let upgraded = try await makeState(knowsVoice: false)
+        XCTAssertFalse(upgraded.knowsVoice)
+        XCTAssertFalse(upgraded.readsMyLips)
+        XCTAssertFalse(upgraded.isLipReadingSwitchActive)
+        XCTAssertEqual(harness.cameraRequests, 0)
+        XCTAssertEqual(upgraded.voiceLockProfiles["mic"]?.enrolledSeconds, 3)
+
+        harness.defaults.set(true, forKey: AppState.lipReadingEnabledKey)
+        harness.defaults.set(true, forKey: AppState.lipsWereAskedForKey)
+        XCTAssertTrue(harness.makeState().readsMyLips)
+    }
+
     // MARK: In the menu
 
     func testTheTickInTheMenuIsTheAnswer() async throws {
@@ -484,6 +531,14 @@ final class MainSwitchesTests: XCTestCase {
         try await grows(to: line + 2 * NamedSwitches.row + 2 + NamedSwitches.inset)
         XCTAssertEqual(panel.frame.size, size, "the glass grows, and its window stands still")
 
+        // Within the glass and the row's rectangle, but outside its round end.
+        overlay.pointerMoved(to: CGPoint(
+            x: panel.frame.minX + model.blockPlace.minX + NamedSwitches.inset + 1,
+            y: panel.frame.maxY - model.blockPlace.minY - line - 1
+        ))
+        XCTAssertTrue(model.isPointedAt)
+        XCTAssertNil(model.pointedSwitch)
+        XCTAssertTrue(panel.ignoresMouseEvents)
         for one in MainSwitch.allCases {
             let place = try XCTUnwrap(place(of: one, in: panel), "\(one)")
             overlay.pointerMoved(to: place)

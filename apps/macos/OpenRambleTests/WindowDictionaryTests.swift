@@ -127,6 +127,10 @@ final class WindowDictionaryTests: XCTestCase {
         let removal = DictionaryRemoval(row, words: words, texts: [])
         XCTAssertEqual(removal.back(into: [words[0], words[3]]), words)
         let part = DictionaryRemoval(row, only: words[2].id, words: words, texts: [])
+        let other = DictionaryList(words: words).rows.first { $0.written == "A1" }!
+        XCTAssertFalse(removal.affects(other), "removing a different row keeps the draft in the fields")
+        XCTAssertFalse(part.affects(other))
+        XCTAssertTrue(part.affects(row))
         XCTAssertEqual(part.words.map(\.entry), [words[2]])
         XCTAssertEqual(part.back(into: [words[0], words[1], words[3]]), words)
     }
@@ -197,6 +201,30 @@ final class WindowDictionaryStoreTests: XCTestCase {
             state.changeInDictionary(try row("cc@example.com"), to: DictionaryDraft(said: "copy", written: "cc@example.com"))
         )
         XCTAssertEqual(state.snippets.map(\.trigger), ["copy"])
+    }
+
+    func testAFormOpenedBeforeAnImportCannotReplaceOrRemoveTheNewWords() throws {
+        let state = harness.makeState()
+        state.addReplacement(spoken: "alpha", written: "A1")
+        state.addSnippet(trigger: "link", expansion: "https://example.com/old")
+        let rows = DictionaryList(words: state.replacements, texts: state.snippets).rows
+        let word = try XCTUnwrap(rows.first { $0.written == "A1" })
+        let text = try XCTUnwrap(rows.first { $0.said == ["link"] })
+        state.importDictionary(from: try DictionaryTransfer.export(
+            [DictionaryReplacement(spoken: "alpha", written: "A2")],
+            snippets: [VoiceSnippet(trigger: "link", expansion: "https://example.com/new")]
+        ))
+
+        XCTAssertTrue(word.has(try XCTUnwrap(state.replacements.first)))
+        XCTAssertTrue(text.has(try XCTUnwrap(state.snippets.first)))
+        for row in [word, text] {
+            XCTAssertNil(state.changeInDictionary(row, to: DictionaryDraft(said: "beta", written: row.written)))
+            XCTAssertEqual(state.lastNotice?.kind, .warning)
+            XCTAssertNil(state.removeFromDictionary(row, only: nil))
+        }
+        let reopened = harness.makeState()
+        XCTAssertEqual(reopened.replacements.map(\.written), ["A2"])
+        XCTAssertEqual(reopened.snippets.map(\.expansion), ["https://example.com/new"])
     }
 
     func testARemovalCanBeTakenBack() {

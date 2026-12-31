@@ -456,16 +456,16 @@ public final class LipTakeCaptureHandle: @unchecked Sendable {
         }
         guard isFirst else { return .empty }
         sound.close()
-        guard let take = await camera.value, lock.withLock({
-            seen.isOpen = true
-            return phase == .finishing
-        }) else { return .empty }
+        guard let take = await camera.value, lock.withLock({ phase == .finishing }) else { return .empty }
         let snapshot = await take.finish(audioEndTimestamp: audioEndTimestamp)
         let faces = snapshot.cuts.count { $0.faceSeen }
         let times = snapshot.cuts.map(\.timestampSeconds)
         let seconds = (times.max() ?? 0) - (times.min() ?? 0)
         lock.withLock {
-            seen.face = Double(faces) / Double(max(1, snapshot.cuts.count))
+            // The camera hands back a take before it tries to open the device.
+            seen.isOpen = snapshot.cameraUID != nil || !snapshot.cuts.isEmpty
+            if !seen.isOpen { seen.problem = .noPictures }
+            seen.face = snapshot.cuts.isEmpty ? nil : Double(faces) / Double(snapshot.cuts.count)
             seen.opened = times.min().map { $0 - snapshot.audioStartTimestamp }
             seen.pictures = seconds > 0 ? Int((Double(times.count - 1) / seconds).rounded()) : nil
             if phase == .finishing { phase = .finished }

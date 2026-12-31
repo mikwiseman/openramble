@@ -367,6 +367,14 @@ public struct MeetingRecordingMetadata: Codable, Sendable, Equatable, Identifiab
     /// channel by choice; a meeting recorded with a silent tap has two by
     /// accident, and the two must never look the same.
     public var isMeeting: Bool { systemAudio.wasRequested }
+
+    /// Where the other side of a call stands in the sound. `nil` where everybody
+    /// is on all of it: in a voice note, in a file that was brought in, and in a
+    /// meeting in one room, where nobody speaks on the other side.
+    public func channelOfOthers(in said: [MeetingUtterance]) -> Int? {
+        guard isMeeting, !isImported, said.contains(where: { $0.channel == .system }) else { return nil }
+        return channelLayout.firstIndex(of: .system)
+    }
 }
 
 /// A stretch of one channel, by position in the file — never a copy of the

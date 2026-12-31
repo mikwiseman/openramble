@@ -57,6 +57,12 @@ final class RecordingDispositionSequence: @unchecked Sendable {
     }
 }
 
+/// History keeps these words for reuse, but they do not teach or count toward totals.
+public enum UnconfirmedWords: String, Codable, Sendable {
+    case guess
+    case takenBack
+}
+
 /// Durable intent for every file that may be created by one dictation.
 ///
 /// Task cancellation and controller identity are deliberately not used as the
@@ -78,6 +84,11 @@ public final class RecordingDisposition: @unchecked Sendable {
     private var historyOff = false
     private var inWork = false
     private var deletedAfterWork = false
+    private var unconfirmed: UnconfirmedWords?
+
+    /// The microphones wait for the words before learning from a whisper.
+    public var unconfirmedWords: UnconfirmedWords? { lock.withLock { unconfirmed } }
+    func markWords(_ kind: UnconfirmedWords) { lock.withLock { unconfirmed = kind } }
 
     /// The controller still waits for this take's words. Until then recovery
     /// neither moves nor removes its files.
@@ -898,6 +909,8 @@ public struct TargetApplication: Sendable, Equatable {
     /// only after it. The press reads what the system has told so far, and
     /// that is a moment behind somebody who has just changed applications.
     public var reportedLate: (@Sendable () -> TargetApplication?)?
+    /// Not a window but somebody who asked, and takes the words themselves. Nothing is pasted then.
+    public var takesWords: (@Sendable (String) async throws -> Void)?
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.processIdentifier == rhs.processIdentifier &&

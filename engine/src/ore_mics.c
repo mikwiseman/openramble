@@ -4823,10 +4823,14 @@ struct ore_mics_live {
 
 static void live_hist_add(ore_mics_live * m, float sp_e) {
     if (!(sp_e > 1e-11f)) return;
+    if (!mics_isfinite(sp_e)) {
+        m->energy_hist[LIVE_HIST_BINS - 1] += 1u;
+        m->energy_hist_total += 1u;
+        return;
+    }
     const float lg  = logf(sp_e);
-    int         bin = (int) floorf((lg + 25.0f) * ((float) LIVE_HIST_BINS / 40.0f));
-    if (bin < 0) bin = 0;
-    if (bin >= LIVE_HIST_BINS) bin = LIVE_HIST_BINS - 1;
+    const float pos = floorf((lg + 25.0f) * ((float) LIVE_HIST_BINS / 40.0f));
+    int         bin = pos < 0.0f ? 0 : (pos >= (float) LIVE_HIST_BINS ? LIVE_HIST_BINS - 1 : (int) pos);
     m->energy_hist[bin] += 1u;
     m->energy_hist_total += 1u;
 }

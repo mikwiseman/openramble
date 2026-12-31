@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 import LocalASR
 import VoiceLessons
@@ -78,7 +79,7 @@ struct LessonRecord: Codable, Equatable, Sendable {
 extension HistoryEntry {
     /// Even when Voice Lock filters the text, the sound can include other voices.
     var mayTeachOwner: Bool {
-        isOtherVoice != true && isUnfinished != true && voiceLockDeviceKey == nil
+        unconfirmedWords == nil && isOtherVoice != true && isUnfinished != true && voiceLockDeviceKey == nil
             && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 }

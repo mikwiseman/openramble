@@ -100,6 +100,26 @@ final class ForRambleControllerTests: XCTestCase {
         XCTAssertEqual(turned, 1)
     }
 
+    /// "What do I say to turn on Only me?" is a question about the command.
+    func testQuestionGetsTheSpokenSwitchAsWords() async throws {
+        let sentence = "Ramble, only me."
+        let controller = makeController(sentence)
+        let reply = ReadyLatch<String>()
+        var asker = TargetApplication(bundleIdentifier: nil, processIdentifier: 7, localizedName: "Question")
+        asker.takesWords = { reply.resolve($0) }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until { controller.state == .listening }
+        XCTAssertTrue(controller.answer(asker))
+        controller.stopHandsFree()
+        try await until { controller.state == .idle }
+
+        XCTAssertEqual(turned, 0)
+        XCTAssertEqual(reply.currentValue, sentence)
+        XCTAssertEqual(kept, [sentence])
+        let texts = await written()
+        XCTAssertTrue(texts.isEmpty)
+    }
+
     /// A colleague's sentence beside a silent person, or one that nobody can say it of.
     func testWhatIsNotSurelyThePersonsIsDictation() async throws {
         isByThePerson = false

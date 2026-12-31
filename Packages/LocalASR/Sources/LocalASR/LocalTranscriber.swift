@@ -485,9 +485,10 @@ public actor LocalTranscriber {
             throw ASREngineError.inferenceFailed("the engine returned an incomplete result")
         }
         let heard = try result.get()
+        let isRoom = try await isRoom(heard, samples: samples, shouldYield: shouldYield)
         return ASRResult(
-            text: heard.text,
-            words: heard.words,
+            text: isRoom ? "" : heard.text,
+            words: isRoom ? [] : heard.words,
             audioDuration: heard.audioDuration,
             processingDuration: heard.processingDuration,
             engineDispatchDuration: heard.engineDispatchDuration,
@@ -497,6 +498,20 @@ public actor LocalTranscriber {
             encodeDuration: heard.encodeDuration,
             decodeDuration: heard.decodeDuration
         )
+    }
+
+    /// Whether a quiet room was taken for a sentence. Only a stretch that is
+    /// quiet nearly throughout is read once more, for the certainty; asking for
+    /// it every time would wake the second recognizer of a dictation.
+    private func isRoom(
+        _ heard: ASRResult, samples: [Float], shouldYield: @escaping @Sendable () -> Bool
+    ) async throws -> Bool {
+        guard RoomWords.mayBe(heard.text, of: samples) else { return false }
+        let again = try await transcribe(
+            batch: [Self.levelled(samples)], timestamps: true, speakerConditioning: nil,
+            certainty: true, isDictation: false, shouldYield: shouldYield
+        )
+        return RoomWords.made(try again.first?.get().words ?? [])
     }
 
     /// Recognize a ready buffer and say when each word was spoken.

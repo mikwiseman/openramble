@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "Inspelningen stoppades eftersom ljudet inte kunde sparas på disken.";
 "The microphone was disconnected." = "Mikrofonen kopplades från.";
 "No audio is arriving from the microphone." = "Inget ljud kommer från mikrofonen.";
+"An AI app" = "En AI-app";
+"%@ asks:" = "%@ frågar:";
+"Answer" = "Svara";
+"Tap %@ to answer." = "Tryck på %@ för att svara.";
+"%@ has your answer." = "%@ har ditt svar.";

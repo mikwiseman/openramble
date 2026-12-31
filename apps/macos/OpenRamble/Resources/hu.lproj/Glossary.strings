@@ -634,3 +634,8 @@
 "Recording stopped because audio couldn’t be saved to disk." = "A felvétel leállt, mert a hangot nem sikerült a lemezre menteni.";
 "The microphone was disconnected." = "A mikrofon lecsatlakozott.";
 "No audio is arriving from the microphone." = "Nem érkezik hang a mikrofonból.";
+"An AI app" = "Egy MI-alkalmazás";
+"%@ asks:" = "%@ kérdezi:";
+"Answer" = "Válasz";
+"Tap %@ to answer." = "A válaszhoz nyomja meg ezt: %@.";
+"%@ has your answer." = "%@ megkapta a válaszát.";

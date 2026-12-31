@@ -86,7 +86,8 @@ extension AppState {
         secondEars.person = { [weak self] in
             guard let self else { return ([], []) }
             let keyboards = keyboardLanguages().enabled
-            return (history.prefix(50).map(\.text), MacLanguages.preferred + keyboards)
+            let recent = history.lazy.filter { $0.unconfirmedWords == nil }.prefix(50)
+            return (Array(recent.map(\.text)), MacLanguages.preferred + keyboards)
         }
         var hadReadyModel = false
         secondEars.onChange = { [weak self] in
@@ -177,12 +178,15 @@ extension AppState {
         let start = LastLanguage.atTheStart(
             kept: defaults.string(forKey: Self.lastLanguageKey),
             // Words that stayed out may be somebody else's.
-            newest: history.first { !$0.text.isEmpty && !$0.isHeldForReview && $0.language != nil }?.language,
+            newest: history.first { !$0.text.isEmpty && !$0.isHeldForReview && $0.unconfirmedWords == nil && $0.language != nil }?.language,
             ramble: L10n.shared.language.rawValue
         )
         (controller.expectsEnglish, controller.previousTakeLanguage) = (start.expectsEnglish, start.previous)
         secondEars.last = start.previous ?? (start.expectsEnglish ? .english : nil)
-        controller.onLastLanguage = { [weak self] in self?.defaults.set($0.rawValue, forKey: Self.lastLanguageKey) }
+        controller.onLastLanguage = { [weak self] language in
+            if language != .another { self?.secondEars.last = language == .english ? .english : .russian }
+            self?.defaults.set(language.rawValue, forKey: Self.lastLanguageKey)
+        }
     }
 
     /// A dictation begins.
@@ -301,9 +305,22 @@ extension AppState {
         lastWhisper.heard(voice, stats: stats)
     }
 
+    /// The listener belongs to the take that just ended, even if its task starts after a deletion.
+    func listenForWhispers() {
+        threeMicProvider?.setWhisperListener { [weak self, timesWhisperForgotten] samples in
+            Task { @MainActor in
+                guard let self, self.timesWhisperForgotten == timesWhisperForgotten else { return }
+                await self.rememberWhisper(samples)
+            }
+        }
+    }
+
     func forgetLastWhisper() {
+        mayHaveWhisperedAt = nil
+        whispersHeard = WhispersHeard()
         timesWhisperForgotten += 1
         lastWhisper = LastWhisper()
+        listenForWhispers()
     }
 
     private func followingAWhisper(

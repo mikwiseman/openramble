@@ -306,6 +306,11 @@ actor FakeSounds: Sounding {
     func playAttention() async { attentionPlays += 1 }
 }
 
+private actor Given {
+    private(set) var words: [String] = []
+    func add(_ text: String) { words.append(text) }
+}
+
 private actor TranscriptionRouteLog {
     private(set) var fileCalls = 0
     private(set) var sampleCalls = 0
@@ -1374,6 +1379,41 @@ final class DictationControllerTests: XCTestCase {
 
         let targets = await inserter.targets
         XCTAssertEqual(targets, [safari])
+    }
+
+    /// An AI app asked, and a tap of the key answers it. The words are for that app alone: the one in front
+    /// gets none of them. Where nobody takes them they wait, like all words that did not arrive.
+    func testAnAnswerGoesToWhoeverAskedAndNowhereElse() async throws {
+        inserter.frontmost = TargetApplication(bundleIdentifier: "com.apple.Notes", processIdentifier: 1, localizedName: "Notes")
+        for isTaken in [true, false] {
+            let given = Given()
+            var asker = TargetApplication(bundleIdentifier: nil, processIdentifier: 7, localizedName: "Claude Code")
+            asker.takesWords = {
+                await given.add($0)
+                if !isTaken { throw TextInsertionError.targetUnavailable }
+            }
+            let controller = makeController(recognized: "blue")
+            var filed: [TargetApplication?] = []
+            controller.onFinishedTake = {
+                filed.append($0.target)
+                return true
+            }
+            XCTAssertFalse(controller.answer(asker), "nobody speaks")
+            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            try await until("the microphone") { controller.state == .listening }
+            XCTAssertTrue(controller.answer(asker))
+            controller.stop()
+            XCTAssertEqual(controller.state, .listening, "the key is up, and the person speaks")
+            controller.stopHandsFree()
+            try await until("the end of the take") { controller.state == .idle && !filed.isEmpty }
+
+            let words = await given.words
+            XCTAssertEqual(words, ["Blue"])
+            XCTAssertEqual(filed, [asker])
+            XCTAssertEqual(controller.pendingRecovery?.text, isTaken ? nil : "Blue")
+        }
+        let pasted = await inserter.insertedTexts
+        XCTAssertEqual(pasted, [])
     }
 
     func testQueuedPressKeepsItsKeyDownDestination() async throws {

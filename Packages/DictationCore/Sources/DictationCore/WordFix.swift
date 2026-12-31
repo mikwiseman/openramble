@@ -144,7 +144,9 @@ public enum WordFix {
     public static func stands(_ spoken: String, at index: Int, in text: String) -> Bool {
         let list = tokens(in: text)
         guard list.indices.contains(index) else { return false }
-        return list[index].text == spoken || stripPunctuation(list[index].text).core == stripPunctuation(spoken).core
+        if list[index].text == spoken { return true }
+        let core = stripPunctuation(spoken).core
+        return !core.isEmpty && stripPunctuation(list[index].text).core == core
     }
 
     /// Replaces the single word at `wordIndex`, preserving surrounding whitespace and punctuation.
@@ -156,7 +158,9 @@ public enum WordFix {
         let token = list[wordIndex]
         let split = stripPunctuation(token.text)
         var updated = text
-        updated.replaceSubrange(token.range, with: split.leading + trimmed + split.trailing)
+        // For a standalone mark the editor offers the entire token for correction.
+        let fixed = split.core.isEmpty ? trimmed : split.leading + trimmed + split.trailing
+        updated.replaceSubrange(token.range, with: fixed)
         return updated
     }
 

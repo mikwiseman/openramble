@@ -61,4 +61,25 @@ final class MeetingSegmentPolicyTests: XCTestCase {
         XCTAssertEqual(feed(&policy, quiet, seconds: 120), [])
         XCTAssertNil(policy.flush())
     }
+
+    /// Whoever sits at the far end of the table is as quiet as a fan. A voice rises above
+    /// the room and is read, also after somebody loud. The room itself is not.
+    func testAQuietVoiceInTheRoomIsReadAndTheRoomIsNot() {
+        func sound(_ peaks: [Float]) -> [Float] { peaks.flatMap { [Float](repeating: $0, count: frame) } }
+        let room = [Float](repeating: 0.002, count: 100), loud = [Float](repeating: 0.3, count: 20)
+        let quiet = (0..<30).map { $0 % 6 < 2 ? Float(0.002) : 0.01 }
+        let meeting = sound(loud + room + quiet)
+        let pieces = MeetingSegmentPolicy.pieces(of: meeting[...], channel: .microphone)
+        XCTAssertEqual(pieces.count, 2, "somebody loud, then somebody quiet")
+        XCTAssertEqual(pieces.last?.upperBound, meeting.count)
+        let fan = sound((0..<300).map { 0.008 + 0.001 * Float($0 % 4) })
+        XCTAssertEqual(MeetingSegmentPolicy.pieces(of: fan[...], channel: .microphone), [])
+        // A microphone may deliver a hundredth of a second at a time, and over so
+        // little hiss jumps as far as a voice does.
+        var policy = MeetingSegmentPolicy(channel: .microphone, parameters: .capture(channel: .microphone))
+        for block in 0..<3_000 {
+            XCTAssertNil(policy.observe(peak: [0.003, 0.004, 0.011, 0.005, 0.003][block % 5], count: frame / 10))
+        }
+        XCTAssertNil(policy.flush())
+    }
 }

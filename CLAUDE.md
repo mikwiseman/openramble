@@ -175,12 +175,16 @@ the public privacy description in `README.md` if this boundary ever changes.
   `keep.js` holds every take on the device, `parcel.js` makes the file that a
   person sends, and `mac/voices.py` checks it and sorts it in.
   Texts, consent and questions of law are in `web/voices/README.md`.
+  `whisper/` is a second page with papers of its own: its recordings compare
+  dictation apps and may never teach. It also films the face, which the game
+  never does, so it runs only in an app of its own.
   `./scripts/test-voices.sh` tests all of it.
 - `apps/voices-mac` is the recording app for a Mac, a small Swift package around
-  those pages: `MacEar.swift` opens a MacBook's three microphones, `Pages.swift`
+  those pages: `MacEar.swift` opens a MacBook's three microphones, `MacEye.swift`
+  the camera for the whisper round alone (`ROUND=whisper build.sh`), `Pages.swift`
   gives the window its files and the sound, `ShareMenu.swift` is the Mac's own
   menu. `swift test --package-path apps/voices-mac` walks through it, and
-  `apps/voices-mac/build.sh` builds the app.
+  `apps/voices-mac/build.sh` builds the app, or a notarized ZIP for real people.
 - Meeting recording lives at the application layer and stays out of `core/`:
   macOS uses Core Audio process taps (`MeetingCapture`, `MeetingStore`, the
   one window in `UI/Window`), and Windows/Linux use WASAPI loopback (`cpal` 0.18) and
