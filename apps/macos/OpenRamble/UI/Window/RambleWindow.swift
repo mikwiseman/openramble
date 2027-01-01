@@ -111,14 +111,14 @@ struct RambleWindow: View {
     /// Record floats over the list and the page. It is one view wherever it stands, and what
     /// changes is only where that is.
     private func pill(at place: RecordPlace) -> some View {
-        RecordPill(state: state, window: window, spot: place.spot, hasArrow: place.hasArrow)
+        RecordPill(state: state, window: window, spot: place.spot, hasScreenButton: place.hasScreenButton)
             .frame(width: place.size.width, height: place.size.height)
             .padding(.leading, place.leading)
             .padding(.bottom, place.foot)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
             .environment(\.pillsLieFlat, true)
             .animation(still ? nil : Bauspiel.Motion.move, value: place.spot)
-            .animation(still ? nil : Bauspiel.Motion.move, value: place.hasArrow)
+            .animation(still ? nil : Bauspiel.Motion.move, value: place.hasScreenButton)
     }
 
     private func sheet(_ shape: WindowShape) -> some View {
@@ -249,7 +249,7 @@ private struct RecordPlaces {
         let short = RecordPill.shortWidth
         func place(hasDock: Bool) -> RecordPlace {
             RecordPlace(
-                in: width, shape: shape, short: short, arrow: RecordPill.arrowWidth,
+                in: width, shape: shape, short: short, screen: RecordPill.screenWidth,
                 hasDock: hasDock, isRunning: isRunning, isItsPage: isItsPage
             )
         }

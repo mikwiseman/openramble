@@ -1356,6 +1356,13 @@ public final class AppState {
     @ObservationIgnored var pageInSight: @MainActor () -> WindowPage? = { nil }
     /// What that window says by itself.
     private(set) var windowNotices = WindowNotices()
+    var screenRecordingHint = ScreenRecordingHint.waiting {
+        didSet {
+            if oldValue.stored != screenRecordingHint.stored {
+                defaults.set(screenRecordingHint.stored, forKey: Keys.screenRecordingHint)
+            }
+        }
+    }
     public static let screenRecordingOptionsKey = "screenRecordingOptions"
     public var screenRecordingOptions: ScreenRecordingOptions {
         didSet {
@@ -2285,6 +2292,7 @@ public final class AppState {
         static let lastTakeShortcut = "copyShortcut"
         static let recordingShortcut = "recordingShortcut"
         static let screenRecordingShortcut = "screenRecordingShortcut"
+        static let screenRecordingHint = "screenRecordingHint"
         static let editSelectionShortcut = "editSelectionShortcut"
         static let trailingSpace = "appendsTrailingSpace"
         static let inputDevice = "inputDeviceUID"
@@ -3299,6 +3307,11 @@ public final class AppState {
             // without a word would read as one the person never made.
             let recovered = meetingStore.recoverIncomplete()
             reloadRecordings()
+            screenRecordingHint = ScreenRecordingHint(
+                saved: defaults.string(forKey: Keys.screenRecordingHint),
+                hasScreenOptions: defaults.data(forKey: Self.screenRecordingOptionsKey) != nil,
+                recordings: recordings
+            )
             startImporter(store: meetingStore)
             takeUpInterruptedRecordings(in: meetingStore)
             refreshSystemAudioPermission()
@@ -6879,6 +6892,7 @@ public final class AppState {
     /// privacy choices that should be visible at the moment Record is pressed.
     public func prepareScreenRecording() {
         guard meetingState == .idle else { return }
+        screenRecordingHint = .done
         screenSetupIssue = nil
         screenRecordingRestartRequired = false
         screenRecordingSettingsOpened = false
@@ -7507,6 +7521,7 @@ public final class AppState {
                 do {
                     try meetingStore.write(metadata, incomplete: true)
                     try meetingStore.publish(metadata.id)
+                    self.screenRecordingHint = self.screenRecordingHint.afterSaving(metadata)
                     self.announcer.announce(L10n.mac("Saved in Ramble."), urgent: false)
                 } catch {
                     self.notify(DictationNotice(

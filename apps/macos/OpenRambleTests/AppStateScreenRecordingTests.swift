@@ -39,6 +39,7 @@ final class AppStateScreenRecordingTests: XCTestCase {
         try await waitForDisplayLoad(state)
         XCTAssertEqual(state.screenDisplays.count, 1)
         XCTAssertEqual(state.meetingState, .idle)
+        XCTAssertEqual(state.screenRecordingHint, .done)
 
         harness.screenCameraPermission = .denied
         state.retryScreenRecordingSetup()

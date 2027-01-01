@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Beszédmodell. Egyetlen letöltés, fiók nélkül.";
 
 /* RecordPill */
-"What to record" = "Mi legyen a felvételen";
+"Record the screen, with your voice and, if you like, your camera" = "A képernyő rögzítése a hangjával és igény szerint a kamera képével";
+"You can record the screen too" = "A képernyőt is rögzítheti";
 "Bookmark" = "Könyvjelző";
 "Sound" = "Hang";
 "With this Mac’s sound" = "A Mac hangjával";
@@ -471,14 +472,14 @@
 "Voice controls" = "Hangvezérlés";
 "Ask Ramble to open a setting or to hear only you." = "Kérje meg a Ramble-t, hogy nyisson meg egy beállítást, vagy csak Önre figyeljen.";
 "Voice note or meeting" = "Hangjegyzet vagy megbeszélés";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Nyomja meg a %@ billentyűt egy csak mikrofonos hangjegyzethez. Megbeszéléshez a Mac hangjával használja a Felvétel melletti nyilat.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "A %@ megnyomásával csak a mikrofon hangját rögzíti hangjegyzetként. Ha a megbeszélésen a Mac hangját is rögzítené, kattintson jobb gombbal a Felvétel gombra.";
 "Meeting or call" = "Megbeszélés vagy hívás";
 "Recorded" = "Mit rögzít";
 "How to start" = "Hogyan indítsa";
 "Your microphone only" = "Csak a mikrofonja";
 "Your microphone and this Mac’s sound" = "A mikrofonja és ennek a Macnek a hangja";
 "Press %@ or click Record. Starts right away." = "Nyomja meg a %@ gombot vagy kattintson a Felvételre. Azonnal indul.";
-"Click the arrow beside Record, then “%@”." = "Kattintson a Felvétel melletti nyílra, majd a „%@” elemre.";
+"Right-click Record and choose “%@”." = "Kattintson jobb gombbal a Felvétel gombra, és válassza a „%@” lehetőséget.";
 "Start voice note" = "Hangjegyzet indítása";
 "Start meeting recording" = "Megbeszélés rögzítése";
 "For a group, turn off “%@” first." = "Csoport esetén először kapcsolja ki a „%@” beállítást.";

@@ -13,9 +13,8 @@ import XCTest
 ///   until they do; every other one is in the window. "Copy last dictation"
 ///   went with them in 0.65 and is back since 0.72: Mik missed it.
 /// - Ghost Mode, Whisper Mode, pinning an app, the numbers and "Continue" were
-///   five more rows for a day. With one window Settings went too, being a page
-///   of it, and so did "Record the screen…", which has its own key and stands
-///   beside Record in the window. `testAtRestTheMenuIsSixRows` holds it to that.
+///   five more rows for a day. Settings is a page of the window. Recording
+///   the screen is beside Record both here and in the window.
 final class MenuSectionsTests: XCTestCase {
     private func sections(
         state: DictationState = .idle,
@@ -41,13 +40,22 @@ final class MenuSectionsTests: XCTestCase {
         )
     }
 
-    private static let start: [MenuRow] = [.copyLast, .startRecording]
+    private static let start: [MenuRow] = [.copyLast, .startRecording, .startScreenRecording]
     private static let heard: [MenuRow] = [.microphonePicker, .turn(.onlyMe)]
     private static let places: [MenuRow] = [.openRamble, .quit]
 
-    func testAtRestTheMenuIsSixRows() {
+    func testAtRestTheMenuIsSevenRows() {
+        XCTAssertEqual(sections().joined().count, 7)
         XCTAssertEqual(sections(), [Self.start, Self.heard, Self.places])
         XCTAssertEqual(sections(takes: 9), [Self.start, Self.heard, Self.places], "words that landed are in the window")
+    }
+
+    func testRightClickKeepsTheSameChoicesEvenWhenThePillIsShort() {
+        XCTAssertEqual(RecordChoice.menu(when: .idle, hasMacSound: true), [.sound, .withMacSound, .screen, .file])
+        XCTAssertEqual(RecordChoice.menu(when: .idle, hasMacSound: false), [.sound, .screen, .file])
+        for phase in [AppState.MeetingState.starting, .recording, .paused, .stopping] {
+            XCTAssertTrue(RecordChoice.menu(when: phase, hasMacSound: true).isEmpty)
+        }
     }
 
     /// Something the person did not finish is on top, and only then.
@@ -206,7 +214,7 @@ final class MenuSectionsTests: XCTestCase {
         let allowed: Set<MenuRow> = [
             .statusLine, .stopAndInsert, .cancelDictation, .setupHints, .finishSetup,
             .take(0), .revealRecoveredRecordings,
-            .startRecording, .copyLast, .microphonePicker, .turn(.onlyMe), .openRamble,
+            .startRecording, .startScreenRecording, .copyLast, .microphonePicker, .turn(.onlyMe), .openRamble,
             .settings, .quit,
         ]
         XCTAssertTrue(everything.isSubset(of: allowed))

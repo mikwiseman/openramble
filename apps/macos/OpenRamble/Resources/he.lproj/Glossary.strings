@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "מודל הדיבור. הורדה אחת, בלי חשבון.";
 
 /* RecordPill */
-"What to record" = "מה להקליט";
+"Record the screen, with your voice and, if you like, your camera" = "הקלטת המסך עם הקול שלכם, ואם תרצו, גם עם המצלמה";
+"You can record the screen too" = "אפשר להקליט גם את המסך";
 "Bookmark" = "סימנייה";
 "Sound" = "שמע";
 "With this Mac’s sound" = "עם השמע של ה-Mac הזה";
@@ -471,14 +472,14 @@
 "Voice controls" = "שליטה קולית";
 "Ask Ramble to open a setting or to hear only you." = "בקשו מ-Ramble לפתוח הגדרה או להקשיב רק לכם.";
 "Voice note or meeting" = "פתק קולי או פגישה";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "לחצו %@ לפתק קולי מהמיקרופון בלבד. לפגישה עם השמע של ה‑Mac השתמשו בחץ שליד ״הקלטה״.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "לחצו %@ לפתק קולי מהמיקרופון בלבד. כדי לכלול את השמע של ה‑Mac בפגישה, לחצו לחיצה ימנית על ״הקלטה״.";
 "Meeting or call" = "פגישה או שיחה";
 "Recorded" = "מה מוקלט";
 "How to start" = "איך מתחילים";
 "Your microphone only" = "רק המיקרופון שלכם";
 "Your microphone and this Mac’s sound" = "המיקרופון שלכם והשמע של ה‑Mac הזה";
 "Press %@ or click Record. Starts right away." = "לחצו %@ או על ״הקלטה״. מתחיל מיד.";
-"Click the arrow beside Record, then “%@”." = "לחצו על החץ שליד ״הקלטה״ ואז על ״%@״.";
+"Right-click Record and choose “%@”." = "לחצו לחיצה ימנית על ״הקלטה״ ובחרו ״%@״.";
 "Start voice note" = "התחלת פתק קולי";
 "Start meeting recording" = "התחלת הקלטת פגישה";
 "For a group, turn off “%@” first." = "להקלטת קבוצה, כבו תחילה את ״%@״.";

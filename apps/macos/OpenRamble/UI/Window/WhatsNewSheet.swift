@@ -452,7 +452,7 @@ struct WhatsNewSheet: View {
                     label: L10n.mac("How to start"),
                     value: activeMode == .voiceNote
                         ? L10n.mac("Press %@ or click Record. Starts right away.", shortcut)
-                        : L10n.mac("Click the arrow beside Record, then “%@”.", L10n.mac("With this Mac’s sound"))
+                        : L10n.mac("Right-click Record and choose “%@”.", L10n.mac("With this Mac’s sound"))
                 )
             }
 

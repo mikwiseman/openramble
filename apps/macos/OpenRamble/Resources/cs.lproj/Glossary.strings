@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Řečový model. Jedno stažení, bez účtu.";
 
 /* RecordPill */
-"What to record" = "Co nahrávat";
+"Record the screen, with your voice and, if you like, your camera" = "Nahrát obrazovku s vaším hlasem a případně i s obrazem z kamery";
+"You can record the screen too" = "Můžete nahrát i obrazovku";
 "Bookmark" = "Záložka";
 "Sound" = "Zvuk";
 "With this Mac’s sound" = "Se zvukem tohoto Macu";
@@ -471,14 +472,14 @@
 "Voice controls" = "Hlasové ovládání";
 "Ask Ramble to open a setting or to hear only you." = "Řekněte Ramble, ať otevře nastavení nebo poslouchá jen vás.";
 "Voice note or meeting" = "Hlasová poznámka nebo schůzka";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Stiskněte %@ pro poznámku jen z mikrofonu. Pro schůzku se zvukem tohoto Macu použijte šipku vedle „Nahrát“.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Stisknutím %@ nahrajete hlasovou poznámku jen z mikrofonu. Chcete-li při schůzce nahrát i zvuk tohoto Macu, klikněte pravým tlačítkem na „Nahrát“.";
 "Meeting or call" = "Schůzka nebo hovor";
 "Recorded" = "Nahrává se";
 "How to start" = "Jak začít";
 "Your microphone only" = "Jen váš mikrofon";
 "Your microphone and this Mac’s sound" = "Váš mikrofon a zvuk tohoto Macu";
 "Press %@ or click Record. Starts right away." = "Stiskněte %@ nebo klikněte na „Nahrát“. Začne hned.";
-"Click the arrow beside Record, then “%@”." = "Klikněte na šipku vedle „Nahrát“ a pak na „%@“.";
+"Right-click Record and choose “%@”." = "Klikněte pravým tlačítkem na „Nahrát“ a vyberte „%@“.";
 "Start voice note" = "Spustit poznámku";
 "Start meeting recording" = "Nahrát schůzku";
 "For a group, turn off “%@” first." = "Pokud mluví víc lidí, nejdřív vypněte „%@“.";

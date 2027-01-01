@@ -22,7 +22,7 @@ There are three places and no fourth. Take the first that fits.
 | --- | --- |
 | One thing that was said | On its page, on the Mac in the dock. A button of its own only if it is the one thing people do there, else behind the three dots. |
 | Many of them | In the list: the search, the choice of what it shows, or the menu of the right mouse button. |
-| A new thing to record | In the menu of the small arrow in Record. |
+| A new thing to record | In the menu of Record. On the Mac, right-click Record. The screen sign opens the screen choices directly. |
 | How words are written | On the Dictionary page. |
 | How Ramble behaves | A row in Settings, in a group that is there. |
 | How much and how often | In the line of figures on Home, or on the page of numbers. |

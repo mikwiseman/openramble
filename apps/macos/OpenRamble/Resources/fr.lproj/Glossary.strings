@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Le modèle vocal. Un seul téléchargement, sans compte.";
 
 /* RecordPill */
-"What to record" = "Quoi enregistrer";
+"Record the screen, with your voice and, if you like, your camera" = "Enregistrez l’écran avec votre voix et, si vous le souhaitez, votre caméra";
+"You can record the screen too" = "Vous pouvez aussi enregistrer l’écran";
 "Bookmark" = "Signet";
 "Sound" = "Son";
 "With this Mac’s sound" = "Avec le son de ce Mac";
@@ -471,14 +472,14 @@
 "Voice controls" = "Commandes vocales";
 "Ask Ramble to open a setting or to hear only you." = "Demandez à Ramble d’ouvrir un réglage ou de n’écouter que vous.";
 "Voice note or meeting" = "Note vocale ou réunion";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Appuyez sur %@ pour une note vocale au micro seul. Utilisez la flèche près d’Enregistrer pour une réunion avec le son de ce Mac.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Appuyez sur %@ pour une note vocale au micro seul. Pour inclure le son de ce Mac pendant une réunion, faites un clic droit sur « Enregistrer ».";
 "Meeting or call" = "Réunion ou appel";
 "Recorded" = "Enregistré";
 "How to start" = "Comment démarrer";
 "Your microphone only" = "Votre micro uniquement";
 "Your microphone and this Mac’s sound" = "Votre micro et le son de ce Mac";
 "Press %@ or click Record. Starts right away." = "Appuyez sur %@ ou cliquez sur Enregistrer. Démarre tout de suite.";
-"Click the arrow beside Record, then “%@”." = "Cliquez sur la flèche près d’Enregistrer, puis sur « %@ ».";
+"Right-click Record and choose “%@”." = "Faites un clic droit sur « Enregistrer » et choisissez « %@ ».";
 "Start voice note" = "Démarrer une note vocale";
 "Start meeting recording" = "Enregistrer une réunion";
 "For a group, turn off “%@” first." = "Pour un groupe, désactivez d’abord « %@ ».";

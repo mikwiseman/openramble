@@ -41,6 +41,9 @@ struct ScreenReadiness: Equatable {
 
 /// The words in the sentence that can be changed.
 enum ScreenWords {
+    static var record: String { L10n.mac("Record the screen, with your voice and, if you like, your camera") }
+    static var invitation: String { L10n.mac("You can record the screen too") }
+
     /// The display the window is on needs no name. The others have theirs.
     static func display(_ id: UInt32?, of displays: [ScreenDisplayOption], here: UInt32?) -> String {
         guard displays.count > 1, let id, id != here, let display = displays.first(where: { $0.id == id }) else {

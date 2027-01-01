@@ -937,6 +937,29 @@ final class ScreenReaderTests: XCTestCase {
         XCTAssertEqual(place.midX, page.midX, accuracy: 2, "beside the switch: \(place)")
     }
 
+    func testTheScreenButtonOpensTheChoicesWithoutStarting() async throws {
+        let state = harness.makeState(), model = WindowModel()
+        _ = show(state, model)
+        try await openScreen(with: ScreenWords.record, state: state, model: model)
+    }
+
+    func testTheInvitationOpensTheSameChoices() async throws {
+        let state = harness.makeState(), model = WindowModel()
+        state.screenRecordingHint = .pending
+        _ = show(RambleWindow(state: state, window: model).environment(\.controlActiveState, .key))
+        try await openScreen(with: ScreenWords.invitation, state: state, model: model)
+        XCTAssertEqual(state.screenRecordingHint, .done)
+    }
+
+    private func openScreen(with name: String, state: AppState, model: WindowModel) async throws {
+        func button() -> Found? { found().first { $0.role == kAXButtonRole && $0.name == name } }
+        try await wait("the screen button") { button() != nil }
+        XCTAssertEqual(AXUIElementPerformAction(try XCTUnwrap(button()).element, kAXPressAction as CFString), .success)
+        try await wait("screen choices") { model.page == .recordScreen && state.isScreenRecordingSetupPresented }
+        XCTAssertEqual(state.meetingState, .idle)
+        XCTAssertEqual(harness.screenCapture.startCount, 0)
+    }
+
     /// Pause and Stop stand beside the time of a recording that runs. The time itself does nothing.
     func testTheTimeOfARunningRecordingIsNoButton() async throws {
         let state = harness.makeState(), model = WindowModel()
@@ -945,6 +968,7 @@ final class ScreenReaderTests: XCTestCase {
         try await wait("Record") { isAButton(L10n.tr("Record")) }
         state.startNewRecording()
         try await wait("Stop") { isAButton(L10n.tr("Stop recording")) }
+        XCTAssertFalse(isAButton(ScreenWords.record))
         // Of plain words the interface hands on what stands in them, and drops a value beside them.
         let times = (0...30).map { L10n.tr("Recording") + ", " + RecordingTime.spoken(TimeInterval($0)) }
         try await wait("the time") { self.axStrings().contains(where: times.contains) }

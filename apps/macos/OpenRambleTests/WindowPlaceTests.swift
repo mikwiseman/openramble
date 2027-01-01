@@ -73,12 +73,13 @@ final class WindowPlaceTests: XCTestCase {
                     (false, false, false), (true, false, false), (false, true, false), (true, true, false), (false, true, true),
                 ] {
                     let place = RecordPlace(
-                        in: width, shape: shape, short: 120, arrow: 30,
+                        in: width, shape: shape, short: 120, screen: 30,
                         hasDock: hasDock, isRunning: isRunning, isItsPage: isItsPage
                     )
                     let what = "\(width), \(place.spot)"
                     XCTAssertGreaterThanOrEqual(place.leading, 0, what)
                     XCTAssertLessThanOrEqual(place.leading + place.size.width, width, what)
+                    if !isRunning, place.spot != .besideDock { XCTAssertTrue(place.hasScreenButton, what) }
                     guard hasDock, !shape.showsList else { continue }
                     let isOver = place.foot >= DockSize.foot + DockSize.height
                     if isOver { continue }
@@ -89,7 +90,7 @@ final class WindowPlaceTests: XCTestCase {
                     XCTAssertGreaterThanOrEqual(dock, DockSize.least, what)
                     XCTAssertEqual(place.leading, start + dock + DockSize.gap, accuracy: 0.01, what)
                     XCTAssertEqual(place.leading + place.size.width, start + words, accuracy: 0.01, what)
-                    XCTAssertEqual(place.hasArrow, width >= 660, "\(what): the arrow goes only from the smallest window")
+                    XCTAssertEqual(place.hasScreenButton, width >= 660, "\(what): the screen sign goes only from the smallest window")
                 }
             }
         }
