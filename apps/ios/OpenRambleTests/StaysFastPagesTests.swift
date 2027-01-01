@@ -65,11 +65,8 @@ final class StaysFastPagesTests: XCTestCase {
     func testTheListsLookAsTheyDid() throws {
         let book = filled(words: 9)
         func picture(_ list: some View) throws -> UIImage {
-            try inThreeTurns {
-                let renderer = ImageRenderer(content: list.environment(book).frame(width: 353).background(.white))
-                renderer.scale = 3
-                return renderer.uiImage
-            }
+            let image = try OpenRambleTests.picture(of: list.environment(book).frame(width: 353).background(.white), scale: 3)
+            return UIImage(cgImage: image, scale: 3, orientation: .up)
         }
         let words = try picture(WordsList()), wordsBefore = try picture(EveryWord())
         XCTAssertGreaterThan(words.size.height, 9 * 60, "nine rows")
