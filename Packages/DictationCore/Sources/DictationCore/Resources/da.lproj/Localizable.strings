@@ -817,3 +817,10 @@
 "Someone else was talking. Ramble can leave out most of that." = "En anden talte. Ramble kan udelade det meste af det.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "En anden talte. Tilføj din stemme, så udelader Ramble det meste af det, andre siger.";
 "Only a guess from your lips. Not pasted." = "Kun et gæt ud fra dine læber. Ikke indsat.";
+
+/* FirstMinuteModelPolicy */
+"You can dictate now. The full speech model is downloading." = "Du kan diktere nu. Den fulde talemodel hentes.";
+"You can dictate now. The full speech model is downloading (%@ of %@ MB)." = "Du kan diktere nu. Den fulde talemodel hentes (%@ af %@ MB).";
+"You can dictate now. Checking the full speech model." = "Du kan diktere nu. Kontrollerer den fulde talemodel.";
+"The full speech model will take over after this dictation." = "Den fulde talemodel overtager efter denne diktering.";
+"Using the starter speech model. The full model didn’t download." = "Bruger starttalemodellen. Den fulde model blev ikke hentet.";

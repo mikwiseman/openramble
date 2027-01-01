@@ -817,3 +817,10 @@
 "Someone else was talking. Ramble can leave out most of that." = "Valaki más beszélt. A Ramble ki tudja hagyni a szavai nagy részét.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Valaki más beszélt. Adja hozzá a hangját, és a Ramble kihagyja mások szavainak nagy részét.";
 "Only a guess from your lips. Not pasted." = "Csak tipp az ajkai alapján. Nincs beillesztve.";
+
+/* FirstMinuteModelPolicy */
+"You can dictate now. The full speech model is downloading." = "Már diktálhat. A teljes beszédmodell letöltése folyamatban van.";
+"You can dictate now. The full speech model is downloading (%@ of %@ MB)." = "Már diktálhat. A teljes beszédmodell letöltése folyamatban van (%@ / %@ MB).";
+"You can dictate now. Checking the full speech model." = "Már diktálhat. A teljes beszédmodell ellenőrzése folyamatban van.";
+"The full speech model will take over after this dictation." = "A teljes beszédmodell ennél a diktálásnál még nem, utána veszi át a helyét.";
+"Using the starter speech model. The full model didn’t download." = "A kezdő beszédmodell aktív. A teljes modell letöltése nem sikerült.";

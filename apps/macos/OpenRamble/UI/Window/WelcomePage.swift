@@ -26,7 +26,18 @@ struct WelcomePage: View {
             if isTeaching {
                 VoicePage(state: state, window: window, leave: { isTeaching = false }, isOver: isInCafe)
             } else if window.welcomeStage == .around {
-                AroundPage(state: state, window: window, isAgain: isAgain, localTrial: localTrial, leave: leave)
+                AroundPage(
+                    state: state,
+                    window: window,
+                    isAgain: isAgain,
+                    localTrial: localTrial,
+                    teachVoice: {
+                        state.pendingVoiceLockExtraMark = nil
+                        isInCafe = false
+                        isTeaching = true
+                    },
+                    leave: leave
+                )
             } else if window.welcomeStage == .tryIt {
                 tryItPage
             } else {

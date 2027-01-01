@@ -817,3 +817,10 @@
 "Someone else was talking. Ramble can leave out most of that." = "Runāja kāds cits. Ramble var nepierakstīt lielāko daļu no tā.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Runāja kāds cits. Pievienojiet savu balsi, un Ramble nepierakstīs lielāko daļu no tā, ko saka citi.";
 "Only a guess from your lips. Not pasted." = "Tikai minējums pēc jūsu lūpām. Nav ielīmēts.";
+
+/* FirstMinuteModelPolicy */
+"You can dictate now. The full speech model is downloading." = "Varat diktēt jau tagad. Tiek lejupielādēts pilnais runas modelis.";
+"You can dictate now. The full speech model is downloading (%@ of %@ MB)." = "Varat diktēt jau tagad. Tiek lejupielādēts pilnais runas modelis (%@ no %@ MB).";
+"You can dictate now. Checking the full speech model." = "Varat diktēt jau tagad. Tiek pārbaudīts pilnais runas modelis.";
+"The full speech model will take over after this dictation." = "Pilnais runas modelis pārņems darbu pēc šī diktāta.";
+"Using the starter speech model. The full model didn’t download." = "Tiek izmantots sākuma runas modelis. Pilnais modelis netika lejupielādēts.";

@@ -817,3 +817,10 @@
 "Someone else was talking. Ramble can leave out most of that." = "Рядом говорил кто-то ещё. Ramble может убирать из текста большую часть чужих слов.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Рядом говорил кто-то ещё. Добавьте свой голос, и Ramble будет убирать из текста большую часть чужих слов.";
 "Only a guess from your lips. Not pasted." = "Это только догадка по губам. Не вставлено.";
+
+/* FirstMinuteModelPolicy */
+"You can dictate now. The full speech model is downloading." = "Уже можно диктовать. Полная речевая модель загружается.";
+"You can dictate now. The full speech model is downloading (%@ of %@ MB)." = "Уже можно диктовать. Полная речевая модель загружается (%@ из %@ МБ).";
+"You can dictate now. Checking the full speech model." = "Уже можно диктовать. Проверка полной речевой модели.";
+"The full speech model will take over after this dictation." = "Полная речевая модель включится после этой диктовки.";
+"Using the starter speech model. The full model didn’t download." = "Работает стартовая речевая модель. Полную модель не удалось загрузить.";
