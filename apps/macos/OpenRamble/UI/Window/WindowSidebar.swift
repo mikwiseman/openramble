@@ -227,6 +227,8 @@ private struct ListKinds: View {
     private func line(_ role: WindowType.Role, side: CGFloat) -> some View {
         HStack(spacing: 0) {
             ForEach(LibraryScope.allCases) { kind in
+                // As wide as the field above it: its edges are the list's edges.
+                if kind != LibraryScope.allCases.first { Spacer(minLength: 0) }
                 TextTab(
                     title: kind.title, role: role, isChosen: kind == scope,
                     block: block, isFocused: focus.wrappedValue == .kind(kind), side: side
@@ -234,7 +236,6 @@ private struct ListKinds: View {
                 .focused(focus, equals: .kind(kind))
             }
         }
-        .fixedSize()
         .padding(TextTab.inset)
         .background(Bauspiel.Palette.well, in: .capsule)
         .animation(still ? nil : Bauspiel.Motion.slide, value: scope)
