@@ -240,6 +240,11 @@
 "Say “send it” to press Return" = "Нажимать Return, когда я говорю «отправь»";
 "Ask to record when a call starts" = "Предлагать запись, когда начинается звонок";
 "People I named in recordings" = "Люди, которым дали имя в записях";
+"Video quality" = "Качество видео";
+"Small file · ≈%@ MB/h" = "Малый размер · ≈%@ МБ/ч";
+"Sharp · ≈%@ MB/h" = "Чёткое · ≈%@ МБ/ч";
+"Best · ≈%@ MB/h" = "Лучшее · ≈%@ МБ/ч";
+"Estimated sizes for new screen recordings at 1080p." = "Примерный размер новых записей экрана в разрешении 1080p.";
 "Record the screen" = "Записать экран";
 "Paste the last dictation" = "Вставить последнюю диктовку";
 "Edit selected text by voice" = "Изменить выделенный текст голосом";
@@ -278,7 +283,7 @@
 "In terminals, %@ and %@" = "Терминалы, %@ и %@";
 "%@, and only the last %@" = "%@, и только последние %@";
 "Advanced" = "Дополнительно";
-"Calls, and the people you named" = "Звонки и люди, которым вы дали имена";
+"Calls, saved voices and video quality" = "Звонки, сохранённые голоса и качество видео";
 "Keys to record, paste and edit" = "Клавиши для записи, вставки и правки";
 "What is kept, permissions and your devices" = "Что хранится, разрешения и ваши устройства";
 "Sounds, how it looks, languages and updates" = "Звуки, внешний вид, языки и обновления";

@@ -240,6 +240,11 @@
 "Say “send it” to press Return" = "Öelge „send it“, et vajutada klahvi Return";
 "Ask to record when a call starts" = "Küsi kõne alguses, kas salvestada";
 "People I named in recordings" = "Inimesed, kellele andsin salvestistes nime";
+"Video quality" = "Video kvaliteet";
+"Small file · ≈%@ MB/h" = "Väike fail · ≈%@ MB/h";
+"Sharp · ≈%@ MB/h" = "Terav pilt · ≈%@ MB/h";
+"Best · ≈%@ MB/h" = "Parim · ≈%@ MB/h";
+"Estimated sizes for new screen recordings at 1080p." = "Uute 1080p ekraanisalvestiste hinnangulised failisuurused.";
 "Record the screen" = "Salvesta ekraan";
 "Paste the last dictation" = "Kleebi viimane dikteerimine";
 "Edit selected text by voice" = "Muuda valitud teksti häälega";
@@ -278,7 +283,7 @@
 "In terminals, %@ and %@" = "Terminalid, %@ ja %@";
 "%@, and only the last %@" = "%@, ainult viimased %@";
 "Advanced" = "Täpsemalt";
-"Calls, and the people you named" = "Kõned ja inimesed, kellele olete nime andnud";
+"Calls, saved voices and video quality" = "Kõned, salvestatud hääled ja video kvaliteet";
 "Keys to record, paste and edit" = "Klahvid salvestamiseks, kleepimiseks ja muutmiseks";
 "What is kept, permissions and your devices" = "Mida säilitatakse, load ja teie seadmed";
 "Sounds, how it looks, languages and updates" = "Helid, välimus, keeled ja uuendused";

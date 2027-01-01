@@ -240,6 +240,11 @@
 "Say “send it” to press Return" = "Sig »send it« for at trykke på Return";
 "Ask to record when a call starts" = "Spørg, om jeg vil optage, når et opkald starter";
 "People I named in recordings" = "Personer, jeg har navngivet i optagelser";
+"Video quality" = "Videokvalitet";
+"Small file · ≈%@ MB/h" = "Lille fil · ≈%@ MB/t";
+"Sharp · ≈%@ MB/h" = "Skarp · ≈%@ MB/t";
+"Best · ≈%@ MB/h" = "Bedst · ≈%@ MB/t";
+"Estimated sizes for new screen recordings at 1080p." = "Anslåede størrelser for nye skærmoptagelser i 1080p.";
 "Record the screen" = "Optag skærmen";
 "Paste the last dictation" = "Indsæt seneste diktering";
 "Edit selected text by voice" = "Rediger markeret tekst med stemmen";
@@ -278,7 +283,7 @@
 "In terminals, %@ and %@" = "I terminaler, %@ og %@";
 "%@, and only the last %@" = "%@ og kun de seneste %@";
 "Advanced" = "Avanceret";
-"Calls, and the people you named" = "Opkald og de personer, du har givet navn";
+"Calls, saved voices and video quality" = "Opkald, gemte stemmer og videokvalitet";
 "Keys to record, paste and edit" = "Taster til at optage, indsætte og redigere";
 "What is kept, permissions and your devices" = "Hvad der gemmes, tilladelser og dine enheder";
 "Sounds, how it looks, languages and updates" = "Lyde, udseende, sprog og opdateringer";

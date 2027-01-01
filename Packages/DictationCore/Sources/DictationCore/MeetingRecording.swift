@@ -42,6 +42,7 @@ public struct ScreenRecordingOptions: Codable, Sendable, Equatable {
     public var systemAudioEnabled: Bool
     public var bubbleScale: Double
     public var bubblePosition: NormalizedPoint
+    public var videoQuality: ScreenVideoQuality
 
     public init(
         displayID: UInt32? = nil,
@@ -49,7 +50,8 @@ public struct ScreenRecordingOptions: Codable, Sendable, Equatable {
         microphoneEnabled: Bool = true,
         systemAudioEnabled: Bool = false,
         bubbleScale: Double = 0.20,
-        bubblePosition: NormalizedPoint = NormalizedPoint(x: 0.15, y: 0.82)
+        bubblePosition: NormalizedPoint = NormalizedPoint(x: 0.15, y: 0.82),
+        videoQuality: ScreenVideoQuality = .small
     ) {
         self.displayID = displayID
         self.cameraEnabled = cameraEnabled
@@ -57,6 +59,7 @@ public struct ScreenRecordingOptions: Codable, Sendable, Equatable {
         self.systemAudioEnabled = systemAudioEnabled
         self.bubbleScale = bubbleScale
         self.bubblePosition = bubblePosition
+        self.videoQuality = videoQuality
     }
 
     public init(from decoder: any Decoder) throws {
@@ -68,7 +71,8 @@ public struct ScreenRecordingOptions: Codable, Sendable, Equatable {
             systemAudioEnabled: try c.decodeIfPresent(Bool.self, forKey: .systemAudioEnabled) ?? false,
             bubbleScale: try c.decodeIfPresent(Double.self, forKey: .bubbleScale) ?? 0.20,
             bubblePosition: try c.decodeIfPresent(NormalizedPoint.self, forKey: .bubblePosition)
-                ?? NormalizedPoint(x: 0.15, y: 0.82)
+                ?? NormalizedPoint(x: 0.15, y: 0.82),
+            videoQuality: (try? c.decode(ScreenVideoQuality.self, forKey: .videoQuality)) ?? .small
         )
     }
 }

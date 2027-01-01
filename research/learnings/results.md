@@ -4,6 +4,10 @@
 
 27 December 2026. These are engineering decisions. Only a published release and a working download establish delivery. Local pilot numbers below are summaries of development runs. Their trial builds and evaluation material are outside this repository. Use them to design repeat tests. Use the [published benchmarks](../../docs/benchmarks.md) for reproducible comparisons.
 
+## Screen recording size
+
+1 January 2027. [Synthetic 1080p screen recordings](../screen-video-size-2027-01/README.md) at 15 fps and 580 kbit/s gave 230 MB/h on a work clip and 281 MB/h with a film and a large bubble. The old settings gave 3,017 MB/h on the work clip. The sandbox had no hardware encoder. Recheck these software estimates and scrolling text on a Mac with hardware encoding before revising the defaults.
+
 ## Voice Lock setup and discoverability
 
 [Mac 0.69.2](https://github.com/mikwiseman/openramble/releases/tag/v0.69.2) shipped the lesson and search changes below. The first item in the [Sparkle feed](https://mikwiseman.github.io/openramble/appcast.xml) served build 139 on 27 December. We downloaded the disk image and verified its signature with the public key from 0.69.1. The microphone array, camera and personal model experiments remain separate.

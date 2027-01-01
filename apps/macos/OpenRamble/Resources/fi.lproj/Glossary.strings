@@ -240,6 +240,11 @@
 "Say “send it” to press Return" = "Paina Return-näppäintä sanomalla ”send it”";
 "Ask to record when a call starts" = "Kysy tallennuksesta, kun puhelu alkaa";
 "People I named in recordings" = "Ihmiset, jotka olen nimennyt tallenteissa";
+"Video quality" = "Videon laatu";
+"Small file · ≈%@ MB/h" = "Pieni tiedosto · ≈%@ Mt/h";
+"Sharp · ≈%@ MB/h" = "Terävä · ≈%@ Mt/h";
+"Best · ≈%@ MB/h" = "Paras · ≈%@ Mt/h";
+"Estimated sizes for new screen recordings at 1080p." = "Arvioidut tiedostokoot uusille 1080p-näyttötallenteille.";
 "Record the screen" = "Tallenna näyttö";
 "Paste the last dictation" = "Sijoita viimeisin sanelu";
 "Edit selected text by voice" = "Muokkaa valittua tekstiä äänellä";
@@ -278,7 +283,7 @@
 "In terminals, %@ and %@" = "Päätteissä sekä apeissa %@ ja %@";
 "%@, and only the last %@" = "%@ ja vain viimeiset %@";
 "Advanced" = "Lisäasetukset";
-"Calls, and the people you named" = "Puhelut ja nimeämäsi ihmiset";
+"Calls, saved voices and video quality" = "Puhelut, tallennetut äänet ja videon laatu";
 "Keys to record, paste and edit" = "Näppäimet tallennukseen, sijoittamiseen ja muokkaukseen";
 "What is kept, permissions and your devices" = "Mitä säilytetään, luvat ja laitteesi";
 "Sounds, how it looks, languages and updates" = "Äänet, ulkoasu, kielet ja päivitykset";

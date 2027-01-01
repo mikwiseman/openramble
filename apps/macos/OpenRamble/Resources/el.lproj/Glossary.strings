@@ -240,6 +240,11 @@
 "Say “send it” to press Return" = "Πείτε «send it» για να πατηθεί το Return";
 "Ask to record when a call starts" = "Ερώτηση για εγγραφή όταν ξεκινά κλήση";
 "People I named in recordings" = "Άτομα που ονόμασα σε εγγραφές";
+"Video quality" = "Ποιότητα βίντεο";
+"Small file · ≈%@ MB/h" = "Μικρό αρχείο · ≈%@ MB/ώρα";
+"Sharp · ≈%@ MB/h" = "Καθαρή εικόνα · ≈%@ MB/ώρα";
+"Best · ≈%@ MB/h" = "Άριστη · ≈%@ MB/ώρα";
+"Estimated sizes for new screen recordings at 1080p." = "Εκτιμώμενα μεγέθη για νέες εγγραφές οθόνης σε 1080p.";
 "Record the screen" = "Εγγραφή της οθόνης";
 "Paste the last dictation" = "Επικόλληση της τελευταίας υπαγόρευσης";
 "Edit selected text by voice" = "Επεξεργασία επιλεγμένου κειμένου με τη φωνή";
@@ -278,7 +283,7 @@
 "In terminals, %@ and %@" = "Σε τερματικά, %@ και %@";
 "%@, and only the last %@" = "%@, και μόνο οι τελευταίες %@";
 "Advanced" = "Για προχωρημένους";
-"Calls, and the people you named" = "Κλήσεις και τα άτομα που ονομάσατε";
+"Calls, saved voices and video quality" = "Κλήσεις, αποθηκευμένες φωνές και ποιότητα βίντεο";
 "Keys to record, paste and edit" = "Πλήκτρα για εγγραφή, επικόλληση και επεξεργασία";
 "What is kept, permissions and your devices" = "Τι διατηρείται, άδειες και οι συσκευές σας";
 "Sounds, how it looks, languages and updates" = "Ήχοι, εμφάνιση, γλώσσες και ενημερώσεις";

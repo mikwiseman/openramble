@@ -689,7 +689,7 @@ final class VoiceLockTests: XCTestCase {
         XCTAssertTrue(VoiceLockGate.isStrangerAlone(fddt: rows, samples: whisper))
         XCTAssertFalse(gate.shouldHoldStranger(fddt: rows, samples: whisper, profile: profile))
         // Nor a whisper over the hum of the room, which sounds voiced at first.
-        let hummed = zip(whisper, tones([60, 120, 180])).map { $0 + 0.3 * $1 }
+        let hummed = zip(BlankWhisperTests.sound(breath: 0.025, voice: 0), tones([120])).map { $0 + 0.09 * $1 }
         XCTAssertTrue(VoiceLockGate.isStrangerAlone(fddt: rows, samples: hummed))
         XCTAssertFalse(gate.isWhisperAudio(stats: VoiceLockGate.analyzeAudio(samples: hummed)))
         XCTAssertFalse(gate.shouldHoldStranger(fddt: rows, samples: hummed, profile: profile))

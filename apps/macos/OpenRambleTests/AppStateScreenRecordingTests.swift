@@ -168,9 +168,13 @@ final class AppStateScreenRecordingTests: XCTestCase {
         state.prepareScreenRecording()
         try await waitForDisplayLoad(state)
         state.screenRecordingOptions.cameraEnabled = false
+        state.screenVideoQuality = .sharp
         state.startScreenRecording()
         try await waitUntil { state.meetingState == .recording }
 
+        state.screenVideoQuality = .best
+        state.setRecordingBubblePosition(NormalizedPoint(x: 0.6, y: 0.8))
+        XCTAssertEqual(state.screenVideoQuality, .best)
         XCTAssertEqual(harness.screenCapture.preparedCount, 1)
         XCTAssertEqual(harness.screenCapture.startCount, 1)
         state.pauseRecording()
@@ -182,6 +186,7 @@ final class AppStateScreenRecordingTests: XCTestCase {
 
         let recording = try XCTUnwrap(state.recordings.first)
         XCTAssertEqual(recording.captureKind, .screen)
+        XCTAssertEqual(recording.screenOptions?.videoQuality, .sharp)
         XCTAssertEqual(harness.screenCapture.pauseCount, 1)
         XCTAssertEqual(harness.screenCapture.resumeCount, 1)
         XCTAssertEqual(harness.screenCapture.stopCount, 1)

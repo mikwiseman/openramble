@@ -4264,11 +4264,7 @@ mod tests {
         assert!(is_stranger_alone(&rows, &whisper));
         assert!(!gate.should_hold_stranger(&rows, &whisper, &profile));
         // Nor a whisper over the hum of the room, which sounds voiced at first.
-        let hummed: Vec<f32> = whisper
-            .iter()
-            .zip(tones(&[60.0, 120.0, 180.0]))
-            .map(|(w, hum)| w + 0.3 * hum)
-            .collect();
+        let hummed = macbook_room_sound(3.5, 0.009, 0.009, 0.025, 0.0, 120.0, 0.0, 0.0);
         assert!(is_stranger_alone(&rows, &hummed));
         assert!(!gate.is_whisper_audio(&VoiceLockGate::analyze_audio(&hummed, SAMPLE_RATE)));
         assert!(!gate.should_hold_stranger(&rows, &hummed, &profile));
