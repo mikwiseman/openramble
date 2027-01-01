@@ -607,8 +607,6 @@
 "That didn’t work." = "Det lykkedes ikke.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Intet er ændret. Prøv igen tættere på Mac’en og i godt lys.";
 "Nothing has changed." = "Intet er ændret.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Læs først et par korte linjer på engelsk, nogle af dem hviskende, så Ramble kender dig.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "Hvisk først et par korte linjer på engelsk, så Ramble kender din hvisken.";
 "In your usual voice." = "Med din almindelige stemme.";
 "As quietly as you would beside a colleague." = "Så stille, som du ville gøre ved siden af en kollega.";
 "It’s too loud here. Try again, closer to the Mac." = "Der er for meget larm her. En gang til, tættere på din Mac.";
@@ -633,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Udelader det meste af det, andre siger, men en andens hvisken kan komme med i teksten.";
 "The saved sound can still have other voices in it." = "Der kan stadig være andre stemmer i den gemte lyd.";
 "Uses the camera to understand your whisper in English." = "Bruger kameraet til at forstå din hvisken på engelsk.";
+"First add your voice." = "Tilføj først din stemme.";
+"Add your voice again." = "Tilføj din stemme igen.";
+"Opens when you finish." = "Åbner, når du er færdig.";
+"Starts with your next dictation." = "Starter ved næste diktering.";
+"Turns on together with “%@”." = "Slås til sammen med »%@«.";
+"Needs the camera." = "Kræver kameraet.";
+"macOS blocks the camera." = "macOS blokerer kameraet.";
+"Last whisper without lip reading." = "Sidste hvisken var uden mundaflæsning.";
 "To turn it off, say “%@”." = "Slå det fra ved at sige »%@«.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble er ikke sikker på, at det var dig. Klik i stedet på »%@« i Ramble.";
 "What you had copied before is gone." = "Det, du havde kopieret før, er væk.";

@@ -13,23 +13,31 @@ extension SwitchMark {
 /// Both under the line of a take, in the same piece of glass, while the pointer rests on it. The
 /// window tells them where the pointer is, because it takes no other clicks.
 struct NamedSwitches: View {
-    static let row: CGFloat = 32
-    /// To the edge of the glass, so that the round end of a row runs along its corner.
-    static let inset = Bauspiel.Size.capsuleRadius - row / 2
+    static let row = Bauspiel.Size.capsuleHeight
+    static let inset: CGFloat = 6
+    static let gap: CGFloat = 4
+
+    @Environment(\.accessibilityReduceMotion) private var still
 
     let switches: [SwitchMark]
     let pointed: MainSwitch?
     let place: @MainActor (MainSwitch, CGRect) -> Void
 
     var body: some View {
-        VStack(spacing: 2) {
+        VStack(spacing: Self.gap) {
             ForEach(switches, id: \.one) { mark in
                 HStack(spacing: 0) {
-                    LabelText(mark.one.title(), role: Bauspiel.Typography.labelCompact)
-                        .foregroundStyle(Bauspiel.Palette.ink)
-                        .lineLimit(1)
-                        .fixedSize()
-                    Spacer(minLength: 16)
+                    VStack(alignment: .leading, spacing: 1) {
+                        LabelText(mark.one.title(), role: Bauspiel.Typography.labelCompact)
+                            .foregroundStyle(Bauspiel.Palette.ink)
+                        Text(mark.explanation())
+                            .bauspiel(Bauspiel.Typography.note)
+                            .foregroundStyle(Bauspiel.Palette.secondary)
+                    }
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.trailing, 12)
                     SwitchFace(isOn: mark.isOn, size: SwitchFace.small)
                 }
                 .padding(.leading, 12)
@@ -40,8 +48,35 @@ struct NamedSwitches: View {
             }
         }
         .padding(.horizontal, Self.inset)
-        .animation(Bauspiel.Motion.quick, value: pointed)
+        .animation(still ? nil : Bauspiel.Motion.quick, value: pointed)
         .accessibilityHidden(true)
+    }
+}
+
+/// VoiceOver can reach both switches without pointing, even at the smallest size.
+/// Keep the existing announcement policy: the person chooses when to read a row.
+struct ListeningControls: ViewModifier {
+    let rows: [SwitchMark]
+    let label: String
+    let turn: (MainSwitch) -> Void
+
+    func body(content: Content) -> some View {
+        if rows.isEmpty {
+            content
+        } else {
+            content.accessibilityRepresentation {
+                VStack {
+                    Text(label)
+                    ForEach(rows, id: \.one) { mark in
+                        Toggle(mark.one.title(), isOn: Binding(
+                            get: { mark.isOn }, set: { _ in turn(mark.one) }
+                        ))
+                        .toggleStyle(.switch)
+                        .accessibilityLabel([mark.one.title(), mark.explanation()].joined(separator: ", "))
+                    }
+                }
+            }
+        }
     }
 }
 

@@ -72,28 +72,44 @@ extension AppState {
         return missing
     }
 
-    /// What to say before the first click on Home does anything, or nil where nothing
-    /// new happens.
-    var lipsQuestion: LipsQuestion? {
-        LipsQuestion(
-            bytes: voicePack.download(of: missingLipsModels + voicePack.comesAlongWithTheLips).total,
-            asksForCamera: LipsCamera(screenCameraPermission, isDictating: false) == .ask,
-            isOnlyMe: isVoiceLockActive, first: .init(lipsNeedFirst, knowsVoice: knowsVoice),
-            willLearn: canLearnLipsFromDictations && lipsMayLearn == nil
-        )
+    /// Count the same files in the row and in the question. During a download the
+    /// denominator includes the first file even after it has landed.
+    private var lipDownload: OneDownload {
+        voicePack.download(of: missingLipsModels + voicePack.comesAlongWithTheLips)
     }
 
-    /// The person wants their lips read, and everything that this needs comes along.
-    /// - Returns: Where they go first, as in `lipsNeedFirst`.
+    var lipFilesForSwitch: SwitchMark.Files {
+        if lipsAreReadyForTests == true { return .ready }
+        let files = lipDownload
+        if readsMyLips && files.isOnItsWay {
+            let progress = fetchedForLips.isEmpty ? files : voicePack.download(of: fetchedForLips)
+            if progress.isChecking { return .checking }
+            if progress.isOnItsWay { return .coming(Int(100 * progress.fraction)) }
+        }
+        if files.missing > 0 { return .missing(files.missing) }
+        return .ready
+    }
+
+    /// Only a download asks for confirmation. Neither teaching nor permission to
+    /// learn follows from saying yes here.
+    var lipsQuestion: LipsQuestion? {
+        guard case let .missing(bytes) = lipFilesForSwitch else { return nil }
+        return LipsQuestion(bytes: bytes, bringsOnlyMe: lipsRest)
+    }
+
+    /// Only a taught voice needs the lock. A whisper and a known mouth help later.
     func turnOnLips() -> WindowRequest? {
         guard !hasUnreadableVoiceProfile else { return .page(.teachVoice) }
+        if knowsVoice && !isVoiceLockActive && writeOnlyMe(true) { return .page(.teachVoice) }
         lipsWereAskedFor = true
+        let alreadyOn = readsMyLips
         readsMyLips = true
-        // Also where the switch was on already, and something beside it was off.
-        switchOnWhatTheLipsNeed()
+        if alreadyOn {
+            switchOnWhatTheLipsNeed()
+            askForLipsCamera()
+        }
         fetchLipsModels()
-        if !isVoiceLockActive { _ = writeOnlyMe(true) }
-        return lipsNeedFirst
+        return nil
     }
 
     /// What is on its way only for the lips stops. What is here stays.

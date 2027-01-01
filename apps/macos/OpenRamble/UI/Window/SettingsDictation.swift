@@ -187,35 +187,19 @@ struct OnlyMeRow: View {
     let window: WindowModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if state.has(.onlyMe) {
-                turn
-            } else {
-                SettingRow(title: Setting.whoIsHeard.title, hint: L10n.tr("Unavailable on this Mac")) { EmptyView() }
-            }
-            // With the lips on, their own row has the button for it.
-            if state.isVoiceLockActive, state.lipReaderDownload == nil, state.voicePack.summary.showsQuietRow {
-                VoicePackQuietRow(controller: state.voicePack)
-                    .environment(\.pillsLieFlat, true)
-                    .environment(\.isInSettingRow, true)
-                    .padding(.vertical, 8)
-                    .overlay(alignment: .bottom) { Hairline() }
-            }
-        }
-    }
-
-    /// A voice that nobody has taught yet is taught first.
-    private var turn: some View {
-        SwitchRow(
-            title: Setting.whoIsHeard.title,
-            hint: L10n.mac("Leaves out most of what others say, but someone else’s whisper can get in."),
-            isOn: Binding(
-                get: { state.isOn(.onlyMe) },
-                set: { if let first = state.turn(.onlyMe, on: $0) { window.carryOut(first) } }
+        let mark = state.switchMark(.onlyMe)
+        if mark.click == .none {
+            SettingRow(title: Setting.whoIsHeard.title, hint: mark.explanation()) { EmptyView() }
+        } else {
+            SwitchRow(
+                title: Setting.whoIsHeard.title, hint: mark.explanation(),
+                isOn: Binding(
+                    get: { state.switchMark(.onlyMe).isOn },
+                    set: { if let first = state.turn(.onlyMe, on: $0) { window.carryOut(first) } }
+                )
             )
-        )
-        // Not in the middle of a dictation, which has begun with one of the two.
-        .disabled(state.dictationState != .idle)
+            .help(L10n.mac("Leaves out most of what others say, but someone else’s whisper can get in."))
+        }
     }
 }
 
@@ -420,7 +404,7 @@ struct TryItButton: View {
     let scene: AroundScene
 
     var body: some View {
-        if scene == .lips ? state.mayTryLips : state.aroundFacts.isReady {
+        if state.dictationState == .idle, scene == .lips ? state.mayTryLips : state.aroundFacts.isReady {
             Button(L10n.mac("Try it")) { window.carryOut(.tryIt(scene)) }
                 .buttonStyle(.pill)
                 .accessibilityHint(scene == .lips ? Setting.readsMyLips.title : L10n.mac("Whisper a sentence."))
@@ -435,9 +419,28 @@ struct ReadsMyLipsRow: View {
     @State private var asksToForget = false
 
     var body: some View {
+        let mark = state.switchMark(.lips)
+        VStack(alignment: .leading, spacing: 0) {
+            if mark.click == .none {
+                SettingRow(title: Setting.readsMyLips.title, hint: mark.explanation()) { EmptyView() }
+            } else {
+                row
+            }
+            // With the lips on, their own row has the button for it.
+            if state.isVoiceLockActive, state.lipReaderDownload == nil, state.voicePack.summary.showsQuietRow {
+                VoicePackQuietRow(controller: state.voicePack)
+                    .environment(\.pillsLieFlat, true)
+                    .environment(\.isInSettingRow, true)
+                    .padding(.vertical, 8)
+                    .overlay(alignment: .bottom) { Hairline() }
+            }
+        }
+    }
+
+    private var row: some View {
         let forgetsSums = state.canForgetLips
         let help = state.lipsHelp
-        SettingRow(title: Setting.readsMyLips.title, hint: hint) {
+        return SettingRow(title: Setting.readsMyLips.title, hint: hint) {
             if case let .fetching(download) = help {
                 RowProgress(name: Setting.readsMyLips.title, fraction: download.fraction, label: download.label)
             }
@@ -457,10 +460,11 @@ struct ReadsMyLipsRow: View {
             LipsButton(state: state, window: window, help: help)
             // The same switch as on Home, where its question is.
             Toggle(Setting.readsMyLips.title, isOn: Binding(
-                get: { state.isOn(.lips) }, set: { if let first = state.turn(.lips, on: $0) { window.carryOut(first) } }
+                get: { state.switchMark(.lips).isOn }, set: { if let first = state.turn(.lips, on: $0) { window.carryOut(first) } }
             ))
                 .toggleStyle(BlockSwitchStyle())
                 .labelsHidden()
+                .accessibilityLabel([Setting.readsMyLips.title, hint].joined(separator: ", "))
                 .help(ReadsMyLipsCopy.how())
         }
         .confirmationDialog(
@@ -479,8 +483,8 @@ struct ReadsMyLipsRow: View {
     /// under it.
     var hint: String {
         if let problem = state.problem(of: .forgetLips) { return problem }
-        let first = state.lipsHelp.words(refusal: state.lipsCameraRefusal)
-            ?? L10n.mac("Uses the camera to understand your whisper in English.")
+        let line = state.switchMark(.lips).explanation()
+        let first = [line, state.lipsHelp.words(refusal: nil)].compactMap(\.self).joined(separator: "\n")
         let learns = state.canLearnLipsFromDictations && state.lipsMayLearn == true
         return learns ? "\(first)\n\(ReadsMyLipsCopy.learns())" : first
     }

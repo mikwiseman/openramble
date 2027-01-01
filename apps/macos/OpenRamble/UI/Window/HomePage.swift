@@ -51,9 +51,8 @@ struct HomePage: View {
                 .onGeometryChange(for: CGFloat?.self) { isTaking ? nil : $0.size.height } action: { new in
                     if let new { atFirstAtOnce(above == nil) { above = new } }
                 }
+            HomeFacesView(state: state, window: window, picture: fit.picture, heights: $cards)
             if !isTaking {
-                HomeFacesView(state: state, window: window, picture: fit.picture, heights: $cards)
-                    .transition(.opacity)
                 if let numbers = days?.numbers {
                     Group {
                         if numbers.words > 0 {

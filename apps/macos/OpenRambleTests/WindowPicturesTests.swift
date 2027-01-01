@@ -1039,6 +1039,87 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    func testOnlyMeOffOnHomeAndInSettings() async throws {
+        for language in [AppLanguage.english, .russian, .german, .hebrew] {
+            L10n.shared.language = language
+            let world = try await makeWorld(.ordinary)
+            let state = world.state
+            state.dismissWhatsNewCard()
+            state.lipsAreReadyForTests = true
+            world.harness.screenCameraPermission = .granted
+            state.refreshScreenRecordingPermissions()
+            state.voiceLockEnabled = false
+            state.readsMyLips = true
+            XCTAssertEqual(state.switchMark(.lips).line, .together)
+            for dark in [false, true] {
+                let stage = try await show(world, Look(size: Look.smallest, isDark: dark))
+                let name = "only-me-off-\(language.rawValue)-\(dark ? "dark" : "light")"
+                try await see("home-\(name)", on: stage) { $0.go(to: .home) }
+                try await see("settings-\(name)", on: stage) { $0.open(.setting(.readsMyLips)) }
+            }
+        }
+    }
+
+    func testEverySwitchLineInTheSmallWindow() async throws {
+        let cases: [(String, SwitchMark.Facts)] = [
+            ("ready", .init(lips: true)), ("off", .init()), ("together", .init(onlyMe: false, lips: true)),
+            ("voice", .init(voice: .unknown)), ("again", .init(voice: .unreadable)),
+            ("voice-missing", .init(voiceFiles: .missing(14_000_000))),
+            ("voice-coming", .init(voiceFiles: .coming(45))),
+            ("lesson-after", .init(voice: .unknown, waiting: .onlyMe)),
+            ("next", .init(lips: true, next: true)),
+            ("files", .init(lipFiles: .missing(995_000_000))),
+            ("files-after", .init(lipFiles: .missing(995_000_000), waiting: .lips)),
+            ("coming", .init(lips: true, lipFiles: .coming(45))),
+            ("checking", .init(lips: true, lipFiles: .checking)),
+            ("camera", .init(camera: .ask)), ("camera-after", .init(camera: .ask, waiting: .lips)),
+            ("blocked", .init(lips: true, camera: .refused)), ("blocked-off", .init(camera: .refused)),
+            ("missing-camera", .init(lips: true, camera: .unavailable)),
+            ("missed-camera", .init(lips: true, missedCamera: true)), ("busy", .init(lips: true, late: true)),
+            ("unsupported", .init(supported: [.onlyMe])), ("practice", .init(supported: [])),
+            ("paused", .init(lips: true)), ("answer", .init(onlyMe: false)),
+        ]
+        for language in [AppLanguage.english, .russian, .german, .hebrew] {
+            L10n.shared.language = language
+            for (name, facts) in cases {
+                let model = OverlayModel(announcer: FakeAnnouncer())
+                model.rest = .zero
+                model.size = name == "paused" ? .small : .tiny
+                model.growsUp = name == "answer" || name == "next"
+                model.show(.listening, elapsed: 65)
+                if name == "paused" || name == "answer" { model.setHandsFree(finishKey: "Right Command") }
+                if name == "paused" { model.setRamblePaused(true) }
+                if name == "answer" {
+                    let question = try XCTUnwrap(SpokenQuestion("Which time works for you?", from: nil, asker: 1))
+                    model.setQuestion(nil, answered: question)
+                    model.setLivePreview("Let’s meet at the door of the station a few minutes after seven.")
+                }
+                model.showSwitches(facts.marks)
+                model.setPointed(true)
+                try await wait("the switches") { model.isPointedAt }
+                for dark in [false, true] {
+                    try switchPicture(model, name: "lines-\(name)-\(language.rawValue)", dark: dark)
+                }
+            }
+        }
+    }
+
+    private func switchPicture(_ model: OverlayModel, name: String, dark: Bool) throws {
+        let card = NSHostingView(rootView: OverlayView(model: model).followingInterfaceLanguage().padding(24)
+            .background(Color(nsColor: NSColor(white: dark ? 0.12 : 0.94, alpha: 1))))
+        card.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        card.frame.size = card.fittingSize
+        card.layoutSubtreeIfNeeded()
+        XCTAssertLessThanOrEqual(card.frame.width, OverlayStage.room.width + 48, name)
+        XCTAssertLessThanOrEqual(card.frame.height, OverlayStage.room.height + 48, name)
+        guard let folder else { return }
+        let picture = try XCTUnwrap(card.bitmapImageRepForCachingDisplay(in: card.bounds))
+        card.cacheDisplay(in: card.bounds, to: picture)
+        try picture.representation(using: .png, properties: [:])?.write(to: folder.appending(
+            path: "\(name)-\(dark ? "dark" : "light").png"
+        ))
+    }
+
     /// The small window while it listens, writes and is paused, with the two switches under it
     /// where the pointer rests there, and what it says once one of them was turned.
     func testTheTwoMarksInTheSmallWindow() async throws {

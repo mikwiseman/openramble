@@ -14,6 +14,7 @@ final class MainSwitchesTests: XCTestCase {
 
     override func setUp() async throws {
         harness = try AppHarness()
+        harness.lipReadingBuildEnabled = false
         overlay = DictationOverlay(announcer: FakeAnnouncer())
         harness.overlayOverride = overlay
         try harness.installModelMarker()
@@ -25,6 +26,95 @@ final class MainSwitchesTests: XCTestCase {
         await overlay.dismiss()
         harness.downloader.release()
         harness.tearDown()
+    }
+
+    func testWhatEachSwitchSaysAndDoes() {
+        typealias Facts = SwitchMark.Facts
+        func check(_ facts: Facts, _ one: MainSwitch, _ on: Bool, _ line: SwitchMark.Line,
+                   _ click: SwitchMark.Click, file: StaticString = #filePath, at: UInt = #line) {
+            let row = facts.mark(one)
+            XCTAssertEqual(row.isOn, on, file: file, line: at)
+            XCTAssertEqual(row.line, line, file: file, line: at)
+            XCTAssertEqual(row.click, click, file: file, line: at)
+        }
+        check(Facts(), .onlyMe, true, .purpose, .off)
+        check(Facts(onlyMe: false), .onlyMe, false, .purpose, .on)
+        check(Facts(voice: .unknown), .onlyMe, false, .addVoice, .teach)
+        check(Facts(voice: .unknown, waiting: .onlyMe), .onlyMe, false, .after, .cancel)
+        check(Facts(voiceFiles: .missing(14)), .onlyMe, false, .download(14), .teach)
+        check(Facts(voiceFiles: .coming(45)), .onlyMe, false, .downloading(45), .teach)
+        for one in MainSwitch.allCases {
+            check(Facts(voice: .unreadable), one, false, .again, .teach)
+            check(Facts(supported: []), one, false, .unavailable, .none)
+        }
+        check(Facts(), .lips, false, .purpose, .on)
+        check(Facts(lips: true), .lips, true, .purpose, .off)
+        check(Facts(lips: true, next: true), .lips, true, .next, .off)
+        check(Facts(onlyMe: false, lips: true), .lips, false, .together, .on)
+        check(Facts(voice: .unknown, lips: true), .lips, true, .purpose, .off)
+        check(Facts(lipFiles: .missing(995_000_000)), .lips, false, .download(995_000_000), .download)
+        check(Facts(lipFiles: .missing(50), waiting: .lips), .lips, false, .after, .cancel)
+        check(Facts(lips: true, camera: .ask, waiting: .lips), .lips, false, .after, .cancel)
+        check(Facts(lips: true, camera: .refused, waiting: .lips), .lips, true, .after, .off)
+        check(Facts(lips: true, lipFiles: .coming(45)), .lips, true, .downloading(45), .off)
+        check(Facts(lips: true, lipFiles: .coming(45), camera: .ask), .lips, true, .downloading(45), .off)
+        check(Facts(lips: true, lipFiles: .checking), .lips, true, .checking, .off)
+        check(Facts(camera: .ask), .lips, false, .camera, .allow)
+        check(Facts(camera: .refused), .lips, false, .blocked, .help)
+        check(Facts(lips: true, camera: .refused), .lips, true, .blocked, .off)
+        check(Facts(lips: true, camera: .unavailable), .lips, true, .noCamera, .off)
+        check(Facts(lips: true, missedCamera: true), .lips, true, .missedCamera, .off)
+        check(Facts(lips: true, late: true), .lips, true, .late, .off)
+    }
+
+    func testAllSwitchCombinations() {
+        let files: [SwitchMark.Files] = [.ready, .missing(1), .coming(45), .checking]
+        for bits in 0..<128 {
+            func bit(_ mask: Int) -> Bool { bits & mask != 0 }
+            let shown = MainSwitch.allCases.filter { bit($0 == .onlyMe ? 1 : 2) }
+            for voice in SwitchMark.Voice.allCases {
+                for camera in SwitchMark.Camera.allCases {
+                    for voiceFiles in files {
+                        for lipFiles in files {
+                            let facts = SwitchMark.Facts(
+                                supported: shown, voice: voice, onlyMe: bit(4), lips: bit(8),
+                                voiceFiles: voiceFiles, lipFiles: lipFiles, camera: camera,
+                                next: bit(16), missedCamera: bit(32), late: bit(64)
+                            )
+                            let rows = facts.marks
+                            XCTAssertEqual(rows.map(\.one), shown)
+                            for waiting in MainSwitch.allCases {
+                                var pending = facts
+                                pending.waiting = waiting
+                                let after = pending.marks
+                                XCTAssertEqual(after.map(\.one), shown)
+                                for (before, now) in zip(rows, after) {
+                                    if before.one == waiting {
+                                        XCTAssertEqual(now.line, .after)
+                                        XCTAssertEqual(now.click, before.isOn ? .off : .cancel)
+                                    } else {
+                                        XCTAssertEqual(now, before)
+                                    }
+                                }
+                            }
+                            for mark in rows {
+                                XCTAssertEqual(mark.isOn, mark.click == .off)
+                                XCTAssertNotEqual(mark.click, .none)
+                                if voice == .unreadable { XCTAssertEqual(mark.click, .teach) }
+                                if mark.one == .onlyMe {
+                                    XCTAssertEqual(mark.isOn, voice == .known && bit(4) && voiceFiles == .ready)
+                                } else if mark.isOn {
+                                    XCTAssertTrue(bit(8))
+                                    if lipFiles == .ready { XCTAssertNotEqual(camera, .ask) }
+                                    XCTAssertTrue(voice == .unknown || bit(4) && voiceFiles == .ready)
+                                    if case .missing = lipFiles { XCTFail("Nothing to read with") }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // MARK: One name, one state
@@ -57,7 +147,7 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertEqual(state.turn(.onlyMe, on: true), .page(.teachVoice))
         XCTAssertFalse(state.isOn(.onlyMe))
         XCTAssertFalse(state.turnsAtOnce(.onlyMe))
-        XCTAssertEqual(state.switchMarks, [], "whoever has set up neither sees the window as it always was")
+        XCTAssertEqual(state.switchMarks.first?.line, .addVoice)
     }
 
     func testOnlyMeGoesOnAndOff() async throws {
@@ -111,6 +201,7 @@ final class MainSwitchesTests: XCTestCase {
         try Data("broken".utf8).write(to: kept)
         let state = try await makeState(knowsVoice: false)
         XCTAssertTrue(state.hasUnreadableVoiceProfile)
+        state.lipsAreReadyForTests = true
         state.voiceLockEnabled = true
         state.readsMyLips = true
         XCTAssertFalse(state.isOn(.onlyMe))
@@ -130,15 +221,81 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertFalse(state.hasUnreadableVoiceProfile)
     }
 
-    /// Before the camera opens and anything is downloaded, Home says so.
-    func testTheLipsAskOnHomeFirst() async throws {
+    func testAFirstClickAsksMacOSOnlyWhenSilent() async throws {
         harness.lipReadingBuildEnabled = true
         harness.screenCameraPermission = .notDetermined
         let state = try await makeState()
-        XCTAssertNotNil(state.lipsQuestion)
-        XCTAssertEqual(state.turn(.lips, on: true), .askAboutLips)
+        state.lipsAreReadyForTests = true
+        try speaks(0.6, to: state)
+        await harness.capture.setBufferedSamples(MadeUpVoice.samples(seconds: 5, seed: 7))
+        harness.monitor.onPress?()
+        let model = overlay.shownTake
+        try await waitUntil { state.dictationState == .listening && model.content.switches.count == 2 }
+        XCTAssertEqual(model.content.switches.last?.line, .camera)
+        model.onSwitchMark?(.lips)
+        XCTAssertEqual(model.content.switches.last?.line, .after)
+        XCTAssertEqual(harness.cameraRequests, 0)
+        XCTAssertNil(state.requestedPlace)
+        model.onSwitchMark?(.lips)
         XCTAssertFalse(state.readsMyLips)
+        XCTAssertFalse(state.lipsCameraWaits)
+        XCTAssertEqual(model.content.switches.last?.line, .camera)
+        model.onSwitchMark?(.lips)
+        XCTAssertTrue(state.lipsCameraWaits)
+        harness.monitor.onRelease?()
+        try await waitUntil { state.dictationState == .idle && state.screenCameraPermission == .granted }
+        XCTAssertEqual(harness.cameraRequests, 1)
+        XCTAssertTrue(state.switchMark(.lips).isOn)
+        XCTAssertNil(state.requestedPlace)
+    }
 
+    func testARefusedCameraCanBeTurnedOffAndHelpWaitsForSilence() async throws {
+        harness.lipReadingBuildEnabled = true
+        harness.screenCameraPermission = .denied
+        let state = try await makeState()
+        state.lipsAreReadyForTests = true
+        state.voiceLockEnabled = true
+        state.readsMyLips = true
+        try speaks(0.6, to: state)
+        await harness.capture.setBufferedSamples(MadeUpVoice.samples(seconds: 5, seed: 7))
+        harness.monitor.onPress?()
+        let model = overlay.shownTake
+        try await waitUntil { state.dictationState == .listening && model.content.switches.count == 2 }
+        XCTAssertEqual(model.content.switches.last?.line, .blocked)
+        model.onSwitchMark?(.lips)
+        XCTAssertFalse(state.readsMyLips)
+        model.onSwitchMark?(.lips)
+        XCTAssertTrue(state.readsMyLips)
+        XCTAssertNil(state.requestedPlace)
+        XCTAssertEqual(model.content.switches.last?.line, .after)
+        model.onSwitchMark?(.lips)
+        XCTAssertNil(state.placeOnceSilent)
+        model.onSwitchMark?(.lips)
+        harness.monitor.onRelease?()
+        try await waitUntil { state.dictationState == .idle && state.requestedPlace == .page(.home) }
+        XCTAssertEqual(harness.cameraRequests, 0)
+    }
+
+    func testTheVoiceLessonWaitsForTheTake() async throws {
+        let state = try await makeState(knowsVoice: false)
+        await harness.capture.setBufferedSamples(MadeUpVoice.samples(seconds: 5, seed: 7))
+        harness.monitor.onPress?()
+        let model = overlay.shownTake
+        try await waitUntil { state.dictationState == .listening && !model.content.switches.isEmpty }
+        XCTAssertNil(state.turnFromTheMenu(.onlyMe, on: true))
+        XCTAssertEqual(model.content.switches.first?.line, .after)
+        model.onSwitchMark?(.onlyMe)
+        XCTAssertNil(state.placeOnceSilent)
+        XCTAssertEqual(model.content.switches.first?.line, .addVoice)
+        model.onSwitchMark?(.onlyMe)
+        // Asking out loud for the same thing is never a second click that cancels it.
+        harness.transcription.text = "Ramble, only me."
+        XCTAssertNil(state.requestedPlace)
+        harness.monitor.onRelease?()
+        try await waitUntil { state.dictationState == .idle && state.requestedPlace == .page(.teachVoice) }
+    }
+
+    func testHomeAsksBeforeDownloading() {
         let window = WindowModel()
         window.go(to: .settings)
         window.carryOut(.askAboutLips)
@@ -470,6 +627,87 @@ final class MainSwitchesTests: XCTestCase {
 
     // MARK: In the listening window
 
+    func testBothRowsStayWhenOnlyMeGoesOffAndBackOnInOneTake() async throws {
+        harness.lipReadingBuildEnabled = true
+        harness.screenCameraPermission = .granted
+        let state = try await makeState()
+        state.lipsAreReadyForTests = true
+        state.voiceLockEnabled = true
+        state.readsMyLips = true
+        try speaks(0.6, to: state)
+        await harness.capture.setBufferedSamples(MadeUpVoice.samples(seconds: 5, seed: 7))
+        harness.monitor.onPress?()
+        let model = overlay.shownTake
+        try await waitUntil { state.dictationState == .listening && !model.content.switches.isEmpty }
+        XCTAssertTrue(MenuSections.sections(for: state).contains([.turn(.onlyMe), .turn(.lips)]))
+        for on in [true, false, true] {
+            if state.isOn(.onlyMe) != on { model.onSwitchMark?(.onlyMe) }
+            XCTAssertEqual(model.content.switches.map(\.one), [.onlyMe, .lips])
+            XCTAssertEqual(model.content.switches.map(\.isOn), [on, on])
+            if !on { XCTAssertEqual(model.content.switches.last?.line, .together) }
+            XCTAssertEqual(state.dictationState, .listening)
+            XCTAssertNil(state.requestedPlace)
+        }
+        XCTAssertNil(state.turn(.onlyMe, on: false))
+        XCTAssertEqual(model.content.switches.map(\.isOn), [false, false])
+        XCTAssertNil(state.turnFromTheMenu(.lips, on: true))
+        XCTAssertEqual(model.content.switches.map(\.isOn), [true, true])
+        XCTAssertEqual(model.content.switches.last?.line, .next)
+        harness.monitor.onRelease?()
+        try await waitUntil { state.dictationState == .idle }
+    }
+
+    /// A missing whisper and an unanswered offer to learn must never send a click to a lesson.
+    func testOneClickTurnsTheLipsBackOnEverywhereTenTimes() async throws {
+        harness.lipReadingBuildEnabled = true
+        harness.screenCameraPermission = .granted
+        let state = try await makeState()
+        state.lipsAreReadyForTests = true
+        state.learnsLipsFromDictationsForTests = true
+        state.canTeachLipsForTests = true
+        state.knowsYourMouth = true
+        state.refreshScreenRecordingPermissions()
+        let window = WindowModel()
+        for page in [WindowPage.home, .settings] {
+            window.go(to: page)
+            for _ in 0..<10 {
+                for on in [true, false] {
+                    if let first = state.turn(.lips, on: on) { window.carryOut(first) }
+                    XCTAssertEqual(window.page, page)
+                    XCTAssertFalse(window.asksAboutLips)
+                    XCTAssertEqual(state.switchMark(.lips).isOn, on)
+                    XCTAssertTrue(state.isOn(.onlyMe))
+                }
+            }
+        }
+        for _ in 0..<10 {
+            for on in [true, false] {
+                XCTAssertNil(state.turnFromTheMenu(.lips, on: on))
+                XCTAssertEqual(state.switchMark(.lips).isOn, on)
+            }
+        }
+        try speaks(0.6, to: state)
+        await harness.capture.setBufferedSamples(MadeUpVoice.samples(seconds: 5, seed: 7))
+        harness.monitor.onPress?()
+        let model = overlay.shownTake
+        try await waitUntil { state.dictationState == .listening && !model.content.switches.isEmpty }
+        for _ in 0..<10 {
+            for on in [true, false] {
+                model.onSwitchMark?(.lips)
+                XCTAssertEqual(model.content.switches.map(\.isOn), [true, on])
+                XCTAssertEqual(model.content.switches.last?.line, on ? .next : .purpose)
+                XCTAssertEqual(state.isOn(.lips), on)
+                XCTAssertNil(state.requestedPlace)
+                XCTAssertNil(state.placeOnceSilent)
+            }
+        }
+        harness.monitor.onRelease?()
+        try await waitUntil { state.dictationState == .idle }
+        XCTAssertNil(state.requestedPlace)
+        XCTAssertNil(state.lipsMayLearn)
+        XCTAssertFalse(state.lipsStartNext)
+    }
+
     /// Turned in the menu or in Settings while somebody speaks hands-free, the marks say so at
     /// once: a click on one that is behind would do the opposite of what it shows.
     func testTheMarksFollowEveryOtherPlace() async throws {
@@ -551,7 +789,7 @@ final class MainSwitchesTests: XCTestCase {
             panel.contentView?.layoutSubtreeIfNeeded()
             return model.isPointedAt && self.place(of: .lips, in: panel) != nil
         }
-        try await grows(to: line + 2 * NamedSwitches.row + 2 + NamedSwitches.inset)
+        try await grows(to: line + 2 * NamedSwitches.row + NamedSwitches.gap + NamedSwitches.inset)
         XCTAssertEqual(panel.frame.size, size, "the glass grows, and its window stands still")
 
         // Within the glass and the row's rectangle, but outside its round end.

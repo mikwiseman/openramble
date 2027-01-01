@@ -681,6 +681,8 @@ final class OverlayModel: ObservableObject {
 
     /// Rolling words recognized while speaking, cleared on exit.
     @Published private(set) var livePreview: String?
+    /// Only the space survives when changing whose words count clears the preview.
+    var expectsLiveWords = false
     /// How large the window is while somebody speaks.
     @Published var size = SettingsDefaults.overlaySize
     /// The dictation key, as the block draws and names it.
@@ -761,8 +763,9 @@ final class OverlayModel: ObservableObject {
             livePreview: livePreview,
             key: key,
             isPaused: isRamblePaused,
-            size: isPointedAt && state == .listening ? .normal : size,
-            switches: switches
+            size: size,
+            switches: switches,
+            isPointedAt: isPointedAt
         )
     }
 
@@ -778,6 +781,7 @@ final class OverlayModel: ObservableObject {
             resting?.cancel()
             resting = nil
             if isPointedAt { isPointedAt = false }
+            switchPlaces.removeAll()
             if pointedSwitch != nil { pointedSwitch = nil }
             return
         }
@@ -1008,6 +1012,7 @@ final class OverlayModel: ObservableObject {
         let cleaned = text?.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalized = (cleaned?.isEmpty == false) ? cleaned : nil
         guard livePreview != normalized else { return }
+        if normalized != nil { expectsLiveWords = true }
         atOnce { livePreview = normalized }
     }
 
@@ -1054,6 +1059,7 @@ final class OverlayModel: ObservableObject {
                 heardAt = nil
             }
             if state != .listening {
+                if state == .transcribing { expectsLiveWords = false }
                 loudness = 0
                 setPointed(false)
             }
@@ -1127,6 +1133,7 @@ final class OverlayModel: ObservableObject {
             setPointed(false)
             isRamblePaused = false
             livePreview = nil
+            expectsLiveWords = false
             decide { rule in
                 if whilePasting { rule.insert() } else { rule.finish() }
             }
@@ -1226,7 +1233,7 @@ final class OverlayModel: ObservableObject {
 /// changes at once, and in one that stands still the block can grow and shrink as it likes.
 struct OverlayStage: View {
     /// Enough for the widest line, the newest words and both switches.
-    static let room = CGSize(width: Bauspiel.Size.capsuleMaxWidth, height: 200)
+    static let room = CGSize(width: OverlayContent.switchWidth, height: 352)
 
     @ObservedObject var model: OverlayModel
 
@@ -1297,13 +1304,7 @@ struct OverlayView: View {
             .animation(still ? nil : Bauspiel.Motion.move, value: outline(of: content))
             .accessibilityElement(children: content.hasButtons ? .contain : .ignore)
             .accessibilityLabel(model.accessibilityLabel)
-            .accessibilityValue(content.switches.map(\.sentence).joined(separator: " "))
-            .accessibilityActions {
-                // Without a mouse nobody points there.
-                ForEach(content.switches, id: \.one) { mark in
-                    Button(mark.one.title()) { model.onSwitchMark?(mark.one) }
-                }
-            }
+            .modifier(ListeningControls(rows: content.switches, label: content.accessibilityLabel) { model.onSwitchMark?($0) })
             // The window changes its size at once between a take and a card, so nothing glides there.
             .id(content.isTake)
     }
@@ -1382,17 +1383,32 @@ struct OverlayView: View {
     }
 
     private func takeInWords(_ content: OverlayContent) -> some View {
-        let switches = model.isPointedAt ? content.switches : []
+        let switches = content.showsSwitches ? content.switches : []
+        // The rows stay next to the anchored line. Words arriving or becoming
+        // private can only move the far edge, never a target under the pointer.
         return VStack(spacing: 0) {
-            if model.growsUp { named(switches) }
+            let above = model.growsUp && !switches.isEmpty
+            if above {
+                preview(content)
+                named(switches)
+            }
             TakeLine(
                 content: content, key: model.key.shortTitle, isKeyDown: model.isKeyDown, motion: model.reeds
             ) { [model] in model.loudness }
-            if let preview = content.livePreview, !preview.isEmpty {
-                NewestWords(words: preview, margin: 16)
-                    .padding(.bottom, 12)
+            if !above {
+                named(switches)
+                preview(content)
             }
-            if !model.growsUp { named(switches) }
+        }
+    }
+
+    @ViewBuilder
+    private func preview(_ content: OverlayContent) -> some View {
+        let keepsSpace = content.showsSwitches && model.expectsLiveWords
+        if keepsSpace || content.livePreview != nil {
+            NewestWords(words: content.livePreview ?? "", margin: 16)
+                .frame(height: keepsSpace ? 2 * Bauspiel.Typography.wordsSmall.lineHeight : nil)
+                .padding(model.growsUp && content.showsSwitches ? .top : .bottom, 12)
         }
     }
 

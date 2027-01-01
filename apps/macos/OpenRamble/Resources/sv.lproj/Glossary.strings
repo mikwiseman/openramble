@@ -607,8 +607,6 @@
 "That didn’t work." = "Det gick inte.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Inget har ändrats. Försök igen närmare Mac-datorn och i bra ljus.";
 "Nothing has changed." = "Inget har ändrats.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Läs först några korta rader på engelska, en del av dem viskande, så att Ramble känner dig.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "Viska först några korta rader på engelska, så att Ramble känner din viskning.";
 "In your usual voice." = "Med din vanliga röst.";
 "As quietly as you would beside a colleague." = "Så tyst som du skulle göra bredvid en kollega.";
 "It’s too loud here. Try again, closer to the Mac." = "Det är för högljutt här. En gång till, närmare din Mac.";
@@ -633,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Utelämnar det mesta som andra säger, men någon annans viskning kan komma med i texten.";
 "The saved sound can still have other voices in it." = "Det kan ändå finnas andra röster i det sparade ljudet.";
 "Uses the camera to understand your whisper in English." = "Använder kameran för att förstå när du viskar på engelska.";
+"First add your voice." = "Lägg först till din röst.";
+"Add your voice again." = "Lägg till din röst igen.";
+"Opens when you finish." = "Öppnas när du är klar.";
+"Starts with your next dictation." = "Börjar vid nästa diktering.";
+"Turns on together with “%@”." = "Slås på tillsammans med ”%@”.";
+"Needs the camera." = "Behöver kameran.";
+"macOS blocks the camera." = "macOS blockerar kameran.";
+"Last whisper without lip reading." = "Senaste viskningen skrevs utan läppavläsning.";
 "To turn it off, say “%@”." = "Stäng av genom att säga ”%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble är inte säker på att det var du. Klicka på ”%@” i Ramble i stället.";
 "What you had copied before is gone." = "Det du hade kopierat tidigare är borta.";

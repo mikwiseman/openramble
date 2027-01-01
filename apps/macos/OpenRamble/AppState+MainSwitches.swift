@@ -1,15 +1,12 @@
 import DictationCore
 import Foundation
+import Observation
 
 /// Ramble's two switches: whose words are written, and whether the camera helps. They stand
 /// on Home, in the menu bar and in the listening window, and a person can say them. Every
 /// place asks here, so that name, state and what comes first are the same everywhere.
 /// Whispering has none, because it is what the key does anyway.
-enum MainSwitch: CaseIterable, Identifiable, Sendable {
-    case onlyMe, lips
-
-    var id: Self { self }
-
+extension MainSwitch {
     init(_ spoken: SpokenSwitch) {
         switch spoken {
         case .onlyMe, .everyone: self = .onlyMe
@@ -61,18 +58,56 @@ enum MainSwitch: CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// One of the two as it stands now.
-struct SwitchMark: Equatable, Sendable {
-    let one: MainSwitch
-    let isOn: Bool
+extension SwitchMark {
+    func explanation(language: AppLanguage? = nil) -> String {
+        switch line {
+        case .purpose:
+            return one == .onlyMe
+                ? L10n.mac("Leaves out most of what others say.", language: language)
+                : L10n.mac("Uses the camera to understand your whisper in English.", language: language)
+        case .addVoice: return L10n.mac("First add your voice.", language: language)
+        case .again: return L10n.mac("Add your voice again.", language: language)
+        case .after: return L10n.mac("Opens when you finish.", language: language)
+        case .next: return L10n.mac("Starts with your next dictation.", language: language)
+        case .together: return L10n.mac("Turns on together with “%@”.", MainSwitch.onlyMe.title(language: language), language: language)
+        case .camera: return L10n.mac("Needs the camera.", language: language)
+        case .blocked: return L10n.mac("macOS blocks the camera.", language: language)
+        case .noCamera: return L10n.tr("Camera is unavailable", language: language)
+        case .missedCamera: return L10n.mac("The camera wasn’t ready. Try again.", language: language)
+        case .late: return L10n.mac("Last whisper without lip reading.", language: language)
+        case .unavailable: return L10n.tr("Unavailable on this Mac", language: language)
+        case .checking: return L10n.tr("Verifying download", language: language)
+        case let .download(bytes): return LipsQuestion.size(bytes, language: language)
+        case let .downloading(percent):
+            let share = (Double(percent) / 100).formatted(.percent.precision(.fractionLength(0)).locale((language ?? L10n.shared.language).locale))
+            return L10n.mac("Downloading, %@", share, language: language)
+        }
+    }
+}
+
+enum SwitchVisit {
+    case window(WindowRequest, MainSwitch)
+    case cameraSettings
+
+    var one: MainSwitch {
+        switch self {
+        case let .window(_, one): one
+        case .cameraSettings: .lips
+        }
+    }
 }
 
 extension AppState {
     /// Whether this Mac can have it at all.
     func has(_ one: MainSwitch) -> Bool {
+        if let switchesInTheWindow { return switchesInTheWindow.contains(one) }
+        return supports(one)
+    }
+
+    private func supports(_ one: MainSwitch) -> Bool {
         switch one {
         case .onlyMe: isDiarizationModelAvailable || voiceLockEnabled
-        case .lips: showsReadsMyLipsSetting
+        case .lips: showsReadsMyLipsSetting || lipReadingBuildEnabled && lipsAreReadyForTests == true
         }
     }
 
@@ -92,29 +127,48 @@ extension AppState {
     /// Ramble knows or without one, and a line that is read into the page of the lesson (`lipReadingSource`).
     var lipsMaySee: Bool { lipsMaySeeForTests ?? !lipsRest }
 
-    /// Turns one of them.
-    /// - Returns: Where the person has to go before it can be on, or nil where it is done.
+    /// Home and Settings can open a page in place. During a take it must wait, just as
+    /// when the same request comes from the menu or the small window.
     func turn(_ one: MainSwitch, on: Bool) -> WindowRequest? {
-        switch one {
-        case .onlyMe:
-            guard !on else { return turnOnOnlyMe() }
-            _ = writeOnlyMe(false)
+        deferWhileSpeaking(change(one, on: on), for: one)
+    }
+
+    private enum Source { case card, away, spoken }
+
+    private func change(_ one: MainSwitch, on: Bool, from source: Source = .card) -> WindowRequest? {
+        var facts = switchFacts
+        // Asking aloud for the same thing twice still means yes.
+        if source == .spoken { facts.waiting = nil }
+        let click = facts.mark(one).click
+        if placeOnceSilent?.one == one { placeOnceSilent = nil }
+        guard on else {
+            if one == .onlyMe { _ = writeOnlyMe(false) } else { turnOffLips() }
             return nil
-        case .lips:
-            guard on else {
-                turnOffLips()
-                return nil
-            }
-            guard !hasUnreadableVoiceProfile else { return .page(.teachVoice) }
-            guard lipsQuestion == nil else { return .askAboutLips }
-            return turnOnLips()
+        }
+        switch click {
+        case .cancel:
+            if one == .lips && lipsCameraWaits { turnOffLips() }
+            switchesMayDiffer()
+            return nil
+        case .teach: return .page(.teachVoice)
+        case .download: return .askAboutLips
+        case .none: return nil
+        case .allow, .help, .off, .on:
+            if one == .onlyMe { return turnOnOnlyMe() }
+            if let first = turnOnLips() { return first }
+            // Home and Settings already have the button that helps.
+            return source != .card && lacksLipsCamera ? .page(.home) : nil
         }
     }
 
-    /// The same without Home in sight. A camera that macOS keeps shut is said on its card there,
-    /// with the button that helps.
-    private func turnFromAfar(_ one: MainSwitch, on: Bool) -> WindowRequest? {
-        turn(one, on: on) ?? (on && one == .lips && lipsHelp == .camera ? .page(.home) : nil)
+    func confirmLipDownload() -> WindowRequest? {
+        deferWhileSpeaking(turnOnLips(), for: .lips)
+    }
+
+    private func deferWhileSpeaking(_ place: WindowRequest?, for one: MainSwitch) -> WindowRequest? {
+        guard let place, dictationState != .idle else { return place }
+        go(onceSilent: place, for: one)
+        return nil
     }
 
     /// In the small window, where it has nothing else to say.
@@ -142,14 +196,14 @@ extension AppState {
                 guard let self else { return false }
                 // Lips that only rest are turned off for good when somebody says so. And whoever asks for what
                 // is on already misses something: a file, or the camera that macOS keeps shut.
-                if !isOn(one) || !spoken.isOn || !turnsAtOnce(one) { way.first = turnFromAfar(one, on: spoken.isOn) }
+                if !isOn(one) || !spoken.isOn || !turnsAtOnce(one) { way.first = change(one, on: spoken.isOn, from: .spoken) }
                 return way.first == nil
             },
             whenOver: { [weak self] in
                 guard let self else { return }
                 // It ends here for the draft that a crash would bring back, too.
                 finishRambleSessionTracking(sessionID: session.rawValue)
-                if let first = way.first { return go(onceSilent: first) }
+                if let first = way.first { return go(onceSilent: first, for: one) }
                 tell(SwitchMark(one: one, isOn: spoken.isOn), hint: alsoOnlyMe(one, wasOn: wasOnlyMe))
             },
             whenNotSure: { [weak self] in
@@ -162,18 +216,33 @@ extension AppState {
     /// Where somebody has to go before the switch turns, opened once the take is over.
     @MainActor private final class Way { var first: WindowRequest? }
 
-    /// Nobody asked for a window with the mouse, and whoever says the next sentence already
-    /// speaks into another app. It opens after that one.
-    private func go(onceSilent place: WindowRequest) {
-        guard dictationState == .idle else { return placeOnceSilent = place }
-        requestedPlace = place
+    /// A setup page must never take focus from a dictation, even when the
+    /// next one has already begun.
+    private func go(onceSilent place: WindowRequest, for one: MainSwitch) {
+        guard dictationState != .idle else { return requestedPlace = place }
+        placeOnceSilent = .window(place, one)
+        switchesMayDiffer()
     }
 
-    /// The last take is over.
+    func openCameraSettingsAfterDictation() {
+        if dictationState == .idle { return openCameraSettings() }
+        placeOnceSilent = .cameraSettings
+        switchesMayDiffer()
+    }
+
+    /// A later click may have made the visit unnecessary.
     func goWhereItWasAsked() {
-        guard dictationState == .idle, let place = placeOnceSilent else { return }
+        guard dictationState == .idle, let visit = placeOnceSilent else { return }
         placeOnceSilent = nil
-        requestedPlace = place
+        switch visit {
+        case .cameraSettings:
+            if lacksLipsCamera && !lipsRest { openCameraSettings() }
+        case let .window(place, _):
+            if place == .page(.home), !lacksLipsCamera || lipsRest { return }
+            if place == .askAboutLips, lipsQuestion == nil { return }
+            if place == .page(.teachVoice), !hasUnreadableVoiceProfile && onlyMeNeedsFirst == nil { return }
+            requestedPlace = place
+        }
     }
 
     /// Whether it was the person who said it. A colleague's "Ramble, everyone" beside somebody who
@@ -196,64 +265,84 @@ extension AppState {
     /// The tick is the answer. Only a switch that came along needs a word.
     func turnFromTheMenu(_ one: MainSwitch, on: Bool) -> WindowRequest? {
         let wasOnlyMe = isOn(.onlyMe)
-        if let first = turnFromAfar(one, on: on) { return first }
+        if let first = change(one, on: on, from: .away) { return deferWhileSpeaking(first, for: one) }
         if let also = alsoOnlyMe(one, wasOn: wasOnlyMe) { tell(SwitchMark(one: one, isOn: true), hint: also) }
         return nil
     }
 
     // MARK: In the listening window
 
-    /// What stands beside "Listening": what is on, and what one click can turn on at once.
-    /// Whoever has set up neither sees the window as it always was.
-    var switchMarks: [SwitchMark] { marks(of: readySwitches) }
+    var switchMarks: [SwitchMark] { switchFacts.marks }
 
-    private var readySwitches: [MainSwitch] { MainSwitch.allCases.filter { has($0) && turnsAtOnce($0) } }
+    func switchMark(_ one: MainSwitch) -> SwitchMark { switchFacts.mark(one) }
 
-    private func marks(of switches: [MainSwitch]) -> [SwitchMark] { switches.map { SwitchMark(one: $0, isOn: isOn($0)) } }
-
-    /// A voice was taught or deleted, or the lips were turned.
-    func switchesMayDiffer() {
-        switchesInTheWindow = nil
-        lookAtSwitchesSoon()
+    private var switchFacts: SwitchMark.Facts {
+        let shown = switchesInTheWindow ?? MainSwitch.allCases.filter { supports($0) }
+        var facts = SwitchMark.Facts(
+            supported: shown, voice: hasUnreadableVoiceProfile ? .unreadable : knowsVoice ? .known : .unknown,
+            onlyMe: isVoiceLockActive, lips: readsMyLips, voiceFiles: voiceFilesForSwitch,
+            next: lipsStartNext, missedCamera: lastLips?.obstacle == .noCamera, late: lipsWereLate,
+            waiting: lipsCameraWaits && !lipsRest ? .lips : placeOnceSilent?.one
+        )
+        guard shown.contains(.lips) else { return facts }
+        facts.lipFiles = lipFilesForSwitch
+        facts.camera = switch LipsCamera(screenCameraPermission, isDictating: false) {
+        case .ask, .askLater: .ask
+        case .refused: .refused
+        case .ready: isScreenRecordingUsingCamera || !cameraMayOpen ? .unavailable : .ready
+        }
+        return facts
     }
 
-    /// Which of them can be turned at once is asked of Core Audio and the disk. That is done between two
-    /// dictations, so that the key waits for neither of them.
-    private func lookAtSwitchesSoon() {
-        lookAtSwitches?.cancel()
-        lookAtSwitches = Task(priority: .utility) { [weak self] in
-            try? await Task.sleep(for: .milliseconds(300))
-            guard let self, !Task.isCancelled, dictationState == .idle else { return }
-            switchesInTheWindow = readySwitches
+    private var voiceFilesForSwitch: SwitchMark.Files {
+        switch diarizationModelState {
+        case .ready: .ready
+        case .downloading: .coming(Int(100 * (diarizationModelState.progress ?? 0)))
+        case .verifying: .checking
+        default: .missing(Int64(max(1, diarizationModelMegabytes)) * 1_000_000)
         }
     }
 
-    /// Nothing has to be taught, downloaded or allowed before.
     func turnsAtOnce(_ one: MainSwitch) -> Bool {
-        switch one {
-        case .onlyMe: knowsVoice && diarizationModelState.isReady
-        case .lips:
-            isOn(.lips) ? lipsHelp.letsThemBeRead
-                : lipsQuestion == nil && LipsCamera(screenCameraPermission, isDictating: false) == .ready
+        switch switchMark(one).line {
+        case .purpose, .together, .next, .late, .missedCamera: true
+        default: false
         }
     }
 
-    /// A take has begun, or one of them was turned while it runs.
+    /// Preference changes must reach the next click synchronously, even between two draws.
+    func switchesMayDiffer() {
+        guard dictationState == .listening, !isPractice(currentDictationSession) else { return }
+        (overlay as? any SwitchMarksPresenting)?.showSwitches(switchMarks)
+    }
+
+    /// Keep only the list of capabilities stable. Observe progress, permission answers and the
+    /// other inputs while the take is on screen, without polling them on the audio path.
     func showSwitchMarks() {
+        if dictationState == .preparing || dictationState == .idle {
+            switchesInTheWindow = nil
+            lipsStartNext = false
+        }
         guard let marks = overlay as? any SwitchMarksPresenting else { return }
         guard dictationState == .listening, !isPractice(currentDictationSession) else {
-            if dictationState == .idle { lookAtSwitchesSoon() }
             return marks.showSwitches([])
         }
-        let known = switchesInTheWindow ?? readySwitches
-        switchesInTheWindow = known
-        marks.showSwitches(self.marks(of: known))
+        if switchesInTheWindow == nil { switchesInTheWindow = MainSwitch.allCases.filter { supports($0) } }
+        let session = currentDictationSession
+        let rows = withObservationTracking {
+            switchMarks
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                guard let self, self.currentDictationSession == session, self.dictationState == .listening else { return }
+                self.showSwitchMarks()
+            }
+        }
+        marks.showSwitches(rows)
     }
 
-    /// A click on one of them. The take that runs is written the new way already, and the camera
-    /// opens for the next one.
     func turnFromTheWindow(_ one: MainSwitch) {
-        if let first = turnFromAfar(one, on: !isOn(one)) { requestedPlace = first }
+        guard dictationState == .listening, !isPractice(currentDictationSession), has(one) else { return }
+        if let first = change(one, on: !switchMark(one).isOn, from: .away) { go(onceSilent: first, for: one) }
         switchesMayDiffer()
     }
 }

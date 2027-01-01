@@ -607,8 +607,6 @@
 "That didn’t work." = "Nepodarilo sa to.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Nič sa nezmenilo. Skúste to znova bližšie k Macu a pri dobrom svetle.";
 "Nothing has changed." = "Nič sa nezmenilo.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Najprv prečítajte niekoľko krátkych riadkov po anglicky, niektoré z nich šeptom, aby vás Ramble spoznal.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "Najprv zašepkajte niekoľko krátkych riadkov po anglicky, aby Ramble spoznal váš šepot.";
 "In your usual voice." = "Svojím bežným hlasom.";
 "As quietly as you would beside a colleague." = "Tak potichu, ako keby vedľa vás sedel kolega.";
 "It’s too loud here. Try again, closer to the Mac." = "Je tu priveľa hluku. Ešte raz, bližšie k Macu.";
@@ -633,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Vynecháva väčšinu toho, čo hovoria ostatní, ale cudzí šepot sa môže dostať do textu.";
 "The saved sound can still have other voices in it." = "V uloženom zvuku môžu byť aj iné hlasy.";
 "Uses the camera to understand your whisper in English." = "Pomocou kamery rozumie vášmu šepotu v angličtine.";
+"First add your voice." = "Najprv pridajte svoj hlas.";
+"Add your voice again." = "Pridajte svoj hlas znova.";
+"Opens when you finish." = "Otvorí sa, keď skončíte.";
+"Starts with your next dictation." = "Začne pri ďalšom diktovaní.";
+"Turns on together with “%@”." = "Zapne sa spolu s voľbou „%@“.";
+"Needs the camera." = "Potrebuje kameru.";
+"macOS blocks the camera." = "macOS blokuje kameru.";
+"Last whisper without lip reading." = "Posledný šepot sa zapísal bez odčítania z pier.";
 "To turn it off, say “%@”." = "Vypnete to slovami „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble si nie je istý, že ste to boli vy. Kliknite radšej na „%@“ v Ramble.";
 "What you had copied before is gone." = "To, čo ste predtým skopírovali, je preč.";

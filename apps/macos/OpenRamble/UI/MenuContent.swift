@@ -131,7 +131,10 @@ struct MenuContent: View {
             MicrophoneMenu(state: state)
 
         case let .turn(one):
-            Toggle(one.title(), isOn: isOn(one))
+            let mark = state.switchMark(one)
+            // A native menu may discard a second Text in a custom label.
+            let title = "\(one.title())  ·  \(mark.explanation())"
+            Toggle(title, isOn: isOn(one))
 
         case .recoverDrafts:
             Button(L10n.tr("Restore an unfinished dictation")) {
@@ -179,7 +182,7 @@ struct MenuContent: View {
     /// voice to teach or a camera to allow, the window opens at it.
     private func isOn(_ one: MainSwitch) -> Binding<Bool> {
         Binding {
-            state.isOn(one)
+            state.switchMark(one).isOn
         } set: { on in
             if let first = state.turnFromTheMenu(one, on: on) { show(first) }
         }
@@ -329,7 +332,7 @@ extension MenuSections {
             take: state.menuTake,
             recordingState: state.meetingState,
             hasVoiceUpgrade: state.voiceUpgradeMenuCue != nil,
-            switches: MainSwitch.allCases.filter { state.has($0) },
+            switches: state.isPractice(state.currentDictationSession) ? [] : MainSwitch.allCases.filter { state.has($0) },
             pendingRecoveryDrafts: state.pendingRecoveryDrafts.count
         )
     }

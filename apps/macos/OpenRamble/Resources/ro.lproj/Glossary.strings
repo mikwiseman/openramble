@@ -607,8 +607,6 @@
 "That didn’t work." = "Nu a reușit.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Nu s-a schimbat nimic. Încercați din nou mai aproape de Mac, la lumină bună.";
 "Nothing has changed." = "Nu s-a schimbat nimic.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Citiți mai întâi câteva rânduri scurte în engleză, unele dintre ele în șoaptă, ca Ramble să vă cunoască.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "Șoptiți mai întâi câteva rânduri scurte în engleză, ca Ramble să vă cunoască șoapta.";
 "In your usual voice." = "Cu vocea dvs. obișnuită.";
 "As quietly as you would beside a colleague." = "La fel de încet ca lângă un coleg.";
 "It’s too loud here. Try again, closer to the Mac." = "Este prea mult zgomot aici. Încă o dată, mai aproape de Mac.";
@@ -633,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Omite cea mai mare parte din ce spun alții, dar șoapta altcuiva poate ajunge în text.";
 "The saved sound can still have other voices in it." = "În sunetul păstrat se pot auzi totuși și alte voci.";
 "Uses the camera to understand your whisper in English." = "Folosește camera ca să vă înțeleagă când șoptiți în engleză.";
+"First add your voice." = "Mai întâi adăugați vocea dvs.";
+"Add your voice again." = "Adăugați din nou vocea dvs.";
+"Opens when you finish." = "Se deschide când terminați.";
+"Starts with your next dictation." = "Începe la următoarea dictare.";
+"Turns on together with “%@”." = "Se activează împreună cu „%@”.";
+"Needs the camera." = "Are nevoie de cameră.";
+"macOS blocks the camera." = "macOS blochează camera.";
+"Last whisper without lip reading." = "Ultima șoaptă a fost scrisă fără citire pe buze.";
 "To turn it off, say “%@”." = "Pentru dezactivare, spuneți „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nu este sigur că ați fost dvs. Faceți clic pe „%@” în Ramble.";
 "What you had copied before is gone." = "Ce ați copiat înainte s-a pierdut.";

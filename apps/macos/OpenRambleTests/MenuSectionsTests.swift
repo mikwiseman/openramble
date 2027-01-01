@@ -69,7 +69,7 @@ final class MenuSectionsTests: XCTestCase {
     func testARecordingAddsItsOwnSectionWhateverDictationIsDoing() {
         XCTAssertEqual(
             sections(recording: .recording),
-            [[.recordingLine, .pauseRecording, .markMoment, .stopRecording], Self.places]
+            [[.recordingLine, .pauseRecording, .markMoment, .stopRecording], [.turn(.onlyMe)], Self.places]
         )
         XCTAssertFalse(
             sections(recording: .recording).flatMap(\.self).contains(.startRecording),
@@ -81,6 +81,7 @@ final class MenuSectionsTests: XCTestCase {
                 [.statusLine],
                 [.recordingLine, .pauseRecording, .markMoment, .stopRecording],
                 [.stopAndInsert, .cancelDictation],
+                [.turn(.onlyMe)],
                 Self.places,
             ]
         )
@@ -94,13 +95,13 @@ final class MenuSectionsTests: XCTestCase {
 
     func testAPausedRecordingCanResumeOrStopWithoutOpeningAWindow() {
         XCTAssertEqual(sections(recording: .paused), [
-            [.recordingLine, .resumeRecording, .markMoment, .stopRecording], Self.places,
+            [.recordingLine, .resumeRecording, .markMoment, .stopRecording], [.turn(.onlyMe)], Self.places,
         ])
     }
 
     func testStartingAndSavingNeverOfferANonfunctionalStartButton() {
         for recording in [AppState.MeetingState.starting, .stopping] {
-            XCTAssertEqual(sections(recording: recording), [[.recordingLine], Self.places])
+            XCTAssertEqual(sections(recording: recording), [[.recordingLine], [.turn(.onlyMe)], Self.places])
         }
     }
 
@@ -140,6 +141,7 @@ final class MenuSectionsTests: XCTestCase {
                 [
                     [.statusLine],
                     [.stopAndInsert, .cancelDictation],
+                    [.turn(.onlyMe)],
                     Self.places,
                 ],
                 "\(state) must show the session menu"
@@ -153,8 +155,8 @@ final class MenuSectionsTests: XCTestCase {
         for state in [DictationState.transcribing, .inserting] {
             XCTAssertEqual(
                 sections(state: state, waiting: true, takes: 1),
-                [[.statusLine], Self.places],
-                "\(state) must show only the status"
+                [[.statusLine], [.turn(.onlyMe)], Self.places],
+                "\(state) keeps the switches usable"
             )
         }
     }

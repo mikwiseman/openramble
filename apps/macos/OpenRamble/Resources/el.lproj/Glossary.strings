@@ -607,8 +607,6 @@
 "That didn’t work." = "Δεν πέτυχε.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Τίποτα δεν άλλαξε. Δοκιμάστε ξανά πιο κοντά στο Mac, με καλό φως.";
 "Nothing has changed." = "Τίποτα δεν άλλαξε.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Πρώτα διαβάστε μερικές σύντομες γραμμές στα αγγλικά, κάποιες ψιθυριστά, για να σας γνωρίζει το Ramble.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "Πρώτα ψιθυρίστε μερικές σύντομες γραμμές στα αγγλικά, για να γνωρίζει το Ramble τον ψίθυρό σας.";
 "In your usual voice." = "Με τη συνηθισμένη σας φωνή.";
 "As quietly as you would beside a colleague." = "Τόσο σιγά όσο δίπλα σε έναν συνάδελφο.";
 "It’s too loud here. Try again, closer to the Mac." = "Έχει πολύ θόρυβο εδώ. Άλλη μία φορά, πιο κοντά στο Mac.";
@@ -633,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι, αλλά ο ψίθυρος κάποιου άλλου μπορεί να μπει στο κείμενο.";
 "The saved sound can still have other voices in it." = "Στον αποθηκευμένο ήχο μπορεί να υπάρχουν και άλλες φωνές.";
 "Uses the camera to understand your whisper in English." = "Χρησιμοποιεί την κάμερα για να καταλαβαίνει τον ψίθυρό σας στα αγγλικά.";
+"First add your voice." = "Προσθέστε πρώτα τη φωνή σας.";
+"Add your voice again." = "Προσθέστε ξανά τη φωνή σας.";
+"Opens when you finish." = "Θα ανοίξει όταν τελειώσετε.";
+"Starts with your next dictation." = "Ξεκινά στην επόμενη υπαγόρευση.";
+"Turns on together with “%@”." = "Ενεργοποιείται μαζί με το «%@».";
+"Needs the camera." = "Χρειάζεται την κάμερα.";
+"macOS blocks the camera." = "Το macOS μπλοκάρει την κάμερα.";
+"Last whisper without lip reading." = "Ο τελευταίος ψίθυρος γράφτηκε χωρίς ανάγνωση χειλιών.";
 "To turn it off, say “%@”." = "Για απενεργοποίηση πείτε «%@».";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Το Ramble δεν είναι σίγουρο ότι ήσασταν εσείς. Κάντε κλικ στο «%@» στο Ramble.";
 "What you had copied before is gone." = "Ό,τι είχατε αντιγράψει πριν χάθηκε.";

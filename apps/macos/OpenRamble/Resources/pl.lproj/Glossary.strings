@@ -607,8 +607,6 @@
 "That didn’t work." = "To się nie udało.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Nic się nie zmieniło. Spróbuj ponownie bliżej Maca i w dobrym świetle.";
 "Nothing has changed." = "Nic się nie zmieniło.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Najpierw przeczytaj kilka krótkich linijek po angielsku, część z nich szeptem, żeby Ramble cię poznał.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "Najpierw wyszepcz kilka krótkich linijek po angielsku, żeby Ramble poznał twój szept.";
 "In your usual voice." = "Swoim zwykłym głosem.";
 "As quietly as you would beside a colleague." = "Tak cicho, jak obok kogoś z pracy.";
 "It’s too loud here. Try again, closer to the Mac." = "Za głośno tutaj. Jeszcze raz, bliżej Maca.";
@@ -633,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Pomija większość tego, co mówią inni, ale szept kogoś innego może trafić do tekstu.";
 "The saved sound can still have other voices in it." = "W zapisanym dźwięku nadal mogą być inne głosy.";
 "Uses the camera to understand your whisper in English." = "Używa kamery, aby zrozumieć Twój szept po angielsku.";
+"First add your voice." = "Najpierw dodaj swój głos.";
+"Add your voice again." = "Dodaj swój głos ponownie.";
+"Opens when you finish." = "Otworzy się, gdy skończysz.";
+"Starts with your next dictation." = "Zacznie działać przy następnym dyktowaniu.";
+"Turns on together with “%@”." = "Włącza się razem z „%@”.";
+"Needs the camera." = "Potrzebuje kamery.";
+"macOS blocks the camera." = "macOS blokuje kamerę.";
+"Last whisper without lip reading." = "Ostatni szept zapisano bez czytania z ruchu warg.";
 "To turn it off, say “%@”." = "Aby wyłączyć, powiedz „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nie ma pewności, czy to był Twój głos. Kliknij „%@” w Ramble.";
 "What you had copied before is gone." = "Poprzednia zawartość schowka przepadła.";

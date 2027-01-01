@@ -500,7 +500,7 @@ private struct AroundWords: View {
                 line, lead: ReadingCopy.lead(lesson.reading, looks: state.isReadingForLips),
                 isWhispered: lesson.reading.way == .whispered
             ))
-        } else if state.readingLesson != nil || state.lipsNeedFirst != .tryIt(.reading) {
+        } else if state.readingLesson != nil || !state.offersReading {
             let end = state.readingEnd
             title(ReadingCopy.title(end))
             lead(ReadingCopy.lead(end, knowsVoice: state.knowsVoice))

@@ -607,8 +607,6 @@
 "That didn’t work." = "Tas neizdevās.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Nekas nav mainījies. Mēģiniet vēlreiz tuvāk Mac un labā gaismā.";
 "Nothing has changed." = "Nekas nav mainījies.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Vispirms izlasiet dažas īsas rindas angliski, daļu no tām čukstus, lai Ramble jūs pazītu.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "Vispirms nočukstiet dažas īsas rindas angliski, lai Ramble pazītu jūsu čukstus.";
 "In your usual voice." = "Savā ierastajā balsī.";
 "As quietly as you would beside a colleague." = "Tikpat klusi kā blakus kolēģim.";
 "It’s too loud here. Try again, closer to the Mac." = "Šeit ir pārāk skaļi. Vēlreiz, tuvāk Mac datoram.";
@@ -633,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Nepieraksta lielāko daļu no tā, ko saka citi, bet cita cilvēka čuksti var nokļūt tekstā.";
 "The saved sound can still have other voices in it." = "Saglabātajā skaņā joprojām var būt dzirdamas citas balsis.";
 "Uses the camera to understand your whisper in English." = "Izmanto kameru, lai saprastu jūsu čukstus angliski.";
+"First add your voice." = "Vispirms pievienojiet savu balsi.";
+"Add your voice again." = "Pievienojiet savu balsi vēlreiz.";
+"Opens when you finish." = "Atvērsies, kad pabeigsiet.";
+"Starts with your next dictation." = "Sāks darboties nākamajā diktēšanas reizē.";
+"Turns on together with “%@”." = "Ieslēdzas kopā ar “%@”.";
+"Needs the camera." = "Vajadzīga kamera.";
+"macOS blocks the camera." = "macOS bloķē kameru.";
+"Last whisper without lip reading." = "Pēdējais čuksts pierakstīts, nelasot no lūpām.";
 "To turn it off, say “%@”." = "Lai izslēgtu, sakiet „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nav drošs, ka tas bijāt jūs. Noklikšķiniet uz „%@” programmā Ramble.";
 "What you had copied before is gone." = "Iepriekš nokopētā vairs nav.";

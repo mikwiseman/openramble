@@ -672,6 +672,7 @@ public final class AppState {
             case .preparing:
                 diagnostics.record(.dictationPreparing)
             case .listening:
+                (overlay as? any TakeShowing)?.shownTake.expectsLiveWords = showsLivePreview && livePreviewCover == nil
                 startGPUKeepAwake()
                 diagnostics.record(.dictationListening)
             case .transcribing:
@@ -808,6 +809,7 @@ public final class AppState {
             if isEngineReady { hasEngineBeenReady = true }
             if isEngineReady && lipReadingBuildEnabled {
                 syncLipLearningRuntime()
+                if !readsMyLips && has(.lips) { refreshScreenRecordingPermissions() }
                 askForLipsCamera()
             }
             let arbiter = engineArbiter
@@ -902,7 +904,7 @@ public final class AppState {
     public private(set) var isVoiceUpgradeOfferPresented = false { didSet { ask(upgradeRequest) } }
     var requestedPlace: WindowRequest? { didSet { ask(requestedPlace) } }
     /// The same for a sentence that was said to Ramble, while the next one is spoken.
-    @ObservationIgnored var placeOnceSilent: WindowRequest?
+    var placeOnceSilent: SwitchVisit?
     public private(set) var onboardingLaunchRequest: OnboardingLaunchRequest? { didSet { ask(welcomeRequest) } }
     /// Recording currently being diarized on-device, if any.
     public private(set) var diarizingRecordingID: UUID?
@@ -1773,8 +1775,8 @@ public final class AppState {
             tellMicrophonesOfTheVoice()
             voicePack.updatePlan()
             // Turned from Settings or the menu, too, while somebody speaks hands-free.
+            if dictationState == .listening { lipsStartNext = readsMyLips && !lipsRest }
             switchesMayDiffer()
-            showSwitchMarks()
         }
     }
 
@@ -1944,8 +1946,8 @@ public final class AppState {
             tellMicrophonesOfTheVoice()
             voicePack.updatePlan()
             askForLipsCamera()
+            if dictationState == .listening { lipsStartNext = readsMyLips && !lipsRest }
             switchesMayDiffer()
-            showSwitchMarks()
         }
     }
 
@@ -1961,9 +1963,9 @@ public final class AppState {
     var lipsAreReadyForTests: Bool?
     /// Nor does everyone in it write for one person (`lipsMaySee`).
     var lipsMaySeeForTests: Bool?
-    /// Which switches stand in the listening window (`lookAtSwitchesSoon`).
-    @ObservationIgnored var switchesInTheWindow: [MainSwitch]?
-    @ObservationIgnored var lookAtSwitches: Task<Void, Never>?
+    /// Only the capabilities are held for a take. Their explanations stay live.
+    var switchesInTheWindow: [MainSwitch]?
+    var lipsStartNext = false
 
     /// Whether the mouth in front of the camera has proven to be the person's, so that it
     /// may say words nobody heard (`KnownMouth`). This yes or no is all that is kept of it.
@@ -2381,7 +2383,7 @@ public final class AppState {
     private let announcer: any AccessibilityAnnouncing
     private let openSystemAudioSettingsPane: @MainActor () -> Void
     private let requestCamera: @MainActor () async -> Bool
-    @ObservationIgnored var lipsCameraWaits = false
+    var lipsCameraWaits = false
     private let playSystemAudioProbe: @Sendable () -> Void
     @ObservationIgnored private var lastProbeAt: ContinuousClock.Instant?
     @ObservationIgnored private var silentSystemProbeAt: ContinuousClock.Instant?
@@ -6036,7 +6038,7 @@ public final class AppState {
             // live states once, then let the panel's retry keep the flow
             // explicit instead of starting a recording behind their back.
             retryScreenRecordingSetup()
-        } else if lacksLipsCamera {
+        } else if lipReadingBuildEnabled && has(.lips) {
             refreshScreenRecordingPermissions()
         }
         // Coming back to the app is a cheap hint that dictation is near.

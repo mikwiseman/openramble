@@ -40,6 +40,31 @@ final class OneSmallWindowTests: XCTestCase {
         OverlayModel(announcer: announcer, noticeDuration: .seconds(60), outcomeDuration: .seconds(60))
     }
 
+    func testTheNextTakeInTheSameWindowHasNoOldSwitchTarget() async {
+        let model = model()
+        model.rest = .zero
+        model.show(.listening, elapsed: 0)
+        model.showSwitches(SwitchMark.Facts(lips: true, next: true).marks)
+        model.setPointed(true)
+        for _ in 0..<1000 where !model.isPointedAt { await Task.yield() }
+        XCTAssertTrue(model.isPointedAt)
+        let frame = CGRect(x: 0, y: 0, width: 320, height: NamedSwitches.row)
+        model.place(.lips, at: frame)
+        let point = CGPoint(x: frame.midX, y: frame.midY)
+        XCTAssertEqual(model.switchMark(at: point), .lips)
+        model.show(.transcribing, elapsed: 1)
+        model.showSwitches([])
+        model.show(.preparing, elapsed: 0)
+        model.show(.listening, elapsed: 0)
+        model.showSwitches(SwitchMark.Facts().marks)
+        model.setPointed(true)
+        for _ in 0..<1000 where !model.isPointedAt { await Task.yield() }
+        XCTAssertTrue(model.isPointedAt)
+        XCTAssertNil(model.switchMark(at: point))
+        XCTAssertEqual(model.content.switches.last?.line, .purpose)
+        model.hide()
+    }
+
     /// The window is made anew in the middle of what tells it. So by then all of the new take has to
     /// be there, and nothing of the last one.
     func testTheWindowHearsOfATakeWhenNothingOldIsLeft() {

@@ -42,8 +42,8 @@ enum MenuRow: Hashable {
 ///
 /// The shape of the answer is sections: the view joins them with dividers.
 /// Design rules the matrix encodes:
-/// - While a session runs, the menu is about the session. Nothing else can be
-///   acted on anyway, and a short menu is read faster mid-dictation.
+/// - The two switches are usable even while the person dictates. Changing
+///   microphone and pasting an earlier take wait until the end.
 /// - Transcribing is seconds and cannot be meaningfully cancelled from a menu
 ///   that takes longer to open; Escape still works.
 /// - Recognized text recovery and retained audio are different promises. Text
@@ -124,10 +124,12 @@ enum MenuSections {
             }
             if recordingState == .idle {
                 sections.append([.copyLast, .startRecording, .startScreenRecording])
-                sections.append([.microphonePicker] + switches.map(MenuRow.turn))
             }
         }
 
+        let hearing = state == .idle && recordingState == .idle ? [MenuRow.microphonePicker] : []
+        let choices = hearing + switches.map(MenuRow.turn)
+        if !choices.isEmpty { sections.append(choices) }
         sections.append([.openRamble, .quit])
         return sections
     }

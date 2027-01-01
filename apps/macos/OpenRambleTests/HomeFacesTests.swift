@@ -76,49 +76,18 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertEqual(OneDownload(received: 4_000_000, total: 8_000_000).label, "4 of 8 MB")
     }
 
-    /// The camera and the download are said before the first of them, and nobody is
-    /// asked twice about what they have.
-    func testTheQuestionSaysOnlyWhatIsNew() throws {
-        for isOnlyMe in [true, false] {
-            XCTAssertNil(
-                LipsQuestion(bytes: 0, asksForCamera: false, isOnlyMe: isOnlyMe, first: .nothing, language: .english),
-                "both switches are seen to go on"
-            )
+    func testTheQuestionIsOnlyAboutTheDownload() throws {
+        let bytes: Int64 = 995_000_000
+        for language in AppLanguage.allCases {
+            XCTAssertNil(LipsQuestion(bytes: 0, bringsOnlyMe: true, language: language))
+            let words = try XCTUnwrap(LipsQuestion(bytes: bytes, bringsOnlyMe: true, language: language)).words
+            let mark = SwitchMark.Facts(lipFiles: .missing(bytes)).mark(.lips)
+            XCTAssertTrue(words.contains(mark.explanation(language: language)))
+            XCTAssertTrue(words.contains(LipsQuestion.alsoOnlyMe(language: language)))
+            XCTAssertFalse(words.contains(ReadsMyLipsCopy.learns(language: language)))
+            let alone = try XCTUnwrap(LipsQuestion(bytes: bytes, bringsOnlyMe: false, language: language)).words
+            XCTAssertFalse(alone.contains(LipsQuestion.alsoOnlyMe(language: language)))
         }
-        let all = try XCTUnwrap(LipsQuestion(
-            bytes: 1_424_000_000, asksForCamera: true, isOnlyMe: false, first: .voice, language: .english
-        )).words
-        XCTAssertTrue(all.hasPrefix("Ramble also looks at your lips, to understand your whisper better when others talk. The camera is on only while you dictate, and no picture is saved. One download, 1.42"), all)
-        XCTAssertTrue(all.hasSuffix("First read a few lines aloud, so that Ramble knows you."), all)
-        let learns = try XCTUnwrap(LipsQuestion(
-            bytes: 0, asksForCamera: false, isOnlyMe: true, first: .nothing, willLearn: true, language: .english
-        ), "nobody is learned without having read it").words
-        XCTAssertTrue(learns.hasSuffix("Ramble learns how your lips move. It keeps only numbers, only on this Mac."), learns)
-        let known = try XCTUnwrap(LipsQuestion(
-            bytes: 0, asksForCamera: true, isOnlyMe: false, first: .nothing, language: .english
-        )).words
-        XCTAssertEqual(
-            known,
-            "Ramble also looks at your lips, to understand your whisper better when others talk. The camera is on only while you dictate, "
-                + "and no picture is saved. This also turns on “Only me”."
-        )
-        for (first, end) in [
-            (LipsQuestion.First.sixLines, "First read a few short lines in English, some of them whispered, so that Ramble knows you."),
-            (.threeWhispers, "First whisper a few short lines in English, so that Ramble knows your whisper."),
-        ] {
-            let read = try XCTUnwrap(LipsQuestion(
-                bytes: 0, asksForCamera: false, isOnlyMe: true, first: first, language: .english
-            )).words
-            XCTAssertTrue(read.hasSuffix("no picture is saved. \(end)"), read)
-        }
-        let chosen = try XCTUnwrap(LipsQuestion(
-            bytes: 0, asksForCamera: false, isOnlyMe: false, first: .threeWhispers, language: .english
-        )).words
-        XCTAssertTrue(chosen.hasSuffix("knows your whisper. This also turns on “Only me”."), chosen)
-        XCTAssertEqual(LipsQuestion.First(nil, knowsVoice: true), .nothing)
-        XCTAssertEqual(LipsQuestion.First(.page(.teachVoice), knowsVoice: false), .voice)
-        XCTAssertEqual(LipsQuestion.First(.tryIt(.reading), knowsVoice: false), .sixLines)
-        XCTAssertEqual(LipsQuestion.First(.tryIt(.reading), knowsVoice: true), .threeWhispers)
     }
 
     /// In a low window the pictures give way. The words, which are longer in most languages than in
@@ -162,7 +131,6 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertFalse(state.canLearnLipsFromDictations)
         XCTAssertFalse(state.asksToLearnLips)
         XCTAssertNotEqual(state.lipsHelp, .mayLearn)
-        XCTAssertNotEqual(state.lipsQuestion?.willLearn, true)
         XCTAssertFalse(state.lipsQuestion?.words.contains(ReadsMyLipsCopy.learns()) ?? false)
         state.lipsMayLearn = true
         XCTAssertNil(state.syncEverydayLips())
@@ -203,13 +171,13 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertTrue(state.asksToLearnLips)
         XCTAssertNil(state.syncEverydayLips(), "until then nothing is kept")
 
-        XCTAssertEqual(state.lipsQuestion?.willLearn, true, "whoever turns them on reads what is learned")
+        XCTAssertFalse(state.lipsQuestion?.words.contains(ReadsMyLipsCopy.learns()) ?? false)
         _ = state.turnOnLips()
         XCTAssertNil(state.lipsMayLearn, "other buttons turn them on, too, and say nothing of it")
 
         state.lipsMayLearn = false
         XCTAssertFalse(state.asksToLearnLips)
-        XCTAssertNotEqual(state.lipsQuestion?.willLearn, true, "a no is a no")
+        XCTAssertNotEqual(state.lipsHelp, .mayLearn)
         let row = ReadsMyLipsRow(state: state, window: WindowModel())
         XCTAssertFalse(row.hint.contains(ReadsMyLipsCopy.learns()))
         state.lipsMayLearn = true
@@ -222,9 +190,31 @@ final class HomeFacesTests: XCTestCase {
 
     // MARK: One click
 
+    func testAskingToDownloadWaitsUntilThePersonFinishes() async throws {
+        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
+        let state = try await makeState(downloader: harness.downloader, knowsVoice: false)
+        try await waitUntil { state.isEngineReady }
+        await harness.capture.setBufferedSamples(MadeUpVoice.samples(seconds: 2, seed: 7))
+        harness.monitor.onPress?()
+        try await waitUntil { state.dictationState == .listening }
+        state.turnFromTheWindow(.lips)
+        XCTAssertEqual(state.switchMark(.lips).line, .after)
+        XCTAssertNil(state.requestedPlace)
+        XCTAssertFalse(state.readsMyLips)
+        XCTAssertTrue(state.voicePack.asked.isEmpty)
+        harness.monitor.onRelease?()
+        try await waitUntil { state.dictationState == .idle && state.requestedPlace == .askAboutLips }
+        XCTAssertEqual(state.switchMark(.lips).line, .download(8))
+        XCTAssertTrue(state.voicePack.asked.isEmpty)
+    }
+
     func testOneClickOnTheLipsBringsEverythingTheyNeed() async throws {
         let state = try await makeState(downloader: OneFile(folder: harness.root))
         XCTAssertNotNil(state.lipsQuestion)
+        XCTAssertEqual(state.turn(.lips, on: true), .askAboutLips)
+        XCTAssertFalse(state.readsMyLips)
+        XCTAssertEqual(state.switchMark(.lips).line, .download(8))
+        XCTAssertTrue(state.voicePack.asked.isEmpty)
         XCTAssertEqual(state.lipsHelp, .nothing)
 
         XCTAssertNil(state.turnOnLips(), "the voice and the whisper are known, so nothing has to be read first")
@@ -313,16 +303,17 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertNil(state.secondEarSource()?.lipListeners)
     }
 
-    func testAVoiceThatNobodyTaughtIsTaughtFirst() async throws {
+    func testAVoiceIsRequiredOnlyForOnlyMe() async throws {
         let state = try await makeState(downloader: OneFile(folder: harness.root), knowsVoice: false)
         XCTAssertEqual(state.onlyMeNeedsFirst, .page(.teachVoice))
         XCTAssertEqual(state.turnOnOnlyMe(), .page(.teachVoice))
-        XCTAssertEqual(state.turnOnLips(), .tryIt(.reading), "one reading teaches the voice, the whisper and the mouth")
-        XCTAssertEqual(state.lipsNeedFirst, .tryIt(.reading))
+        XCTAssertNil(state.turnOnLips())
+        XCTAssertTrue(state.offersReading)
         // Its lines are dictations, and without the key nobody can read them.
         harness.permissions.accessibilityGranted = false
         state.refreshPermissions()
-        XCTAssertEqual(state.turnOnLips(), .page(.teachVoice))
+        XCTAssertNil(state.turnOnLips())
+        XCTAssertFalse(state.offersReading)
         XCTAssertTrue(state.readsMyLips)
         XCTAssertFalse(state.voiceLockEnabled, "a lock without a voice holds every dictation back")
         try await waitUntil { state.voicePack.asked.isEmpty }
@@ -330,19 +321,23 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertFalse(state.lipsNeedVoiceLock)
     }
 
-    /// The voice is known and the whisper isn't: three lines, and whoever leaves them isn't led
-    /// there by the switch once more.
-    func testAWhisperThatNobodyTaughtIsReadOnce() async throws {
+    /// The optional reading stays available even after leaving it.
+    func testTheSwitchNeverOpensTheWhisperLesson() async throws {
         let state = try await makeState(downloader: OneFile(folder: harness.root), knowsWhisper: false)
         XCTAssertNil(state.onlyMeNeedsFirst)
-        XCTAssertEqual(state.turnOnLips(), .tryIt(.reading))
+        XCTAssertNil(state.turnOnLips())
+        XCTAssertTrue(state.offersReading)
         XCTAssertTrue(state.isVoiceLockActive)
         state.beginReading()
         XCTAssertEqual(state.readingLesson?.reading.way, .whispered)
         XCTAssertTrue(state.isReadingLines)
         state.leaveReading()
         XCTAssertFalse(state.isReadingLines)
-        XCTAssertNil(state.turnOnLips())
+        XCTAssertTrue(state.offersReading)
+        try await waitUntil { state.voicePack.asked.isEmpty }
+        XCTAssertNil(state.turn(.lips, on: false))
+        XCTAssertNil(state.turn(.lips, on: true))
+        XCTAssertTrue(state.switchMark(.lips).isOn)
         XCTAssertNil(state.turnOnOnlyMe())
     }
 
@@ -351,7 +346,8 @@ final class HomeFacesTests: XCTestCase {
     func testLeavingReadingBeforeAVoiceIsSavedForgetsTheMouth() async throws {
         let state = try await makeState(downloader: OneFile(folder: harness.root), knowsVoice: false)
         state.refreshScreenRecordingPermissions()
-        XCTAssertEqual(state.turnOnLips(), .tryIt(.reading))
+        XCTAssertNil(state.turnOnLips())
+        XCTAssertTrue(state.offersReading)
         try await waitUntil { state.voicePack.asked.isEmpty }
         state.beginReading()
         let lesson = try XCTUnwrap(state.readingLesson)
@@ -369,7 +365,8 @@ final class HomeFacesTests: XCTestCase {
     func testWhoTurnsOnlyMeOffWhileReadingHasTurnedItOff() async throws {
         let state = try await makeState(downloader: OneFile(folder: harness.root), knowsVoice: false)
         state.refreshScreenRecordingPermissions()
-        XCTAssertEqual(state.turnOnLips(), .tryIt(.reading))
+        XCTAssertNil(state.turnOnLips())
+        XCTAssertTrue(state.offersReading)
         try await waitUntil { state.voicePack.asked.isEmpty }
         state.beginReading()
         let lesson = try XCTUnwrap(state.readingLesson)

@@ -263,19 +263,19 @@ final class LearnLipsAppTests: XCTestCase {
         }
         let withCameraOff = rows(lips: true, learning: false)
         let withCameraOn = rows(lips: true, learning: true)
-        let withoutRow = rows(lips: false, learning: true)
+        let withoutSwitch = rows(lips: false, learning: true)
         XCTAssertTrue(withCameraOff.contains(.readsMyLips))
         XCTAssertFalse(withCameraOff.contains(.learnMyLips))
         XCTAssertTrue(withCameraOn.contains(.readsMyLips))
         XCTAssertTrue(withCameraOn.contains(.learnMyLips))
-        XCTAssertFalse(withoutRow.contains(.readsMyLips))
-        XCTAssertFalse(withoutRow.contains(.learnMyLips))
+        XCTAssertTrue(withoutSwitch.contains(.readsMyLips))
+        XCTAssertFalse(withoutSwitch.contains(.learnMyLips))
         XCTAssertEqual(Setting.readsMyLips.group, .dictation, "the switch is on the first page")
         XCTAssertEqual(Setting.learnMyLips.group, .ramble)
         XCTAssertTrue(Setting.matching("lips", showsReadsMyLips: true, showsLearnMyLips: false).contains(.readsMyLips))
         XCTAssertFalse(Setting.matching("lips", showsReadsMyLips: true, showsLearnMyLips: false).contains(.learnMyLips))
         XCTAssertTrue(Setting.matching("lips", showsReadsMyLips: true, showsLearnMyLips: true).contains(.learnMyLips))
-        XCTAssertFalse(Setting.matching("lips", showsReadsMyLips: false, showsLearnMyLips: true).contains(.readsMyLips))
+        XCTAssertTrue(Setting.matching("lips", showsReadsMyLips: false, showsLearnMyLips: true).contains(.readsMyLips))
 
         let empty = LearnLipsSummary.empty
         XCTAssertNil(LipLearningWords.hint(for: empty))
@@ -928,7 +928,7 @@ final class LearnLipsAppTests: XCTestCase {
                 }
             }
             let rows = shownRows()
-            XCTAssertEqual(rows.contains(.readsMyLips), buildEnabled)
+            XCTAssertTrue(rows.contains(.readsMyLips))
             XCTAssertEqual(rows.contains(.learnMyLips), !buildEnabled)
 
             let matches = Setting.matching(
@@ -937,7 +937,7 @@ final class LearnLipsAppTests: XCTestCase {
                 showsLearnMyLips: state.showsLearnMyLipsSetting,
                 showsForgetLips: state.showsForgetLearnedLipsSetting
             )
-            XCTAssertEqual(matches.contains(.readsMyLips), buildEnabled)
+            XCTAssertTrue(matches.contains(.readsMyLips))
             XCTAssertEqual(matches.contains(.learnMyLips), !buildEnabled)
 
             let finds = ListFind.matching(
@@ -948,7 +948,7 @@ final class LearnLipsAppTests: XCTestCase {
                 showsLearnMyLips: state.showsLearnMyLipsSetting,
                 showsForgetLips: state.showsForgetLearnedLipsSetting
             )
-            XCTAssertEqual(finds.contains(.setting(.readsMyLips)), buildEnabled)
+            XCTAssertTrue(finds.contains(.setting(.readsMyLips)))
             XCTAssertEqual(finds.contains(.setting(.learnMyLips)), !buildEnabled)
 
             let voiceHits = VoiceCommand.parse(

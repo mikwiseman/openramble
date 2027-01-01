@@ -607,8 +607,6 @@
 "That didn’t work." = "Не се получи.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Нищо не се е променило. Опитайте пак по-близо до Mac и на добра светлина.";
 "Nothing has changed." = "Нищо не се е променило.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Първо прочетете няколко кратки реда на английски, някои от тях шепнешком, за да ви познава Ramble.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "Първо прошепнете няколко кратки реда на английски, за да познава Ramble шепота ви.";
 "In your usual voice." = "С обичайния си глас.";
 "As quietly as you would beside a colleague." = "Толкова тихо, колкото бихте шепнали до колега.";
 "It’s too loud here. Try again, closer to the Mac." = "Тук е твърде шумно. Още веднъж, по-близо до Mac.";
@@ -633,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Пропуска повечето от това, което казват другите, но чужд шепот може да попадне в текста.";
 "The saved sound can still have other voices in it." = "В запазения звук пак може да се чуват други гласове.";
 "Uses the camera to understand your whisper in English." = "Използва камерата, за да разбира шепота ви на английски.";
+"First add your voice." = "Първо добавете гласа си.";
+"Add your voice again." = "Добавете гласа си отново.";
+"Opens when you finish." = "Ще се отвори, когато приключите.";
+"Starts with your next dictation." = "Започва от следващата диктовка.";
+"Turns on together with “%@”." = "Включва се заедно с „%@“.";
+"Needs the camera." = "Нужна е камера.";
+"macOS blocks the camera." = "macOS блокира камерата.";
+"Last whisper without lip reading." = "Последният шепот беше без четене по устните.";
 "To turn it off, say “%@”." = "За да го изключите, кажете „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble не е сигурен, че бяхте вие. Щракнете върху „%@“ в Ramble.";
 "What you had copied before is gone." = "Копираното преди това вече го няма.";
