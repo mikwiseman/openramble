@@ -72,11 +72,122 @@ final class BetterEnglishOfferTests: XCTestCase {
         XCTAssertNil(state.homeOffer)
     }
 
+    /// Ordinary Russian dictation offers the Russian model quietly on Home after the
+    /// third Russian dictation, with size and plain copy; nothing downloads without a click,
+    /// and one click downloads and switches it on.
+    func testTheThirdRussianDictationOffersTheRussianModelAndOneClickSwitchesItOn() async throws {
+        let state = try await makeState(models: [.englishHelper, .russianHelper])
+        state.checksWordsTwice = false
+        harness.transcription.text = Self.russian
+
+        for _ in 1..<RussianModelOfferPolicy.requiredDictations {
+            try await dictate(state, whispered: false)
+            XCTAssertNil(state.homeOffer)
+            XCTAssertEqual(state.voicePack.asked, [])
+        }
+
+        try await dictate(state, whispered: false)
+        let offer = try XCTUnwrap(state.homeOffer)
+        XCTAssertEqual(offer.kind, .betterRussian)
+        XCTAssertTrue(offer.message.contains("7 MB"), offer.message)
+        XCTAssertEqual(offer.dismissTitle, L10n.tr("Not now"))
+        XCTAssertEqual(state.voicePack.asked, [], "nothing comes without a click")
+        XCTAssertTrue(state.shownLanguageModels.contains(.russian), "stays findable in Settings")
+
+        state.openVoiceOffer(.betterRussian)
+        XCTAssertTrue(state.checksWordsTwice, "one click switches it on")
+        XCTAssertEqual(state.voicePack.asked, [[.russianHelper]])
+        XCTAssertEqual(state.russianGetsBetter?.isOnItsWay, true)
+        XCTAssertNil(state.shownHomeOffer)
+        XCTAssertNil(state.requestedPlace, "the person stays where they are")
+
+        now += 2 * 86_400
+        try await dictate(state, whispered: false)
+        XCTAssertNil(state.homeOffer, "it is on its way")
+    }
+
+    /// "Not now" clears the Russian offer and suppresses it for good, while keeping
+    /// the switch findable in Settings.
+    func testNotNowOnTheRussianOfferIsRespectedForGood() async throws {
+        let state = try await makeState(models: [.englishHelper, .russianHelper])
+        harness.transcription.text = Self.russian
+
+        for _ in 0..<RussianModelOfferPolicy.requiredDictations {
+            try await dictate(state, whispered: false)
+        }
+        XCTAssertEqual(state.homeOffer?.kind, .betterRussian)
+        state.dismissVoiceOffer(.betterRussian)
+        XCTAssertNil(state.homeOffer)
+        XCTAssertEqual(state.voicePack.asked, [])
+        XCTAssertTrue(state.shownLanguageModels.contains(.russian))
+
+        now += 30 * 86_400
+        try await dictate(state, whispered: false)
+        XCTAssertNil(state.homeOffer)
+        try await dictate(state, whispered: true)
+        XCTAssertNil(state.homeOffer, "whisper path respects Not now too")
+    }
+
+    /// Short disk space holds off the Russian offer until room frees up, and once seen
+    /// on Home it never repeats from ordinary Russian speech.
+    func testRussianOfferHoldsOffWhenShortOfDiskSpaceAndShowsOnce() async throws {
+        let state = try await makeState(models: [.englishHelper, .russianHelper])
+        state.voiceOfferFreeSpaceBytes = { 500_000_000 }
+        harness.transcription.text = Self.russian
+        for _ in 0..<RussianModelOfferPolicy.requiredDictations {
+            try await dictate(state, whispered: false)
+            XCTAssertNil(state.homeOffer)
+        }
+        state.voiceOfferFreeSpaceBytes = { 10_000_000_000 }
+        try await dictate(state, whispered: false)
+        XCTAssertEqual(state.homeOffer?.kind, .betterRussian)
+        state.homeOfferWasSeen()
+        now += 30 * 86_400
+        try await dictate(state, whispered: false)
+        XCTAssertNil(state.homeOffer)
+    }
+
+    /// An 8 GB Mac cannot run the second Russian model, so it is never offered
+    /// and never stores Russian dictation counts.
+    func testRussianOfferNeverAppearsOnAnEightGigabyteMac() async throws {
+        let small = try await makeState(models: [.englishHelper, .russianHelper], memory: 8 << 30)
+        harness.transcription.text = Self.russian
+        for _ in 0..<RussianModelOfferPolicy.requiredDictations {
+            try await dictate(small, whispered: false)
+            XCTAssertNil(small.homeOffer)
+        }
+        XCTAssertEqual(small.voiceOfferState.russianDictations, 0)
+        XCTAssertFalse(small.shownLanguageModels.contains(.russian))
+    }
+
+    /// Both offers never appear at the same time, nor on the same day.
+    func testRussianOfferNeverAppearsAlongsideOrOnTheSameDayAsEnglishOffer() async throws {
+        let state = try await makeState(models: [.englishHelper, .russianHelper])
+        state.voiceOfferFreeSpaceBytes = { 10_000_000_000 }
+        harness.transcription.text = "We should call the printer tomorrow and ask about the paper."
+        try await dictate(state, whispered: true)
+        XCTAssertEqual(state.homeOffer?.kind, .betterEnglish)
+        harness.transcription.text = Self.russian
+        for _ in 0..<RussianModelOfferPolicy.requiredDictations {
+            try await dictate(state, whispered: false)
+            XCTAssertEqual(state.homeOffer?.kind, .betterEnglish, "existing unseen offer stays alone")
+        }
+        state.homeOfferWasSeen()
+        try await dictate(state, whispered: false)
+        XCTAssertNil(state.homeOffer, "not on the same day as the English offer")
+        now += 86_400
+        try await dictate(state, whispered: false)
+        XCTAssertEqual(state.homeOffer?.kind, .betterRussian)
+    }
+
     // MARK: Helpers
 
     private static let russian = "Позвони, пожалуйста, завтра в типографию и спроси про бумагу."
 
-    private func makeState(models: [VoiceBundleItem] = [.englishHelper]) async throws -> AppState {
+    private func makeState(
+        models: [VoiceBundleItem] = [.englishHelper],
+        memory: UInt64 = 16 << 30
+    ) async throws -> AppState {
         #if !arch(arm64)
         throw XCTSkip("A second reading needs Apple silicon")
         #endif
@@ -84,6 +195,7 @@ final class BetterEnglishOfferTests: XCTestCase {
         harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
         harness.transcription.text = "We should call the printer tomorrow and ask about the paper."
         let state = harness.makeState()
+        state.secondEars.memory = memory
         state.voicePack.open(VoicePackStore(
             modelsRoot: try AppPaths(root: harness.root).models(),
             manifests: Dictionary(uniqueKeysWithValues: models.map { ($0, ModelManifest(
@@ -91,7 +203,7 @@ final class BetterEnglishOfferTests: XCTestCase {
                 runtimeVersion: "test", quantization: "test", license: "MIT",
                 files: [.init(path: "model.gguf", byteCount: 7_000_000, sha256: String(repeating: "1", count: 64))]
             )) }),
-            downloader: harness.downloader, retryDelay: .zero, memory: 16 << 30
+            downloader: harness.downloader, retryDelay: .zero, memory: memory
         ))
         state.voiceOfferClock = { [weak self] in self?.now ?? .distantPast }
         await state.refreshModelState()

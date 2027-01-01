@@ -146,7 +146,7 @@ public enum StorageInventory {
             FileEntry(
                 name: "voice-offer-state.json",
                 match: .exact(VoiceOfferStateStore.fileName),
-                what: "Post-dictation voice and whisper offer counts and dates",
+                what: "Post-dictation voice, whisper, and model offer counts and dates",
                 deletedBy: [.forgetMyVoice, .deleteAll],
                 mode: 0o600,
                 backup: .excluded

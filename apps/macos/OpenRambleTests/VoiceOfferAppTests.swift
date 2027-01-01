@@ -159,7 +159,9 @@ final class VoiceOfferAppTests: XCTestCase {
                 let offer = VoiceOffer(kind: kind, megabytes: 994, language: language)
                 XCTAssertTrue(offer.message.contains("994"), "\(language)")
                 XCTAssertFalse([voice, whisper].contains(offer.actionTitle), "\(language)")
+                XCTAssertEqual(offer.dismissTitle, L10n.tr("Not now", language: language), "\(language)")
             }
+            XCTAssertNil(VoiceOffer(kind: .voice, language: language).dismissTitle)
         }
         XCTAssertTrue(VoiceOffer.size(995, language: .russian).hasSuffix("МБ."), VoiceOffer.size(995, language: .russian))
     }

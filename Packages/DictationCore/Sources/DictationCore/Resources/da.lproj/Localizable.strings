@@ -809,7 +809,7 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Tilføj din hvisken, så forstår Ramble den bedre, når andre taler.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Hvisker du? Ramble laver færre fejl, når den kender din hvisken.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Hvisker du på engelsk? En bedre talemodel laver færre fejl.";
-"Whispering in Russian? You can try a second speech model." = "Hvisker du på russisk? Du kan prøve en anden talemodel.";
+"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "En bedre talemodel til russisk laver færre fejl, især i støj og når andre taler.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble er ikke sikker på, at det var dig. Ikke indsat.";

@@ -232,7 +232,13 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .recordKeys: [L10n.tr("Record", language: language)]
         case .aiApps, .commandLine: [L10n.tr("Integrations", language: language)]
         case .credits: [L10n.mac("Credits", language: language)]
-        case .speechModel: [L10n.mac("Extra downloads", language: language), L10n.mac("Learn from my dictations", language: language)]
+        case .speechModel:
+            [
+                L10n.mac("Extra downloads", language: language),
+                L10n.mac("Learn from my dictations", language: language),
+                L10n.mac("More accurate Russian", language: language),
+                L10n.mac("More accurate English", language: language),
+            ]
         default: []
         }
     }
