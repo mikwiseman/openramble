@@ -100,6 +100,21 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }
 
+    /// The app gives the judge 400 ms from the key-up, and a busy machine can spend all
+    /// of them before it is asked. Only the test of that end keeps them.
+    private static func source(
+        judge: any WhisperOwnerJudging,
+        timeout: Duration = .seconds(30),
+        microphoneChanged: Bool = false,
+        usualVoiceProvenOnActiveMic: Bool = true,
+        isOwnerValid: @escaping @MainActor @Sendable () -> Bool = { true }
+    ) -> WhisperOwnerSource {
+        WhisperOwnerSource(
+            judge: judge, timeout: timeout, microphoneChanged: microphoneChanged,
+            usualVoiceProvenOnActiveMic: usualVoiceProvenOnActiveMic, isOwnerValid: isOwnerValid
+        )
+    }
+
     private actor RawThreeMicCapture: AudioCapturing {
         let file = URL.temporaryDirectory.appending(path: "whisper-owner-\(UUID().uuidString).wav")
         let samples: [Float]
@@ -379,7 +394,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             },
             secondEar: ear,
             draftHold: DraftHoldSource(recordedLikeness: { _ in 0.70 }, spokenLikeness: { _ in 0.18 }),
-            whisperOwner: WhisperOwnerSource(judge: judge),
+            whisperOwner: Self.source(judge: judge),
             pipeline: pipeline
         )
 
@@ -417,7 +432,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             },
             secondEar: ear,
             draftHold: DraftHoldSource(spokenLikeness: { _ in 0.15 }),
-            whisperOwner: WhisperOwnerSource(judge: judge)
+            whisperOwner: Self.source(judge: judge)
         )
 
         XCTAssertEqual(judge.askCount, 1)
@@ -449,7 +464,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             secondEar: ear,
             draftHold: DraftHoldSource(ownLoudnessDBFS: -20.0, recordedLikeness: { _ in 0.18 }, spokenLikeness: { _ in 0.18 }),
             // Not about the deadline, which a slow machine misses when this is its first take.
-            whisperOwner: WhisperOwnerSource(judge: judge, timeout: .seconds(10)),
+            whisperOwner: Self.source(judge: judge, timeout: .seconds(10)),
             ownLoudness: -20.0,
             inputLevel: -6.0
         )
@@ -504,7 +519,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             transcribeSamples: { _ in
                 ASRResult(text: "the other person spoke", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
             },
-            secondEar: ear, whisperOwner: WhisperOwnerSource(judge: judge),
+            secondEar: ear, whisperOwner: Self.source(judge: judge),
             configure: { $0.expectsEnglish = true }
         )
         XCTAssertEqual(judge.askCount, 1)
@@ -745,7 +760,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                         usedSpeakerConditioning: true
                     )
                 },
-                secondEar: ear, whisperOwner: WhisperOwnerSource(judge: judge), configure: { $0.expectsEnglish = true }
+                secondEar: ear, whisperOwner: Self.source(judge: judge), configure: { $0.expectsEnglish = true }
             )
             XCTAssertEqual(out.typed, typed)
             XCTAssertNil(out.leftOut)
@@ -824,7 +839,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
     /// The same where nobody else is in the sound. An unsure whisper goes in there without a question, but not one that
     /// Ramble has compared: it knows the person's whisper, or the judge has said no.
     func testAWhisperThatIsUnlikeThePersonsWaitsAlsoWhereItIsTheOnlyOne() async throws {
-        let words = "Call him in march", judge = WhisperOwnerSource(judge: PretendJudge { _, _ in
+        let words = "Call him in march", judge = Self.source(judge: PretendJudge { _, _ in
             WhisperOwnerAnswer(lands: false, score: 0.1, spoken: false, clearest: Self.clearestAudio)
         })
         for (likeness, own) in [(0.1, -20.0), (0.1, -45.0), (0.5, -45.0)] as [(Float, Double)] {
@@ -994,7 +1009,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                     secondEar: Self.withLips(second: "sun the few flies", own: own),
                     draftHold: review ? DraftHoldSource(recordedLikeness: { _ in 0.7 }, spokenLikeness: { _ in 0.7 }) : nil,
                     whisperOwner: judge.map { lands in
-                        WhisperOwnerSource(judge: PretendJudge { _, _ in
+                        Self.source(judge: PretendJudge { _, _ in
                             WhisperOwnerAnswer(lands: lands, score: lands ? 0.9 : 0.1, spoken: false, clearest: Self.clearestAudio)
                         })
                     },
@@ -1747,7 +1762,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
     }
 
     private static func judge(lands: Bool) -> WhisperOwnerSource {
-        WhisperOwnerSource(judge: PretendJudge { _, _ in
+        Self.source(judge: PretendJudge { _, _ in
             WhisperOwnerAnswer(lands: lands, score: lands ? 0.9 : 0.1, spoken: false, clearest: Self.clearestAudio)
         })
     }
@@ -2479,7 +2494,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                                   audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
                     },
                     secondEar: ear, draftHold: review ? DraftHoldSource(spokenLikeness: { _ in 0.2 }) : nil,
-                    whisperOwner: WhisperOwnerSource(judge: judge), pipeline: TextPipeline(allowPressReturnCommand: true)
+                    whisperOwner: Self.source(judge: judge), pipeline: TextPipeline(allowPressReturnCommand: true)
                 )
                 XCTAssertEqual(judge.askCount, 1)
                 // The network and the judge stand against each other: a click decides, and
@@ -2637,7 +2652,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                     ASRResult(text: samples == Self.clearestAudio ? "a quiet word" : "...",
                               audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
                 },
-                secondEar: ear, whisperOwner: WhisperOwnerSource(judge: judge), configure: { $0.expectsEnglish = true }
+                secondEar: ear, whisperOwner: Self.source(judge: judge), configure: { $0.expectsEnglish = true }
             )
             XCTAssertEqual(out.typed, [])
             XCTAssertEqual(out.leftOut, miss ? "A quiet word" : nil)
@@ -2661,7 +2676,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             transcribeSamples: { _ in
                 ASRResult(text: "", audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
             },
-            secondEar: ear, whisperOwner: WhisperOwnerSource(judge: judge),
+            secondEar: ear, whisperOwner: Self.source(judge: judge),
             configure: { controller in
                 controller.expectsEnglish = true
                 controller.transcribeOrdinarySamples = { samples in
@@ -2761,7 +2776,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 ASRResult(text: "todays whisper words", words: [], audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
             },
             draftHold: DraftHoldSource(spokenLikeness: { _ in 0.15 }),
-            whisperOwner: WhisperOwnerSource(judge: emptyArrayJudge)
+            whisperOwner: Self.source(judge: emptyArrayJudge)
         )
         XCTAssertEqual(out1.typed, ["Todays whisper words"])
         XCTAssertNil(out1.finished.first?.holdReason)
@@ -2778,10 +2793,30 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 return ASRResult(text: text, words: [], audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
             },
             draftHold: DraftHoldSource(spokenLikeness: { _ in 0.15 }),
-            whisperOwner: WhisperOwnerSource(judge: silentReadJudge)
+            whisperOwner: Self.source(judge: silentReadJudge)
         )
         XCTAssertEqual(out2.typed, ["Todays whisper words"])
         XCTAssertNil(out2.finished.first?.holdReason)
+    }
+
+    func testAJudgeWhoseTimeIsSpentIsNotAskedAndTodaysWayDecides() async throws {
+        let raw = Self.raw48()
+        let judge = PretendJudge { _, _ in
+            WhisperOwnerAnswer(lands: false, score: 0.08, spoken: false, clearest: Self.clearestAudio)
+        }
+        let out = try await runTake(
+            samples: Self.acousticWhisper,
+            rawAudio: raw,
+            transcribeSamples: { _ in
+                ASRResult(text: "todays whisper words", words: [], audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+            },
+            draftHold: DraftHoldSource(spokenLikeness: { _ in 0.15 }),
+            whisperOwner: WhisperOwnerSource(judge: judge),
+            spent: .seconds(1)
+        )
+        XCTAssertEqual(judge.askCount, 0)
+        XCTAssertTrue(raw.isEmpty, "raw 3-mic memory must be freed when nobody is asked")
+        XCTAssertEqual(out.typed, ["Todays whisper words"])
     }
 
     // MARK: - Cancel, ordinary take, long take
@@ -2808,7 +2843,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             overlay: FakeOverlay(),
             sounds: FakeSounds()
         )
-        controller.whisperOwner = { _ in WhisperOwnerSource(judge: judge, timeout: .seconds(5)) }
+        controller.whisperOwner = { _ in Self.source(judge: judge, timeout: .seconds(5)) }
 
         controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
         for _ in 0..<20_000 where controller.state != .listening { try await Task.sleep(for: .milliseconds(3)) }
@@ -2855,7 +2890,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             },
             secondEar: ear,
             draftHold: DraftHoldSource(recordedLikeness: { _ in 0.72 }, spokenLikeness: { _ in 0.72 }),
-            whisperOwner: WhisperOwnerSource(judge: judge)
+            whisperOwner: Self.source(judge: judge)
         )
 
         XCTAssertEqual(judge.askCount, 0)
@@ -2884,7 +2919,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 )
             },
             draftHold: DraftHoldSource(recordedLikeness: { _ in 0.30 }, spokenLikeness: { _ in 0.20 }),
-            whisperOwner: WhisperOwnerSource(judge: judge)
+            whisperOwner: Self.source(judge: judge)
         )
 
         XCTAssertEqual(judge.askCount, 0)
@@ -2911,7 +2946,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 recordedLikeness: { _ in 0.30 },
                 spokenLikeness: { _ in 0.65 }
             ),
-            whisperOwner: WhisperOwnerSource(
+            whisperOwner: Self.source(
                 judge: changedJudge,
                 microphoneChanged: true,
                 usualVoiceProvenOnActiveMic: false
@@ -2934,7 +2969,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 ASRResult(text: "bluetooth whisper", words: [], audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
             },
             draftHold: DraftHoldSource(recordedLikeness: { _ in 0.30 }, spokenLikeness: { _ in 0.20 }),
-            whisperOwner: WhisperOwnerSource(judge: btJudge)
+            whisperOwner: Self.source(judge: btJudge)
         )
         XCTAssertEqual(btJudge.askCount, 0)
         XCTAssertEqual(btOut.finished.first?.holdReason, .unverifiedWhisper)
@@ -2953,7 +2988,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 ASRResult(text: "revoked owner whisper", words: [], audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
             },
             draftHold: DraftHoldSource(recordedLikeness: { _ in 0.30 }, spokenLikeness: { _ in 0.20 }),
-            whisperOwner: WhisperOwnerSource(judge: revokedJudge, isOwnerValid: { ownerAlive.get() == true })
+            whisperOwner: Self.source(judge: revokedJudge, isOwnerValid: { ownerAlive.get() == true })
         )
         XCTAssertEqual(revokedOut.typed, [])
         XCTAssertEqual(revokedOut.finished.first?.holdReason, .unverifiedWhisper)
@@ -2970,7 +3005,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 ASRResult(text: "unlocked whisper", words: [], audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: false)
             },
             draftHold: DraftHoldSource(recordedLikeness: { _ in 0.10 }, spokenLikeness: { _ in 0.10 }),
-            whisperOwner: WhisperOwnerSource(judge: unlockedJudge)
+            whisperOwner: Self.source(judge: unlockedJudge)
         )
         XCTAssertEqual(unlockedJudge.askCount, 0)
         XCTAssertEqual(unlockedOut.typed, ["Unlocked whisper"])
@@ -3023,7 +3058,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             },
             secondEar: SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true }),
             draftHold: DraftHoldSource(recordedLikeness: { _ in 0.10 }, spokenLikeness: { _ in 0.10 }),
-            whisperOwner: WhisperOwnerSource(judge: judge),
+            whisperOwner: Self.source(judge: judge),
             configure: { controller in
                 controller.isEnglish = { _ in true }
                 controller.voiceCleaner = { VoiceCleanerSource { cleaner } }
@@ -3082,7 +3117,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         controller.takeMicrophone = { "built-in" }
         controller.voiceSampleDate = { _ in Date(timeIntervalSince1970: 1_000) }
         controller.draftHoldSource = { _, _ in DraftHoldSource(recordedLikeness: { _ in 0.20 }, spokenLikeness: { _ in 0.15 }) }
-        controller.whisperOwner = { _ in WhisperOwnerSource(judge: judge, timeout: .seconds(5)) }
+        controller.whisperOwner = { _ in Self.source(judge: judge, timeout: .seconds(5)) }
 
         var finished: [FinishedTake] = []
         var learnedPlace = 0
@@ -3235,7 +3270,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 transcribeSamples: { _ in
                     ASRResult(text: "", audioDuration: 4, processingDuration: 0, usedSpeakerConditioning: true)
                 },
-                whisperOwner: WhisperOwnerSource(judge: judge),
+                whisperOwner: Self.source(judge: judge),
                 configure: { $0.readWithoutVoiceLock = { _, _ in "Meet me at nine." } }
             )
             XCTAssertEqual(out.typed, shouldPaste ? ["Meet me at nine."] : [], label)
@@ -3322,7 +3357,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 )
             },
             secondEar: ear,
-            whisperOwner: WhisperOwnerSource(judge: judge)
+            whisperOwner: Self.source(judge: judge)
         )
         XCTAssertEqual(judge.askCount, 1, "whisper in MacBook room hum must ask the 3-mic judge")
         XCTAssertEqual(held.typed, [], "colleague's whisper must be held back even with otherVoiceWaits off")
@@ -3368,7 +3403,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 )
             },
             secondEar: ear,
-            whisperOwner: WhisperOwnerSource(judge: spokenJudge)
+            whisperOwner: Self.source(judge: spokenJudge)
         )
         XCTAssertEqual(spokenJudge.askCount, 0)
         XCTAssertEqual(spokenOut.typed, ["Spoken sentence in room hum"])
