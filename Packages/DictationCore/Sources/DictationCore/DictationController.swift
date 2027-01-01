@@ -4401,7 +4401,8 @@ public final class DictationController {
                 }(),
                 lostAudio: recording.lostAudio,
                 audioDuration: .seconds(recognized.audioDuration),
-                streamedSegments: streamedSegmentCount
+                streamedSegments: streamedSegmentCount,
+                severalMicrophones: recording.holdsSeveralMicrophones
             )
         }
 

@@ -147,6 +147,9 @@ public struct DictationPhaseBreakdown: Sendable, Equatable {
     /// log cannot tell a fast take from a streamed one, and those want
     /// different explanations.
     public let streamedSegments: Int
+    /// Several microphones make up the take's sound, or a part of it
+    /// (`CapturedRecording.holdsSeveralMicrophones`).
+    public let severalMicrophones: Bool
 
     public init(
         captureFreeze: Duration,
@@ -168,7 +171,8 @@ public struct DictationPhaseBreakdown: Sendable, Equatable {
         engineTransport: Duration? = nil,
         lostAudio: Duration? = nil,
         audioDuration: Duration,
-        streamedSegments: Int = 0
+        streamedSegments: Int = 0,
+        severalMicrophones: Bool = false
     ) {
         self.captureFreeze = captureFreeze
         self.enginePreparation = enginePreparation
@@ -190,6 +194,7 @@ public struct DictationPhaseBreakdown: Sendable, Equatable {
         self.lostAudio = lostAudio
         self.audioDuration = audioDuration
         self.streamedSegments = streamedSegments
+        self.severalMicrophones = severalMicrophones
     }
 }
 
