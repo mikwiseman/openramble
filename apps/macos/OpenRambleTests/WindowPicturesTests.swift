@@ -214,6 +214,8 @@ final class WindowPicturesTests: XCTestCase {
                 try await wait("the answer about the train") { stage.model.search.hasAnswer }
                 try await see("\(name)-empty", on: stage)
                 XCTAssertEqual(stage.model.scope, .recordings)
+                // On a busy machine the table has its row a moment after the answer.
+                try await wait("the row that offers all") { stage.sidebarRows == 1 }
                 XCTAssertEqual(stage.sidebarRows, 1)
                 stage.change { $0.scope = .all }
                 try await stage.settle(for: false)
