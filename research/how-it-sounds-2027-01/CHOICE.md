@@ -41,7 +41,4 @@ Traps:
 1. A wrong label wins: 12 audio models [matched a false written tone 64% of the time, the real sound 15%](https://arxiv.org/html/2605.27772v1). Our AI gets no sound at all.
 2. Sliding into feelings: Google added [[joyful] and [sad] tags](https://blog.google/products-and-platforms/platforms/android/new-android-features-december-2025/).
 
-## Where WORLD.md is wrong
-
-- "Nobody offers this on the device": Google's [Expressive Captions](https://blog.google/products-and-platforms/platforms/android/google-android-expressive-captions/) does: capitals for loudness, sighs, gasps, for a reader. I found none handing this to an AI with dictation.
-- Apple's laughter labels are missing there (untested on laughing speech).
+**Afterwards, 2 January 2027:** the bold idea was tested and dropped, see [README.md](README.md).

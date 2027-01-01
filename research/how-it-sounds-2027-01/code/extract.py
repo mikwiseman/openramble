@@ -16,7 +16,7 @@ def index(S):
         for x in csv.DictReader(open(D+'pe/metadata.csv')):
             f=D+'pe/'+x['file_name']
             if os.path.exists(f): r.append((f,x['participant_id'],x['emoji'] or 'none',repr((x['ex1_intent'],x['ex2_interpretation']))))
-    elif S=='emodb': 
+    elif S=='emodb':
         A=D+'emodb-audb/'; r=[(f,os.path.basename(f)[:2],{'W':'anger','L':'boredom','E':'disgust','A':'fear','F':'happiness','T':'sadness','N':'neutral'}[os.path.basename(f)[5]],'') for f in sorted(glob.glob(A+'wav/*.wav'))]
     elif S=='cremad':
         for f in sorted(glob.glob('/srv/run/tone/data/cremad/AudioWAV/*.wav')):

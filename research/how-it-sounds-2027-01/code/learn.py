@@ -26,7 +26,7 @@ def usual(S,half,need=1):
     for p,ix in who.items():
         ix=np.array(ix); plain=ix[np.isin(Y[ix],PLAIN[S])]
         for i in ix:
-            o=plain[plain!=i]; 
+            o=plain[plain!=i];
             if len(o)<need: continue
             u=np.nanmedian(X[o],0); D.append(X[i]-u); U.append(u); I.append(i)
     I=np.array(I); return np.array(D),np.array(U),P[I],Y[I],N[I],sec[I]

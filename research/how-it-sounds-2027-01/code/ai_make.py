@@ -10,7 +10,7 @@ for rot,model in enumerate(('haiku','sonnet','opus')):
     for l,M in(('en',EN),('ru',RU)):
         for i,m in enumerate(M):
             k=K[(i+rot+(l=='ru'))%4]; o=[0,1,2]; rng.shuffle(o); I.append(dict(kind='talk',lang=l,cond=k,text=m+NOTE[k],o=o))
-    for i,(q,a,b,c,r) in enumerate(FACT): 
+    for i,(q,a,b,c,r) in enumerate(FACT):
         for k in('none',K[1+(i+rot)%3]): I.append(dict(kind='fact',lang='en' if i<4 else 'ru',cond=k,text=q+NOTE[k],abc=[a,b,c],right=r))
     rng.shuffle(I); out=[];key=[]
     for n,x in enumerate(I):

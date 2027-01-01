@@ -59,3 +59,10 @@ Reported beside it, always: how many marks would be right in daily use if 1 dict
 ## Addition, 1 January 2027, 23:55 Moscow: teacher of the "camera teaches the ear" test, before any number of it was seen
 The frozen smile line never fires (0 of 7,441), so it can't teach. The teacher is now the viewers of the silent face themselves, a perfect camera. So this is the best case: if the idea dies here it is dead, if it lives it still needs a working smile. Line of each head: scores of teaching clips from heads that did not learn their sentence (`LINE='cross'`). The rest of the rule stands.
 Frozen net for the raised voice: e48772d462b49e9b153286191a4b4418cfdbb845a37422e91a63f42d412fac46
+
+## Addition, 2 January 2027, 01:10 Moscow: a smile heard in the voice, taught by free recordings only
+Why: in the ear test a head taught on other actors found 47 of 100 smiles by sound (0.8 of 100 false), but CREMA-D may not teach.
+- Teaches (teaching halves only): Emozionalmente (1 = acted happiness that most listeners called happiness; 0 = every other acted clip and neutral), ProsodyEmoji (1 = the person's AND a listener's word is happy, happiness, joy, joyful, excited, excitement, hilarious, celebrating, celebration, party or ecstatic; 0 = the take without an emoji and takes where none of the words is), AVID (0), Common Voice English and Russian (0).
+- Input: the recognizer's four inner layers, mean and spread, minus the person's usual over their other ordinary clips, 80 directions found without labels; one straight line; microphones all five kinds where measured.
+- Line: folds by person. The higher of two scores: what 0.2 of 100 crowd clips reach, and what 1 of 100 acted clips without joy reach.
+- Read once: all of CREMA-D (1 = viewers of the silent face mostly chose joy), the deciding halves of Emozionalmente, ProsodyEmoji and Common Voice. Passes with right when given at least 95 of 100 on CREMA-D and on Emozionalmente, ordinary at most 1 of 100 everywhere, found at least 40 of 100 on CREMA-D. CREMA-D was seen in the ear test, so even a pass would only mean "worth new people".

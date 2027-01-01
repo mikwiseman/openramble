@@ -1,6 +1,6 @@
 # Ramble hears how something was said
 
-1 January 2027. **"Raised voice" works and is in the engine. The smile is not ready, and the smile decides. Nothing of this is in the app: a raised voice goes in together with a smile that works, or not at all.**
+1 and 2 January 2027. **"Raised voice" works and is in the engine. The smile is not ready, and the smile decides. Nothing of this is in the app: a raised voice goes in together with a smile that works, or not at all.**
 
 Every mark names what can be heard or seen, next to the person's own usual. None names a feeling. The pass marks were written and hashed before the counting: [MARKS.md](MARKS.md).
 
@@ -9,9 +9,11 @@ Every mark names what can be heard or seen, next to the person's own usual. None
 | raised voice | 602 of 606 (99.3%) | English 0.22%, Russian 0.16% | 52 of 100 | **passes** |
 | whispered | counted before, in the whisper note | | | passes |
 | no smile (camera) | 1,922 of 1,967 (97.7%) | given to 6 of 1,266 smiles | | passes on actors only |
-| with a smile (camera) | never given | 0 of 1,087 | 0 of 1,266 | **fails** |
+| with a smile, first (camera) | never given | 0 of 1,087 | 0 of 1,266 | **fails** |
+| with a smile, second (camera, grimaces known) | 34 of 38 (89%) | 0.7% | 28 of 100 | **fails** |
+| with a smile, by voice alone | 69% | 0 of 2,268 | 20 of 100 acted, 0 of 54 at home | **fails** |
 | soft voice | | | 46 of 100 at best, 32 with echo | left out |
-| lively, sharp | | no honest line for ordinary people | 1 to 3 of 100 | fails with these numbers |
+| lively, sharp | | | lively 77 of 100 acted, 6 of 100 at home; sharp 53 and 3 | **fail**, closed |
 | laughing | | | | not built: no free recordings of people who laugh while they talk |
 
 ## Raised voice
@@ -42,13 +44,18 @@ A second test, with another method, other messages and GPT models, says the same
 
 Taught by AVID, Emozionalmente, ProsodyEmoji (CC BY 4.0) and Common Voice (CC0). CREMA-D and EmoDB only tested.
 
-## Why the smile failed
+## The smile, four tries
 
-The line came from ordinary meetings alone, since no free set of smiles may teach. There people turn their heads, and the mouth seems to move 4 to 6 times more than in a studio. A line that is strict enough there never fires on an actor. Next: count only frames that look at the camera, and test on new people. Its mistakes in the second test were grimaces: disgust and crying look like smiles to lip points. CREMA-D has been read and can't decide again.
+1. **Lip points** (Apple Vision), line from ordinary meetings alone. In meetings people turn their heads, and the mouth seems to move 4 to 6 times more than in a studio. A line that is strict enough there never fires on an actor.
+2. **Face movements** (MediaPipe, 52 of them), only faces that look at the camera, taught on meetings. Read once on 1,028 clips of 137 new people, labelled by eye before scoring. Right 34 of 38, 4 of 596 clips without a smile marked, 25 of 89 clear smiles found. In meetings 13 of 13 were right, in front of a camera, which is where Ramble is used, 21 of 25. Teeth that show in speech look like a smile, and on the actors disgust does.
+3. **The camera teaches the ear**, the bold idea: a head of one's own learns how this person's smile sounds. With a perfect camera it found 49 of 100, but marked 3.6 of 100 others, and was 2 points better than a head taught on strangers. Dead by its rule.
+4. **The strangers' head** from that test heard 47 of 100 smiles by sound, 0.8 of 100 false. Taught by free recordings instead, it fell to 20 of 100 and was right 69 of 100 times, so its final test was never read. Most of the 47 was one studio and twelve sentences.
+
+**The lesson in all four: acting is easy, ordinary life is not.** What is missing is not another model but recordings: people who dictate into their own camera, smile, don't smile and make faces, and agree that it may teach. Nothing free has that. About 20 people with a few minutes each would be a start. CREMA-D and the 137 people can't decide again.
 
 ## What we take from the world
 
-[WORLD.md](WORLD.md) is the map, [CHOICE.md](CHOICE.md) the decision: Apple's lip points are adapted, the voice marks are our own. The bold idea is "the camera teaches the ear".
+[WORLD.md](WORLD.md) is the map, [CHOICE.md](CHOICE.md) the decision: Apple's lip points are adapted, the voice marks are our own. The bold idea, "the camera teaches the ear", was tried the same night and failed.
 
 ## Do it again
 
