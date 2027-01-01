@@ -2800,23 +2800,29 @@ final class WhisperOwnerRuleTests: XCTestCase {
     }
 
     func testAJudgeWhoseTimeIsSpentIsNotAskedAndTodaysWayDecides() async throws {
-        let raw = Self.raw48()
         let judge = PretendJudge { _, _ in
-            WhisperOwnerAnswer(lands: false, score: 0.08, spoken: false, clearest: Self.clearestAudio)
+            WhisperOwnerAnswer(lands: true, score: 0.9, spoken: false, clearest: Self.clearestAudio)
         }
-        let out = try await runTake(
-            samples: Self.acousticWhisper,
-            rawAudio: raw,
-            transcribeSamples: { _ in
-                ASRResult(text: "todays whisper words", words: [], audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
-            },
-            draftHold: DraftHoldSource(spokenLikeness: { _ in 0.15 }),
-            whisperOwner: WhisperOwnerSource(judge: judge),
-            spent: .seconds(1)
-        )
+        func take(_ source: WhisperOwnerSource?, raw: WhisperOwnerRawAudio) async throws -> RunOutcome {
+            try await runTake(
+                samples: Self.acousticWhisper,
+                rawAudio: raw,
+                transcribeSamples: { _ in
+                    ASRResult(text: "todays whisper words", words: [], audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
+                },
+                draftHold: DraftHoldSource(spokenLikeness: { _ in 0.15 }),
+                whisperOwner: source,
+                spent: .seconds(1)
+            )
+        }
+        let raw = Self.raw48()
+        let today = try await take(nil, raw: Self.raw48())
+        let late = try await take(WhisperOwnerSource(judge: judge), raw: raw)
         XCTAssertEqual(judge.askCount, 0)
         XCTAssertTrue(raw.isEmpty, "raw 3-mic memory must be freed when nobody is asked")
-        XCTAssertEqual(out.typed, ["Todays whisper words"])
+        XCTAssertEqual(late.typed, today.typed)
+        XCTAssertEqual(late.leftOut, today.leftOut)
+        XCTAssertEqual(late.finished.first?.holdReason, today.finished.first?.holdReason)
     }
 
     // MARK: - Cancel, ordinary take, long take
