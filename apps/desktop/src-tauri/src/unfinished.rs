@@ -26,7 +26,10 @@ pub struct HeldTakes(Mutex<Vec<Held>>);
 
 impl HeldTakes {
     /// Hold a take. Its text is empty while there are no words.
-    pub fn add(&self, entry: HistoryEntry, sound: Sound, files: Option<TakeFiles>) {
+    pub fn add(&self, entry: HistoryEntry, sound: Sound, mut files: Option<TakeFiles>) {
+        if entry.voice_lock_suppressed && entry.text.is_empty() {
+            TakeFiles::lock_for_retry(&mut files);
+        }
         self.held().insert(
             0,
             Held {
@@ -132,7 +135,9 @@ impl HeldTakes {
         one.entry.text = words.trim().to_string();
         one.entry.voice_lock_suppressed = voice_lock_suppressed;
         one.entry.unconfirmed_words = unconfirmed_words;
-        if let Some(files) = one.files.take() {
+        if voice_lock_suppressed && one.entry.text.is_empty() {
+            TakeFiles::lock_for_retry(&mut one.files);
+        } else if let Some(files) = one.files.take() {
             files.remove();
         }
         true

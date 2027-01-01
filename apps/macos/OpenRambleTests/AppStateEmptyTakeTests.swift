@@ -380,7 +380,8 @@ final class AppStateEmptyTakeTests: XCTestCase {
         XCTAssertEqual(state.history, [entry])
 
         // One explicit unlock action writes it down without the Lock and clears the lock key.
-        state.retranscribeHistoryEntry(entry, withoutVoiceLock: true)
+        XCTAssertTrue(DictationPage.retranscribesWithoutLock(entry))
+        state.retranscribeHistoryEntry(entry, withoutVoiceLock: DictationPage.retranscribesWithoutLock(entry))
         try await waitUntil { state.history.first?.text.isEmpty == false && !state.isRetranscribing }
 
         let unlocked = try XCTUnwrap(state.history.first)

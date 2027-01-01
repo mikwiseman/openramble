@@ -330,6 +330,7 @@ final class DraftHoldRuleTests: XCTestCase {
         words: [ASRResult.Word] = [],
         samples: [Float] = normalTone,
         isLocked: Bool = true,
+        strangerAlone: Bool = false,
         wordFilter: VoiceLockWordFilterResult? = nil,
         source: DraftHoldSource,
         secondEar: SecondEarSource? = nil,
@@ -349,7 +350,7 @@ final class DraftHoldRuleTests: XCTestCase {
                     words: words,
                     audioDuration: Double(samples.count) / 16_000,
                     processingDuration: 0,
-                    usedSpeakerConditioning: isLocked
+                    usedSpeakerConditioning: isLocked, strangerAlone: strangerAlone
                 )
             },
             inserter: inserter,
@@ -424,6 +425,18 @@ final class DraftHoldRuleTests: XCTestCase {
         XCTAssertTrue(pasted.notices.isEmpty)
     }
 
+    func testAStrangerAloneLeavesNoDraftEvenWhenReviewIsOn() async throws {
+        let held = try await runController(
+            text: Self.normalWords, strangerAlone: true,
+            source: DraftHoldSource(recordedLikeness: { _ in 0.1 })
+        )
+        XCTAssertTrue(held.typed.isEmpty)
+        XCTAssertEqual(held.finished.map(\.text), [""])
+        XCTAssertEqual(held.finished.first?.voiceWasRefused, true)
+        XCTAssertNil(held.finished.first?.holdReason)
+        XCTAssertNil(held.waiting)
+    }
+
     func testControllerHoldsUnverifiedWhisperEvenWhenWhisperedMarkMatched() async throws {
         // WhisperMode active (whisperedLong = 0.80, spokenLong = 0.20), spoken anchor weak (0.22).
         let steps = Array(repeating: WhisperMode.Step(
@@ -434,7 +447,7 @@ final class DraftHoldRuleTests: XCTestCase {
         ear.whisperVoice = { _ in LeadingEarSource.Voice(mark: [], lock: rows, whisperSteps: steps) }
 
         let held = try await runController(
-            text: Self.normalWords,
+            text: Self.normalWords, strangerAlone: true,
             source: DraftHoldSource(
                 recordedLikeness: { _ in 0.80 },
                 spokenLikeness: { _ in 0.22 }

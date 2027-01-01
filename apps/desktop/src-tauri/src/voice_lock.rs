@@ -896,6 +896,14 @@ impl VoiceLockService {
         })
     }
 
+    /// Judge only an ordinary whole reading made with the selected voice.
+    pub fn should_hold_stranger(&self, fddt: &[f32], samples: &[f32], uid: Option<&str>) -> bool {
+        self.is_enabled()
+            && self
+                .known_voice(uid)
+                .is_some_and(|voice| self.gate.should_hold_stranger(fddt, samples, &voice))
+    }
+
     /// Recheck the known voice and quiet/whisper safeguards at delivery.
     /// This check never enrolls audio that may belong to a stranger.
     pub fn can_hold_take(&self, samples: &[f32], uid: Option<&str>) -> bool {

@@ -3363,6 +3363,7 @@ public final class AppState {
                         encodeDuration: result.encodeDuration,
                         decodeDuration: result.decodeDuration,
                         usedSpeakerConditioning: result.usedSpeakerConditioning,
+                        strangerAlone: await self?.strangerAlone(in: result, samples: samples, voice: speakerCond) ?? false,
                         engineRun: result.engineRun
                     )
                 }
@@ -3405,7 +3406,8 @@ public final class AppState {
                             melDuration: result.melDuration,
                             encodeDuration: result.encodeDuration,
                             decodeDuration: result.decodeDuration,
-                            usedSpeakerConditioning: result.usedSpeakerConditioning
+                            usedSpeakerConditioning: result.usedSpeakerConditioning,
+                            strangerAlone: await self.strangerAlone(in: result, samples: samples, voice: speakerCond)
                         )
                     }
                     return try await baseTranscribeFile(url)
@@ -10786,6 +10788,21 @@ public final class AppState {
         return await takeVoice.look(at: samples, for: profile) {
             await diarizer.speakerConditioning(samples: samples, profile: profile, modelDirectory: modelDir)
         }
+    }
+
+    /// Check the same unraised sound and speaker rows the recognizer used. A first
+    /// speculative reading can still become the whole take when the key comes up.
+    private func strangerAlone(in result: ASRResult, samples: [Float], voice: SpeakerConditioning?) async -> Bool {
+        guard result.usedSpeakerConditioning, !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !RecognitionCut.current.before, samples.count <= SecondEarSource.longestTake,
+              let voice, !voice.usedWhisperedMark, voiceLockEnabled else { return false }
+        let key = UsualVoice.Reading.current?.microphone
+            ?? VoiceLockProfileStore.deviceKey(for: activeInputDeviceUID(preferredInputDeviceID))
+        guard let profile = voiceSample(on: key) else { return false }
+        let gate = voiceLockGate
+        return await Task.detached(priority: .userInitiated) {
+            gate.shouldHoldStranger(fddt: voice.fddt, samples: samples, profile: profile)
+        }.value
     }
 
     func prepareSpokenSpeakerConditioningForCurrentTake(

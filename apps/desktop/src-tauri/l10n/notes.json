@@ -122,6 +122,7 @@
   "history.similar": "Heading over search results that resemble the search and do not hold all its words.",
   "history.stillNothing": "Said after Try again on a dictation that came to no words, when none were heard this time either.",
   "history.title": "Section: finished dictations.",
+  "history.transcribeAnyway": "Button on a blank dictation held by Only me. Transcribes everyone in this recording once.",
   "history.wordless": "In place of the text of a dictation that came to no words. Its audio is kept and can be tried again.",
   "home.everyone": "In the middle of the sentence “{microphone} hears {who}.”: the words of everybody in the room are written.",
   "home.firstReed": "At the foot of Home before the first dictation. Each day becomes a reed in a field, the taller the more was said.",

@@ -305,7 +305,7 @@ fn read_hebrew(ready: &Ready, samples: &[f32], stop: &AtomicBool) -> Result<Scor
         answer: Answer {
             recognized,
             run: engine.runs(),
-            review: false,
+            review: None,
         },
         tokens,
         duration: start.elapsed(),
@@ -514,7 +514,7 @@ impl Dictation {
         if heard.truncated {
             return true;
         }
-        let route = if answer.review {
+        let route = if answer.review.is_some() {
             VoiceRoute::Review
         } else if heard.used_speaker_conditioning {
             VoiceRoute::Conditioned

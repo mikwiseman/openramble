@@ -155,6 +155,31 @@ final class StreamedDictationTests: XCTestCase {
         XCTAssertEqual(inserted, ["First piece.\n\nSecond piece. Third piece. And the tail."])
     }
 
+    func testAStrangerFlagOnAPieceCannotHoldTheTakeButAWholeSpeculativeReadingCan() async {
+        let samples = [Float](repeating: 0.35, count: 8 * 16_000)
+        for whole in [false, true] {
+            let capture: any AudioCapturing = whole
+                ? LiveEventCapture(samples: samples) { $0(.startSpeculative(samples: samples, baseOffset: 0)) }
+                : StreamingCapture(samples: samples, segments: [4 * 16_000])
+            let inserter = FakeInserter()
+            let controller = DictationController(
+                capture: capture,
+                transcribe: { _ in throw CancellationError() },
+                transcribeSamples: { chunk in
+                    ASRResult(text: "hello", audioDuration: Double(chunk.count) / 16_000, processingDuration: 0,
+                              usedSpeakerConditioning: true, strangerAlone: true)
+                },
+                inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), pipeline: { _ in TextPipeline() }
+            )
+            var kept: [FinishedTake] = []
+            controller.onFinishedTake = { kept.append($0); return true }
+            await run(controller)
+            let inserted = await inserter.insertedTexts
+            XCTAssertEqual(inserted, whole ? [] : ["Hello hello"])
+            XCTAssertEqual(kept.map(\.text), whole ? [""] : ["Hello hello"])
+        }
+    }
+
     func testTheStreamedPiecesAndTheTailBecomeOneSentence() async {
         // Thirty seconds, cut into three pieces of eight, leaving six for the
         // tail — the shape of an ordinary long dictation.

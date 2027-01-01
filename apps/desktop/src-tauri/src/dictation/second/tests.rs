@@ -39,9 +39,11 @@ fn question(text: &str, score: Box<Score>) -> Question {
 
 #[test]
 fn both_languages_ask_voice_before_the_pipeline_and_history() {
-    for (first, second, language) in [
-        (RU, OTHER, Language::Russian),
-        (EN, SCRIBE, Language::English),
+    for (first, second, language, route) in [
+        (RU, OTHER, Language::Russian, VoiceRoute::Conditioned),
+        (EN, SCRIBE, Language::English, VoiceRoute::Conditioned),
+        (RU, OTHER, Language::Russian, VoiceRoute::StrangerAlone),
+        (EN, SCRIBE, Language::English, VoiceRoute::StrangerAlone),
     ] {
         let root = std::env::temp_dir().join(format!(
             "second-history-{}-{language:?}",
@@ -75,7 +77,7 @@ fn both_languages_ask_voice_before_the_pipeline_and_history() {
             first.into(),
             timed(first),
             NameCheck::Second(Box::new(check)),
-            VoiceRoute::Conditioned,
+            route,
             &vec![0.1; WHOLE],
             None,
             false,

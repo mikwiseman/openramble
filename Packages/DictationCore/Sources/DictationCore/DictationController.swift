@@ -2653,6 +2653,7 @@ public final class DictationController {
         session: DictationSessionID,
         leftOutByLock: Bool = false,
         hadWords: Bool = false,
+        strangerAlone: Bool = false,
         keptOut: String? = nil,
         lockCouldNotCheck: Bool = false,
         isDoubted: Bool = false,
@@ -2743,7 +2744,9 @@ public final class DictationController {
             // In a room that hums a soft whisper looks like a voice, too.
             let isSoft = isQuiet || SilentTakePolicy.isSoft(heard)
             var isBesideAVoice = lockCouldNotCheck && hadWords && !isSoft
-            if leftOutByLock, !lockCouldNotCheck, let heard, !heard.isEmpty {
+            // A clear refusal is already a decision about the whole recording.
+            // An unlocked whisper retry here would put the other voice back into History.
+            if !strangerAlone, leftOutByLock, !lockCouldNotCheck, let heard, !heard.isEmpty {
                 let signs = await Task.detached(priority: .userInitiated) { BlankWhisper.signs(of: heard) }.value
                 isBesideAVoice = !isSoft && (BlankWhisper.isAVoice(signs) || BlankWhisper.isACrowd(signs, aim: recording.aimSigns))
                 let isWhisper = BlankWhisper.isOne(signs) || recording.aimSigns?.isWhisper == true
@@ -2778,7 +2781,7 @@ public final class DictationController {
             // Also where Voice Lock refused a voice: a colleague's words don't take the person's from their lips.
             let wasWhispered = recording.aimSigns?.soundsWhispered == true
             // An ear that found words says that the microphone isn't why nothing was written.
-            let foundWords = keptOut != nil
+            let foundWords = strangerAlone || keptOut != nil
             // A voice that nobody could check is kept out like one that was refused.
             let wasKeptOut = voiceWasRefused || lockCouldNotCheck && hadWords
             if await wasReadFromTheLips(
@@ -2807,7 +2810,7 @@ public final class DictationController {
                 return try await self.recoverySourceURL(for: recording, untilQuit: untilQuit)
             }
             let mixVoiceTask: Task<LeadingEarSource.Voice?, Never>?
-            if leftOutByLock, !lockCouldNotCheck, !isTap, !historyOff, !isOnlyTheRoom, nextTakes.isEmpty,
+            if !strangerAlone, leftOutByLock, !lockCouldNotCheck, !isTap, !historyOff, !isOnlyTheRoom, nextTakes.isEmpty,
                let cleaner, cleaner.isOwnerValid, let mixSamples = samples, !mixSamples.isEmpty {
                 let limit = max(
                     currentTake?.remaining(upTo: VoiceCleanerSource.postKeyUpLimit) ?? .zero,
@@ -2924,7 +2927,7 @@ public final class DictationController {
                     microphone: microphone, target: target, session: session, since: started, isLate: false
                 )
                 // The card says that the recording is in History, so it has to stay there.
-                if kept, !lockCouldNotCheck, !isTap, !historyOff, interruption == nil, let heard,
+                if kept, !strangerAlone, !lockCouldNotCheck, !isTap, !historyOff, interruption == nil, let heard,
                    await wasUntaughtWhisper(heard, microphone: microphone, session: session),
                    shouldContinue(session), nextTakes.isEmpty {
                     let said = isOnlyTried?(session) == true ? noticeFor(arrived, kept: kept) : Self.notYou()
@@ -3534,6 +3537,8 @@ public final class DictationController {
             encodeDuration: tail?.encodeDuration,
             decodeDuration: tail?.decodeDuration,
             usedSpeakerConditioning: !conditioned.isEmpty && conditioned.allSatisfy { $0 },
+            // A speculative reading from the beginning can be the whole take.
+            strangerAlone: texts.isEmpty && tail?.strangerAlone == true,
             engineRun: texts.isEmpty ? tail?.engineRun : nil
         )
     }
@@ -4445,6 +4450,13 @@ public final class DictationController {
         let primaryIntact = !filterTookWords && trimmedPiece.get() != true && refused.isEmpty
             && streamedReturnVeto.get() != true && !recording.mayMissAWord
 
+        // This evidence belongs to the first, ordinary reading. Neither a cut
+        // nor an audio-only comparison can decide for a take read with lips.
+        let strangerAlone = recognized.strangerAlone && recognized.usedSpeakerConditioning
+            && !effectiveText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && streamedSegmentCount == 0 && recording.consumedSampleCount == 0 && primaryIntact
+            && camera == nil && lips(for: session) == nil && eyes(for: session) == nil
+            && recording.aimSigns?.soundsWhispered != true && isReadFromTheScreen?(session) != true
         var whisperOwnerState = makeWhisperOwnerState(microphone: currentTake?.microphone ?? voiceReading?.microphone)
         // An aimed whisper also needs the owner check before a slow English
         // reading can spend the judge's deadline.
@@ -4968,6 +4980,12 @@ public final class DictationController {
         }
         // A look at an empty take that found something was the one extra reading.
         if recoveredText != nil { usedLostWordsExtraReading = true }
+        // OthersOnly and the helper can refuse the same voice before the final
+        // review. Do not put its words back through blank-whisper recovery.
+        var firstIsStranger: Bool {
+            strangerAlone && recoveredText == nil && !whisperModeDetected
+                && whisperOwnerState?.asked != true && whisperOwnerAudioSummary?.isWhisperAudio != true
+        }
         if suppressedByVoiceLock
             || (recognized.usedSpeakerConditioning && isEmpty(effectiveText)
                 && seen == nil && looked == nil && !mayBeQuiet) {
@@ -4975,6 +4993,7 @@ public final class DictationController {
             await endWordlessTake(
                 recording, samples: bufferedSamples, target: insertionTarget, session: session,
                 leftOutByLock: true, hadWords: suppressedByVoiceLock || !refused.isEmpty,
+                strangerAlone: firstIsStranger,
                 keptOut: suppressedByVoiceLock && !lockCouldNotCheck && !isEmpty(effectiveText) ? effectiveText : nil, lockCouldNotCheck: lockCouldNotCheck,
                 // What the small network made of it is weighed there once more, together with the voice.
                 isDoubted: isUnlikeThePerson || wereOthers && !heardNobody
@@ -5254,7 +5273,7 @@ public final class DictationController {
                 await endWordlessTake(
                     recording, samples: bufferedSamples, target: insertionTarget, session: session,
                     leftOutByLock: true, hadWords: answer != nil || !isEmpty(plain.text),
-                    cleaner: cleaner
+                    strangerAlone: firstIsStranger && !usedCleanedReading, cleaner: cleaner
                 )
                 return false
             }
@@ -5289,6 +5308,7 @@ public final class DictationController {
 
         if cleaner != nil, cleaning == nil { leaveTheCleanersEnd(of: scope, releasedAt: releasedAt) }
         let finalHelper = recoveredText == nil && !isReadTwice ? helper?.limitingEnglish(eyes?.english?.reads) : nil
+        var secondWrote = false
         func hearAgain() async -> TextPipeline.Run? {
             var run: TextPipeline.Run
             if let helperRun {
@@ -5383,6 +5403,7 @@ public final class DictationController {
                 }
                 run = hearing.run
                 if let written = hearing.written {
+                    secondWrote = !hearing.shouldWithhold
                     if let offer = whisperOffer, !cameraOff, hearing.report?.language == .english,
                        hearing.report?.whisper == .second, secondEar.leadingEnglish?.followsVoices == true,
                        !activePipeline.isWordForWord, !usedCleanedReading, samples == offer.samples, cleaner?.isOwnerValid == true,
@@ -5434,9 +5455,11 @@ public final class DictationController {
                         othersOnlyDetected = true
                     } else {
                         lostWordsCleaner = nil
+                        let refusedFirst = firstIsStranger && !usedCleanedReading
                         await endWordlessTake(
                             recording, samples: bufferedSamples ?? samples, target: insertionTarget, session: session,
-                            leftOutByLock: hearing.isSomebodyElse, hadWords: true, cleaner: cleaner
+                            leftOutByLock: hearing.isSomebodyElse || refusedFirst, hadWords: true,
+                            strangerAlone: refusedFirst, cleaner: cleaner
                         )
                         return nil
                     }
@@ -5501,6 +5524,7 @@ public final class DictationController {
                     return false
                 }
                 usedCleanedReading = false
+                secondWrote = false
             }
             if eyes?.english != nil, !cameraOff, let samples = bufferedSamples,
                secondEar?()?.language(of: effectiveText) == .english,
@@ -5522,6 +5546,15 @@ public final class DictationController {
             return true
         }
         guard await dropWhatMayNotStay() else { return }
+        // Decide before a lost-word retry, cleanup, a rewrite or DraftHoldRule
+        // can publish the first reader's words. A replacement has its own checks.
+        if firstIsStranger, !secondWrote, helperRun == nil, !usedCleanedReading {
+            await endWordlessTake(
+                recording, samples: bufferedSamples, target: insertionTarget, session: session,
+                leftOutByLock: true, hadWords: true, strangerAlone: true, cleaner: cleaner
+            )
+            return
+        }
         // Unlike a first-pass camera choice, a recheck never cancels the
         // ordinary reading. Keep the original through speaker review.
         var rechecked: (original: TextPipeline.Run, improved: TextPipeline.Run, review: Bool)?

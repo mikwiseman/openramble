@@ -45,7 +45,8 @@
 //                                    wrong with every line that is read)
 //             &terms=5000            that many words in the dictionary, or 0
 //             &failed=1              a dictation that came to no words (again:
-//                                    trying it again hears nothing either)
+//                                    trying it again hears nothing either,
+//                                    locked: Only me kept just the sound)
 //             &othervoice=1          Voice Lock holds a take recorded here
 //             &emptied=1             clean-up takes back all of a take
 //                                    recorded here
@@ -218,7 +219,7 @@ function standIn(languages, tables, manifestTotalBytes, gameData) {
     { id: "take-1", at: nowUnix - 90_000, text: "נפגש ביום רביעי בעשר, ליד Sentry.", voiceLockSuppressed: false, flags: [] },
   ];
   if (asked.has("failed")) {
-    history.unshift({ id: "take-4", at: nowUnix - 30, text: "", voiceLockSuppressed: false, flags: [], hasAudio: true, held: asked.has("never") });
+    history.unshift({ id: "take-4", at: nowUnix - 30, text: "", voiceLockSuppressed: asked.get("failed") === "locked", flags: [], hasAudio: true, held: asked.has("never") });
   }
   if (asked.has("long")) {
     history.unshift({ id: "long", at: nowUnix - 60, text: "So, the first screen: I want it calmer. One sentence that says how it works, one button, and the reeds along the bottom. And the settings, people open them once a month, so they should sit in the same window, on one page. Also check it in the dark, because most people work in the evening. And ask Maya for the new photos before Thursday.", voiceLockSuppressed: false, flags: [{ id: "f2", offset_ms: 9000, label: null, created_at_ms: 1 }] });
@@ -1322,7 +1323,7 @@ function standIn(languages, tables, manifestTotalBytes, gameData) {
     retry_dictation: async ({ id }) => {
       await new Promise((done) => setTimeout(done, 300));
       if (asked.get("failed") === "again") throw { id: "history.stillNothing" };
-      history = history.map((row) => (row.id === id ? { ...row, text: "Let’s move the call to Thursday." } : row));
+      history = history.map((row) => (row.id === id ? { ...row, text: "Let’s move the call to Thursday.", voiceLockSuppressed: false } : row));
     },
     copy_history_text: ({ text }) => {
       refused("error.copy", "the clipboard is in use by another application");

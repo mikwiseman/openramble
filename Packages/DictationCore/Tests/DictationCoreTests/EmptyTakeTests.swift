@@ -169,6 +169,31 @@ final class EmptyTakeTests: XCTestCase {
         }
     }
 
+    func testWordsOfAStrangerAloneAreNotTypedAndTheSoundStays() async throws {
+        await capture.setBufferedSamples(BlankWhisperTests.sound(breath: 0.01, voice: 0.05))
+        controller = makeController(capture: capture, transcribeSamples: { _ in
+            ASRResult(text: "Can I get a latte?", words: [.init(text: "latte", start: 1, end: 1.5)],
+                      audioDuration: 2, processingDuration: 0.1, usedSpeakerConditioning: true, strangerAlone: true)
+        })
+        var kept: [FinishedTake] = []
+        controller.onFinishedTake = { kept.append($0); return true }
+        controller.readWithoutVoiceLock = { _, _ in XCTFail("only an explicit retry can read the room"); return nil }
+        try await dictate(expectsNotice: false)
+        let inserted = await inserter.insertedTexts
+        XCTAssertTrue(inserted.isEmpty)
+        XCTAssertEqual(kept.map(\.text), [""])
+        XCTAssertEqual(kept.map(\.words), [[]])
+        XCTAssertEqual(kept.map(\.audio.lastPathComponent), ["fake-take.wav"])
+        XCTAssertEqual(kept.map(\.voiceWasRefused), [true])
+        XCTAssertEqual(kept.map(\.leftOutByLock), [true])
+        XCTAssertNil(controller.pendingRecovery)
+        XCTAssertNil(controller.unconfirmedWords)
+        guard inserted.isEmpty else { return }
+        try await waitUntil { [overlay] in await overlay!.notices.last?.topic == .notYou }
+        let plays = await sounds.attentionPlays
+        XCTAssertEqual(plays, 0)
+    }
+
     /// The person is told what was the matter, and a microphone that stands low is that only
     /// where nothing was loud. Where Voice Lock turned words down nobody asks for the microphone.
     func testWhyNobodyWasHeard() async throws {

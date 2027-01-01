@@ -366,6 +366,18 @@ test("a dictation without words can be tried again until it has some", { skip },
   assert.ok(await never.$(at("copy")));
 });
 
+test("a locked recording has only sound until Transcribe anyway", { skip }, async () => {
+  const page = await open("model=ready&failed=locked");
+  await openRow(page, "take-4");
+  assert.equal(await said(page), "Another voice");
+  assert.equal(await page.$(at("show-text")), null);
+  assert.equal(await page.$(at("copy")), null);
+  assert.equal(await text(page, at("again")), "Transcribe anyway");
+  await page.click(at("again"));
+  await shows(page, ".said", "Let’s move the call to Thursday.");
+  assert.ok(await page.$(at("copy")));
+});
+
 test("what another voice said is covered until it is asked for", { skip }, async () => {
   const page = await open("model=ready&othervoice=1");
   await page.click(does("record"));
