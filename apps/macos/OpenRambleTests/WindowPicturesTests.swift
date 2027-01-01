@@ -1190,6 +1190,67 @@ final class WindowPicturesTests: XCTestCase {
         ))
     }
 
+    /// Small by default when "Show words while I talk" is off, expanding with the
+    /// newest words (LTR and RTL) or one short cover line when the pointer rests on it.
+    func testPeekingAtWordsInTheSmallWindow() async throws {
+        struct Case {
+            let name: String
+            let size: DictationOverlaySize
+            let growsUp: Bool
+            let pointed: Bool
+            let paused: Bool
+            let switches: [SwitchMark]
+            let words: String?
+            let cover: LivePreviewCover?
+        }
+        let switches = SwitchMark.Facts(onlyMe: false, lips: false).marks
+        let onlyMeOn = SwitchMark.Facts(onlyMe: true, lips: false).marks
+        let longLTR = "We should keep the small window quiet while dictating, and only show the newest words when you point at it."
+        let rtl = "ניפגש ליד תחנת הרכבת בשעה שבע בערב ונמשיך משם יחד אל המשרד החדש."
+        let cases: [Case] = [
+            .init(name: "small-default", size: .small, growsUp: false, pointed: false, paused: false, switches: switches, words: longLTR, cover: nil),
+            .init(name: "tiny-default", size: .tiny, growsUp: false, pointed: false, paused: false, switches: switches, words: longLTR, cover: nil),
+            .init(name: "words-top", size: .small, growsUp: false, pointed: true, paused: false, switches: switches, words: longLTR, cover: nil),
+            .init(name: "words-bottom", size: .tiny, growsUp: true, pointed: true, paused: false, switches: switches, words: longLTR, cover: nil),
+            .init(name: "words-paused", size: .small, growsUp: false, pointed: true, paused: true, switches: switches, words: longLTR, cover: nil),
+            .init(name: "words-no-switches", size: .small, growsUp: false, pointed: true, paused: false, switches: [], words: longLTR, cover: nil),
+            .init(name: "words-rtl", size: .small, growsUp: false, pointed: true, paused: false, switches: switches, words: rtl, cover: nil),
+            .init(name: "cover-only-me", size: .small, growsUp: false, pointed: true, paused: false, switches: onlyMeOn, words: nil, cover: .voiceLock),
+            .init(name: "cover-hidden-bottom", size: .small, growsUp: true, pointed: true, paused: false, switches: switches, words: nil, cover: .coveredText),
+            .init(name: "cover-no-switches", size: .tiny, growsUp: false, pointed: true, paused: false, switches: [], words: nil, cover: .coveredText),
+        ]
+        for language in [AppLanguage.english, .russian, .german, .hebrew] {
+            L10n.shared.language = language
+            for item in cases {
+                let model = OverlayModel(announcer: FakeAnnouncer())
+                model.rest = .zero
+                model.size = item.size
+                model.growsUp = item.growsUp
+                model.setLiveWordsConfiguration(alwaysShows: false, cover: item.cover)
+                model.show(.listening, elapsed: 42)
+                if item.paused {
+                    model.setHandsFree(finishKey: "Right Command")
+                    model.setRamblePaused(true)
+                }
+                model.showSwitches(item.switches)
+                if let words = item.words { model.setLivePreview(words) }
+                if item.pointed {
+                    model.setPointed(true)
+                    try await wait("pointed") { model.isPointedAt }
+                    XCTAssertEqual(model.content.liveWordsCover, item.cover, item.name)
+                    XCTAssertEqual(model.content.showsDictatedWords, item.cover == nil && item.words != nil, item.name)
+                } else {
+                    XCTAssertNil(model.content.livePreview, item.name)
+                    XCTAssertNil(model.content.liveWordsCover, item.name)
+                    XCTAssertFalse(model.content.showsDictatedWords, item.name)
+                }
+                for dark in [false, true] {
+                    try switchPicture(model, name: "peek-\(item.name)-\(language.rawValue)", dark: dark)
+                }
+            }
+        }
+    }
+
     /// The small window while it listens, writes and is paused, with the two switches under it
     /// where the pointer rests there, and what it says once one of them was turned.
     func testTheTwoMarksInTheSmallWindow() async throws {

@@ -253,6 +253,8 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
             [ReadsMyLipsCopy.privacyNote(language: language)]
         case .learnMyLips:
             [L10n.mac("Personalize on this Mac", language: language), LearnMyLipsCopy.whatIsKept(language: language)]
+        case .liveWords:
+            [L10n.mac("Point at the dictation window to see them.", language: language)]
         case .windowSize:
             [L10n.mac("It gets bigger when you point at it, or when you need to do something.", language: language)]
         case .handsFreeEnd:

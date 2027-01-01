@@ -53,20 +53,30 @@ struct NamedSwitches: View {
     }
 }
 
-/// VoiceOver can reach both switches without pointing, even at the smallest size.
-/// Keep the existing announcement policy: the person chooses when to read a row.
+/// VoiceOver can reach both switches and any shown live words without pointing,
+/// even at the smallest size. Keep the existing announcement policy: the person
+/// chooses when to read them.
 struct ListeningControls: ViewModifier {
     let rows: [SwitchMark]
     let label: String
+    let words: String?
+    let cover: String?
     let turn: (MainSwitch) -> Void
 
     func body(content: Content) -> some View {
-        if rows.isEmpty {
+        if rows.isEmpty && words == nil && cover == nil {
             content
         } else {
             content.accessibilityRepresentation {
                 VStack {
                     Text(label)
+                    if let words {
+                        Text(words)
+                            .accessibilityLabel(L10n.tr("Your words"))
+                            .accessibilityValue(words)
+                    } else if let cover {
+                        Text(cover)
+                    }
                     ForEach(rows, id: \.one) { mark in
                         Toggle(mark.one.title(), isOn: Binding(
                             get: { mark.isOn }, set: { _ in turn(mark.one) }

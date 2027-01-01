@@ -24,4 +24,21 @@ final class LiveLooksTests: XCTestCase {
         XCTAssertEqual(looks(&rule, waiting: &waiting, speech: false, seconds: 2), [], "nothing new was said")
         XCTAssertEqual(looks(&rule, waiting: &waiting, speech: true, seconds: 4), [9], "four seconds from the next word")
     }
+
+    func testLookNowFiresAtOnceForUnspentSpeechWithoutAnotherFrame() {
+        var rule = LiveLooks(parameters: .betweenPauses), waiting = 0
+        // Speech heard while looks are off (before pointing) emits nothing, yet remembers speech.
+        XCTAssertEqual(looks(&rule, waiting: &waiting, speech: true, seconds: 0.7, allowed: false), [])
+        XCTAssertFalse(rule.lookNow(waiting: waiting), "below shortest duration")
+
+        XCTAssertEqual(looks(&rule, waiting: &waiting, speech: true, seconds: 0.5, allowed: false), [])
+        XCTAssertFalse(rule.lookNow(waiting: waiting, allowed: false), "not while speculative decode owns the engine")
+        XCTAssertTrue(rule.lookNow(waiting: waiting), "looks immediately on first point, even while paused")
+        XCTAssertFalse(rule.lookNow(waiting: waiting), "does not re-look when nothing new was said")
+
+        // Preserves unspent speech across parameter updates.
+        XCTAssertEqual(looks(&rule, waiting: &waiting, speech: true, seconds: 1.2, allowed: false), [])
+        var updated = rule.with(parameters: .init(breath: nil, steady: .seconds(2), shortest: .seconds(1)))
+        XCTAssertTrue(updated.lookNow(waiting: waiting))
+    }
 }

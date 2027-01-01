@@ -672,6 +672,7 @@ public final class AppState {
             case .preparing:
                 diagnostics.record(.dictationPreparing)
             case .listening:
+                syncLiveWordsPresentation()
                 (overlay as? any TakeShowing)?.shownTake.expectsLiveWords = showsLivePreview && livePreviewCover == nil
                 startGPUKeepAwake()
                 diagnostics.record(.dictationListening)
@@ -921,6 +922,7 @@ public final class AppState {
             tellMicrophonesOfTheVoice()
             if oldValue != voiceLockProfiles, readsMyLips, learnsYourLipsEnabled { lipLearningConsentChanged() }
             switchesMayDiffer()
+            syncLiveWordsPresentation()
         }
     }
     /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
@@ -1632,6 +1634,11 @@ public final class AppState {
         didSet {
             guard oldValue != coverHistoryText else { return }
             defaults.set(coverHistoryText, forKey: Keys.coverHistoryText)
+            syncLiveWordsPresentation()
+            controller?.setLiveWordsCover(livePreviewCover)
+            if coverHistoryText {
+                (overlay as? any LivePreviewPresenting)?.setLivePreview(nil)
+            }
         }
     }
 
@@ -1762,6 +1769,7 @@ public final class AppState {
             guard oldValue != voiceLockEnabled else { return }
             noteAudienceChanged()
             controller?.audienceChanged()
+            syncLiveWordsPresentation()
             defaults.set(voiceLockEnabled, forKey: Keys.voiceLockEnabled)
             if readsMyLips && learnsYourLipsEnabled { lipLearningConsentChanged() }
             if voiceLockEnabled {
@@ -2201,7 +2209,9 @@ public final class AppState {
         didSet {
             guard oldValue != showsLivePreview else { return }
             defaults.set(showsLivePreview, forKey: Keys.showsLivePreview)
-            if !showsLivePreview {
+            syncLiveWordsPresentation()
+            controller?.setLiveWordsAlwaysShows(showsLivePreview)
+            if !showsLivePreview, (overlay as? any TakeShowing)?.shownTake.isPointedAt != true {
                 (overlay as? any LivePreviewPresenting)?.setLivePreview(nil)
             }
         }
@@ -3469,7 +3479,8 @@ public final class AppState {
             }
             controller.onLiveWordsChange = { [weak self] text in
                 guard let self else { return }
-                let preview = self.showsLivePreview && self.livePreviewCover == nil ? text : nil
+                let isPointed = (self.overlay as? any TakeShowing)?.shownTake.isPointedAt == true
+                let preview = (self.showsLivePreview || isPointed) && self.livePreviewCover == nil ? text : nil
                 (self.overlay as? any LivePreviewPresenting)?.setLivePreview(preview)
             }
             controller.onTakeReachesRecognizer = { quietTake.begin() }
@@ -6635,6 +6646,10 @@ public final class AppState {
         }
         noticeActionPresenter?.onNoticeAction = { [weak self] in self?.carryOut($0) }
         (overlay as? any SwitchMarksPresenting)?.onSwitchMark = { [weak self] in self?.turnFromTheWindow($0) }
+        (overlay as? any TakeShowing)?.shownTake.onPointedChange = { [weak self] pointed in
+            self?.controller?.setLiveWordsPointed(pointed)
+        }
+        syncLiveWordsPresentation()
         screenRecordingShortcutMonitor?.onPress = { [weak self] in
             self?.handleScreenRecordingShortcut()
         }
@@ -10792,11 +10807,11 @@ public final class AppState {
     }
 
     /// How the words of the take that starts now reach the capsule, or nil when
-    /// they are not to be seen. The engine is then asked for nothing more than
-    /// the take needs.
+    /// another setting covers them. With `showsLivePreview` off, no look runs
+    /// until the person points at the small window.
     private func liveWordsSource(heardBy quietTake: QuietTake) -> LiveWords.Source? {
-        guard let transcriber, showsLivePreview, livePreviewCover == nil else { return nil }
-        return LiveWords.Source(looks: LiveWordsPace.current) { samples in
+        guard let transcriber, livePreviewCover == nil else { return nil }
+        return LiveWords.Source(looks: LiveWordsPace.current, alwaysShows: showsLivePreview) { samples in
             try await transcriber.transcribeTimed(
                 samples: quietTake.raisedForALook(samples),
                 speakerConditioning: nil,
@@ -10804,6 +10819,15 @@ public final class AppState {
                 shouldYield: { false }
             )
         }
+    }
+
+    func syncLiveWordsPresentation() {
+        guard let take = (overlay as? any TakeShowing)?.shownTake else { return }
+        let full = controller?.isStarterTake != true
+        take.setLiveWordsConfiguration(
+            alwaysShows: showsLivePreview,
+            cover: full ? livePreviewCover : nil
+        )
     }
 
     private func invalidateVoiceLockEnrollment() {

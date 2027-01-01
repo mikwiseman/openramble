@@ -502,6 +502,11 @@ public protocol AudioCapturing: Sendable {
     /// the default, offers none and copies nothing.
     func setLiveLooks(_ looks: LiveLooks.Parameters?) async
 
+    /// Change `.look` delivery for one already-running session (for
+    /// peek-on-hover live words). Takes effect in call order without hopping
+    /// across an actor.
+    func setLiveLooks(_ looks: LiveLooks.Parameters?, for session: DictationSessionID)
+
     /// Whether to offer `.unbroken` events in the takes from here on. Off by
     /// default: a capture that offers none leaves the second recognizer the
     /// pieces between pauses.
@@ -667,6 +672,8 @@ extension AudioCapturing {
     public func setSegmentSink(_ sink: (@Sendable ([Float]) -> Void)?) async {}
 
     public func setLiveLooks(_ looks: LiveLooks.Parameters?) async {}
+
+    public func setLiveLooks(_ looks: LiveLooks.Parameters?, for session: DictationSessionID) {}
 
     public func setEndsUnbrokenSpeech(_ ends: Bool) async {}
 

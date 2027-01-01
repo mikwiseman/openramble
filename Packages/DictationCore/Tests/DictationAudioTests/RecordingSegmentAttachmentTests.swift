@@ -606,4 +606,57 @@ extension RecordingSegmentAttachmentTests {
             XCTAssertGreaterThan(lastLook, 120 * 16_000)
         }
     }
+
+    /// With looks off at start, nothing is copied or emitted until enabled mid-take;
+    /// enabling looks immediately at unspent speech (even during a Spacebar pause
+    /// or whisper) and disabling stops further looks without altering primary cuts.
+    func testDynamicLooksStayQuietUntilEnabledLookImmediatelyWhenPausedAndLeaveCutsUnchanged() {
+        let plain = take(looks: nil)
+        let events = CollectedEvents()
+        let attachment = RecordingSegmentAttachment(looks: nil)
+        attachment.setLiveSink { events.append($0) }
+
+        // 5 s of quiet whisper speech before pointing: zero looks emitted.
+        for _ in 0..<8 {
+            feed(attachment, 0.01, seconds: 0.4)
+            feed(attachment, 0.001, seconds: 0.25)
+        }
+        _ = attachment.retainedSampleCount
+        XCTAssertFalse(events.events.contains { if case .look = $0 { true } else { false } })
+
+        // Pointing while paused (no new audio frames submitted!) triggers an immediate look.
+        attachment.setLiveLooks(.betweenPauses)
+        _ = attachment.retainedSampleCount
+        let afterFirstPoint = events.events.filter { if case .look = $0 { true } else { false } }
+        XCTAssertEqual(afterFirstPoint.count, 1)
+
+        // Turning looks off stops further looks even while loud speech continues.
+        attachment.setLiveLooks(nil)
+        feed(attachment, 0.5, seconds: 5)
+        _ = attachment.retainedSampleCount
+        let afterDisable = events.events.filter { if case .look = $0 { true } else { false } }
+        XCTAssertEqual(afterDisable.count, 1)
+
+        // Enabling again looks immediately at the new unspent speech.
+        attachment.setLiveLooks(.betweenPauses)
+        _ = attachment.retainedSampleCount
+        let afterSecondPoint = events.events.filter { if case .look = $0 { true } else { false } }
+        XCTAssertEqual(afterSecondPoint.count, 2)
+        _ = attachment.drainConsumedSampleCount()
+
+        // Primary cuts with dynamic enable/disable match a plain take identically.
+        let dynamicEvents = CollectedEvents()
+        let dynamicAttachment = RecordingSegmentAttachment(looks: nil)
+        dynamicAttachment.setLiveSink { dynamicEvents.append($0) }
+        feed(dynamicAttachment, 0.5, seconds: 13)
+        dynamicAttachment.setLiveLooks(.betweenPauses)
+        feed(dynamicAttachment, 0, seconds: 0.5)
+        feed(dynamicAttachment, 0.5, seconds: 5)
+        dynamicAttachment.setLiveLooks(nil)
+        feed(dynamicAttachment, 0, seconds: 1.5)
+        feed(dynamicAttachment, 0.5, seconds: 3)
+        let dynamicConsumed = dynamicAttachment.drainConsumedSampleCount()
+        XCTAssertEqual(dynamicEvents.events.map(trace).filter { !$0.hasPrefix("look") }, plain.events)
+        XCTAssertEqual(dynamicConsumed, plain.consumed)
+    }
 }

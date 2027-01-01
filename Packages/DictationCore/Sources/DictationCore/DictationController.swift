@@ -1508,12 +1508,26 @@ public final class DictationController {
                 return try await look(samples)
             }
         }
-        let looks = source?.looks
+        let displayLooks = source?.looks
+        let initialLooks = source?.alwaysShows == true ? displayLooks : nil
+        let hasLipSound = lipSound != nil
         let live = source.map { source in
-            LiveWords(source: source) { [weak self] text in
-                guard let self, self.isCurrent(session), self.state == .listening else { return }
-                self.onLiveWordsChange?(text)
-            }
+            LiveWords(
+                source: source,
+                clock: takeClock,
+                onLooksChange: { [capture] allowed in
+                    guard let displayLooks else { return }
+                    if allowed {
+                        capture.setLiveLooks(displayLooks, for: session)
+                    } else if !hasLipSound {
+                        capture.setLiveLooks(nil, for: session)
+                    }
+                },
+                show: { [weak self] text in
+                    guard let self, self.isCurrent(session), self.state == .listening else { return }
+                    self.onLiveWordsChange?(text)
+                }
+            )
         }
         let cleaner = voiceCleaner?()?.startTake(session: session)
         let cleanerTake = cleaner.map { CleanerTake(session: session, runner: $0) }
@@ -1588,7 +1602,7 @@ public final class DictationController {
                     guard eventSession == session, take.isAlive else { return }
                     lipSound?.submit(event)
                     // A look that only the camera asked for is nobody else's.
-                    if looks == nil, case .look = event { return }
+                    if displayLooks == nil, case .look = event { return }
                     // First, so that a look in flight lets go of the engine.
                     live?.submit(event)
                     early?.submit(event)
@@ -1614,7 +1628,7 @@ public final class DictationController {
             let callbacks = CaptureCallbacks(
                 liveSegmentSink: segmentSink,
                 liveAudioSink: boundAudioSink,
-                liveLooks: looks ?? (lipSound == nil ? nil : .betweenPauses),
+                liveLooks: initialLooks ?? (lipSound == nil ? nil : .betweenPauses),
                 endsUnbrokenSpeech: early?.wantsUnbrokenSpeech == true,
                 streamsUnbrokenSpeech: streamUnbroken,
                 streamsFrom: streamsFrom
@@ -6953,6 +6967,37 @@ public final class DictationController {
         return true
     }
 
+    /// The person moved the pointer onto or off the small dictation window.
+    public func setLiveWordsPointed(_ pointed: Bool) {
+        activeLiveWords?.setPointed(pointed)
+    }
+
+    /// "Show words while I talk" changed while a take is running.
+    public func setLiveWordsAlwaysShows(_ alwaysShows: Bool) {
+        if state == .preparing || state == .listening {
+            liveWords?.setAlwaysShows(alwaysShows)
+        }
+        for take in nextTakes where take.isOpen {
+            take.live?.setAlwaysShows(alwaysShows)
+        }
+    }
+
+    /// What hides live words ("Only me" or "Hide the text") changed mid-take.
+    public func setLiveWordsCover(_ cover: LivePreviewCover?) {
+        if state == .preparing || state == .listening {
+            liveWords?.setCover(cover)
+        }
+        for take in nextTakes where take.isOpen {
+            take.live?.setCover(cover)
+        }
+    }
+
+    private var activeLiveWords: LiveWords? {
+        if let next = nextTakes.last, next.isOpen { return next.live }
+        guard state == .preparing || state == .listening else { return nil }
+        return liveWords
+    }
+
     /// Whose words are written has changed. What was read ahead in every take that isn't written
     /// yet was read the old way: a colleague's words would stay in it, or be missing. The words
     /// that show while one speaks are everybody's, so they end with it.
@@ -7655,6 +7700,9 @@ public final class DictationController {
             microphoneOpened(session: take.session, url: url, at: since)
             if let words = take.words, isCurrent(take.session), !cancellationRequested {
                 onLivePreviewChange?(words)
+            }
+            if isCurrent(take.session), state == .listening, !cancellationRequested {
+                liveWords?.reemitIfShowing()
             }
         } else {
             armMicrophoneStartWatchdog(

@@ -709,6 +709,19 @@ final class StreamedDictationTests: XCTestCase {
         private var samples: [Float]
         private var liveSink: (@Sendable (LiveSegmentEvent) -> Void)?
         private let onStart: (@Sendable (@Sendable (LiveSegmentEvent) -> Void) async -> Void)?
+        private final class DynamicLooksLog: @unchecked Sendable {
+            private let lock = NSLock()
+            private var entries: [(DictationSessionID, LiveLooks.Parameters?)] = []
+            func append(_ entry: (DictationSessionID, LiveLooks.Parameters?)) { lock.withLock { entries.append(entry) } }
+            var all: [(DictationSessionID, LiveLooks.Parameters?)] { lock.withLock { entries } }
+        }
+
+        private(set) var initialLooks: [LiveLooks.Parameters?] = []
+        private let dynamicLooksLog = DynamicLooksLog()
+
+        nonisolated var dynamicLooks: [(DictationSessionID, LiveLooks.Parameters?)] {
+            dynamicLooksLog.all
+        }
 
         init(
             samples: [Float],
@@ -720,6 +733,14 @@ final class StreamedDictationTests: XCTestCase {
 
         func setLiveSegmentSink(_ sink: (@Sendable (LiveSegmentEvent) -> Void)?) {
             liveSink = sink
+        }
+
+        func setLiveLooks(_ looks: LiveLooks.Parameters?) {
+            initialLooks.append(looks)
+        }
+
+        nonisolated func setLiveLooks(_ looks: LiveLooks.Parameters?, for session: DictationSessionID) {
+            dynamicLooksLog.append((session, looks))
         }
 
         func emit(_ event: LiveSegmentEvent) {
@@ -805,6 +826,81 @@ final class StreamedDictationTests: XCTestCase {
         XCTAssertEqual(plain.shown.compactMap { $0 }, [])
         XCTAssertEqual(read.shown.compactMap { $0 }, ["chip this", "chip this take"], "a shown word stays")
         XCTAssertEqual(read.shown.last, .some(nil), "the words leave with the take")
+    }
+
+    /// With the setting off, no look runs before the first point, looks stop 3 seconds
+    /// after leaving (or at key-up), and the finished text stays identical.
+    func testPeekModeMakesNoLookBeforePointingAndKeepsFinishedTextIdentical() async {
+        let samples = [Float](repeating: 0.3, count: 6 * 16_000)
+        let specEnd = 4 * 16_000
+        let words: @Sendable (String) -> [ASRResult.Word] = { text in
+            text.split(separator: " ").enumerated().map { index, word in
+                ASRResult.Word(text: String(word), start: Double(index) / 2, end: Double(index) / 2 + 0.5)
+            }
+        }
+        let clock = HandClock()
+        let capture = LiveEventCapture(samples: samples)
+        let inserter = FakeInserter()
+        let decoded = UncheckedBox<[Int]>([])
+        let lookCalls = UncheckedBox(0)
+        let shown = UncheckedBox<[String?]>([])
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in ASRResult(text: "", audioDuration: 0, processingDuration: 0) },
+            transcribeSamples: { chunk in
+                decoded.value.append(chunk.count)
+                let text = chunk.count == specEnd ? "ship this take" : "ship this take today."
+                return ASRResult(text: text, words: words(text), audioDuration: 0, processingDuration: 0)
+            },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(), pipeline: { _ in TextPipeline() }
+        )
+        controller.takeClock = clock
+        controller.liveWordsSource = {
+            .init(looks: .betweenPauses, alwaysShows: false, look: { _ in
+                lookCalls.value += 1
+                return ASRResult(text: "chip this", words: words("chip this"), audioDuration: 0, processingDuration: 0)
+            })
+        }
+        controller.onLiveWordsChange = { shown.value.append($0) }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        await settle()
+
+        let initialLooks = await capture.initialLooks
+        XCTAssertEqual(initialLooks, [nil], "setting off requests no looks at start of take")
+
+        // Before first point: any stray look does not call the engine; pause words stay quiet.
+        await capture.emit(.look(samples: Array(samples.prefix(3 * 16_000)), baseOffset: 0))
+        await settle()
+        XCTAssertEqual(lookCalls.value, 0)
+        XCTAssertEqual(shown.value.compactMap { $0 }, [])
+
+        // Pointing turns looks on for this session and runs a look.
+        controller.setLiveWordsPointed(true)
+        XCTAssertEqual(capture.dynamicLooks.map(\.1), [.betweenPauses])
+        await capture.emit(.look(samples: Array(samples.prefix(3 * 16_000)), baseOffset: 0))
+        await settle()
+        XCTAssertEqual(lookCalls.value, 1)
+        XCTAssertEqual(shown.value.compactMap { $0 }, ["chip this"])
+
+        // Leaving hides words immediately, keeps looks on for 3 s, then disables them.
+        let leftAt = clock.now
+        controller.setLiveWordsPointed(false)
+        XCTAssertEqual(shown.value.last, .some(nil))
+        await clock.hasSleeper(until: leftAt + LiveWordsPeek.linger)
+        clock.advance(by: LiveWordsPeek.linger)
+        await untilTrue("dynamic looks disabled after 3 s") {
+            capture.dynamicLooks.map(\.1) == [.betweenPauses, nil]
+        }
+
+        // Speculative pause and key-up produce the exact same finished text.
+        await capture.emit(.startSpeculative(samples: Array(samples.prefix(specEnd)), baseOffset: 0))
+        await settle()
+        await capture.emit(.cancelSpeculative)
+        controller.stop()
+        await settle(40)
+        let inserted = await inserter.insertedTexts
+        XCTAssertEqual(inserted, ["Ship this take today."])
+        XCTAssertEqual(decoded.value, [specEnd, samples.count])
     }
 
     /// Release in silence while the recognizer is checking the full stop.
