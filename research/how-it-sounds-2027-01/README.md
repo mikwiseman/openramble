@@ -1,6 +1,6 @@
 # Ramble hears how something was said
 
-1 January 2027. **"Raised voice" works and is in the engine. The smile is not ready. Nothing of this is switched on in the app.**
+1 January 2027. **"Raised voice" works and is in the engine. The smile is not ready, and the smile decides. Nothing of this is in the app: a raised voice goes in together with a smile that works, or not at all.**
 
 Every mark names what can be heard or seen, next to the person's own usual. None names a feeling. The pass marks were written and hashed before the counting: [MARKS.md](MARKS.md).
 
@@ -32,7 +32,9 @@ Every mark names what can be heard or seen, next to the person's own usual. None
 | Sonnet | 7 ask, 4 sorry, 1 glad | 23 of 24 |
 | Haiku | 2 ask, 10 sorry, 0 glad | 13 of 24 |
 
-All 8 plain questions with a note and all 8 without one were answered right by all three. **"Raised voice" alone changed almost nothing.** The note gets its worth from the face: "raised voice, no smile".
+All 8 plain questions with a note and all 8 without one were answered right by all three. **"Raised voice" alone changed almost nothing.** The note gets its worth from the face.
+
+A second test, with another method, other messages and GPT models, says the same: words alone 20 of 40 right, "raised voice" 20 to 21, with the smile added 40 of 40. Its raised voice was right 98 of 100 times and found 59 of 100 on actors. Of the raised sentences without a smile only 82 of 100 were acted as angry, so **"no smile" must not be read as anger**.
 
 ## The engine
 
@@ -42,7 +44,7 @@ Taught by AVID, Emozionalmente, ProsodyEmoji (CC BY 4.0) and Common Voice (CC0).
 
 ## Why the smile failed
 
-The line came from ordinary meetings alone, since no free set of smiles may teach. There people turn their heads, and the mouth seems to move 4 to 6 times more than in a studio. A line that is strict enough there never fires on an actor. Next: count only frames that look at the camera, and test on new people. CREMA-D has been read and can't decide again.
+The line came from ordinary meetings alone, since no free set of smiles may teach. There people turn their heads, and the mouth seems to move 4 to 6 times more than in a studio. A line that is strict enough there never fires on an actor. Next: count only frames that look at the camera, and test on new people. Its mistakes in the second test were grimaces: disgust and crying look like smiles to lip points. CREMA-D has been read and can't decide again.
 
 ## What we take from the world
 
