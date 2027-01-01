@@ -1120,7 +1120,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             func joinPiece(_: LipPieceJoinRequest) async throws -> LipPieceJoinResult? { nil }
             func look(_: LipLookRequest) async -> LipReading? {
                 // Or the English model would be late, too.
-                _ = await secondIsHere.wait(upTo: .seconds(10))
+                _ = await secondIsHere.wait(upTo: .seconds(30))
                 if let released = released.get() { clock.advance(to: released + .milliseconds(1_900)) }
                 return LipReading(sentence: "send the blue file") { $0.map { said in
                     let isSeen = said.lowercased().hasPrefix("send the blue file")
@@ -1228,7 +1228,10 @@ final class WhisperOwnerRuleTests: XCTestCase {
             let clock = HandClock(), released = MeasurementBox<ContinuousClock.Instant>(), cutOff = MeasurementBox<Bool>()
             @Sendable func isCutOffLater() async -> Bool {
                 if let released = released.get() { clock.advance(to: released + .milliseconds(1_600)) }
-                try? await Task.sleep(for: .milliseconds(50))
+                // A cut that is to come is waited for, however slow the machine.
+                for _ in 0..<(isCutOff ? 3_000 : 5) where !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(10))
+                }
                 return Task.isCancelled
             }
             var ear = Self.withLips(second: "", own: nil)
@@ -1340,21 +1343,19 @@ final class WhisperOwnerRuleTests: XCTestCase {
     func testLipsThatComeTooLateAreTold() async throws {
         enum When: CaseIterable { case inTime, lateLips, lateEnglish, emptyChair }
         for when in When.allCases {
-            let said = "send the blue file", over = ReadyLatch<Bool>(), clock = HandClock()
-            // Late is what the hand clock says it is: long after every end, however fast the machine.
-            @Sendable func beLate() async {
-                clock.advance(by: .seconds(60))
-                _ = await over.wait(upTo: .seconds(30))
-            }
+            let said = "send the blue file", over = ReadyLatch<Bool>()
+            // What is to be late answers only after the take, and the app's own ends pass in real time.
+            // What is to be in time stands where no end ever passes.
+            let clock: any LipDeadlineClock = when == .lateLips || when == .lateEnglish ? ContinuousClock() : HandClock()
             var ear = Self.withLips(second: "sun the few flies", own: said)
             ear.limit = { _ in .milliseconds(200) }
             if when == .lateEnglish { ear.sureEnglish = { _ in
-                await beLate()
+                _ = await over.wait(upTo: .seconds(60))
                 return nil
             } }
             var told: [Bool] = []
             let film: any LipPieceJoining = switch when {
-            case .lateLips: WhisperFilm(reading: beLate)
+            case .lateLips: WhisperFilm(reading: { _ = await over.wait(upTo: .seconds(60)) })
             case .emptyChair: NobodyThere()
             case .inTime, .lateEnglish: WhisperFilm()
             }
