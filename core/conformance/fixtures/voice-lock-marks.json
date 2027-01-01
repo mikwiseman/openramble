@@ -974,9 +974,9 @@
     {
       "breath" : 0.01,
       "expected" : {
-        "breathRiseDB" : 28.132433051255077,
-        "voiceBandDBFS" : -69.56647648763158,
-        "voicingRatio" : 0.09611916488778018
+        "breathRiseDB" : 28.132433051,
+        "voiceBandDBFS" : -69.566476488,
+        "voicingRatio" : 0.096119165
       },
       "hum" : 0,
       "name" : "whisper_in_a_quiet_room",
@@ -985,8 +985,8 @@
     {
       "breath" : 0.01,
       "expected" : {
-        "breathRiseDB" : 28.132449320931073,
-        "voiceBandDBFS" : -42.80173343513641,
+        "breathRiseDB" : 28.132449321,
+        "voiceBandDBFS" : -42.801733435,
         "voicingRatio" : 0
       },
       "hum" : 0.01,
@@ -996,9 +996,9 @@
     {
       "breath" : 0.01,
       "expected" : {
-        "breathRiseDB" : 28.79126458739869,
-        "voiceBandDBFS" : -21.412812400167248,
-        "voicingRatio" : 5276.176875729052
+        "breathRiseDB" : 28.791264587,
+        "voiceBandDBFS" : -21.4128124,
+        "voicingRatio" : 5276.176875729
       },
       "hum" : 0.01,
       "name" : "speech_in_the_same_hum",
@@ -1007,8 +1007,8 @@
     {
       "breath" : 0,
       "expected" : {
-        "breathRiseDB" : 1.3458135541113612,
-        "voiceBandDBFS" : -42.810381554022605,
+        "breathRiseDB" : 1.345813554,
+        "voiceBandDBFS" : -42.810381554,
         "voicingRatio" : 0
       },
       "hum" : 0.01,
