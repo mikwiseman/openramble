@@ -888,7 +888,7 @@ final class StreamedDictationTests: XCTestCase {
         XCTAssertEqual(shown.value.last, .some(nil))
         await clock.hasSleeper(until: leftAt + LiveWordsPeek.linger)
         clock.advance(by: LiveWordsPeek.linger)
-        await untilTrue("dynamic looks disabled after 3 s") {
+        await untilTrue("dynamic looks disabled after 3 s") { @Sendable in
             capture.dynamicLooks.map(\.1) == [.betweenPauses, nil]
         }
 
