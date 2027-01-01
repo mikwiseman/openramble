@@ -817,10 +817,3 @@
 "Someone else was talking. Ramble can leave out most of that." = "Говореше и някой друг. Ramble може да пропусне повечето от думите му.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Говореше и някой друг. Добавете гласа си и Ramble ще пропуска повечето от това, което казват другите.";
 "Only a guess from your lips. Not pasted." = "Само предположение по устните ви. Не е поставено.";
-
-/* FirstMinuteModelPolicy */
-"You can dictate now. The full speech model is downloading." = "Можете да диктувате сега. Пълният говорен модел се изтегля.";
-"You can dictate now. The full speech model is downloading (%@ of %@ MB)." = "Можете да диктувате сега. Пълният говорен модел се изтегля (%@ от %@ МБ).";
-"You can dictate now. Checking the full speech model." = "Можете да диктувате сега. Проверка на пълния говорен модел.";
-"The full speech model will take over after this dictation." = "Пълният говорен модел ще поеме след тази диктовка.";
-"Using the starter speech model. The full model didn’t download." = "Използва се началният говорен модел. Пълният модел не се изтегли.";

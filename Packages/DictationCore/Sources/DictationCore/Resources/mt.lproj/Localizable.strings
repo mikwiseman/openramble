@@ -817,10 +817,3 @@
 "Someone else was talking. Ramble can leave out most of that." = "Kien qed jitkellem ħaddieħor. Ramble jista’ jħalli barra l-biċċa l-kbira ta’ dak li qal.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Kien qed jitkellem ħaddieħor. Żid leħnek, u Ramble iħalli barra l-biċċa l-kbira ta’ dak li jgħidu l-oħrajn.";
 "Only a guess from your lips. Not pasted." = "Suppożizzjoni biss, minn xufftejk. Mhux imwaħħal.";
-
-/* FirstMinuteModelPolicy */
-"You can dictate now. The full speech model is downloading." = "Tista’ tiddetta issa. Il-mudell tad-diskors sħiħ qed jitniżżel.";
-"You can dictate now. The full speech model is downloading (%@ of %@ MB)." = "Tista’ tiddetta issa. Il-mudell tad-diskors sħiħ qed jitniżżel (%@ minn %@ MB).";
-"You can dictate now. Checking the full speech model." = "Tista’ tiddetta issa. Qed jiġi ċċekkjat il-mudell tad-diskors sħiħ.";
-"The full speech model will take over after this dictation." = "Il-mudell tad-diskors sħiħ jieħu postu wara din id-dettatura.";
-"Using the starter speech model. The full model didn’t download." = "Qed jintuża l-mudell tad-diskors inizjali. Il-mudell sħiħ ma tniżżilx.";

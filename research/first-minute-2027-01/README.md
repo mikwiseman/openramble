@@ -34,6 +34,6 @@ Choose **(a)** — the 33 MB Apache 2.0 EN/RU/UK model in our own engine as a te
 
 ## 4. Built without a new engine
 
-- `Packages/DictationCore/Sources/DictationCore/FirstMinuteModelPolicy.swift` (+ unit tests and 26-language copy): decides starter eligibility (EN/RU/UK only, degraded cleanly when `starterAvailable == false`), download order (starter first so it finishes before the 894 MB transfer saturates the line), seamless switch-over (never mid-take; wait for idle; keep starter on disk until the full model verifies and warms up), and honest user-facing status lines.
+- The rules for a small model (who answers, when to switch over) are written and wait on the branch `first-minute`, until our engine can read such a model.
 - `apps/macos/OpenRamble/UI/Window/{AroundRules,AroundPage,WelcomePage}.swift` (+ tests in `AroundPageTests.swift`): wires the productive wait steps into `.wait` — offering **Add my voice** once the 14 MB speaker bundle is ready and showing an interactive dictation-key cap/picker (`KeyEcho` + `KeyFace` + hotkey menu) without triggering dictation.
 - **Download addresses added:** none.
