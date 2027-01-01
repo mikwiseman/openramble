@@ -639,3 +639,7 @@
 "Answer" = "Odgovori";
 "Tap %@ to answer." = "Pritisnite %@ za odgovor.";
 "%@ has your answer." = "%@ ima vaš odgovor.";
+"Mark whispers in AI apps" = "Označi šapat u AI aplikacijama";
+"Adds a line under the text with the words you whispered." = "Ispod teksta dodaje redak s riječima koje ste šapnuli.";
+"↳ whispered: %@" = "↳ šapatom: %@";
+"\"%@\"" = "„%@”";

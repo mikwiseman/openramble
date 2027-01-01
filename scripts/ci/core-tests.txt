@@ -50,6 +50,7 @@ TextInserterTests
 TranscriptionDeadlineTests
 WAVWriterRobustnessTests
 WAVWriterTests
+WhisperNoteControllerTests
 WordlessTakeOnDiskTests
 
 [Microphone and camera]

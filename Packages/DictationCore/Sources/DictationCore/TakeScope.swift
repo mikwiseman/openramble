@@ -16,6 +16,8 @@ public final class TakeScope: @unchecked Sendable {
     @MainActor var voiceReading: UsualVoice.Reading?
     /// Outlives the capture buffers so shutdown still reaches a take waiting to paste.
     @MainActor var camera: EnglishHelperReads?
+    /// What its sound says about whispering. An answer of nil means: nothing sure.
+    @MainActor var whispers: ReadyLatch<WhisperedParts?>?
     private let lock = NSLock()
     private var cancelled = false
     private var optionalEnd: ContinuousClock.Instant?

@@ -126,16 +126,20 @@ enum SendItWords {
     }
 
     /// The apps that are offered, and whether each one is on.
-    static func offered(on enabled: Set<String>) -> [Offer] {
-        let apps = SendItTargetPolicy.defaultOptInAppCatalog
+    static func offered(
+        on enabled: Set<String>, of apps: [SendItAppRule] = SendItTargetPolicy.defaultOptInAppCatalog
+    ) -> [Offer] {
         // An older per-app permission still works. Keep it visible and revocable.
         let previous = enabled.subtracting(apps.map(\.bundleIdentifier)).sorted()
         let catalog = apps + previous.map { SendItAppRule(bundleIdentifier: $0, displayName: $0, isEnabled: true) }
         return catalog.map { Offer(app: $0, isOn: enabled.contains($0.bundleIdentifier)) }
     }
 
-    static func value(on enabled: Set<String>, terminals: Bool = true, language: AppLanguage? = nil) -> String {
-        let names = offered(on: enabled).filter { $0.isOn }.map { $0.app.displayName }
+    static func value(
+        on enabled: Set<String>, of apps: [SendItAppRule] = SendItTargetPolicy.defaultOptInAppCatalog,
+        terminals: Bool = true, language: AppLanguage? = nil
+    ) -> String {
+        let names = offered(on: enabled, of: apps).filter { $0.isOn }.map { $0.app.displayName }
         if !terminals {
             guard let first = names.first else { return L10n.tr("Off", language: language) }
             if names.count <= 2, names.joined().count <= 30 {

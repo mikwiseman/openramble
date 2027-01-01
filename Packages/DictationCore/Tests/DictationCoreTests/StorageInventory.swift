@@ -657,6 +657,7 @@ public enum StorageInventory {
             DefaultsEntry(name: "targetAppLockEnabled", match: .exact("targetAppLockEnabled"), what: "A switch of 0.75 and before, not read any more", deletedBy: [.preferences]),
             DefaultsEntry(name: "translateTargetLanguage", match: .exact("translateTargetLanguage"), what: "Translation target language", deletedBy: [.preferences]),
             DefaultsEntry(name: "sendItPolicy", match: .exact("sendItPolicy"), what: "Apps allowed for Send it command", deletedBy: [.preferences]),
+            DefaultsEntry(name: "whisperNotePolicy", match: .exact("whisperNotePolicy"), what: "AI apps that are told which words were whispered", deletedBy: [.preferences]),
             DefaultsEntry(name: "momentFlagShortcut", match: .exact("momentFlagShortcut"), what: "Flag moment shortcut", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipReadingEnabled", match: .exact("lipReadingEnabled"), what: "Read my lips switch", deletedBy: [.preferences]),
             DefaultsEntry(name: "lipsWereAskedFor", match: .exact("lipsWereAskedFor"), what: "Whether that switch was turned on by a click, yes or no", deletedBy: [.preferences]),

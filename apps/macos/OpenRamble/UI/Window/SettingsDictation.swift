@@ -593,3 +593,23 @@ struct SendItRow: View {
         }
     }
 }
+
+/// Off, or the AI apps that are told. The list is the switch.
+struct WhisperNoteRow: View {
+    var state: AppState
+
+    var body: some View {
+        let chosen = state.whisperNotePolicy.bundleIdentifiers
+        SettingRow(title: Setting.whisperNote.title, hint: L10n.mac("Adds a line under the text with the words you whispered.")) {
+            let value = SendItWords.value(on: chosen, of: WhisperNotePolicy.apps, terminals: false)
+            ChangeWord(value: value, name: Setting.whisperNote.title) {
+                ForEach(SendItWords.offered(on: chosen, of: WhisperNotePolicy.apps)) { offer in
+                    Toggle(offer.app.displayName, isOn: Binding(
+                        get: { offer.isOn },
+                        set: { state.setWhisperNote($0, forBundleIdentifier: offer.app.bundleIdentifier) }
+                    ))
+                }
+            }
+        }
+    }
+}

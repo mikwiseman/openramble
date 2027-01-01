@@ -639,3 +639,7 @@
 "Answer" = "Ответить";
 "Tap %@ to answer." = "Нажмите %@, чтобы ответить.";
 "%@ has your answer." = "Ответ передан: %@.";
+"Mark whispers in AI apps" = "Отмечать шёпот в ИИ-приложениях";
+"Adds a line under the text with the words you whispered." = "Добавляет под текстом строку со словами, которые вы сказали шёпотом.";
+"↳ whispered: %@" = "↳ шёпотом: %@";
+"\"%@\"" = "«%@»";

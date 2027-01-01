@@ -6,7 +6,7 @@ import Foundation
 /// directly on every platform.
 public enum SettingsSearchKey: String, CaseIterable, Hashable, Sendable {
     case key, microphone, whoIsHeard, voice, readsMyLips, learnMyLips, liveWords, wordsPlace, windowSize, handsFreeEnd
-    case quieterSound, pauseMusic, spaceAfter, soundWhenNotLanded, sendIt
+    case quieterSound, pauseMusic, spaceAfter, soundWhenNotLanded, sendIt, whisperNote
     case callOffer, knownVoices
     case recordKeys, screenKeys, momentKeys, pasteKeys, editKeys, clicker
     case keep, cover, spotlight, everything, permissions, devices
@@ -419,6 +419,7 @@ public enum SettingsSearchWords: Sendable {
         .spaceAfter: ["trailing space", "whitespace", "spacing", "blank", "gap"],
         .soundWhenNotLanded: ["alert", "beep", "chime", "notification", "feedback", "audio cue"],
         .sendIt: ["enter", "submit", "return key", "auto send", "chat", "messenger"],
+        .whisperNote: ["whispered", "under my breath", "aside", "quiet voice", "tone", "prompt"],
         .callOffer: ["zoom", "meet", "teams", "meeting", "detect calls", "auto record"],
         .knownVoices: ["speakers", "voiceprints", "participants", "people", "diarization", "names", "known voices"],
         .recordKeys: ["meeting", "system audio", "shortcut", "hotkey", "capture", "call"],
@@ -467,6 +468,7 @@ public enum SettingsSearchWords: Sendable {
         .spaceAfter: ["пробел", "отступ", "автопробел", "в конце", "разделитель"],
         .soundWhenNotLanded: ["сигнал", "оповещение", "звуковой сигнал", "уведомление", "писк"],
         .sendIt: ["отправь", "энтер", "ввод", "отправка", "чат", "мессенджер"],
+        .whisperNote: ["шёпотом", "шептать", "вполголоса", "тихий голос", "интонация", "нейросеть"],
         .callOffer: ["звонок", "созвон", "встреча", "зум", "автозапись", "митинг"],
         .knownVoices: ["спикеры", "собеседники", "люди", "участники", "имена", "отпечатки голоса"],
         .recordKeys: ["запись", "созвон", "системный звук", "сочетание", "горячая клавиша"],
@@ -581,6 +583,10 @@ public enum SettingsSearchWords: Sendable {
             [
                 L10n.tr("“Send it”", language: language),
                 L10n.tr("Spoken commands", language: language),
+            ]
+        case .whisperNote:
+            [
+                L10n.tr("Add my whisper", language: language),
             ]
         case .callOffer:
             [

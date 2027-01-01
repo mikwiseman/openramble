@@ -2046,6 +2046,14 @@ public final class AppState {
         }
     }
 
+    /// The AI apps that are told which words were whispered. None: nobody listens for a whisper.
+    public var whisperNotePolicy: WhisperNotePolicy {
+        didSet {
+            guard oldValue != whisperNotePolicy, let data = try? JSONEncoder().encode(whisperNotePolicy) else { return }
+            defaults.set(data, forKey: RoadmapKeys.whisperNotePolicy)
+        }
+    }
+
     public var translateTargetLanguage: String {
         didSet {
             guard oldValue != translateTargetLanguage else { return }
@@ -2872,6 +2880,7 @@ public final class AppState {
         translateTargetLanguage = environment.defaults.string(forKey: RoadmapKeys.translateTargetLanguage)
             ?? SettingsDefaults.translateTargetLanguage
         sendItPolicy = SendItTargetPolicy.saved(in: environment.defaults)
+        whisperNotePolicy = WhisperNotePolicy.saved(in: environment.defaults)
         if environment.defaults.object(forKey: RoadmapKeys.momentFlagShortcut) == nil {
             momentFlagShortcut = SettingsDefaults.momentFlagShortcut
         } else {
@@ -3454,6 +3463,7 @@ public final class AppState {
                 }
             }
             controller.soundFollower = { [weak self] in self?.voiceAhead() }
+            controller.whisperNotes = whisperNotes()
             controller.onMicrophoneAwake = { [weak self] in
                 self?.microphoneHears = true
                 self?.turnSoundDown()
