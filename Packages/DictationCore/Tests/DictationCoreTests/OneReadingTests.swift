@@ -203,6 +203,40 @@ final class OneReadingTests: XCTestCase {
             XCTAssertTrue(line.hasSuffix("."), line)
         }
     }
+
+    /// Whispering in a humming MacBook room must not poison the spoken anchor of `OneReading(.aloud)`.
+    func testMacBookRoomHumWhisperDoesNotTeachSpokenVoice() throws {
+        var reading = try newPerson()
+        let line = try XCTUnwrap(reading.line)
+        let count = 5 * 16_000
+        var state: UInt64 = 0x1234_5678_9ABC_DEF0
+        var prevW = 0.0, b1 = 0.0, b2 = 0.0, bHP = 0.0, lp1 = 0.0
+        var y1 = 0.0, y2 = 0.0, f1_1 = 0.0, f1_2 = 0.0
+        let a1_2 = -2.0 * 0.90 * cos(2.0 * .pi * 1_800.0 / 16_000.0), a2_2 = 0.90 * 0.90
+        let a1_1 = -2.0 * 0.88 * cos(2.0 * .pi * 650.0 / 16_000.0), a2_1 = 0.88 * 0.88
+        var whisperInHum = [Float](repeating: 0, count: count)
+        for i in 0..<count {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            let w = Double((state >> 33) & 0x7FFF_FFFF) / Double(0x7FFF_FFFF) * 2.0 - 1.0
+            let hp = w - 0.85 * prevW
+            prevW = w
+            lp1 = 0.55 * lp1 + 0.45 * hp
+            let y = 0.25 * lp1 - a1_2 * y1 - a2_2 * y2
+            (y2, y1) = (y1, y)
+            let z = 0.16 * lp1 - a1_1 * f1_1 - a2_1 * f1_2
+            (f1_2, f1_1) = (f1_1, z)
+            b1 = 0.96 * b1 + 0.04 * w
+            b2 = 0.96 * b2 + 0.04 * b1
+            bHP = 0.992 * bHP + 0.008 * b2
+            let bn = (b2 - bHP) * 14.0
+            let turn = 2.0 * .pi * Double(i) / 16_000.0
+            let burst = pow(max(0.0, sin(turn * 1.5)), 2.0)
+            let hm = 0.55 * sin(turn * 60.0) + 0.83 * sin(turn * 120.0 + 0.7)
+            whisperInHum[i] = Float(0.009 * hm + 0.009 * bn + (0.0002 + 0.025 * burst) * (y + z))
+        }
+        XCTAssertEqual(read(&reading, saying: line, hearing: whisperInHum), .again(.tooNoisy))
+        XCTAssertEqual(reading.done, 0)
+    }
 }
 
 /// A mouth that was seen reading a line.

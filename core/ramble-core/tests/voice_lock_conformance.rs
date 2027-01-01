@@ -502,6 +502,23 @@ struct MarkSoundCaseFixture {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
+struct MarkWhisperAudioCaseFixture {
+    name: String,
+    hum: f64,
+    brown: f64,
+    breath: f64,
+    voice: f64,
+    f0: f64,
+    jitter: f64,
+    fan: f64,
+    expected_is_whisper_audio: bool,
+    expected_legacy_is_whisper_audio: bool,
+    expected_enrollment_rejection: Option<VoiceLockEnrollmentRejection>,
+    expected_precheck_reason: Option<VoiceLockKeepReason>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct MarkEnrollChunkFixture {
     stats: StatsFixture,
     signs: Option<MarkSignsFixture>,
@@ -544,9 +561,81 @@ struct ViterbiWhisperCaseFixture {
 #[serde(rename_all = "camelCase")]
 struct VoiceLockMarksFixtureFile {
     sound_cases: Vec<MarkSoundCaseFixture>,
+    whisper_audio_cases: Vec<MarkWhisperAudioCaseFixture>,
     step_cases: Vec<MarkStepCaseFixture>,
     enrollment_cases: Vec<MarkEnrollCaseFixture>,
     viterbi_whisper_cases: Vec<ViterbiWhisperCaseFixture>,
+}
+
+/// 3.5 s of synthetic MacBook room audio (60 + 120 Hz hum, brown noise, shaped
+/// whisper breath, optional voiced harmonics and fan), matching `GenerateFixtures`.
+fn macbook_room_sound(
+    hum: f64,
+    brown: f64,
+    breath: f64,
+    voice: f64,
+    f0: f64,
+    jitter: f64,
+    fan: f64,
+) -> Vec<f32> {
+    let count = 56_000_usize;
+    let mut state: u64 = 0x1234_5678_9ABC_DEF0;
+    let (mut prev_w, mut b1, mut b2, mut b_hp, mut lp1) = (0.0_f64, 0.0, 0.0, 0.0, 0.0);
+    let (mut y1, mut y2, mut f1_1, mut f1_2, mut ph) = (0.0_f64, 0.0, 0.0, 0.0, 0.0);
+    let a1_2 = -2.0 * 0.90 * (2.0 * std::f64::consts::PI * 1_800.0 / 16_000.0).cos();
+    let a2_2 = 0.90 * 0.90;
+    let a1_1 = -2.0 * 0.88 * (2.0 * std::f64::consts::PI * 650.0 / 16_000.0).cos();
+    let a2_1 = 0.88 * 0.88;
+    let harmonics = [
+        (1.0_f64, 1.0_f64),
+        (2.0, 0.72),
+        (3.0, 0.48),
+        (4.0, 0.34),
+        (5.0, 0.24),
+        (6.0, 0.16),
+        (7.0, 0.10),
+    ];
+    let mut out = Vec::with_capacity(count);
+    for i in 0..count {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        let w = ((state >> 33) & 0x7FFF_FFFF) as f64 / f64::from(0x7FFF_FFFF) * 2.0 - 1.0;
+        let hp = w - 0.85 * prev_w;
+        prev_w = w;
+        lp1 = 0.55 * lp1 + 0.45 * hp;
+        let y = 0.25 * lp1 - a1_2 * y1 - a2_2 * y2;
+        y2 = y1;
+        y1 = y;
+        let z = 0.16 * lp1 - a1_1 * f1_1 - a2_1 * f1_2;
+        f1_2 = f1_1;
+        f1_1 = z;
+        b1 = 0.96 * b1 + 0.04 * w;
+        b2 = 0.96 * b2 + 0.04 * b1;
+        b_hp = 0.992 * b_hp + 0.008 * b2;
+        let bn = (b2 - b_hp) * 14.0;
+        let turn = 2.0 * std::f64::consts::PI * (i as f64) / 16_000.0;
+        let burst = (turn * 1.5).sin().max(0.0).powi(2);
+        let hm = 0.55 * (turn * 60.0).sin() + 0.83 * (turn * 120.0 + 0.7).sin();
+        ph += 2.0 * std::f64::consts::PI * f0 * (1.0 + 0.06 * (turn * 0.7).sin() + jitter * w)
+            / 16_000.0;
+        let folds = if voice == 0.0 {
+            0.0
+        } else {
+            0.5 * harmonics
+                .iter()
+                .map(|&(k, a)| a * (k * ph).sin())
+                .sum::<f64>()
+        };
+        out.push(
+            (hum * hm
+                + brown * bn
+                + (0.0002 + breath * burst) * (y + z)
+                + voice * burst * folds
+                + fan * (0.8 * w + 0.35 * (turn * 180.0).sin())) as f32,
+        );
+    }
+    out
 }
 
 /// 3.5 s of a room: a steady hum at 120 Hz that swells a little, breath in
@@ -618,6 +707,38 @@ fn voice_lock_marks_match_shared_conformance_fixtures() {
                 tc.name
             );
         }
+    }
+
+    assert_eq!(fixture.whisper_audio_cases.len(), 8);
+    for tc in &fixture.whisper_audio_cases {
+        let samples = macbook_room_sound(
+            tc.hum, tc.brown, tc.breath, tc.voice, tc.f0, tc.jitter, tc.fan,
+        );
+        let stats = VoiceLockGate::analyze_audio(&samples, 16_000);
+        assert_eq!(
+            VoiceLockGate::is_whisper_samples(&samples, 16_000),
+            tc.expected_is_whisper_audio,
+            "whisper audio case `{}` is_whisper_samples",
+            tc.name
+        );
+        assert_eq!(
+            gate.is_whisper_audio(&stats),
+            tc.expected_legacy_is_whisper_audio,
+            "whisper audio case `{}` legacy is_whisper_audio",
+            tc.name
+        );
+        assert_eq!(
+            gate.diagnose_enrollment_samples(&stats, &samples, 16_000),
+            tc.expected_enrollment_rejection,
+            "whisper audio case `{}` diagnose_enrollment_samples",
+            tc.name
+        );
+        assert_eq!(
+            gate.precheck_fail_open(&stats, Some("mic-a"), Some(&base_profile)),
+            tc.expected_precheck_reason,
+            "whisper audio case `{}` precheck_fail_open",
+            tc.name
+        );
     }
 
     assert!(fixture.step_cases.len() >= 7);

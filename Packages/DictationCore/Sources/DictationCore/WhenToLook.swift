@@ -116,6 +116,21 @@ public struct WhenToLook: Sendable, LipAcousticClassifying {
         let a1: Double
         let a2: Double
 
+        static func highPass(fc: Double, q: Double, sr: Double) -> Biquad {
+            let w0 = 2.0 * Double.pi * fc / sr
+            let c = cos(w0)
+            let s = sin(w0)
+            let alpha = s / (2.0 * q)
+            let a0 = 1.0 + alpha
+            return Biquad(
+                b0: (1.0 + c) / (2.0 * a0),
+                b1: -(1.0 + c) / a0,
+                b2: (1.0 + c) / (2.0 * a0),
+                a1: (-2.0 * c) / a0,
+                a2: (1.0 - alpha) / a0
+            )
+        }
+
         static func butterworthHP(fc: Double, sr: Double) -> Biquad {
             let w0 = 2.0 * Double.pi * fc / sr
             let c = cos(w0)
@@ -147,7 +162,12 @@ public struct WhenToLook: Sendable, LipAcousticClassifying {
         }
 
         func apply(_ x: [Double]) -> [Double] {
-            var out = [Double](repeating: 0.0, count: x.count)
+            var out = x
+            applyInPlace(&out)
+            return out
+        }
+
+        func applyInPlace(_ x: inout [Double]) {
             var x1 = 0.0
             var x2 = 0.0
             var y1 = 0.0
@@ -155,13 +175,12 @@ public struct WhenToLook: Sendable, LipAcousticClassifying {
             for i in 0..<x.count {
                 let xi = x[i]
                 let yi = b0 * xi + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
-                out[i] = yi
+                x[i] = yi
                 x2 = x1
                 x1 = xi
                 y2 = y1
                 y1 = yi
             }
-            return out
         }
     }
 
@@ -269,6 +288,152 @@ public struct WhenToLook: Sendable, LipAcousticClassifying {
     ) -> (voiceOverRoomDB: Double, voicing: Double, hasSignal: Bool) {
         let all = measureAll(samples: samples, sampleRate: sampleRate, besidesRoom: false)
         return (all.voiceOverRoomDB, all.voicing, all.hasSignal)
+    }
+
+    /// Pitch periodicity (`voicing` in `0...1`) without computing the rolling room
+    /// floor, optionally after a 4th-order Butterworth high-pass at `cutBelowHz`.
+    /// Returns `nil` when the clip is too short, silent, or contains non-finite samples.
+    /// Mirrors `when_to_look_voicing` in `core/ramble-core/src/voice_lock.rs`.
+    public static func voicing(
+        samples: [Float],
+        sampleRate: Int = 16_000,
+        cutBelowHz: Double? = nil
+    ) -> Double? {
+        guard sampleRate >= 8000 else { return nil }
+        let sr = Double(sampleRate)
+        let n = samples.count
+        let minSamples = max(32, pyRound(minDurationSec * sr))
+        if n < minSamples { return nil }
+
+        var x = [Double](repeating: 0.0, count: n)
+        var sumRaw = 0.0
+        for i in 0..<n {
+            let v = Double(samples[i])
+            guard v.isFinite else { return nil }
+            x[i] = v
+            sumRaw += v
+        }
+
+        if let fc = cutBelowHz, fc.isFinite, fc > 0.0, fc < 0.5 * sr {
+            let rawMean = sumRaw / Double(n)
+            for i in 0..<n { x[i] -= rawMean }
+            let q1 = 1.0 / (2.0 * cos(Double.pi / 8.0))
+            let q2 = 1.0 / (2.0 * cos(3.0 * Double.pi / 8.0))
+            Biquad.highPass(fc: fc, q: q1, sr: sr).applyInPlace(&x)
+            Biquad.highPass(fc: fc, q: q2, sr: sr).applyInPlace(&x)
+        }
+
+        var sumX = 0.0
+        for v in x { sumX += v }
+        let clipMean = sumX / Double(n)
+        var peak = 0.0
+        for i in 0..<n {
+            let v = x[i] - clipMean
+            x[i] = v
+            let av = abs(v)
+            if av > peak { peak = av }
+        }
+        guard peak.isFinite, peak >= minPeak else { return nil }
+        let invPeak = 1.0 / peak
+        for i in 0..<n { x[i] *= invPeak }
+
+        let hop = max(8, pyRound(hopMS * sr))
+        let frameLen = max(16, pyRound(frameMS * sr))
+        let nRaw = n / hop
+        if nRaw < 5 { return nil }
+
+        var rawPow = [Double](repeating: 0.0, count: nRaw)
+        let invHop = 1.0 / Double(hop)
+        var rawMax = 0.0
+        for i in 0..<nRaw {
+            let p = dot(x, i * hop, x, i * hop, hop) * invHop
+            rawPow[i] = p
+            if p > rawMax { rawMax = p }
+        }
+        if rawMax <= 0.0 { return nil }
+
+        let deadThr = rawMax * deadFramePowerRatio
+        var firstNZ = 0
+        while firstNZ < nRaw && rawPow[firstNZ] < deadThr { firstNZ += 1 }
+        var lastNZ = nRaw - 1
+        while lastNZ >= firstNZ && rawPow[lastNZ] < deadThr { lastNZ -= 1 }
+        if lastNZ < firstNZ { return nil }
+
+        let sStart = firstNZ * hop
+        let sEnd = min(n, (lastNZ + 1) * hop)
+        var xTrim = Array(x[sStart..<sEnd])
+        if xTrim.count < frameLen { return nil }
+
+        let lpSpeech = min(5000.0, 0.45 * sr)
+        var xb = xTrim
+        Biquad.butterworthHP(fc: 200.0, sr: sr).applyInPlace(&xb)
+        Biquad.butterworthLP(fc: lpSpeech, sr: sr).applyInPlace(&xb)
+
+        let nFrames = 1 + (xb.count - frameLen) / hop
+        if nFrames < 3 { return nil }
+
+        let invFlen = 1.0 / Double(frameLen)
+        var sm = [Double](repeating: 0.0, count: nFrames)
+        var smMax = 0.0
+        for i in 0..<nFrames {
+            let val = dot(xb, i * hop, xb, i * hop, frameLen) * invFlen
+            sm[i] = val
+            if val > smMax { smMax = val }
+        }
+        if smMax <= 1e-18 { return nil }
+
+        let p98 = percentile(sm, q: activePeakPercentile)
+        let actThr = p98 * activeDynamicRatio
+        var activeIdx: [Int] = []
+        activeIdx.reserveCapacity(nFrames)
+        for i in 0..<nFrames where sm[i] >= actThr {
+            activeIdx.append(i)
+        }
+        if activeIdx.isEmpty {
+            activeIdx = Array(0..<nFrames)
+        }
+
+        let decim = max(1, pyRound(sr / 8000.0))
+        let srP = sr / Double(decim)
+        let lpPitch = min(3200.0, 0.40 * srP)
+        Biquad.butterworthHP(fc: 65.0, sr: sr).applyInPlace(&xTrim)
+        let lpCoef = Biquad.butterworthLP(fc: lpPitch, sr: sr)
+        lpCoef.applyInPlace(&xTrim)
+        lpCoef.applyInPlace(&xTrim)
+
+        var xp: [Double] = []
+        xp.reserveCapacity((xTrim.count + decim - 1) / decim)
+        var idxP = 0
+        while idxP < xTrim.count {
+            xp.append(xTrim[idxP])
+            idxP += decim
+        }
+
+        let lagMin = max(4, pyRound(srP / f0MaxHz))
+        let lagMax = max(lagMin + 2, pyRound(srP / f0MinHz))
+        let extMax = max(lagMax + 2, pyRound(srP * 0.020))
+        let corrWin = max(16, pyRound(srP * 0.030))
+        let segLen = corrWin + extMax
+
+        let stride = max(2, activeIdx.count / maxVoicingFrames)
+        var voicingScores: [Double] = []
+        var j = 0
+        while j < activeIdx.count {
+            let s0 = (activeIdx[j] * hop) / decim
+            if s0 + segLen <= xp.count {
+                voicingScores.append(
+                    nacfTwoPeriod(xp, start: s0, segLen: segLen, lagMin: lagMin, lagMax: lagMax, extMax: extMax)
+                )
+            }
+            j += stride
+        }
+        if voicingScores.isEmpty && xp.count >= segLen {
+            voicingScores.append(
+                nacfTwoPeriod(xp, start: 0, segLen: segLen, lagMin: lagMin, lagMax: lagMax, extMax: extMax)
+            )
+        }
+        if voicingScores.isEmpty { return nil }
+        return percentile(voicingScores, q: voicingPercentile)
     }
 
     /// The same, and with `besidesRoom` how much more of a pitch the loudest quarter has than the

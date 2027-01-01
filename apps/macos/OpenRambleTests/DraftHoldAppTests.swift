@@ -87,16 +87,17 @@ final class DraftHoldAppTests: XCTestCase {
     }
 
     private static func whisperNoise(seconds: Double, amplitude: Float = 0.02) -> [Float] {
-        // Deterministic high-frequency breathy noise (low voicing, high spectral flatness).
+        // Deterministic bursty high-frequency breathy noise (low voicing, rising breath band).
         let count = Int(seconds * 16_000)
         var seed: UInt64 = 0x5EED_CAFE_1234_5678
         var prev: Float = 0
-        return (0..<count).map { _ in
+        return (0..<count).map { i in
             seed = seed &* 6364136223846793005 &+ 1442695040888963407
             let u = Float(Int64(bitPattern: seed) >> 33) / Float(Int32.max)
             let hp = u - 0.85 * prev
             prev = u
-            return amplitude * hp
+            let burst = Float(0.08 + 0.92 * abs(sin(2.0 * .pi * 0.7 * Double(i) / 16_000.0)))
+            return amplitude * 1.25 * burst * hp
         }
     }
 

@@ -29,6 +29,22 @@ final class WhisperOwnerRuleTests: XCTestCase {
         }
     }()
 
+    /// Bursty breathy whisper (rising 1.5–6 kHz band, no pitch) for tests exercising
+    /// `VoiceLockGate.isWhisperAudio(samples:)` directly.
+    private nonisolated static let acousticWhisper: [Float] = {
+        let count = 2 * 16_000
+        var seed: UInt64 = 0x5EED_CAFE_1234_5678
+        var prev: Float = 0
+        return (0..<count).map { i in
+            seed = seed &* 6364136223846793005 &+ 1442695040888963407
+            let u = Float(Int64(bitPattern: seed) >> 33) / Float(Int32.max)
+            let hp = u - 0.85 * prev
+            prev = u
+            let burst = Float(0.08 + 0.92 * abs(sin(2.0 * .pi * 0.7 * Double(i) / 16_000.0)))
+            return 0.025 * burst * hp
+        }
+    }()
+
     private nonisolated static func raw48(frames: Int = 4_800, isQuietRoom: Bool = false) -> WhisperOwnerRawAudio {
         let channel = [Float](repeating: 0.002, count: frames)
         return WhisperOwnerRawAudio(channels: [channel, channel, channel], isQuietRoom: isQuietRoom)!
@@ -2456,7 +2472,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
                 var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
                 ear.sureEnglish = { _ in XCTFail("nobody spoke to the Mac"); return nil }
                 let out = try await runTake(
-                    samples: Self.whisperNoise, rawAudio: Self.raw48(frames: 96_000),
+                    samples: Self.acousticWhisper, rawAudio: Self.raw48(frames: 96_000),
                     signs: AimSigns([0.1, 0, 0, 0, 0.9, -16]),
                     transcribeSamples: { samples in
                         ASRResult(text: samples == Self.clearestAudio ? clear : "words from the next desk. Send it.",
@@ -2739,7 +2755,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             WhisperOwnerAnswer(lands: true, score: 0.92, spoken: false, clearest: [])
         }
         let out1 = try await runTake(
-            samples: Self.whisperNoise,
+            samples: Self.acousticWhisper,
             rawAudio: Self.raw48(),
             transcribeSamples: { _ in
                 ASRResult(text: "todays whisper words", words: [], audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
@@ -2755,7 +2771,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             WhisperOwnerAnswer(lands: true, score: 0.92, spoken: false, clearest: Self.clearestAudio)
         }
         let out2 = try await runTake(
-            samples: Self.whisperNoise,
+            samples: Self.acousticWhisper,
             rawAudio: Self.raw48(),
             transcribeSamples: { samples in
                 let text = samples == Self.clearestAudio ? "" : "todays whisper words"
@@ -2780,7 +2796,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             _ = shouldStop()
             return WhisperOwnerAnswer(lands: true, score: 0.95, spoken: false, clearest: Self.clearestAudio)
         }
-        let capture = RawThreeMicCapture(samples: Self.whisperNoise, rawAudio: raw)
+        let capture = RawThreeMicCapture(samples: Self.acousticWhisper, rawAudio: raw)
         let inserter = FakeInserter()
         let controller = DictationController(
             capture: capture,
@@ -2855,7 +2871,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         // `WhisperOwnerRawAudio` itself refuses > 30 s, and a recording over 30 s
         // also never asks the judge even if a shorter raw buffer were attached.
         let out = try await runTake(
-            samples: Self.whisperNoise,
+            samples: Self.acousticWhisper,
             rawAudio: Self.raw48(),
             duration: 31.0,
             transcribeSamples: { _ in
@@ -2884,7 +2900,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             WhisperOwnerAnswer(lands: true, score: 0.99, spoken: false, clearest: Self.clearestAudio)
         }
         let changedOut = try await runTake(
-            samples: Self.whisperNoise,
+            samples: Self.acousticWhisper,
             rawAudio: Self.raw48(),
             transcribeSamples: { _ in
                 ASRResult(text: "changed mic whisper", words: [], audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
@@ -2911,7 +2927,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             return nil
         }
         let btOut = try await runTake(
-            samples: Self.whisperNoise,
+            samples: Self.acousticWhisper,
             kind: .bluetooth,
             rawAudio: Self.raw48(),
             transcribeSamples: { _ in
@@ -2931,7 +2947,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             return WhisperOwnerAnswer(lands: true, score: 0.99, spoken: false, clearest: Self.clearestAudio)
         }
         let revokedOut = try await runTake(
-            samples: Self.whisperNoise,
+            samples: Self.acousticWhisper,
             rawAudio: Self.raw48(),
             transcribeSamples: { _ in
                 ASRResult(text: "revoked owner whisper", words: [], audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: true)
@@ -2948,7 +2964,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             return nil
         }
         let unlockedOut = try await runTake(
-            samples: Self.whisperNoise,
+            samples: Self.acousticWhisper,
             rawAudio: Self.raw48(),
             transcribeSamples: { _ in
                 ASRResult(text: "unlocked whisper", words: [], audioDuration: 2, processingDuration: 0, usedSpeakerConditioning: false)
@@ -3048,7 +3064,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
             _ = shouldStop()
             return WhisperOwnerAnswer(lands: false, score: 0.05, spoken: false, clearest: Self.clearestAudio)
         }
-        let capture = RawThreeMicCapture(samples: Self.whisperNoise, rawAudio: raw)
+        let capture = RawThreeMicCapture(samples: Self.acousticWhisper, rawAudio: raw)
         let inserter = FakeInserter()
         let disposer = RecordingFileDisposer(remove: { _ in }, exists: { _ in false }, intentPersistence: { $0 })
         let controller = DictationController(
@@ -3183,7 +3199,7 @@ final class WhisperOwnerRuleTests: XCTestCase {
         XCTAssertEqual(loud, 0)
 
         // Acoustic whisper -> does NOT learn.
-        let acousticWhisper = try await checkLearns(voice: Self.voice(likeness: 0.65), samples: Self.whisperNoise)
+        let acousticWhisper = try await checkLearns(voice: Self.voice(likeness: 0.65), samples: Self.acousticWhisper)
         XCTAssertEqual(acousticWhisper, 0)
 
         // Whisper Mode take -> does NOT learn.
@@ -3225,6 +3241,138 @@ final class WhisperOwnerRuleTests: XCTestCase {
             XCTAssertEqual(out.typed, shouldPaste ? ["Meet me at nine."] : [], label)
             XCTAssertEqual(out.finished.map(\.holdReason), [shouldPaste ? nil : .unverifiedWhisper], label)
         }
+    }
+
+    /// Formant-shaped whisper bursts in a MacBook room hum (60 & 120 Hz + brown noise):
+    /// today's `analyzeAudio` sees voicingRatio ~160 and flatness ~0.09 (not a whisper by far).
+    private nonisolated static func macBookRoomSound(
+        seconds: Double = 3.5,
+        hum: Double = 0.009,
+        brown: Double = 0.009,
+        breath: Double = 0.025,
+        voice: Double = 0.0,
+        f0: Double = 120.0,
+        fan: Double = 0.0,
+        jitter: Double = 0.0
+    ) -> [Float] {
+        let count = Int(seconds * 16_000)
+        var state: UInt64 = 0x1234_5678_9ABC_DEF0
+        var prevW = 0.0, b1 = 0.0, b2 = 0.0, bHP = 0.0, lp1 = 0.0
+        var y1 = 0.0, y2 = 0.0, f1_1 = 0.0, f1_2 = 0.0, ph = 0.0
+        let a1_2 = -2.0 * 0.90 * cos(2.0 * .pi * 1_800.0 / 16_000.0), a2_2 = 0.90 * 0.90
+        let a1_1 = -2.0 * 0.88 * cos(2.0 * .pi * 650.0 / 16_000.0), a2_1 = 0.88 * 0.88
+        let harmonics: [(Double, Double)] = [
+            (1, 1.0), (2, 0.7), (3, 0.5), (4, 0.4), (5, 0.3), (6, 0.2), (8, 0.12), (10, 0.08),
+        ]
+        var out = [Float](repeating: 0, count: count)
+        for i in 0..<count {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            let w = Double((state >> 33) & 0x7FFF_FFFF) / Double(0x7FFF_FFFF) * 2.0 - 1.0
+            let hp = w - 0.85 * prevW
+            prevW = w
+            lp1 = 0.55 * lp1 + 0.45 * hp
+            let y = 0.25 * lp1 - a1_2 * y1 - a2_2 * y2
+            (y2, y1) = (y1, y)
+            let z = 0.16 * lp1 - a1_1 * f1_1 - a2_1 * f1_2
+            (f1_2, f1_1) = (f1_1, z)
+            b1 = 0.96 * b1 + 0.04 * w
+            b2 = 0.96 * b2 + 0.04 * b1
+            bHP = 0.992 * bHP + 0.008 * b2
+            let bn = (b2 - bHP) * 14.0
+            let turn = 2.0 * .pi * Double(i) / 16_000.0
+            let burst = pow(max(0.0, sin(turn * 1.5)), 2.0)
+            let hm = 0.55 * sin(turn * 60.0) + 0.83 * sin(turn * 120.0 + 0.7)
+            ph += 2.0 * .pi * f0 * (1.0 + 0.06 * sin(turn * 0.7) + jitter * w) / 16_000.0
+            let folds = voice == 0.0 ? 0.0 : 0.5 * harmonics.reduce(0.0) { $0 + $1.1 * sin($1.0 * ph) }
+            out[i] = Float(
+                hum * hm + brown * bn + (0.0002 + breath * burst) * (y + z)
+                    + voice * burst * folds + fan * (0.8 * w + 0.35 * sin(turn * 180.0))
+            )
+        }
+        return out
+    }
+
+    func testMacBookRoomHumWhisperAsksJudgeAndDoesNotLearnPlace() async throws {
+        let whisperInHum = Self.macBookRoomSound()
+        // Confirm the synthetic sound matches the real MacBook room-hum failure mode.
+        let legacyStats = VoiceLockGate.analyzeAudio(samples: whisperInHum)
+        XCTAssertGreaterThan(legacyStats.voicingRatio, 100.0)
+        XCTAssertLessThan(legacyStats.spectralFlatness, 0.12)
+        XCTAssertFalse(VoiceLockGate().isWhisperAudio(stats: legacyStats))
+
+        // 1. A colleague whispers in a MacBook room hum and does not trigger `isWhisperModeActive`.
+        // The 3-mic judge must still be asked and hold the colleague's words out.
+        let judge = PretendJudge { _, _ in
+            WhisperOwnerAnswer(lands: false, score: 0.08, spoken: false, clearest: Self.clearestAudio)
+        }
+        let colleagueSteps = Self.whisperSteps(spoken: 0.15, whispered: 0.25)
+        var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+        ear.whisperVoice = { _ in LeadingEarSource.Voice(mark: [], lock: [], whisperSteps: colleagueSteps) }
+
+        let held = try await runTake(
+            samples: whisperInHum,
+            rawAudio: Self.raw48(),
+            transcribeSamples: { _ in
+                ASRResult(
+                    text: "colleague whispering in room hum",
+                    words: [],
+                    audioDuration: 3.5,
+                    processingDuration: 0,
+                    usedSpeakerConditioning: true
+                )
+            },
+            secondEar: ear,
+            whisperOwner: WhisperOwnerSource(judge: judge)
+        )
+        XCTAssertEqual(judge.askCount, 1, "whisper in MacBook room hum must ask the 3-mic judge")
+        XCTAssertEqual(held.typed, [], "colleague's whisper must be held back even with otherVoiceWaits off")
+        XCTAssertEqual(held.finished.first?.holdReason, .unverifiedWhisper)
+
+        // 2. Before a place is learned (`whisperOwner == nil`), a whisper in room hum must not
+        // teach the spoken mouth-place model (`ore_place_add`).
+        let learned = try await runTake(
+            samples: whisperInHum,
+            rawAudio: Self.raw48(isQuietRoom: true),
+            transcribeSamples: { _ in
+                UsualVoice.Reading.current?.record(Self.voice(likeness: 0.65))
+                return ASRResult(
+                    text: "quiet whisper before place learned",
+                    words: [],
+                    audioDuration: 3.5,
+                    processingDuration: 0,
+                    usedSpeakerConditioning: true
+                )
+            },
+            whisperVoice: { _ in Self.voice(likeness: 0.65, steps: colleagueSteps) }
+        )
+        XCTAssertEqual(learned.learnedPlaceCount, 0, "whisper in MacBook room hum must never teach mouth place")
+
+        // 3. Ordinary spoken speech in the same MacBook room hum must still never ask the judge
+        // and must still teach the mouth place.
+        let spokenInHum = Self.macBookRoomSound(breath: 0.003, voice: 0.06, f0: 120.0)
+        let spokenJudge = PretendJudge { _, _ in
+            XCTFail("spoken voice in MacBook room hum must never ask the judge")
+            return nil
+        }
+        let spokenOut = try await runTake(
+            samples: spokenInHum,
+            rawAudio: Self.raw48(isQuietRoom: true),
+            transcribeSamples: { _ in
+                UsualVoice.Reading.current?.record(Self.voice(likeness: 0.65))
+                return ASRResult(
+                    text: "spoken sentence in room hum",
+                    words: [],
+                    audioDuration: 3.5,
+                    processingDuration: 0,
+                    usedSpeakerConditioning: true
+                )
+            },
+            secondEar: ear,
+            whisperOwner: WhisperOwnerSource(judge: spokenJudge)
+        )
+        XCTAssertEqual(spokenJudge.askCount, 0)
+        XCTAssertEqual(spokenOut.typed, ["Spoken sentence in room hum"])
+        XCTAssertEqual(spokenOut.learnedPlaceCount, 1)
     }
 }
 

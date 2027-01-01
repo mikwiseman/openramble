@@ -10471,7 +10471,8 @@ public final class AppState {
             guard !Task.isCancelled else { return [] }
             guard let start = await Self.start(of: sound) else { continue }
             let stats = VoiceLockGate.analyzeAudio(samples: start)
-            guard gate.isCleanEnrollmentCandidate(stats: stats), let voice = await voiceOf(start) else { continue }
+            guard gate.isCleanEnrollmentCandidate(stats: stats, samples: start),
+                  let voice = await voiceOf(start) else { continue }
             takes.append(OwnerVoiceTake(embedding: voice, stats: stats))
         }
         return takes
@@ -10606,12 +10607,13 @@ public final class AppState {
 
                 let gate = self.voiceLockGate
                 let diarizer = self.speakerDiarizer
-                let stats = await Task.detached(priority: .userInitiated) {
-                    VoiceLockGate.analyzeAudio(samples: chunk)
+                let (stats, rejection) = await Task.detached(priority: .userInitiated) {
+                    let stats = VoiceLockGate.analyzeAudio(samples: chunk)
+                    return (stats, gate.diagnoseEnrollmentCandidate(stats: stats, samples: chunk))
                 }.value
                 guard !Task.isCancelled else { break }
 
-                if let rejection = gate.diagnoseEnrollmentCandidate(stats: stats) {
+                if let rejection {
                     switch rejection {
                     case .tooShort:
                         // A breath between two lines: what was said before it

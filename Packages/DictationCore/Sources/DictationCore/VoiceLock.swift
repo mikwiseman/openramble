@@ -905,6 +905,10 @@ public struct VoiceLockGate: Sendable, Equatable {
     public static let defaultMinWhisperBreathRiseDB = 4.0
     /// From the second try on a piece with less of a pitch than this is a whisper, too.
     public static let defaultMostPitchOfAWhisper = WhenToLook.defaultMinVoicing
+    /// High-pass cutoff (4th-order Butterworth) used before pitch detection in
+    /// `isWhisperAudio(samples:sampleRate:)` so room/mains hum below 200 Hz does
+    /// not masquerade as vocal-fold pitch.
+    public static let defaultWhisperHighPassHz: Double = 300.0
     /// From the second try on. An empty room can come near this, but what is taken for a
     /// whisper still has to be the person's voice.
     public static let defaultMinSecondTryBreathRiseDB = 3.0
@@ -979,6 +983,25 @@ public struct VoiceLockGate: Sendable, Equatable {
             && stats.spectralFlatness.isFinite
             && stats.voicingRatio < whisperVoicingCeiling
             && stats.spectralFlatness > whisperFlatnessFloor
+    }
+
+    /// True when raw audio sounds like a whisper, even behind low-frequency room hum.
+    ///
+    /// Uses `whisperSigns` to require the 1.5–6 kHz breath band to rise at least
+    /// `defaultMinWhisperBreathRiseDB` (4 dB) over the take's quietest tenth, then
+    /// checks `WhenToLook.voicing` after a 4th-order Butterworth high-pass at
+    /// `defaultWhisperHighPassHz` (300 Hz). Mirrors `VoiceLockGate::is_whisper_samples`.
+    public static func isWhisperAudio(samples: [Float], sampleRate: Int = 16_000) -> Bool {
+        let signs = whisperSigns(samples: samples, sampleRate: sampleRate)
+        guard signs.breathRiseDB.isFinite, signs.breathRiseDB >= defaultMinWhisperBreathRiseDB else {
+            return false
+        }
+        guard let pitch = WhenToLook.voicing(
+            samples: samples, sampleRate: sampleRate, cutBelowHz: defaultWhisperHighPassHz
+        ), pitch.isFinite else {
+            return false
+        }
+        return pitch < defaultMostPitchOfAWhisper
     }
 
     /// Subtracts `handicap` from a raw cosine similarity and clamps to `[-1, 1]`.
@@ -1246,6 +1269,31 @@ public struct VoiceLockGate: Sendable, Equatable {
     /// to contribute to enrollment (accepts bright and headset-mic voices).
     public func isCleanEnrollmentCandidate(stats: VoiceLockAudioStats) -> Bool {
         diagnoseEnrollmentCandidate(stats: stats) == nil
+    }
+
+    /// Like `diagnoseEnrollmentCandidate(stats:)`, also rejecting whispers masked by
+    /// low-frequency room hum using `Self.isWhisperAudio(samples:sampleRate:)`.
+    public func diagnoseEnrollmentCandidate(
+        stats: VoiceLockAudioStats,
+        samples: [Float],
+        sampleRate: Int = 16_000
+    ) -> VoiceLockEnrollmentRejection? {
+        if let reason = diagnoseEnrollmentCandidate(stats: stats) {
+            return reason
+        }
+        if Self.isWhisperAudio(samples: samples, sampleRate: sampleRate) {
+            return .tooNoisy
+        }
+        return nil
+    }
+
+    /// Sample-aware variant of `isCleanEnrollmentCandidate(stats:)`.
+    public func isCleanEnrollmentCandidate(
+        stats: VoiceLockAudioStats,
+        samples: [Float],
+        sampleRate: Int = 16_000
+    ) -> Bool {
+        diagnoseEnrollmentCandidate(stats: stats, samples: samples, sampleRate: sampleRate) == nil
     }
 
     /// Like `enroll(...)`, returning the concrete rejection reason for active teaching.
@@ -1573,6 +1621,10 @@ public struct VoiceLockGate: Sendable, Equatable {
         guard stats.rmsDBFS.isFinite, stats.rmsDBFS >= quietFloorDBFS else {
             return .tooQuiet
         }
+        // Intentionally uses legacy stats-only `isWhisperAudio(stats:)` rather than
+        // sample-based whisper detection: app callers treat `.passThrough(.whisperProfile)`
+        // as fail-closed suppression without running speaker comparison, so widening it
+        // to room-hum whispers would silently drop owners' whispers that match their anchor.
         if !profile.hasWhisperedMark, isWhisperAudio(stats: stats) {
             return .whisperProfile
         }
