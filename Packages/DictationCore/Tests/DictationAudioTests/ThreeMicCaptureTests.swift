@@ -2390,6 +2390,42 @@ final class ThreeMicCaptureTests: XCTestCase {
         XCTAssertEqual(singleMic.routeWatches, 0)
         XCTAssertEqual(switchOff.routeWatches, 0)
     }
+
+    /// "Only me" wants the three microphones of the MacBook. A take that begins on a headset is
+    /// the take it always was, also when the headset goes and another microphone takes over.
+    func testATakeThatBeginsOnAHeadsetIsAsWithoutTheThreeMicrophones() async throws {
+        func runTake(provider: (any ThreeMicCaptureProvider)?) async throws -> (samples: [Float], routeWatches: Int, several: Bool) {
+            let first = FakeMonoInput(sampleRate: 16_000, kind: .bluetooth)
+            let second = FakeMonoInput(sampleRate: 16_000, kind: .builtIn)
+            let idx = OSAllocatedUnfairLock<Int>(initialState: 0)
+            let capture = MicrophoneCapture(
+                directory: try makeTempDir(),
+                openInput: { _ in
+                    let i = idx.withLock { $0 += 1; return $0 - 1 }
+                    return i == 0 ? first : second
+                },
+                threeMicProvider: provider,
+                openThreeMicInput: { _, _, _ in nil }
+            )
+            _ = try await capture.startRecording()
+            let t0 = mach_absolute_time()
+            first.emit(value: 0.21, frames: 1_600, caughtAt: t0)
+            first.triggerFormatChanged()
+            for _ in 0..<12_000 where second.starts == 0 { try await Task.sleep(for: .milliseconds(5)) }
+            second.emit(value: 0.33, frames: 1_600, caughtAt: hostTicks(from: t0, addingSeconds: 0.40))
+            let recording = try await capture.freezeRecording()
+            let samples = try XCTUnwrap(recording.samples)
+            _ = try await takeFile(of: recording)
+            return (samples, first.routeWatchCount + second.routeWatchCount, recording.holdsSeveralMicrophones)
+        }
+
+        let without = try await runTake(provider: nil)
+        let wanted = try await runTake(provider: MockThreeMicProvider(enabled: true, mode: .offline))
+        XCTAssertEqual(without.samples, wanted.samples)
+        XCTAssertEqual(wanted.samples.count, 3_200)
+        XCTAssertEqual(wanted.routeWatches, 0)
+        XCTAssertFalse(wanted.several)
+    }
 }
 
 /// The engine that opens the three microphones is stopped and let go. Switching its
