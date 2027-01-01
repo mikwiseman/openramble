@@ -7,5 +7,5 @@
   "websiteUrl": "https://ramble.is/",
   "contactEmail": "hi@mikwiseman.com",
   "category": "Productivity",
-  "releaseNotesEnUs": "• Think aloud: in Russian a pause to find the word far less often ends your sentence.\n• A short answer stays in your language: \"два\" comes out as \"dva\" less often.\n• English words in a Russian sentence come out the way people type them.\n• Names from your dictionary are recognised in more of the ways they come out, also those with \"ё\".\n• Sums keep their numbers: \"6 на 8, ой, 48\" stays as you said it.\n• Delete all while Ramble still writes: the words arrive, and nothing of them stays."
+  "releaseNotesEnUs": "• Words wait for you: turning the phone or a call no longer clears a dictation that isn't kept.\n• Stop answers at once, also when a headset drops out.\n• The voice keyboard closes the microphone when its text field is gone.\n• A dictation from the tile or the widget is no longer ended at the start.\n• Short Russian messages get their commas and question marks.\n• \"Copied\" shows only on the dictation you copied.\n• Clearer words in 26 languages."
 }
