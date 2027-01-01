@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "Înregistrați ecranul cu vocea dvs. și, dacă doriți, cu imaginea de la cameră";
-"Show what you mean with a screen recording." = "Arată ce vrei să spui printr-o înregistrare a ecranului.";
+"Show what you mean with a screen recording." = "Arătați ce vreți să spuneți printr-o înregistrare a ecranului.";
 "Bookmark" = "Marcaj";
 "Sound" = "Sunet";
 "With this Mac’s sound" = "Cu sunetul acestui Mac";
@@ -635,14 +635,14 @@
 "Tap %@ to answer." = "Apăsați %@ pentru a răspunde.";
 "%@ has your answer." = "%@ are răspunsul dvs.";
 "What Ramble can do" = "Ce poate face Ramble";
-"People talk around you" = "Se vorbește în jurul tău";
-"You have to be quiet" = "Trebuie să vorbești încet";
-"You want to show something" = "Vrei să arăți ceva";
-"You have a meeting" = "Ai o ședință";
-"You mix two languages" = "Combini două limbi";
+"People talk around you" = "Se vorbește în jurul dvs.";
+"You have to be quiet" = "Trebuie să vorbiți încet";
+"You want to show something" = "Vreți să arătați ceva";
+"You have a meeting" = "Aveți o ședință";
+"You mix two languages" = "Combinați două limbi";
 "A name comes out wrong" = "Un nume e scris greșit";
-"You have a recording already" = "Ai deja o înregistrare";
-"You want to say it instead of pressing a key" = "Preferi să vorbești în loc să apeși o tastă";
+"You have a recording already" = "Aveți deja o înregistrare";
+"You want to say it instead of pressing a key" = "Preferați să vorbiți în loc să apăsați o tastă";
 "New" = "Nou";
-"Read six lines so Ramble can write just your words. About 40 seconds." = "Citește șase rânduri ca Ramble să scrie doar cuvintele tale. Durează cam 40 de secunde.";
-"Start in one language and finish in another." = "Începe într-o limbă și termină în alta.";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Citiți șase rânduri ca Ramble să scrie doar cuvintele dvs. Durează cam 40 de secunde.";
+"Start in one language and finish in another." = "Începeți într-o limbă și terminați în alta.";

@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "Nimm den Bildschirm mit deiner Stimme und auf Wunsch mit deiner Kamera auf";
-"Show what you mean with a screen recording." = "Zeigen Sie mit einer Bildschirmaufnahme, was Sie meinen.";
+"Show what you mean with a screen recording." = "Zeig mit einer Bildschirmaufnahme, was du meinst.";
 "Bookmark" = "Lesezeichen";
 "Sound" = "Ton";
 "With this Mac’s sound" = "Mit dem Ton dieses Mac";
@@ -635,14 +635,14 @@
 "Tap %@ to answer." = "Drücke kurz %@, um zu antworten.";
 "%@ has your answer." = "%@ hat deine Antwort.";
 "What Ramble can do" = "Was Ramble kann";
-"People talk around you" = "Andere sprechen neben Ihnen";
-"You have to be quiet" = "Sie müssen leise sein";
-"You want to show something" = "Sie möchten etwas zeigen";
-"You have a meeting" = "Sie haben eine Besprechung";
-"You mix two languages" = "Sie mischen zwei Sprachen";
+"People talk around you" = "Andere sprechen neben dir";
+"You have to be quiet" = "Du musst leise sein";
+"You want to show something" = "Du möchtest etwas zeigen";
+"You have a meeting" = "Du hast eine Besprechung";
+"You mix two languages" = "Du mischst zwei Sprachen";
 "A name comes out wrong" = "Ein Name wird falsch geschrieben";
-"You have a recording already" = "Sie haben schon eine Aufnahme";
-"You want to say it instead of pressing a key" = "Sie möchten sprechen statt eine Taste zu drücken";
+"You have a recording already" = "Du hast schon eine Aufnahme";
+"You want to say it instead of pressing a key" = "Du möchtest sprechen, statt eine Taste zu drücken";
 "New" = "Neu";
-"Read six lines so Ramble can write just your words. About 40 seconds." = "Lesen Sie sechs Zeilen, damit Ramble nur Ihre Worte schreibt. Das dauert etwa 40 Sekunden.";
-"Start in one language and finish in another." = "Beginnen Sie in einer Sprache und wechseln Sie zur anderen.";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Lies sechs Zeilen vor, damit Ramble nur deine Worte schreibt. Das dauert etwa 40 Sekunden.";
+"Start in one language and finish in another." = "Fang in einer Sprache an und hör in einer anderen auf.";

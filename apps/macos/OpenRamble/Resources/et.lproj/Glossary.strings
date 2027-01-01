@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "Salvesta ekraan koos oma hääle ja soovi korral ka kaamerapildiga";
-"Show what you mean with a screen recording." = "Näita ekraanisalvestusega, mida mõtled.";
+"Show what you mean with a screen recording." = "Näidake ekraanisalvestusega, mida mõtlete.";
 "Bookmark" = "Järjehoidja";
 "Sound" = "Heli";
 "With this Mac’s sound" = "Koos selle Maci heliga";
@@ -635,14 +635,14 @@
 "Tap %@ to answer." = "Vastamiseks vajutage klahvi %@.";
 "%@ has your answer." = "%@ sai teie vastuse.";
 "What Ramble can do" = "Mida Ramble oskab";
-"People talk around you" = "Teised räägivad su ümber";
-"You have to be quiet" = "Pead vaikselt rääkima";
-"You want to show something" = "Tahad midagi näidata";
-"You have a meeting" = "Sul on koosolek";
-"You mix two languages" = "Kasutad korraga kaht keelt";
+"People talk around you" = "Teised räägivad teie ümber";
+"You have to be quiet" = "Peate vaikselt rääkima";
+"You want to show something" = "Tahate midagi näidata";
+"You have a meeting" = "Teil on koosolek";
+"You mix two languages" = "Kasutate korraga kaht keelt";
 "A name comes out wrong" = "Nimi läheb valesti kirja";
-"You have a recording already" = "Sul on salvestis juba olemas";
-"You want to say it instead of pressing a key" = "Tahad klahvivajutuse asemel rääkida";
+"You have a recording already" = "Teil on salvestis juba olemas";
+"You want to say it instead of pressing a key" = "Tahate klahvivajutuse asemel rääkida";
 "New" = "Uus";
-"Read six lines so Ramble can write just your words. About 40 seconds." = "Loe kuus rida, et Ramble kirjutaks üles ainult sinu sõnad. Selleks kulub umbes 40 sekundit.";
-"Start in one language and finish in another." = "Alusta ühes keeles ja lõpeta teises.";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Lugege kuus rida, et Ramble kirjutaks üles ainult teie sõnad. Selleks kulub umbes 40 sekundit.";
+"Start in one language and finish in another." = "Alustage ühes keeles ja lõpetage teises.";
