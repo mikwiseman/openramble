@@ -231,6 +231,8 @@ private struct LipTake {
     var reading: Task<LipReading?, Never>?
     /// What became of them. Nil while they may still be asked.
     var outcome: LipsReport.Outcome?
+    /// Nobody but the Russian reader may ask them any more.
+    var isLate = false
     var sight: LipsReport.Sight { handle.sight }
     /// What Voice 5.1 makes of the sound, for a reader that hears as well (`RussianLips`).
     let hears: EnglishLockTrack?
@@ -331,10 +333,16 @@ private struct LipTake {
         }
     }
 
-    /// When nobody waits any more for the Russian reader. Nil where it has nothing to do with this text.
-    func russianEnd(of text: String) -> ContinuousClock.Instant? {
-        guard let russian = source.russian, let released, RussianLips.words(of: text) != nil else { return nil }
+    /// When nobody waits any more for the Russian reader. Nil without one. It has more time than the
+    /// voice cleaner leaves to everybody else, so this is not the end of the other helpers.
+    var russianEnd: ContinuousClock.Instant? {
+        guard let russian = source.russian, let released else { return nil }
         return released + russian.patience
+    }
+
+    /// The same for this text, and nil where the reader has nothing to do with it.
+    func russianEnd(of text: String) -> ContinuousClock.Instant? {
+        RussianLips.words(of: text) == nil ? nil : russianEnd
     }
 
     /// The sentence that a reader who hears and sees may put in the place of this Russian one.
@@ -342,7 +350,7 @@ private struct LipTake {
         guard let russian = source.russian, let pictures else { return nil }
         let clock = source.deadlineClock
         let film = russianFilm(pictures, for: samples.count)
-        let read = await scope.inTime(upTo: clock.now.duration(to: end)) { [session, hears] in
+        let read = await scope.inItsOwnTime(until: end) { [session, hears] in
             await russian.sentence(
                 for: text, samples: samples.count, hearing: hears?.sound(for: samples), film: film,
                 session: session, clock: clock, until: end
@@ -2175,7 +2183,13 @@ public final class DictationController {
         let timer = Task { [weak self, weak take, clock = take.clock] in
             try? await clock.sleep(until: end, tolerance: nil)
             guard let take, take.isAlive, take.end == end else { return }
-            take.endOptionalWaits()
+            take.endSharedWaits()
+            // Of the lips only the Russian reader goes on, where it may.
+            if let russianEnd = self?.lips(for: take.id)?.russianEnd, russianEnd > end {
+                self?.lips?.isLate = true
+                try? await clock.sleep(until: russianEnd, tolerance: nil)
+                guard take.isAlive else { return }
+            }
             self?.endLips(for: take.id, unasked: .tooLate)
         }
         take.addCancelHandler { timer.cancel() }
@@ -5805,12 +5819,13 @@ public final class DictationController {
         func askTheLips() async -> Bool {
             if let lips, let usualDue = lipsDue {
                 let clock = lips.source.deadlineClock
-                let russianEnd = lips.russianEnd(of: effectiveText).map { min(optionalEnd, $0) }
-                let due = russianEnd ?? usualDue
+                let russianEnd = lips.russianEnd(of: effectiveText)
+                let asksRussian = !filterTookWords && !usedCleanedReading
+                    && bufferedSamples.map { door.allowsAll(of: $0.indices) } == true
+                    && transformBeforeInsert == nil && recoveredText == nil
+                let due = russianEnd.map { asksRussian ? $0 : min(optionalEnd, $0) } ?? usualDue
                 var joined: String?
-                if let russianEnd, let bufferedSamples, !filterTookWords, !usedCleanedReading,
-                   door.allowsAll(of: bufferedSamples.indices),
-                   transformBeforeInsert == nil, recoveredText == nil {
+                if asksRussian, let russianEnd, let bufferedSamples {
                     let said = await lips.readRussian(
                         effectiveText.replacingOccurrences(of: String(ParagraphBreaks.marker), with: " "),
                         samples: bufferedSamples, in: scope, until: russianEnd
@@ -7903,7 +7918,7 @@ public final class DictationController {
             filmOfNoWords = nil
         }
         guard let lips, session == nil || lips.session == session else { return }
-        let report = LipsReport(lips.sight, lips.outcome ?? unasked)
+        let report = LipsReport(lips.sight, lips.outcome ?? (lips.isLate ? .tooLate : unasked))
         if session != nil, lips.released != nil, isCurrent(lips.session), readsLipsWithoutASound?() == true {
             filmOfNoWords = lips
         } else {

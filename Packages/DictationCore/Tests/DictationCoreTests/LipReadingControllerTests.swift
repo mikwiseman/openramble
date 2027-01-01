@@ -464,6 +464,100 @@ final class LipReadingControllerTests: XCTestCase {
         XCTAssertEqual(controller.state, state)
     }
 
+    /// The voice cleaner with an answer that comes `after` it was asked, or none.
+    private final class SlowCleaner: VoiceCleanerTakeRunning, @unchecked Sendable {
+        let after: Duration, text: String?
+        private let lock = NSLock()
+        private var _stopped: Duration?
+        /// How long it was let work, where somebody stopped it.
+        var stopped: Duration? { lock.withLock { _stopped } }
+        init(after: Duration, text: String?) { (self.after, self.text) = (after, text) }
+        var isOwnerValid: Bool { true }
+        var touchedRecognizer: Bool { false }
+        func hear(_: [Float]) {}
+        func finish(plainSamples: [Float], plainResult _: ASRResult) async -> CleanedTakeReading? {
+            let began = ContinuousClock.now
+            do { try await Task.sleep(for: after) } catch { lock.withLock { _stopped = began.duration(to: .now) } }
+            return text.map {
+                CleanedTakeReading(result: ASRResult(text: $0, words: [], audioDuration: 2, processingDuration: 0.1), cleanedSamples: plainSamples)
+            }
+        }
+        func cancel() {}
+    }
+
+    /// With the voice cleaner on, everything after the key used to end with it after 1.3 s, and the
+    /// Russian reader, which may take six seconds, had its answer thrown away.
+    func testRussianReaderHasItsOwnTimeBesideTheVoiceCleaner() async {
+        let limit = VoiceCleanerSource.postKeyUpLimit
+        // It has nothing to clean and says so at once. The reader needs longer than the cleaner may.
+        let slow = RussianReader {
+            try? await Task.sleep(for: limit + .milliseconds(300))
+            return .init(fit: 0.5, words: ["мама", "мыла", "раму"], gain: 12)
+        }
+        let done = await dictateRussian("Дама мыла раму.", reader: slow, cleaner: SlowCleaner(after: .zero, text: nil))
+        XCTAssertEqual(done.pasted, ["Мама мыла раму."])
+        XCTAssertEqual(done.report, .hadASay)
+        // The cleaner takes all of its time. It is stopped as ever, its answer doesn't count, and then the reader is asked.
+        let cleaner = SlowCleaner(after: .seconds(15), text: "Чужие слова.")
+        let after = await dictateRussian(
+            "Дама мыла раму.", reader: RussianReader { .init(fit: 0.5, words: ["мама", "мыла", "раму"], gain: 12) }, cleaner: cleaner
+        )
+        XCTAssertEqual(after.pasted, ["Мама мыла раму."])
+        XCTAssertEqual(after.report, .hadASay)
+        XCTAssertNotNil(cleaner.stopped, "the cleaner keeps its own end")
+        XCTAssertLessThan(cleaner.stopped ?? .seconds(99), .seconds(5))
+    }
+
+    /// Its own end is an end: what comes later costs no word.
+    func testRussianReaderBesideTheCleanerIsLateAfterItsOwnTime() async {
+        let reader = RussianReader {
+            try? await Task.sleep(for: .seconds(20))
+            return .init(fit: 0.5, words: ["мама"], gain: 90)
+        }
+        let done = await dictateRussian("Дама мыла раму.", reader: reader, patience: .seconds(2), cleaner: SlowCleaner(after: .zero, text: nil))
+        XCTAssertEqual(done.pasted, ["Дама мыла раму."])
+        XCTAssertEqual(reader.takes.count, 1)
+    }
+
+    /// Whoever speaks another language, or has no such reader, waits for nobody's own time.
+    func testNobodyElseWaitsLongerBecauseARussianReaderIsThere() async {
+        let reader = RussianReader { .init(fit: 0.5, words: ["мама"], gain: 90) }
+        for (heard, reader) in [("Open the door now.", reader), ("Открой GitHub сейчас.", reader), ("Дама мыла раму.", nil)] as [(String, RussianReader?)] {
+            let began = ContinuousClock.now
+            let done = await dictateRussian(heard, reader: reader, cleaner: SlowCleaner(after: .seconds(15), text: "Чужие слова."))
+            XCTAssertEqual(done.pasted, [heard])
+            XCTAssertLessThan(began.duration(to: .now), .seconds(10), "its patience is twenty seconds here")
+        }
+        XCTAssertTrue(reader.takes.isEmpty)
+    }
+
+    /// The reader's wait outlasts the shared end, and the next key or Escape ends it all the same.
+    func testAWaitInItsOwnTimeEndsWithTheNextKeyAndWithEscape() async {
+        for stop in [{ (take: TakeScope) in take.endOptionalWaits() }, { $0.cancel() }] {
+            let take = TakeScope(end: .now)
+            take.endSharedWaits()
+            let shared: Int? = await take.inTime(upTo: .seconds(20)) { 1 }
+            XCTAssertNil(shared, "what they share is over")
+            let own: Int? = await take.inItsOwnTime(until: .now + .seconds(20)) { 2 }
+            XCTAssertEqual(own, 2)
+            let isAsked = expectation(description: "asked"), began = ContinuousClock.now
+            let waiting = Task { () -> Int? in
+                await take.inItsOwnTime(until: .now + .seconds(20)) {
+                    isAsked.fulfill()
+                    try? await Task.sleep(for: .seconds(20))
+                    return 3
+                }
+            }
+            await fulfillment(of: [isAsked], timeout: 10)
+            stop(take)
+            let late = await waiting.value
+            XCTAssertNil(late)
+            XCTAssertLessThan(began.duration(to: .now), .seconds(10))
+            let after: Int? = await take.inItsOwnTime(until: .now + .seconds(20)) { 4 }
+            XCTAssertNil(after, "nobody starts anew")
+        }
+    }
+
     private func makeController(
         capture: ScriptedAudioCapture,
         inserter: FakeInserter,
@@ -1135,7 +1229,7 @@ final class LipReadingControllerTests: XCTestCase {
     /// One dictation of two seconds. The recognizer hands over what it made of the sound, as with "Only me".
     private func dictateRussian(
         _ heard: String, reader: RussianReader?, handsOverRows: Bool = true, patience: Duration = .seconds(20),
-        pipeline: any TextProcessing = TextPipeline()
+        pipeline: any TextProcessing = TextPipeline(), cleaner: SlowCleaner? = nil
     ) async -> (pasted: [String], report: LipsReport.Outcome?, english: Int) {
         let duration = 2.0, steps = 25
         let samples = makeAudio(seconds: duration, loudRoom: true)
@@ -1162,6 +1256,7 @@ final class LipReadingControllerTests: XCTestCase {
         controller.onLipsReport = { report = $0.outcome }
         controller.expectsEnglish = false
         controller.readsLipsWithoutASound = { true }
+        if let cleaner { controller.voiceCleaner = { VoiceCleanerSource { cleaner } } }
         controller.lipReading = { [readyConfig] in
             var source = LipReadingSource(config: readyConfig, camera: camera, joiner: joiner, nowSeconds: { clock.now }, isVoiceLockOn: { true })
             source.russian = reader.map {
