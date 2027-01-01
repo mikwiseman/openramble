@@ -18,6 +18,28 @@ private final class ShownWords: OverlayPresenting, LivePreviewPresenting {
 /// The application does not have its own window: if the panel is silent, the person does not recognize
 /// nothing. What is written on it and what is said about it out loud is checked.
 final class OverlayContentTests: XCTestCase {
+    func testSwitchesKeepOneWidthWithWordsOrAQuestionInEverySize() throws {
+        let question = try XCTUnwrap(SpokenQuestion("When?", from: nil, asker: 1))
+        for size in DictationOverlaySize.allCases {
+            for paused in [false, true] {
+                for rows in [SwitchMark.Facts().marks, SwitchMark.Facts(voice: .unreadable).marks] {
+                    let content = OverlayContent.make(
+                        state: .listening, notice: nil, elapsed: 62, handsFreeFinishKey: "Right Command",
+                        answered: question, livePreview: "Tomorrow", isPaused: paused, size: size,
+                        switches: rows, isPointedAt: true
+                    )
+                    XCTAssertEqual(content.size, .normal)
+                    XCTAssertEqual(content.panelWidth, OverlayContent.switchWidth)
+                    XCTAssertTrue(content.showsDictatedWords)
+                    XCTAssertEqual(content.question, question)
+                    XCTAssertEqual(content.switches, rows)
+                    XCTAssertEqual(content.isPaused, paused)
+                    XCTAssertTrue(content.showsSwitches)
+                }
+            }
+        }
+    }
+
     private func content(
         _ state: DictationState,
         notice: DictationNotice? = nil,

@@ -192,6 +192,57 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    func testTheThreeKindsOfList() async throws {
+        let world = try await makeWorld(.ordinary)
+        // Give the two saved recordings different signs in this set of pictures.
+        var film = try XCTUnwrap(world.state.recordings.last)
+        film.captureKind = .screen
+        try XCTUnwrap(world.state.meetingStore).write(film)
+        world.state.reloadRecordings()
+        for language in [AppLanguage.english, .russian, .german, .hebrew] {
+            L10n.shared.language = language
+            for look in looks + [Look(size: Look.smallest, isDark: language == .hebrew || language == .russian)] {
+                let stage = try await show(world, look)
+                let name = "list-\(language.rawValue)"
+                stage.change { $0.isListHidden = false }
+                for scope in LibraryScope.allCases {
+                    try await see("\(name)-\(scope.rawValue)", on: stage) { $0.scope = scope }
+                    XCTAssertNotNil(stage.list)
+                }
+                // The train is in a dictation only. Show all leaves the query in place.
+                stage.change { $0.search.query = "platform" }
+                try await wait("the answer about the train") { stage.model.search.hasAnswer }
+                try await see("\(name)-empty", on: stage)
+                XCTAssertEqual(stage.model.scope, .recordings)
+                XCTAssertEqual(stage.sidebarRows, 1)
+                stage.change { $0.scope = .all }
+                try await stage.settle(for: false)
+                XCTAssertEqual(stage.model.search.query, "platform")
+                XCTAssertGreaterThan(try XCTUnwrap(stage.sidebarRows), 1)
+            }
+        }
+    }
+
+    func testChangingKindsKeepsTheChoiceAndLosingAKindShowsTheRest() async throws {
+        let world = try await makeWorld(.ordinary)
+        let stage = try await show(world, Look(size: Look.narrow, isDark: false))
+        let dictation = WindowWorld.Said.calm.id, recording = WindowWorld.Said.shop.id
+        stage.change {
+            $0.isListHidden = false
+            $0.go(to: .said([dictation, recording]))
+        }
+        try await stage.settle(for: false)
+        stage.change { $0.scope = .dictations }
+        try await stage.settle(for: false)
+        XCTAssertEqual(stage.model.shownChoice(in: world.state), [dictation])
+        XCTAssertEqual(stage.model.page.chosen, [dictation, recording])
+        XCTAssertNotNil(stage.list)
+        world.state.deleteHistoryEntries(Set(world.state.history.map(\.id)))
+        try await stage.settle(for: false)
+        XCTAssertEqual(stage.model.scope, .all)
+        XCTAssertEqual(stage.model.page.chosen, [recording])
+    }
+
     func testSearch() async throws {
         let world = try await makeWorld(.ordinary)
         for look in looks {
@@ -708,6 +759,60 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    /// What a third Russian dictation brings, and the line while it downloads.
+    func testTheBetterRussianOnHome() async throws {
+        #if arch(arm64)
+        for (language, look) in [
+            (AppLanguage.english, Look(size: Look.wide, isDark: false)), (.russian, Look(size: Look.narrow, isDark: true)),
+            (.german, Look(size: Look.smallest, isDark: false)), (.hebrew, Look(size: Look.wide, isDark: true)),
+        ] {
+            L10n.shared.language = language
+            let world = try await makeWorld(.ordinary)
+            let state = world.state
+            // GitHub's Macs have less than the 16 GB that the model needs.
+            state.voicePack.open(VoicePackStore(
+                modelsRoot: try AppPaths(root: world.harness.root).models(),
+                downloader: world.harness.downloader, memory: 16 << 30
+            ))
+            await state.voicePack.refresh()
+            state.dismissWhatsNewCard()
+            state.homeOffer = VoiceOffer(kind: .betterRussian, megabytes: 867)
+            XCTAssertNotNil(state.shownHomeOffer)
+            let stage = try await show(world, look)
+            try await see("home-better-russian-\(language.rawValue)", on: stage) { $0.go(to: .home) }
+            state.openVoiceOffer(.betterRussian)
+            try await wait("it is on its way") { state.russianGetsBetter?.isOnItsWay == true }
+            try await see("home-better-russian-comes-\(language.rawValue)", on: stage)
+        }
+        #endif
+    }
+
+    /// While the speech model downloads, the small speaker model is here already.
+    func testTheWaitOffersTheVoice() async throws {
+        for (language, look) in [
+            (AppLanguage.english, Look(size: Look.wide, isDark: false)), (.russian, Look(size: Look.narrow, isDark: true)),
+            (.german, Look(size: Look.smallest, isDark: false)),
+        ] {
+            L10n.shared.language = language
+            let world = try await makeWorld(.firstRun)
+            let state = world.state
+            world.harness.permissions.microphoneGranted = true
+            state.refreshPermissions()
+            try world.harness.installDiarizationModelMarker()
+            await state.refreshModelState()
+            try await wait("the speech model is on its way") {
+                if case .downloading = state.modelState { true } else { false }
+            }
+            XCTAssertTrue(AroundWait.offersVoiceLesson(
+                modelState: state.modelState, isDiarizationAvailable: state.isDiarizationModelAvailable,
+                diarizationState: state.diarizationModelState, microphoneGranted: state.microphoneGranted,
+                knowsVoice: state.knowsVoice
+            ), "\(state.modelState), \(state.diarizationModelState)")
+            let stage = try await show(world, look)
+            try await see("around-wait-voice-\(language.rawValue)", on: stage) { $0.walk(to: .wait) }
+        }
+    }
+
     /// Home as this version has it, with everything that rests left out.
     func testHomeAsItShips() async throws {
         for (language, look) in [
@@ -934,6 +1039,87 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    func testOnlyMeOffOnHomeAndInSettings() async throws {
+        for language in [AppLanguage.english, .russian, .german, .hebrew] {
+            L10n.shared.language = language
+            let world = try await makeWorld(.ordinary)
+            let state = world.state
+            state.dismissWhatsNewCard()
+            state.lipsAreReadyForTests = true
+            world.harness.screenCameraPermission = .granted
+            state.refreshScreenRecordingPermissions()
+            state.voiceLockEnabled = false
+            state.readsMyLips = true
+            XCTAssertEqual(state.switchMark(.lips).line, .together)
+            for dark in [false, true] {
+                let stage = try await show(world, Look(size: Look.smallest, isDark: dark))
+                let name = "only-me-off-\(language.rawValue)-\(dark ? "dark" : "light")"
+                try await see("home-\(name)", on: stage) { $0.go(to: .home) }
+                try await see("settings-\(name)", on: stage) { $0.open(.setting(.readsMyLips)) }
+            }
+        }
+    }
+
+    func testEverySwitchLineInTheSmallWindow() async throws {
+        let cases: [(String, SwitchMark.Facts)] = [
+            ("ready", .init(lips: true)), ("off", .init()), ("together", .init(onlyMe: false, lips: true)),
+            ("voice", .init(voice: .unknown)), ("again", .init(voice: .unreadable)),
+            ("voice-missing", .init(voiceFiles: .missing(14_000_000))),
+            ("voice-coming", .init(voiceFiles: .coming(45))),
+            ("lesson-after", .init(voice: .unknown, waiting: .onlyMe)),
+            ("next", .init(lips: true, next: true)),
+            ("files", .init(lipFiles: .missing(995_000_000))),
+            ("files-after", .init(lipFiles: .missing(995_000_000), waiting: .lips)),
+            ("coming", .init(lips: true, lipFiles: .coming(45))),
+            ("checking", .init(lips: true, lipFiles: .checking)),
+            ("camera", .init(camera: .ask)), ("camera-after", .init(camera: .ask, waiting: .lips)),
+            ("blocked", .init(lips: true, camera: .refused)), ("blocked-off", .init(camera: .refused)),
+            ("missing-camera", .init(lips: true, camera: .unavailable)),
+            ("missed-camera", .init(lips: true, missedCamera: true)), ("busy", .init(lips: true, late: true)),
+            ("unsupported", .init(supported: [.onlyMe])), ("practice", .init(supported: [])),
+            ("paused", .init(lips: true)), ("answer", .init(onlyMe: false)),
+        ]
+        for language in [AppLanguage.english, .russian, .german, .hebrew] {
+            L10n.shared.language = language
+            for (name, facts) in cases {
+                let model = OverlayModel(announcer: FakeAnnouncer())
+                model.rest = .zero
+                model.size = name == "paused" ? .small : .tiny
+                model.growsUp = name == "answer" || name == "next"
+                model.show(.listening, elapsed: 65)
+                if name == "paused" || name == "answer" { model.setHandsFree(finishKey: "Right Command") }
+                if name == "paused" { model.setRamblePaused(true) }
+                if name == "answer" {
+                    let question = try XCTUnwrap(SpokenQuestion("Which time works for you?", from: nil, asker: 1))
+                    model.setQuestion(nil, answered: question)
+                    model.setLivePreview("Let’s meet at the door of the station a few minutes after seven.")
+                }
+                model.showSwitches(facts.marks)
+                model.setPointed(true)
+                try await wait("the switches") { model.isPointedAt }
+                for dark in [false, true] {
+                    try switchPicture(model, name: "lines-\(name)-\(language.rawValue)", dark: dark)
+                }
+            }
+        }
+    }
+
+    private func switchPicture(_ model: OverlayModel, name: String, dark: Bool) throws {
+        let card = NSHostingView(rootView: OverlayView(model: model).followingInterfaceLanguage().padding(24)
+            .background(Color(nsColor: NSColor(white: dark ? 0.12 : 0.94, alpha: 1))))
+        card.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        card.frame.size = card.fittingSize
+        card.layoutSubtreeIfNeeded()
+        XCTAssertLessThanOrEqual(card.frame.width, OverlayStage.room.width + 48, name)
+        XCTAssertLessThanOrEqual(card.frame.height, OverlayStage.room.height + 48, name)
+        guard let folder else { return }
+        let picture = try XCTUnwrap(card.bitmapImageRepForCachingDisplay(in: card.bounds))
+        card.cacheDisplay(in: card.bounds, to: picture)
+        try picture.representation(using: .png, properties: [:])?.write(to: folder.appending(
+            path: "\(name)-\(dark ? "dark" : "light").png"
+        ))
+    }
+
     /// The small window while it listens, writes and is paused, with the two switches under it
     /// where the pointer rests there, and what it says once one of them was turned.
     func testTheTwoMarksInTheSmallWindow() async throws {
@@ -1115,6 +1301,9 @@ final class WindowPicturesTests: XCTestCase {
         for (name, page) in pages {
             try await time(name, limit: Limit.page, clock) { shown.change { $0.go(to: page) } }
             try check(name, on: shown)
+        }
+        for scope in [LibraryScope.recordings, .dictations, .all] {
+            try await time(scope.rawValue, limit: Limit.page, clock) { shown.change { $0.scope = scope } }
         }
 
         // From one to the next, as the arrow keys do it. The middle one counts:

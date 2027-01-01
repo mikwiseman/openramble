@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Għad m’hemmx reġistrazzjonijiet";
+"No dictations with “%@”." = "M’hemmx dettaturi bi “%@”.";
+"No recordings with “%@”." = "M’hemmx reġistrazzjonijiet bi “%@”.";
 
 /* SettingsShortcuts */
 "Both" = "It-tnejn";
@@ -605,8 +607,6 @@
 "That didn’t work." = "Dan ma rnexxiex.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Xejn ma nbidel. Erġa’ pprova eqreb tal-Mac u f’dawl tajjeb.";
 "Nothing has changed." = "Xejn ma nbidel.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "L-ewwel aqra ftit linji qosra bl-Ingliż, uħud minnhom bit-tpespis, biex Ramble isir jafek.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "L-ewwel fesfes ftit linji qosra bl-Ingliż, biex Ramble isir jaf it-tpespis tiegħek.";
 "In your usual voice." = "Bil-leħen tas-soltu.";
 "As quietly as you would beside a colleague." = "Baxx daqskemm titkellem ħdejn kollega.";
 "It’s too loud here. Try again, closer to the Mac." = "Hawn hemm wisq storbju. Darb’oħra, eqreb lejn il-Mac.";
@@ -631,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Iħalli barra l-biċċa l-kbira ta’ dak li jgħidu l-oħrajn, imma t-tpespis ta’ ħaddieħor jista’ jidħol fit-test.";
 "The saved sound can still have other voices in it." = "Fil-ħoss miżmum xorta jista’ jkun hemm ilħna oħra.";
 "Uses the camera to understand your whisper in English." = "Juża l-kamera biex jifhem it-tpespis tiegħek bl-Ingliż.";
+"First add your voice." = "L-ewwel żid leħnek.";
+"Add your voice again." = "Erġa’ żid leħnek.";
+"Opens when you finish." = "Jinfetaħ meta tispiċċa.";
+"Starts with your next dictation." = "Jibda mad-dettatura li jmiss.";
+"Turns on together with “%@”." = "Jixgħel flimkien ma’ “%@”.";
+"Needs the camera." = "Jeħtieġ il-kamera.";
+"macOS blocks the camera." = "macOS qed jimblokka l-kamera.";
+"Last whisper without lip reading." = "L-aħħar tpespis inkiteb mingħajr qari tax-xufftejn.";
 "To turn it off, say “%@”." = "Biex titfih, għid “%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble mhux ċert li kont int. Minflok ikklikkja fuq “%@” f’Ramble.";
 "What you had copied before is gone." = "Dak li kont ikkupjajt qabel intilef.";

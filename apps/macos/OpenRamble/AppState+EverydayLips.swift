@@ -4,8 +4,7 @@ import LocalASR
 import VoiceLessons
 
 /// "Read my lips" gets better at one mouth: Ramble learns it from what the person dictates with the
-/// camera on (`EverydayLips`). There is no switch for it. The question before the lips says so, whoever turned
-/// them on without it is asked once on their card, and "Delete" beside them ends it.
+/// camera on (`EverydayLips`). There is no switch for it. The card asks separately, and "Delete" beside it ends it.
 extension AppState {
     static let learnsFromDictationsKey = "lipsLearnFromDictations"
     /// No version does it yet: it waits until a real Mac has shown that it learns. Nobody is asked, and nothing

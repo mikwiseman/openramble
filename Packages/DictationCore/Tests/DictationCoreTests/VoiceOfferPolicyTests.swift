@@ -547,6 +547,14 @@ final class VoiceOfferPolicyTests: XCTestCase {
         XCTAssertEqual(
             VoiceOfferCopy.message(for: .onlyMe, language: .english), "Someone else was talking. Ramble can leave out most of that."
         )
+        XCTAssertEqual(
+            VoiceOfferCopy.message(for: .betterRussian, language: .english),
+            "A better speech model for Russian makes fewer mistakes, especially in noise and when others talk."
+        )
+        XCTAssertEqual(
+            VoiceOfferCopy.message(for: .betterRussian, language: .russian),
+            "Более точная речевая модель для русского ошибается реже — особенно в шуме и когда рядом говорят."
+        )
         for kind in VoiceOfferKind.allCases {
             for language in AppLanguage.allCases where language != .english {
                 XCTAssertNotEqual(

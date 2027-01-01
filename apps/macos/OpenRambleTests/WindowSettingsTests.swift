@@ -39,7 +39,7 @@ final class WindowSettingsTests: XCTestCase {
     /// What nearly everybody sees first is short.
     func testTheFirstPageIsShort() {
         let blocks = SettingsPlan.blocks(SettingsPlan.rows(of: .dictation))
-        XCTAssertEqual(blocks.map(\.rows), [[.key, .microphone, .whoIsHeard, .voice, .readsMyLips, .language, .login]])
+        XCTAssertEqual(blocks.map(\.rows), [[.key, .microphone, .whoIsHeard, .readsMyLips, .voice, .language, .login]])
     }
 
     @MainActor
@@ -59,7 +59,8 @@ final class WindowSettingsTests: XCTestCase {
         window.search.query = "lips"
         XCTAssertFalse(state.showsReadsMyLipsSetting)
         list.lookBesideTheList(state, window)
-        XCTAssertFalse(list.finds.contains(.setting(.readsMyLips)))
+        XCTAssertTrue(list.finds.contains(.setting(.readsMyLips)))
+        XCTAssertEqual(state.switchMark(.lips).line, .unavailable)
 
         let eyes = harness.root.appending(path: "mouth.eyes", directoryHint: .notDirectory)
         harness.defaults.set(eyes.path, forKey: AppState.eyesModelPathKey)

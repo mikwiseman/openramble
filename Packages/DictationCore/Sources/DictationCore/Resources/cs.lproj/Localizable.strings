@@ -809,7 +809,7 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Přidejte svůj šepot a Ramble mu bude lépe rozumět, když mluví ostatní.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šeptáte? Jakmile Ramble pozná váš šepot, dělá méně chyb.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Šeptáte anglicky? Lepší řečový model dělá méně chyb.";
-"Whispering in Russian? You can try a second speech model." = "Šeptáte rusky? Můžete vyzkoušet druhý řečový model.";
+"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "Lepší řečový model pro ruštinu dělá méně chyb, zvlášť v hluku a když mluví ostatní.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble si není jistý, že jste to byli vy. Nevloženo.";

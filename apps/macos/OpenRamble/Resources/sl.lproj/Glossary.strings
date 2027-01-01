@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Še ni posnetkov";
+"No dictations with “%@”." = "Ni narekov z »%@«.";
+"No recordings with “%@”." = "Ni posnetkov z »%@«.";
 
 /* SettingsShortcuts */
 "Both" = "Oboje";
@@ -605,8 +607,6 @@
 "That didn’t work." = "Ni uspelo.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Nič se ni spremenilo. Poskusite znova bližje Macu in pri dobri svetlobi.";
 "Nothing has changed." = "Nič se ni spremenilo.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Najprej preberite nekaj kratkih vrstic v angleščini, nekatere šepetaje, da vas bo Ramble poznal.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "Najprej zašepetajte nekaj kratkih vrstic v angleščini, da bo Ramble poznal vaš šepet.";
 "In your usual voice." = "S svojim običajnim glasom.";
 "As quietly as you would beside a colleague." = "Tako tiho kot ob sodelavcu.";
 "It’s too loud here. Try again, closer to the Mac." = "Tukaj je preveč hrupa. Še enkrat, bližje Macu.";
@@ -631,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Izpusti večino tega, kar govorijo drugi, vendar lahko tuj šepet zaide v besedilo.";
 "The saved sound can still have other voices in it." = "V shranjenem zvoku so lahko še vedno drugi glasovi.";
 "Uses the camera to understand your whisper in English." = "S kamero razume vaš šepet v angleščini.";
+"First add your voice." = "Najprej dodajte svoj glas.";
+"Add your voice again." = "Znova dodajte svoj glas.";
+"Opens when you finish." = "Odpre se, ko končate.";
+"Starts with your next dictation." = "Začne pri naslednjem nareku.";
+"Turns on together with “%@”." = "Vklopi se skupaj z »%@«.";
+"Needs the camera." = "Potrebuje kamero.";
+"macOS blocks the camera." = "macOS blokira kamero.";
+"Last whisper without lip reading." = "Zadnji šepet je bil zapisan brez branja z ustnic.";
 "To turn it off, say “%@”." = "Za izklop recite »%@«.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble ni prepričan, da ste bili to vi. Raje kliknite »%@« v Ramblu.";
 "What you had copied before is gone." = "Tega, kar ste prej kopirali, ni več.";

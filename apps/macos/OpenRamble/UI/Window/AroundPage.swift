@@ -18,6 +18,9 @@ struct AroundPage: View {
     @Bindable var window: WindowModel
     let isAgain: Bool
     var localTrial: WelcomeLocalTrial
+    /// Opens the "Only me" voice lesson from the wait scene while the main
+    /// speech model continues downloading in the background.
+    var teachVoice: () -> Void = {}
     /// Back to where it was asked for, or on to Home.
     let leave: () -> Void
 
@@ -114,6 +117,10 @@ struct AroundPage: View {
 
     private func arrive() {
         if NSApplication.shared.isActive { isInFront = true }
+        if scene == .wait, state.aroundFacts.knowsTheWords {
+            goOn()
+            return
+        }
         if scene != .say { ear.close(forgetting: true) }
         // Who came to try just this has found what Home offers. Who only walks past hasn't.
         if window.around.isTrial { state.markWhatsNewSeen() }
@@ -141,7 +148,7 @@ struct AroundPage: View {
             } foot: {
                 AroundButtons(
                     state: state, window: window, isAgain: isAgain, ear: ear, localTrial: localTrial,
-                    goOn: goOn, listen: listen, leave: leave
+                    teachVoice: teachVoice, goOn: goOn, listen: listen, leave: leave
                 )
             }
         }
@@ -238,6 +245,72 @@ private struct AroundDownload: View {
                 .monospacedDigit()
                 .lineLimit(1)
         }
+    }
+}
+
+/// Lets the person find, test pressing, and optionally change their dictation
+/// key while the speech model downloads, without triggering a dictation take.
+private struct WaitKeyPractice: View {
+    var state: AppState
+    @StateObject private var echo = KeyEcho()
+    @State private var isHovered = false
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 8) {
+                Text(L10n.tr("Dictation key"))
+                    .written(WindowType.small, Bauspiel.Palette.secondary)
+                KeyFace(
+                    name: state.hotkey.shortTitle,
+                    size: WindowType.small.size,
+                    isDown: echo.isDown,
+                    isHovered: isHovered
+                )
+                .accessibilityHidden(true)
+                .overlay { menu }
+                .onHover { isHovered = $0 }
+            }
+            if state.macUsesHotkeyToo {
+                Text(L10n.mac("Your Mac uses this key too."))
+                    .written(WindowType.small, Bauspiel.Palette.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .onAppear(perform: listen)
+        .onDisappear { echo.stop() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+            echo.stop()
+            listen()
+        }
+    }
+
+    private func listen() {
+        let state = state
+        echo.start(for: { state.hotkey })
+    }
+
+    private var menu: some View {
+        Menu {
+            Picker(L10n.tr("Dictation key"), selection: state.binding(\.hotkey)) {
+                ForEach(DictationHotkey.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            Color.clear
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(.rect)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .focused($isFocused)
+        .modifier(FocusRing(shape: .rect(cornerRadius: KeyFace.radius(WindowType.small.size), style: .continuous), isShown: isFocused))
+        .accessibilityLabel(L10n.tr("Dictation key"))
+        .accessibilityValue(state.hotkey.title)
+        .accessibilityHint(L10n.tr("The key you hold down while dictating"))
     }
 }
 
@@ -355,8 +428,8 @@ private struct AroundWords: View {
         title(isWarmingUp ? status.title : L10n.mac("One download, then you can talk."))
         lead(isWarmingUp ? (status.progressLabel ?? status.detail ?? model.hint) : model.hint).monospacedDigit()
         underTheLead {
-            if let share = isWarmingUp ? status.progress : model.progress {
-                VStack(spacing: 12) {
+            VStack(spacing: 12) {
+                if let share = isWarmingUp ? status.progress : model.progress {
                     ProgressView(value: min(max(share, 0), 1))
                         .progressViewStyle(.linear)
                         .tint(Bauspiel.Palette.ink)
@@ -368,6 +441,12 @@ private struct AroundWords: View {
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                     }
+                }
+                if !isWarmingUp, AroundWait.showsKeyPractice(for: state.modelState) {
+                    WaitKeyPractice(state: state)
+                }
+                if !isWarmingUp, state.knowsVoice, state.isOn(.onlyMe) {
+                    SwitchIsOn(one: .onlyMe)
                 }
             }
         }
@@ -421,7 +500,7 @@ private struct AroundWords: View {
                 line, lead: ReadingCopy.lead(lesson.reading, looks: state.isReadingForLips),
                 isWhispered: lesson.reading.way == .whispered
             ))
-        } else if state.readingLesson != nil || state.lipsNeedFirst != .tryIt(.reading) {
+        } else if state.readingLesson != nil || !state.offersReading {
             let end = state.readingEnd
             title(ReadingCopy.title(end))
             lead(ReadingCopy.lead(end, knowsVoice: state.knowsVoice))
@@ -507,6 +586,7 @@ private struct AroundButtons: View {
     let isAgain: Bool
     var ear: AroundEar
     var localTrial: WelcomeLocalTrial
+    let teachVoice: () -> Void
     let goOn: () -> Void
     let listen: () -> Void
     let leave: () -> Void
@@ -587,6 +667,14 @@ private struct AroundButtons: View {
         let status = state.speechModelStatus
         if let act = WelcomeModel(state.modelState, status: status).acts.first(where: { $0 != .cancel }) {
             main(status.title(for: act), state.installModel).accessibilityHint(status.hint(for: act))
+        } else if AroundWait.offersVoiceLesson(
+            modelState: state.modelState,
+            isDiarizationAvailable: state.isDiarizationModelAvailable,
+            diarizationState: state.diarizationModelState,
+            microphoneGranted: state.microphoneGranted,
+            knowsVoice: state.knowsVoice
+        ) {
+            StageButton(L10n.tr("Add my voice"), key: nil, act: teachVoice)
         }
     }
 

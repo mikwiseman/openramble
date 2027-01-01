@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Ancora nessuna registrazione";
+"No dictations with “%@”." = "Nessuna dettatura con «%@».";
+"No recordings with “%@”." = "Nessuna registrazione con «%@».";
 
 /* SettingsShortcuts */
 "Both" = "Entrambi";
@@ -605,8 +607,6 @@
 "That didn’t work." = "Non ha funzionato.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Non è cambiato nulla. Riprova più vicino al Mac, con una buona luce.";
 "Nothing has changed." = "Non è cambiato nulla.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Prima leggi alcune brevi righe in inglese, qualcuna sussurrata, così Ramble ti conosce.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "Prima sussurra alcune brevi righe in inglese, così Ramble conosce il tuo sussurro.";
 "In your usual voice." = "Con la tua voce di sempre.";
 "As quietly as you would beside a colleague." = "Piano come faresti accanto a un collega.";
 "It’s too loud here. Try again, closer to the Mac." = "Qui c’è troppo rumore. Ancora una volta, più vicino al Mac.";
@@ -631,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Esclude la maggior parte di quello che dicono gli altri, ma il sussurro di un altro può finire nel testo.";
 "The saved sound can still have other voices in it." = "Nell’audio salvato possono esserci comunque altre voci.";
 "Uses the camera to understand your whisper in English." = "Usa la fotocamera per capirti quando sussurri in inglese.";
+"First add your voice." = "Prima aggiungi la tua voce.";
+"Add your voice again." = "Aggiungi di nuovo la tua voce.";
+"Opens when you finish." = "Si apre quando hai finito.";
+"Starts with your next dictation." = "Inizia dalla prossima dettatura.";
+"Turns on together with “%@”." = "Si attiva insieme a «%@».";
+"Needs the camera." = "Serve la fotocamera.";
+"macOS blocks the camera." = "macOS blocca la fotocamera.";
+"Last whisper without lip reading." = "Ultimo sussurro senza lettura delle labbra.";
 "To turn it off, say “%@”." = "Per disattivarlo, di’ “%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble non è sicuro che fossi tu. Fai clic su “%@” in Ramble.";
 "What you had copied before is gone." = "Quello che avevi copiato prima è andato perso.";

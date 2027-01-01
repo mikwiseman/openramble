@@ -8,6 +8,7 @@ struct VoiceOffer: Equatable, Sendable {
     let kind: VoiceOfferKind
     let message: String
     let actionTitle: String
+    let dismissTitle: String?
 
     init(
         kind: VoiceOfferKind,
@@ -21,6 +22,7 @@ struct VoiceOffer: Equatable, Sendable {
             kind.model != nil ? " " + Self.size(megabytes, language: language) : ""
         )
         actionTitle = Self.actionTitle(for: kind, knowsVoice: knowsVoice, language: language)
+        dismissTitle = kind.model != nil ? L10n.tr("Not now", language: language) : nil
     }
 
     /// "One download, 995 MB."

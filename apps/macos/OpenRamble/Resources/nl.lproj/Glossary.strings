@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Nog geen opnamen";
+"No dictations with “%@”." = "Geen dictaten met ‘%@’.";
+"No recordings with “%@”." = "Geen opnamen met ‘%@’.";
 
 /* SettingsShortcuts */
 "Both" = "Allebei";
@@ -605,8 +607,6 @@
 "That didn’t work." = "Dat lukte niet.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Er is niets veranderd. Probeer het opnieuw, dichter bij de Mac en in goed licht.";
 "Nothing has changed." = "Er is niets veranderd.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Lees eerst een paar korte regels in het Engels, sommige fluisterend, zodat Ramble je kent.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "Fluister eerst een paar korte regels in het Engels, zodat Ramble je gefluister kent.";
 "In your usual voice." = "Met je gewone stem.";
 "As quietly as you would beside a colleague." = "Zo zacht als je naast een collega zou doen.";
 "It’s too loud here. Try again, closer to the Mac." = "Het is hier te lawaaiig. Nog een keer, dichter bij de Mac.";
@@ -631,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Laat het meeste weg van wat anderen zeggen, maar het gefluister van een ander kan in de tekst komen.";
 "The saved sound can still have other voices in it." = "In het bewaarde geluid kunnen nog andere stemmen zitten.";
 "Uses the camera to understand your whisper in English." = "Gebruikt de camera om je gefluister in het Engels te verstaan.";
+"First add your voice." = "Voeg eerst je stem toe.";
+"Add your voice again." = "Voeg je stem opnieuw toe.";
+"Opens when you finish." = "Opent zodra je klaar bent.";
+"Starts with your next dictation." = "Begint bij je volgende dicteersessie.";
+"Turns on together with “%@”." = "Schakelt ook ‘%@’ in.";
+"Needs the camera." = "Heeft de camera nodig.";
+"macOS blocks the camera." = "macOS blokkeert de camera.";
+"Last whisper without lip reading." = "Laatste gefluister zonder liplezen.";
 "To turn it off, say “%@”." = "Uitzetten? Zeg “%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble weet niet zeker of jij het was. Klik in Ramble op “%@”.";
 "What you had copied before is gone." = "Wat je eerder had gekopieerd, is weg.";

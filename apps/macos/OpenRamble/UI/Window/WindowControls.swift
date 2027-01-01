@@ -363,15 +363,20 @@ struct TextTabs<Option: Hashable>: View {
     var role = WindowType.button
     let title: (Option) -> String
     let choose: (Option) -> Void
+    @FocusState private var focused: Option?
     @Namespace private var block
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         FlowRow(spacing: 0, lineSpacing: 0) {
             ForEach(options, id: \.self) { option in
-                TextTab(title: title(option), role: role, isChosen: option == choice, block: block) {
+                TextTab(
+                    title: title(option), role: role, isChosen: option == choice,
+                    block: block, isFocused: focused == option
+                ) {
                     withAnimation(still ? nil : Bauspiel.Motion.slide) { choose(option) }
                 }
+                .focused($focused, equals: option)
             }
         }
         .padding(TextTab.inset)
@@ -397,7 +402,7 @@ private struct TabsGround: ViewModifier {
     }
 }
 
-private struct TextTab: View {
+struct TextTab: View {
     /// Between the block and the edge of the glass, so that both are round about one middle.
     static let inset: CGFloat = 4
 
@@ -405,9 +410,10 @@ private struct TextTab: View {
     let role: WindowType.Role
     let isChosen: Bool
     let block: Namespace.ID
+    let isFocused: Bool
+    var side: CGFloat = 12
     let act: () -> Void
     @State private var isHovered = false
-    @FocusState private var isFocused: Bool
 
     var body: some View {
         Button(action: act) {
@@ -416,7 +422,7 @@ private struct TextTab: View {
                 .foregroundStyle(isChosen || isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.ink3)
                 .lineLimit(1)
                 .fixedSize()
-                .padding(.horizontal, 12)
+                .padding(.horizontal, side)
                 .frame(height: WindowSize.pill - 2 * Self.inset)
                 .background {
                     if isChosen {
@@ -430,7 +436,6 @@ private struct TextTab: View {
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
-        .focused($isFocused)
         .modifier(FocusRing(shape: .capsule, isShown: isFocused))
         .onHover { isHovered = $0 }
         .animation(Bauspiel.Motion.quick, value: isHovered)

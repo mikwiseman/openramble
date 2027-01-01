@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Salvestisi pole veel";
+"No dictations with “%@”." = "Ükski dikteerimine ei sisalda „%@“.";
+"No recordings with “%@”." = "Ükski salvestis ei sisalda „%@“.";
 
 /* SettingsShortcuts */
 "Both" = "Mõlemad";
@@ -605,8 +607,6 @@
 "That didn’t work." = "See ei õnnestunud.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Midagi ei muutunud. Proovige uuesti Macile lähemal ja heas valguses.";
 "Nothing has changed." = "Midagi ei muutunud.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Lugege esmalt inglise keeles ette paar lühikest rida, osa neist sosinal, et Ramble teid tunneks.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "Sosistage esmalt paar lühikest rida inglise keeles, et Ramble teie sosinat tunneks.";
 "In your usual voice." = "Oma tavalise häälega.";
 "As quietly as you would beside a colleague." = "Nii vaikselt nagu kolleegi kõrval.";
 "It’s too loud here. Try again, closer to the Mac." = "Siin on liiga lärmakas. Veel kord, Macile lähemal.";
@@ -631,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Jätab välja suurema osa teiste jutust, kuid kellegi teise sosin võib teksti sattuda.";
 "The saved sound can still have other voices in it." = "Salvestatud helis võib ikkagi olla teiste hääli.";
 "Uses the camera to understand your whisper in English." = "Kasutab kaamerat, et mõista teie ingliskeelset sosinat.";
+"First add your voice." = "Lisage kõigepealt oma hääl.";
+"Add your voice again." = "Lisage oma hääl uuesti.";
+"Opens when you finish." = "Avaneb, kui olete lõpetanud.";
+"Starts with your next dictation." = "Rakendub järgmisest dikteerimisest.";
+"Turns on together with “%@”." = "Koos sellega lülitub sisse ka „%@“.";
+"Needs the camera." = "Vajab kaamerat.";
+"macOS blocks the camera." = "macOS blokeerib kaamera.";
+"Last whisper without lip reading." = "Viimane sosin kirjutati huultelt lugemata.";
 "To turn it off, say “%@”." = "Väljalülitamiseks öelge „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble pole kindel, et see olite teie. Klõpsake selle asemel Ramble’is „%@“.";
 "What you had copied before is gone." = "Varem kopeeritu on kadunud.";

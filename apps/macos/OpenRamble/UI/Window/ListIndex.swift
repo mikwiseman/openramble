@@ -245,11 +245,18 @@ enum ListIndex {
 
     /// What stands in the list when it has no rows, or `nil` where nothing has
     /// to be said.
-    static func note(isSearching: Bool, hasAnswer: Bool, isEmpty: Bool, scope: LibraryScope) -> String? {
+    static func note(query: String, hasAnswer: Bool, isEmpty: Bool, scope: LibraryScope) -> String? {
         guard isEmpty else { return nil }
-        // The answer to a search is on its way.
-        if isSearching { return hasAnswer ? L10n.tr("Nothing found") : nil }
-        return scope == .recordings ? L10n.mac("No recordings yet") : L10n.tr("No dictations yet")
+        let words = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if words.isEmpty {
+            return scope == .recordings ? L10n.mac("No recordings yet") : L10n.tr("No dictations yet")
+        }
+        guard hasAnswer else { return nil }
+        switch scope {
+        case .all: return L10n.tr("Nothing found")
+        case .dictations: return L10n.mac("No dictations with “%@”.", words)
+        case .recordings: return L10n.mac("No recordings with “%@”.", words)
+        }
     }
 }
 
@@ -283,11 +290,14 @@ enum ListFind: Hashable, Identifiable {
     /// Settings first, then the dictionary, and no more than `most`.
     static func matching(
         _ query: String, words: [DictionaryReplacement], snippets: [VoiceSnippet],
+        scope: LibraryScope = .all,
         showsReadsMyLips: Bool = true,
         showsLearnMyLips: Bool = true,
         showsForgetLips: Bool = false,
         most: Int = atFirst
     ) -> [ListFind] {
+        // A setting or a word is neither kind. Return should open a matching row.
+        guard scope == .all else { return [] }
         let wanted = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !wanted.isEmpty else { return [] }
         func holds(_ text: String) -> Bool {
@@ -325,6 +335,7 @@ struct RowWords: Equatable {
     let time: String
     /// The app it went to, or how long a recording is.
     let place: String?
+    let placeSymbol: String?
     /// It ended badly, or a side of it was never heard.
     let warning: String?
     let spokenName: String
@@ -338,6 +349,7 @@ struct RowWords: Equatable {
         time = Self.time(of: entry.date)
         let app = entry.appName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         place = app.isEmpty ? nil : app
+        placeSymbol = nil
         warning = nil
         spokenName = L10n.tr("Dictation")
         // Enough of the sentence to tell two rows apart, and not a word of it
@@ -367,6 +379,7 @@ struct RowWords: Equatable {
         marks = isCovered || passage?.matches.isEmpty != false ? nil : passage
         time = Self.time(of: recording.startedAt, saysSeconds: saysSeconds)
         place = RecordingTime.brief(recording.duration)
+        placeSymbol = recording.captureKind == .screen ? "display" : "waveform"
         let endNote = RecordingsPlaceholder.endNote(for: recording.endReason)
         let lossNote = RecordingsPlaceholder.degradedNote(for: recording)
         warning = endNote ?? lossNote

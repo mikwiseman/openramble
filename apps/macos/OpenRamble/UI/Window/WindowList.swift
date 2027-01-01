@@ -14,6 +14,7 @@ final class ListModel {
     /// list is sorted.
     private(set) var lines: [ListLine] = []
     private(set) var showsResults = false
+    private(set) var scope = LibraryScope.all
 
     func rowID(_ id: UUID) -> ListLine.ID { showsResults ? .result(id) : .item(id) }
 
@@ -73,6 +74,7 @@ final class ListModel {
     @ObservationIgnored var openedHere: UUID?
 
     func sort(_ state: AppState, _ window: WindowModel) {
+        scope = window.scope
         contents = window.listContents(of: state.history, state.recordings)
         lines = contents.lines
         let results = window.search.results
@@ -89,6 +91,7 @@ final class ListModel {
             window.search.query,
             words: state.replacements,
             snippets: state.snippets,
+            scope: window.scope,
             showsReadsMyLips: state.showsReadsMyLipsSetting,
             showsLearnMyLips: state.showsLearnMyLipsSetting,
             showsForgetLips: state.showsForgetLearnedLipsSetting,
@@ -239,14 +242,23 @@ struct WindowList: View {
     let focus: FocusState<ListFocus?>.Binding
     @Environment(\.windowShape) private var shape
 
-    private enum Contents { case library, matches }
+    // While the table refills after a filter change, it can report only part of a choice.
+    private enum Contents: Equatable {
+        case library(LibraryScope), matches(LibraryScope)
+    }
+
+    private var current: Contents? {
+        guard !list.lines.isEmpty else { return nil }
+        return list.showsResults ? .matches(list.scope) : .library(list.scope)
+    }
+
     @State private var expanded: Contents?
     /// The table has these rows, and everything among them that is chosen. Before that it knows
     /// only a part of a choice.
     @State private var filled: Contents?
 
     var body: some View {
-        let contents: Contents? = list.lines.isEmpty ? nil : list.showsResults ? .matches : .library
+        let contents = current
         let showsAllRows = contents != nil && expanded == contents
         ScrollViewReader { reader in
             List(selection: Binding(get: { window.page.chosen }, set: { choose($0) })) {
@@ -289,7 +301,7 @@ struct WindowList: View {
                 await Task.yield()
                 guard !Task.isCancelled else { return }
                 expanded = contents
-                if contents == .library { show(window.page.open, reader) }
+                if case .library = contents { show(window.page.open, reader) }
             }
             .onChange(of: window.page.open) { _, id in
                 if id != list.openedHere { show(id, reader) }
@@ -301,7 +313,6 @@ struct WindowList: View {
     }
 
     private func choose(_ ids: Set<UUID>) {
-        let current: Contents? = list.lines.isEmpty ? nil : list.showsResults ? .matches : .library
         let isFilling = current == nil || expanded != current || filled != current
         guard let page = ListIndex.page(choosing: ids, from: window.page, isFilling: isFilling) else {
             // A click under the rows, or one with ⌘ on the only chosen row, lets
@@ -429,12 +440,12 @@ private struct KeepsTheList: ViewModifier {
             }
             .onChange(of: state.history) { list.sort(state, window) }
             .onChange(of: state.recordings) { list.sort(state, window) }
-            .onChange(of: window.scope) { list.sort(state, window) }
+            .onChange(of: window.scope) {
+                list.sort(state, window)
+                if !window.search.isBlank { list.lookBesideTheList(state, window) }
+            }
             .onChange(of: window.search.results) { list.sort(state, window) }
-            .onChange(of: window.search.query) { before, _ in
-                // A search begins in everything: under Recordings it would say
-                // that a dictation is not there.
-                if before.allSatisfy(\.isWhitespace), !window.search.isBlank { window.scope = .all }
+            .onChange(of: window.search.query) {
                 list.lookBesideTheList(state, window)
                 if window.search.isBlank { state.forgetHistorySearch() }
             }
@@ -462,19 +473,43 @@ private struct ListRows: View {
         found
         running
         if let note {
+            emptyList(note)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, ListRow.inset)
+                .padding(.vertical, 12)
+                .selectionDisabled()
+                .listRowSeparator(.hidden)
+        }
+        said
+    }
+
+    @ViewBuilder
+    private func emptyList(_ note: String) -> some View {
+        if list.scope != .all {
+            HStack(spacing: 6) {
+                // The field and the chosen word are both still in sight. On a
+                // long search, leave them there and keep the way back whole.
+                ViewThatFits(in: .horizontal) {
+                    Text(note).fixedSize()
+                    Text(L10n.tr("Nothing found")).fixedSize()
+                }
+                .written(WindowType.tiny, Bauspiel.Palette.secondary)
+                .accessibilityLabel(note)
+                Button { window.scope = .all } label: {
+                    Text(L10n.tr("Show all")).underline().written(WindowType.tiny)
+                }
+                .buttonStyle(.plain)
+                .fixedSize()
+                .layoutPriority(1)
+            }
+        } else {
             VStack(alignment: .leading, spacing: 4) {
                 Text(note).written(WindowType.row, Bauspiel.Palette.secondary)
                 if !window.search.isBlank {
                     Text(L10n.mac("Try one word, or part of it.")).written(WindowType.tiny, Bauspiel.Palette.secondary)
                 }
             }
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, ListRow.inset)
-            .padding(.vertical, 12)
-            .selectionDisabled()
-            .listRowSeparator(.hidden)
         }
-        said
     }
 
     /// What the rows need is read here, once. Before macOS 26 the table asks for
@@ -554,10 +589,10 @@ private struct ListRows: View {
         // The recording that runs is something to see.
         if !isSearching, state.liveRecording != nil { return nil }
         return ListIndex.note(
-            isSearching: isSearching,
-            hasAnswer: window.search.results != nil,
+            query: window.search.query,
+            hasAnswer: window.search.hasAnswer,
             isEmpty: list.contents.isEmpty && list.finds.isEmpty,
-            scope: window.scope
+            scope: list.scope
         )
     }
 }
@@ -721,7 +756,8 @@ private struct TendsTheTable: View {
             if let id = line.item?.id, choice.contains(id) { rows.insert(first + index) }
         }
         // A partial choice could replace the page's full choice in the binding.
-        guard rows.count == choice.count else { return false }
+        // A different kind won't come back until the person chooses All.
+        guard rows.count == choice.count else { return list.scope != .all }
         guard rows != table.selectedRowIndexes else { return true }
         table.selectRowIndexes(rows, byExtendingSelection: false)
         return false

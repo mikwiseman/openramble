@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Még nincsenek felvételek";
+"No dictations with “%@”." = "Egy diktálásban sem szerepel „%@”.";
+"No recordings with “%@”." = "Egy felvételen sem szerepel „%@”.";
 
 /* SettingsShortcuts */
 "Both" = "Mindkettő";
@@ -605,8 +607,6 @@
 "That didn’t work." = "Ez nem sikerült.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Semmi sem változott. Próbálja újra a Machez közelebb, jó fényben.";
 "Nothing has changed." = "Semmi sem változott.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Előbb olvasson fel néhány rövid sort angolul, párat közülük suttogva, hogy a Ramble megismerje.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "Előbb suttogjon el néhány rövid sort angolul, hogy a Ramble megismerje a suttogását.";
 "In your usual voice." = "A megszokott hangján.";
 "As quietly as you would beside a colleague." = "Olyan halkan, mintha egy kolléga ülne Ön mellett.";
 "It’s too loud here. Try again, closer to the Mac." = "Túl nagy itt a zaj. Még egyszer, közelebb a Machez.";
@@ -631,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Kihagyja mások szavainak nagy részét, de valaki más suttogása bekerülhet a szövegbe.";
 "The saved sound can still have other voices in it." = "A mentett hangban ettől még lehetnek más hangok is.";
 "Uses the camera to understand your whisper in English." = "A kamera segítségével érti meg az angol suttogását.";
+"First add your voice." = "Először adja hozzá a hangját.";
+"Add your voice again." = "Adja hozzá újra a hangját.";
+"Opens when you finish." = "A diktálás végén nyílik meg.";
+"Starts with your next dictation." = "A következő diktálástól működik.";
+"Turns on together with “%@”." = "A „%@” is bekapcsol vele.";
+"Needs the camera." = "Kamera szükséges hozzá.";
+"macOS blocks the camera." = "A macOS letiltja a kamerát.";
+"Last whisper without lip reading." = "Az utolsó suttogás szájról olvasás nélkül készült.";
 "To turn it off, say “%@”." = "Kikapcsoláshoz mondja ezt: „%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "A Ramble nem biztos benne, hogy Ön volt az. Kattintson inkább a Ramble-ben erre: „%@”.";
 "What you had copied before is gone." = "Amit korábban kimásolt, elveszett.";

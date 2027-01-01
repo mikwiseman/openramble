@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Ei vielä tallenteita";
+"No dictations with “%@”." = "Ei saneluja haulla ”%@”.";
+"No recordings with “%@”." = "Ei tallenteita haulla ”%@”.";
 
 /* SettingsShortcuts */
 "Both" = "Molemmat";
@@ -605,8 +607,6 @@
 "That didn’t work." = "Se ei onnistunut.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Mikään ei muuttunut. Yritä uudelleen lähempänä Macia ja hyvässä valossa.";
 "Nothing has changed." = "Mikään ei muuttunut.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Lue ensin muutama lyhyt rivi englanniksi, osa niistä kuiskaten, jotta Ramble tuntee sinut.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "Kuiskaa ensin muutama lyhyt rivi englanniksi, jotta Ramble tuntee kuiskauksesi.";
 "In your usual voice." = "Tavallisella äänelläsi.";
 "As quietly as you would beside a colleague." = "Yhtä hiljaa kuin työkaverin vieressä.";
 "It’s too loud here. Try again, closer to the Mac." = "Täällä on liian meluisaa. Vielä kerran, lähempänä Macia.";
@@ -631,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Jättää pois suurimman osan muiden puheesta, mutta jonkun toisen kuiskaus voi päätyä tekstiin.";
 "The saved sound can still have other voices in it." = "Tallennetussa äänessä voi silti kuulua muita ääniä.";
 "Uses the camera to understand your whisper in English." = "Ymmärtää englanninkielistä kuiskaustasi kameran avulla.";
+"First add your voice." = "Lisää ensin äänesi.";
+"Add your voice again." = "Lisää äänesi uudelleen.";
+"Opens when you finish." = "Avautuu, kun olet valmis.";
+"Starts with your next dictation." = "Alkaa seuraavasta sanelusta.";
+"Turns on together with “%@”." = "Samalla otetaan käyttöön ”%@”.";
+"Needs the camera." = "Tarvitsee kameran.";
+"macOS blocks the camera." = "macOS estää kameran käytön.";
+"Last whisper without lip reading." = "Viime kuiskaus ilman huulilta lukua.";
 "To turn it off, say “%@”." = "Laita se pois päältä sanomalla ”%@”.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble ei ole varma, olitko se sinä. Napsauta sen sijaan Ramblessa ”%@”.";
 "What you had copied before is gone." = "Aiemmin kopioimasi on poissa.";

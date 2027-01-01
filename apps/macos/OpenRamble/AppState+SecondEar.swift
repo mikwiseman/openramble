@@ -138,6 +138,28 @@ extension AppState {
         return download.isOnItsWay || download.problem != nil ? download : nil
     }
 
+    /// What makes Russian better while it is still on its way, or why it didn't come.
+    var russianGetsBetter: OneDownload? {
+        let download = voicePack.download(of: [voicePack.item(for: .russian)])
+        return download.isOnItsWay || download.problem != nil ? download : nil
+    }
+
+    /// Language models shown in Settings: everything `SecondEars` shows, plus Russian
+    /// once this Mac can download it and the person has dictated in Russian enough to
+    /// be offered it, even with History off and no Russian keyboard enabled.
+    var shownLanguageModels: [SecondEar.Language] {
+        var languages = secondEars.shown
+        if !languages.contains(.russian),
+           secondEars.canDownload(.russian),
+           voicePack.canHave(voicePack.item(for: .russian)),
+           voiceOfferState.russianDictations >= RussianModelOfferPolicy.requiredDictations
+            || voiceOfferState.betterRussian.shownCount > 0
+            || voiceOfferState.betterRussian.notNowCount > 0 {
+            languages.insert(.russian, at: 0)
+        }
+        return languages
+    }
+
     /// Connects the store behind "Only my voice", "Read my lips" and the
     /// better models for a language.
     func connectVoicePack(modelsRoot: URL, downloader: any ModelDownloading) {

@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "אין עדיין הקלטות";
+"No dictations with “%@”." = "אין הכתבות עם ״%@״.";
+"No recordings with “%@”." = "אין הקלטות עם ״%@״.";
 
 /* SettingsShortcuts */
 "Both" = "שניהם";
@@ -605,8 +607,6 @@
 "That didn’t work." = "זה לא הצליח.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "שום דבר לא השתנה. נסו שוב קרוב יותר ל-Mac ובתאורה טובה.";
 "Nothing has changed." = "שום דבר לא השתנה.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "קודם קוראים כמה שורות קצרות באנגלית, חלק מהן בלחש, כדי ש-Ramble יכיר אתכם.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "קודם לוחשים כמה שורות קצרות באנגלית, כדי ש-Ramble יכיר את הלחישה שלכם.";
 "In your usual voice." = "בקול הרגיל שלכם.";
 "As quietly as you would beside a colleague." = "בשקט, כמו ליד קולגה.";
 "It’s too loud here. Try again, closer to the Mac." = "רועש כאן מדי. עוד פעם, קרוב יותר ל-Mac.";
@@ -631,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "מסנן את רוב מה שאחרים אומרים, אבל לחישה של מישהו אחר עלולה להיכנס לטקסט.";
 "The saved sound can still have other voices in it." = "בקול שנשמר עדיין יכולים להישמע קולות אחרים.";
 "Uses the camera to understand your whisper in English." = "נעזר במצלמה כדי להבין את הלחישה שלך באנגלית.";
+"First add your voice." = "קודם יש להוסיף את הקול שלך.";
+"Add your voice again." = "יש להוסיף שוב את הקול שלך.";
+"Opens when you finish." = "ייפתח בסיום ההכתבה.";
+"Starts with your next dictation." = "החל מההכתבה הבאה.";
+"Turns on together with “%@”." = "מפעיל גם את ״%@״.";
+"Needs the camera." = "נדרשת מצלמה.";
+"macOS blocks the camera." = "‏macOS חוסמת את הגישה למצלמה.";
+"Last whisper without lip reading." = "הלחישה האחרונה נכתבה בלי קריאת שפתיים.";
 "To turn it off, say “%@”." = "לכיבוי אומרים ״%@״.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble לא בטוח שזה היה הקול שלכם. אפשר ללחוץ על ״%@״ ב־Ramble.";
 "What you had copied before is gone." = "מה שהעתקת קודם כבר לא שם.";

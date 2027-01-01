@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Zatím žádné nahrávky";
+"No dictations with “%@”." = "Žádná diktování s „%@“.";
+"No recordings with “%@”." = "Žádné nahrávky s „%@“.";
 
 /* SettingsShortcuts */
 "Both" = "Obojí";
@@ -605,8 +607,6 @@
 "That didn’t work." = "Nepovedlo se to.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Nic se nezměnilo. Zkuste to znovu blíž k Macu a za dobrého světla.";
 "Nothing has changed." = "Nic se nezměnilo.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Nejdřív přečtěte pár krátkých řádků anglicky, některé z nich šeptem, ať vás Ramble pozná.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "Nejdřív zašeptejte pár krátkých řádků anglicky, ať Ramble pozná váš šepot.";
 "In your usual voice." = "Svým obvyklým hlasem.";
 "As quietly as you would beside a colleague." = "Tak potichu, jako byste seděli vedle kolegy.";
 "It’s too loud here. Try again, closer to the Mac." = "Je tu moc hluku. Ještě jednou, blíž k Macu.";
@@ -631,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Vynechává většinu toho, co říkají ostatní, ale cizí šepot se může dostat do textu.";
 "The saved sound can still have other voices in it." = "V uloženém zvuku mohou být i jiné hlasy.";
 "Uses the camera to understand your whisper in English." = "Pomocí kamery rozumí vašemu šepotu v angličtině.";
+"First add your voice." = "Nejdřív přidejte svůj hlas.";
+"Add your voice again." = "Přidejte svůj hlas znovu.";
+"Opens when you finish." = "Otevře se, až skončíte.";
+"Starts with your next dictation." = "Začne při příštím diktování.";
+"Turns on together with “%@”." = "Zapne se spolu s „%@“.";
+"Needs the camera." = "Potřebuje kameru.";
+"macOS blocks the camera." = "macOS blokuje kameru.";
+"Last whisper without lip reading." = "Poslední šepot byl bez odezírání ze rtů.";
 "To turn it off, say “%@”." = "Vypnete to slovy „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble si není jistý, že jste to byli vy. Klikněte raději na „%@“ v Ramble.";
 "What you had copied before is gone." = "To, co jste předtím zkopírovali, je pryč.";

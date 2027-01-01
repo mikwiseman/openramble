@@ -103,6 +103,9 @@ struct OverlayContent: Equatable {
     /// The switches this person has, on or off. The block shows them while the pointer rests on it,
     /// and VoiceOver finds them in every size.
     var switches: [SwitchMark] = []
+    var showsSwitches = false
+    /// The same width with a longer explanation, live words or a question.
+    static let switchWidth: Double = 448
     /// The button under a notice ("Turn it up"), or `nil`.
     var noticeActionTitle: String? = nil
 
@@ -150,6 +153,7 @@ struct OverlayContent: Equatable {
         // One short sentence, about a switch: the capsule is as wide as it.
         if case .switched(_, hint: nil) = outcome { return nil }
         if let waiting { return waiting.isCopied ? 356 : 384 }
+        if showsSwitches { return Self.switchWidth }
         if question != nil { return 384 }
         if let livePreview, !livePreview.isEmpty { return 360 }
         if noticeActionTitle != nil { return 320 }
@@ -214,7 +218,7 @@ struct OverlayContent: Equatable {
     ///   - livePreview: live rolling words while speaking, or `nil`.
     ///   - key: the dictation key, as drawn and as spoken.
     ///   - size: how large the window is while somebody speaks.
-    ///   - switches: what is switched on, for who has set it up.
+    ///   - switches: the switches this Mac can have.
     static func make(
         state: DictationState,
         notice: DictationNotice?,
@@ -231,7 +235,8 @@ struct OverlayContent: Equatable {
         key: DictationHotkey = SettingsDefaults.hotkey,
         isPaused: Bool = false,
         size: DictationOverlaySize = .normal,
-        switches: [SwitchMark] = []
+        switches: [SwitchMark] = [],
+        isPointedAt: Bool = false
     ) -> OverlayContent {
         // How the waiting ended is the last word on it.
         if let outcome {
@@ -282,9 +287,13 @@ struct OverlayContent: Equatable {
             handsFreeFinishKey: handsFreeFinishKey, livePreview: livePreview, isPaused: isPaused
         )
         // They count while somebody speaks. Once the microphone has closed there is nothing to turn.
-        if state == .listening { content.switches = switches }
+        if state == .listening {
+            content.switches = switches
+            content.showsSwitches = isPointedAt && !switches.isEmpty
+        }
         content.teachesFinishKey = teachesFinishKey
         content.question = content.mark == nil ? nil : answered
+        let size = isPointedAt && state == .listening ? DictationOverlaySize.normal : size
         content.size = size
         // The key does not fit into the smallest one.
         return content.inSize(size == .tiny && content.showsKeyCap ? .small : size)

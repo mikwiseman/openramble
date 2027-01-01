@@ -41,7 +41,7 @@ struct ListRow: View {
             } else {
                 RowHead(words: words, covered: entry.text, id: entry.id, window: window)
             }
-            RowFoot(words: words, isPlaceWhole: false).modifier(RowGrey(id: entry.id, window: window))
+            RowFoot(words: words).modifier(RowGrey(id: entry.id, window: window))
         }
         .modifier(RowFrame(id: entry.id, date: entry.date, list: list))
         .contextMenu {
@@ -94,7 +94,7 @@ struct ListRow: View {
                     BlockProgress(fraction: state.importActivity.fraction)
                 }
             } else {
-                RowFoot(words: words, isPlaceWhole: true).modifier(RowGrey(id: recording.id, window: window))
+                RowFoot(words: words).modifier(RowGrey(id: recording.id, window: window))
             }
             if let warning = words.warning { RowWarning(text: warning).modifier(RowGrey(id: recording.id, window: window)) }
         }
@@ -234,19 +234,21 @@ private struct RowFoot: View {
     static let height: CGFloat = 16
 
     let words: RowWords
-    /// A length says nothing when its end is cut off. The name of an app does.
-    let isPlaceWhole: Bool
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
             Text(words.time)
                 .fixedSize()
-            Text(words.place ?? "")
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .fixedSize(horizontal: isPlaceWhole, vertical: false)
-                .padding(.leading, 8)
-                .frame(maxWidth: .infinity, alignment: .trailing)
+            HStack(spacing: 4) {
+                if let symbol = words.placeSymbol { ToolIcon(symbol: symbol, size: 14) }
+                Text(words.place ?? "")
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            // Keep the length whole. A long app name can give way.
+            .fixedSize(horizontal: words.placeSymbol != nil, vertical: false)
+            .padding(.leading, 8)
+            .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .bauspiel(WindowType.tiny)
         .frame(height: Self.height)

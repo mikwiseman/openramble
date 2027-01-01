@@ -83,6 +83,37 @@ enum AroundWait {
     static func offersCancel(acts: [ModelStatus.Action]) -> Bool {
         acts.contains(.cancel)
     }
+
+    /// While the speech model downloads and the small speaker model is already
+    /// on disk, the person can teach their voice for "Only me" instead of
+    /// staring at a progress bar.
+    static func offersVoiceLesson(
+        modelState: ModelState,
+        isDiarizationAvailable: Bool,
+        diarizationState: ModelState,
+        microphoneGranted: Bool,
+        knowsVoice: Bool
+    ) -> Bool {
+        guard isDiarizationAvailable,
+              diarizationState.isReady,
+              microphoneGranted,
+              !knowsVoice
+        else { return false }
+        switch modelState {
+        case .downloading, .verifying: return true
+        case .notInstalled, .ready, .deleting, .failed, .repairRequired: return false
+        }
+    }
+
+    /// While the speech model downloads or verifies, show the dictation key so
+    /// the person can locate, test pressing, or change it before their first
+    /// sentence.
+    static func showsKeyPractice(for state: ModelState) -> Bool {
+        switch state {
+        case .downloading, .verifying: true
+        case .notInstalled, .ready, .deleting, .failed, .repairRequired: false
+        }
+    }
 }
 
 /// Where the person is on the walk. Nobody comes past the same scene twice, and

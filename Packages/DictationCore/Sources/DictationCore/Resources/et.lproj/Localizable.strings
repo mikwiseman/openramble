@@ -809,7 +809,7 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Lisage oma sosin ja Ramble saab sellest paremini aru, kui teised räägivad.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Sosistate? Ramble eksib vähem, kui ta tunneb teie sosinat.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Sosistate inglise keeles? Parem kõnemudel teeb vähem vigu.";
-"Whispering in Russian? You can try a second speech model." = "Sosistate vene keeles? Võite proovida teist kõnemudelit.";
+"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "Parem kõnemudel vene keele jaoks teeb vähem vigu, eriti müras ja siis, kui teised räägivad.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble pole kindel, et see olite teie. Ei kleebitud.";

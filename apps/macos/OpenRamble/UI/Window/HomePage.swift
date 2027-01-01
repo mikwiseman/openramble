@@ -51,9 +51,8 @@ struct HomePage: View {
                 .onGeometryChange(for: CGFloat?.self) { isTaking ? nil : $0.size.height } action: { new in
                     if let new { atFirstAtOnce(above == nil) { above = new } }
                 }
+            HomeFacesView(state: state, window: window, picture: fit.picture, heights: $cards)
             if !isTaking {
-                HomeFacesView(state: state, window: window, picture: fit.picture, heights: $cards)
-                    .transition(.opacity)
                 if let numbers = days?.numbers {
                     Group {
                         if numbers.words > 0 {
@@ -179,7 +178,7 @@ private struct UnderSentence: View {
                     UnderLine(words: line)
                 } else if !isTaking, let unread = state.windowNotices.onHome {
                     UnreadLine(state: state, unread: unread).id(unread.id)
-                } else if mayOffer, !isTaking, state.whisperGetsBetter == nil, let offer = state.shownHomeOffer {
+                } else if mayOffer, !isTaking, state.whisperGetsBetter == nil, state.russianGetsBetter == nil, let offer = state.shownHomeOffer {
                     OfferLine(state: state, offer: offer).id(offer.kind)
                 }
                 if isTooQuiet {
@@ -241,11 +240,12 @@ private struct UnderLine: View {
     }
 }
 
-/// One sentence that nobody has to read now, and one button.
+/// One sentence that nobody has to read now, and its button (plus an optional quiet dismissal).
 private struct QuietLine: View {
     let words: String
     var sign: Sign?
     let verb: String
+    var dismiss: (title: String, act: () -> Void)?
     let act: () -> Void
 
     var body: some View {
@@ -260,7 +260,12 @@ private struct QuietLine: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
-            Button(verb, action: act).buttonStyle(.pill)
+            HStack(spacing: 8) {
+                Button(verb, action: act).buttonStyle(.pill)
+                if let dismiss {
+                    Button(dismiss.title, action: dismiss.act).buttonStyle(.pill(.quiet))
+                }
+            }
         }
         .frame(maxWidth: HomeFaces.widest)
         .padding(.top, 20)
@@ -287,7 +292,11 @@ private struct OfferLine: View {
     let offer: VoiceOffer
 
     var body: some View {
-        QuietLine(words: offer.message, verb: offer.actionTitle) { state.openVoiceOffer(offer.kind) }
+        QuietLine(
+            words: offer.message,
+            verb: offer.actionTitle,
+            dismiss: offer.dismissTitle.map { ($0, { state.dismissVoiceOffer(offer.kind) }) }
+        ) { state.openVoiceOffer(offer.kind) }
             // Home can stand behind the app that somebody dictates into, and there nobody has read it.
             .onAppear { if NSApp.isActive { state.homeOfferWasSeen() } }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

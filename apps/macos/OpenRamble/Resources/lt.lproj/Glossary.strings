@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Įrašų dar nėra";
+"No dictations with “%@”." = "Nėra diktavimų su „%@“.";
+"No recordings with “%@”." = "Nėra įrašų su „%@“.";
 
 /* SettingsShortcuts */
 "Both" = "Abu";
@@ -605,8 +607,6 @@
 "That didn’t work." = "Nepavyko.";
 "Nothing has changed. Try again closer to the Mac, in good light." = "Niekas nepasikeitė. Pabandykite dar kartą arčiau „Mac“ ir geroje šviesoje.";
 "Nothing has changed." = "Niekas nepasikeitė.";
-"First read a few short lines in English, some of them whispered, so that Ramble knows you." = "Pirmiausia perskaitykite kelias trumpas eilutes angliškai, kai kurias iš jų pašnibždomis, kad „Ramble“ jus pažintų.";
-"First whisper a few short lines in English, so that Ramble knows your whisper." = "Pirmiausia pašnibždomis perskaitykite kelias trumpas eilutes angliškai, kad „Ramble“ pažintų jūsų šnabždesį.";
 "In your usual voice." = "Savo įprastu balsu.";
 "As quietly as you would beside a colleague." = "Taip tyliai, kaip šalia kolegos.";
 "It’s too loud here. Try again, closer to the Mac." = "Čia per triukšminga. Dar kartą, arčiau „Mac“.";
@@ -631,6 +631,14 @@
 "Leaves out most of what others say, but someone else’s whisper can get in." = "Neužrašo didžiosios dalies to, ką sako kiti, bet svetimas šnabždesys gali patekti į tekstą.";
 "The saved sound can still have other voices in it." = "Išsaugotame garse vis tiek gali būti kitų balsų.";
 "Uses the camera to understand your whisper in English." = "Naudoja kamerą, kad suprastų jūsų šnabždesį angliškai.";
+"First add your voice." = "Pirmiausia pridėkite savo balsą.";
+"Add your voice again." = "Pridėkite savo balsą iš naujo.";
+"Opens when you finish." = "Atsidarys, kai baigsite.";
+"Starts with your next dictation." = "Veiks nuo kito diktavimo.";
+"Turns on together with “%@”." = "Kartu įjungiama ir „%@“.";
+"Needs the camera." = "Reikia kameros.";
+"macOS blocks the camera." = "„macOS“ blokuoja kamerą.";
+"Last whisper without lip reading." = "Paskutinis šnabždesys užrašytas neskaitant iš lūpų.";
 "To turn it off, say “%@”." = "Kad išjungtumėte, pasakykite „%@“.";
 "Ramble isn’t sure that was you. Click “%@” in Ramble instead." = "Ramble nėra tikras, kad tai buvote jūs. Spustelėkite „%@“ Ramble programoje.";
 "What you had copied before is gone." = "To, ką buvote nukopijavę anksčiau, nebėra.";

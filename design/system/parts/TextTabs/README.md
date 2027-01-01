@@ -19,6 +19,6 @@ TextTabs(name: name, options: Shape.allCases, choice: shape, title: \.title) { s
 | Where | Name | File |
 | --- | --- | --- |
 | Windows, Linux | `textTabs` | `apps/desktop/ui/window/controls.js` |
-| Mac | `TextTabs` | `apps/macos/OpenRamble/UI/Window/WindowControls.swift` |
+| Mac | `TextTabs`, `TextTab` | `apps/macos/OpenRamble/UI/Window/WindowControls.swift` |
 | iPhone | `Switcher` | `apps/ios/OpenRamble/UI/Blocks.swift` |
 | Android | `BauspielSegment` | `apps/android/app/src/main/java/com/waiwai/openramble/ui/components/Blocks.kt` |

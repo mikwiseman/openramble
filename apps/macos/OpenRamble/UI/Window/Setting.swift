@@ -5,7 +5,7 @@ import Foundation
 /// Every setting there is, by the name it has on the page, in the order of the page. The
 /// pages draw them from this list and the search looks through it, so what can be found is there.
 enum Setting: String, CaseIterable, Identifiable, Sendable {
-    case key, microphone, whoIsHeard, voice, readsMyLips, language, login
+    case key, microphone, whoIsHeard, readsMyLips, voice, language, login
     case callOffer, knownVoices, videoQuality
     case recordKeys, screenKeys, momentKeys, pasteKeys, editKeys, clicker
     case keep, cover, spotlight, everything, permissions, devices
@@ -20,7 +20,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
     /// The block that its row stands in.
     var part: SettingsPart {
         switch self {
-        case .key, .microphone, .whoIsHeard, .voice, .readsMyLips, .language, .login: .first
+        case .key, .microphone, .whoIsHeard, .readsMyLips, .voice, .language, .login: .first
         case .callOffer, .knownVoices, .videoQuality: .recordings
         case .recordKeys, .screenKeys, .momentKeys, .pasteKeys, .editKeys: .keys
         case .clicker: .clicker
@@ -158,7 +158,6 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         // The command, the plugin and the publishing belong to the installed Ramble.
         // A private copy beside it would take them over (`scripts/private-copy.py`).
         case .aiApps, .commandLine: ownFolder == nil
-        case .readsMyLips: showsReadsMyLips
         case .learnMyLips: (showsReadsMyLips && showsLearnMyLips) || showsForgetLips
         case .quieterSound: hasAudioProcesses
         default: true
@@ -232,7 +231,13 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .recordKeys: [L10n.tr("Record", language: language)]
         case .aiApps, .commandLine: [L10n.tr("Integrations", language: language)]
         case .credits: [L10n.mac("Credits", language: language)]
-        case .speechModel: [L10n.mac("Extra downloads", language: language), L10n.mac("Learn from my dictations", language: language)]
+        case .speechModel:
+            [
+                L10n.mac("Extra downloads", language: language),
+                L10n.mac("Learn from my dictations", language: language),
+                L10n.mac("More accurate Russian", language: language),
+                L10n.mac("More accurate English", language: language),
+            ]
         default: []
         }
     }

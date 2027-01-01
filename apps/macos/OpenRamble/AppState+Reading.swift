@@ -2,12 +2,8 @@ import DictationCore
 import Foundation
 import LocalASR
 
-/// "Read my lips" with one click and one reading: what `ReadingLesson` needs of the app, and what
-/// the two switches of Home still need of the person.
+/// The optional lines on the card teach a voice, a whisper and a mouth.
 extension AppState {
-    /// Whoever left the whispered lines isn't led to them by the switch any more.
-    static let passedOverWhisperKey = "passedOverWhisperReading"
-
     /// The lines are dictations, so everything that a dictation needs is here.
     private var canReadLines: Bool {
         modelState.isReady && microphoneGranted && accessibilityGranted && hasVoiceModel
@@ -16,20 +12,15 @@ extension AppState {
 
     private var hasVoiceModel: Bool { diarizationModelState.isReady && diarizationModelDirectory != nil }
 
-    // MARK: The two switches
-
-    /// Where the person goes before their lips can help, or nil where nothing is missing. What is
-    /// on its way or refused by macOS says `lipsHelp`.
-    var lipsNeedFirst: WindowRequest? {
-        guard canReadLines else { return onlyMeNeedsFirst }
-        guard OneReading(known: activeVoiceLockProfile, gate: voiceLockGate) != nil else { return nil }
-        return knowsVoice && defaults.bool(forKey: Self.passedOverWhisperKey) ? nil : .tryIt(.reading)
+    /// Offer the lines while there is something to learn. Leaving them never
+    /// changes either switch or prevents the person from trying again later.
+    var offersReading: Bool {
+        canReadLines && OneReading(known: activeVoiceLockProfile, gate: voiceLockGate) != nil
     }
 
     /// The same for "Only me". Its lines are in the person's own language, on the page of the voice.
     var onlyMeNeedsFirst: WindowRequest? { diarizationModelState.isReady && knowsVoice ? nil : .page(.teachVoice) }
 
-    /// - Returns: Where the person goes first, as in `lipsNeedFirst`.
     func turnOnOnlyMe() -> WindowRequest? {
         _ = writeOnlyMe(true)
         return onlyMeNeedsFirst
@@ -43,7 +34,7 @@ extension AppState {
     /// How it ended. Without a lesson nothing was left to read, or something is missing for it.
     var readingEnd: ReadingLesson.End {
         if case let .over(end) = readingLesson?.stage { return end }
-        return lipsNeedFirst == nil && knowsVoice ? .done : .notHeard
+        return !offersReading && knowsVoice ? .done : .notHeard
     }
 
     /// The camera looks at whoever reads: the lip reader is here and doesn't know them yet.
@@ -93,7 +84,7 @@ extension AppState {
                     guard let self, self.isReadingLines || self.knowsVoice else { return }
                     self.resolvedLipTakeCoordinator().meetMouth()
                 },
-                isOver: { [weak self] in self?.endReading($0) }
+                isOver: { [weak self] _ in self?.endReading() }
             )
         )
         // They hear like the voice page does: one microphone, as it is.
@@ -115,11 +106,8 @@ extension AppState {
         readingLesson = nil
     }
 
-    private func endReading(_ how: ReadingLesson.End) {
+    private func endReading() {
         if !knowsVoice, resolvedLipTakeCoordinator().remembersMouth { forgetYourMouth() }
-        if how == .left || how == .notHeard, knowsVoice, !hasWhisperedVoiceMark {
-            defaults.set(true, forKey: Self.passedOverWhisperKey)
-        }
         tellMicrophonesOfTheVoice()
     }
 

@@ -10,3 +10,5 @@
 "only your microphone" = "no Mac audio";
 "If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. While open, Ramble deletes these audio files after 7 days. If the folder fills up, it can remove them sooner.";
 "Lip reading took out words that someone else said." = "Lip reading left out some words.";
+"No dictations with “%@”." = "No dictations with “%@”.";
+"No recordings with “%@”." = "No recordings with “%@”.";

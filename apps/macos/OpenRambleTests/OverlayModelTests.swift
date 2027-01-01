@@ -284,6 +284,43 @@ final class OverlayModelTests: XCTestCase {
         NSHostingView(rootView: OverlayView(model: model)).fittingSize
     }
 
+    func testBothTargetsStayPutAsTheWordsChange() async throws {
+        let original = L10n.shared.language
+        defer { L10n.shared.language = original }
+        model.rest = .zero
+        model.size = .tiny
+        model.show(.listening, elapsed: 75)
+        model.setHandsFree(finishKey: "Right Command")
+        model.setLivePreview(String(repeating: "word ", count: 80))
+        let question = try XCTUnwrap(SpokenQuestion(String(repeating: "When? ", count: 40), from: nil, asker: 1))
+        model.setQuestion(nil, answered: question)
+        model.showSwitches(SwitchMark.Facts().marks)
+        model.setPointed(true)
+        try await waitUntil { self.model.isPointedAt }
+        XCTAssertGreaterThanOrEqual(NamedSwitches.row, 40)
+        for language in AppLanguage.allCases {
+            L10n.shared.language = language
+            for above in [true, false] {
+                model.growsUp = above
+                let size = drawn()
+                XCTAssertEqual(size.width, OverlayStage.room.width, accuracy: 1)
+                XCTAssertLessThanOrEqual(size.height, OverlayStage.room.height)
+                for facts in [SwitchMark.Facts(onlyMe: false), .init(voice: .unreadable), .init(lips: true, next: true)] {
+                    model.showSwitches(facts.marks)
+                    XCTAssertEqual(drawn(), size, language.rawValue)
+                }
+            }
+        }
+        let withWords = drawn()
+        // Switching to one voice stops the live words at once.
+        model.setLivePreview(nil)
+        XCTAssertNil(model.content.livePreview)
+        XCTAssertEqual(drawn(), withWords)
+        model.setLivePreview("Tomorrow")
+        XCTAssertEqual(drawn(), withWords)
+        XCTAssertTrue(announcer.messages.isEmpty)
+    }
+
     func testASmallerWindowIsAsLargeAsItsReedsAndGrowsForANotice() {
         for (size, take) in [
             (DictationOverlaySize.small, CGSize(width: 84, height: 32)), (.tiny, CGSize(width: 44, height: 18)),
