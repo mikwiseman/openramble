@@ -239,6 +239,11 @@
 "Say “send it” to press Return" = "Sakykite „send it“, kad paspaustumėte Return";
 "Ask to record when a call starts" = "Prasidėjus skambučiui klausti, ar įrašyti";
 "People I named in recordings" = "Žmonės, kuriems įrašuose daviau vardus";
+"Video quality" = "Vaizdo kokybė";
+"Small file · ≈%@ MB/h" = "Mažas failas · ≈%@ MB/val.";
+"Sharp · ≈%@ MB/h" = "Ryškus vaizdas · ≈%@ MB/val.";
+"Best · ≈%@ MB/h" = "Geriausia · ≈%@ MB/val.";
+"Estimated sizes for new screen recordings at 1080p." = "Apytikslis naujų 1080p ekrano įrašų dydis.";
 "Record the screen" = "Įrašyti ekraną";
 "Paste the last dictation" = "Įklijuoti paskutinį diktavimą";
 "Edit selected text by voice" = "Redaguoti pažymėtą tekstą balsu";
@@ -277,7 +282,7 @@
 "In terminals, %@ and %@" = "Terminaluose, %@ ir %@";
 "%@, and only the last %@" = "%@, tik paskutiniai %@";
 "Advanced" = "Išplėstiniai";
-"Calls, and the people you named" = "Skambučiai ir žmonės, kuriems davėte vardus";
+"Calls, saved voices and video quality" = "Skambučiai, išsaugoti balsai ir vaizdo kokybė";
 "Keys to record, paste and edit" = "Klavišai įrašyti, įklijuoti ir redaguoti";
 "What is kept, permissions and your devices" = "Kas saugoma, leidimai ir jūsų įrenginiai";
 "Sounds, how it looks, languages and updates" = "Garsai, išvaizda, kalbos ir naujiniai";

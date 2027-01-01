@@ -96,7 +96,8 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let temporaryURL = directory.appendingPathComponent("video.mp4.incomplete", isDirectory: false)
         try? FileManager.default.removeItem(at: temporaryURL)
-        let writer = try ScreenMovieWriter(url: temporaryURL, width: size.width, height: size.height)
+        let writer = try ScreenMovieWriter(url: temporaryURL, width: size.width, height: size.height,
+                                           quality: options.videoQuality)
         media.configure(writer: writer, width: size.width, height: size.height,
                         scale: options.bubbleScale, position: options.bubblePosition,
                         cameraEnabled: options.cameraEnabled)
@@ -113,7 +114,7 @@ public final class ScreenRecordingCapture: NSObject, ScreenRecordingCapturing, S
             let config = SCStreamConfiguration()
             config.width = size.width
             config.height = size.height
-            config.minimumFrameInterval = CMTime(value: 1, timescale: 30)
+            config.minimumFrameInterval = writer.frameInterval
             config.queueDepth = 5
             config.pixelFormat = kCVPixelFormatType_32BGRA
             config.showsCursor = true
@@ -393,7 +394,7 @@ final class ScreenMediaState: @unchecked Sendable {
     private var anchorHost: UInt64?
     private var anchorFrame = 0
     private var firstHost: UInt64?
-    private var fallbackFrame = 0
+    private var fallbackTime = CMTime.zero
     private var firstVideoFrameWritten = false
     private var finished: URL?
 
@@ -409,7 +410,7 @@ final class ScreenMediaState: @unchecked Sendable {
             // Audio may begin before ScreenCaptureKit starts. Keep accepting
             // aligned PCM immediately; `setAccepting` gates only video.
             self.accepting = true
-            self.fallbackFrame = 0
+            self.fallbackTime = .zero
             self.firstVideoFrameWritten = false
             self.firstHost = nil
             self.finished = nil
@@ -430,7 +431,7 @@ final class ScreenMediaState: @unchecked Sendable {
             self.anchorHost = hostNanoseconds
             self.anchorFrame = max(0, frame)
             self.firstHost = nil
-            self.fallbackFrame = max(0, frame)
+            self.fallbackTime = CMTime(value: CMTimeValue(self.anchorFrame), timescale: 16_000)
         }
     }
 
@@ -485,10 +486,9 @@ final class ScreenMediaState: @unchecked Sendable {
             let frames = anchorFrame + Int((Double(delta) / 1_000_000_000 * 16_000).rounded())
             frameTime = CMTime(value: CMTimeValue(max(0, frames)), timescale: 16_000)
         } else {
-            let frames = fallbackFrame
-            fallbackFrame += 533
-            frameTime = CMTime(value: CMTimeValue(max(0, frames)), timescale: 16_000)
+            frameTime = fallbackTime
         }
+        fallbackTime = frameTime + writer.frameInterval
         guard let output = compositor.frame(screen: image,
                                             camera: cameraEnabled ? cameraBuffer : nil,
                                             scale: scale,

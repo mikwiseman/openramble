@@ -239,6 +239,11 @@
 "Say “send it” to press Return" = "A „send it” kimondása lenyomja a Returnt";
 "Ask to record when a call starts" = "Felvétel felajánlása, ha hívás kezdődik";
 "People I named in recordings" = "Akiket a felvételekben megneveztem";
+"Video quality" = "Videóminőség";
+"Small file · ≈%@ MB/h" = "Kis fájl · ≈%@ MB/óra";
+"Sharp · ≈%@ MB/h" = "Éles kép · ≈%@ MB/óra";
+"Best · ≈%@ MB/h" = "Legjobb · ≈%@ MB/óra";
+"Estimated sizes for new screen recordings at 1080p." = "Az új, 1080p felbontású képernyőfelvételek becsült mérete.";
 "Record the screen" = "Képernyő rögzítése";
 "Paste the last dictation" = "Legutóbbi diktálás beillesztése";
 "Edit selected text by voice" = "Kijelölt szöveg szerkesztése hanggal";
@@ -277,7 +282,7 @@
 "In terminals, %@ and %@" = "Terminálok, %@ és %@";
 "%@, and only the last %@" = "%@, csak az utolsó %@";
 "Advanced" = "Haladó";
-"Calls, and the people you named" = "Hívások és az Ön által elnevezett emberek";
+"Calls, saved voices and video quality" = "Hívások, mentett hangok és videóminőség";
 "Keys to record, paste and edit" = "Billentyűk felvételhez, beillesztéshez és szerkesztéshez";
 "What is kept, permissions and your devices" = "Mit őriz meg, engedélyek és az Ön eszközei";
 "Sounds, how it looks, languages and updates" = "Hangok, megjelenés, nyelvek és frissítések";

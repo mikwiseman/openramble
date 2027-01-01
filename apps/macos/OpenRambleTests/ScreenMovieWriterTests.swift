@@ -46,6 +46,10 @@ final class ScreenMovieWriterTests: XCTestCase {
         let audioDescription = try XCTUnwrap(audioDescriptions.first)
         XCTAssertEqual(CMFormatDescriptionGetMediaSubType(audioDescription), kAudioFormatMPEG4AAC)
 
+        let format = try XCTUnwrap(CMAudioFormatDescriptionGetStreamBasicDescription(audioDescription))
+        XCTAssertEqual(format.pointee.mChannelsPerFrame, 1)
+        XCTAssertEqual(format.pointee.mSampleRate, 16_000)
+
         let duration = try await asset.load(.duration)
         XCTAssertEqual(duration.seconds, 2, accuracy: 0.1)
     }

@@ -34,7 +34,7 @@ extension SettingsGroup {
     var inside: String? {
         switch self {
         case .dictation: nil
-        case .recordings: L10n.mac("Calls, and the people you named")
+        case .recordings: L10n.mac("Calls, saved voices and video quality")
         case .shortcuts: L10n.mac("Keys to record, paste and edit")
         case .privacy: L10n.mac("What is kept, permissions and your devices")
         case .ramble: L10n.mac("Sounds, how it looks, languages and updates")

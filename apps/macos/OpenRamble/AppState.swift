@@ -6885,13 +6885,26 @@ public final class AppState {
         if screenRecordingOptions.cameraEnabled {
             cancelLipCameraCapture()
         }
+        chooseInitialScreenSound()
+        Task { await refreshScreenDisplays() }
+    }
+
+    var screenVideoQuality: ScreenVideoQuality {
+        get { screenRecordingOptions.videoQuality }
+        set {
+            // Settings can be the first place that saves screen options.
+            chooseInitialScreenSound()
+            screenRecordingOptions.videoQuality = newValue
+        }
+    }
+
+    private func chooseInitialScreenSound() {
         if defaults.data(forKey: Self.screenRecordingOptionsKey) == nil {
             // The screen flow follows the current meeting-audio choice on its
             // first presentation. Once the person changes it, preserve that
             // choice instead of silently turning Mac audio back on.
             screenRecordingOptions.systemAudioEnabled = systemAudioMode == .enabled
         }
-        Task { await refreshScreenDisplays() }
     }
 
     /// Only a click on Cancel can abandon a start. The page also disappears on success.
@@ -7027,7 +7040,11 @@ public final class AppState {
             { [weak self] updated in
                 guard let self, self.screenRecordingDirectory == directory else { return }
                 let lostCamera = self.screenRecordingOptions.cameraEnabled && !updated.cameraEnabled && !self.isCameraChanging
-                self.screenRecordingOptions = updated
+                // The bubble belongs to this recording. A quality change in
+                // Settings while it runs belongs to the next one.
+                var next = updated
+                next.videoQuality = self.screenVideoQuality
+                self.screenRecordingOptions = next
                 self.liveRecording?.screenOptions = updated
                 if lostCamera {
                     self.notify(DictationNotice(
@@ -7072,6 +7089,7 @@ public final class AppState {
                 await MainActor.run {
                     self.liveRecording = metadata
                     self.liveRecording?.screenOptions = self.screenRecordingOptions
+                    self.liveRecording?.screenOptions?.videoQuality = options.videoQuality
                     self.liveRecording?.displayName = screen.displayName
                     self.liveDuration = 0
                     self.liveRecordingStartedAt = .now
@@ -7563,7 +7581,6 @@ public final class AppState {
                 try await screen.stop()
                 metadata.videoFileName = MeetingStore.videoFileName
                 metadata.displayName = screen.displayName
-                metadata.screenOptions = await MainActor.run { self?.screenRecordingOptions }
             } catch {
                 metadata.endReason = .writeFailed
                 // A failed movie must not erase the WAV. Keep the local audio

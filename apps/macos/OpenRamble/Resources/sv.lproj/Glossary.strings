@@ -239,6 +239,11 @@
 "Say “send it” to press Return" = "Säg ”send it” för att trycka på Return";
 "Ask to record when a call starts" = "Fråga om jag vill spela in när ett samtal startar";
 "People I named in recordings" = "Personer jag har namngett i inspelningar";
+"Video quality" = "Videokvalitet";
+"Small file · ≈%@ MB/h" = "Liten fil · ≈%@ MB/tim";
+"Sharp · ≈%@ MB/h" = "Skarp · ≈%@ MB/tim";
+"Best · ≈%@ MB/h" = "Bäst · ≈%@ MB/tim";
+"Estimated sizes for new screen recordings at 1080p." = "Uppskattade filstorlekar för nya skärminspelningar i 1080p.";
 "Record the screen" = "Spela in skärmen";
 "Paste the last dictation" = "Klistra in senaste dikteringen";
 "Edit selected text by voice" = "Redigera markerad text med rösten";
@@ -277,7 +282,7 @@
 "In terminals, %@ and %@" = "I terminaler, %@ och %@";
 "%@, and only the last %@" = "%@ och bara de senaste %@";
 "Advanced" = "Avancerat";
-"Calls, and the people you named" = "Samtal och personerna du har namngett";
+"Calls, saved voices and video quality" = "Samtal, sparade röster och videokvalitet";
 "Keys to record, paste and edit" = "Tangenter för att spela in, klistra in och redigera";
 "What is kept, permissions and your devices" = "Vad som sparas, behörigheter och dina enheter";
 "Sounds, how it looks, languages and updates" = "Ljud, utseende, språk och uppdateringar";

@@ -239,6 +239,11 @@
 "Say “send it” to press Return" = "Zeg “send it” om op Return te drukken";
 "Ask to record when a call starts" = "Vraag of ik wil opnemen als een gesprek begint";
 "People I named in recordings" = "Mensen die ik in opnamen een naam gaf";
+"Video quality" = "Videokwaliteit";
+"Small file · ≈%@ MB/h" = "Klein bestand · ≈%@ MB/uur";
+"Sharp · ≈%@ MB/h" = "Scherp · ≈%@ MB/uur";
+"Best · ≈%@ MB/h" = "Beste kwaliteit · ≈%@ MB/uur";
+"Estimated sizes for new screen recordings at 1080p." = "Geschatte bestandsgroottes voor nieuwe schermopnamen in 1080p.";
 "Record the screen" = "Neem scherm op";
 "Paste the last dictation" = "Plak laatste dictaat";
 "Edit selected text by voice" = "Bewerk geselecteerde tekst met mijn stem";
@@ -277,7 +282,7 @@
 "In terminals, %@ and %@" = "In terminals, %@ en %@";
 "%@, and only the last %@" = "%@ en alleen de laatste %@";
 "Advanced" = "Geavanceerd";
-"Calls, and the people you named" = "Gesprekken en de mensen die je een naam gaf";
+"Calls, saved voices and video quality" = "Gesprekken, opgeslagen stemmen en videokwaliteit";
 "Keys to record, paste and edit" = "Toetsen om op te nemen, te plakken en te bewerken";
 "What is kept, permissions and your devices" = "Wat bewaard blijft, toestemmingen en je apparaten";
 "Sounds, how it looks, languages and updates" = "Geluiden, uiterlijk, talen en updates";

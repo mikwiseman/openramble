@@ -239,6 +239,11 @@
 "Say “send it” to press Return" = "Għid “send it” biex jintagħfas Return";
 "Ask to record when a call starts" = "Staqsini jekk irridx nirreġistra meta tibda sejħa";
 "People I named in recordings" = "Nies li tajthom isem fir-reġistrazzjonijiet";
+"Video quality" = "Kwalità tal-vidjo";
+"Small file · ≈%@ MB/h" = "Fajl żgħir · ≈%@ MB/siegħa";
+"Sharp · ≈%@ MB/h" = "Stampa ċara · ≈%@ MB/siegħa";
+"Best · ≈%@ MB/h" = "L-aħjar · ≈%@ MB/siegħa";
+"Estimated sizes for new screen recordings at 1080p." = "Daqsijiet stmati għal reġistrazzjonijiet ġodda tal-iskrin f’1080p.";
 "Record the screen" = "Irreġistra l-iskrin";
 "Paste the last dictation" = "Waħħal l-aħħar dettatura";
 "Edit selected text by voice" = "Editja t-test magħżul bil-vuċi";
@@ -277,7 +282,7 @@
 "In terminals, %@ and %@" = "Fit-terminals, f’%@ u f’%@";
 "%@, and only the last %@" = "%@, u l-aħħar %@ biss";
 "Advanced" = "Avvanzati";
-"Calls, and the people you named" = "Sejħiet u n-nies li tajthom isem";
+"Calls, saved voices and video quality" = "Sejħiet, vuċijiet salvati u kwalità tal-vidjo";
 "Keys to record, paste and edit" = "Tasti biex tirrekordja, twaħħal u teditja";
 "What is kept, permissions and your devices" = "X’jinżamm, permessi u l-apparati tiegħek";
 "Sounds, how it looks, languages and updates" = "Ħsejjes, dehra, lingwi u aġġornamenti";

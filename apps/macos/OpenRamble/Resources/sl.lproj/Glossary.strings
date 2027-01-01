@@ -239,6 +239,11 @@
 "Say “send it” to press Return" = "Ko rečem »send it«, pritisni Return";
 "Ask to record when a call starts" = "Ponudi snemanje, ko se začne klic";
 "People I named in recordings" = "Osebe, poimenovane v posnetkih";
+"Video quality" = "Kakovost videa";
+"Small file · ≈%@ MB/h" = "Majhna datoteka · ≈%@ MB/h";
+"Sharp · ≈%@ MB/h" = "Ostra slika · ≈%@ MB/h";
+"Best · ≈%@ MB/h" = "Najboljša · ≈%@ MB/h";
+"Estimated sizes for new screen recordings at 1080p." = "Ocenjene velikosti novih posnetkov zaslona pri ločljivosti 1080p.";
 "Record the screen" = "Snemaj zaslon";
 "Paste the last dictation" = "Prilepi zadnji narek";
 "Edit selected text by voice" = "Uredi izbrano besedilo z glasom";
@@ -277,7 +282,7 @@
 "In terminals, %@ and %@" = "V terminalih in aplikacijah %@ in %@";
 "%@, and only the last %@" = "%@, in samo zadnjih %@";
 "Advanced" = "Napredno";
-"Calls, and the people you named" = "Klici in ljudje, ki ste jih poimenovali";
+"Calls, saved voices and video quality" = "Klici, shranjeni glasovi in kakovost videa";
 "Keys to record, paste and edit" = "Tipke za snemanje, lepljenje in urejanje";
 "What is kept, permissions and your devices" = "Kaj se hrani, dovoljenja in vaše naprave";
 "Sounds, how it looks, languages and updates" = "Zvoki, videz, jeziki in posodobitve";

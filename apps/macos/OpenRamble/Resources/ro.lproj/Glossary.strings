@@ -239,6 +239,11 @@
 "Say “send it” to press Return" = "Când spun „send it”, apăsați Retur";
 "Ask to record when a call starts" = "Propuneți înregistrarea când începe un apel";
 "People I named in recordings" = "Persoane pe care le-am numit în înregistrări";
+"Video quality" = "Calitate video";
+"Small file · ≈%@ MB/h" = "Fișier mic · ≈%@ MB/oră";
+"Sharp · ≈%@ MB/h" = "Imagine clară · ≈%@ MB/oră";
+"Best · ≈%@ MB/h" = "Calitate maximă · ≈%@ MB/oră";
+"Estimated sizes for new screen recordings at 1080p." = "Dimensiuni estimate pentru noile înregistrări de ecran la 1080p.";
 "Record the screen" = "Înregistrați ecranul";
 "Paste the last dictation" = "Lipiți ultima dictare";
 "Edit selected text by voice" = "Editați prin voce textul selectat";
@@ -277,7 +282,7 @@
 "In terminals, %@ and %@" = "În terminale, %@ și %@";
 "%@, and only the last %@" = "%@, dar numai ultimele %@";
 "Advanced" = "Avansat";
-"Calls, and the people you named" = "Apeluri și persoanele cărora le-ați dat un nume";
+"Calls, saved voices and video quality" = "Apeluri, voci salvate și calitate video";
 "Keys to record, paste and edit" = "Taste pentru înregistrare, lipire și editare";
 "What is kept, permissions and your devices" = "Ce se păstrează, permisiuni și dispozitivele dvs.";
 "Sounds, how it looks, languages and updates" = "Sunete, aspect, limbi și actualizări";

@@ -124,7 +124,23 @@ final class SettingsFinderTests: XCTestCase {
         XCTAssertEqual(SettingsFinder.grouped("zzzxqwyv", groups: groups), .nothingFound)
     }
 
-    // MARK: - Coverage of all 44 settings and all 26 languages
+    func testVideoQualityIsFindableByTitleAndFileSize() {
+        for language in AppLanguage.allCases {
+            let title = loadMacGlossary(language: language)["Video quality"] ?? "Video quality"
+            let entries = makeEntries(language: language)
+            XCTAssertEqual(SettingsFinder.matching(title, in: entries).first, .videoQuality, language.rawValue)
+            for choice in ScreenVideoQuality.allCases {
+                let size = String(choice.megabytesPerHour)
+                XCTAssertEqual(SettingsFinder.matching(size, in: entries).first, .videoQuality, language.rawValue)
+            }
+        }
+        for (language, query) in [(AppLanguage.english, "file size"), (.russian, "размер файла")] {
+            let found = SettingsFinder.matching(query, in: makeEntries(language: language))
+            XCTAssertEqual(found.first, .videoQuality)
+        }
+    }
+
+    // MARK: - Coverage of all settings and all 26 languages
 
     func testOtherLanguagesHaveTranslatedExtraWordsFromLocalizableCatalog() {
         for language in AppLanguage.allCases where language != .english && language != .russian {
@@ -173,7 +189,7 @@ final class SettingsFinderTests: XCTestCase {
         switch key {
         case .key, .microphone, .whoIsHeard, .voice, .readsMyLips, .learnMyLips, .liveWords, .wordsPlace, .windowSize, .handsFreeEnd,
              .quieterSound, .pauseMusic, .spaceAfter, .soundWhenNotLanded, .sendIt: .dictation
-        case .callOffer, .knownVoices: .recordings
+        case .callOffer, .knownVoices, .videoQuality: .recordings
         case .recordKeys, .screenKeys, .momentKeys, .pasteKeys, .editKeys, .clicker: .shortcuts
         case .keep, .cover, .spotlight, .everything, .permissions, .devices: .privacy
         case .appearance, .language, .presence, .login, .aiApps, .commandLine, .speechModel, .hebrew,
@@ -217,6 +233,7 @@ final class SettingsFinderTests: XCTestCase {
         case .sendIt: mac("Say “send it” to press Return")
         case .callOffer: mac("Ask to record when a call starts")
         case .knownVoices: mac("People I named in recordings")
+        case .videoQuality: mac("Video quality")
         case .recordKeys: mac("Record me and this Mac’s sound")
         case .screenKeys: mac("Record the screen")
         case .momentKeys: mac("Bookmark this moment")
@@ -276,6 +293,9 @@ final class SettingsFinderTests: XCTestCase {
             ]
         case .wordsPlace:
             [L10n.tr("Top", language: language), L10n.tr("Notch", language: language), L10n.tr("Bottom", language: language)]
+        case .videoQuality:
+            zip(ScreenVideoQuality.allCases, ["Small file · ≈%@ MB/h", "Sharp · ≈%@ MB/h", "Best · ≈%@ MB/h"])
+                .map { choice, key in String(format: mac(key), String(choice.megabytesPerHour)) }
         case .windowSize:
             [mac("Tiny"), mac("Small"), mac("With details")]
         case .sendIt:
@@ -333,6 +353,7 @@ final class SettingsFinderTests: XCTestCase {
         case .quieterSound: [mac("Only on the Mac’s own speakers, and not during calls")]
         case .pauseMusic: [mac("Music in a browser keeps playing.")]
         case .callOffer: [mac("Nothing is recorded until you press Record.")]
+        case .videoQuality: [mac("Estimated sizes for new screen recordings at 1080p.")]
         case .knownVoices: [mac("Name a person in a recording, and Ramble can remember their voice."), mac("Kept only on this Mac")]
         case .cover: [mac("For when others can see your screen")]
         case .spotlight: [mac("Only on this Mac")]

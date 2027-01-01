@@ -7,7 +7,7 @@ import Foundation
 public enum SettingsSearchKey: String, CaseIterable, Hashable, Sendable {
     case key, microphone, whoIsHeard, voice, readsMyLips, learnMyLips, liveWords, wordsPlace, windowSize, handsFreeEnd
     case quieterSound, pauseMusic, spaceAfter, soundWhenNotLanded, sendIt
-    case callOffer, knownVoices
+    case callOffer, knownVoices, videoQuality
     case recordKeys, screenKeys, momentKeys, pasteKeys, editKeys, clicker
     case keep, cover, spotlight, everything, permissions, devices
     case appearance, language, presence, login, aiApps, commandLine, speechModel, hebrew
@@ -420,6 +420,7 @@ public enum SettingsSearchWords: Sendable {
         .soundWhenNotLanded: ["alert", "beep", "chime", "notification", "feedback", "audio cue"],
         .sendIt: ["enter", "submit", "return key", "auto send", "chat", "messenger"],
         .callOffer: ["zoom", "meet", "teams", "meeting", "detect calls", "auto record"],
+        .videoQuality: ["video", "screen recording", "file size", "compression", "resolution", "MP4"],
         .knownVoices: ["speakers", "voiceprints", "participants", "people", "diarization", "names", "known voices"],
         .recordKeys: ["meeting", "system audio", "shortcut", "hotkey", "capture", "call"],
         .screenKeys: ["screencast", "video", "display", "monitor", "capture", "shortcut"],
@@ -468,6 +469,7 @@ public enum SettingsSearchWords: Sendable {
         .soundWhenNotLanded: ["сигнал", "оповещение", "звуковой сигнал", "уведомление", "писк"],
         .sendIt: ["отправь", "энтер", "ввод", "отправка", "чат", "мессенджер"],
         .callOffer: ["звонок", "созвон", "встреча", "зум", "автозапись", "митинг"],
+        .videoQuality: ["видео", "запись экрана", "размер файла", "сжатие", "разрешение", "MP4"],
         .knownVoices: ["спикеры", "собеседники", "люди", "участники", "имена", "отпечатки голоса"],
         .recordKeys: ["запись", "созвон", "системный звук", "сочетание", "горячая клавиша"],
         .screenKeys: ["экран", "видео", "скринкаст", "дисплей", "монитор", "сочетание"],
@@ -588,6 +590,8 @@ public enum SettingsSearchWords: Sendable {
                 L10n.tr("Call in progress", language: language),
                 L10n.tr("Record this call, only on this Mac", language: language),
             ]
+        case .videoQuality:
+            [L10n.tr("Screen recording", language: language), "MP4"]
         case .knownVoices:
             [
                 L10n.tr("Name this speaker", language: language),

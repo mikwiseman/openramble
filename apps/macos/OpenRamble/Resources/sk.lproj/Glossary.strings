@@ -239,6 +239,11 @@
 "Say “send it” to press Return" = "Povedzte „send it“ a stlačí sa Return";
 "Ask to record when a call starts" = "Opýtať sa na nahrávanie, keď sa začne hovor";
 "People I named in recordings" = "Pomenovaní ľudia v nahrávkach";
+"Video quality" = "Kvalita videa";
+"Small file · ≈%@ MB/h" = "Malý súbor · ≈%@ MB/h";
+"Sharp · ≈%@ MB/h" = "Ostrý obraz · ≈%@ MB/h";
+"Best · ≈%@ MB/h" = "Najlepšia · ≈%@ MB/h";
+"Estimated sizes for new screen recordings at 1080p." = "Odhad veľkosti nových záznamov obrazovky v rozlíšení 1080p.";
 "Record the screen" = "Nahrať obrazovku";
 "Paste the last dictation" = "Vložiť posledný diktát";
 "Edit selected text by voice" = "Upraviť vybraný text hlasom";
@@ -277,7 +282,7 @@
 "In terminals, %@ and %@" = "V termináloch a aplikáciách %@ a %@";
 "%@, and only the last %@" = "%@, a len posledných %@";
 "Advanced" = "Pokročilé";
-"Calls, and the people you named" = "Hovory a ľudia, ktorých ste pomenovali";
+"Calls, saved voices and video quality" = "Hovory, uložené hlasy a kvalita videa";
 "Keys to record, paste and edit" = "Klávesy na nahrávanie, vkladanie a úpravy";
 "What is kept, permissions and your devices" = "Čo sa uchováva, povolenia a vaše zariadenia";
 "Sounds, how it looks, languages and updates" = "Zvuky, vzhľad, jazyky a aktualizácie";

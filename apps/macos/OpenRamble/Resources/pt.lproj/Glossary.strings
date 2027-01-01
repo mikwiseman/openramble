@@ -239,6 +239,11 @@
 "Say “send it” to press Return" = "Dizer “send it” para pressionar Return";
 "Ask to record when a call starts" = "Perguntar se quero gravar quando uma chamada começar";
 "People I named in recordings" = "Pessoas a quem dei nome nas gravações";
+"Video quality" = "Qualidade do vídeo";
+"Small file · ≈%@ MB/h" = "Arquivo pequeno · ≈%@ MB/h";
+"Sharp · ≈%@ MB/h" = "Imagem nítida · ≈%@ MB/h";
+"Best · ≈%@ MB/h" = "Qualidade máxima · ≈%@ MB/h";
+"Estimated sizes for new screen recordings at 1080p." = "Tamanhos estimados para novas gravações de tela em 1080p.";
 "Record the screen" = "Gravar a tela";
 "Paste the last dictation" = "Colar o último ditado";
 "Edit selected text by voice" = "Editar texto selecionado por voz";
@@ -277,7 +282,7 @@
 "In terminals, %@ and %@" = "Em terminais, %@ e %@";
 "%@, and only the last %@" = "%@, e só os últimos %@";
 "Advanced" = "Avançado";
-"Calls, and the people you named" = "Chamadas e as pessoas a quem você deu nome";
+"Calls, saved voices and video quality" = "Chamadas, vozes salvas e qualidade do vídeo";
 "Keys to record, paste and edit" = "Teclas para gravar, colar e editar";
 "What is kept, permissions and your devices" = "O que fica guardado, permissões e seus dispositivos";
 "Sounds, how it looks, languages and updates" = "Sons, aparência, idiomas e atualizações";

@@ -239,6 +239,11 @@
 "Say “send it” to press Return" = "Sakiet „send it”, lai nospiestu Return";
 "Ask to record when a call starts" = "Zvana sākumā jautāt, vai ierakstīt";
 "People I named in recordings" = "Cilvēki, kuriem ierakstos piešķīru vārdu";
+"Video quality" = "Video kvalitāte";
+"Small file · ≈%@ MB/h" = "Mazs fails · ≈%@ MB/st.";
+"Sharp · ≈%@ MB/h" = "Ass attēls · ≈%@ MB/st.";
+"Best · ≈%@ MB/h" = "Vislabākā · ≈%@ MB/st.";
+"Estimated sizes for new screen recordings at 1080p." = "Aptuvenais jaunu 1080p ekrāna ierakstu lielums.";
 "Record the screen" = "Ierakstīt ekrānu";
 "Paste the last dictation" = "Ielīmēt pēdējo diktātu";
 "Edit selected text by voice" = "Rediģēt atlasīto tekstu ar balsi";
@@ -277,7 +282,7 @@
 "In terminals, %@ and %@" = "Termināļos, %@ un %@";
 "%@, and only the last %@" = "%@, tikai pēdējos %@";
 "Advanced" = "Papildu";
-"Calls, and the people you named" = "Zvani un cilvēki, kuriem piešķīrāt vārdu";
+"Calls, saved voices and video quality" = "Zvani, saglabātās balsis un video kvalitāte";
 "Keys to record, paste and edit" = "Taustiņi ierakstīšanai, ielīmēšanai un rediģēšanai";
 "What is kept, permissions and your devices" = "Kas tiek glabāts, atļaujas un jūsu ierīces";
 "Sounds, how it looks, languages and updates" = "Skaņas, izskats, valodas un atjauninājumi";
