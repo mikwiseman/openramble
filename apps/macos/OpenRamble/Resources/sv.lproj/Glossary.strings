@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Talmodellen. En hämtning, inget konto.";
 
 /* RecordPill */
-"What to record" = "Vad du spelar in";
+"Record the screen, with your voice and, if you like, your camera" = "Spela in skärmen med din röst och, om du vill, din kamera";
+"You can record the screen too" = "Du kan också spela in skärmen";
 "Bookmark" = "Bokmärke";
 "Sound" = "Ljud";
 "With this Mac’s sound" = "Med Macens ljud";
@@ -471,14 +472,14 @@
 "Voice controls" = "Röststyrning";
 "Ask Ramble to open a setting or to hear only you." = "Be Ramble öppna en inställning eller bara lyssna på dig.";
 "Voice note or meeting" = "Röstanteckning eller möte";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Tryck %@ för en röstanteckning med bara mikrofonen. Använd pilen bredvid Spela in för ett möte med den här Mac-datorns ljud.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Tryck på %@ för en röstanteckning med bara mikrofonen. Högerklicka på Spela in för att ta med ljudet från den här Mac-datorn under ett möte.";
 "Meeting or call" = "Möte eller samtal";
 "Recorded" = "Spelas in";
 "How to start" = "Så startar du";
 "Your microphone only" = "Bara din mikrofon";
 "Your microphone and this Mac’s sound" = "Din mikrofon och den här Mac-datorns ljud";
 "Press %@ or click Record. Starts right away." = "Tryck %@ eller klicka på Spela in. Startar direkt.";
-"Click the arrow beside Record, then “%@”." = "Klicka på pilen bredvid Spela in och sedan ”%@”.";
+"Right-click Record and choose “%@”." = "Högerklicka på Spela in och välj ”%@”.";
 "Start voice note" = "Starta röstanteckning";
 "Start meeting recording" = "Spela in möte";
 "For a group, turn off “%@” first." = "Om ni är flera, stäng först av ”%@”.";

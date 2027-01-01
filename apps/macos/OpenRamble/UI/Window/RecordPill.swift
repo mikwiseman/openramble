@@ -9,9 +9,10 @@ struct RecordPill: View {
     var state: AppState
     let window: WindowModel
     let spot: RecordPlace.Spot
-    let hasArrow: Bool
+    let hasScreenButton: Bool
     @State private var isHovered = false
     @Namespace private var glass
+    @Environment(\.controlActiveState) private var activeState
     @Environment(\.accessibilityReduceMotion) private var still
 
     /// The list is glass, and Record lies on it as paper. Over the page it is glass itself.
@@ -24,11 +25,20 @@ struct RecordPill: View {
     /// What Ramble says to the last click.
     private var answer: WindowNotices.Item? { state.windowNotices.overRecord(on: window.page) }
 
+    private var showsInvitation: Bool {
+        state.screenRecordingHint.canShow(
+            isIdle: state.meetingState == .idle && state.dictationState == .idle,
+            inFront: activeState == .key,
+            hasOtherNote: answer != nil || state.justDeleted != nil || state.isSystemAudioIntroPresented
+        )
+    }
+
     var body: some View {
         FloatingGroup(spacing: DockSize.gap) { pill }
             // What is said over it flows out of it and back.
             .animation(still ? nil : Bauspiel.Motion.move, value: state.justDeleted?.entries.count)
             .animation(still ? nil : Bauspiel.Motion.move, value: answer?.id)
+            .animation(still ? nil : Bauspiel.Motion.move, value: showsInvitation)
             .popover(isPresented: Binding(
                 get: { state.isSystemAudioIntroPresented },
                 set: { if !$0, state.isSystemAudioIntroPresented { state.dismissSystemAudioIntro() } }
@@ -45,7 +55,9 @@ struct RecordPill: View {
             RecordPress(state: state, isShort: spot == .besideDock)
             switch state.meetingState {
             case .idle:
-                if hasArrow { RecordMenuButton(state: state, window: window) }
+                if hasScreenButton {
+                    ScreenButton(isCopying: state.importActivity.copying > 0, open: openScreen)
+                }
             case .recording, .paused:
                 LiveButtons(state: state, hasWords: spot == .dock)
                     .padding(.trailing, 8)
@@ -64,11 +76,19 @@ struct RecordPill: View {
         .floats(paper: isOnGlass ? Self.paper : nil, isOnGlass: isOnGlass, answersPress: isButton)
         .piece("Record", of: glass)
         .onHover { isHovered = $0 }
+        .contextMenu {
+            let rows = RecordChoice.menu(when: state.meetingState, hasMacSound: state.systemAudioMode == .enabled)
+            ForEach(rows, id: \.self) { choice in menuRow(choice) }
+        }
         .overlay(alignment: spot == .besideDock ? .topTrailing : .top) {
             VStack(spacing: DockSize.gap) {
                 if let answer {
                     AnswerNote(state: state, answer: answer, isOnGlass: isOnGlass, group: glass)
                         .id(answer.id)
+                        .transition(.opacity)
+                }
+                if showsInvitation {
+                    ScreenNote(state: state, isOnGlass: isOnGlass, group: glass, open: openScreen)
                         .transition(.opacity)
                 }
                 DeletedNote(state: state, window: window, isOnGlass: isOnGlass, group: glass)
@@ -93,8 +113,32 @@ struct RecordPill: View {
         return RecordPress.side + RecordPress.dot + RecordPress.gap + long + RecordPress.side + 2
     }
 
-    /// And how much more with the arrow, which brings the room at the end with it.
-    static let arrowWidth = RecordMenuButton.side - RecordPress.side
+    /// The screen sign includes the room at the end.
+    static let screenWidth = ScreenButton.side - RecordPress.side
+
+    private func openScreen() {
+        guard state.meetingState == .idle else { return }
+        state.prepareScreenRecording()
+        window.carryOut(.page(.recordScreen))
+    }
+
+    @ViewBuilder
+    private func menuRow(_ choice: RecordChoice) -> some View {
+        switch choice {
+        case .sound:
+            Button(L10n.mac("Sound")) { state.startNewRecording() }
+                .keyboardShortcut("n", modifiers: .command)
+        case .withMacSound:
+            Button(L10n.mac("With this Mac’s sound")) { state.startRecording() }
+                .shortcutColumn(state.recordingShortcut)
+        case .screen:
+            Button(L10n.mac("The screen…"), action: openScreen)
+                .shortcutColumn(state.screenRecordingShortcut)
+        case .file:
+            Button(L10n.mac("From a file…")) { window.isChoosingFiles = true }
+                .keyboardShortcut("o", modifiers: .command)
+        }
+    }
 }
 
 // MARK: - The dot
@@ -369,138 +413,31 @@ private struct FlagSign: View {
 
 // MARK: - What to record
 
-/// The arrow at the end of the pill: something else to record than sound.
-private struct RecordMenuButton: View {
+/// Opens the choices. Only Start on that page begins recording the screen.
+private struct ScreenButton: View {
     static let side: CGFloat = 48
 
-    var state: AppState
-    let window: WindowModel
-    @State private var menu = UpwardMenu()
+    let isCopying: Bool
+    let open: () -> Void
     @State private var isHovered = false
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        let title = L10n.mac("What to record")
-        Button { menu.open(items) } label: {
-            Group {
-                if state.importActivity.copying > 0 {
-                    // A file that was chosen is being read.
-                    ProgressView().controlSize(.small)
-                } else {
-                    ToolIcon(symbol: "chevron.down", size: 16)
-                        .rotationEffect(.degrees(180))
-                        .foregroundStyle(isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
-                }
+        Button(action: open) {
+            HStack(spacing: 4) {
+                if isCopying { ProgressView().controlSize(.mini).accessibilityHidden(true) }
+                ToolIcon(symbol: "display", size: 18)
+                    .foregroundStyle(isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
             }
             .frame(width: Self.side, height: Self.side)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .background { UpwardMenu.Place(menu: menu) }
         .focused($isFocused)
         .modifier(FocusRing(shape: Circle().inset(by: 6), isShown: isFocused))
         .onHover { isHovered = $0 }
-        .help(title)
-        .accessibilityLabel(title)
-    }
-
-    private var items: [UpwardMenu.Item] {
-        var items = [
-            UpwardMenu.Item(title: L10n.mac("Sound"), key: "n", modifiers: .command) {
-                state.startNewRecording()
-            },
-        ]
-        // Both sides of a call. The first time, it asks before it starts.
-        if state.systemAudioMode == .enabled {
-            items.append(UpwardMenu.Item(title: L10n.mac("With this Mac’s sound"), keys: state.recordingShortcut) {
-                state.startRecording()
-            })
-        }
-        items.append(UpwardMenu.Item(title: L10n.mac("The screen…"), keys: state.screenRecordingShortcut) {
-            state.prepareScreenRecording()
-            window.go(to: .recordScreen)
-        })
-        items.append(UpwardMenu.Item(title: L10n.mac("From a file…"), key: "o", modifiers: .command) {
-            window.isChoosingFiles = true
-        })
-        return items
-    }
-}
-
-/// A real menu that opens over its button. SwiftUI opens one downwards, and
-/// under this button the window ends.
-@MainActor
-private final class UpwardMenu {
-    struct Item {
-        let title: String
-        let key: String
-        let modifiers: NSEvent.ModifierFlags
-        let act: @MainActor () -> Void
-
-        init(
-            title: String, key: String = "", modifiers: NSEvent.ModifierFlags = [],
-            act: @escaping @MainActor () -> Void
-        ) {
-            self.title = title
-            self.key = key
-            self.modifiers = modifiers
-            self.act = act
-        }
-
-        /// The keys that were chosen in Settings, where a menu can print them.
-        init(title: String, keys: KeyCombination?, act: @escaping @MainActor () -> Void) {
-            let key = keys.flatMap { KeyCombination.menuKey(for: $0.keyCode) }
-            self.init(
-                title: title, key: key.map { String($0.character) } ?? "",
-                modifiers: key == nil ? [] : keys?.modifierFlags ?? [], act: act
-            )
-        }
-    }
-
-    private weak var view: NSView?
-
-    func open(_ items: [Item]) {
-        guard let view else { return }
-        let menu = NSMenu()
-        menu.autoenablesItems = false
-        let isMirrored = L10n.shared.language.isRightToLeft
-        menu.userInterfaceLayoutDirection = isMirrored ? .rightToLeft : .leftToRight
-        for item in items {
-            let choice = Choice(item.act)
-            let row = NSMenuItem(title: item.title, action: #selector(Choice.choose), keyEquivalent: item.key)
-            row.keyEquivalentModifierMask = item.modifiers
-            row.target = choice
-            // The row holds its target weakly, and this keeps it.
-            row.representedObject = choice
-            menu.addItem(row)
-        }
-        // A menu hangs from its top corner, so the corner goes up by its height.
-        let size = menu.size
-        let edge = isMirrored ? view.bounds.maxX + 12 - size.width : view.bounds.minX - 12
-        let top = view.isFlipped ? view.bounds.minY - 8 - size.height : view.bounds.maxY + 8 + size.height
-        menu.popUp(positioning: nil, at: NSPoint(x: edge, y: top), in: view)
-    }
-
-    /// Where the button is, in terms a menu understands.
-    struct Place: NSViewRepresentable {
-        let menu: UpwardMenu
-
-        func makeNSView(context: Context) -> NSView {
-            let view = NSView()
-            menu.view = view
-            return view
-        }
-
-        func updateNSView(_ view: NSView, context: Context) { menu.view = view }
-    }
-
-    @MainActor
-    private final class Choice: NSObject {
-        private let act: @MainActor () -> Void
-
-        init(_ act: @escaping @MainActor () -> Void) { self.act = act }
-
-        @objc func choose() { act() }
+        .help(ScreenWords.record)
+        .accessibilityLabel(ScreenWords.record)
     }
 }
 
@@ -548,6 +485,40 @@ private struct AnswerNote: View {
             guard !waits else { return }
             try? await Task.sleep(for: WindowNotices.lasts)
             if !Task.isCancelled { state.putAway(answer) }
+        }
+    }
+}
+
+/// A first recording made with the window closed waits for the person to come back.
+private struct ScreenNote: View {
+    var state: AppState
+    let isOnGlass: Bool
+    let group: Namespace.ID
+    let open: () -> Void
+    @State private var isHovered = false
+    @FocusState private var isFocused: Bool
+    @AccessibilityFocusState private var isRead: Bool
+
+    var body: some View {
+        let waits = isHovered || isFocused || isRead
+        Button(action: open) {
+            Text(ScreenWords.invitation)
+                .underline(isHovered)
+                .written(WindowType.small, isHovered ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
+                .modifier(NoteShape(name: "Screen", isOnGlass: isOnGlass, group: group))
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .focused($isFocused)
+        .accessibilityFocused($isRead)
+        .help(ScreenWords.record)
+        .onAppear { state.screenRecordingHint = .showing }
+        .onDisappear { state.screenRecordingHint = .done }
+        .onHover { isHovered = $0 }
+        .task(id: waits) {
+            guard !waits else { return }
+            try? await Task.sleep(for: WindowNotices.lasts)
+            if !Task.isCancelled { state.screenRecordingHint = .done }
         }
     }
 }

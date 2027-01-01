@@ -558,6 +558,23 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    func testTheFirstSoundRecordingOffersTheScreenOnce() async throws {
+        for look in looks {
+            let world = try await makeWorld(.firstDay)
+            let state = world.state
+            state.startNewRecording()
+            try await wait("the voice note") { state.meetingState == .recording }
+            try await world.endRecording()
+            XCTAssertEqual(state.screenRecordingHint, .pending)
+            let id = try XCTUnwrap(state.lastFinishedRecordingID)
+            let stage = try await show(world, look, inFront: true)
+            try await wait("the invitation over Record") { state.screenRecordingHint == .showing }
+            try await see("screen-hint", on: stage) { $0.open(id) }
+            stage.close()
+            try await wait("the invitation is gone") { state.screenRecordingHint == .done }
+        }
+    }
+
     func testARecordingThatRuns() async throws {
         let recognizer = ReadinessControlledRecognizer()
         let world = try await WindowWorld(.ordinary, recognizer: recognizer)
@@ -1145,9 +1162,9 @@ final class WindowPicturesTests: XCTestCase {
         return world
     }
 
-    private func show(_ world: WindowWorld, _ look: Look) async throws -> WindowStage {
+    private func show(_ world: WindowWorld, _ look: Look, inFront: Bool = false) async throws -> WindowStage {
         stage?.close()
-        let shown = WindowStage(world, look)
+        let shown = WindowStage(world, look, inFront: inFront)
         stage = shown
         try await shown.settle(for: false)
         return shown
@@ -1262,7 +1279,7 @@ private final class WindowStage {
     private var isOpen = true
     private var isPlaced = false
 
-    init(_ world: WindowWorld, _ look: Look) {
+    init(_ world: WindowWorld, _ look: Look, inFront: Bool = false) {
         self.world = world
         size = look.size
         name = look.name
@@ -1279,6 +1296,8 @@ private final class WindowStage {
         window.toolbarStyle = .unified
         let page = RambleWindow(state: world.state, window: model)
             .environment(\.colorScheme, look.isDark ? .dark : .light)
+            // The invitation waits for the window. Leave the real keyboard alone.
+            .transformEnvironment(\.controlActiveState) { if inFront { $0 = .key } }
             // Glass is put together by the screen. A window that draws itself leaves a page black
             // that scrolls and has glass in it, so here everything is paper.
             .environment(\._accessibilityReduceTransparency, true)

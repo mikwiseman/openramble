@@ -18,18 +18,17 @@ struct RecordPlace: Equatable {
 
     let spot: Spot
     let size: CGSize
-    /// The arrow for what else can be recorded. Only in the smallest window the dock needs its room.
-    let hasArrow: Bool
+    /// Only beside a dock in the smallest window does the screen button give up its room.
+    let hasScreenButton: Bool
     /// From the leading edge of the window, and from its lower one.
     let leading: CGFloat
     let foot: CGFloat
     /// What it takes from the dock of the page.
     let room: DockRoom
 
-    /// `width` is the window's, `short` how wide the dot and the word are, and `arrow` how much more it
-    /// is with the arrow.
+    /// The short pill holds the dot and the word. The screen button adds `screen` points.
     init(
-        in width: CGFloat, shape: WindowShape, short: CGFloat, arrow: CGFloat,
+        in width: CGFloat, shape: WindowShape, short: CGFloat, screen: CGFloat,
         hasDock: Bool, isRunning: Bool, isItsPage: Bool
     ) {
         let start = shape.isListBeside ? WindowShape.listWidth : 0
@@ -37,7 +36,7 @@ struct RecordPlace: Equatable {
         let whole = CGSize(width: WindowSize.recordWidth, height: DockSize.height)
         /// As wide as the words of the page.
         let column = min(WindowSize.page, page) - shape.side * 2
-        hasArrow = shape.showsList || !hasDock || column - DockSize.gap - short - arrow >= DockSize.least
+        hasScreenButton = shape.showsList || !hasDock || column - DockSize.gap - short - screen >= DockSize.least
 
         if isItsPage, shape.isListBeside || !shape.showsList {
             spot = .dock
@@ -53,7 +52,7 @@ struct RecordPlace: Equatable {
             foot = inset + DockSize.foot
         } else if hasDock, !isRunning {
             spot = .besideDock
-            size = CGSize(width: hasArrow ? short + arrow : short, height: DockSize.height)
+            size = CGSize(width: hasScreenButton ? short + screen : short, height: DockSize.height)
             // It ends where the words end, and the dock begins where they begin.
             leading = (width + column) / 2 - size.width
             foot = DockSize.foot
@@ -69,5 +68,15 @@ struct RecordPlace: Equatable {
         case .overDock: DockRoom(over: whole.height + DockSize.gap)
         case .list, .page, .dock: DockRoom()
         }
+    }
+}
+
+/// Right-click anywhere on Record, even when only the dot and the word fit.
+enum RecordChoice: Hashable {
+    case sound, withMacSound, screen, file
+
+    static func menu(when phase: AppState.MeetingState, hasMacSound: Bool) -> [Self] {
+        guard phase == .idle else { return [] }
+        return hasMacSound ? [.sound, .withMacSound, .screen, .file] : [.sound, .screen, .file]
     }
 }

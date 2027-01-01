@@ -150,6 +150,18 @@ for the check.
     `project.yml`, and the recording starts whichever button is pressed there.
     Confirm the question never appears again. The Record button and ⌘N record
     the microphone alone and never ask.
+13a. With a fresh setup, finish a voice note with the window in front. Check
+    that “You can record the screen too” appears above Record. Hover to keep
+    the line, then click it. The screen choices open and nothing starts.
+    Cancel, quit and reopen. The next voice note should bring no hint.
+    Repeat with the first note saved in the background. The line should wait
+    for the window and never appear while recording. Opening the screen
+    choices first should skip it altogether.
+13b. Click the screen sign beside Record and check the same page opens.
+    Check its name with VoiceOver. Right-click Record in the smallest window
+    with the list hidden and check that the same choices are available.
+    The menu bar icon should show the chosen screen shortcut just below
+    Record. While recording or paused, check for one Stop and neither start.
 14. Record a meeting with ⌃⌘R on built-in speakers with something playing.
     Confirm the other side is transcribed as Others and that the same words do not also
     appear as You. Repeat on headphones and confirm both sides are attributed
@@ -199,7 +211,7 @@ for the check.
 21. Importing a file. Drop an M4A on the window: it dims and says "Drop to
     transcribe", the file appears as a recording under its own name and plays
     at once, and its words arrive with a progress line. No paragraph is
-    labelled You. Click the arrow beside Record, then From a file…, and choose
+    labelled You. Right-click Record, choose From a file…, and select
     an MP4 and an Ogg voice note together: the first is shown and transcribed,
     the second says "Waiting its turn." Dictate while a long file is being
     transcribed: the dictation lands as fast as usual and the file's line says
@@ -210,9 +222,10 @@ for the check.
     installed, an import asks which language the file is in, with the
     keyboard's language first, and a Hebrew file comes out in Hebrew while the
     keyboard is English. Without it, nothing is asked.
-22. The menu and the shortcuts. At rest the menu has six rows: Copy last
-    dictation, Record, the microphone, Only me, Open Ramble and Quit, and Read my lips where the
-    Mac has it. After a dictation that could not be pasted it also has "Paste last
+22. The menu and the shortcuts. At rest the seven rows are Copy last
+    dictation, Record, Record the screen…, the microphone, Only me, Open Ramble
+    and Quit. Read my lips appears where available. After a dictation that
+    could not be pasted the menu also has "Paste last
     dictation" with ⌃⌘V in the shortcut column: a click pastes it into the app
     in front, and with Option held it reads "Copy last dictation". Open Ramble shows no shortcut, and ⌘, and ⌘Q work
     with the window in front.

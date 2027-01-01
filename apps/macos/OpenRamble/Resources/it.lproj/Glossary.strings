@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Il modello vocale. Un solo download, nessun account.";
 
 /* RecordPill */
-"What to record" = "Cosa registrare";
+"Record the screen, with your voice and, if you like, your camera" = "Registra lo schermo con la tua voce e, se vuoi, con la videocamera";
+"You can record the screen too" = "Puoi registrare anche lo schermo";
 "Bookmark" = "Segnalibro";
 "Sound" = "Audio";
 "With this Mac’s sound" = "Con l'audio di questo Mac";
@@ -471,14 +472,14 @@
 "Voice controls" = "Comandi vocali";
 "Ask Ramble to open a setting or to hear only you." = "Chiedi a Ramble di aprire un’impostazione o di ascoltare solo te.";
 "Voice note or meeting" = "Nota vocale o riunione";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Premi %@ per una nota vocale solo dal microfono. Usa la freccia accanto a Registra per una riunione con l’audio di questo Mac.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Premi %@ per una nota vocale solo dal microfono. Per includere l’audio di questo Mac durante una riunione, fai clic con il tasto destro su “Registra”.";
 "Meeting or call" = "Riunione o chiamata";
 "Recorded" = "Cosa registra";
 "How to start" = "Come iniziare";
 "Your microphone only" = "Solo il tuo microfono";
 "Your microphone and this Mac’s sound" = "Il tuo microfono e l’audio di questo Mac";
 "Press %@ or click Record. Starts right away." = "Premi %@ o fai clic su Registra. Parte subito.";
-"Click the arrow beside Record, then “%@”." = "Fai clic sulla freccia accanto a Registra, poi su “%@”.";
+"Right-click Record and choose “%@”." = "Fai clic con il tasto destro su “Registra” e scegli “%@”.";
 "Start voice note" = "Avvia nota vocale";
 "Start meeting recording" = "Avvia registrazione riunione";
 "For a group, turn off “%@” first." = "Per un gruppo, disattiva prima “%@”.";

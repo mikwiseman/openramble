@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Talemodellen. Hentes én gang, ingen konto.";
 
 /* RecordPill */
-"What to record" = "Hvad du optager";
+"Record the screen, with your voice and, if you like, your camera" = "Optag skærmen med din stemme og, hvis du vil, dit kamera";
+"You can record the screen too" = "Du kan også optage skærmen";
 "Bookmark" = "Bogmærke";
 "Sound" = "Lyd";
 "With this Mac’s sound" = "Med lyden fra denne Mac";
@@ -471,14 +472,14 @@
 "Voice controls" = "Stemmestyring";
 "Ask Ramble to open a setting or to hear only you." = "Bed Ramble om at åbne en indstilling eller kun lytte til dig.";
 "Voice note or meeting" = "Stemmenote eller møde";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Tryk på %@ for en stemmenote kun fra din mikrofon. Brug pilen ved Optag til et møde med denne Macs lyd.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Tryk på %@ for at optage en stemmenote kun med mikrofonen. Højreklik på Optag for at få lyden fra denne Mac med til et møde.";
 "Meeting or call" = "Møde eller opkald";
 "Recorded" = "Optages";
 "How to start" = "Sådan starter du";
 "Your microphone only" = "Kun din mikrofon";
 "Your microphone and this Mac’s sound" = "Din mikrofon og denne Macs lyd";
 "Press %@ or click Record. Starts right away." = "Tryk på %@ eller klik på Optag. Starter med det samme.";
-"Click the arrow beside Record, then “%@”." = "Klik på pilen ved Optag og derefter “%@”.";
+"Right-click Record and choose “%@”." = "Højreklik på Optag, og vælg “%@”.";
 "Start voice note" = "Start stemmenote";
 "Start meeting recording" = "Optag møde";
 "For a group, turn off “%@” first." = "Slå først »%@« fra, hvis I er flere.";

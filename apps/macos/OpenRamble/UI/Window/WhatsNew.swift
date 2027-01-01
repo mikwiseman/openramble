@@ -108,7 +108,7 @@ enum WhatsNew {
                 )
             case .voiceNoteVsMeeting:
                 L10n.mac(
-                    "Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound.",
+                    "Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting.",
                     Self.isolatedShortcut("⌘N", language: language),
                     language: language
                 )

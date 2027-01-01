@@ -119,6 +119,9 @@ struct MenuContent: View {
                         : L10n.tr("Records your microphone until you stop")
                 )
 
+        case .startScreenRecording:
+            ScreenRecordingCommand(state: state, show: show)
+
         case .copyLast:
             // Without the words themselves: a menu is open in front of others.
             Button(L10n.tr("Copy last dictation")) { state.copyLastDictation() }

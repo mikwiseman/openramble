@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Το μοντέλο ομιλίας. Μία λήψη, χωρίς λογαριασμό.";
 
 /* RecordPill */
-"What to record" = "Τι θα εγγραφεί";
+"Record the screen, with your voice and, if you like, your camera" = "Εγγραφή της οθόνης με τη φωνή σας και, αν θέλετε, με την κάμερά σας";
+"You can record the screen too" = "Μπορείτε να κάνετε και εγγραφή οθόνης";
 "Bookmark" = "Σελιδοδείκτης";
 "Sound" = "Ήχος";
 "With this Mac’s sound" = "Με τον ήχο αυτού του Mac";
@@ -471,14 +472,14 @@
 "Voice controls" = "Φωνητικός έλεγχος";
 "Ask Ramble to open a setting or to hear only you." = "Ζητήστε από το Ramble να ανοίξει μια ρύθμιση ή να ακούει μόνο εσάς.";
 "Voice note or meeting" = "Φωνητική σημείωση ή σύσκεψη";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Πατήστε %@ για φωνητική σημείωση μόνο από το μικρόφωνο. Χρησιμοποιήστε το βέλος δίπλα στην Εγγραφή για σύσκεψη με τον ήχο αυτού του Mac.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Πατήστε %@ για φωνητική σημείωση μόνο από το μικρόφωνο. Για να συμπεριλάβετε τον ήχο αυτού του Mac σε μια σύσκεψη, κάντε δεξί κλικ στην «Εγγραφή».";
 "Meeting or call" = "Σύσκεψη ή κλήση";
 "Recorded" = "Τι καταγράφεται";
 "How to start" = "Πώς ξεκινάει";
 "Your microphone only" = "Μόνο το μικρόφωνό σας";
 "Your microphone and this Mac’s sound" = "Το μικρόφωνό σας και ο ήχος αυτού του Mac";
 "Press %@ or click Record. Starts right away." = "Πατήστε %@ ή κάντε κλικ στην Εγγραφή. Ξεκινά αμέσως.";
-"Click the arrow beside Record, then “%@”." = "Κάντε κλικ στο βέλος δίπλα στην Εγγραφή και μετά «%@».";
+"Right-click Record and choose “%@”." = "Κάντε δεξί κλικ στην «Εγγραφή» και επιλέξτε «%@».";
 "Start voice note" = "Έναρξη φωνητικής σημείωσης";
 "Start meeting recording" = "Εγγραφή σύσκεψης";
 "For a group, turn off “%@” first." = "Για ομάδα, απενεργοποιήστε πρώτα την επιλογή «%@».";

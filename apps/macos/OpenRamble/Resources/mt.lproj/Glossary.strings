@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Il-mudell tad-diskors. Jitniżżel darba, bla kont.";
 
 /* RecordPill */
-"What to record" = "X’tirreġistra";
+"Record the screen, with your voice and, if you like, your camera" = "Irreġistra l-iskrin bil-vuċi tiegħek u, jekk trid, bil-kamera tiegħek";
+"You can record the screen too" = "Tista’ tirreġistra l-iskrin ukoll";
 "Bookmark" = "Marka";
 "Sound" = "Awdjo";
 "With this Mac’s sound" = "Bl-awdjo ta’ dan il-Mac";
@@ -471,14 +472,14 @@
 "Voice controls" = "Kmandi bil-vuċi";
 "Ask Ramble to open a setting or to hear only you." = "Itlob lil Ramble jiftaħ setting jew jisma’ lilek biss.";
 "Voice note or meeting" = "Nota bil-vuċi jew laqgħa";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Agħfas %@ għal nota bil-vuċi mill-mikrofonu biss. Uża l-vleġġa ħdejn “Irreġistra” għal laqgħa bil-ħoss ta’ dan il-Mac.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Agħfas %@ għal nota bil-vuċi mill-mikrofonu biss. Biex tinkludi l-ħoss ta’ dan il-Mac f’laqgħa, ikklikkja bil-buttuna tal-lemin fuq “Irreġistra”.";
 "Meeting or call" = "Laqgħa jew telefonata";
 "Recorded" = "Irrekordjat";
 "How to start" = "Kif tibda";
 "Your microphone only" = "Il-mikrofonu tiegħek biss";
 "Your microphone and this Mac’s sound" = "Il-mikrofonu tiegħek u l-ħoss ta’ dan il-Mac";
 "Press %@ or click Record. Starts right away." = "Agħfas %@ jew ikklikkja “Irreġistra”. Jibda mill-ewwel.";
-"Click the arrow beside Record, then “%@”." = "Ikklikkja l-vleġġa ħdejn “Irreġistra”, imbagħad “%@”.";
+"Right-click Record and choose “%@”." = "Ikklikkja bil-buttuna tal-lemin fuq “Irreġistra” u agħżel “%@”.";
 "Start voice note" = "Ibda nota bil-vuċi";
 "Start meeting recording" = "Irrekordja laqgħa";
 "For a group, turn off “%@” first." = "Għal grupp, l-ewwel itfi “%@”.";

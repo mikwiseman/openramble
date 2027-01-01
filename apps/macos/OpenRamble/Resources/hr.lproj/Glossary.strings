@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Govorni model. Jedno preuzimanje, bez računa.";
 
 /* RecordPill */
-"What to record" = "Što snimiti";
+"Record the screen, with your voice and, if you like, your camera" = "Snimite zaslon sa svojim glasom i, ako želite, slikom s kamere";
+"You can record the screen too" = "Možete snimiti i zaslon";
 "Bookmark" = "Oznaka";
 "Sound" = "Zvuk";
 "With this Mac’s sound" = "Sa zvukom ovog Maca";
@@ -471,14 +472,14 @@
 "Voice controls" = "Glasovne naredbe";
 "Ask Ramble to open a setting or to hear only you." = "Zamolite Ramble da otvori postavku ili sluša samo vas.";
 "Voice note or meeting" = "Glasovna bilješka ili sastanak";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Pritisnite %@ za glasovnu bilješku samo s mikrofona. Za sastanak sa zvukom ovog Maca koristite strelicu kraj Snimi.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Pritisnite %@ za glasovnu bilješku samo s mikrofona. Za snimanje zvuka ovog Maca na sastanku kliknite desnom tipkom miša na „Snimi“.";
 "Meeting or call" = "Sastanak ili poziv";
 "Recorded" = "Snima se";
 "How to start" = "Kako započeti";
 "Your microphone only" = "Samo vaš mikrofon";
 "Your microphone and this Mac’s sound" = "Vaš mikrofon i zvuk ovog Maca";
 "Press %@ or click Record. Starts right away." = "Pritisnite %@ ili kliknite Snimi. Počinje odmah.";
-"Click the arrow beside Record, then “%@”." = "Kliknite strelicu kraj Snimi, zatim „%@“.";
+"Right-click Record and choose “%@”." = "Kliknite desnom tipkom miša na „Snimi“ i odaberite „%@“.";
 "Start voice note" = "Pokreni bilješku";
 "Start meeting recording" = "Snimi sastanak";
 "For a group, turn off “%@” first." = "Za grupu najprije isključite „%@”.";

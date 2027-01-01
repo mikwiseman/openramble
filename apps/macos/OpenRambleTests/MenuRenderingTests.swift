@@ -1,4 +1,5 @@
 import AppKit
+import DictationCore
 import SwiftUI
 import XCTest
 
@@ -90,7 +91,8 @@ final class MenuRenderingTests: XCTestCase {
         XCTAssertFalse(shown.contains { $0.title == "Copy" }, "no verb row: Option-click copies")
 
         // Recording, with its chord in the column and not in its name.
-        XCTAssertTrue(shown.contains(Row(title: "Record", shortcut: "⌃⌘R")), "\(shown)")
+        let record = try XCTUnwrap(shown.firstIndex(of: Row(title: L10n.tr("Record"), shortcut: "⌃⌘R")))
+        XCTAssertEqual(shown.dropFirst(record + 1).first, Row(title: L10n.mac("Record the screen…"), shortcut: "⌃⇧⌘R"))
 
         // No key opens the window from another app, so none is printed. ⌘Q is
         // the one every Mac menu prints.
@@ -144,6 +146,14 @@ final class MenuRenderingTests: XCTestCase {
         XCTAssertEqual(try record().shortcut, "")
         state.recordingShortcut = KeyCombination(keyCode: 0x69, modifiers: []) // F13
         XCTAssertFalse(try record().shortcut.isEmpty, "a bare function key is printed too")
+
+        func screen() throws -> Row {
+            try XCTUnwrap(rows(state).first { !$0.isAlternate && $0.title == L10n.mac("Record the screen…") })
+        }
+        state.screenRecordingShortcut = nil
+        XCTAssertEqual(try screen().shortcut, "")
+        state.screenRecordingShortcut = .controlCommandR
+        XCTAssertEqual(try screen().shortcut, "⌃⌘R")
     }
 
     /// Hovering the microphone must reveal the device list directly, not a second

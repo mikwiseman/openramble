@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Речевая модель. Одна загрузка, без аккаунта.";
 
 /* RecordPill */
-"What to record" = "Что записать";
+"Record the screen, with your voice and, if you like, your camera" = "Записать экран и ваш голос, а по желанию — и видео с камеры";
+"You can record the screen too" = "Можно записать и экран";
 "Bookmark" = "Закладка";
 "Sound" = "Звук";
 "With this Mac’s sound" = "Вместе со звуком Mac";
@@ -471,14 +472,14 @@
 "Voice controls" = "Голосовое управление";
 "Ask Ramble to open a setting or to hear only you." = "Попросите Ramble открыть настройку или слушать только вас.";
 "Voice note or meeting" = "Заметка или встреча";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Нажмите %@ для заметки только с микрофона. Для встречи со звуком Mac откройте стрелку рядом с «Записать».";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Нажмите %@, чтобы записать голосовую заметку только с микрофона. Чтобы записать встречу со звуком Mac, нажмите правой кнопкой мыши на «Записать».";
 "Meeting or call" = "Встреча или звонок";
 "Recorded" = "Записывается";
 "How to start" = "Как начать";
 "Your microphone only" = "Только ваш микрофон";
 "Your microphone and this Mac’s sound" = "Ваш микрофон и звук этого Mac";
 "Press %@ or click Record. Starts right away." = "Нажмите %@ или кнопку «Записать». Запись начнётся сразу.";
-"Click the arrow beside Record, then “%@”." = "Нажмите на стрелку рядом с «Записать», затем «%@».";
+"Right-click Record and choose “%@”." = "Нажмите правой кнопкой мыши на «Записать» и выберите «%@».";
 "Start voice note" = "Записать заметку";
 "Start meeting recording" = "Записать встречу";
 "For a group, turn off “%@” first." = "Если вас несколько, сначала выключите «%@».";
