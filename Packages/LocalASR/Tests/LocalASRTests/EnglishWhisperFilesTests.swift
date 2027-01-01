@@ -13,6 +13,9 @@ final class EnglishWhisperFilesTests: XCTestCase {
         defer { try? fm.removeItem(at: root) }
         func put(_ url: URL, _ length: UInt64) throws {
             if fm.fileExists(atPath: url.path) { try fm.removeItem(at: url) }
+            // Linux gives the new file the number of the old one and reads its clock in
+            // steps of a few milliseconds: at once, the two can look the same.
+            Thread.sleep(forTimeInterval: 0.02)
             try Data().write(to: url)
             let file = try FileHandle(forWritingTo: url)
             defer { try? file.close() }
