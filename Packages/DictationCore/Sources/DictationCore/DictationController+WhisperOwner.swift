@@ -159,7 +159,7 @@ extension DictationController {
         return DraftHoldAudioSummary(
             rmsDBFS: stats.rmsDBFS,
             voicedSeconds: stats.voicedSeconds,
-            isWhisperAudio: VoiceLockGate().isWhisperAudio(stats: stats)
+            isWhisperAudio: VoiceLockGate.isWhisperAudio(samples: samples)
         )
     }
 
@@ -431,8 +431,7 @@ extension DictationController {
             || (whisperOwnerState?.asked == true)
             || (cachedAudioSummary?.isWhisperAudio == true)
         if !isWhispered, cachedAudioSummary == nil, let samples = bufferedSamples, !samples.isEmpty {
-            let stats = VoiceLockGate.analyzeAudio(samples: samples)
-            isWhispered = VoiceLockGate().isWhisperAudio(stats: stats)
+            isWhispered = VoiceLockGate.isWhisperAudio(samples: samples)
         }
         if !isWhispered {
             isWhispered = await isWhisperModeActive(in: bufferedSamples, helper: helper, scope: scope, refused: refused)

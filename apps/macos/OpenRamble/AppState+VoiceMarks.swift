@@ -146,11 +146,16 @@ extension AppState {
 
                 let gate = self.voiceLockGate
                 let diarizer = self.speakerDiarizer
-                let (stats, signs) = await Task.detached(priority: .userInitiated) {
-                    (
-                        VoiceLockGate.analyzeAudio(samples: chunk),
-                        mode == .whispered ? VoiceLockGate.lessonSigns(samples: chunk) : nil
-                    )
+                let wasRefused = again
+                let (stats, signs, rejection) = await Task.detached(priority: .userInitiated) {
+                    let stats = VoiceLockGate.analyzeAudio(samples: chunk)
+                    let signs = mode == .whispered ? VoiceLockGate.lessonSigns(samples: chunk) : nil
+                    let rejection = mode == .otherLanguage
+                        ? gate.diagnoseEnrollmentCandidate(stats: stats, samples: chunk)
+                        : gate.diagnoseExtraMarkCandidate(
+                            mode: mode, stats: stats, signs: signs, anchorProfile: anchorProfile, again: wasRefused
+                        )
+                    return (stats, signs, rejection)
                 }.value
                 guard !Task.isCancelled else { break }
 
@@ -161,9 +166,7 @@ extension AppState {
                     ring.putBack(Array(chunk.dropFirst(CoreMLSpeakerDiarizer.sampleRate)))
                 }
 
-                if let rejection = gate.diagnoseExtraMarkCandidate(
-                    mode: mode, stats: stats, signs: signs, anchorProfile: anchorProfile, again: again
-                ) {
+                if let rejection {
                     switch rejection {
                     case .tooShort:
                         if piece.isKeptWithTooLittleVoice() { ring.putBack(chunk) }

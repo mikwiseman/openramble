@@ -728,7 +728,10 @@ impl VoiceLockService {
     /// Listen to 16 kHz mono sound of a lesson, without the speech model.
     pub fn hear(&self, samples_16k: &[f32]) -> Result<Heard, NotTaught> {
         let stats = VoiceLockGate::analyze_audio(samples_16k, SAMPLE_RATE);
-        if let Some(reason) = self.gate.diagnose_enrollment(&stats) {
+        if let Some(reason) =
+            self.gate
+                .diagnose_enrollment_samples(&stats, samples_16k, SAMPLE_RATE)
+        {
             return Err(NotTaught::Rejected(reason));
         }
         let seconds = samples_16k.len() as f64 / f64::from(SAMPLE_RATE);
@@ -976,7 +979,11 @@ impl VoiceLockService {
         let stats = VoiceLockGate::analyze_audio(samples_16k, SAMPLE_RATE);
         let Some(voice) = self.known_voice(active_device_uid) else {
             // No voice is known yet: the first clean takes teach it.
-            if may_learn && self.gate.is_clean_enrollment_candidate(&stats) {
+            if may_learn
+                && self
+                    .gate
+                    .is_clean_enrollment_candidate_samples(&stats, samples_16k, SAMPLE_RATE)
+            {
                 self.schedule_enrollment(
                     samples_16k.to_vec(),
                     stats,
@@ -1819,6 +1826,69 @@ mod tests {
             embedder.loaded.lock().unwrap().is_none(),
             "forget_ahead must not cold-open or hash speaker weights"
         );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    fn macbook_room_whisper(seconds: f64) -> Vec<f32> {
+        let count = (seconds * f64::from(SAMPLE_RATE)) as usize;
+        let mut state: u64 = 0x1234_5678_9ABC_DEF0;
+        let (mut prev_w, mut b1, mut b2, mut b_hp, mut lp1) = (0.0, 0.0, 0.0, 0.0, 0.0);
+        let (mut y1, mut y2, mut f1_1, mut f1_2) = (0.0, 0.0, 0.0, 0.0);
+        let a1_2 = -2.0 * 0.90 * (2.0 * std::f64::consts::PI * 1800.0 / 16_000.0).cos();
+        let a2_2 = 0.90 * 0.90;
+        let a1_1 = -2.0 * 0.88 * (2.0 * std::f64::consts::PI * 650.0 / 16_000.0).cos();
+        let a2_1 = 0.88 * 0.88;
+        let mut out = Vec::with_capacity(count);
+        for i in 0..count {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            let w = ((state >> 33) & 0x7FFF_FFFF) as f64 / f64::from(0x7FFF_FFFF_u32) * 2.0 - 1.0;
+            let hp = w - 0.85 * prev_w;
+            prev_w = w;
+            lp1 = 0.55 * lp1 + 0.45 * hp;
+            let y = 0.25 * lp1 - a1_2 * y1 - a2_2 * y2;
+            y2 = y1;
+            y1 = y;
+            let z = 0.16 * lp1 - a1_1 * f1_1 - a2_1 * f1_2;
+            f1_2 = f1_1;
+            f1_1 = z;
+            b1 = 0.96 * b1 + 0.04 * w;
+            b2 = 0.96 * b2 + 0.04 * b1;
+            b_hp = 0.992 * b_hp + 0.008 * b2;
+            let bn = (b2 - b_hp) * 14.0;
+            let turn = 2.0 * std::f64::consts::PI * i as f64 / 16_000.0;
+            let burst = (turn * 1.5).sin().max(0.0).powi(2);
+            let hm = 0.55 * (turn * 60.0).sin() + 0.83 * (turn * 120.0 + 0.7).sin();
+            out.push((0.009 * hm + 0.009 * bn + (0.0002 + 0.025 * burst) * (y + z)) as f32);
+        }
+        out
+    }
+
+    #[test]
+    fn macbook_room_hum_whisper_rejected_from_spoken_lesson_without_suppressing_precheck() {
+        let root = temp_root("macbook-hum-whisper");
+        let service = service_at(&root);
+        let whisper_in_hum = macbook_room_whisper(3.5);
+
+        // Today's stats-only check misses this whisper completely (ratio > 100, flatness < 0.12).
+        let legacy = VoiceLockGate::analyze_audio(&whisper_in_hum, SAMPLE_RATE);
+        assert!(legacy.voicing_ratio > 100.0);
+        assert!(legacy.spectral_flatness < 0.12);
+        assert!(!VoiceLockGate::new().is_whisper_audio(&legacy));
+
+        // 1. Active spoken lesson must reject a whisper in a MacBook room hum as TooNoisy.
+        assert!(matches!(
+            service.hear(&whisper_in_hum),
+            Err(NotTaught::Rejected(VoiceLockEnrollmentRejection::TooNoisy))
+        ));
+
+        // 2. Once a spoken voice is taught, `precheck_fail_open` must NOT short-circuit
+        //    this whisper to `WhisperProfile` (which desktop's filter_speaker treats as fail-closed).
+        let mut lesson = service.begin_lesson(Some("mic-A"));
+        while !read_aloud(&service, &mut lesson, OWNER_HZ) {}
+        assert!(service.requires_match());
+        assert!(service.can_hold_take(&whisper_in_hum, Some("mic-A")));
         let _ = std::fs::remove_dir_all(&root);
     }
 }

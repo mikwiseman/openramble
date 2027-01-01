@@ -6408,18 +6408,7 @@ public final class DictationController {
         }
         if let draftHold {
             guard isVoiceLockActive else { return nil }
-            let audioSummary: DraftHoldAudioSummary? = cachedAudioSummary ?? samples.flatMap { allowed in
-                guard !allowed.isEmpty else { return nil }
-                if let custom = draftHold.analyzeAudio {
-                    return custom(allowed)
-                }
-                let stats = VoiceLockGate.analyzeAudio(samples: allowed)
-                return DraftHoldAudioSummary(
-                    rmsDBFS: stats.rmsDBFS,
-                    voicedSeconds: stats.voicedSeconds,
-                    isWhisperAudio: VoiceLockGate().isWhisperAudio(stats: stats)
-                )
-            }
+            let audioSummary = cachedAudioSummary ?? Self.audioSummaryForWhisper(samples: samples, draftHold: draftHold)
             var whisperActive = isWhisperModeActive
             if !whisperActive, let rawSamples, !rawSamples.isEmpty, let helper, helper.whisperVoice != nil {
                 whisperActive = await Self.isWhispered(rawSamples, by: helper, refused: refused, forReview: true)

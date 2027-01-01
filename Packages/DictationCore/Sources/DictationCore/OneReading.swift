@@ -129,7 +129,7 @@ public struct OneReading: Sendable {
         // With the moments before and after it: a breath is told by how far it rises over the room.
         let signs = way == .whispered ? VoiceLockGate.lessonSigns(samples: samples) : nil
         let wrong = switch way {
-        case .aloud: gate.diagnoseEnrollmentCandidate(stats: stats)
+        case .aloud: gate.diagnoseEnrollmentCandidate(stats: stats, samples: said)
         case .whispered:
             voice.flatMap {
                 gate.diagnoseExtraMarkCandidate(
