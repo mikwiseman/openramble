@@ -817,3 +817,10 @@
 "Someone else was talking. Ramble can leave out most of that." = "Vorbea și altcineva. Ramble poate omite cea mai mare parte din ce a spus.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Vorbea și altcineva. Adăugați-vă vocea, iar Ramble va omite cea mai mare parte din ce spun alții.";
 "Only a guess from your lips. Not pasted." = "Doar o presupunere după buzele dvs. Nu s-a lipit.";
+
+/* FirstMinuteModelPolicy */
+"You can dictate now. The full speech model is downloading." = "Poți dicta deja. Modelul complet de vorbire se descarcă.";
+"You can dictate now. The full speech model is downloading (%@ of %@ MB)." = "Poți dicta deja. Modelul complet de vorbire se descarcă (%@ din %@ MB).";
+"You can dictate now. Checking the full speech model." = "Poți dicta deja. Se verifică modelul complet de vorbire.";
+"The full speech model will take over after this dictation." = "Modelul complet de vorbire va prelua după această dictare.";
+"Using the starter speech model. The full model didn’t download." = "Se folosește modelul inițial de vorbire. Modelul complet nu s-a descărcat.";

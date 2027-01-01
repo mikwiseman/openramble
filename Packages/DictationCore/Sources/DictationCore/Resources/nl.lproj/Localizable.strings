@@ -817,3 +817,10 @@
 "Someone else was talking. Ramble can leave out most of that." = "Er praatte iemand anders. Ramble kan het meeste daarvan weglaten.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Er praatte iemand anders. Voeg je stem toe, dan laat Ramble het meeste weg van wat anderen zeggen.";
 "Only a guess from your lips. Not pasted." = "Alleen geraden van je lippen. Niet geplakt.";
+
+/* FirstMinuteModelPolicy */
+"You can dictate now. The full speech model is downloading." = "Je kunt nu al dicteren. Het volledige spraakmodel wordt gedownload.";
+"You can dictate now. The full speech model is downloading (%@ of %@ MB)." = "Je kunt nu al dicteren. Het volledige spraakmodel wordt gedownload (%@ van %@ MB).";
+"You can dictate now. Checking the full speech model." = "Je kunt nu al dicteren. Het volledige spraakmodel wordt gecontroleerd.";
+"The full speech model will take over after this dictation." = "Het volledige spraakmodel neemt het over na dit dictee.";
+"Using the starter speech model. The full model didn’t download." = "Het startmodel is actief. Het volledige spraakmodel is niet gedownload.";

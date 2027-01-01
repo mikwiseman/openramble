@@ -817,3 +817,10 @@
 "Someone else was talking. Ramble can leave out most of that." = "Outra pessoa estava falando. O Ramble pode deixar de fora a maior parte do que ela disse.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Outra pessoa estava falando. Adicione sua voz, e o Ramble deixa de fora a maior parte do que os outros dizem.";
 "Only a guess from your lips. Not pasted." = "Só um palpite pelos seus lábios. Não colado.";
+
+/* FirstMinuteModelPolicy */
+"You can dictate now. The full speech model is downloading." = "Você já pode ditar. O modelo de fala completo está sendo baixado.";
+"You can dictate now. The full speech model is downloading (%@ of %@ MB)." = "Você já pode ditar. O modelo de fala completo está sendo baixado (%@ de %@ MB).";
+"You can dictate now. Checking the full speech model." = "Você já pode ditar. Verificando o modelo de fala completo.";
+"The full speech model will take over after this dictation." = "O modelo de fala completo assumirá após este ditado.";
+"Using the starter speech model. The full model didn’t download." = "Usando o modelo de fala inicial. O modelo completo não foi baixado.";

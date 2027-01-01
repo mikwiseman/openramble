@@ -817,3 +817,10 @@
 "Someone else was talking. Ramble can leave out most of that." = "Mluvil i někdo jiný. Ramble může většinu jeho slov vynechat.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Mluvil i někdo jiný. Přidejte svůj hlas a Ramble bude vynechávat většinu toho, co říkají ostatní.";
 "Only a guess from your lips. Not pasted." = "Jen odhad z vašich rtů. Nevloženo.";
+
+/* FirstMinuteModelPolicy */
+"You can dictate now. The full speech model is downloading." = "Můžete diktovat hned. Plný hlasový model se stahuje.";
+"You can dictate now. The full speech model is downloading (%@ of %@ MB)." = "Můžete diktovat hned. Plný hlasový model se stahuje (%@ z %@ MB).";
+"You can dictate now. Checking the full speech model." = "Můžete diktovat hned. Kontroluje se plný hlasový model.";
+"The full speech model will take over after this dictation." = "Plný hlasový model převezme práci po tomto diktování.";
+"Using the starter speech model. The full model didn’t download." = "Používá se základní hlasový model. Plný model se nestáhl.";

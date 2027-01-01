@@ -817,3 +817,10 @@
 "Someone else was talking. Ramble can leave out most of that." = "Netko drugi je govorio. Ramble može izostaviti većinu toga.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Netko drugi je govorio. Dodajte svoj glas i Ramble će izostaviti većinu onoga što drugi govore.";
 "Only a guess from your lips. Not pasted." = "Samo pretpostavka prema vašim usnama. Nije zalijepljeno.";
+
+/* FirstMinuteModelPolicy */
+"You can dictate now. The full speech model is downloading." = "Možete diktirati odmah. Puni govorni model se preuzima.";
+"You can dictate now. The full speech model is downloading (%@ of %@ MB)." = "Možete diktirati odmah. Puni govorni model se preuzima (%@ od %@ MB).";
+"You can dictate now. Checking the full speech model." = "Možete diktirati odmah. Provjerava se puni govorni model.";
+"The full speech model will take over after this dictation." = "Puni govorni model preuzet će rad nakon ovog diktata.";
+"Using the starter speech model. The full model didn’t download." = "Koristi se početni govorni model. Puni model se nije preuzeo.";

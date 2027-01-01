@@ -817,3 +817,10 @@
 "Someone else was talking. Ramble can leave out most of that." = "Kalbėjo kažkas kitas. Ramble gali neužrašyti didžiosios dalies jo žodžių.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Kalbėjo kažkas kitas. Pridėkite savo balsą, ir Ramble neužrašys didžiosios dalies to, ką sako kiti.";
 "Only a guess from your lips. Not pasted." = "Tik spėjimas iš jūsų lūpų. Neįklijuota.";
+
+/* FirstMinuteModelPolicy */
+"You can dictate now. The full speech model is downloading." = "Jau galite diktuoti. Atsisiunčiamas visas kalbos modelis.";
+"You can dictate now. The full speech model is downloading (%@ of %@ MB)." = "Jau galite diktuoti. Atsisiunčiamas visas kalbos modelis (%@ iš %@ MB).";
+"You can dictate now. Checking the full speech model." = "Jau galite diktuoti. Tikrinamas visas kalbos modelis.";
+"The full speech model will take over after this dictation." = "Visas kalbos modelis perims darbą po šio diktavimo.";
+"Using the starter speech model. The full model didn’t download." = "Naudojamas pradinis kalbos modelis. Viso modelio atsisiųsti nepavyko.";

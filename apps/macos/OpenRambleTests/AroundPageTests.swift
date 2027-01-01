@@ -93,6 +93,71 @@ final class AroundPageTests: XCTestCase {
         XCTAssertFalse(AroundWait.offersCancel(acts: [.install]))
     }
 
+    /// While the large speech model downloads and the small 14 MB speaker model
+    /// is already on disk, the wait scene puts that time to work: offering the
+    /// "Only me" voice lesson and letting the person locate or change their key.
+    func testTheWaitStepOffersVoiceLessonAndKeyPracticeWhileDownloading() {
+        let downloading = ModelState.downloading(receivedBytes: 120_000_000, totalBytes: 908_000_000)
+        let verifying = ModelState.verifying(checked: 0, total: 1)
+        let ready = ModelState.ready(directory: URL(fileURLWithPath: "/tmp"))
+
+        XCTAssertTrue(AroundWait.offersVoiceLesson(
+            modelState: downloading,
+            isDiarizationAvailable: true,
+            diarizationState: ready,
+            microphoneGranted: true,
+            knowsVoice: false
+        ))
+        XCTAssertTrue(AroundWait.offersVoiceLesson(
+            modelState: verifying,
+            isDiarizationAvailable: true,
+            diarizationState: ready,
+            microphoneGranted: true,
+            knowsVoice: false
+        ))
+        XCTAssertFalse(AroundWait.offersVoiceLesson(
+            modelState: downloading,
+            isDiarizationAvailable: true,
+            diarizationState: downloading,
+            microphoneGranted: true,
+            knowsVoice: false
+        ), "speaker model still downloading")
+        XCTAssertFalse(AroundWait.offersVoiceLesson(
+            modelState: downloading,
+            isDiarizationAvailable: true,
+            diarizationState: ready,
+            microphoneGranted: false,
+            knowsVoice: false
+        ), "microphone not granted")
+        XCTAssertFalse(AroundWait.offersVoiceLesson(
+            modelState: downloading,
+            isDiarizationAvailable: true,
+            diarizationState: ready,
+            microphoneGranted: true,
+            knowsVoice: true
+        ), "voice already known")
+        XCTAssertFalse(AroundWait.offersVoiceLesson(
+            modelState: ready,
+            isDiarizationAvailable: true,
+            diarizationState: ready,
+            microphoneGranted: true,
+            knowsVoice: false
+        ), "speech model already ready")
+        XCTAssertFalse(AroundWait.offersVoiceLesson(
+            modelState: .failed(.download("offline")),
+            isDiarizationAvailable: true,
+            diarizationState: ready,
+            microphoneGranted: true,
+            knowsVoice: false
+        ), "download failed; Retry owns the primary button")
+
+        XCTAssertTrue(AroundWait.showsKeyPractice(for: downloading))
+        XCTAssertTrue(AroundWait.showsKeyPractice(for: verifying))
+        XCTAssertFalse(AroundWait.showsKeyPractice(for: .notInstalled))
+        XCTAssertFalse(AroundWait.showsKeyPractice(for: ready))
+        XCTAssertFalse(AroundWait.showsKeyPractice(for: .failed(.download("offline"))))
+    }
+
     func testWhoeverComesToRambleIsShownAround() {
         let window = WindowModel()
         window.carryOut(.page(.welcome))

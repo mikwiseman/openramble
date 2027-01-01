@@ -817,3 +817,10 @@
 "Someone else was talking. Ramble can leave out most of that." = "מישהו אחר דיבר. ‏Ramble יכול לסנן את רוב מה שהוא אמר.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "מישהו אחר דיבר. כדאי להוסיף את הקול שלך, ואז Ramble יסנן את רוב מה שאחרים אומרים.";
 "Only a guess from your lips. Not pasted." = "רק ניחוש לפי השפתיים שלך. לא הודבק.";
+
+/* FirstMinuteModelPolicy */
+"You can dictate now. The full speech model is downloading." = "אפשר להכתיב כבר עכשיו. מודל הדיבור המלא יורד כעת.";
+"You can dictate now. The full speech model is downloading (%@ of %@ MB)." = "אפשר להכתיב כבר עכשיו. מודל הדיבור המלא יורד כעת (%@ מתוך %@ מ״ב).";
+"You can dictate now. Checking the full speech model." = "אפשר להכתיב כבר עכשיו. בודק את מודל הדיבור המלא.";
+"The full speech model will take over after this dictation." = "מודל הדיבור המלא ייכנס לפעולה אחרי ההכתבה הזו.";
+"Using the starter speech model. The full model didn’t download." = "פועל עם מודל הדיבור הראשוני. המודל המלא לא ירד.";

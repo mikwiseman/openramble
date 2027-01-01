@@ -817,3 +817,10 @@
 "Someone else was talking. Ramble can leave out most of that." = "Joku muu puhui. Ramble voi jättää suurimman osan siitä pois.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Joku muu puhui. Lisää äänesi, niin Ramble jättää pois suurimman osan muiden puheesta.";
 "Only a guess from your lips. Not pasted." = "Pelkkä arvaus huuliltasi. Ei sijoitettu.";
+
+/* FirstMinuteModelPolicy */
+"You can dictate now. The full speech model is downloading." = "Voit sanella jo nyt. Täyttä puhemallia ladataan.";
+"You can dictate now. The full speech model is downloading (%@ of %@ MB)." = "Voit sanella jo nyt. Täyttä puhemallia ladataan (%@ / %@ Mt).";
+"You can dictate now. Checking the full speech model." = "Voit sanella jo nyt. Tarkistetaan täyttä puhemallia.";
+"The full speech model will take over after this dictation." = "Täysi puhemalli otetaan käyttöön tämän sanelun jälkeen.";
+"Using the starter speech model. The full model didn’t download." = "Käytössä on pieni aloitusmalli. Täyden mallin lataus epäonnistui.";

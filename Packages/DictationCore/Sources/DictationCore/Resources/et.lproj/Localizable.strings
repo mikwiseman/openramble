@@ -817,3 +817,10 @@
 "Someone else was talking. Ramble can leave out most of that." = "Keegi teine rääkis. Ramble saab suurema osa sellest välja jätta.";
 "Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Keegi teine rääkis. Lisage oma hääl ja Ramble jätab välja suurema osa teiste jutust.";
 "Only a guess from your lips. Not pasted." = "Ainult oletus teie huulte järgi. Ei kleebitud.";
+
+/* FirstMinuteModelPolicy */
+"You can dictate now. The full speech model is downloading." = "Saate juba dikteerida. Täielikku kõnemudelit laaditakse alla.";
+"You can dictate now. The full speech model is downloading (%@ of %@ MB)." = "Saate juba dikteerida. Täielikku kõnemudelit laaditakse alla (%@ / %@ MB).";
+"You can dictate now. Checking the full speech model." = "Saate juba dikteerida. Täielikku kõnemudelit kontrollitakse.";
+"The full speech model will take over after this dictation." = "Täielik kõnemudel võtab üle pärast seda dikteerimist.";
+"Using the starter speech model. The full model didn’t download." = "Kasutusel on esialgne kõnemudel. Täieliku mudeli allalaadimine ebaõnnestus.";
