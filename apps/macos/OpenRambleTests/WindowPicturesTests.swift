@@ -708,6 +708,60 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    /// What a third Russian dictation brings, and the line while it downloads.
+    func testTheBetterRussianOnHome() async throws {
+        #if arch(arm64)
+        for (language, look) in [
+            (AppLanguage.english, Look(size: Look.wide, isDark: false)), (.russian, Look(size: Look.narrow, isDark: true)),
+            (.german, Look(size: Look.smallest, isDark: false)), (.hebrew, Look(size: Look.wide, isDark: true)),
+        ] {
+            L10n.shared.language = language
+            let world = try await makeWorld(.ordinary)
+            let state = world.state
+            // GitHub's Macs have less than the 16 GB that the model needs.
+            state.voicePack.open(VoicePackStore(
+                modelsRoot: try AppPaths(root: world.harness.root).models(),
+                downloader: world.harness.downloader, memory: 16 << 30
+            ))
+            await state.voicePack.refresh()
+            state.dismissWhatsNewCard()
+            state.homeOffer = VoiceOffer(kind: .betterRussian, megabytes: 867)
+            XCTAssertNotNil(state.shownHomeOffer)
+            let stage = try await show(world, look)
+            try await see("home-better-russian-\(language.rawValue)", on: stage) { $0.go(to: .home) }
+            state.openVoiceOffer(.betterRussian)
+            try await wait("it is on its way") { state.russianGetsBetter?.isOnItsWay == true }
+            try await see("home-better-russian-comes-\(language.rawValue)", on: stage)
+        }
+        #endif
+    }
+
+    /// While the speech model downloads, the small speaker model is here already.
+    func testTheWaitOffersTheVoice() async throws {
+        for (language, look) in [
+            (AppLanguage.english, Look(size: Look.wide, isDark: false)), (.russian, Look(size: Look.narrow, isDark: true)),
+            (.german, Look(size: Look.smallest, isDark: false)),
+        ] {
+            L10n.shared.language = language
+            let world = try await makeWorld(.firstRun)
+            let state = world.state
+            world.harness.permissions.microphoneGranted = true
+            state.refreshPermissions()
+            try world.harness.installDiarizationModelMarker()
+            await state.refreshModelState()
+            try await wait("the speech model is on its way") {
+                if case .downloading = state.modelState { true } else { false }
+            }
+            XCTAssertTrue(AroundWait.offersVoiceLesson(
+                modelState: state.modelState, isDiarizationAvailable: state.isDiarizationModelAvailable,
+                diarizationState: state.diarizationModelState, microphoneGranted: state.microphoneGranted,
+                knowsVoice: state.knowsVoice
+            ), "\(state.modelState), \(state.diarizationModelState)")
+            let stage = try await show(world, look)
+            try await see("around-wait-voice-\(language.rawValue)", on: stage) { $0.walk(to: .wait) }
+        }
+    }
+
     /// Home as this version has it, with everything that rests left out.
     func testHomeAsItShips() async throws {
         for (language, look) in [
