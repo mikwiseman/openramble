@@ -1351,7 +1351,7 @@ final class OverlayPanelSizeTests: XCTestCase {
         XCTAssertTrue(model.isPointedAt)
         XCTAssertEqual(pointed, [true])
         XCTAssertEqual(model.content.livePreview, "Words from a pause")
-        XCTAssertEqual(overlay.activePanel?.sharingType, .none)
+        XCTAssertEqual(overlay.activePanel?.sharingType, NSWindow.SharingType.none)
 
         // Leaving collapses words and restores capturability.
         overlay.pointerMoved(to: CGPoint(x: freshPanel.frame.maxX + 60, y: freshPanel.frame.minY - 60))

@@ -136,7 +136,7 @@ final class LiveWordsTests: XCTestCase {
         await fulfillment(of: [startedLateLook], timeout: 5)
         clock.advance(by: LiveWordsPeek.linger)
         await fulfillment(of: [cancelledLateLook], timeout: 5)
-        await untilTrue("looks turned off after linger") { looksEnabled.value == [true, false] }
+        await untilTrue("looks turned off after linger") { @Sendable in looksEnabled.value == [true, false] }
 
         // Looks submitted after expiry are ignored.
         live.submit(.look(samples: Self.audio(2), baseOffset: 6 * Self.second))
