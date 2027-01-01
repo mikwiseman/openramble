@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Записей пока нет";
+"No dictations with “%@”." = "Нет диктовок с «%@».";
+"No recordings with “%@”." = "Нет записей с «%@».";
 
 /* SettingsShortcuts */
 "Both" = "И то и другое";

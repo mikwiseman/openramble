@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Inga inspelningar än";
+"No dictations with “%@”." = "Inga dikteringar med ”%@”.";
+"No recordings with “%@”." = "Inga inspelningar med ”%@”.";
 
 /* SettingsShortcuts */
 "Both" = "Båda";

@@ -192,6 +192,57 @@ final class WindowPicturesTests: XCTestCase {
         }
     }
 
+    func testTheThreeKindsOfList() async throws {
+        let world = try await makeWorld(.ordinary)
+        // Give the two saved recordings different signs in this set of pictures.
+        var film = try XCTUnwrap(world.state.recordings.last)
+        film.captureKind = .screen
+        try XCTUnwrap(world.state.meetingStore).write(film)
+        world.state.reloadRecordings()
+        for language in [AppLanguage.english, .russian, .german, .hebrew] {
+            L10n.shared.language = language
+            for look in looks + [Look(size: Look.smallest, isDark: language == .hebrew || language == .russian)] {
+                let stage = try await show(world, look)
+                let name = "list-\(language.rawValue)"
+                stage.change { $0.isListHidden = false }
+                for scope in LibraryScope.allCases {
+                    try await see("\(name)-\(scope.rawValue)", on: stage) { $0.scope = scope }
+                    XCTAssertNotNil(stage.list)
+                }
+                // The train is in a dictation only. Show all leaves the query in place.
+                stage.change { $0.search.query = "platform" }
+                try await wait("the answer about the train") { stage.model.search.hasAnswer }
+                try await see("\(name)-empty", on: stage)
+                XCTAssertEqual(stage.model.scope, .recordings)
+                XCTAssertEqual(stage.sidebarRows, 1)
+                stage.change { $0.scope = .all }
+                try await stage.settle(for: false)
+                XCTAssertEqual(stage.model.search.query, "platform")
+                XCTAssertGreaterThan(try XCTUnwrap(stage.sidebarRows), 1)
+            }
+        }
+    }
+
+    func testChangingKindsKeepsTheChoiceAndLosingAKindShowsTheRest() async throws {
+        let world = try await makeWorld(.ordinary)
+        let stage = try await show(world, Look(size: Look.narrow, isDark: false))
+        let dictation = WindowWorld.Said.calm.id, recording = WindowWorld.Said.shop.id
+        stage.change {
+            $0.isListHidden = false
+            $0.go(to: .said([dictation, recording]))
+        }
+        try await stage.settle(for: false)
+        stage.change { $0.scope = .dictations }
+        try await stage.settle(for: false)
+        XCTAssertEqual(stage.model.shownChoice(in: world.state), [dictation])
+        XCTAssertEqual(stage.model.page.chosen, [dictation, recording])
+        XCTAssertNotNil(stage.list)
+        world.state.deleteHistoryEntries(Set(world.state.history.map(\.id)))
+        try await stage.settle(for: false)
+        XCTAssertEqual(stage.model.scope, .all)
+        XCTAssertEqual(stage.model.page.chosen, [recording])
+    }
+
     func testSearch() async throws {
         let world = try await makeWorld(.ordinary)
         for look in looks {
@@ -1169,6 +1220,9 @@ final class WindowPicturesTests: XCTestCase {
         for (name, page) in pages {
             try await time(name, limit: Limit.page, clock) { shown.change { $0.go(to: page) } }
             try check(name, on: shown)
+        }
+        for scope in [LibraryScope.recordings, .dictations, .all] {
+            try await time(scope.rawValue, limit: Limit.page, clock) { shown.change { $0.scope = scope } }
         }
 
         // From one to the next, as the arrow keys do it. The middle one counts:

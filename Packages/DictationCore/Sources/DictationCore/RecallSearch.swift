@@ -27,7 +27,7 @@ public final class RecallSearch {
     @ObservationIgnored private var looking: Task<Void, Never>?
     /// The words that `results` are about. While somebody types they are a
     /// letter or two behind.
-    @ObservationIgnored private var answered: String?
+    private var answered: String?
     @ObservationIgnored private var waiting: (@MainActor () -> Void)?
 
     /// `pause` is how long the words must stand still before they are looked
@@ -39,6 +39,10 @@ public final class RecallSearch {
 
     public var isBlank: Bool { query.allSatisfy(\.isWhitespace) }
 
+    /// The rows may still be the answer to earlier words. A note quoting the
+    /// query must wait, even when the two answers are both empty.
+    public var hasAnswer: Bool { answered == query }
+
     /// The same words again, in a library that has changed.
     public func lookAgain() { look() }
 
@@ -46,7 +50,7 @@ public final class RecallSearch {
     /// comes. Other words forget it.
     public func whenAnswered(_ act: @escaping @MainActor () -> Void) {
         guard !isBlank else { return }
-        if answered == query { act() } else { waiting = act }
+        if hasAnswer { act() } else { waiting = act }
     }
 
     private func look() {

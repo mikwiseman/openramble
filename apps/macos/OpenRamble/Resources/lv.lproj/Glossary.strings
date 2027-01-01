@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Vēl nav ierakstu";
+"No dictations with “%@”." = "Nav diktātu ar “%@”.";
+"No recordings with “%@”." = "Nav ierakstu ar “%@”.";
 
 /* SettingsShortcuts */
 "Both" = "Abas";

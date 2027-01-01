@@ -71,6 +71,23 @@ final class RecallSearchTests: XCTestCase {
         XCTAssertEqual(opened, [1, 2], "the answer is here")
     }
 
+    /// Two different queries can both find nothing. A note quoting the second
+    /// one has to wait for its own answer, even when the rows never change.
+    func testAnEmptyAnswerBelongsToOneQuery() async {
+        let search = RecallSearch { _ in RecallResults.none }
+        for query in ["lamp", "lamp shade"] {
+            search.query = query
+            XCTAssertFalse(search.hasAnswer)
+            await withCheckedContinuation { done in
+                search.whenAnswered { done.resume() }
+            }
+            XCTAssertTrue(search.hasAnswer)
+            XCTAssertEqual(search.results, RecallResults.none)
+        }
+        search.query = ""
+        XCTAssertFalse(search.hasAnswer)
+    }
+
     func testOtherWordsForgetTheReturn() async {
         let search = RecallSearch(pause: .milliseconds(20)) { _ in RecallResults.none }
         var isOpened = false

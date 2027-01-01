@@ -76,6 +76,45 @@ final class WindowListTests: XCTestCase {
         XCTAssertEqual(contents([calm, lease], [shop, talk], scope: .recordings).order, [shop.id, talk.id])
         XCTAssertEqual(contents([calm, lease], [shop, talk], found: [lease.id, shop.id]).order, [shop.id, lease.id])
         XCTAssertTrue(contents([calm], [shop], found: []).isEmpty)
+        let matches: Set<UUID> = [calm.id, shop.id]
+        let near = [talk.id, lease.id]
+        XCTAssertEqual(
+            contents([calm, lease], [shop, talk], scope: .recordings, found: matches, similar: near).order,
+            [shop.id, talk.id]
+        )
+        XCTAssertEqual(
+            contents([calm, lease], [shop, talk], scope: .dictations, found: matches, similar: near).order,
+            [calm.id, lease.id]
+        )
+    }
+
+    func testTheChoiceDependsOnTheLibraryBeforeSearching() {
+        let entry = said("calm", now), shop = recorded("shop", now)
+        XCTAssertFalse(LibraryScope.canChoose([], []))
+        XCTAssertFalse(LibraryScope.canChoose([entry], []))
+        XCTAssertFalse(LibraryScope.canChoose([], [shop]))
+        XCTAssertTrue(LibraryScope.canChoose([entry], [shop]))
+        XCTAssertTrue(contents([entry], [shop], scope: .recordings, found: [entry.id]).isEmpty)
+    }
+
+    func testArrowsFollowTheWordsInEitherDirectionAndStopAtTheEnds() {
+        for rtl in [false, true] {
+            let words = rtl ? Array(LibraryScope.allCases.reversed()) : LibraryScope.allCases
+            for (index, word) in words.enumerated() {
+                XCTAssertEqual(word.moved(right: true, rightToLeft: rtl), words[min(index + 1, 2)])
+                XCTAssertEqual(word.moved(right: false, rightToLeft: rtl), words[max(index - 1, 0)])
+            }
+        }
+    }
+
+    @MainActor
+    func testClosingTheWindowKeepsTheKindButDropsTheSearch() {
+        let window = WindowModel()
+        window.scope = .dictations
+        window.search.query = "lamp"
+        window.close()
+        XCTAssertTrue(window.search.isBlank)
+        XCTAssertEqual(window.scope, .dictations)
     }
 
     func testWhatIsSimilarStandsLastAndTheClosestFirst() {
@@ -163,6 +202,7 @@ final class WindowListTests: XCTestCase {
         let words = RowWords(said("Move dinner to seven", date(9, 9), app: "Messages"), isCovered: false)
         XCTAssertEqual(words.head, "Move dinner to seven")
         XCTAssertEqual(words.place, "Messages")
+        XCTAssertNil(words.placeSymbol)
         XCTAssertTrue(words.spokenValue.hasPrefix("Move dinner to seven, "))
         XCTAssertTrue(words.spokenValue.hasSuffix(", Messages"))
         XCTAssertNil(RowWords(said("Move", date(9, 9), app: " "), isCovered: false).place)
@@ -223,6 +263,10 @@ final class WindowListTests: XCTestCase {
         let shop = RowWords(recorded("Plans for the new shop", date(9, 9)), isCovered: false)
         XCTAssertEqual(shop.head, "Plans for the new shop")
         XCTAssertEqual(shop.place, RecordingTime.brief(1860))
+        XCTAssertEqual(shop.placeSymbol, "waveform")
+        var screen = recorded(nil, date(9, 8))
+        screen.captureKind = .screen
+        XCTAssertEqual(RowWords(screen, isCovered: true).placeSymbol, "display")
         XCTAssertNil(shop.warning)
 
         let nameless = RowWords(recorded(nil, date(9, 9), end: .diskFull), isCovered: false)
@@ -256,6 +300,7 @@ final class WindowListTests: XCTestCase {
         XCTAssertEqual(finds.suffix(2), [.word("Keycloak"), .word("Under the mat")])
         XCTAssertEqual(finds.filter { $0 == .word("Keycloak") }.count, 1)
         XCTAssertTrue(ListFind.matching("  ", words: words, snippets: snippets).isEmpty)
+        XCTAssertTrue(ListFind.matching("key", words: words, snippets: snippets, scope: .recordings).isEmpty)
     }
 
     func testNoMoreThanFiveStandAboveWhatWasSaid() {
@@ -265,13 +310,16 @@ final class WindowListTests: XCTestCase {
 
     func testAnEmptyListSaysWhy() {
         func note(_ isSearching: Bool, _ hasAnswer: Bool, _ isEmpty: Bool, _ scope: LibraryScope = .all) -> String? {
-            ListIndex.note(isSearching: isSearching, hasAnswer: hasAnswer, isEmpty: isEmpty, scope: scope)
+            ListIndex.note(query: isSearching ? "  window " : "", hasAnswer: hasAnswer, isEmpty: isEmpty, scope: scope)
         }
         XCTAssertNil(note(false, false, false))
-        XCTAssertEqual(note(false, false, true), "No dictations yet")
-        XCTAssertEqual(note(false, false, true, .recordings), "No recordings yet")
+        XCTAssertEqual(note(false, false, true), L10n.tr("No dictations yet"))
+        XCTAssertEqual(note(false, false, true, .recordings), L10n.mac("No recordings yet"))
         XCTAssertNil(note(true, false, true), "the answer is on its way")
-        XCTAssertEqual(note(true, true, true), "Nothing found")
+        XCTAssertEqual(note(true, true, true), L10n.tr("Nothing found"))
+        XCTAssertNil(note(true, false, true, .recordings))
+        XCTAssertEqual(note(true, true, true, .recordings), L10n.mac("No recordings with “%@”.", "window"))
+        XCTAssertEqual(note(true, true, true, .dictations), L10n.mac("No dictations with “%@”.", "window"))
         XCTAssertNil(note(true, true, false))
     }
 }

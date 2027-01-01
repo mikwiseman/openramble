@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Brak nagrań";
+"No dictations with “%@”." = "Brak dyktowań z „%@”.";
+"No recordings with “%@”." = "Brak nagrań z „%@”.";
 
 /* SettingsShortcuts */
 "Both" = "Jedno i drugie";

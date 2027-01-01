@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Još nema snimaka";
+"No dictations with “%@”." = "Nema diktata s „%@“.";
+"No recordings with “%@”." = "Nema snimaka s „%@“.";
 
 /* SettingsShortcuts */
 "Both" = "Oboje";

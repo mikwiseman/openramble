@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "אין עדיין הקלטות";
+"No dictations with “%@”." = "אין הכתבות עם ״%@״.";
+"No recordings with “%@”." = "אין הקלטות עם ״%@״.";
 
 /* SettingsShortcuts */
 "Both" = "שניהם";

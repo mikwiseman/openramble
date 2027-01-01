@@ -13,6 +13,19 @@ enum LibraryScope: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
+    /// Count the two stores before a search. The live row always stands apart.
+    static func canChoose(_ dictations: [HistoryEntry], _ recordings: [MeetingRecordingMetadata]) -> Bool {
+        !dictations.isEmpty && !recordings.isEmpty
+    }
+
+    /// Left and right are physical keys. The words follow the language.
+    func moved(right: Bool, rightToLeft: Bool) -> Self {
+        let words = Self.allCases
+        guard let here = words.firstIndex(of: self) else { return self }
+        let next = here + (right == rightToLeft ? -1 : 1)
+        return words.indices.contains(next) ? words[next] : self
+    }
+
     var title: String {
         switch self {
         case .all: return L10n.tr("All")

@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Għad m’hemmx reġistrazzjonijiet";
+"No dictations with “%@”." = "M’hemmx dettaturi bi “%@”.";
+"No recordings with “%@”." = "M’hemmx reġistrazzjonijiet bi “%@”.";
 
 /* SettingsShortcuts */
 "Both" = "It-tnejn";

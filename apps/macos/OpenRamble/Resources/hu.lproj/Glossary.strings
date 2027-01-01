@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Még nincsenek felvételek";
+"No dictations with “%@”." = "Egy diktálásban sem szerepel „%@”.";
+"No recordings with “%@”." = "Egy felvételen sem szerepel „%@”.";
 
 /* SettingsShortcuts */
 "Both" = "Mindkettő";

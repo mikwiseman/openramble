@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Încă nu există înregistrări";
+"No dictations with “%@”." = "Nicio dictare cu „%@”.";
+"No recordings with “%@”." = "Nicio înregistrare cu „%@”.";
 
 /* SettingsShortcuts */
 "Both" = "Ambele";

@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Salvestisi pole veel";
+"No dictations with “%@”." = "Ükski dikteerimine ei sisalda „%@“.";
+"No recordings with “%@”." = "Ükski salvestis ei sisalda „%@“.";
 
 /* SettingsShortcuts */
 "Both" = "Mõlemad";

@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Įrašų dar nėra";
+"No dictations with “%@”." = "Nėra diktavimų su „%@“.";
+"No recordings with “%@”." = "Nėra įrašų su „%@“.";
 
 /* SettingsShortcuts */
 "Both" = "Abu";

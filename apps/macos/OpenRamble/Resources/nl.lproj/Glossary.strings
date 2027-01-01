@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Nog geen opnamen";
+"No dictations with “%@”." = "Geen dictaten met ‘%@’.";
+"No recordings with “%@”." = "Geen opnamen met ‘%@’.";
 
 /* SettingsShortcuts */
 "Both" = "Allebei";

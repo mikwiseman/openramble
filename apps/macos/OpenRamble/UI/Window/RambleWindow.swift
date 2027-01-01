@@ -447,6 +447,10 @@ private struct FollowsTheApp: ViewModifier {
                 state.forgetHistorySearch()
             }
             .onReceive(player.$isPlaying) { state.isPlayingBack = $0 }
+            // The library may lose its last recording or dictation while the list is hidden.
+            .onChange(of: LibraryScope.canChoose(state.history, state.recordings), initial: true) { _, canChoose in
+                if !canChoose { window.scope = .all }
+            }
             // The search outlives the sidebar. A correction can change only a transcript.
             .onChange(of: state.history) { refreshSearch() }
             .onChange(of: state.recordings) { refreshSearch() }

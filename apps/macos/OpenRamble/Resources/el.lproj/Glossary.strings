@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Δεν υπάρχουν εγγραφές ακόμη";
+"No dictations with “%@”." = "Καμία υπαγόρευση με «%@».";
+"No recordings with “%@”." = "Καμία εγγραφή με «%@».";
 
 /* SettingsShortcuts */
 "Both" = "Και τα δύο";

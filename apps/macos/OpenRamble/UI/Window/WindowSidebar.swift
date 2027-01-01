@@ -4,6 +4,7 @@ import SwiftUI
 /// What has the keyboard at the left of the window.
 enum ListFocus: Hashable {
     case search, list
+    case kind(LibraryScope)
 }
 
 /// Everything that was said, with the search above it and the three places.
@@ -14,8 +15,10 @@ struct WindowSidebar: View {
     @State private var list = ListModel()
     @FocusState private var focus: ListFocus?
     @Environment(\.windowShape) private var shape
+    @Environment(\.layoutDirection) private var direction
 
     var body: some View {
+        let canChoose = LibraryScope.canChoose(state.history, state.recordings)
         VStack(spacing: 0) {
             // The window's own three buttons and the one that hides the list.
             Color.clear.frame(height: WindowSize.bar)
@@ -23,7 +26,6 @@ struct WindowSidebar: View {
                 text: Binding(get: { window.search.query }, set: { window.search.query = $0 }),
                 focus: $focus,
                 focusedValue: .search,
-                filter: Binding(get: { window.scope }, set: { window.scope = $0 }),
                 onSubmit: { list.openFirst(state, window, player) { focus = .list } },
                 onDownArrow: {
                     focus = .list
@@ -35,9 +37,8 @@ struct WindowSidebar: View {
             PlaceRows(window: window)
                 .padding(.horizontal, 12)
                 .padding(.top, 12)
-            if window.scope != .all {
-                FilterPill(title: window.scope.title) { window.scope = .all }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            if canChoose {
+                ListKinds(scope: $window.scope, focus: $focus)
                     .padding(.horizontal, 12)
                     .padding(.top, 12)
             }
@@ -45,6 +46,27 @@ struct WindowSidebar: View {
         }
         .background { if shape.isListBeside { SidebarGround() } }
         .modifier(TakesTheKeyboard(window: window, list: list, focus: $focus))
+        .onKeyPress(keys: [.leftArrow, .rightArrow], phases: [.down, .repeat]) { press in
+            guard canChoose, list.naming == nil,
+                  press.modifiers.intersection([.command, .option, .control, .shift]).isEmpty
+            else { return .ignored }
+            return move(right: press.key == .rightArrow)
+        }
+    }
+
+    /// The list has the keyboard on opening. The first arrow can reach the
+    /// switch from there, but a caret keeps its arrows.
+    private func move(right: Bool) -> KeyPress.Result {
+        let word: LibraryScope
+        switch focus {
+        case .kind(let kind): word = kind
+        case .list: word = window.scope
+        case .search, nil: return .ignored
+        }
+        let next = word.moved(right: right, rightToLeft: direction == .rightToLeft)
+        window.scope = next
+        focus = .kind(next)
+        return .handled
     }
 }
 
@@ -89,8 +111,6 @@ struct SearchWell<Focus: Hashable>: View {
     @Binding var text: String
     let focus: FocusState<Focus>.Binding
     let focusedValue: Focus
-    /// Which half of the list is shown.
-    let filter: Binding<LibraryScope>
     /// Return.
     var onSubmit: (() -> Void)?
     /// Down arrow while the caret is in the field.
@@ -116,19 +136,15 @@ struct SearchWell<Focus: Hashable>: View {
             .onKeyPress(.downArrow) { onDownArrow?() ?? .ignored }
             .onExitCommand { leave() }
             .accessibilityLabel(title)
-            HStack(spacing: 0) {
-                if !text.isEmpty {
-                    ClearSearch {
-                        text = ""
-                        focus.wrappedValue = focusedValue
-                    }
+            if !text.isEmpty {
+                ClearSearch {
+                    text = ""
+                    focus.wrappedValue = focusedValue
                 }
-                FilterMenu(scope: filter)
             }
         }
         .padding(.leading, 12)
-        // The signs at the end stand in rounds of their own, as far from the end as from the edge.
-        .padding(.trailing, (WindowSize.row - SearchSign.size) / 2)
+        .padding(.trailing, text.isEmpty ? 12 : (WindowSize.row - SearchSign.size) / 2)
         .frame(height: WindowSize.row)
         .background(Bauspiel.Palette.well, in: shape)
         // The grey of the field comes on top of a dark desk that shines through the list. With this
@@ -173,59 +189,55 @@ private struct ClearSearch: View {
     }
 }
 
-/// Everything, or only the dictations or the recordings.
-private struct FilterMenu: View {
+/// Above the scrolling rows, so the same three words stay in reach during a search.
+private struct ListKinds: View {
     @Binding var scope: LibraryScope
-    @State private var isHovered = false
-    @FocusState private var isFocused: Bool
+    let focus: FocusState<ListFocus?>.Binding
+    @Namespace private var block
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
-        let name = L10n.tr("Show")
-        Menu {
-            Picker(name, selection: $scope) {
-                ForEach(LibraryScope.allCases) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-        } label: {
-            // An icon hides itself from a screen reader, and a menu whose whole
-            // label is hidden goes with it.
-            ToolIcon(symbol: "line.3.horizontal.decrease", size: 16)
-                .accessibilityHidden(false)
-                .foregroundStyle(isHovered || scope != .all ? Bauspiel.Palette.ink : Bauspiel.Palette.secondary)
-                .frame(width: SearchSign.size, height: SearchSign.size)
-                .contentShape(.circle)
+        // A whole line at its natural width. Give up space before type size.
+        ViewThatFits(in: .horizontal) {
+            line(WindowType.button, side: 12)
+            line(WindowType.button, side: 6)
+            line(WindowType.smallStrong, side: 6)
+            line(WindowType.tiny, side: 4)
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .focused($isFocused)
-        .modifier(FocusRing(shape: .circle, isShown: isFocused))
-        .onHover { isHovered = $0 }
-        .help("\(name): \(scope.title)")
-        .accessibilityLabel(name)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L10n.tr("Show"))
         .accessibilityValue(scope.title)
-    }
-}
-
-/// Only a part of the list is shown, and a press shows the rest again.
-private struct FilterPill: View {
-    let title: String
-    let act: () -> Void
-
-    var body: some View {
-        Button(action: act) {
-            HStack(spacing: 6) {
-                Text(title)
-                ToolIcon(symbol: "xmark", size: 12).foregroundStyle(Bauspiel.Palette.secondary)
+        // A click while typing leaves the caret alone. Once the switch has
+        // the keyboard, its ring follows a change made elsewhere too.
+        .onChange(of: scope) { _, kind in
+            if case let .kind(previous) = focus.wrappedValue, previous != kind {
+                focus.wrappedValue = .kind(kind)
             }
         }
-        .buttonStyle(.pill(.soft, height: 28))
-        // It stands in the list, which is glass itself.
-        .environment(\.pillsLieFlat, true)
-        .help(L10n.tr("Show all"))
-        .accessibilityHint(L10n.tr("Show all"))
+        .onKeyPress(.downArrow) {
+            focus.wrappedValue = .list
+            return .handled
+        }
+        .onKeyPress(.upArrow) {
+            focus.wrappedValue = .search
+            return .handled
+        }
+    }
+
+    private func line(_ role: WindowType.Role, side: CGFloat) -> some View {
+        HStack(spacing: 0) {
+            ForEach(LibraryScope.allCases) { kind in
+                TextTab(
+                    title: kind.title, role: role, isChosen: kind == scope,
+                    block: block, isFocused: focus.wrappedValue == .kind(kind), side: side
+                ) { scope = kind }
+                .focused(focus, equals: .kind(kind))
+            }
+        }
+        .fixedSize()
+        .padding(TextTab.inset)
+        .background(Bauspiel.Palette.well, in: .capsule)
+        .animation(still ? nil : Bauspiel.Motion.slide, value: scope)
     }
 }
 

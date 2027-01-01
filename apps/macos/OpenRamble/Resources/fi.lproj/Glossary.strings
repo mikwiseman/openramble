@@ -71,6 +71,8 @@
 
 /* ListIndex */
 "No recordings yet" = "Ei vielä tallenteita";
+"No dictations with “%@”." = "Ei saneluja haulla ”%@”.";
+"No recordings with “%@”." = "Ei tallenteita haulla ”%@”.";
 
 /* SettingsShortcuts */
 "Both" = "Molemmat";
