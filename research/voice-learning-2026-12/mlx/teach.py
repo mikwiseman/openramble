@@ -161,14 +161,14 @@ def add(a, b, times):
 class Steps:
     """AdamW without decay, as PyTorch computes it, after the gradient is cut to MOST."""
 
-    def __init__(self, p):
-        self.n, self.m, self.v = 0, p, p        # p is all zeros at the start
+    def __init__(self, p, rate=RATE):
+        self.n, self.m, self.v, self.rate = 0, p, p, rate        # p is all zeros at the start
 
     def __call__(self, p, g):
         long = mx.sqrt(sum((x ** 2).sum() for x in g.values()))
         g = {k: x * mx.minimum(1, MOST / (long + 1e-6)) for k, x in g.items()}
         self.n += 1
-        rate = RATE * min(1, self.n / WARM)
+        rate = self.rate * min(1, self.n / WARM)
         self.m = {k: .9 * self.m[k] + .1 * g[k] for k in g}
         self.v = {k: .999 * self.v[k] + .001 * g[k] ** 2 for k in g}
         p = {k: p[k] - rate * (self.m[k] / (1 - .9 ** self.n)) / (mx.sqrt(self.v[k] / (1 - .999 ** self.n)) + 1e-8) for k in p}

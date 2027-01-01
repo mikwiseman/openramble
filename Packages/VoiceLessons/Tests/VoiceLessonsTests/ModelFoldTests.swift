@@ -49,6 +49,22 @@ private struct Tiny {
         return url
     }
 
+    @Test func aWholeTableIsWrittenAnew() throws {
+        let from = try folder().appendingPathComponent("m"), to = from.appendingPathExtension("new"), name = "enc.pre_encode.out.weight"
+        #expect(FileManager.default.createFile(atPath: from.path, contents: Tiny().data))
+        try ModelFold.write(tables: [name], from: from, to: to) { $1.map { $0 * 3 + 0.25 } }
+        let (old, new) = (try SpeechModelFile(from), try SpeechModelFile(to))
+        // The largest number of each 32 is 127 steps, so nothing is further off than half a step, and a little for the step's own rounding.
+        let (was, now) = (try old.values(name), try new.values(name))
+        for row in 0..<32 {
+            let wanted = was[(32 * row)..<(32 * row + 32)].map { $0 * 3 + 0.25 }, step = wanted.map(abs).max()! / 127
+            for (x, y) in zip(wanted, now[(32 * row)...]) { #expect(abs(x - y) <= 0.55 * step) }
+        }
+        #expect(try old.values("enc.pre_encode.out.bias") == new.values("enc.pre_encode.out.bias"))
+        #expect(throws: LessonError.broken("fold-size")) { try ModelFold.eightBits([Float](repeating: .nan, count: 32)) }
+        #expect(throws: LessonError.broken("fold-table")) { try ModelFold.write(tables: ["half"], from: from, to: to.appendingPathExtension("2")) { $1 } }
+    }
+
     @Test func aFileIsRead() throws {
         let at = try folder().appendingPathComponent("m")
         #expect(FileManager.default.createFile(atPath: at.path, contents: Tiny().data))

@@ -24,7 +24,7 @@ class Tiny:
     def heard(self, enc):
         return enc @ self.enc
 
-    def joint(self, heard, past):
+    def joint(self, heard, past, cells=None):
         y = mx.maximum(heard + past, 0) @ self.out
         return y[..., :7], y[..., 7:]
 

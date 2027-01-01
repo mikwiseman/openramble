@@ -21,7 +21,7 @@ SKIPPED = -50.      # the log chance in a cell that was not computed
 
 def chances(model, heard, past, ids, t, u, off=SIGMA):
     """Log chances in the cells (t[i], u[i]): blank, next piece (nothing is next after the last), the durations."""
-    piece, far = model.joint(heard[t], past[u])
+    piece, far = model.joint(heard[t], past[u], (t, u))
     piece = piece - mx.logsumexp(piece, axis=-1, keepdims=True) - off
     after = mx.array([*ids, 0])[u]
     return piece[:, model.blank], mx.take_along_axis(piece, after[:, None], axis=1)[:, 0], far - mx.logsumexp(far, axis=-1, keepdims=True)
