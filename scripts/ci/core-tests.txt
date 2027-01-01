@@ -43,6 +43,7 @@ RamblePauseAndCrashRecoveryTests
 RecordingCleanupTests
 RecordingRecoveryStoreTests
 RecoveredFileTests
+ScreenMovieWriterTests
 StreamedDictationTests
 TakeCancellationTests
 TakeSaveTests
