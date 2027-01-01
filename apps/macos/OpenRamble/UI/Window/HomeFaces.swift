@@ -414,31 +414,52 @@ private struct DownloadBar: View {
     }
 }
 
-/// Under Home's sentence while the better English comes. Whispering has no switch, so this is
-/// the one place that says what the download is for, and it goes when it is here.
+/// Under Home's sentence while a better language model comes. This is the one
+/// place on Home that says what the download is for, and it goes when it is here.
 struct WhispersGetBetter: View {
     var state: AppState
 
     var body: some View {
         if let download = state.whisperGetsBetter {
-            let words = download.isOnItsWay ? L10n.mac("Whispering works. This download makes it better in English.") : download.problem
-            VStack(spacing: 10) {
-                if let words {
-                    Text(words)
-                        .written(WindowType.text, Bauspiel.Palette.secondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if download.isOnItsWay {
-                    DownloadBar(name: words ?? "", download: download, side: .center)
-                } else {
-                    Button(L10n.tr("Try again")) { state.switchOnModel(for: .english) }.buttonStyle(.pill)
-                }
-            }
-            .frame(maxWidth: HomeFaces.widest)
-            .padding(.top, 20)
-            .saysAloud(download.isOnItsWay ? nil : download.problem)
+            progressRow(
+                download: download,
+                language: .english,
+                name: L10n.mac("Whispering works. This download makes it better in English."),
+                onItsWayWords: L10n.mac("Whispering works. This download makes it better in English.")
+            )
+        } else if let download = state.russianGetsBetter {
+            progressRow(
+                download: download,
+                language: .russian,
+                name: SecondEarWords.title(for: [.russian]),
+                onItsWayWords: L10n.tr("Dictation keeps working while it downloads.")
+            )
         }
+    }
+
+    private func progressRow(
+        download: OneDownload,
+        language: SecondEar.Language,
+        name: String,
+        onItsWayWords: String
+    ) -> some View {
+        let words = download.isOnItsWay ? onItsWayWords : download.problem
+        return VStack(spacing: 10) {
+            if let words {
+                Text(words)
+                    .written(WindowType.text, Bauspiel.Palette.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if download.isOnItsWay {
+                DownloadBar(name: name, download: download, side: .center)
+            } else {
+                Button(L10n.tr("Try again")) { state.switchOnModel(for: language) }.buttonStyle(.pill)
+            }
+        }
+        .frame(maxWidth: HomeFaces.widest)
+        .padding(.top, 20)
+        .saysAloud(download.isOnItsWay ? nil : download.problem)
     }
 }
 

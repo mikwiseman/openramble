@@ -809,7 +809,7 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Dodajte svoj šapat i Ramble će ga bolje razumjeti kad drugi govore.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Šapćete? Ramble manje griješi kad upozna vaš šapat.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Šapćete na engleskom? Bolji govorni model manje griješi.";
-"Whispering in Russian? You can try a second speech model." = "Šapćete na ruskom? Možete isprobati drugi govorni model.";
+"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "Bolji govorni model za ruski manje griješi, osobito u buci i dok drugi govore.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble nije siguran da ste to bili vi. Nije zalijepljeno.";

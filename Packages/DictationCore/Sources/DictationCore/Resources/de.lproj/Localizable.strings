@@ -809,7 +809,7 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Füge dein Flüstern hinzu, und Ramble versteht es besser, wenn andere reden.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Du flüsterst? Ramble macht weniger Fehler, sobald es dein Flüstern kennt.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Flüsterst du auf Englisch? Ein besseres Sprachmodell macht weniger Fehler.";
-"Whispering in Russian? You can try a second speech model." = "Flüsterst du auf Russisch? Du kannst ein zweites Sprachmodell ausprobieren.";
+"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "Ein besseres Sprachmodell für Russisch macht weniger Fehler, besonders bei Lärm und wenn andere sprechen.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble ist nicht sicher, ob du das warst. Nicht eingesetzt.";

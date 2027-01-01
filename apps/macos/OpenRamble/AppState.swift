@@ -2657,6 +2657,7 @@ public final class AppState {
     @ObservationIgnored var homeOfferIsSeen = false
     @ObservationIgnored var homeOfferMadeAt: Date?
     @ObservationIgnored var voiceOfferCountVoices: (@Sendable ([Float]) async -> SpeakerVoiceCounts?)?
+    @ObservationIgnored var voiceOfferFreeSpaceBytes: (@Sendable () -> Int64?)?
     /// What Voice Lock finds in a sound; tests have no model for that.
     @ObservationIgnored var personInSound: (@Sendable ([Float]) async -> SpeakerConditioning?)?
 

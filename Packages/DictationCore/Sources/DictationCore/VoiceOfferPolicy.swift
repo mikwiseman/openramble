@@ -290,11 +290,15 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
     public var firstWhisper: Counter
     public var betterEnglish: Counter
     public var betterRussian: Counter
+    /// Completed Russian dictations observed before offering the Russian model,
+    /// capped at `RussianModelOfferPolicy.requiredDictations`.
+    public var russianDictations: Int
 
     public init(
         voice: Counter = Counter(), whisper: Counter = Counter(), onlyMe: Counter = Counter(),
         firstWhisper: Counter = Counter(),
-        betterEnglish: Counter = Counter(), betterRussian: Counter = Counter()
+        betterEnglish: Counter = Counter(), betterRussian: Counter = Counter(),
+        russianDictations: Int = 0
     ) {
         self.voice = voice
         self.whisper = whisper
@@ -302,6 +306,7 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
         self.firstWhisper = firstWhisper
         self.betterEnglish = betterEnglish
         self.betterRussian = betterRussian
+        self.russianDictations = max(0, russianDictations)
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -311,6 +316,7 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
         case firstWhisper
         case betterEnglish
         case betterRussian
+        case russianDictations
     }
 
     public init(from decoder: Decoder) throws {
@@ -321,6 +327,7 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
         firstWhisper = try container.decodeIfPresent(Counter.self, forKey: .firstWhisper) ?? Counter()
         betterEnglish = try container.decodeIfPresent(Counter.self, forKey: .betterEnglish) ?? Counter()
         betterRussian = try container.decodeIfPresent(Counter.self, forKey: .betterRussian) ?? Counter()
+        russianDictations = max(0, try container.decodeIfPresent(Int.self, forKey: .russianDictations) ?? 0)
     }
 
     public func counter(for kind: VoiceOfferKind) -> Counter {
@@ -369,6 +376,34 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
             betterEnglish.lastShownAt = now
         case .betterRussian:
             betterRussian.shownCount += 1
+            betterRussian.lastShownAt = now
+        }
+    }
+
+    public mutating func recordRussianDictation(cap: Int = RussianModelOfferPolicy.requiredDictations) {
+        guard cap > 0, russianDictations < cap else { return }
+        russianDictations += 1
+    }
+
+    public mutating func recordNotNow(_ kind: VoiceOfferKind, at now: Date) {
+        switch kind {
+        case .voice:
+            voice.notNowCount += 1
+            voice.lastShownAt = now
+        case .whisper:
+            whisper.notNowCount += 1
+            whisper.lastShownAt = now
+        case .onlyMe:
+            onlyMe.notNowCount += 1
+            onlyMe.lastShownAt = now
+        case .firstWhisper:
+            firstWhisper.notNowCount += 1
+            firstWhisper.lastShownAt = now
+        case .betterEnglish:
+            betterEnglish.notNowCount += 1
+            betterEnglish.lastShownAt = now
+        case .betterRussian:
+            betterRussian.notNowCount += 1
             betterRussian.lastShownAt = now
         }
     }
@@ -578,7 +613,10 @@ public enum VoiceOfferCopy {
         case .betterEnglish:
             return L10n.tr("Whispering in English? A better speech model makes fewer mistakes.", language: language)
         case .betterRussian:
-            return L10n.tr("Whispering in Russian? You can try a second speech model.", language: language)
+            return L10n.tr(
+                "A better speech model for Russian makes fewer mistakes, especially in noise and when others talk.",
+                language: language
+            )
         }
     }
 }

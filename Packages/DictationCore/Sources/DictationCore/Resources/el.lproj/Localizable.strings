@@ -809,7 +809,7 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Προσθέστε τον ψίθυρό σας και το Ramble θα τον καταλαβαίνει καλύτερα όταν μιλούν άλλοι.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Ψιθυρίζετε; Το Ramble κάνει λιγότερα λάθη μόλις γνωρίσει τον ψίθυρό σας.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Ψιθυρίζετε στα αγγλικά; Ένα καλύτερο μοντέλο ομιλίας κάνει λιγότερα λάθη.";
-"Whispering in Russian? You can try a second speech model." = "Ψιθυρίζετε στα ρωσικά; Μπορείτε να δοκιμάσετε ένα δεύτερο μοντέλο ομιλίας.";
+"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "Ένα καλύτερο μοντέλο ομιλίας για τα ρωσικά κάνει λιγότερα λάθη, ειδικά με θόρυβο και όταν μιλούν άλλοι.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Το Ramble δεν είναι σίγουρο ότι ήσασταν εσείς. Δεν επικολλήθηκε.";
