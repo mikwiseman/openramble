@@ -219,10 +219,11 @@ final class WindowPlaceTests: XCTestCase {
         for language in AppLanguage.allCases {
             L10n.shared.language = language
             let onlyMe = L10n.mac("Only me")
-            // It works only with a voice that Ramble knows, so "My voice" is found with it.
+            // It works only with a voice that Ramble knows, so "My voice" is found with it. What
+            // Ramble can do when people talk around you is found too, right after the switch.
             XCTAssertEqual(
                 ListFind.matching(" \(onlyMe) ", words: [], snippets: []),
-                [.setting(.whoIsHeard), .setting(.voice)],
+                [.setting(.whoIsHeard), .setting(.situation(.people)), .setting(.voice)],
                 "\(language.rawValue) · \(onlyMe)"
             )
             let everyone = L10n.mac("Everyone")
