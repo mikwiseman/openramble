@@ -48,6 +48,7 @@ set(ORE_SOURCES
     src/ore_mine.c
     src/ore_mics.c
     src/ore_model.c
+    src/ore_manner.c
     src/ore_mouth_cut.c
     src/ore_mouth_track_anchor_klt.c
     src/ore_mouth_track_iclk.c
@@ -409,6 +410,16 @@ if(UNIX AND NOT APPLE)
     target_compile_definitions(test_tone PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
 endif()
 add_test(NAME test_tone COMMAND test_tone)
+
+add_executable(test_manner tests/test_manner.c)
+target_link_libraries(test_manner PRIVATE ore)
+if(NOT MSVC)
+    target_compile_options(test_manner PRIVATE -Wall -Wextra -ffp-contract=off)
+endif()
+if(UNIX AND NOT APPLE)
+    target_compile_definitions(test_manner PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
+endif()
+add_test(NAME test_manner COMMAND test_manner)
 
 add_executable(test_mics tests/test_mics.c)
 target_link_libraries(test_mics PRIVATE ore)

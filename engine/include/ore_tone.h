@@ -73,6 +73,13 @@ float ore_tone_speech_db(const ore_tone *t);
 /* After finish. Detected pause-bounded whispered stretches. */
 size_t ore_tone_spans(const ore_tone *t);
 int ore_tone_span_at(const ore_tone *t, size_t i, ore_tone_span *out);
+
+/* How a whole take was said, in numbers that don't depend on how loud the
+   microphone is: pitch, the balance of the spectrum, how firm the voice is.
+   Alone they say nothing. ore_manner.h compares them with the person's usual.
+   After finish. Returns 0 if there is too little voice in the take. */
+enum { ORE_TONE_NUMBERS = 23 };
+int ore_tone_numbers(ore_tone *t, float out[ORE_TONE_NUMBERS]);
 #ifdef __cplusplus
 }
 #endif

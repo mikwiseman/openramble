@@ -1123,3 +1123,69 @@ void ore_tone_marks(const ore_tone_word *w, size_t n, const ore_tone_usual *u,
             r->marks |= ORE_TONE_STRESSED;
     }
 }
+
+/* Mean shares of the eight bands from 312 to 6000 Hz over the voiced frames
+   louder than `gate`, in dB. Returns how many frames that were. */
+static int shares(const frame *f, int n, float gate, float out[8]) {
+    int i, g, count = 0;
+    memset(out, 0, 8 * sizeof(float));
+    for (i = 0; i < n; ++i) {
+        float sum = 1.e-24f;
+        if (!f[i].active || !f[i].f0 || f[i].sp_db < gate) continue;
+        for (g = 0; g < 8; ++g) sum += f[i].m8[g];
+        for (g = 0; g < 8; ++g) out[g] += f[i].m8[g] / sum;
+        ++count;
+    }
+    for (g = 0; g < 8; ++g) out[g] = db(out[g] / (float)(count ? count : 1) + 1.e-6f);
+    return count;
+}
+
+int ore_tone_numbers(ore_tone *t, float out[ORE_TONE_NUMBERS]) {
+    static const float at[4] = {.50f, .10f, .90f, .97f};
+    frame *f;
+    float bands[8], gate, top, tilt = 0, tilt2 = 0, formant = 0, air = 0, bass = 0, low = 0, level = 0;
+    float r = 0, hp_r = 0, tilt_top = 0, slope = 0;
+    int i, n, active = 0, voiced = 0, strong = 0, loud = 0;
+    if (!t || !out || !t->done) return 0;
+    f = t->frames;
+    n = (int)t->count;
+    for (i = 0; i < n; ++i) if (f[i].active) {
+        r += f[i].r; hp_r += f[i].hp_r;
+        f[active++].scratch = f[i].sp_db;
+    }
+    for (i = 0; i < n; ++i) voiced += f[i].active && f[i].f0 > 0;
+    if (active < 30 || voiced < 15) return 0;
+    gate = quantile(f, active, .5f) - 3.f;
+    for (i = 0, voiced = 0; i < n; ++i)
+        if (f[i].active && f[i].f0 > 0) f[voiced++].scratch = f[i].sp_db;
+    top = quantile(f, voiced, .75f);
+    for (i = 0, voiced = 0; i < n; ++i)
+        if (f[i].active && f[i].f0 > 0) f[voiced++].scratch = st(f[i].f0, 100.f);
+    for (i = 0; i < 4; ++i) out[i] = quantile(f, voiced, at[i]);
+    for (i = 0; i < n; ++i) strong += f[i].active && f[i].f0 > 0 && f[i].sp_db >= gate;
+    if (strong < 8) gate = -1.e9f;
+    strong = shares(f, n, gate, out + 8);
+    for (i = 0; i < n; ++i) {
+        if (!f[i].active || !f[i].f0) continue;
+        if (f[i].sp_db >= top) { tilt_top += f[i].tilt; ++loud; }
+        if (f[i].sp_db < gate) continue;
+        tilt += f[i].tilt; tilt2 += f[i].tilt * f[i].tilt; formant += f[i].formant;
+        air += f[i].air; bass += f[i].bass; low += f[i].lo_db; level += f[i].sp_db;
+    }
+    tilt /= (float)strong;
+    out[4] = tilt;
+    out[5] = formant / (float)strong;
+    out[6] = db(bass / (float)strong + 1.e-6f);
+    out[7] = db(air / (float)strong + 1.e-6f);
+    out[16] = tilt_top / (float)loud;
+    out[17] = sqrtf(maxf(0.f, tilt2 / (float)strong - tilt * tilt));
+    out[18] = r / (float)active;
+    out[19] = hp_r / (float)active;
+    out[20] = (float)voiced / (float)active;
+    shares(f, n, top, bands);
+    for (i = 0; i < 8; ++i) slope += ((float)i - 3.5f) * bands[i] / 42.f;
+    out[21] = slope;
+    out[22] = (low - level) / (float)strong;
+    for (i = 0; i < ORE_TONE_NUMBERS; ++i) if (!isfinite(out[i])) return 0;
+    return 1;
+}

@@ -482,6 +482,7 @@ ore_status ore_probe_speed(int threads, int target_ms, ore_speed_probe * out);
 #include "ore_lm.h"
 #include "ore_mine.h"
 #include "ore_mics.h"
+#include "ore_manner.h"
 #include "ore_mouth.h"
 #include "ore_scribe.h"
 #include "ore_seat.h"
