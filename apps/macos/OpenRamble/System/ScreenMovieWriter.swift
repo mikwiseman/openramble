@@ -3,6 +3,7 @@ import CoreMedia
 import CoreVideo
 import DictationCore
 import Foundation
+import VideoToolbox
 
 enum ScreenRecordingError: LocalizedError, Sendable {
     case noDisplay
@@ -69,11 +70,8 @@ final class ScreenMovieWriter: @unchecked Sendable {
             writer.movieFragmentInterval = CMTime(seconds: 1, preferredTimescale: 600)
         }
 
-        let videoSettings: [String: Any] = [
-            AVVideoCodecKey: AVVideoCodecType.h264,
-            AVVideoWidthKey: width,
-            AVVideoHeightKey: height,
-            AVVideoCompressionPropertiesKey: [
+        func videoSettings(evenQuality: Bool) -> [String: Any] {
+            var compression: [String: Any] = [
                 AVVideoAverageBitRateKey: settings.bitsPerSecond,
                 AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
                 AVVideoExpectedSourceFrameRateKey: settings.framesPerSecond,
@@ -81,9 +79,21 @@ final class ScreenMovieWriter: @unchecked Sendable {
                 // it available to the fragment writer in display order.
                 AVVideoAllowFrameReorderingKey: false,
                 AVVideoMaxKeyFrameIntervalDurationKey: settings.keyFrameSeconds,
-            ],
-        ]
-        let video = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
+            ]
+            // With both, an encoder that knows the quality goes by it.
+            if evenQuality { compression[kVTCompressionPropertyKey_Quality as String] = settings.quality }
+            return [
+                AVVideoCodecKey: AVVideoCodecType.h264,
+                AVVideoWidthKey: width,
+                AVVideoHeightKey: height,
+                AVVideoCompressionPropertiesKey: compression,
+            ]
+        }
+        let even = videoSettings(evenQuality: true)
+        let takesQuality = writer.canApply(outputSettings: even, forMediaType: .video)
+        let video = AVAssetWriterInput(
+            mediaType: .video, outputSettings: takesQuality ? even : videoSettings(evenQuality: false)
+        )
         video.expectsMediaDataInRealTime = true
         guard writer.canAdd(video) else { throw ScreenRecordingError.writerUnavailable }
         writer.add(video)

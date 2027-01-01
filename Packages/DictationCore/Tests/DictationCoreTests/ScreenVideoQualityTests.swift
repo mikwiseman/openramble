@@ -29,7 +29,8 @@ final class ScreenVideoQualityTests: XCTestCase {
         let hdSettings = choices.map { $0.settings(width: 1920, height: 1080) }
         XCTAssertEqual(hdSettings.map(\.bitsPerSecond), [580_000, 1_150_000, 3_200_000])
         XCTAssertEqual(hdSettings.map(\.framesPerSecond), [15, 30, 30])
-        XCTAssertEqual(choices.map(\.megabytesPerHour), [230, 475, 1320])
+        XCTAssertEqual(choices.map(\.megabytesPerHour), [175, 380, 850])
+        XCTAssertEqual(hdSettings.map(\.quality), [0.5, 0.65, 0.75])
         for quality in choices {
             let hd = quality.settings(width: 1920, height: 1080)
             XCTAssertEqual(hd, quality.settings(width: 1080, height: 1920))

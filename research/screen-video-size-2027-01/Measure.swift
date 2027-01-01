@@ -12,7 +12,7 @@ private struct Trial {
     let gap: Int
     let reorder: Bool
     let rate: Int?
-    var cap = false
+    var quality: Double?
     var audio = 64_000
 
     static func candidates(_ codec: AVVideoCodecType) -> [Trial] {
@@ -24,12 +24,12 @@ private struct Trial {
             for choice in ScreenVideoQuality.allCases {
                 let s = choice.settings(width: Screens.width, height: Screens.height)
                 trials.append(Trial(codec: codec, fps: s.framesPerSecond, gap: s.keyFrameSeconds,
-                                    reorder: false, rate: s.bitsPerSecond, audio: s.audioBitsPerSecond))
+                                    reorder: false, rate: s.bitsPerSecond, quality: s.quality, audio: s.audioBitsPerSecond))
             }
         }
-        for fps in [30, 15, 10] {
-            trials.append(Trial(codec: codec, fps: fps, gap: 4, reorder: true, rate: small.bitsPerSecond, cap: true))
-            trials.append(Trial(codec: codec, fps: fps, gap: 4, reorder: true, rate: nil))
+        trials.append(Trial(codec: codec, fps: 15, gap: 4, reorder: false, rate: small.bitsPerSecond))
+        for quality in [0.35, 0.45, 0.5, 0.55] {
+            trials.append(Trial(codec: codec, fps: 15, gap: 4, reorder: false, rate: nil, quality: quality))
         }
         return trials
     }
@@ -41,15 +41,8 @@ private struct Trial {
             AVVideoAllowFrameReorderingKey: reorder
         ]
         if codec == .h264 { properties[AVVideoProfileLevelKey] = AVVideoProfileLevelH264HighAutoLevel }
-        if let rate {
-            properties[AVVideoAverageBitRateKey] = rate
-            if cap {
-                // Twice the nominal rate for two seconds, in bytes.
-                properties[kVTCompressionPropertyKey_DataRateLimits as String] = [rate / 2, 2]
-            }
-        } else {
-            properties[AVVideoQualityKey] = 0.55
-        }
+        if let rate { properties[AVVideoAverageBitRateKey] = rate }
+        if let quality { properties[kVTCompressionPropertyKey_Quality as String] = quality }
         return [
             AVVideoCodecKey: codec, AVVideoWidthKey: Screens.width, AVVideoHeightKey: Screens.height,
             AVVideoEncoderSpecificationKey: [kVTVideoEncoderSpecification_RequireHardwareAcceleratedVideoEncoder as String: true],
@@ -58,7 +51,7 @@ private struct Trial {
     }
 
     var label: String {
-        let mode = rate.map { String($0) + (cap ? " capped" : "") } ?? "Q 0.55"
+        let mode = [rate.map { "\($0) bit/s" }, quality.map { "quality \($0)" }].compactMap(\.self).joined(separator: " + ")
         return "| \(codec.rawValue) | \(mode) | \(fps) | \(gap) | \(reorder ? "yes" : "no") |"
     }
 

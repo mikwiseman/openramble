@@ -6,7 +6,7 @@
 
 ## Screen recording size
 
-1 January 2027. [Synthetic 1080p screen recordings](../screen-video-size-2027-01/README.md) at 15 fps and 580 kbit/s gave 230 MB/h on a work clip and 281 MB/h with a film and a large bubble. The old settings gave 3,017 MB/h on the work clip. The sandbox had no hardware encoder. Recheck these software estimates and scrolling text on a Mac with hardware encoding before revising the defaults.
+1 January 2027. [Made 1080p screen recordings](../screen-video-size-2027-01/README.md) on the video chip of an Apple silicon Mac: an even quality (0.5) beats an even data rate. At 15 pictures a second it gives 175 MB/h on a work clip, and the letters look the same as at 300 MB/h with a fixed 580 kbit/s. The old settings gave 2,203 MB/h. A software encoder had promised 230 MB/h for the fixed rate, so measure sizes on the chip that writes the files.
 
 ## Voice Lock setup and discoverability
 
