@@ -2,24 +2,12 @@
 
 Read [the research index](research/README.md) before repeating an experiment. Add new model leads, product comparisons and results there, including failures.
 
-## Active ASR research handoff
-
-The complete August 2026 ASR performance/reliability state is archived in
-[`research/asr-performance-2026-08/CONTINUATION_PROMPT.md`](research/asr-performance-2026-08/CONTINUATION_PROMPT.md).
-Read that prompt and its linked experiment ledger before starting or repeating
-any model, cache, benchmark, or streaming work.
-
 ## Renting machines
 
-Before each rented run, compare the configurations that fit it: one small card,
-several small ones, eight big ones, spot and on demand. Take the cheapest for the
-whole job, at the same quality: same data, same effective batch size, same tests.
-The price of a job is hours of speech, divided by the hours of speech trained per
-hour, times the price per hour. Measured with the Voice 6 trainer on 21 December
-2026, at spot prices: one L40S trains 103 hours of speech an hour at $0.87, eight
-H200 train 979 at $19.80. A spot machine can be taken back in the middle of a run,
-so a run saves its state to the shared disk and can continue from it. Training
-needs 41 GB of card memory. A machine must switch itself off when its work ends.
+Before each rented run, compare the configurations that fit it, small and big, spot
+and on demand, and take the cheapest for the whole job at the same quality. A run
+saves its state to a disk that stays, so that it can go on after a spot machine is
+taken back, and the machine switches itself off when its work ends.
 
 OpenRamble is local dictation for macOS: hold a key, speak, release it, and
 receive text in the active application.
@@ -202,8 +190,8 @@ and an optional camera bubble is composited into a local H.264 MP4. This path
 does not add a media server, cloud storage, YouTube integration, or another
 network exception.
 
-Optional camera lip reading stays in this same macOS layer. Turning **Also read
-my lips** on requests camera access once; `LipCameraCapture.swift` and
+Optional camera lip reading stays in this same macOS layer. Turning **Read my
+lips** on requests camera access once; `LipCameraCapture.swift` and
 `VisionFaceCuts.swift` open the camera only while the dictation key is held,
 cut mouth crops in memory, and discard frames. `LocalASR` runs `ORE` lip
 inference, sync (`camera_offsets.orso`, written only while the camera row is on
@@ -279,7 +267,7 @@ No package depends on the application layer.
   the model that learned a voice (`Models/Personal`) is a third thing with its
   own paragraph, and `LessonRecord` keeps only numbers about the last lesson; a
   lesson writes no words, no sound and no teacher's text to the disk. Anything
-  that persists a fourth writes its README paragraph before it lands.
+  else that is newly kept on the disk gets its README paragraph before it lands.
 - Write to the clipboard only with
   `prepareForNewContents(with: .currentHostOnly)` and the required transient and
   concealed markers. A plain `clearContents()` can leak dictation through
@@ -299,8 +287,8 @@ See [docs/release.md](docs/release.md) and [AGENTS.md](AGENTS.md).
 
 ## Development
 
-- Prefer a failing test before the implementation.
-- Before committing: `scripts/test-on-linux.py` on Linux with Swift 6.4 (nearly all
+- For a fault, first a test that fails because of it.
+- Before a merge: `scripts/test-on-linux.py` on Linux with Swift 6.4 (nearly all
   tests of `DictationCore` and `LocalASR`, and whether the text steps still write the
   fixtures; `scripts/test-on-linux.py VoicePack` runs only those that fit), or
   `./scripts/check.sh` on a Mac, which runs the core.

@@ -2,19 +2,13 @@
 
 Code conventions are documented in [CLAUDE.md](CLAUDE.md), and the build and
 release process is documented in [docs/release.md](docs/release.md). This file
-only describes release state that must not be stored in the repository.
+says how we work, and where the keys of a release live.
 
 For experiments, ideas and competitor notes, start with [the shared research index](research/README.md). Record measured outcomes and reasons to revisit a decision there.
 
 ## How this project is worked on
 
-Small changes, landed often, released often. That is the whole method, and it
-is a reaction to what happened without it: 0.11.1 was built, version-bumped,
-and never existed for anyone — the release was a build plus four manual steps,
-the steps were never run, and nothing anywhere said so. The feed kept serving
-the previous version and looked healthy doing it.
-
-So:
+Small changes, landed often, released often.
 
 - **Commit and push as work finishes**, not when a theme is complete. A branch
   that holds a week of work is a week nobody can use and a week of unmerged
@@ -34,13 +28,12 @@ So:
 - **Verify by looking.** Tests cannot see a control that renders as a checkbox
   instead of a switch, a border under the close button, or a window that opens
   behind the editor. Screenshot the running app and read it.
-- **Bump the patch digit.** Frequent releases and a fast-climbing minor number
-  are not the same thing. A fix, a layout correction, a moved control — those
-  are 0.17.1, 0.17.2. The minor digit is for something a person would notice
-  as new: a feature, a setting they did not have. Shipping often should not
-  make the version look like the app was rewritten weekly.
-- **A test that passes against the broken code is worse than no test.** Before
-  trusting a new test, run it against the unfixed behaviour and watch it fail.
+- **Every real gain goes in.** A change that makes something better and harms nothing
+  is merged, also when it is no breakthrough.
+- **Other apps may be named**, in fair comparisons with measured numbers, a date and the
+  way it was measured. Code stays our own; where a licence asks for credit, it gets it.
+- **A rule that only costs time goes.** When one stands in the way and protects nobody,
+  say so and propose to take it out.
 
 ## Sparkle private key
 
@@ -98,30 +91,19 @@ A Developer ID Application certificate with its private key is also required.
 It can be installed through Xcode or recovered from the archived `.p12`. Check
 available identities with `security find-identity -v -p codesigning`.
 
-Autonomous releases use a dedicated release keychain rather than the login
-keychain:
-
-| Item | Path |
-|---|---|
-| Keychain | `~/.openramble/release.keychain-db` |
-| Keychain password | `~/.openramble/release-keychain-password` |
-| Recovery identity | `~/.openramble/developer-id.p12` |
-| `.p12` password | `~/.openramble/developer-id-export-password` |
-
-All four files use mode `0600`. `scripts/bootstrap-release-secrets.sh` unlocks
-the release keychain without a GUI, puts it first in the user search list, and
-selects the Developer ID identity by fingerprint. If the keychain is missing,
-the script can restore it from the encrypted `.p12` and password files.
+The identity lies in the login keychain. On a machine without anybody at the screen a
+release keychain of its own can hold it: `scripts/bootstrap-release-secrets.sh` makes
+`~/.openramble/release.keychain-db` from `developer-id.p12` beside it, if both password
+files are there (mode `0600`).
 
 ## Release
 
 ```bash
-SPARKLE_KEY_PATH="$HOME/.openramble/sparkle-key" \
-./scripts/release.sh
+./scripts/ship.sh
 ```
 
-The release script requires a clean `main` branch that matches `origin/main`
-and whose core of tests (`scripts/ci/core-tests.txt`) was green for exactly this code,
+It builds, signs, uploads and ends by reading the version out of the live feed. It
+requires a clean `main` branch that matches `origin/main` and whose core of tests (`scripts/ci/core-tests.txt`) was green for exactly this code,
 at GitHub, on a Mac of ours or on this one; it runs what wasn't. All other tests run at
 night. It validates release notes,
 offline runtime behavior, the Developer ID signature, notarization, stapling,
