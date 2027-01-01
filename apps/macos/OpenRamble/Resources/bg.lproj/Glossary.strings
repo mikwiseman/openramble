@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Още няма какво да се запише. Дръжте клавиша, докато говорите.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble не чу никакви думи. Опитайте отново, малко по-силно.";
 "Aim the microphones at me" = "Насочване на микрофоните към мен";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Когато диктувате отново до пет минути, MacBook чува повече вас и по-малко стаята.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Включва се заедно със „Само аз“. Когато диктувате отново до пет минути, MacBook чува повече вас и по-малко стаята.";
 "Without a sound it works only sometimes." = "Без звук се получава само понякога.";
 "“%@” is on." = "„%@“ е включено.";
 "“%@” is off." = "„%@“ е изключено.";

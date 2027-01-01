@@ -27,19 +27,30 @@ struct Experiment: Identifiable, Sendable {
     /// Whether it lives on the three microphones that only a MacBook has, or on the lip
     /// reader, which is offered only beside them.
     var needsMacBook = false
+    /// Whether "Only me" turns it on by itself. Whoever once chose, by the row in Settings, keeps
+    /// what they chose, and while "Only me" is off it is as if this weren't here.
+    var comesWithOnlyMe = false
 
     /// The small network aims the MacBook's three microphones at the person
     /// (`OreKeeper`), and an English whisper is read twice (`TwoReaders`). macOS gives the three
     /// when a take is over, for five minutes, so the first take after a pause has the ordinary
-    /// microphone (`MicrophoneOwner`). Everybody can have it, but it waits for them until real
-    /// takes on a MacBook show no hole and no lost first word.
+    /// microphone (`MicrophoneOwner`). It comes with "Only me": whoever wants nobody else's words
+    /// shouldn't have to find a switch for it. In computed rooms it at least halves the wrong words
+    /// beside louder people, in English and in Russian, and costs none in a quiet room.
+    /// With "Only me" off everybody in the room is wanted, and it waits for the person.
     static let aimAtMe = Experiment(
         id: "aimAtMe",
         title: { L10n.mac("Aim the microphones at me", language: $0) },
-        sentence: { L10n.mac("When you dictate again within five minutes, your MacBook hears more of you and less of the room.", language: $0) },
+        sentence: {
+            L10n.mac(
+                "Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room.",
+                language: $0
+            )
+        },
         startsOn: false,
         isForEverybody: true,
-        needsMacBook: true
+        needsMacBook: true,
+        comesWithOnlyMe: true
     )
 
     /// Whose whisper it is, heard from where it comes (`WhisperOwnerRule`).
@@ -164,9 +175,15 @@ struct EarlyAccess: Equatable, Sendable {
 
     /// The microphones ask the same from the saved settings, so it is decided only here.
     /// Intel Macs get none of it: nobody has timed it there.
-    func tries(_ experiment: Experiment, isOffered: Bool = Self.isOffered) -> Bool {
-        !atRest.contains(experiment.id) && (isOn || experiment.isForEverybody && isOffered)
-            && (choices[experiment.id] ?? experiment.startsOn)
+    ///
+    /// `onlyMe`: whether "Only me" works, switched on and with a voice that Ramble knows.
+    func tries(
+        _ experiment: Experiment, onlyMe: Bool = false, isOffered: Bool = Self.isOffered,
+        isMacBook: Bool = ThisMac.isMacBook
+    ) -> Bool {
+        guard !atRest.contains(experiment.id), isOn || experiment.isForEverybody && isOffered else { return false }
+        return choices[experiment.id]
+            ?? (experiment.startsOn || experiment.comesWithOnlyMe && onlyMe && isOffered && isMacBook)
     }
 
     /// Which of them have a row under the switch: what the person once chose otherwise, so
@@ -203,10 +220,11 @@ enum EarlyFeedback {
     /// Under the empty lines stands what helps to understand the answer, in
     /// English because it is read by us. The person sees it and can delete it.
     static func letter(
-        version: String, system: String, early: EarlyAccess, experiments: [Experiment] = Experiment.all
+        version: String, system: String, early: EarlyAccess, onlyMe: Bool = false,
+        experiments: [Experiment] = Experiment.all
     ) -> URL {
         let facts = ["Ramble \(version), macOS \(system)"]
-            + experiments.filter { !early.atRest.contains($0.id) }.map { "\($0.title(.english)): \(early.tries($0) ? "on" : "off")" }
+            + experiments.filter { !early.atRest.contains($0.id) }.map { "\($0.title(.english)): \(early.tries($0, onlyMe: onlyMe) ? "on" : "off")" }
         var letter = URLComponents()
         letter.scheme = "mailto"
         letter.path = address

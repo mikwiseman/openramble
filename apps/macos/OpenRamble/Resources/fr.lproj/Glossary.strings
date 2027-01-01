@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Rien à écrire pour l’instant. Maintenez la touche pendant que vous parlez.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble n’a compris aucun mot. Réessayez, un peu plus fort.";
 "Aim the microphones at me" = "Diriger les micros vers moi";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Quand vous dictez à nouveau dans les cinq minutes, votre MacBook vous entend mieux, et la pièce moins.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "S’active avec « Moi seulement ». Quand vous dictez à nouveau dans les cinq minutes, votre MacBook vous entend mieux, et la pièce moins.";
 "Without a sound it works only sometimes." = "Sans un son, cela ne marche que parfois.";
 "“%@” is on." = "« %@ » est activé.";
 "“%@” is off." = "« %@ » est désactivé.";

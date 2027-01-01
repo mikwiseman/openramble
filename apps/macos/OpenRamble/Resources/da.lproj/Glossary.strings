@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Der er intet at skrive endnu. Hold tasten nede, mens du taler.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble opfangede ingen ord. Prøv igen, lidt højere.";
 "Aim the microphones at me" = "Ret mikrofonerne mod mig";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Når du dikterer igen inden for fem minutter, hører din MacBook mere af dig og mindre af rummet.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Slås til sammen med »Kun mig«. Når du dikterer igen inden for fem minutter, hører din MacBook mere af dig og mindre af rummet.";
 "Without a sound it works only sometimes." = "Uden lyd virker det kun nogle gange.";
 "“%@” is on." = "»%@« er slået til.";
 "“%@” is off." = "»%@« er slået fra.";

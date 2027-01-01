@@ -244,6 +244,8 @@ extension AppState {
         )
         source.russianNeverWritesAlone = secondEars.russianNeverWritesAlone
         source.whisperReaders = secondEars.whisperReaders
+        // These listen only to takes that the three microphones heard, so they come and go with
+        // them, also where "Only me" has turned the microphones on.
         if isTrying(.aimAtMe) {
             source.sureEnglish = secondEars.sureEnglish
             if voiceLockEnabled {

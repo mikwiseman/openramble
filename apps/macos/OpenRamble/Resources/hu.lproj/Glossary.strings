@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Még nincs mit leírni. Tartsa lenyomva a billentyűt, amíg beszél.";
 "Ramble didn’t catch any words. Try again, a little louder." = "A Ramble egy szót sem értett. Próbálja újra, kicsit hangosabban.";
 "Aim the microphones at me" = "Mikrofonok felém irányítása";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Ha öt percen belül újra diktál, a MacBook jobban hallja Önt, és kevésbé a szobát.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "A „Csak én” kapcsolóval együtt kapcsol be. Ha öt percen belül újra diktál, a MacBook jobban hallja Önt, és kevésbé a szobát.";
 "Without a sound it works only sometimes." = "Hang nélkül csak néha sikerül.";
 "“%@” is on." = "A „%@” be van kapcsolva.";
 "“%@” is off." = "A „%@” ki van kapcsolva.";

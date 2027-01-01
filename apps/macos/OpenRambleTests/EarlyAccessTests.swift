@@ -115,6 +115,34 @@ final class EarlyAccessTests: XCTestCase {
         XCTAssertFalse(EarlyAccess(in: defaults, atRest: []).tries(.aimAtMe, isOffered: true), "a person's own no stays")
     }
 
+    /// Nobody has to find a switch: "Only me" aims the microphones of a MacBook.
+    func testOnlyMeAimsTheMicrophonesOfAMacBook() {
+        let fresh = EarlyAccess()
+        XCTAssertTrue(fresh.tries(.aimAtMe, onlyMe: true, isOffered: true, isMacBook: true))
+        XCTAssertFalse(fresh.tries(.aimAtMe, onlyMe: false, isOffered: true, isMacBook: true), "everybody in the room is wanted")
+        XCTAssertFalse(fresh.tries(.aimAtMe, onlyMe: true, isOffered: true, isMacBook: false), "a Mac mini has nothing to aim")
+        XCTAssertFalse(fresh.tries(.aimAtMe, onlyMe: true, isOffered: false, isMacBook: true), "nobody has timed it on an Intel Mac")
+        XCTAssertFalse(EarlyAccess(atRest: [Experiment.aimAtMe.id]).tries(.aimAtMe, onlyMe: true, isOffered: true, isMacBook: true))
+        // Nothing else comes along with it.
+        for other in [Experiment.whisperOwner, .otherRussian, .otherWhispers] {
+            XCTAssertEqual(
+                EarlyAccess(isOn: true).tries(other, onlyMe: true, isOffered: true, isMacBook: true), other.startsOn, other.id
+            )
+            XCTAssertFalse(fresh.tries(other, onlyMe: true, isOffered: true, isMacBook: true), other.id)
+        }
+        // The row stays where it was, so that it can be turned off.
+        XCTAssertEqual(fresh.rows(of: [.aimAtMe], isMacBook: true).map(\.id), [Experiment.aimAtMe.id])
+    }
+
+    func testWhoOnceChoseKeepsIt() {
+        for (chosen, isOn) in [(true, false), (false, false), (true, true), (false, true)] {
+            let early = EarlyAccess(isOn: isOn, choices: [Experiment.aimAtMe.id: chosen])
+            for onlyMe in [true, false] {
+                XCTAssertEqual(early.tries(.aimAtMe, onlyMe: onlyMe, isOffered: true, isMacBook: true), chosen, "\(isOn), \(onlyMe)")
+            }
+        }
+    }
+
     func testEachExperimentHasItsOwnSwitch() {
         var early = EarlyAccess(isOn: true)
         XCTAssertTrue(early.tries(calm), "it starts on")
