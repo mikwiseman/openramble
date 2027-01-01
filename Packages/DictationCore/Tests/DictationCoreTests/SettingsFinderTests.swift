@@ -188,7 +188,7 @@ final class SettingsFinderTests: XCTestCase {
     private func group(of key: SettingsSearchKey) -> Group {
         switch key {
         case .key, .microphone, .whoIsHeard, .voice, .readsMyLips, .learnMyLips, .liveWords, .wordsPlace, .windowSize, .handsFreeEnd,
-             .quieterSound, .pauseMusic, .spaceAfter, .soundWhenNotLanded, .sendIt: .dictation
+             .quieterSound, .pauseMusic, .spaceAfter, .soundWhenNotLanded, .sendIt, .whisperNote: .dictation
         case .callOffer, .knownVoices, .videoQuality: .recordings
         case .recordKeys, .screenKeys, .momentKeys, .pasteKeys, .editKeys, .clicker: .shortcuts
         case .keep, .cover, .spotlight, .everything, .permissions, .devices: .privacy
