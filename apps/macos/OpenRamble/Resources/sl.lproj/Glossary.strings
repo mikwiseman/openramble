@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Še ni kaj zapisati. Držite tipko, medtem ko govorite.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ni slišal nobene besede. Poskusite znova, malo glasneje.";
 "Aim the microphones at me" = "Usmeri mikrofone vame";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Ko v petih minutah znova narekujete, MacBook bolj sliši vas in manj prostor.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Vklopi se skupaj z »Samo jaz«. Ko v petih minutah znova narekujete, MacBook bolj sliši vas in manj prostor.";
 "Without a sound it works only sometimes." = "Brez zvoka uspe le včasih.";
 "“%@” is on." = "»%@« je vklopljeno.";
 "“%@” is off." = "»%@« je izklopljeno.";

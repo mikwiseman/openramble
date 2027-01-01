@@ -404,6 +404,10 @@ final class LearnLipsAppTests: XCTestCase {
         state.readsMyLips = true
         XCTAssertEqual(state.isTrying(.aimAtMe), EarlyAccess.isOffered)
         XCTAssertFalse(state.early.isOn)
+        XCTAssertEqual(
+            state.early.choices[Experiment.aimAtMe.id], EarlyAccess.isOffered ? true : false,
+            "it is written down, so it stays when \"Only me\" goes"
+        )
         XCTAssertFalse(state.isTrying(.whisperOwner), "it makes whispers wait in a chair that it doesn't know")
         XCTAssertFalse(state.voiceLockEnabled, "whose voice counts is the person's choice")
         XCTAssertEqual(state.missingLips, ReadsMyLipsCopy.missing(VoicePackRowPlan.itemName(.englishHelper)), "and no taught voice is")

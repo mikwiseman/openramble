@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Għad m’hemm xejn x’jinkiteb. Żomm it-tasta waqt li titkellem.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ma qabad l-ebda kelma. Erġa’ pprova, ftit ogħla.";
 "Aim the microphones at me" = "Immira l-mikrofoni lejja";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Meta terġa’ tiddetta fi żmien ħames minuti, il-MacBook jisma’ aktar lilek u inqas lill-kamra.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Jinxtegħel flimkien ma’ “Jien biss”. Meta terġa’ tiddetta fi żmien ħames minuti, il-MacBook jisma’ aktar lilek u inqas lill-kamra.";
 "Without a sound it works only sometimes." = "Mingħajr ħoss jaħdem biss xi drabi.";
 "“%@” is on." = "“%@” huwa mixgħul.";
 "“%@” is off." = "“%@” huwa mitfi.";

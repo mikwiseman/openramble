@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Dar nėra ko užrašyti. Laikykite klavišą, kol kalbate.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble neišgirdo žodžių. Bandykite dar kartą, truputį garsiau.";
 "Aim the microphones at me" = "Nukreipti mikrofonus į mane";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Kai per penkias minutes vėl diktuojate, „MacBook“ geriau girdi jus ir mažiau kambarį.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Įsijungia kartu su „Tik aš“. Kai per penkias minutes vėl diktuojate, „MacBook“ geriau girdi jus ir mažiau kambarį.";
 "Without a sound it works only sometimes." = "Be garso pavyksta tik kartais.";
 "“%@” is on." = "„%@“ įjungta.";
 "“%@” is off." = "„%@“ išjungta.";

@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Ei vielä mitään kirjoitettavaa. Pidä näppäintä painettuna, kun puhut.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ei saanut sanoista selvää. Yritä uudelleen, hieman kovempaa.";
 "Aim the microphones at me" = "Suuntaa mikrofonit minuun";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Kun sanelet uudelleen viiden minuutin sisällä, MacBook kuulee sinua enemmän ja huonetta vähemmän.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Menee päälle yhdessä ”Vain minä” -valinnan kanssa. Kun sanelet uudelleen viiden minuutin sisällä, MacBook kuulee sinua enemmän ja huonetta vähemmän.";
 "Without a sound it works only sometimes." = "Ilman ääntä se onnistuu vain joskus.";
 "“%@” is on." = "”%@” on päällä.";
 "“%@” is off." = "”%@” on pois päältä.";

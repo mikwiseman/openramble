@@ -622,7 +622,7 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     private let enabledCheck: @Sendable () -> Bool
     private let modeCheck: @Sendable () -> ThreeMicJoinMode
     private let whisperOwnerCheck: @Sendable () -> Bool
-    private let aimCheck: @Sendable () -> Bool
+    private let aimCheck: @Sendable (_ knowsVoice: Bool) -> Bool
     private let keepers: OreKeeperLoader
     private let lock = NSLock()
     private var marksProvider: VoiceLockMarksProvider?
@@ -639,7 +639,7 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
         joinMode: @escaping @Sendable () -> ThreeMicJoinMode = { .live },
         directionStore: OreThreeMicDirectionStore? = nil,
         isWhisperOwnerEnabled: @escaping @Sendable () -> Bool = { false },
-        aimsAtMe: @escaping @Sendable () -> Bool = { false },
+        aimsAtMe: @escaping @Sendable (_ knowsVoice: Bool) -> Bool = { _ in false },
         keepers: OreKeeperLoader = OreKeeperLoader()
     ) {
         enabledCheck = isEnabled
@@ -684,8 +684,10 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     public func isEnabled() -> Bool { aims() || (enabledCheck() && knowsVoice) }
 
     /// Whether the small network aims the next take. It hears by itself who speaks to
-    /// the laptop, so it needs no taught voice.
-    public func aims() -> Bool { aimCheck() && keepers.loaded != nil }
+    /// the laptop, so it needs no taught voice, but where one is known nobody has to ask for it.
+    public func aims() -> Bool { isAskedToAim && keepers.loaded != nil }
+
+    private var isAskedToAim: Bool { aimCheck(knowsVoice) }
 
     /// Every take, however it is spoken. One microphone can't tell a whisper beside louder people,
     /// which is where the three are worth most.
@@ -697,11 +699,11 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
 
     public func afterWriting(_ samples: [Float], signs: [AimSigns]) -> (@Sendable () -> Void)? {
         // Of a take in pieces the first one speaks for its own seconds only.
-        guard aimCheck(), let first = signs.first, LastWhisper.mayLearn(from: first),
+        guard isAskedToAim, let first = signs.first, LastWhisper.mayLearn(from: first),
               let onWhisper = lock.withLock({ isOneEnough ? nil : onAimedWhisper }) else { return nil }
         let start = Array(samples.prefix(Int(LastWhisper.longest) * 16_000))
         return { [self] in
-            guard aimCheck(), !hearsOneMicrophone else { return }
+            guard isAskedToAim, !hearsOneMicrophone else { return }
             onWhisper(start)
         }
     }
@@ -721,7 +723,7 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
 
     /// Has the network ready before the first take that wants it.
     public func prepareToAim(then isReady: @escaping @Sendable () -> Void = {}) {
-        guard aimCheck() else { return }
+        guard isAskedToAim else { return }
         guard keepers.loaded == nil else { return isReady() }
         let keepers = keepers
         Task.detached(priority: .utility) {
@@ -759,7 +761,7 @@ public final class OreThreeMicProvider: ThreeMicCaptureProvider, @unchecked Send
     public func joinMode() -> ThreeMicJoinMode { aims() ? .offline : modeCheck() }
 
     public func openSession(sampleRate: Int, channels: Int) -> (any ThreeMicSession)? {
-        if aimCheck(), let keeper = keepers.loaded {
+        if isAskedToAim, let keeper = keepers.loaded {
             return OreKeeperSession(keeper: keeper, sampleRate: sampleRate, channels: channels)
         }
         let store = lock.withLock { directionStore }

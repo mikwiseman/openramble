@@ -110,21 +110,37 @@ final class OreKeeperTests: XCTestCase {
     func testItAimsOnlyWhenSwitchedOnAndOpen() throws {
         let missing = OreKeeperLoader(open: { nil })
         XCTAssertNil(missing.load())
-        let broken = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { true }, keepers: missing)
+        let broken = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { _ in true }, keepers: missing)
         XCTAssertFalse(broken.aims())
         XCTAssertFalse(broken.isEnabled(), "without the file a take is one microphone's")
 
         let keepers = OreKeeperLoader()
-        let on = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { true }, keepers: keepers)
+        let on = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { _ in true }, keepers: keepers)
         XCTAssertFalse(on.aims(), "nobody waits for the file when a take begins")
         try XCTSkipIf(keepers.load() == nil, "the weights are not in this copy")
         XCTAssertTrue(on.aims())
         XCTAssertTrue(on.isEnabled(), "it needs no taught voice")
         XCTAssertEqual(on.joinMode(), .offline)
 
-        let off = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { false }, keepers: keepers)
+        let off = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { _ in false }, keepers: keepers)
         XCTAssertFalse(off.isEnabled())
         XCTAssertEqual(off.joinMode(), .live)
+    }
+
+    /// "Only me" brings the three along, and takes them away with the next question.
+    func testWhereTheVoiceIsKnownNobodyHasToAskForThem() throws {
+        let keepers = OreKeeperLoader()
+        try XCTSkipIf(keepers.load() == nil, "the weights are not in this copy")
+        let provider = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { knowsVoice in knowsVoice }, keepers: keepers)
+        let whisper = try XCTUnwrap(AimSigns([1, 0, 0, 0, 0, 0]))
+        provider.setWhisperListener { _ in }
+        for knowsVoice in [false, true, false] {
+            provider.knowsVoice = knowsVoice
+            XCTAssertEqual(provider.aims(), knowsVoice)
+            XCTAssertEqual(provider.isEnabled(), knowsVoice)
+            XCTAssertEqual(provider.joinMode(), knowsVoice ? .offline : .live)
+            XCTAssertEqual(provider.afterWriting([0.1], signs: [whisper]) != nil, knowsVoice)
+        }
     }
 
     /// Whether somebody whispers it says without the switch, too, and opens its file for that: the take is over.
@@ -134,7 +150,7 @@ final class OreKeeperTests: XCTestCase {
             opened.withLock { $0 += 1 }
             return OreKeeper.openBundled()
         })
-        let off = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { false }, keepers: keepers)
+        let off = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { _ in false }, keepers: keepers)
         let hum = microphones()[0]
         XCTAssertNil(off.signs(ofOneMicrophone: [Float](repeating: 0.01, count: OreKeeper.longest + 1)))
         XCTAssertEqual(opened.withLock { $0 }, 0, "nobody opens it for a take that is too long")
@@ -149,7 +165,7 @@ final class OreKeeperTests: XCTestCase {
 
     /// The finished take waits for the paste. A deletion in between installs a new listener.
     func testAnOldWhisperCannotReachANewListener() throws {
-        let provider = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { true })
+        let provider = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { _ in true })
         let whisper = try XCTUnwrap(AimSigns([1, 0, 0, 0, 0, 0]))
         let heard = OSAllocatedUnfairLock(initialState: [Int]())
         provider.setWhisperListener { _ in heard.withLock { $0.append(1) } }
@@ -164,7 +180,7 @@ final class OreKeeperTests: XCTestCase {
     func testOnlyAnAimedWhisperIsHandedOn() throws {
         let keepers = OreKeeperLoader(), handed = OSAllocatedUnfairLock(initialState: [Int]())
         try XCTSkipIf(keepers.load() == nil, "the weights are not in this copy")
-        let provider = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { true }, keepers: keepers)
+        let provider = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { _ in true }, keepers: keepers)
         provider.setWhisperListener { samples in handed.withLock { $0.append(samples.count) } }
         let whisper = try XCTUnwrap(AimSigns([1, 0, 0, 0, 0, 0])), voice = try XCTUnwrap(AimSigns([0, 0, 0, 1, 0, 0]))
         let seconds = { [Float](repeating: 0, count: $0 * 16_000) }
@@ -192,7 +208,7 @@ final class OreKeeperTests: XCTestCase {
 
         let keepers = OreKeeperLoader(), handed = OSAllocatedUnfairLock(initialState: 0)
         try XCTSkipIf(keepers.load() == nil, "the weights are not in this copy")
-        let aimed = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { true }, keepers: keepers)
+        let aimed = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { _ in true }, keepers: keepers)
         aimed.setWhisperListener { _ in handed.withLock { $0 += 1 } }
         XCTAssertTrue(aimed.wantsThreeMicrophones())
         aimed.hearsOneMicrophone = true
@@ -211,7 +227,7 @@ final class OreKeeperTests: XCTestCase {
     func testATakeOfTheMacBookIsAimedWholeAndUpToAPause() throws {
         let keepers = OreKeeperLoader()
         try XCTSkipIf(keepers.load() == nil, "the weights are not in this copy")
-        let provider = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { true }, keepers: keepers)
+        let provider = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { _ in true }, keepers: keepers)
         let session = try XCTUnwrap(provider.openSession(sampleRate: 48_000, channels: 3))
         XCTAssertFalse(session.needsVoiceLockMarks)
         XCTAssertTrue(session.joinsWhispers)

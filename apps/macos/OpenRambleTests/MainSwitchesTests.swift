@@ -479,6 +479,46 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertTrue(state.isOn(.lips))
     }
 
+    /// The page, the recognizers and the microphones have to agree, also right after a switch.
+    func testTheMicrophonesAreAimedWithOnlyMe() async throws {
+        try XCTSkipUnless(EarlyAccess.isOffered)
+        let state = try await makeState(), microphones = OreThreeMicProvider(isEnabled: { false })
+        state.voicePack.isMacBook = true
+        // It opens nothing here: this one only remembers whether it was told of a voice.
+        state.threeMicProvider = microphones
+        func isAimed() -> [Bool] {
+            [state.isTrying(.aimAtMe), EarlyAccess(in: harness.defaults, atRest: []).tries(
+                .aimAtMe, onlyMe: microphones.knowsVoice, isMacBook: true
+            )]
+        }
+        XCTAssertEqual(isAimed(), [false, false], "everybody is written")
+        state.voiceLockEnabled = true
+        XCTAssertEqual(isAimed(), [true, true])
+        XCTAssertNil(state.early.choices[Experiment.aimAtMe.id], "nothing is chosen in their name")
+        state.voicePack.isMacBook = false
+        XCTAssertFalse(state.isTrying(.aimAtMe))
+        state.voicePack.isMacBook = true
+        state.voiceLockEnabled = false
+        XCTAssertEqual(isAimed(), [false, false])
+
+        state.early.choices[Experiment.aimAtMe.id] = false
+        state.voiceLockEnabled = true
+        XCTAssertEqual(isAimed(), [false, false], "their own no stays")
+        state.early.choices[Experiment.aimAtMe.id] = true
+        state.voiceLockEnabled = false
+        XCTAssertEqual(isAimed(), [true, true], "and so does their yes")
+    }
+
+    /// Without a voice that Ramble knows, "Only me" leaves nobody out, and nothing is aimed.
+    func testWithoutAVoiceNothingIsAimed() async throws {
+        let state = try await makeState(knowsVoice: false), microphones = OreThreeMicProvider(isEnabled: { false })
+        state.voicePack.isMacBook = true
+        state.threeMicProvider = microphones
+        state.voiceLockEnabled = true
+        XCTAssertFalse(state.isTrying(.aimAtMe))
+        XCTAssertFalse(microphones.knowsVoice)
+    }
+
     /// The lesson learns how the microphone hears them. After a dictation it would get three of them.
     func testALessonHearsOneMicrophone() async throws {
         let state = try await makeState(), microphones = OreThreeMicProvider(isEnabled: { true })

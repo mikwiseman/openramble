@@ -238,7 +238,7 @@ final class DraftHoldAppTests: XCTestCase {
 
     /// The listener has queued a main actor task, but Delete all runs before that task begins.
     func testDeleteAllForgetsAWhisperStillOnItsWay() async throws {
-        let provider = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { true })
+        let provider = OreThreeMicProvider(isEnabled: { false }, aimsAtMe: { _ in true })
         harness.threeMicProvider = provider
         let state = try await enrolledState()
         state.voiceLockEnabled = false

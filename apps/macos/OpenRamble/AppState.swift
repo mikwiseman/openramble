@@ -478,7 +478,7 @@ public struct AppEnvironment {
             isEnabled: isEnabled,
             joinMode: { ThreeMicSettings.joinMode(in: .standard) },
             isWhisperOwnerEnabled: { EarlyAccess(in: .standard, atRest: atRest).tries(.whisperOwner) },
-            aimsAtMe: { EarlyAccess(in: .standard, atRest: atRest).tries(.aimAtMe) }
+            aimsAtMe: { EarlyAccess(in: .standard, atRest: atRest).tries(.aimAtMe, onlyMe: $0) }
         )
     }
 
@@ -2032,7 +2032,9 @@ public final class AppState {
         }
     }
 
-    func isTrying(_ experiment: Experiment) -> Bool { early.tries(experiment) }
+    func isTrying(_ experiment: Experiment) -> Bool {
+        early.tries(experiment, onlyMe: isVoiceLockActive, isMacBook: voicePack.isMacBook)
+    }
 
     public var autoPauseMedia: Bool {
         didSet {
@@ -10909,9 +10911,9 @@ public final class AppState {
             && diarizationModelDirectory != nil && !readyProfiles.isEmpty
         threeMicProvider?.knowsVoice = hasVoice
         threeMicProvider?.hearsOneMicrophone = isReadingLines
-        // Switched off within the minute after a take, or a lesson has begun: the ordinary
-        // microphone comes back now.
-        if !isTrying(.aimAtMe) || isReadingLines {
+        // It or "Only me" was switched off soon after a take, or a lesson has begun: the
+        // ordinary microphone comes back now.
+        if threeMicProvider?.aims() != true || isReadingLines {
             MicrophoneCapture.stopWantingThreeMicrophones()
         }
         threeMicProvider?.prepareToAim { [weak provider = threeMicProvider] in
