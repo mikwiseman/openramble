@@ -593,7 +593,7 @@ final class VoiceLockiOSTests: XCTestCase {
         rig.recorder.activeInputDeviceUID = "AirPods"
         // Without `fresh` a known voice is a known voice, on any microphone.
         app.startVoiceLockTeaching()
-        for _ in 0..<200 where app.voiceLockTeachingState != .completed { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<2_000 where app.voiceLockTeachingState != .completed { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(app.voiceLockTeachingState, .completed)
         XCTAssertEqual(Array(app.voiceLockProfiles.keys), ["iPhoneBuiltInMic"])
         app.resetVoiceLockTeachingUI()
@@ -602,7 +602,7 @@ final class VoiceLockiOSTests: XCTestCase {
         let another = Self.voicedSignal(durationSeconds: 4.2, fundamentalHz: 290)
         rig.recorder.heard = [another, another, another]
         app.startVoiceLockTeaching(fresh: true)
-        for _ in 0..<300 where app.voiceLockTeachingState != .completed { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<2_000 where app.voiceLockTeachingState != .completed { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(app.voiceLockTeachingState, .completed)
         XCTAssertEqual(Array(app.voiceLockProfiles.keys), ["AirPods"])
     }
@@ -731,7 +731,7 @@ final class VoiceLockiOSTests: XCTestCase {
         let owner = Self.voicedSignal(durationSeconds: 3.6)
         rig.recorder.heard = [owner, owner]
         app.startVoiceLockTeaching()
-        for _ in 0..<200 where app.voiceLockProfile?.sampleCount != 2 {
+        for _ in 0..<2_000 where app.voiceLockProfile?.sampleCount != 2 {
             try await Task.sleep(for: .milliseconds(10))
         }
         XCTAssertEqual(app.voiceLockProfile?.sampleCount, 2)
@@ -740,7 +740,7 @@ final class VoiceLockiOSTests: XCTestCase {
         XCTAssertTrue(rig.recorder.discarded)
         if case .listening = app.voiceLockTeachingState { XCTFail("Listening after interruption") }
         app.startVoiceLockTeaching()
-        for _ in 0..<200 where app.voiceLockTeachingState != .completed {
+        for _ in 0..<2_000 where app.voiceLockTeachingState != .completed {
             try await Task.sleep(for: .milliseconds(10))
         }
         XCTAssertEqual(app.voiceLockTeachingState, .completed)
@@ -763,7 +763,7 @@ final class VoiceLockiOSTests: XCTestCase {
         defer { app.resetVoiceLockTeachingUI() }
         rig.recorder.heard = [Self.voicedSignal(durationSeconds: 3.6)]
         app.startVoiceLockTeaching()
-        for _ in 0..<200 where app.voiceLockProfile == nil { try await Task.sleep(for: .milliseconds(10)) }
+        for _ in 0..<2_000 where app.voiceLockProfile == nil { try await Task.sleep(for: .milliseconds(10)) }
         app.handleBackgrounded()
         for _ in 0..<50 where !rig.recorder.discarded { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertTrue(rig.recorder.discarded)

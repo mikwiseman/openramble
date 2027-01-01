@@ -285,17 +285,22 @@ struct SpeedRig {
 
 // MARK: - Pictures
 
-/// A picture of a view. The simulator draws it with the Mac's own graphics and
-/// gives nothing when they don't answer within two seconds, as on a busy machine.
-/// So it is drawn up to three times. If nothing comes then either, the test fails.
+/// A picture of a view. The processor draws it, as it draws the picture of the
+/// year: `ImageRenderer.cgImage` asks the Mac's graphics, and those give nothing
+/// when they don't answer within two seconds, as on a busy machine.
 @MainActor
-func inThreeTurns<Picture>(
-    file: StaticString = #filePath, line: UInt = #line, _ draw: () -> Picture?
-) throws -> Picture {
-    for _ in 1...2 {
-        if let picture = draw() { return picture }
+func picture(of view: some View, scale: CGFloat, file: StaticString = #filePath, line: UInt = #line) throws -> CGImage {
+    var image: CGImage?
+    ImageRenderer(content: view).render(rasterizationScale: scale) { size, draw in
+        guard let colours = CGColorSpace(name: CGColorSpace.sRGB), let sheet = CGContext(
+            data: nil, width: Int((size.width * scale).rounded()), height: Int((size.height * scale).rounded()),
+            bitsPerComponent: 8, bytesPerRow: 0, space: colours, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return }
+        sheet.scaleBy(x: scale, y: scale)
+        draw(sheet)
+        image = sheet.makeImage()
     }
-    return try XCTUnwrap(draw(), file: file, line: line)
+    return try XCTUnwrap(image, file: file, line: line)
 }
 
 // MARK: - The clock

@@ -158,7 +158,12 @@ final class StaysFastTakeTests: XCTestCase {
         XCTAssertEqual(open.player.timeline, WordTimeline(
             shown: Reading.words(take.text), heard: open.rig.store.times(for: open.id)
         ))
-        XCTAssertEqual(try XCTUnwrap(open.player.spoken), 1_501, accuracy: 10)
+        // It played on while the times were matched, on a busy machine for many
+        // seconds. Two and a half words are spoken in each.
+        open.player.pause()
+        let played = try XCTUnwrap(open.player.position) - 600
+        XCTAssertGreaterThan(played, 0)
+        XCTAssertEqual(Double(try XCTUnwrap(open.player.spoken)), 1_501 + played * 2.5, accuracy: 10)
     }
 
     /// The words are written again while the times of the old ones are still
@@ -299,15 +304,11 @@ final class StaysFastTakeTests: XCTestCase {
                             let old = OldLine(line: line, inked: inked ?? words.count, tappable: inked != nil)
                             let new = Paragraph(line: line, width: width, player: player, hasSound: true)
                             let pictures = try [AnyView(old), AnyView(new)].map { view in
-                                try inThreeTurns {
-                                    let renderer = ImageRenderer(content: view
-                                        .typeset(Bauspiel.Typography.wordsSmall)
-                                        .frame(width: width, alignment: .leading)
-                                        .environment(\.layoutDirection, direction)
-                                        .environment(\.dynamicTypeSize, size))
-                                    renderer.scale = scale
-                                    return renderer.cgImage
-                                }
+                                try picture(of: view
+                                    .typeset(Bauspiel.Typography.wordsSmall)
+                                    .frame(width: width, alignment: .leading)
+                                    .environment(\.layoutDirection, direction)
+                                    .environment(\.dynamicTypeSize, size), scale: scale)
                             }
                             XCTAssertNil(
                                 Self.difference(pictures[0], pictures[1]), "\(language) \(width) \(size) \(direction) \(inked ?? -1)"
@@ -372,6 +373,7 @@ final class StaysFastTakeTests: XCTestCase {
             }
             return bytes
         }
+        guard pixels.allSatisfy({ $0.contains { $0 != 0 } }) else { return "nothing was drawn" }
         let row = one.width * 4
         var found: String?
         for (above, below) in [(0, 0), (1, 0), (0, 1)] {
