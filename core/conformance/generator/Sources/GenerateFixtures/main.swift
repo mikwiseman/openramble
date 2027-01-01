@@ -623,12 +623,15 @@ if FileManager.default.fileExists(atPath: marksCorpusURL.path) {
             )
         }
     }
+    /// Nine digits after the point. Two Macs can differ in the last digit of a Double, and the files are compared letter by letter.
+    func recorded(_ value: Double) -> Double { (value * 1e9).rounded() / 1e9 }
     let soundFixtures: [VoiceLockMarksFixture.SoundFixture] = corpus.soundCases.map { tc in
         let signs = VoiceLockGate.whisperSigns(samples: roomSignal(hum: tc.hum, breath: tc.breath, voice: tc.voice))
         return .init(
             name: tc.name, hum: tc.hum, breath: tc.breath, voice: tc.voice,
             expected: .init(
-                voiceBandDBFS: signs.voiceBandDBFS, voicingRatio: signs.voicingRatio, breathRiseDB: signs.breathRiseDB
+                voiceBandDBFS: recorded(signs.voiceBandDBFS), voicingRatio: recorded(signs.voicingRatio),
+                breathRiseDB: recorded(signs.breathRiseDB)
             )
         )
     }
