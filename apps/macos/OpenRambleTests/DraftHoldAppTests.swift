@@ -178,7 +178,8 @@ final class DraftHoldAppTests: XCTestCase {
         state.controller?.knowsVoice = { false }
         let phrase = "Please send the updated budget tonight"
         try await dictate(state, text: phrase, samples: Self.sineTone(seconds: 3, amplitude: 0.004))
-        XCTAssertEqual(overlay.shownTake.outcome, .unsure)
+        // The window hears of it a moment after the take has ended, in its own line of work.
+        try await waitUntil { overlay.shownTake.outcome == .unsure }
         XCTAssertEqual(harness.focusedField.captured, reads)
         XCTAssertEqual(state.rambleStats, counted)
         let guess = try XCTUnwrap(state.history.first)
