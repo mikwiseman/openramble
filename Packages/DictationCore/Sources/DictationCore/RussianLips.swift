@@ -8,11 +8,16 @@ import Foundation
 /// Ramble's own sentence stays unless two things hold.
 /// - The face goes with the voice. Somebody else's face makes this reader far worse than no face.
 /// - The reader is clearly surer of its own sentence than of Ramble's.
+///
+/// Where "Only me" left no word, nobody can be surer than Ramble. Then the face has to go with the
+/// voice more clearly (`alone`): a mouth at rest beside a colleague who talks gets no sentence.
 public enum RussianLips {
     /// A natural logarithm for the whole sentence. Set on practice people before anything was counted.
     public static let surer = 6.0
     /// A natural logarithm for each piece of a word, see `Answer.fit`.
     public static let fits = 0.1
+    /// The same where Ramble wrote nothing. Set on practice people, then counted on others.
+    public static let alone = 0.3
     /// Longer sentences were never in its lessons.
     public static let longest = LipReadingPolicy.longestTakeSeconds
     /// How long the person may wait after the key, in a trial.
@@ -27,7 +32,7 @@ public enum RussianLips {
         public let film: LipCropSequence
         /// The last layer of Voice 5.1's encoder with "Only me", a row for every 80 ms.
         public let hearing: EncoderTapFrames
-        /// Ramble's own words, small and without marks.
+        /// Ramble's own words, small and without marks. None where it wrote nothing.
         public let words: [String]
         public let end: ContinuousClock.Instant
 
@@ -52,6 +57,8 @@ public enum RussianLips {
         public var isSaid: Bool { fit > RussianLips.fits && !words.isEmpty }
         /// Whether its words may stand where Ramble's stood.
         public var counts: Bool { isSaid && gain > RussianLips.surer }
+        /// Whether its words may stand where Ramble wrote nothing.
+        public var standsAlone: Bool { isSaid && fit > RussianLips.alone }
     }
 
     /// The Russian words of a text, small, without marks and with "е" for "ё", as the reader learned
@@ -60,6 +67,12 @@ public enum RussianLips {
         guard text.unicodeScalars.allSatisfy({ isLetter($0) || !isForeign($0) }) else { return nil }
         let words = runs(of: text).runs.map { small($0.word) }
         return words.isEmpty ? nil : words
+    }
+
+    /// The reader's words where Ramble has none that could lend them their marks.
+    static func sentence(_ said: [String]) -> String {
+        guard let first = said.first else { return "" }
+        return ([large(first)] + said.dropFirst()).joined(separator: " ") + "."
     }
 
     /// Ramble's sentence with the reader's words in it. Every word that both have keeps the look and
@@ -243,8 +256,28 @@ public struct RussianLipsSource: Sendable {
         for text: String, samples: Int, hearing: EncoderTapFrames?, film: @Sendable () async -> Result<LipCropSequence, LipsReport.Outcome>,
         session: DictationSessionID, clock: any LipDeadlineClock, until end: ContinuousClock.Instant
     ) async -> Result<String, LipsReport.Outcome> {
-        guard Self.isShortEnough(samples), let words = RussianLips.words(of: text),
-              let hearing, hearing.frameCount > 0 else { return .failure(.notAsked) }
+        guard let words = RussianLips.words(of: text) else { return .failure(.notAsked) }
+        return await answer(to: words, samples: samples, hearing: hearing, film: film, session: session, clock: clock, until: end).flatMap {
+            guard $0.counts, $0.words != words else { return .failure(.noSay) }
+            return .success(RussianLips.dress($0.words, like: text))
+        }
+    }
+
+    /// The sentence of a take in which Ramble wrote nothing, or nil where the face doesn't clearly go with a voice.
+    func sentenceAlone(
+        samples: Int, hearing: EncoderTapFrames?, film: @Sendable () async -> Result<LipCropSequence, LipsReport.Outcome>,
+        session: DictationSessionID, clock: any LipDeadlineClock, until end: ContinuousClock.Instant
+    ) async -> Result<String, LipsReport.Outcome> {
+        await answer(to: [], samples: samples, hearing: hearing, film: film, session: session, clock: clock, until: end).flatMap {
+            $0.standsAlone ? .success(RussianLips.sentence($0.words)) : .failure(.notSure)
+        }
+    }
+
+    private func answer(
+        to words: [String], samples: Int, hearing: EncoderTapFrames?, film: @Sendable () async -> Result<LipCropSequence, LipsReport.Outcome>,
+        session: DictationSessionID, clock: any LipDeadlineClock, until end: ContinuousClock.Instant
+    ) async -> Result<RussianLips.Answer, LipsReport.Outcome> {
+        guard Self.isShortEnough(samples), let hearing, hearing.frameCount > 0 else { return .failure(.notAsked) }
         let began = clock.now, crops: LipCropSequence
         switch await film() {
         case let .success(cut): crops = cut
@@ -255,7 +288,6 @@ public struct RussianLipsSource: Sendable {
         guard !Task.isCancelled else { return .failure(.notAsked) }
         told(began.duration(to: clock.now), answer)
         guard let answer else { return .failure(clock.now < end ? .noAnswer : .tooLate) }
-        guard answer.counts, answer.words != words else { return .failure(.noSay) }
-        return .success(RussianLips.dress(answer.words, like: text))
+        return .success(answer)
     }
 }

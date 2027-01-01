@@ -1160,6 +1160,8 @@ final class LipReadingControllerTests: XCTestCase {
         )
         var report: LipsReport.Outcome?
         controller.onLipsReport = { report = $0.outcome }
+        controller.expectsEnglish = false
+        controller.readsLipsWithoutASound = { true }
         controller.lipReading = { [readyConfig] in
             var source = LipReadingSource(config: readyConfig, camera: camera, joiner: joiner, nowSeconds: { clock.now }, isVoiceLockOn: { true })
             source.russian = reader.map {
@@ -1193,6 +1195,25 @@ final class LipReadingControllerTests: XCTestCase {
             XCTAssertEqual(done.pasted, ["Дама мыла раму."])
             XCTAssertEqual(done.report, answer == nil ? .noAnswer : .noSay)
         }
+    }
+
+    /// A colleague was louder, and "Only me" left no word of the take.
+    func testWhereRambleHeardNobodyTheRussianReaderWritesOnlyWhatFitsTheFace() async {
+        let words = ["мама", "мыла", "раму"]
+        let reader = RussianReader { .init(fit: 1.5, words: words) }
+        let done = await dictateRussian("", reader: reader)
+        XCTAssertEqual(done.pasted, ["Мама мыла раму."])
+        XCTAssertEqual(done.report, .onlyLips)
+        XCTAssertEqual(reader.takes.map(\.words), [[]])
+        XCTAssertEqual(reader.films, reader.takes.map(\.film), "it looked at the same pictures once, before the question")
+        // The person said nothing, and a colleague did.
+        for answer in [RussianLips.Answer(fit: -0.5), .init(fit: RussianLips.alone, words: words, gain: 90), nil] {
+            let silent = await dictateRussian("", reader: RussianReader { answer })
+            XCTAssertEqual(silent.pasted, [])
+            XCTAssertNotEqual(silent.report, .onlyLips)
+        }
+        let without = await dictateRussian("", reader: nil)
+        XCTAssertEqual(without.pasted, [])
     }
 
     func testRussianReaderThatIsLateCostsNoWord() async {
