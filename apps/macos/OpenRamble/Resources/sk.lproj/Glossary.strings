@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Rečový model. Jedno stiahnutie, bez účtu.";
 
 /* RecordPill */
-"What to record" = "Čo nahrať";
+"Record the screen, with your voice and, if you like, your camera" = "Nahrať obrazovku s vaším hlasom a podľa želania aj s obrazom z kamery";
+"You can record the screen too" = "Môžete nahrať aj obrazovku";
 "Bookmark" = "Záložka";
 "Sound" = "Zvuk";
 "With this Mac’s sound" = "So zvukom tohto Macu";
@@ -239,6 +240,11 @@
 "Say “send it” to press Return" = "Povedzte „send it“ a stlačí sa Return";
 "Ask to record when a call starts" = "Opýtať sa na nahrávanie, keď sa začne hovor";
 "People I named in recordings" = "Pomenovaní ľudia v nahrávkach";
+"Video quality" = "Kvalita videa";
+"Small file · ≈%@ MB/h" = "Malý súbor · ≈%@ MB/h";
+"Sharp · ≈%@ MB/h" = "Ostrý obraz · ≈%@ MB/h";
+"Best · ≈%@ MB/h" = "Najlepšia · ≈%@ MB/h";
+"Estimated sizes for new screen recordings at 1080p." = "Odhad veľkosti nových záznamov obrazovky v rozlíšení 1080p.";
 "Record the screen" = "Nahrať obrazovku";
 "Paste the last dictation" = "Vložiť posledný diktát";
 "Edit selected text by voice" = "Upraviť vybraný text hlasom";
@@ -277,7 +283,7 @@
 "In terminals, %@ and %@" = "V termináloch a aplikáciách %@ a %@";
 "%@, and only the last %@" = "%@, a len posledných %@";
 "Advanced" = "Pokročilé";
-"Calls, and the people you named" = "Hovory a ľudia, ktorých ste pomenovali";
+"Calls, saved voices and video quality" = "Hovory, uložené hlasy a kvalita videa";
 "Keys to record, paste and edit" = "Klávesy na nahrávanie, vkladanie a úpravy";
 "What is kept, permissions and your devices" = "Čo sa uchováva, povolenia a vaše zariadenia";
 "Sounds, how it looks, languages and updates" = "Zvuky, vzhľad, jazyky a aktualizácie";
@@ -471,14 +477,14 @@
 "Voice controls" = "Hlasové ovládanie";
 "Ask Ramble to open a setting or to hear only you." = "Požiadajte Ramble, aby otvoril nastavenie alebo počúval len vás.";
 "Voice note or meeting" = "Hlasová poznámka alebo stretnutie";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Stlačte %@ pre poznámku iba z mikrofónu. Pre stretnutie so zvukom tohto Macu použite šípku vedľa „Nahrať“.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Stlačením %@ nahráte hlasovú poznámku iba z mikrofónu. Ak chcete počas stretnutia nahrať aj zvuk tohto Macu, kliknite pravým tlačidlom na „Nahrať“.";
 "Meeting or call" = "Stretnutie alebo hovor";
 "Recorded" = "Nahráva sa";
 "How to start" = "Ako začať";
 "Your microphone only" = "Iba váš mikrofón";
 "Your microphone and this Mac’s sound" = "Váš mikrofón a zvuk tohto Macu";
 "Press %@ or click Record. Starts right away." = "Stlačte %@ alebo kliknite na „Nahrať“. Začne hneď.";
-"Click the arrow beside Record, then “%@”." = "Kliknite na šípku vedľa „Nahrať“ a potom na „%@“.";
+"Right-click Record and choose “%@”." = "Kliknite pravým tlačidlom na „Nahrať“ a vyberte „%@“.";
 "Start voice note" = "Spustiť poznámku";
 "Start meeting recording" = "Nahrať stretnutie";
 "For a group, turn off “%@” first." = "Ak hovorí viac ľudí, najprv vypnite „%@“.";

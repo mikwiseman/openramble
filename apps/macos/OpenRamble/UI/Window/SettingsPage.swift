@@ -154,6 +154,7 @@ private struct SettingsRow: View {
         case .sendIt: SendItRow(state: state)
         case .callOffer: turn(\.detectCalls, L10n.mac("Nothing is recorded until you press Record."))
         case .knownVoices: KnownVoicesRow(state: state)
+        case .videoQuality: VideoQualityRow(state: state)
         case .recordKeys: keys(\.recordingShortcut, SettingsDefaults.recordingShortcut)
         case .screenKeys: keys(\.screenRecordingShortcut, SettingsDefaults.screenRecordingShortcut)
         case .momentKeys: keys(\.momentFlagShortcut, SettingsDefaults.momentFlagShortcut)

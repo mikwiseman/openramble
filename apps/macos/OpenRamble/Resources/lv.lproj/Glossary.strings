@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Runas modelis. Viena lejupielāde, bez konta.";
 
 /* RecordPill */
-"What to record" = "Ko ierakstīt";
+"Record the screen, with your voice and, if you like, your camera" = "Ierakstiet ekrānu ar savu balsi un, ja vēlaties, arī kameras attēlu";
+"You can record the screen too" = "Varat ierakstīt arī ekrānu";
 "Bookmark" = "Grāmatzīme";
 "Sound" = "Skaņa";
 "With this Mac’s sound" = "Ar šī Mac skaņu";
@@ -239,6 +240,11 @@
 "Say “send it” to press Return" = "Sakiet „send it”, lai nospiestu Return";
 "Ask to record when a call starts" = "Zvana sākumā jautāt, vai ierakstīt";
 "People I named in recordings" = "Cilvēki, kuriem ierakstos piešķīru vārdu";
+"Video quality" = "Video kvalitāte";
+"Small file · ≈%@ MB/h" = "Mazs fails · ≈%@ MB/st.";
+"Sharp · ≈%@ MB/h" = "Ass attēls · ≈%@ MB/st.";
+"Best · ≈%@ MB/h" = "Vislabākā · ≈%@ MB/st.";
+"Estimated sizes for new screen recordings at 1080p." = "Aptuvenais jaunu 1080p ekrāna ierakstu lielums.";
 "Record the screen" = "Ierakstīt ekrānu";
 "Paste the last dictation" = "Ielīmēt pēdējo diktātu";
 "Edit selected text by voice" = "Rediģēt atlasīto tekstu ar balsi";
@@ -277,7 +283,7 @@
 "In terminals, %@ and %@" = "Termināļos, %@ un %@";
 "%@, and only the last %@" = "%@, tikai pēdējos %@";
 "Advanced" = "Papildu";
-"Calls, and the people you named" = "Zvani un cilvēki, kuriem piešķīrāt vārdu";
+"Calls, saved voices and video quality" = "Zvani, saglabātās balsis un video kvalitāte";
 "Keys to record, paste and edit" = "Taustiņi ierakstīšanai, ielīmēšanai un rediģēšanai";
 "What is kept, permissions and your devices" = "Kas tiek glabāts, atļaujas un jūsu ierīces";
 "Sounds, how it looks, languages and updates" = "Skaņas, izskats, valodas un atjauninājumi";
@@ -471,14 +477,14 @@
 "Voice controls" = "Balss vadība";
 "Ask Ramble to open a setting or to hear only you." = "Palūdziet Ramble atvērt iestatījumu vai klausīties tikai jūsos.";
 "Voice note or meeting" = "Balss piezīme vai sapulce";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Nospiediet %@ balss piezīmei tikai no mikrofona. Izmantojiet bultiņu pie Ierakstīt sapulcei ar šī Mac skaņu.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Nospiediet %@, lai ierakstītu balss piezīmi tikai ar mikrofonu. Lai sapulcē ierakstītu arī šī Mac skaņu, ar peles labo pogu noklikšķiniet uz “Ierakstīt”.";
 "Meeting or call" = "Sapulce vai zvans";
 "Recorded" = "Tiek ierakstīts";
 "How to start" = "Kā sākt";
 "Your microphone only" = "Tikai jūsu mikrofons";
 "Your microphone and this Mac’s sound" = "Jūsu mikrofons un šī Mac skaņa";
 "Press %@ or click Record. Starts right away." = "Nospiediet %@ vai noklikšķiniet uz Ierakstīt. Sākas uzreiz.";
-"Click the arrow beside Record, then “%@”." = "Noklikšķiniet uz bultiņas pie Ierakstīt, tad “%@”.";
+"Right-click Record and choose “%@”." = "Ar peles labo pogu noklikšķiniet uz “Ierakstīt” un izvēlieties “%@”.";
 "Start voice note" = "Sākt balss piezīmi";
 "Start meeting recording" = "Ierakstīt sapulci";
 "For a group, turn off “%@” first." = "Ja runā vairāki cilvēki, vispirms izslēdziet „%@”.";

@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Kalbos modelis. Vienas atsisiuntimas, be paskyros.";
 
 /* RecordPill */
-"What to record" = "Ką įrašyti";
+"Record the screen, with your voice and, if you like, your camera" = "Įrašykite ekraną su savo balsu ir, jei norite, kameros vaizdu";
+"You can record the screen too" = "Galite įrašyti ir ekraną";
 "Bookmark" = "Žymė";
 "Sound" = "Garsas";
 "With this Mac’s sound" = "Su šio Mac garsu";
@@ -239,6 +240,11 @@
 "Say “send it” to press Return" = "Sakykite „send it“, kad paspaustumėte Return";
 "Ask to record when a call starts" = "Prasidėjus skambučiui klausti, ar įrašyti";
 "People I named in recordings" = "Žmonės, kuriems įrašuose daviau vardus";
+"Video quality" = "Vaizdo kokybė";
+"Small file · ≈%@ MB/h" = "Mažas failas · ≈%@ MB/val.";
+"Sharp · ≈%@ MB/h" = "Ryškus vaizdas · ≈%@ MB/val.";
+"Best · ≈%@ MB/h" = "Geriausia · ≈%@ MB/val.";
+"Estimated sizes for new screen recordings at 1080p." = "Apytikslis naujų 1080p ekrano įrašų dydis.";
 "Record the screen" = "Įrašyti ekraną";
 "Paste the last dictation" = "Įklijuoti paskutinį diktavimą";
 "Edit selected text by voice" = "Redaguoti pažymėtą tekstą balsu";
@@ -277,7 +283,7 @@
 "In terminals, %@ and %@" = "Terminaluose, %@ ir %@";
 "%@, and only the last %@" = "%@, tik paskutiniai %@";
 "Advanced" = "Išplėstiniai";
-"Calls, and the people you named" = "Skambučiai ir žmonės, kuriems davėte vardus";
+"Calls, saved voices and video quality" = "Skambučiai, išsaugoti balsai ir vaizdo kokybė";
 "Keys to record, paste and edit" = "Klavišai įrašyti, įklijuoti ir redaguoti";
 "What is kept, permissions and your devices" = "Kas saugoma, leidimai ir jūsų įrenginiai";
 "Sounds, how it looks, languages and updates" = "Garsai, išvaizda, kalbos ir naujiniai";
@@ -471,14 +477,14 @@
 "Voice controls" = "Balso komandos";
 "Ask Ramble to open a setting or to hear only you." = "Paprašykite Ramble atidaryti nustatymą arba klausytis tik jūsų.";
 "Voice note or meeting" = "Balso pastaba arba susitikimas";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Paspauskite %@ balso pastabai tik iš mikrofono. Naudokite rodyklę šalia Įrašyti susitikimui su šio „Mac“ garsu.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Paspauskite %@, kad įrašytumėte balso pastabą tik per mikrofoną. Jei per susitikimą norite įrašyti ir šio „Mac“ garsą, dešiniuoju pelės mygtuku spustelėkite „Įrašyti“.";
 "Meeting or call" = "Susitikimas arba skambutis";
 "Recorded" = "Įrašoma";
 "How to start" = "Kaip pradėti";
 "Your microphone only" = "Tik jūsų mikrofonas";
 "Your microphone and this Mac’s sound" = "Jūsų mikrofonas ir šio „Mac“ garsas";
 "Press %@ or click Record. Starts right away." = "Paspauskite %@ arba spustelėkite Įrašyti. Pradedama iškart.";
-"Click the arrow beside Record, then “%@”." = "Spustelėkite rodyklę šalia Įrašyti, tada „%@“.";
+"Right-click Record and choose “%@”." = "Dešiniuoju pelės mygtuku spustelėkite „Įrašyti“ ir pasirinkite „%@“.";
 "Start voice note" = "Pradėti balso pastabą";
 "Start meeting recording" = "Įrašyti susitikimą";
 "For a group, turn off “%@” first." = "Jei kalba keli žmonės, pirmiausia išjunkite „%@“.";

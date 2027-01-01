@@ -465,6 +465,16 @@ struct VoiceLockMarksCorpus: Codable {
         let breath: Double
         let voice: Double
     }
+    struct WhisperAudioCase: Codable {
+        let name: String
+        let hum: Double
+        let brown: Double
+        let breath: Double
+        let voice: Double
+        let f0: Double
+        let jitter: Double
+        let fan: Double
+    }
     struct EnrollChunk: Codable {
         let stats: VoiceLockCase.Stats
         let signs: Signs?
@@ -488,6 +498,7 @@ struct VoiceLockMarksCorpus: Codable {
         let stepSimilarities: [Double]
     }
     let soundCases: [SoundCase]
+    let whisperAudioCases: [WhisperAudioCase]
     let stepCases: [StepCase]
     let enrollmentCases: [EnrollmentCase]
     let viterbiWhisperCases: [ViterbiWhisperCase]
@@ -509,6 +520,20 @@ struct VoiceLockMarksFixture: Codable {
         let breath: Double
         let voice: Double
         let expected: VoiceLockMarksCorpus.Signs
+    }
+    struct WhisperAudioFixture: Codable {
+        let name: String
+        let hum: Double
+        let brown: Double
+        let breath: Double
+        let voice: Double
+        let f0: Double
+        let jitter: Double
+        let fan: Double
+        let expectedIsWhisperAudio: Bool
+        let expectedLegacyIsWhisperAudio: Bool
+        let expectedEnrollmentRejection: String?
+        let expectedPrecheckReason: String?
     }
     struct EnrollmentFixture: Codable {
         let name: String
@@ -533,6 +558,7 @@ struct VoiceLockMarksFixture: Codable {
         let expectedReason: String?
     }
     let soundCases: [SoundFixture]
+    let whisperAudioCases: [WhisperAudioFixture]
     let stepCases: [StepFixture]
     let enrollmentCases: [EnrollmentFixture]
     let viterbiWhisperCases: [ViterbiWhisperFixture]
@@ -597,13 +623,75 @@ if FileManager.default.fileExists(atPath: marksCorpusURL.path) {
             )
         }
     }
+    /// Nine digits after the point. Two Macs can differ in the last digit of a Double, and the files are compared letter by letter.
+    func recorded(_ value: Double) -> Double { (value * 1e9).rounded() / 1e9 }
     let soundFixtures: [VoiceLockMarksFixture.SoundFixture] = corpus.soundCases.map { tc in
         let signs = VoiceLockGate.whisperSigns(samples: roomSignal(hum: tc.hum, breath: tc.breath, voice: tc.voice))
         return .init(
             name: tc.name, hum: tc.hum, breath: tc.breath, voice: tc.voice,
             expected: .init(
-                voiceBandDBFS: signs.voiceBandDBFS, voicingRatio: signs.voicingRatio, breathRiseDB: signs.breathRiseDB
+                voiceBandDBFS: recorded(signs.voiceBandDBFS), voicingRatio: recorded(signs.voicingRatio),
+                breathRiseDB: recorded(signs.breathRiseDB)
             )
+        )
+    }
+
+    /// 3.5 s of synthetic MacBook room audio (60 + 120 Hz hum, brown noise, shaped
+    /// whisper breath, optional voiced harmonics and fan), matching Rust conformance.
+    func macBookRoomSound(
+        hum: Double, brown: Double, breath: Double, voice: Double, f0: Double, jitter: Double, fan: Double
+    ) -> [Float] {
+        let count = 56_000
+        var state: UInt64 = 0x1234_5678_9ABC_DEF0
+        var prevW = 0.0, b1 = 0.0, b2 = 0.0, bHP = 0.0, lp1 = 0.0
+        var y1 = 0.0, y2 = 0.0, f1_1 = 0.0, f1_2 = 0.0, ph = 0.0
+        let a1_2 = -2.0 * 0.90 * cos(2.0 * Double.pi * 1_800.0 / 16_000.0), a2_2 = 0.90 * 0.90
+        let a1_1 = -2.0 * 0.88 * cos(2.0 * Double.pi * 650.0 / 16_000.0), a2_1 = 0.88 * 0.88
+        let harmonics: [(Double, Double)] = [
+            (1.0, 1.0), (2.0, 0.72), (3.0, 0.48), (4.0, 0.34), (5.0, 0.24), (6.0, 0.16), (7.0, 0.10),
+        ]
+        var out = [Float](repeating: 0, count: count)
+        for i in 0..<count {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            let w = Double((state >> 33) & 0x7FFF_FFFF) / Double(0x7FFF_FFFF) * 2.0 - 1.0
+            let hp = w - 0.85 * prevW
+            prevW = w
+            lp1 = 0.55 * lp1 + 0.45 * hp
+            let y = 0.25 * lp1 - a1_2 * y1 - a2_2 * y2
+            (y2, y1) = (y1, y)
+            let z = 0.16 * lp1 - a1_1 * f1_1 - a2_1 * f1_2
+            (f1_2, f1_1) = (f1_1, z)
+            b1 = 0.96 * b1 + 0.04 * w
+            b2 = 0.96 * b2 + 0.04 * b1
+            bHP = 0.992 * bHP + 0.008 * b2
+            let bn = (b2 - bHP) * 14.0
+            let turn = 2.0 * Double.pi * Double(i) / 16_000.0
+            let burst = pow(max(0.0, sin(turn * 1.5)), 2.0)
+            let hm = 0.55 * sin(turn * 60.0) + 0.83 * sin(turn * 120.0 + 0.7)
+            ph += 2.0 * Double.pi * f0 * (1.0 + 0.06 * sin(turn * 0.7) + jitter * w) / 16_000.0
+            let folds = voice == 0.0 ? 0.0 : 0.5 * harmonics.reduce(0.0) { $0 + $1.1 * sin($1.0 * ph) }
+            out[i] = Float(
+                hum * hm + brown * bn + (0.0002 + breath * burst) * (y + z)
+                    + voice * burst * folds + fan * (0.8 * w + 0.35 * sin(turn * 180.0))
+            )
+        }
+        return out
+    }
+    let whisperAudioFixtures: [VoiceLockMarksFixture.WhisperAudioFixture] = corpus.whisperAudioCases.map { tc in
+        let samples = macBookRoomSound(
+            hum: tc.hum, brown: tc.brown, breath: tc.breath, voice: tc.voice,
+            f0: tc.f0, jitter: tc.jitter, fan: tc.fan
+        )
+        let stats = VoiceLockGate.analyzeAudio(samples: samples)
+        return .init(
+            name: tc.name, hum: tc.hum, brown: tc.brown, breath: tc.breath, voice: tc.voice,
+            f0: tc.f0, jitter: tc.jitter, fan: tc.fan,
+            expectedIsWhisperAudio: VoiceLockGate.isWhisperAudio(samples: samples),
+            expectedLegacyIsWhisperAudio: gate.isWhisperAudio(stats: stats),
+            expectedEnrollmentRejection: gate.diagnoseEnrollmentCandidate(stats: stats, samples: samples)?.rawValue,
+            expectedPrecheckReason: gate.precheckFailOpen(
+                stats: stats, activeDeviceUID: "mic-a", profile: baseProfile
+            )?.rawValue
         )
     }
 
@@ -748,6 +836,7 @@ if FileManager.default.fileExists(atPath: marksCorpusURL.path) {
 
     let marksFixture = VoiceLockMarksFixture(
         soundCases: soundFixtures,
+        whisperAudioCases: whisperAudioFixtures,
         stepCases: stepFixtures,
         enrollmentCases: enrollmentFixtures,
         viterbiWhisperCases: viterbiFixtures
@@ -757,7 +846,8 @@ if FileManager.default.fileExists(atPath: marksCorpusURL.path) {
     var marksData = try marksEncoder.encode(marksFixture)
     marksData.append(0x0A)
     try marksData.write(to: marksFixtureURL)
-    let totalMarks = soundFixtures.count + stepFixtures.count + enrollmentFixtures.count + viterbiFixtures.count
+    let totalMarks = soundFixtures.count + whisperAudioFixtures.count + stepFixtures.count
+        + enrollmentFixtures.count + viterbiFixtures.count
     FileHandle.standardError.write(Data("wrote \(totalMarks) voice-lock marks fixtures\n".utf8))
 }
 

@@ -187,7 +187,7 @@ fn answer(text: &str) -> Answer {
             text: text.into(),
             ..Default::default()
         },
-        review: false,
+        review: None,
         run: 1,
     }
 }
@@ -497,7 +497,11 @@ fn retry_keeps_the_same_take_and_a_voice_lock_refusal_stays_private() {
         None,
         Some(answer("")),
         Some(Answer {
-            review: true,
+            review: Some(crate::stream::Review::Crowd),
+            ..answer("one")
+        }),
+        Some(Answer {
+            review: Some(crate::stream::Review::StrangerAlone),
             ..answer("one")
         }),
     ] {

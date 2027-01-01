@@ -222,10 +222,9 @@ final class AppStateWaitingWordsTests: XCTestCase {
         try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasSuffix(".wav") }
     }
 
-    /// The recording holds what the other voice said, so recognizing it again
-    /// must not bring the words back: not with the lock off, not after a
-    /// relaunch, and not when the voice check cannot run at all.
-    func testRecognizingATakeOfAnotherVoiceAgainNeverBringsItsWordsBack() async throws {
+    /// Default retries respect the lock even after a relaunch or a settings
+    /// change. Only the explicit action on the blank entry may bypass it.
+    func testATakeOfAnotherVoiceHasNoWordsUntilThePersonAsks() async throws {
         let state = try await takeOfAnotherVoice()
         let entry = try XCTUnwrap(state.history.first)
         XCTAssertNotNil(entry.voiceLockDeviceKey)
@@ -249,6 +248,18 @@ final class AppStateWaitingWordsTests: XCTestCase {
             XCTAssertEqual(app.lastNotice?.message, "Still nothing recognized.")
             XCTAssertEqual(app.history, [entry])
         }
+
+        let relaunched = harness.makeState()
+        relaunched.voiceLockEnabled = false
+        for _ in 0..<12_000 where !relaunched.isEngineReady { try await Task.sleep(for: .milliseconds(5)) }
+        let saved = try XCTUnwrap(relaunched.history.first)
+        XCTAssertEqual(saved, entry)
+        XCTAssertTrue(DictationPage.retranscribesWithoutLock(saved))
+        relaunched.retranscribeHistoryEntry(saved, withoutVoiceLock: DictationPage.retranscribesWithoutLock(saved))
+        for _ in 0..<12_000 where relaunched.isRetranscribing { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(relaunched.history.first?.id, entry.id)
+        XCTAssertEqual(relaunched.history.first?.text, "See you on friday")
+        XCTAssertNil(relaunched.history.first?.voiceLockDeviceKey)
     }
 
     // MARK: Auto-copy when paste cannot land

@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Puhemalli. Yksi lataus, ei tiliä.";
 
 /* RecordPill */
-"What to record" = "Mitä tallennetaan";
+"Record the screen, with your voice and, if you like, your camera" = "Tallenna näyttö, oma äänesi ja halutessasi myös kamerakuva";
+"You can record the screen too" = "Voit tallentaa myös näytön";
 "Bookmark" = "Kirjanmerkki";
 "Sound" = "Ääni";
 "With this Mac’s sound" = "Myös Macin ääni";
@@ -239,6 +240,11 @@
 "Say “send it” to press Return" = "Paina Return-näppäintä sanomalla ”send it”";
 "Ask to record when a call starts" = "Kysy tallennuksesta, kun puhelu alkaa";
 "People I named in recordings" = "Ihmiset, jotka olen nimennyt tallenteissa";
+"Video quality" = "Videon laatu";
+"Small file · ≈%@ MB/h" = "Pieni tiedosto · ≈%@ Mt/h";
+"Sharp · ≈%@ MB/h" = "Terävä · ≈%@ Mt/h";
+"Best · ≈%@ MB/h" = "Paras · ≈%@ Mt/h";
+"Estimated sizes for new screen recordings at 1080p." = "Arvioidut tiedostokoot uusille 1080p-näyttötallenteille.";
 "Record the screen" = "Tallenna näyttö";
 "Paste the last dictation" = "Sijoita viimeisin sanelu";
 "Edit selected text by voice" = "Muokkaa valittua tekstiä äänellä";
@@ -277,7 +283,7 @@
 "In terminals, %@ and %@" = "Päätteissä sekä apeissa %@ ja %@";
 "%@, and only the last %@" = "%@ ja vain viimeiset %@";
 "Advanced" = "Lisäasetukset";
-"Calls, and the people you named" = "Puhelut ja nimeämäsi ihmiset";
+"Calls, saved voices and video quality" = "Puhelut, tallennetut äänet ja videon laatu";
 "Keys to record, paste and edit" = "Näppäimet tallennukseen, sijoittamiseen ja muokkaukseen";
 "What is kept, permissions and your devices" = "Mitä säilytetään, luvat ja laitteesi";
 "Sounds, how it looks, languages and updates" = "Äänet, ulkoasu, kielet ja päivitykset";
@@ -471,14 +477,14 @@
 "Voice controls" = "Äänikomennot";
 "Ask Ramble to open a setting or to hear only you." = "Pyydä Ramblea avaamaan asetus tai kuuntelemaan vain sinua.";
 "Voice note or meeting" = "Äänimuistiinpano tai kokous";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Paina %@ äänimuistiinpanoon pelkällä mikrofonilla. Käytä Tallenna-painikkeen nuolta kokoukseen tämän Macin äänellä.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Paina %@, niin voit tallentaa äänimuistiinpanon pelkällä mikrofonilla. Jos haluat tallentaa kokouksessa myös tämän Macin äänet, klikkaa Tallenna-painiketta hiiren oikealla painikkeella.";
 "Meeting or call" = "Kokous tai puhelu";
 "Recorded" = "Tallennetaan";
 "How to start" = "Näin aloitat";
 "Your microphone only" = "Vain mikrofonisi";
 "Your microphone and this Mac’s sound" = "Mikrofonisi ja tämän Macin ääni";
 "Press %@ or click Record. Starts right away." = "Paina %@ tai klikkaa Tallenna. Alkaa heti.";
-"Click the arrow beside Record, then “%@”." = "Klikkaa Tallenna-painikkeen nuolta ja valitse ”%@”.";
+"Right-click Record and choose “%@”." = "Klikkaa Tallenna-painiketta hiiren oikealla painikkeella ja valitse ”%@”.";
 "Start voice note" = "Aloita äänimuistiinpano";
 "Start meeting recording" = "Aloita kokoustallennus";
 "For a group, turn off “%@” first." = "Jos puhujia on useita, laita ensin ”%@” pois päältä.";

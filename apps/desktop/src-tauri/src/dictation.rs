@@ -15,7 +15,7 @@ use crate::roadmap::{NextPart, RoadmapService};
 use crate::said::{Lengths, Look};
 use crate::session::{heard_nothing, heard_only_silence, Outcome, Refusal};
 use crate::stream::{
-    finish_for_take, settle_pauses, timed, Answer, Heard, LiveWords, Shown, StreamedTake,
+    finish_for_take, settle_pauses, timed, Answer, Heard, LiveWords, Review, Shown, StreamedTake,
 };
 use crate::take::{Ending, KeyJob, Waiting};
 use crate::unfinished::HeldTakes;
@@ -97,6 +97,22 @@ enum VoiceRoute {
     WordFilter,
     Conditioned,
     Review,
+    StrangerAlone,
+}
+
+impl VoiceRoute {
+    fn of(conditioned: bool, review: Option<Review>) -> Self {
+        match review {
+            Some(Review::Crowd) => Self::Review,
+            Some(Review::StrangerAlone) => Self::StrangerAlone,
+            None if conditioned => Self::Conditioned,
+            None => Self::WordFilter,
+        }
+    }
+
+    fn conditioned(self) -> bool {
+        matches!(self, Self::Conditioned | Self::StrangerAlone)
+    }
 }
 
 enum NameCheck {
@@ -609,7 +625,7 @@ struct ChainContext<'a> {
     early_english: Option<cleaner::LiveEarlyEnglish>,
     plain_text: &'a str,
     plain_words: &'a [TimedWordSpan],
-    plain_is_locked: bool,
+    plain_route: VoiceRoute,
     cleaner_outcome: &'a cleaner::CleanedOutcome,
 }
 
@@ -2202,12 +2218,7 @@ impl Dictation {
                 let listened = heard.is_some_and(|pauses| pauses.has_listened());
                 if let Some(whole) = whole.filter(|whole| listened || self.is_last_heard(whole.run))
                 {
-                    return Some((
-                        whole.recognized,
-                        false,
-                        whole.review && !truncated,
-                        whole.run,
-                    ));
+                    return Some((whole.recognized, false, whole.review, whole.run));
                 }
                 let mut verify = |words: &[ramble_engine::Word], sound: &[f32]| {
                     verified_piece = true;
@@ -2253,7 +2264,7 @@ impl Dictation {
                 )
                 .ok()
                 .flatten()
-                .map(|recognized| (recognized, true, false, 0))
+                .map(|recognized| (recognized, true, None, 0))
             });
             let whole = whole.join().expect("resampling does not panic");
             (streamed, whole)
@@ -2313,13 +2324,10 @@ impl Dictation {
                 }
             }
         };
-        let route = if review {
-            VoiceRoute::Review
-        } else if recognized.used_speaker_conditioning {
-            VoiceRoute::Conditioned
-        } else {
-            VoiceRoute::WordFilter
-        };
+        let route = VoiceRoute::of(
+            recognized.used_speaker_conditioning,
+            review.filter(|_| !truncated),
+        );
         let mut pauses = pauses
             .map(|pauses| {
                 let mut held = pauses
@@ -2385,7 +2393,8 @@ impl Dictation {
         let deadline = ramble_core::chain::TakeDeadline::new(0, live_cleaner.is_some());
         let plain_text = text.clone();
         let plain_words = timed_words.clone();
-        let plain_is_locked = route == VoiceRoute::Conditioned;
+        let plain_route = route;
+        let plain_is_locked = route.conditioned();
         // Anchor for Mac v140 rule 2(c): on takes > 30 s a person waits ONCE
         // for the helper (including any post-first-reading voice look).
         let waiting_since_ms = released.elapsed().as_millis() as u64;
@@ -2495,6 +2504,7 @@ impl Dictation {
                     } else {
                         text = words;
                         timed_words = spans;
+                        route = VoiceRoute::Conditioned;
                     }
                 }
             }
@@ -2554,7 +2564,7 @@ impl Dictation {
                 early_english,
                 plain_text: &plain_text,
                 plain_words: &plain_words,
-                plain_is_locked,
+                plain_route,
                 cleaner_outcome: &cleaner_outcome,
             }),
         )
@@ -2666,13 +2676,10 @@ impl Dictation {
             watch,
             force_known,
         )?;
-        let route = if review {
-            VoiceRoute::Review
-        } else if recognized.used_speaker_conditioning {
-            VoiceRoute::Conditioned
-        } else {
-            VoiceRoute::WordFilter
-        };
+        let route = VoiceRoute::of(recognized.used_speaker_conditioning, review);
+        if route == VoiceRoute::StrangerAlone {
+            return Ok((String::new(), String::new(), true));
+        }
         let timed_words = timed(&recognized.words);
         let (text, timed_words, suppressed) = self.filter_speaker_inner(
             recognized.text,
@@ -2886,6 +2893,11 @@ impl Dictation {
             .as_ref()
             .map(|take| (take.plain_text, take.plain_words, take.cleaner_outcome));
         let mut stranger = false;
+        let plain_route = chain.as_ref().map_or(route, |take| take.plain_route);
+        // A cleaned reading or the Russian helper may already have replaced the
+        // original. An empty answer requesting review supplies no new words.
+        let mut second_wrote =
+            plain_route == VoiceRoute::StrangerAlone && route == VoiceRoute::Conditioned;
         let mut helper_end = chain.as_ref().map(|take| {
             let limit = take.deadline.second(samples.len());
             take.released + std::time::Duration::from_millis(limit)
@@ -2899,7 +2911,7 @@ impl Dictation {
                 take_policy,
                 early_english,
                 plain_words,
-                plain_is_locked,
+                plain_route,
                 cleaner_outcome,
                 ..
             } = chain.take()?;
@@ -2930,7 +2942,7 @@ impl Dictation {
                 helper_end = helper_end
                     .map(|limit| limit.min(released + std::time::Duration::from_millis(end_ms)));
             }
-            self.cleaner.lead_english(
+            let written = self.cleaner.lead_english(
                 take_policy,
                 early_english,
                 prefs.tone_profile,
@@ -2939,8 +2951,8 @@ impl Dictation {
                 &marked,
                 plain_words,
                 &effective_words,
-                plain_is_locked,
-                route == VoiceRoute::Conditioned,
+                plain_route.conditioned(),
+                route.conditioned(),
                 samples,
                 cleaner_outcome,
                 &pipeline,
@@ -2948,7 +2960,9 @@ impl Dictation {
                 released,
                 end_ms,
                 &mut stranger,
-            )
+            );
+            second_wrote |= written.is_some();
+            written
         };
         let mut output = match name_check {
             NameCheck::Automatic(saved) => {
@@ -2980,6 +2994,7 @@ impl Dictation {
                                     &first,
                                     helper_end,
                                 )
+                                .inspect(|_| second_wrote = true)
                                 .unwrap_or(first.output)
                         }
                         _ => first.output,
@@ -3007,7 +3022,17 @@ impl Dictation {
                     .run_with_acoustic(&paragraphs::mark(plain, words), words, None)
                     .output;
                 stranger = false;
+                second_wrote = false;
             }
+        }
+        // The check was on the first reading. An accepted replacement stands
+        // on its own. Neither cleanup nor a failed paste may save refused words.
+        if plain_route == VoiceRoute::StrangerAlone && !second_wrote {
+            self.go_on_writing(Event::Transcribed {
+                heard: false,
+                is_empty: true,
+            });
+            return self.keep_wordless_for_retry(samples, &[], files, true, take.as_ref());
         }
         suppressed_all |= stranger;
         let heard = if opted_in {
@@ -3020,8 +3045,8 @@ impl Dictation {
             is_empty: output.text.is_empty() || !heard,
         });
         if effects.contains(&Effect::FinishSilently) {
-            let locked = suppressed_all
-                || (route == VoiceRoute::Conditioned && self.voice_lock.requires_match());
+            let locked =
+                suppressed_all || (route.conditioned() && self.voice_lock.requires_match());
             // The cleaner path keeps non-flat short audio for Retry; the
             // ordinary path applies the brief-hold room-noise rule.
             if opted_in
@@ -3753,11 +3778,14 @@ impl Dictation {
         rate: u32,
         files: &mut Option<TakeFiles>,
     ) -> bool {
-        if let Ok(true) = self.store_take(stamp.clone(), "", samples, rate, false, &[]) {
-            self.folder.mark(&stamp.id);
+        let locked = files.as_ref().is_some_and(TakeFiles::is_locked);
+        if let Ok(true) = self.store_take(stamp.clone(), "", samples, rate, locked, &[]) {
+            if !locked {
+                self.folder.mark(&stamp.id);
+            }
             return true;
         }
-        self.hold(stamp, "", false, (samples, rate), files);
+        self.hold(stamp, "", locked, (samples, rate), files);
         false
     }
 
@@ -3820,7 +3848,11 @@ impl Dictation {
     /// Recognize a failed dictation again and put its words where its sound
     /// is. `false` when no word was heard this time either.
     pub fn retry_failed(&self, id: &str) -> Result<bool, String> {
-        self.retry_failed_with(id, |samples| {
+        self.retry_recording(id, true)
+    }
+
+    fn retry_recording(&self, id: &str, explicit: bool) -> Result<bool, String> {
+        self.retry_with(id, explicit, |samples| {
             let written = self.engine_use.when_free(|watch| {
                 // Somebody may have asked for it: with every thread.
                 let awaited = None;
@@ -3881,9 +3913,19 @@ impl Dictation {
         Ok(heard)
     }
 
+    #[cfg(test)]
     fn retry_failed_with(
         &self,
         id: &str,
+        write_down: impl FnOnce(&[f32]) -> Result<(String, String, bool), String>,
+    ) -> Result<bool, String> {
+        self.retry_with(id, false, write_down)
+    }
+
+    fn retry_with(
+        &self,
+        id: &str,
+        explicit: bool,
         write_down: impl FnOnce(&[f32]) -> Result<(String, String, bool), String>,
     ) -> Result<bool, String> {
         let _one_at_a_time = self
@@ -3896,6 +3938,11 @@ impl Dictation {
             .ok_or("The dictation is gone.")?;
         if !row.text.trim().is_empty() {
             return Ok(true);
+        }
+        // Check the current row under the retry lock. A previous attempt may
+        // have identified another voice since the automatic queue was made.
+        if row.voice_lock_suppressed && !explicit {
+            return Ok(false);
         }
         let (samples, rate) = match self.held.sound(id) {
             Some(sound) => sound,
@@ -3925,8 +3972,15 @@ impl Dictation {
             is_marked
         };
         self.held.note_trying(id, true);
-        let tried =
-            write_down(&samples).and_then(|heard| self.fill_in(id, heard, &samples, clears));
+        let samples = Arc::new(samples);
+        let written = if row.voice_lock_suppressed {
+            self.write_without_voice(|| Some(Arc::clone(&samples)))
+                .map(|words| (String::new(), words, false))
+                .map_err(|error| error.to_string())
+        } else {
+            write_down(&samples)
+        };
+        let tried = written.and_then(|heard| self.fill_in(id, heard, &samples, clears));
         let mut trying = self.trying();
         *trying = None;
         if tried.is_err() {
@@ -3958,7 +4012,8 @@ impl Dictation {
         // was heard, marked unconfirmed so it stays out of totals and names.
         let taken_back = words.trim().is_empty() && !heard.trim().is_empty();
         let words = if taken_back { heard } else { words };
-        if words.trim().is_empty() {
+        let empty = words.trim().is_empty();
+        if empty && !suppressed {
             return Ok(false);
         }
         let unconfirmed = taken_back.then_some(UnconfirmedWords::TakenBack);
@@ -3976,15 +4031,14 @@ impl Dictation {
                 return Ok(false);
             }
         }
-        if !taken_back {
+        if !empty && !taken_back {
             self.count(&words, samples, suppressed);
         }
-        Ok(true)
+        Ok(!empty)
     }
 
-    /// Recognize again what has no words: when the app opens, each dictation
-    /// the recognizer has not heard yet and has not failed over, and when a voice model arrives, every
-    /// one. `changed` runs after each that has words now.
+    /// Retry unheard recordings on launch and all unlocked, blank recordings
+    /// when a model arrives. `changed` runs after each that has words now.
     pub fn retry_all_failed(&self, every: bool, changed: impl Fn()) {
         if !self.model_is_ready() {
             return;
@@ -3999,8 +4053,11 @@ impl Dictation {
         let kept = rows.into_iter().filter(|row| {
             (every || self.folder.is_marked(&row.id)) && self.history.audio_path(row).is_some()
         });
-        for row in held.chain(kept).filter(|row| row.text.trim().is_empty()) {
-            match self.retry_failed(&row.id) {
+        for row in held
+            .chain(kept)
+            .filter(|row| row.text.trim().is_empty() && !row.voice_lock_suppressed)
+        {
+            match self.retry_recording(&row.id, false) {
                 Ok(true) => changed(),
                 Ok(false) => {}
                 Err(error) => eprintln!("A dictation could not be recognized again: {error}"),
@@ -4486,25 +4543,44 @@ impl Dictation {
         } else {
             loaded.recognize_watching(watch, input, cond)?
         };
-        let review = check_crowd
-            && heard.used_speaker_conditioning
-            && !heard.text.trim().is_empty()
-            && prepared_cond.as_ref().is_some_and(|features| {
-                let (Some(first), Some(last)) = (heard.words.first(), heard.words.last()) else {
-                    return false;
-                };
-                let span = last.start_ms.saturating_sub(first.start_ms);
-                crowd_pause(&features.fddt, span, || {
-                    loaded.vad_probs(samples).ok().flatten()
-                })
-            })
-            && voice_lock.is_some_and(|vl| {
+        let review = prepared_cond.as_ref().and_then(|features| {
+            let vl = voice_lock?;
+            if !heard.used_speaker_conditioning || heard.text.trim().is_empty() {
+                return None;
+            }
+            // A pause, a cut or an engine split says too little about the full
+            // recording. A game reading is judged as before.
+            if !vl.force_known
+                && !pause
+                && cut == Cut::default()
+                && !heard.truncated
+                && samples.len() <= ramble_engine::MAX_RUN_SAMPLES
+                && vl
+                    .service
+                    .should_hold_stranger(&features.fddt, samples, vl.device_uid)
+            {
+                return Some(Review::StrangerAlone);
+            }
+            if !check_crowd {
+                return None;
+            }
+            let span = heard
+                .words
+                .last()?
+                .start_ms
+                .saturating_sub(heard.words.first()?.start_ms);
+            let crowd = crowd_pause(&features.fddt, span, || {
+                loaded.vad_probs(samples).ok().flatten()
+            });
+            let may_hold = || {
                 if vl.force_known {
                     vl.service.can_hold_take_for_game(samples, vl.device_uid)
                 } else {
                     vl.service.can_hold_take(samples, vl.device_uid)
                 }
-            });
+            };
+            (crowd && may_hold()).then_some(Review::Crowd)
+        });
         Ok(Answer {
             recognized: heard,
             review,
@@ -4544,7 +4620,7 @@ impl Dictation {
                     truncated: false,
                     used_speaker_conditioning: true,
                 },
-                review: false,
+                review: None,
                 run: 0,
             });
         }
@@ -5919,7 +5995,7 @@ pub(crate) mod tests {
                 early_english: None,
                 plain_text: "",
                 plain_words: &[],
-                plain_is_locked: false,
+                plain_route: VoiceRoute::WordFilter,
                 cleaner_outcome: &cleaner_outcome,
             });
             let mut files = Some(on_disk(&dictation, sound));
@@ -6487,7 +6563,7 @@ pub(crate) mod tests {
                                 .into(),
                             ..Default::default()
                         },
-                        review: false,
+                        review: None,
                         run: 0,
                     })
                 });
@@ -6545,6 +6621,126 @@ pub(crate) mod tests {
             dynamic[4 * t + 2] = -0.8;
         }
         assert!(!crowd_pause(&dynamic, 7200, speech));
+    }
+
+    #[test]
+    fn voice_lock_keeps_no_draft_when_the_second_reader_also_refuses() {
+        let root = fresh_root("stranger-second");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let cleaner = cleaner::CleanedOutcome::none();
+        let chain = ChainContext {
+            released: std::time::Instant::now(),
+            waiting_since_ms: 0,
+            deadline: ramble_core::chain::TakeDeadline::new(0, false),
+            take_policy: ramble_core::slow_machine::TakeChainPolicy::for_take(
+                ramble_core::slow_machine::ChainTier::Full,
+                true,
+            ),
+            early_english: None,
+            plain_text: "проверим завтра",
+            plain_words: &[],
+            plain_route: VoiceRoute::StrangerAlone,
+            cleaner_outcome: &cleaner,
+        };
+        dictation.process_and_deliver_recognized_with_chain(
+            chain.plain_text.into(),
+            vec![],
+            NameCheck::TextOnly,
+            VoiceRoute::Review,
+            &[0.2; 32_000],
+            None,
+            false,
+            None,
+            &mut None,
+            std::time::Duration::ZERO,
+            &mut None,
+            Some(chain),
+        );
+        let row = dictation.history().load().remove(0);
+        assert!(row.text.is_empty() && row.voice_lock_suppressed);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn voice_lock_recognized_on_a_retry_stays_locked() {
+        let root = fresh_root("stranger-retry");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let sound = vec![0.25; 32_000];
+        dictation.failed("stopped".into(), &sound, 16_000, &mut None);
+        let row = dictation.history().load().remove(0);
+        let locked = |_: &[f32]| Ok((String::new(), String::new(), true));
+        assert_eq!(dictation.retry_failed_with(&row.id, locked), Ok(false));
+        let after = dictation.history().load().remove(0);
+        assert!(after.text.is_empty() && after.voice_lock_suppressed);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn voice_lock_survives_a_crash_while_only_the_unfinished_file_exists() {
+        let root = fresh_root("stranger-crash");
+        let first = dictation_keeping_history_in(root.join("History"), &root);
+        keep_nothing(&first);
+        let sound = vec![0.25; 32_000];
+        let mut files = Some(on_disk(&first, &sound));
+        first.keep_wordless_for_retry(&sound, &[], &mut files, true, None);
+        let next = dictation_keeping_history_in(root.join("History"), &root);
+        assert!(next.bring_back(next.left_behind()));
+        let row = next.held().list().remove(0);
+        assert!(row.text.is_empty() && row.voice_lock_suppressed);
+        assert!(next.held().delete(&row.id));
+        assert!(next.left_behind().is_empty());
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn voice_lock_keeps_only_sound_until_an_explicit_retry() {
+        for never in [false, true] {
+            let root = fresh_root(if never {
+                "stranger-held"
+            } else {
+                "stranger-kept"
+            });
+            let mut dictation = dictation_keeping_history_in(root.join("History"), &root);
+            if never {
+                keep_nothing(&dictation);
+            }
+            dictation.stand_in = Some(StandIn {
+                hears: Box::new(|| Capture::that_heard(&[])),
+                writes: Box::new(|_| "we meet tomorrow".into()),
+            });
+            let sound = vec![0.25; 32_000];
+            dictation.process_and_deliver_recognized(
+                "we meet tomorrow".into(),
+                vec![],
+                NameCheck::TextOnly,
+                VoiceRoute::StrangerAlone,
+                &sound,
+                None,
+                false,
+                None,
+                &mut None,
+            );
+            let row = || {
+                if never {
+                    dictation.held().list().remove(0)
+                } else {
+                    dictation.history().load().remove(0)
+                }
+            };
+            let before = row();
+            assert!(before.text.is_empty() && before.voice_lock_suppressed);
+            assert!(dictation.waiting().is_none() && dictation.last_dictation_text().is_none());
+            assert_eq!(dictation.sound(&before.id).unwrap().seconds(), 2.0);
+            dictation.retry_all_failed(false, || panic!("startup must not unlock a take"));
+            dictation.retry_all_failed(true, || panic!("a model update must not unlock a take"));
+            assert_eq!(row(), before);
+            assert_eq!(dictation.retry_failed(&before.id), Ok(true));
+            let after = row();
+            assert_eq!(after.id, before.id);
+            assert!(!after.voice_lock_suppressed);
+            assert_eq!(after.text, "We meet tomorrow");
+            let _ = std::fs::remove_dir_all(root);
+        }
     }
 
     #[test]
@@ -6778,7 +6974,7 @@ pub(crate) mod tests {
                             .collect(),
                         ..Default::default()
                     },
-                    review: false,
+                    review: None,
                     run: 0,
                 })
             });
@@ -6824,7 +7020,7 @@ pub(crate) mod tests {
                         truncated: false,
                         used_speaker_conditioning: true,
                     },
-                    review: false,
+                    review: None,
                     run: 0,
                 })
             });

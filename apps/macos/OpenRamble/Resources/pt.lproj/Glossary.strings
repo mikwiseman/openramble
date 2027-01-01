@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "O modelo de fala. Um só download, sem conta.";
 
 /* RecordPill */
-"What to record" = "O que gravar";
+"Record the screen, with your voice and, if you like, your camera" = "Grave a tela com sua voz e, se quiser, com sua câmera";
+"You can record the screen too" = "Você também pode gravar a tela";
 "Bookmark" = "Marcador";
 "Sound" = "Som";
 "With this Mac’s sound" = "Com o som deste Mac";
@@ -239,6 +240,11 @@
 "Say “send it” to press Return" = "Dizer “send it” para pressionar Return";
 "Ask to record when a call starts" = "Perguntar se quero gravar quando uma chamada começar";
 "People I named in recordings" = "Pessoas a quem dei nome nas gravações";
+"Video quality" = "Qualidade do vídeo";
+"Small file · ≈%@ MB/h" = "Arquivo pequeno · ≈%@ MB/h";
+"Sharp · ≈%@ MB/h" = "Imagem nítida · ≈%@ MB/h";
+"Best · ≈%@ MB/h" = "Qualidade máxima · ≈%@ MB/h";
+"Estimated sizes for new screen recordings at 1080p." = "Tamanhos estimados para novas gravações de tela em 1080p.";
 "Record the screen" = "Gravar a tela";
 "Paste the last dictation" = "Colar o último ditado";
 "Edit selected text by voice" = "Editar texto selecionado por voz";
@@ -277,7 +283,7 @@
 "In terminals, %@ and %@" = "Em terminais, %@ e %@";
 "%@, and only the last %@" = "%@, e só os últimos %@";
 "Advanced" = "Avançado";
-"Calls, and the people you named" = "Chamadas e as pessoas a quem você deu nome";
+"Calls, saved voices and video quality" = "Chamadas, vozes salvas e qualidade do vídeo";
 "Keys to record, paste and edit" = "Teclas para gravar, colar e editar";
 "What is kept, permissions and your devices" = "O que fica guardado, permissões e seus dispositivos";
 "Sounds, how it looks, languages and updates" = "Sons, aparência, idiomas e atualizações";
@@ -471,14 +477,14 @@
 "Voice controls" = "Comandos de voz";
 "Ask Ramble to open a setting or to hear only you." = "Peça ao Ramble para abrir um ajuste ou ouvir só você.";
 "Voice note or meeting" = "Nota de voz ou reunião";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Pressione %@ para uma nota de voz só com o seu microfone. Use a seta ao lado de Gravar para uma reunião com o som deste Mac.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Pressione %@ para gravar uma nota de voz só com o microfone. Para incluir o som deste Mac em uma reunião, clique com o botão direito em “Gravar”.";
 "Meeting or call" = "Reunião ou chamada";
 "Recorded" = "O que grava";
 "How to start" = "Como começar";
 "Your microphone only" = "Apenas o seu microfone";
 "Your microphone and this Mac’s sound" = "Seu microfone e o som deste Mac";
 "Press %@ or click Record. Starts right away." = "Pressione %@ ou clique em Gravar. Começa na hora.";
-"Click the arrow beside Record, then “%@”." = "Clique na seta ao lado de Gravar e depois em “%@”.";
+"Right-click Record and choose “%@”." = "Clique com o botão direito em “Gravar” e escolha “%@”.";
 "Start voice note" = "Iniciar nota de voz";
 "Start meeting recording" = "Gravar reunião";
 "For a group, turn off “%@” first." = "Para gravar um grupo, primeiro desative “%@”.";

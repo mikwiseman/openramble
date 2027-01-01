@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Kõnemudel. Üks allalaadimine, kontot pole vaja.";
 
 /* RecordPill */
-"What to record" = "Mida salvestada";
+"Record the screen, with your voice and, if you like, your camera" = "Salvesta ekraan koos oma hääle ja soovi korral ka kaamerapildiga";
+"You can record the screen too" = "Saad salvestada ka ekraani";
 "Bookmark" = "Järjehoidja";
 "Sound" = "Heli";
 "With this Mac’s sound" = "Koos selle Maci heliga";
@@ -239,6 +240,11 @@
 "Say “send it” to press Return" = "Öelge „send it“, et vajutada klahvi Return";
 "Ask to record when a call starts" = "Küsi kõne alguses, kas salvestada";
 "People I named in recordings" = "Inimesed, kellele andsin salvestistes nime";
+"Video quality" = "Video kvaliteet";
+"Small file · ≈%@ MB/h" = "Väike fail · ≈%@ MB/h";
+"Sharp · ≈%@ MB/h" = "Terav pilt · ≈%@ MB/h";
+"Best · ≈%@ MB/h" = "Parim · ≈%@ MB/h";
+"Estimated sizes for new screen recordings at 1080p." = "Uute 1080p ekraanisalvestiste hinnangulised failisuurused.";
 "Record the screen" = "Salvesta ekraan";
 "Paste the last dictation" = "Kleebi viimane dikteerimine";
 "Edit selected text by voice" = "Muuda valitud teksti häälega";
@@ -277,7 +283,7 @@
 "In terminals, %@ and %@" = "Terminalid, %@ ja %@";
 "%@, and only the last %@" = "%@, ainult viimased %@";
 "Advanced" = "Täpsemalt";
-"Calls, and the people you named" = "Kõned ja inimesed, kellele olete nime andnud";
+"Calls, saved voices and video quality" = "Kõned, salvestatud hääled ja video kvaliteet";
 "Keys to record, paste and edit" = "Klahvid salvestamiseks, kleepimiseks ja muutmiseks";
 "What is kept, permissions and your devices" = "Mida säilitatakse, load ja teie seadmed";
 "Sounds, how it looks, languages and updates" = "Helid, välimus, keeled ja uuendused";
@@ -471,14 +477,14 @@
 "Voice controls" = "Häälkäsklused";
 "Ask Ramble to open a setting or to hear only you." = "Paluge Ramble’il avada seade või kuulata ainult teid.";
 "Voice note or meeting" = "Häälmärge või koosolek";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Vajuta %@ ainult mikrofoniga häälmärkme jaoks. Kasuta Salvesta kõrval olevat noolt koosolekuks selle Maci heliga.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Vajuta %@, et salvestada häälmärge ainult mikrofoniga. Koosolekul ka selle Maci heli salvestamiseks paremklõpsa nupul „Salvesta“.";
 "Meeting or call" = "Koosolek või kõne";
 "Recorded" = "Salvestatakse";
 "How to start" = "Kuidas alustada";
 "Your microphone only" = "Ainult sinu mikrofon";
 "Your microphone and this Mac’s sound" = "Sinu mikrofon ja selle Maci heli";
 "Press %@ or click Record. Starts right away." = "Vajuta %@ või klõpsa Salvesta. Algab kohe.";
-"Click the arrow beside Record, then “%@”." = "Klõpsa Salvesta kõrval olevat noolt ja vali „%@“.";
+"Right-click Record and choose “%@”." = "Paremklõpsa nupul „Salvesta“ ja vali „%@“.";
 "Start voice note" = "Alusta häälmärget";
 "Start meeting recording" = "Salvesta koosolek";
 "For a group, turn off “%@” first." = "Mitme kõneleja korral lülita esmalt „%@“ välja.";

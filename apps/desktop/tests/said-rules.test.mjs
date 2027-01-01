@@ -16,6 +16,16 @@ const row = (more) => ({ id: "a", at: 0, text: "Call Maya.", seconds: 3, continu
 /** The space that some versions of Intl put before AM is a narrow one. */
 const plain = (text) => text.replace(/\s/gu, " ");
 
+test("a locked blank take has no words to uncover and waits for an explicit transcription", () => {
+  const held = row({ text: "", voiceLockSuppressed: true });
+  assert.equal(stateOf(held), "locked");
+  assert.equal(stateOf(held, { isUncovered: true }), "locked");
+  assert.equal(stateOf(held, { isTryingAgain: true }), "writing");
+  assert.equal(canCopy(held), false);
+  assert.equal(canContinue(held, 0), false);
+  assert.equal(say.label("history.transcribeAnyway"), "Transcribe anyway");
+});
+
 test("the line over a dictation says when and how long, as the Mac does", () => {
   const now = new Date(2026, 11, 23, 15, 0);
   const at = (...when) => new Date(2026, ...when) / 1000;

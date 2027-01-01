@@ -139,4 +139,30 @@ final class WhenToLookTests: XCTestCase {
         XCTAssertLessThan(whisperDecision.voicing, 0.45)
         XCTAssertEqual(whisperDecision.acousticCondition, .whisper)
     }
+
+    func testVoicingWithoutHighPassMatchesMeasureAndCutBelow300RemovesHum() throws {
+        let speech = makeVoicedSpeech(seconds: 2.0, noiseAmplitude: 0.001)
+        let measuredSpeech = WhenToLook.measure(samples: speech, sampleRate: sampleRate)
+        let directSpeech = try XCTUnwrap(WhenToLook.voicing(samples: speech, sampleRate: sampleRate))
+        XCTAssertEqual(directSpeech, measuredSpeech.voicing, accuracy: 1e-12)
+
+        let whisper = makeWhisper(seconds: 2.0)
+        let measuredWhisper = WhenToLook.measure(samples: whisper, sampleRate: sampleRate)
+        let directWhisper = try XCTUnwrap(WhenToLook.voicing(samples: whisper, sampleRate: sampleRate))
+        XCTAssertEqual(directWhisper, measuredWhisper.voicing, accuracy: 1e-12)
+
+        // Adding strong 60 + 120 Hz room hum makes plain WhenToLook hear pitch;
+        // a 4th-order 300 Hz high-pass strips the hum while preserving spoken harmonics.
+        let humWhisper = whisper.enumerated().map { i, sample -> Float in
+            let t = 2.0 * Double.pi * Double(i) / Double(sampleRate)
+            return sample * 0.05 + Float(0.015 * (0.55 * sin(60.0 * t) + 0.83 * sin(120.0 * t + 0.7)))
+        }
+        let plainVoicing = try XCTUnwrap(WhenToLook.voicing(samples: humWhisper, sampleRate: sampleRate))
+        let cutVoicing = try XCTUnwrap(WhenToLook.voicing(samples: humWhisper, sampleRate: sampleRate, cutBelowHz: 300.0))
+        XCTAssertGreaterThan(plainVoicing, 0.45)
+        XCTAssertLessThan(cutVoicing, 0.45)
+
+        let cutSpeech = try XCTUnwrap(WhenToLook.voicing(samples: speech, sampleRate: sampleRate, cutBelowHz: 300.0))
+        XCTAssertGreaterThan(cutSpeech, 0.70)
+    }
 }

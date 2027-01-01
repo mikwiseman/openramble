@@ -39,12 +39,19 @@ pub enum Piece {
 /// Non-blocking callback invoked by capture for every [`Piece`].
 pub type PieceSink = Box<dyn FnMut(Piece) + Send>;
 
+/// Only a complete reading can be held. A crowd leaves a reviewable
+/// draft, a clear stranger leaves only the recording.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Review {
+    Crowd,
+    StrangerAlone,
+}
+
 /// What the engine heard in a piece.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Answer {
     pub recognized: Recognized,
-    /// It sounds like a crowd and not like the owner of the voice.
-    pub review: bool,
+    pub review: Option<Review>,
     /// Which run of the engine this was. Only the last one can still be asked
     /// how a word of it sounded.
     pub run: u64,
@@ -1027,7 +1034,7 @@ mod tests {
     fn heard(recognized: Recognized) -> Result<Answer, String> {
         Ok(Answer {
             recognized,
-            review: false,
+            review: None,
             run: 0,
         })
     }
@@ -1529,7 +1536,7 @@ mod tests {
         let (stream, mut buffer) = take(move |length, whole, _| {
             asked.lock().unwrap().push((length, whole));
             Ok(Answer {
-                review: true,
+                review: Some(Review::Crowd),
                 run: 7,
                 ..answer("Ship it Friday.")
             })
@@ -1540,7 +1547,7 @@ mod tests {
         let whole = outcome.whole_take(|end| full[end..].iter().all(|sample| *sample == 0.0));
         let whole = whole.expect("nothing but silence came after the pause");
         assert_eq!(whole.recognized.text, "Ship it Friday.");
-        assert!(whole.review && whole.run == 7);
+        assert!(whole.review == Some(Review::Crowd) && whole.run == 7);
         assert_eq!(*engine.lock().unwrap(), [(485, true)]);
     }
 

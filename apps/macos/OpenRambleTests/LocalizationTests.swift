@@ -245,7 +245,7 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
-    /// Directions beside the arrow in What's New have to name the button on the window.
+    /// Directions in What's New have to name the button on the window.
     func testWhatsNewUsesTheRecordButtonLabel() throws {
         let window = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "OpenRamble/UI/Window")

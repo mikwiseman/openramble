@@ -1356,6 +1356,13 @@ public final class AppState {
     @ObservationIgnored var pageInSight: @MainActor () -> WindowPage? = { nil }
     /// What that window says by itself.
     private(set) var windowNotices = WindowNotices()
+    var screenRecordingHint = ScreenRecordingHint.waiting {
+        didSet {
+            if oldValue.stored != screenRecordingHint.stored {
+                defaults.set(screenRecordingHint.stored, forKey: Keys.screenRecordingHint)
+            }
+        }
+    }
     public static let screenRecordingOptionsKey = "screenRecordingOptions"
     public var screenRecordingOptions: ScreenRecordingOptions {
         didSet {
@@ -2285,6 +2292,7 @@ public final class AppState {
         static let lastTakeShortcut = "copyShortcut"
         static let recordingShortcut = "recordingShortcut"
         static let screenRecordingShortcut = "screenRecordingShortcut"
+        static let screenRecordingHint = "screenRecordingHint"
         static let editSelectionShortcut = "editSelectionShortcut"
         static let trailingSpace = "appendsTrailingSpace"
         static let inputDevice = "inputDeviceUID"
@@ -3299,6 +3307,11 @@ public final class AppState {
             // without a word would read as one the person never made.
             let recovered = meetingStore.recoverIncomplete()
             reloadRecordings()
+            screenRecordingHint = ScreenRecordingHint(
+                saved: defaults.string(forKey: Keys.screenRecordingHint),
+                hasScreenOptions: defaults.data(forKey: Self.screenRecordingOptionsKey) != nil,
+                recordings: recordings
+            )
             startImporter(store: meetingStore)
             takeUpInterruptedRecordings(in: meetingStore)
             refreshSystemAudioPermission()
@@ -3363,6 +3376,7 @@ public final class AppState {
                         encodeDuration: result.encodeDuration,
                         decodeDuration: result.decodeDuration,
                         usedSpeakerConditioning: result.usedSpeakerConditioning,
+                        strangerAlone: await self?.strangerAlone(in: result, samples: samples, voice: speakerCond) ?? false,
                         engineRun: result.engineRun
                     )
                 }
@@ -3405,7 +3419,8 @@ public final class AppState {
                             melDuration: result.melDuration,
                             encodeDuration: result.encodeDuration,
                             decodeDuration: result.decodeDuration,
-                            usedSpeakerConditioning: result.usedSpeakerConditioning
+                            usedSpeakerConditioning: result.usedSpeakerConditioning,
+                            strangerAlone: await self.strangerAlone(in: result, samples: samples, voice: speakerCond)
                         )
                     }
                     return try await baseTranscribeFile(url)
@@ -6877,6 +6892,7 @@ public final class AppState {
     /// privacy choices that should be visible at the moment Record is pressed.
     public func prepareScreenRecording() {
         guard meetingState == .idle else { return }
+        screenRecordingHint = .done
         screenSetupIssue = nil
         screenRecordingRestartRequired = false
         screenRecordingSettingsOpened = false
@@ -6885,13 +6901,26 @@ public final class AppState {
         if screenRecordingOptions.cameraEnabled {
             cancelLipCameraCapture()
         }
+        chooseInitialScreenSound()
+        Task { await refreshScreenDisplays() }
+    }
+
+    var screenVideoQuality: ScreenVideoQuality {
+        get { screenRecordingOptions.videoQuality }
+        set {
+            // Settings can be the first place that saves screen options.
+            chooseInitialScreenSound()
+            screenRecordingOptions.videoQuality = newValue
+        }
+    }
+
+    private func chooseInitialScreenSound() {
         if defaults.data(forKey: Self.screenRecordingOptionsKey) == nil {
             // The screen flow follows the current meeting-audio choice on its
             // first presentation. Once the person changes it, preserve that
             // choice instead of silently turning Mac audio back on.
             screenRecordingOptions.systemAudioEnabled = systemAudioMode == .enabled
         }
-        Task { await refreshScreenDisplays() }
     }
 
     /// Only a click on Cancel can abandon a start. The page also disappears on success.
@@ -7027,7 +7056,11 @@ public final class AppState {
             { [weak self] updated in
                 guard let self, self.screenRecordingDirectory == directory else { return }
                 let lostCamera = self.screenRecordingOptions.cameraEnabled && !updated.cameraEnabled && !self.isCameraChanging
-                self.screenRecordingOptions = updated
+                // The bubble belongs to this recording. A quality change in
+                // Settings while it runs belongs to the next one.
+                var next = updated
+                next.videoQuality = self.screenVideoQuality
+                self.screenRecordingOptions = next
                 self.liveRecording?.screenOptions = updated
                 if lostCamera {
                     self.notify(DictationNotice(
@@ -7072,6 +7105,7 @@ public final class AppState {
                 await MainActor.run {
                     self.liveRecording = metadata
                     self.liveRecording?.screenOptions = self.screenRecordingOptions
+                    self.liveRecording?.screenOptions?.videoQuality = options.videoQuality
                     self.liveRecording?.displayName = screen.displayName
                     self.liveDuration = 0
                     self.liveRecordingStartedAt = .now
@@ -7505,6 +7539,7 @@ public final class AppState {
                 do {
                     try meetingStore.write(metadata, incomplete: true)
                     try meetingStore.publish(metadata.id)
+                    self.screenRecordingHint = self.screenRecordingHint.afterSaving(metadata)
                     self.announcer.announce(L10n.mac("Saved in Ramble."), urgent: false)
                 } catch {
                     self.notify(DictationNotice(
@@ -7563,7 +7598,6 @@ public final class AppState {
                 try await screen.stop()
                 metadata.videoFileName = MeetingStore.videoFileName
                 metadata.displayName = screen.displayName
-                metadata.screenOptions = await MainActor.run { self?.screenRecordingOptions }
             } catch {
                 metadata.endReason = .writeFailed
                 // A failed movie must not erase the WAV. Keep the local audio
@@ -10471,7 +10505,8 @@ public final class AppState {
             guard !Task.isCancelled else { return [] }
             guard let start = await Self.start(of: sound) else { continue }
             let stats = VoiceLockGate.analyzeAudio(samples: start)
-            guard gate.isCleanEnrollmentCandidate(stats: stats), let voice = await voiceOf(start) else { continue }
+            guard gate.isCleanEnrollmentCandidate(stats: stats, samples: start),
+                  let voice = await voiceOf(start) else { continue }
             takes.append(OwnerVoiceTake(embedding: voice, stats: stats))
         }
         return takes
@@ -10606,12 +10641,13 @@ public final class AppState {
 
                 let gate = self.voiceLockGate
                 let diarizer = self.speakerDiarizer
-                let stats = await Task.detached(priority: .userInitiated) {
-                    VoiceLockGate.analyzeAudio(samples: chunk)
+                let (stats, rejection) = await Task.detached(priority: .userInitiated) {
+                    let stats = VoiceLockGate.analyzeAudio(samples: chunk)
+                    return (stats, gate.diagnoseEnrollmentCandidate(stats: stats, samples: chunk))
                 }.value
                 guard !Task.isCancelled else { break }
 
-                if let rejection = gate.diagnoseEnrollmentCandidate(stats: stats) {
+                if let rejection {
                     switch rejection {
                     case .tooShort:
                         // A breath between two lines: what was said before it
@@ -10786,6 +10822,21 @@ public final class AppState {
         return await takeVoice.look(at: samples, for: profile) {
             await diarizer.speakerConditioning(samples: samples, profile: profile, modelDirectory: modelDir)
         }
+    }
+
+    /// Check the same unraised sound and speaker rows the recognizer used. A first
+    /// speculative reading can still become the whole take when the key comes up.
+    private func strangerAlone(in result: ASRResult, samples: [Float], voice: SpeakerConditioning?) async -> Bool {
+        guard result.usedSpeakerConditioning, !result.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !RecognitionCut.current.before, samples.count <= SecondEarSource.longestTake,
+              let voice, !voice.usedWhisperedMark, voiceLockEnabled else { return false }
+        let key = UsualVoice.Reading.current?.microphone
+            ?? VoiceLockProfileStore.deviceKey(for: activeInputDeviceUID(preferredInputDeviceID))
+        guard let profile = voiceSample(on: key) else { return false }
+        let gate = voiceLockGate
+        return await Task.detached(priority: .userInitiated) {
+            gate.shouldHoldStranger(fddt: voice.fddt, samples: samples, profile: profile)
+        }.value
     }
 
     func prepareSpokenSpeakerConditioningForCurrentTake(

@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Modelul de vorbire. O singură descărcare, fără cont.";
 
 /* RecordPill */
-"What to record" = "Ce se înregistrează";
+"Record the screen, with your voice and, if you like, your camera" = "Înregistrați ecranul cu vocea dvs. și, dacă doriți, cu imaginea de la cameră";
+"You can record the screen too" = "Puteți înregistra și ecranul";
 "Bookmark" = "Marcaj";
 "Sound" = "Sunet";
 "With this Mac’s sound" = "Cu sunetul acestui Mac";
@@ -239,6 +240,11 @@
 "Say “send it” to press Return" = "Când spun „send it”, apăsați Retur";
 "Ask to record when a call starts" = "Propuneți înregistrarea când începe un apel";
 "People I named in recordings" = "Persoane pe care le-am numit în înregistrări";
+"Video quality" = "Calitate video";
+"Small file · ≈%@ MB/h" = "Fișier mic · ≈%@ MB/oră";
+"Sharp · ≈%@ MB/h" = "Imagine clară · ≈%@ MB/oră";
+"Best · ≈%@ MB/h" = "Calitate maximă · ≈%@ MB/oră";
+"Estimated sizes for new screen recordings at 1080p." = "Dimensiuni estimate pentru noile înregistrări de ecran la 1080p.";
 "Record the screen" = "Înregistrați ecranul";
 "Paste the last dictation" = "Lipiți ultima dictare";
 "Edit selected text by voice" = "Editați prin voce textul selectat";
@@ -277,7 +283,7 @@
 "In terminals, %@ and %@" = "În terminale, %@ și %@";
 "%@, and only the last %@" = "%@, dar numai ultimele %@";
 "Advanced" = "Avansat";
-"Calls, and the people you named" = "Apeluri și persoanele cărora le-ați dat un nume";
+"Calls, saved voices and video quality" = "Apeluri, voci salvate și calitate video";
 "Keys to record, paste and edit" = "Taste pentru înregistrare, lipire și editare";
 "What is kept, permissions and your devices" = "Ce se păstrează, permisiuni și dispozitivele dvs.";
 "Sounds, how it looks, languages and updates" = "Sunete, aspect, limbi și actualizări";
@@ -471,14 +477,14 @@
 "Voice controls" = "Comenzi vocale";
 "Ask Ramble to open a setting or to hear only you." = "Cereți-i lui Ramble să deschidă o setare sau să vă asculte doar pe dvs.";
 "Voice note or meeting" = "Notă vocală sau întâlnire";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Apăsați %@ pentru o notă vocală doar de la microfon. Folosiți săgeata de lângă „Înregistrați” pentru o întâlnire cu sunetul acestui Mac.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Apăsați %@ pentru o notă vocală doar de la microfon. Pentru a include sunetul acestui Mac într-o întâlnire, dați clic dreapta pe „Înregistrați”.";
 "Meeting or call" = "Întâlnire sau apel";
 "Recorded" = "Ce se înregistrează";
 "How to start" = "Cum începi";
 "Your microphone only" = "Doar microfonul tău";
 "Your microphone and this Mac’s sound" = "Microfonul tău și sunetul acestui Mac";
 "Press %@ or click Record. Starts right away." = "Apăsați %@ sau dați clic pe „Înregistrați”. Începe imediat.";
-"Click the arrow beside Record, then “%@”." = "Dați clic pe săgeata de lângă „Înregistrați”, apoi pe „%@”.";
+"Right-click Record and choose “%@”." = "Dați clic dreapta pe „Înregistrați” și alegeți „%@”.";
 "Start voice note" = "Pornește nota vocală";
 "Start meeting recording" = "Înregistrează întâlnirea";
 "For a group, turn off “%@” first." = "Pentru un grup, dezactivați mai întâi „%@”.";

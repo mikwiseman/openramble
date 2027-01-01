@@ -1014,11 +1014,13 @@ final class Dictation {
         _ samples: [Float], deviceUID: String?, previous: VoiceLockProfile?, replacing: Bool
     ) async throws -> VoiceLockProfile {
         guard let backend = voiceLockBackend, backend.isModelReady() else { throw TeachingError.unavailable }
-        let stats = await Task.detached(priority: .userInitiated) {
-            VoiceLockGate.analyzeAudio(samples: samples)
+        let gate = voiceLockGate
+        let (stats, reason) = await Task.detached(priority: .userInitiated) {
+            let stats = VoiceLockGate.analyzeAudio(samples: samples)
+            return (stats, gate.diagnoseEnrollmentCandidate(stats: stats, samples: samples))
         }.value
         try Task.checkCancellation()
-        if let reason = voiceLockGate.diagnoseEnrollmentCandidate(stats: stats) { throw reason }
+        if let reason { throw reason }
         guard let embedding = await backend.voiceEmbedding(samples) else { throw TeachingError.unavailable }
         try Task.checkCancellation()
         let updated = try voiceLockGate.enrollChecked(
@@ -3258,11 +3260,16 @@ final class Dictation {
         }.value
         guard let known = voiceLockReference(forDeviceUID: deviceUID) else {
             // No voice is known yet: the first clean takes teach it.
-            if voiceLockEnabled, let capture, capture > voiceLockRevokedThrough,
-               gate.isCleanEnrollmentCandidate(stats: stats) {
-                scheduleBackgroundVoiceLockEnrollment(
-                    audio: samples, stats: stats, deviceUID: deviceUID, backend: backend, capture: capture
-                )
+            if voiceLockEnabled, let capture, capture > voiceLockRevokedThrough {
+                let isClean = await Task.detached(priority: .userInitiated) {
+                    gate.isCleanEnrollmentCandidate(stats: stats, samples: samples)
+                }.value
+                if isClean, voiceLockEnabled, capture > voiceLockRevokedThrough,
+                   voiceLockReference(forDeviceUID: deviceUID) == nil {
+                    scheduleBackgroundVoiceLockEnrollment(
+                        audio: samples, stats: stats, deviceUID: deviceUID, backend: backend, capture: capture
+                    )
+                }
             }
             return .passThrough(.profileNotReady)
         }

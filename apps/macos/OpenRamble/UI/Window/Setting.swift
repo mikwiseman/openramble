@@ -6,7 +6,7 @@ import Foundation
 /// pages draw them from this list and the search looks through it, so what can be found is there.
 enum Setting: String, CaseIterable, Identifiable, Sendable {
     case key, microphone, whoIsHeard, voice, readsMyLips, language, login
-    case callOffer, knownVoices
+    case callOffer, knownVoices, videoQuality
     case recordKeys, screenKeys, momentKeys, pasteKeys, editKeys, clicker
     case keep, cover, spotlight, everything, permissions, devices
     case handsFreeEnd, sendIt, spaceAfter, quieterSound, pauseMusic, soundWhenNotLanded, learnMyLips
@@ -21,7 +21,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
     var part: SettingsPart {
         switch self {
         case .key, .microphone, .whoIsHeard, .voice, .readsMyLips, .language, .login: .first
-        case .callOffer, .knownVoices: .recordings
+        case .callOffer, .knownVoices, .videoQuality: .recordings
         case .recordKeys, .screenKeys, .momentKeys, .pasteKeys, .editKeys: .keys
         case .clicker: .clicker
         case .keep, .cover, .spotlight, .everything: .saved
@@ -57,6 +57,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .sendIt: .sendIt
         case .callOffer: .callOffer
         case .knownVoices: .knownVoices
+        case .videoQuality: .videoQuality
         case .recordKeys: .recordKeys
         case .screenKeys: .screenKeys
         case .momentKeys: .momentKeys
@@ -109,6 +110,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .sendIt: L10n.mac("Say “send it” to press Return", language: language)
         case .callOffer: L10n.mac("Ask to record when a call starts", language: language)
         case .knownVoices: L10n.mac("People I named in recordings", language: language)
+        case .videoQuality: L10n.mac("Video quality", language: language)
         // Before macOS 14.2 a Mac cannot record what it plays.
         case .recordKeys:
             SystemAudioAvailability.isSupported
@@ -177,6 +179,8 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
             DictationOverlayPlacement.allCases.map { $0.title(language: language) }
         case .windowSize:
             DictationOverlaySize.allCases.map { $0.title(language: language) }
+        case .videoQuality:
+            ScreenVideoQuality.allCases.map { $0.title(language: language) }
         case .sendIt:
             SendItWords.menuTitles(language: language)
         case .clicker:
@@ -254,6 +258,8 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
             [L10n.mac("Music in a browser keeps playing.", language: language)]
         case .callOffer:
             [L10n.mac("Nothing is recorded until you press Record.", language: language)]
+        case .videoQuality:
+            [L10n.mac("Estimated sizes for new screen recordings at 1080p.", language: language)]
         case .knownVoices:
             [
                 L10n.mac("Name a person in a recording, and Ramble can remember their voice.", language: language),

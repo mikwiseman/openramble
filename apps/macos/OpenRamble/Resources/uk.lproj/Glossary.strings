@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Модель мовлення. Одне викачування, без облікового запису.";
 
 /* RecordPill */
-"What to record" = "Що записати";
+"Record the screen, with your voice and, if you like, your camera" = "Записати екран із вашим голосом і, за бажанням, відео з камери";
+"You can record the screen too" = "Можна записати й екран";
 "Bookmark" = "Закладка";
 "Sound" = "Звук";
 "With this Mac’s sound" = "Зі звуком цього Mac";
@@ -239,6 +240,11 @@
 "Say “send it” to press Return" = "Скажіть «send it», щоб натиснути Return";
 "Ask to record when a call starts" = "Питати про запис, коли починається дзвінок";
 "People I named in recordings" = "Люди, підписані в записах";
+"Video quality" = "Якість відео";
+"Small file · ≈%@ MB/h" = "Малий файл · ≈%@ МБ/год";
+"Sharp · ≈%@ MB/h" = "Чітке · ≈%@ МБ/год";
+"Best · ≈%@ MB/h" = "Найкраще · ≈%@ МБ/год";
+"Estimated sizes for new screen recordings at 1080p." = "Орієнтовний розмір нових записів екрана з роздільною здатністю 1080p.";
 "Record the screen" = "Записати екран";
 "Paste the last dictation" = "Вставити останнє диктування";
 "Edit selected text by voice" = "Редагувати виділений текст голосом";
@@ -277,7 +283,7 @@
 "In terminals, %@ and %@" = "У терміналах та програмах %@ і %@";
 "%@, and only the last %@" = "%@, і лише останні %@";
 "Advanced" = "Додатково";
-"Calls, and the people you named" = "Дзвінки та люди, яких ви підписали";
+"Calls, saved voices and video quality" = "Дзвінки, збережені голоси та якість відео";
 "Keys to record, paste and edit" = "Клавіші для запису, вставлення та редагування";
 "What is kept, permissions and your devices" = "Що зберігається, дозволи та ваші пристрої";
 "Sounds, how it looks, languages and updates" = "Звуки, вигляд, мови та оновлення";
@@ -471,14 +477,14 @@
 "Voice controls" = "Голосове керування";
 "Ask Ramble to open a setting or to hear only you." = "Попросіть Ramble відкрити налаштування або слухати лише вас.";
 "Voice note or meeting" = "Нотатка або зустріч";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Натисніть %@ для голосової нотатки лише з мікрофона. Для зустрічі зі звуком Mac відкрийте стрілку біля «Записати».";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Натисніть %@, щоб записати голосову нотатку лише з мікрофона. Щоб записати зустріч зі звуком Mac, клацніть правою кнопкою миші «Записати».";
 "Meeting or call" = "Зустріч або дзвінок";
 "Recorded" = "Записується";
 "How to start" = "Як почати";
 "Your microphone only" = "Лише ваш мікрофон";
 "Your microphone and this Mac’s sound" = "Ваш мікрофон і звук цього Mac";
 "Press %@ or click Record. Starts right away." = "Натисніть %@ або кнопку «Записати». Почнеться одразу.";
-"Click the arrow beside Record, then “%@”." = "Натисніть стрілку біля «Записати», потім «%@».";
+"Right-click Record and choose “%@”." = "Клацніть правою кнопкою миші «Записати» й виберіть «%@».";
 "Start voice note" = "Почати нотатку";
 "Start meeting recording" = "Почати запис зустрічі";
 "For a group, turn off “%@” first." = "Якщо вас кілька, спершу вимкніть «%@».";

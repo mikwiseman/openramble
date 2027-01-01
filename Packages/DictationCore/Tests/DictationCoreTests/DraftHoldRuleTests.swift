@@ -330,6 +330,7 @@ final class DraftHoldRuleTests: XCTestCase {
         words: [ASRResult.Word] = [],
         samples: [Float] = normalTone,
         isLocked: Bool = true,
+        strangerAlone: Bool = false,
         wordFilter: VoiceLockWordFilterResult? = nil,
         source: DraftHoldSource,
         secondEar: SecondEarSource? = nil,
@@ -349,7 +350,7 @@ final class DraftHoldRuleTests: XCTestCase {
                     words: words,
                     audioDuration: Double(samples.count) / 16_000,
                     processingDuration: 0,
-                    usedSpeakerConditioning: isLocked
+                    usedSpeakerConditioning: isLocked, strangerAlone: strangerAlone
                 )
             },
             inserter: inserter,
@@ -424,6 +425,18 @@ final class DraftHoldRuleTests: XCTestCase {
         XCTAssertTrue(pasted.notices.isEmpty)
     }
 
+    func testAStrangerAloneLeavesNoDraftEvenWhenReviewIsOn() async throws {
+        let held = try await runController(
+            text: Self.normalWords, strangerAlone: true,
+            source: DraftHoldSource(recordedLikeness: { _ in 0.1 })
+        )
+        XCTAssertTrue(held.typed.isEmpty)
+        XCTAssertEqual(held.finished.map(\.text), [""])
+        XCTAssertEqual(held.finished.first?.voiceWasRefused, true)
+        XCTAssertNil(held.finished.first?.holdReason)
+        XCTAssertNil(held.waiting)
+    }
+
     func testControllerHoldsUnverifiedWhisperEvenWhenWhisperedMarkMatched() async throws {
         // WhisperMode active (whisperedLong = 0.80, spokenLong = 0.20), spoken anchor weak (0.22).
         let steps = Array(repeating: WhisperMode.Step(
@@ -434,7 +447,7 @@ final class DraftHoldRuleTests: XCTestCase {
         ear.whisperVoice = { _ in LeadingEarSource.Voice(mark: [], lock: rows, whisperSteps: steps) }
 
         let held = try await runController(
-            text: Self.normalWords,
+            text: Self.normalWords, strangerAlone: true,
             source: DraftHoldSource(
                 recordedLikeness: { _ in 0.80 },
                 spokenLikeness: { _ in 0.22 }
@@ -578,5 +591,88 @@ final class DraftHoldRuleTests: XCTestCase {
         XCTAssertEqual(outcome.typed, ["Да, отлично"])
         XCTAssertNil(outcome.finished.first?.holdReason)
         XCTAssertNil(outcome.waiting)
+    }
+
+    private nonisolated static func macBookRoomSound(
+        seconds: Double = 3.5,
+        hum: Double = 0.009,
+        brown: Double = 0.009,
+        breath: Double = 0.025,
+        voice: Double = 0.0,
+        f0: Double = 120.0,
+        fan: Double = 0.0,
+        jitter: Double = 0.0
+    ) -> [Float] {
+        let count = Int(seconds * 16_000)
+        var state: UInt64 = 0x1234_5678_9ABC_DEF0
+        var prevW = 0.0, b1 = 0.0, b2 = 0.0, bHP = 0.0, lp1 = 0.0
+        var y1 = 0.0, y2 = 0.0, f1_1 = 0.0, f1_2 = 0.0, ph = 0.0
+        let a1_2 = -2.0 * 0.90 * cos(2.0 * .pi * 1_800.0 / 16_000.0), a2_2 = 0.90 * 0.90
+        let a1_1 = -2.0 * 0.88 * cos(2.0 * .pi * 650.0 / 16_000.0), a2_1 = 0.88 * 0.88
+        let harmonics: [(Double, Double)] = [
+            (1, 1.0), (2, 0.7), (3, 0.5), (4, 0.4), (5, 0.3), (6, 0.2), (8, 0.12), (10, 0.08),
+        ]
+        var out = [Float](repeating: 0, count: count)
+        for i in 0..<count {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            let w = Double((state >> 33) & 0x7FFF_FFFF) / Double(0x7FFF_FFFF) * 2.0 - 1.0
+            let hp = w - 0.85 * prevW
+            prevW = w
+            lp1 = 0.55 * lp1 + 0.45 * hp
+            let y = 0.25 * lp1 - a1_2 * y1 - a2_2 * y2
+            (y2, y1) = (y1, y)
+            let z = 0.16 * lp1 - a1_1 * f1_1 - a2_1 * f1_2
+            (f1_2, f1_1) = (f1_1, z)
+            b1 = 0.96 * b1 + 0.04 * w
+            b2 = 0.96 * b2 + 0.04 * b1
+            bHP = 0.992 * bHP + 0.008 * b2
+            let bn = (b2 - bHP) * 14.0
+            let turn = 2.0 * .pi * Double(i) / 16_000.0
+            let burst = pow(max(0.0, sin(turn * 1.5)), 2.0)
+            let hm = 0.55 * sin(turn * 60.0) + 0.83 * sin(turn * 120.0 + 0.7)
+            ph += 2.0 * .pi * f0 * (1.0 + 0.06 * sin(turn * 0.7) + jitter * w) / 16_000.0
+            let folds = voice == 0.0 ? 0.0 : 0.5 * harmonics.reduce(0.0) { $0 + $1.1 * sin($1.0 * ph) }
+            out[i] = Float(
+                hum * hm + brown * bn + (0.0002 + breath * burst) * (y + z)
+                    + voice * burst * folds + fan * (0.8 * w + 0.35 * sin(turn * 180.0))
+            )
+        }
+        return out
+    }
+
+    func testControllerHoldsMacBookRoomHumWhisperAndPastesSpokenHoarseAndFan() async throws {
+        // Whisper in 60+120 Hz hum + brown noise (broadband RMS ~ -41 dBFS, above -45 dBFS quiet ceiling):
+        // without whisper recognition, spokenLikeness = 0.42 would auto-paste.
+        let whisperInHum = Self.macBookRoomSound()
+        let held = try await runController(
+            text: Self.normalWords,
+            samples: whisperInHum,
+            source: DraftHoldSource(
+                recordedLikeness: { _ in 0.42 },
+                spokenLikeness: { _ in 0.42 }
+            )
+        )
+        XCTAssertEqual(held.typed, [], "whisper in MacBook room hum must hold when spokenLikeness < 0.50")
+        XCTAssertEqual(held.finished.first?.holdReason, .unverifiedWhisper)
+
+        // Spoken voice in the same hum, hoarse voice in the same hum, and spoken voice beside a loud fan
+        // must NOT be mistaken for whispers and must still paste at likeness 0.42.
+        for (label, sound) in [
+            ("spoken male in hum", Self.macBookRoomSound(breath: 0.003, voice: 0.06, f0: 120.0)),
+            ("spoken female in hum", Self.macBookRoomSound(breath: 0.003, voice: 0.06, f0: 230.0)),
+            ("hoarse voice in hum", Self.macBookRoomSound(breath: 0.012, voice: 0.04, f0: 115.0, jitter: 0.03)),
+            ("spoken beside loud fan", Self.macBookRoomSound(hum: 0.005, brown: 0.005, breath: 0.003, voice: 0.05, f0: 130.0, fan: 0.025)),
+        ] {
+            let out = try await runController(
+                text: Self.normalWords,
+                samples: sound,
+                source: DraftHoldSource(
+                    recordedLikeness: { _ in 0.42 },
+                    spokenLikeness: { _ in 0.42 }
+                )
+            )
+            XCTAssertEqual(out.typed, ["See you all at the station on friday"], "\(label) must not be held as a whisper")
+            XCTAssertNil(out.finished.first?.holdReason, "\(label) had unexpected hold reason")
+        }
     }
 }

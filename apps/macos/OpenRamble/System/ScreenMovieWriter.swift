@@ -1,7 +1,9 @@
 import AVFoundation
 import CoreMedia
 import CoreVideo
+import DictationCore
 import Foundation
+import VideoToolbox
 
 enum ScreenRecordingError: LocalizedError, Sendable {
     case noDisplay
@@ -37,6 +39,7 @@ final class ScreenMovieWriter: @unchecked Sendable {
     let outputURL: URL
     let width: Int
     let height: Int
+    let frameInterval: CMTime
 
     private let writer: AVAssetWriter
     private let videoInput: AVAssetWriterInput
@@ -55,7 +58,9 @@ final class ScreenMovieWriter: @unchecked Sendable {
     /// Of the sound, all of it, in order.
     private var waitingSound: [CMSampleBuffer] = []
 
-    init(url: URL, width: Int, height: Int) throws {
+    init(url: URL, width: Int, height: Int, quality: ScreenVideoQuality = .small) throws {
+        let settings = quality.settings(width: width, height: height)
+        frameInterval = CMTime(value: 1, timescale: CMTimeScale(settings.framesPerSecond))
         outputURL = url
         self.width = width
         self.height = height
@@ -65,19 +70,30 @@ final class ScreenMovieWriter: @unchecked Sendable {
             writer.movieFragmentInterval = CMTime(seconds: 1, preferredTimescale: 600)
         }
 
-        let videoSettings: [String: Any] = [
-            AVVideoCodecKey: AVVideoCodecType.h264,
-            AVVideoWidthKey: width,
-            AVVideoHeightKey: height,
-            AVVideoCompressionPropertiesKey: [
-                AVVideoAverageBitRateKey: min(max(width * height * 4, 4_000_000), 24_000_000),
+        func videoSettings(evenQuality: Bool) -> [String: Any] {
+            var compression: [String: Any] = [
+                AVVideoAverageBitRateKey: settings.bitsPerSecond,
                 AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
-                AVVideoExpectedSourceFrameRateKey: 30,
+                AVVideoExpectedSourceFrameRateKey: settings.framesPerSecond,
+                // A last picture may have no successor for minutes. Keep
+                // it available to the fragment writer in display order.
                 AVVideoAllowFrameReorderingKey: false,
-                AVVideoMaxKeyFrameIntervalDurationKey: 2,
-            ],
-        ]
-        let video = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings)
+                AVVideoMaxKeyFrameIntervalDurationKey: settings.keyFrameSeconds,
+            ]
+            // With both, an encoder that knows the quality goes by it.
+            if evenQuality { compression[kVTCompressionPropertyKey_Quality as String] = settings.quality }
+            return [
+                AVVideoCodecKey: AVVideoCodecType.h264,
+                AVVideoWidthKey: width,
+                AVVideoHeightKey: height,
+                AVVideoCompressionPropertiesKey: compression,
+            ]
+        }
+        let even = videoSettings(evenQuality: true)
+        let takesQuality = writer.canApply(outputSettings: even, forMediaType: .video)
+        let video = AVAssetWriterInput(
+            mediaType: .video, outputSettings: takesQuality ? even : videoSettings(evenQuality: false)
+        )
         video.expectsMediaDataInRealTime = true
         guard writer.canAdd(video) else { throw ScreenRecordingError.writerUnavailable }
         writer.add(video)
@@ -85,8 +101,8 @@ final class ScreenMovieWriter: @unchecked Sendable {
         let audioSettings: [String: Any] = [
             AVFormatIDKey: kAudioFormatMPEG4AAC,
             AVSampleRateKey: 16_000,
-            AVNumberOfChannelsKey: 2,
-            AVEncoderBitRateKey: 96_000,
+            AVNumberOfChannelsKey: 1,
+            AVEncoderBitRateKey: settings.audioBitsPerSecond,
         ]
         let audio = AVAssetWriterInput(mediaType: .audio, outputSettings: audioSettings)
         audio.expectsMediaDataInRealTime = true
@@ -129,7 +145,7 @@ final class ScreenMovieWriter: @unchecked Sendable {
     private func writeWaitingPicture() -> Bool {
         guard let waiting = waitingPicture, writer.status == .writing, videoInput.isReadyForMoreMediaData else { return false }
         let time = lastVideoTime.isValid && waiting.time <= lastVideoTime
-            ? lastVideoTime + CMTime(value: 1, timescale: 30)
+            ? lastVideoTime + frameInterval
             : waiting.time
         waitingPicture = nil
         guard adaptor.append(waiting.buffer, withPresentationTime: time) else {
@@ -159,18 +175,16 @@ final class ScreenMovieWriter: @unchecked Sendable {
         guard !finished else { return false }
         let count = max(microphone.count, system.count)
         guard count > 0 else { return true }
-        var stereo = [Float](repeating: 0, count: count * 2)
+        var mono = [Int16](repeating: 0, count: count)
         for index in 0..<count {
             let mic = index < microphone.count ? microphone[index] : 0
             let other = index < system.count ? system[index] : 0
             let mixed = max(-1, min(1, mic + other))
-            stereo[index * 2] = mixed
-            stereo[index * 2 + 1] = mixed
+            mono[index] = Int16(mixed * 32_767)
         }
-        guard let sample = Self.makeSampleBuffer(stereo: stereo,
-                                                 frameCount: count,
-                                                 startFrame: startFrame,
-                                                 format: audioFormat) else { return false }
+        guard let sample = Self.makeSampleBuffer(mono, startFrame: startFrame, format: audioFormat) else {
+            return false
+        }
         // A film that has failed takes nothing more, so nothing piles up.
         guard startIfNeeded() else {
             waitingSound = []
@@ -257,10 +271,10 @@ final class ScreenMovieWriter: @unchecked Sendable {
             mSampleRate: 16_000,
             mFormatID: kAudioFormatLinearPCM,
             mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagsNativeEndian | kAudioFormatFlagIsPacked,
-            mBytesPerPacket: 4,
+            mBytesPerPacket: 2,
             mFramesPerPacket: 1,
-            mBytesPerFrame: 4,
-            mChannelsPerFrame: 2,
+            mBytesPerFrame: 2,
+            mChannelsPerFrame: 1,
             mBitsPerChannel: 16,
             mReserved: 0
         )
@@ -276,12 +290,8 @@ final class ScreenMovieWriter: @unchecked Sendable {
         return result
     }
 
-    private static func makeSampleBuffer(stereo: [Float], frameCount: Int,
-                                         startFrame: Int,
+    private static func makeSampleBuffer(_ samples: [Int16], startFrame: Int,
                                          format: CMAudioFormatDescription) -> CMSampleBuffer? {
-        let samples = stereo.prefix(frameCount * 2).map { value in
-            Int16(max(-1, min(1, value)) * 32_767)
-        }
         let byteCount = samples.count * MemoryLayout<Int16>.stride
         var block: CMBlockBuffer?
         guard CMBlockBufferCreateWithMemoryBlock(allocator: kCFAllocatorDefault,
@@ -308,11 +318,11 @@ final class ScreenMovieWriter: @unchecked Sendable {
         guard CMSampleBufferCreateReady(allocator: kCFAllocatorDefault,
                                         dataBuffer: block,
                                         formatDescription: format,
-                                        sampleCount: frameCount,
+                                        sampleCount: samples.count,
                                         sampleTimingEntryCount: 1,
                                         sampleTimingArray: &timing,
                                         sampleSizeEntryCount: 1,
-                                        sampleSizeArray: [byteCount],
+                                        sampleSizeArray: [MemoryLayout<Int16>.stride],
                                         sampleBufferOut: &sample) == noErr else { return nil }
         return sample
     }

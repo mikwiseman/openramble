@@ -905,6 +905,10 @@ public struct VoiceLockGate: Sendable, Equatable {
     public static let defaultMinWhisperBreathRiseDB = 4.0
     /// From the second try on a piece with less of a pitch than this is a whisper, too.
     public static let defaultMostPitchOfAWhisper = WhenToLook.defaultMinVoicing
+    /// High-pass cutoff (4th-order Butterworth) used before pitch detection in
+    /// `isWhisperAudio(samples:sampleRate:)` so room/mains hum below 200 Hz does
+    /// not masquerade as vocal-fold pitch.
+    public static let defaultWhisperHighPassHz: Double = 300.0
     /// From the second try on. An empty room can come near this, but what is taken for a
     /// whisper still has to be the person's voice.
     public static let defaultMinSecondTryBreathRiseDB = 3.0
@@ -979,6 +983,25 @@ public struct VoiceLockGate: Sendable, Equatable {
             && stats.spectralFlatness.isFinite
             && stats.voicingRatio < whisperVoicingCeiling
             && stats.spectralFlatness > whisperFlatnessFloor
+    }
+
+    /// True when raw audio sounds like a whisper, even behind low-frequency room hum.
+    ///
+    /// Uses `whisperSigns` to require the 1.5–6 kHz breath band to rise at least
+    /// `defaultMinWhisperBreathRiseDB` (4 dB) over the take's quietest tenth, then
+    /// checks `WhenToLook.voicing` after a 4th-order Butterworth high-pass at
+    /// `defaultWhisperHighPassHz` (300 Hz). Mirrors `VoiceLockGate::is_whisper_samples`.
+    public static func isWhisperAudio(samples: [Float], sampleRate: Int = 16_000) -> Bool {
+        let signs = whisperSigns(samples: samples, sampleRate: sampleRate)
+        guard signs.breathRiseDB.isFinite, signs.breathRiseDB >= defaultMinWhisperBreathRiseDB else {
+            return false
+        }
+        guard let pitch = WhenToLook.voicing(
+            samples: samples, sampleRate: sampleRate, cutBelowHz: defaultWhisperHighPassHz
+        ), pitch.isFinite else {
+            return false
+        }
+        return pitch < defaultMostPitchOfAWhisper
     }
 
     /// Subtracts `handicap` from a raw cosine similarity and clamps to `[-1, 1]`.
@@ -1246,6 +1269,31 @@ public struct VoiceLockGate: Sendable, Equatable {
     /// to contribute to enrollment (accepts bright and headset-mic voices).
     public func isCleanEnrollmentCandidate(stats: VoiceLockAudioStats) -> Bool {
         diagnoseEnrollmentCandidate(stats: stats) == nil
+    }
+
+    /// Like `diagnoseEnrollmentCandidate(stats:)`, also rejecting whispers masked by
+    /// low-frequency room hum using `Self.isWhisperAudio(samples:sampleRate:)`.
+    public func diagnoseEnrollmentCandidate(
+        stats: VoiceLockAudioStats,
+        samples: [Float],
+        sampleRate: Int = 16_000
+    ) -> VoiceLockEnrollmentRejection? {
+        if let reason = diagnoseEnrollmentCandidate(stats: stats) {
+            return reason
+        }
+        if Self.isWhisperAudio(samples: samples, sampleRate: sampleRate) {
+            return .tooNoisy
+        }
+        return nil
+    }
+
+    /// Sample-aware variant of `isCleanEnrollmentCandidate(stats:)`.
+    public func isCleanEnrollmentCandidate(
+        stats: VoiceLockAudioStats,
+        samples: [Float],
+        sampleRate: Int = 16_000
+    ) -> Bool {
+        diagnoseEnrollmentCandidate(stats: stats, samples: samples, sampleRate: sampleRate) == nil
     }
 
     /// Like `enroll(...)`, returning the concrete rejection reason for active teaching.
@@ -1573,6 +1621,10 @@ public struct VoiceLockGate: Sendable, Equatable {
         guard stats.rmsDBFS.isFinite, stats.rmsDBFS >= quietFloorDBFS else {
             return .tooQuiet
         }
+        // Intentionally uses legacy stats-only `isWhisperAudio(stats:)` rather than
+        // sample-based whisper detection: app callers treat `.passThrough(.whisperProfile)`
+        // as fail-closed suppression without running speaker comparison, so widening it
+        // to room-hum whispers would silently drop owners' whispers that match their anchor.
         if !profile.hasWhisperedMark, isWhisperAudio(stats: stats) {
             return .whisperProfile
         }
@@ -1984,6 +2036,86 @@ public struct VoiceLockGate: Sendable, Equatable {
             voicingRatio: voiceAbove / max(breathAbove, 1e-12),
             breathRiseDB: 10.0 * log10(percentile(breath, at: 0.90) / quietBreath)
         )
+    }
+
+    /// Check the unraised sound against the profile selected for this recording.
+    public func shouldHoldStranger(fddt: [Float], samples: [Float], profile: VoiceLockProfile) -> Bool {
+        guard Self.isStrangerAlone(fddt: fddt, samples: samples) else { return false }
+        let stats = Self.analyzeAudio(samples: samples)
+        // The ordinary precheck allows a whisper once a whispered mark is taught.
+        // The hum of a room hides one from the statistics, so ask the sound too.
+        return !isWhisperAudio(stats: stats) && !Self.isWhisperAudio(samples: samples) && precheckFailOpen(
+            stats: stats, activeDeviceUID: profile.enrolledDeviceUID, profile: profile
+        ) == nil
+    }
+
+    /// A take in which nothing resembles the owner has its nearest stretch under
+    /// this likeness, in the short window and in the long one.
+    public static let strangerAloneLikeness: Float = 0.22
+    /// From this many decibels between loud and soft a take counts as clear
+    /// sound. A crowd or music fills the gaps, and there the owner's own
+    /// likeness drops.
+    public static let strangerAloneClearDB = 18.0
+    /// Under this share of sound above 5 kHz a take is a phone-quality call,
+    /// where the owner's likeness drops too.
+    public static let strangerAloneNarrowDB = -55.0
+
+    /// Whether a whole take is somebody else's: clear sound in which no part
+    /// resembles the owner. A model that knows the owner still writes such a
+    /// take now and then, because nobody else is there to compare with.
+    ///
+    /// `fddt` are the features the recognizer already got, four a step of
+    /// 80 ms: short and long likeness, log10 level against the middle level,
+    /// voiced. `samples` are the same take at 16 kHz. Only for a whole take,
+    /// never for single words, and only to hold it back in History, never to
+    /// throw it away. Mirrors `ramble_core::voice_lock::is_stranger_alone`; the
+    /// numbers were chosen and tested in `research/voice-lock-price-2026-12`.
+    public static func isStrangerAlone(fddt: [Float], samples: [Float]) -> Bool {
+        guard !fddt.isEmpty, fddt.count.isMultiple(of: 4), fddt.allSatisfy(\.isFinite) else { return false }
+        let steps = stride(from: 0, to: fddt.count, by: 4)
+        // The short window sees one word of the owner between two of a stranger.
+        for window in 0..<2 {
+            let nearest = steps.map { fddt[$0 + window] }.sorted(by: >).prefix(3)
+            guard nearest.reduce(0, +) / Float(nearest.count) < strangerAloneLikeness else { return false }
+        }
+        let levels = steps.map { 20.0 * Double(fddt[$0 + 2]) }
+        return percentile(levels, at: 0.95) - percentile(levels, at: 0.10) >= strangerAloneClearDB
+            && shareAboveFiveKilohertz(samples) >= strangerAloneNarrowDB
+    }
+
+    /// Sound between 5 and 7.5 kHz against 300 to 3400 Hz in decibels, over the
+    /// louder half of a 16 kHz take. Nothing to measure counts as narrow.
+    private static func shareAboveFiveKilohertz(_ samples: [Float]) -> Double {
+        let size = 512
+        let starts = (0..<(samples.count / size)).map { $0 * size }
+        guard !starts.isEmpty else { return -.infinity }
+        let energies = starts.map { start in
+            samples[start..<(start + size)].reduce(0.0) { $0 + Double($1) * Double($1) }
+        }
+        let middle = percentile(energies, at: 0.5)
+        let window = (0..<size).map { 0.5 - 0.5 * cos(2.0 * Double.pi * Double($0) / Double(size - 1)) }
+        let plan = Radix2FFT(size: size)
+        var re = [Double](repeating: 0, count: size)
+        var im = [Double](repeating: 0, count: size)
+        var low = 0.0
+        var high = 0.0
+        for (start, energy) in zip(starts, energies) where energy >= middle {
+            for n in 0..<size {
+                re[n] = Double(samples[start + n]) * window[n]
+                im[n] = 0
+            }
+            plan.forward(re: &re, im: &im)
+            for k in 0...(size / 2) {
+                let hertz = Double(k) * 16_000 / Double(size)
+                let power = re[k] * re[k] + im[k] * im[k]
+                if (300.0...3400.0).contains(hertz) {
+                    low += power
+                } else if (5000.0...7500.0).contains(hertz) {
+                    high += power
+                }
+            }
+        }
+        return 10 * log10((high + 1e-12) / (low + 1e-12))
     }
 
     private static func percentile95(_ values: [Double]) -> Double { percentile(values, at: 0.95) }

@@ -4,6 +4,7 @@ Start with the decision you need to make. A result applies to the people, device
 
 | Question | Where to look |
 | --- | --- |
+| How much space does screen video take? | [Small text, motion and hourly MP4 sizes](screen-video-size-2027-01/README.md) · measured on an Apple silicon Mac |
 | Has anyone tried this before? | [Findings, failures and what would change the decision](learnings/results.md) · [40 earlier studies by problem](learnings/archive.md) |
 | What should we try next? | [Ideas and the smallest useful test](learnings/ideas.md) |
 | Someone sent a new model or a demo. Is it useful? | [Model notes](learnings/models.md) · [Other dictation apps](learnings/competitors.md) |

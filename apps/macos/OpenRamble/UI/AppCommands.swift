@@ -116,15 +116,25 @@ private struct RecordCommands: View {
             .shortcutColumn(state.recordingShortcut)
             .disabled(state.meetingState != .idle)
         }
+        ScreenRecordingCommand(state: state, show: show)
+        if state.isRecordingInProgress {
+            Button(L10n.mac("Bookmark this moment")) { state.dropMomentFlag() }
+                .shortcutColumn(state.momentFlagShortcut)
+        }
+    }
+}
+
+/// The same choices and the same keys in File and in the menu bar icon.
+struct ScreenRecordingCommand: View {
+    var state: AppState
+    let show: @MainActor (WindowRequest) -> Void
+
+    var body: some View {
         Button(L10n.mac("Record the screen…")) {
             state.prepareScreenRecording()
             show(.page(.recordScreen))
         }
         .shortcutColumn(state.screenRecordingShortcut)
         .disabled(state.meetingState != .idle)
-        if state.isRecordingInProgress {
-            Button(L10n.mac("Bookmark this moment")) { state.dropMomentFlag() }
-                .shortcutColumn(state.momentFlagShortcut)
-        }
     }
 }

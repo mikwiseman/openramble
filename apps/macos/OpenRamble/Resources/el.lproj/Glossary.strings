@@ -207,7 +207,8 @@
 "The speech model. One download, no account." = "Το μοντέλο ομιλίας. Μία λήψη, χωρίς λογαριασμό.";
 
 /* RecordPill */
-"What to record" = "Τι θα εγγραφεί";
+"Record the screen, with your voice and, if you like, your camera" = "Εγγραφή της οθόνης με τη φωνή σας και, αν θέλετε, με την κάμερά σας";
+"You can record the screen too" = "Μπορείτε να κάνετε και εγγραφή οθόνης";
 "Bookmark" = "Σελιδοδείκτης";
 "Sound" = "Ήχος";
 "With this Mac’s sound" = "Με τον ήχο αυτού του Mac";
@@ -239,6 +240,11 @@
 "Say “send it” to press Return" = "Πείτε «send it» για να πατηθεί το Return";
 "Ask to record when a call starts" = "Ερώτηση για εγγραφή όταν ξεκινά κλήση";
 "People I named in recordings" = "Άτομα που ονόμασα σε εγγραφές";
+"Video quality" = "Ποιότητα βίντεο";
+"Small file · ≈%@ MB/h" = "Μικρό αρχείο · ≈%@ MB/ώρα";
+"Sharp · ≈%@ MB/h" = "Καθαρή εικόνα · ≈%@ MB/ώρα";
+"Best · ≈%@ MB/h" = "Άριστη · ≈%@ MB/ώρα";
+"Estimated sizes for new screen recordings at 1080p." = "Εκτιμώμενα μεγέθη για νέες εγγραφές οθόνης σε 1080p.";
 "Record the screen" = "Εγγραφή της οθόνης";
 "Paste the last dictation" = "Επικόλληση της τελευταίας υπαγόρευσης";
 "Edit selected text by voice" = "Επεξεργασία επιλεγμένου κειμένου με τη φωνή";
@@ -277,7 +283,7 @@
 "In terminals, %@ and %@" = "Σε τερματικά, %@ και %@";
 "%@, and only the last %@" = "%@, και μόνο οι τελευταίες %@";
 "Advanced" = "Για προχωρημένους";
-"Calls, and the people you named" = "Κλήσεις και τα άτομα που ονομάσατε";
+"Calls, saved voices and video quality" = "Κλήσεις, αποθηκευμένες φωνές και ποιότητα βίντεο";
 "Keys to record, paste and edit" = "Πλήκτρα για εγγραφή, επικόλληση και επεξεργασία";
 "What is kept, permissions and your devices" = "Τι διατηρείται, άδειες και οι συσκευές σας";
 "Sounds, how it looks, languages and updates" = "Ήχοι, εμφάνιση, γλώσσες και ενημερώσεις";
@@ -471,14 +477,14 @@
 "Voice controls" = "Φωνητικός έλεγχος";
 "Ask Ramble to open a setting or to hear only you." = "Ζητήστε από το Ramble να ανοίξει μια ρύθμιση ή να ακούει μόνο εσάς.";
 "Voice note or meeting" = "Φωνητική σημείωση ή σύσκεψη";
-"Press %@ for a voice note from your microphone only. Use the arrow beside Record for a meeting with this Mac’s sound." = "Πατήστε %@ για φωνητική σημείωση μόνο από το μικρόφωνο. Χρησιμοποιήστε το βέλος δίπλα στην Εγγραφή για σύσκεψη με τον ήχο αυτού του Mac.";
+"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Πατήστε %@ για φωνητική σημείωση μόνο από το μικρόφωνο. Για να συμπεριλάβετε τον ήχο αυτού του Mac σε μια σύσκεψη, κάντε δεξί κλικ στην «Εγγραφή».";
 "Meeting or call" = "Σύσκεψη ή κλήση";
 "Recorded" = "Τι καταγράφεται";
 "How to start" = "Πώς ξεκινάει";
 "Your microphone only" = "Μόνο το μικρόφωνό σας";
 "Your microphone and this Mac’s sound" = "Το μικρόφωνό σας και ο ήχος αυτού του Mac";
 "Press %@ or click Record. Starts right away." = "Πατήστε %@ ή κάντε κλικ στην Εγγραφή. Ξεκινά αμέσως.";
-"Click the arrow beside Record, then “%@”." = "Κάντε κλικ στο βέλος δίπλα στην Εγγραφή και μετά «%@».";
+"Right-click Record and choose “%@”." = "Κάντε δεξί κλικ στην «Εγγραφή» και επιλέξτε «%@».";
 "Start voice note" = "Έναρξη φωνητικής σημείωσης";
 "Start meeting recording" = "Εγγραφή σύσκεψης";
 "For a group, turn off “%@” first." = "Για ομάδα, απενεργοποιήστε πρώτα την επιλογή «%@».";

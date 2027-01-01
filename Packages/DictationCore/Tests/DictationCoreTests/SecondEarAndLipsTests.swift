@@ -238,6 +238,7 @@ final class SecondEarAndLipsTests: XCTestCase {
         asrWords: [ASRResult.Word]? = nil,
         seconds: Double = 2.0,
         usedVoiceLock: Bool = false,
+        strangerAlone: Bool = false,
         isVoiceLockOn: @escaping @MainActor @Sendable () -> Bool = { false },
         pipeline: any TextProcessing = TextPipeline(),
         taught: [DictionaryReplacement] = [],
@@ -263,7 +264,7 @@ final class SecondEarAndLipsTests: XCTestCase {
             words: words,
             audioDuration: seconds,
             processingDuration: 0.01,
-            usedSpeakerConditioning: usedVoiceLock,
+            usedSpeakerConditioning: usedVoiceLock, strangerAlone: strangerAlone,
             engineRun: 1
         )
         let controller = DictationController(
@@ -314,6 +315,23 @@ final class SecondEarAndLipsTests: XCTestCase {
     }
 
     // MARK: - 1. Composition & order (these fail before the repair)
+
+    func testALowVoiceMatchDoesNotOverruleTheLipsOrASecondReading() async {
+        for lips in [true, false] {
+            let joiner = ScriptedJoiner { req in
+                LipPieceJoinResult(joinedText: req.todayText.replacingOccurrences(of: "meet", with: "beat"))
+            }
+            let h = makeHarness(
+                asrText: "we meet at the harber tomorrow", seconds: 2.5,
+                usedVoiceLock: true, strangerAlone: true, isVoiceLockOn: { true },
+                secondEarReader: { _, _ in "We meet at the harbor tomorrow." }, joiner: joiner
+            )
+            if lips { h.controller.secondEar = nil } else { h.controller.lipReading = nil }
+            _ = await dictate(h.controller, wall: h.wall, seconds: 2.5)
+            let pasted = await h.inserter.insertedTexts
+            XCTAssertEqual(pasted, [lips ? "We beat at the harber tomorrow" : "We meet at the harbor tomorrow"])
+        }
+    }
 
     func testSecondEarAndLipsAddUpOnDifferentWords() async {
         let joiner = ScriptedJoiner { req in

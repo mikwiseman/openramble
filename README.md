@@ -140,6 +140,8 @@ The source code also includes a sound cleaner and "Learn from my dictations", wh
 
 **Microphone.** Ramble listens only while you hold the dictation key (or use hands-free mode), record a meeting or screen, add your voice or your whisper, or play "Reed aloud". A MacBook with Apple silicon can aim its three built-in microphones at you when you dictate again within five minutes. Between two dictations macOS keeps them ready, and Ramble doesn't listen. The three channels are combined in memory and discarded at the end. An older way of joining them is off by default, and with it quiet solo built-in dictations can update a numeric microphone-direction profile (`three-mic-direction.orr1`, about 51 KB, zero audio or voiceprint) to guide the array from the first frame.
 
+**Screen recordings (Mac).** New recordings use **Small file** by default. A [1080p test](research/screen-video-size-2027-01/README.md) came to about 175 MB per hour for the H.264 MP4 with sound. For smoother motion or more detail, choose **Sharp** or **Best** in [Settings → Recordings → Video quality](docs/guide.md#recordings-and-files). Existing recordings stay as they are.
+
 **Camera (Mac).** Off by default. Ramble uses the camera for two things. The camera bubble of a screen recording is saved with it in Recordings. **Read my lips** opens the camera while you dictate, and keeps no picture.
 
 <details>

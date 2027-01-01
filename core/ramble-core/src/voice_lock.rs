@@ -119,6 +119,9 @@ pub const DEFAULT_WHISPER_SHARE_OF_SPOKEN_VOICING: f64 = 0.3;
 pub const DEFAULT_WHISPER_VOICING_WALL: f64 = 60.0;
 /// With less than this nothing is whispered, or too far from the microphone.
 pub const DEFAULT_MIN_WHISPER_BREATH_RISE_DB: f64 = 4.0;
+/// High-pass cutoff (Hz) applied before pitch periodicity so room hum under 200 Hz
+/// does not mask a whisper at a MacBook.
+pub const DEFAULT_WHISPER_HIGH_PASS_HZ: f64 = 300.0;
 /// From the second try on a piece with less of a pitch than this is a whisper, too.
 pub const DEFAULT_MOST_PITCH_OF_A_WHISPER: f64 = 0.45;
 /// From the second try on. An empty room can come near this, but what is taken for a
@@ -1332,6 +1335,26 @@ impl VoiceLockGate {
             && stats.spectral_flatness > self.whisper_flatness_floor
     }
 
+    /// True when raw PCM `samples` sound whispered even inside a room hum under 200 Hz:
+    /// the 1.5–6 kHz breath band rises at least `DEFAULT_MIN_WHISPER_BREATH_RISE_DB` (4 dB)
+    /// over its quietest tenth (`whisper_signs`), and after a 4th-order Butterworth high-pass
+    /// at `DEFAULT_WHISPER_HIGH_PASS_HZ` (300 Hz) pitch periodicity (`WhenToLook`) stays below
+    /// `DEFAULT_MOST_PITCH_OF_A_WHISPER` (0.45).
+    /// Mirrors `VoiceLockGate.isWhisperAudio(samples:sampleRate:)` in `DictationCore`.
+    pub fn is_whisper_samples(samples: &[f32], sample_rate: u32) -> bool {
+        if sample_rate < 8_000 || samples.is_empty() || !samples.iter().all(|v| v.is_finite()) {
+            return false;
+        }
+        let signs = Self::whisper_signs(samples, sample_rate);
+        if !signs.breath_rise_db.is_finite()
+            || signs.breath_rise_db < DEFAULT_MIN_WHISPER_BREATH_RISE_DB
+        {
+            return false;
+        }
+        when_to_look_voicing(samples, sample_rate, Some(DEFAULT_WHISPER_HIGH_PASS_HZ))
+            .is_some_and(|pitch| pitch.is_finite() && pitch < DEFAULT_MOST_PITCH_OF_A_WHISPER)
+    }
+
     /// Subtracts `handicap` from a raw cosine similarity and clamps to `[-1, 1]`.
     /// A zero handicap returns `raw_similarity` bit-identically.
     pub fn handicapped_similarity(raw_similarity: f32, handicap: f32) -> f32 {
@@ -1652,6 +1675,34 @@ impl VoiceLockGate {
     /// to contribute to enrollment (accepts bright and headset-mic voices).
     pub fn is_clean_enrollment_candidate(&self, stats: &VoiceLockAudioStats) -> bool {
         self.diagnose_enrollment(stats).is_none()
+    }
+
+    /// Like [`Self::diagnose_enrollment`], also rejecting whispers masked by low-frequency
+    /// room hum using [`Self::is_whisper_samples`].
+    pub fn diagnose_enrollment_samples(
+        &self,
+        stats: &VoiceLockAudioStats,
+        samples: &[f32],
+        sample_rate: u32,
+    ) -> Option<VoiceLockEnrollmentRejection> {
+        if let Some(reason) = self.diagnose_enrollment(stats) {
+            return Some(reason);
+        }
+        if Self::is_whisper_samples(samples, sample_rate) {
+            return Some(VoiceLockEnrollmentRejection::TooNoisy);
+        }
+        None
+    }
+
+    /// Sample-aware variant of [`Self::is_clean_enrollment_candidate`].
+    pub fn is_clean_enrollment_candidate_samples(
+        &self,
+        stats: &VoiceLockAudioStats,
+        samples: &[f32],
+        sample_rate: u32,
+    ) -> bool {
+        self.diagnose_enrollment_samples(stats, samples, sample_rate)
+            .is_none()
     }
 
     /// Like [`Self::enroll`], but reports the concrete reason a teaching sample
@@ -1997,10 +2048,38 @@ impl VoiceLockGate {
         if !stats.rms_dbfs.is_finite() || stats.rms_dbfs < self.quiet_floor_dbfs {
             return Some(VoiceLockKeepReason::TooQuiet);
         }
+        // Intentionally uses legacy stats-only `is_whisper_audio` rather than
+        // sample-based whisper detection: app callers treat `PassThrough(WhisperProfile)`
+        // as unverified suppression without running speaker comparison (and turn off
+        // crowd-pause review), so widening it would regress owners' whispers.
         if !profile.has_whispered_mark() && self.is_whisper_audio(stats) {
             return Some(VoiceLockKeepReason::WhisperProfile);
         }
         None
+    }
+
+    /// Check the unraised sound against the profile selected for this recording.
+    pub fn should_hold_stranger(
+        &self,
+        fddt: &[f32],
+        samples: &[f32],
+        profile: &VoiceLockProfile,
+    ) -> bool {
+        if !is_stranger_alone(fddt, samples) {
+            return false;
+        }
+        let stats = Self::analyze_audio(samples, SAMPLE_RATE);
+        // The ordinary precheck allows a whisper once a whispered mark is taught.
+        // The hum of a room hides one from the statistics, so ask the sound too.
+        !self.is_whisper_audio(&stats)
+            && !Self::is_whisper_samples(samples, SAMPLE_RATE)
+            && self
+                .precheck_fail_open(
+                    &stats,
+                    profile.enrolled_device_uid.as_deref(),
+                    Some(profile),
+                )
+                .is_none()
     }
 
     /// Evaluates whether an emitted dictation take belongs to the enrolled user
@@ -2496,8 +2575,406 @@ impl VoiceLockGate {
     }
 }
 
+/// A take in which nothing resembles the owner has its nearest stretch under
+/// this likeness, in the short window and in the long one.
+pub const STRANGER_ALONE_LIKENESS: f32 = 0.22;
+/// From this many decibels between loud and soft a take counts as clear sound. A
+/// crowd or music fills the gaps, and there the owner's own likeness drops.
+pub const STRANGER_ALONE_CLEAR_DB: f64 = 18.0;
+/// Under this share of sound above 5 kHz a take is a phone-quality call, where
+/// the owner's likeness drops too.
+pub const STRANGER_ALONE_NARROW_DB: f64 = -55.0;
+
+/// Whether a whole take is somebody else's: clear sound in which no part
+/// resembles the owner. A model that knows the owner still writes such a take
+/// now and then, because nobody else is there to compare with.
+///
+/// `fddt` are the features the recognizer already got, four a step of 80 ms:
+/// short and long likeness, log10 level against the middle level, voiced.
+/// `samples` are the same take at 16 kHz. Only for a whole take, never for single
+/// words, and only to hold it back in History, never to throw it away.
+/// The numbers were chosen and tested in `research/voice-lock-price-2026-12`.
+pub fn is_stranger_alone(fddt: &[f32], samples: &[f32]) -> bool {
+    if fddt.is_empty() || fddt.len() % 4 != 0 || !fddt.iter().all(|v| v.is_finite()) {
+        return false;
+    }
+    // The short window sees one word of the owner between two of a stranger.
+    for window in 0..2 {
+        let mut likeness: Vec<f32> = fddt.chunks_exact(4).map(|step| step[window]).collect();
+        likeness.sort_by(|a, b| b.total_cmp(a));
+        let nearest = &likeness[..likeness.len().min(3)];
+        if nearest.iter().sum::<f32>() / nearest.len() as f32 >= STRANGER_ALONE_LIKENESS {
+            return false;
+        }
+    }
+    let levels: Vec<f64> = fddt
+        .chunks_exact(4)
+        .map(|step| 20.0 * f64::from(step[2]))
+        .collect();
+    percentile_at(&levels, 0.95) - percentile_at(&levels, 0.10) >= STRANGER_ALONE_CLEAR_DB
+        && share_above_five_khz(samples) >= STRANGER_ALONE_NARROW_DB
+}
+
+/// Sound between 5 and 7.5 kHz against 300 to 3400 Hz in decibels, over the
+/// louder half of a 16 kHz take. Nothing to measure counts as narrow.
+fn share_above_five_khz(samples: &[f32]) -> f64 {
+    const SIZE: usize = 512;
+    let energies: Vec<f64> = samples
+        .chunks_exact(SIZE)
+        .map(|frame| frame.iter().map(|&x| f64::from(x) * f64::from(x)).sum())
+        .collect();
+    if energies.is_empty() {
+        return f64::NEG_INFINITY;
+    }
+    let middle = percentile_at(&energies, 0.5);
+    let plan = Radix2Fft::new(SIZE);
+    let (mut re, mut im) = (vec![0.0_f64; SIZE], vec![0.0_f64; SIZE]);
+    let (mut low, mut high) = (0.0_f64, 0.0_f64);
+    for (frame, _) in samples
+        .chunks_exact(SIZE)
+        .zip(&energies)
+        .filter(|(_, &e)| e >= middle)
+    {
+        for (n, &x) in frame.iter().enumerate() {
+            let turn = 2.0 * std::f64::consts::PI * n as f64 / (SIZE - 1) as f64;
+            re[n] = f64::from(x) * (0.5 - 0.5 * turn.cos());
+            im[n] = 0.0;
+        }
+        plan.forward(&mut re, &mut im);
+        for k in 0..=SIZE / 2 {
+            let hz = k as f64 * f64::from(SAMPLE_RATE) / SIZE as f64;
+            let power = re[k] * re[k] + im[k] * im[k];
+            if (300.0..=3400.0).contains(&hz) {
+                low += power;
+            } else if (5000.0..=7500.0).contains(&hz) {
+                high += power;
+            }
+        }
+    }
+    10.0 * ((high + 1e-12) / (low + 1e-12)).log10()
+}
+
 fn percentile95(values: &[f64]) -> f64 {
     percentile_at(values, 0.95)
+}
+
+struct WhenToLookBiquad {
+    b0: f64,
+    b1: f64,
+    b2: f64,
+    a1: f64,
+    a2: f64,
+}
+
+impl WhenToLookBiquad {
+    fn high_pass(fc: f64, q: f64, sr: f64) -> Self {
+        let w0 = 2.0 * std::f64::consts::PI * fc / sr;
+        let c = w0.cos();
+        let s = w0.sin();
+        let alpha = s / (2.0 * q);
+        let a0 = 1.0 + alpha;
+        Self {
+            b0: (1.0 + c) / (2.0 * a0),
+            b1: -(1.0 + c) / a0,
+            b2: (1.0 + c) / (2.0 * a0),
+            a1: (-2.0 * c) / a0,
+            a2: (1.0 - alpha) / a0,
+        }
+    }
+
+    fn butterworth_hp(fc: f64, sr: f64) -> Self {
+        let w0 = 2.0 * std::f64::consts::PI * fc / sr;
+        let c = w0.cos();
+        let s = w0.sin();
+        let alpha = s / 2.0_f64.sqrt();
+        let a0 = 1.0 + alpha;
+        Self {
+            b0: (1.0 + c) / (2.0 * a0),
+            b1: -(1.0 + c) / a0,
+            b2: (1.0 + c) / (2.0 * a0),
+            a1: (-2.0 * c) / a0,
+            a2: (1.0 - alpha) / a0,
+        }
+    }
+
+    fn butterworth_lp(fc: f64, sr: f64) -> Self {
+        let w0 = 2.0 * std::f64::consts::PI * fc / sr;
+        let c = w0.cos();
+        let s = w0.sin();
+        let alpha = s / 2.0_f64.sqrt();
+        let a0 = 1.0 + alpha;
+        Self {
+            b0: (1.0 - c) / (2.0 * a0),
+            b1: (1.0 - c) / a0,
+            b2: (1.0 - c) / (2.0 * a0),
+            a1: (-2.0 * c) / a0,
+            a2: (1.0 - alpha) / a0,
+        }
+    }
+
+    fn apply_in_place(&self, x: &mut [f64]) {
+        let (mut x1, mut x2, mut y1, mut y2) = (0.0, 0.0, 0.0, 0.0);
+        for slot in x.iter_mut() {
+            let xi = *slot;
+            let yi = self.b0 * xi + self.b1 * x1 + self.b2 * x2 - self.a1 * y1 - self.a2 * y2;
+            *slot = yi;
+            x2 = x1;
+            x1 = xi;
+            y2 = y1;
+            y1 = yi;
+        }
+    }
+}
+
+fn py_round(v: f64) -> usize {
+    v.round_ties_even().max(0.0) as usize
+}
+
+fn dot_slice(a: &[f64], b: &[f64]) -> f64 {
+    a.iter()
+        .zip(b.iter())
+        .fold(0.0, |acc, (&x, &y)| acc + x * y)
+}
+
+fn nacf_two_period(
+    xp: &[f64],
+    start: usize,
+    seg_len: usize,
+    lag_min: usize,
+    lag_max: usize,
+    ext_max: usize,
+) -> f64 {
+    let w = seg_len.saturating_sub(ext_max);
+    if w < 16 {
+        return 0.0;
+    }
+    let seg = &xp[start..start + seg_len];
+    let mean = seg.iter().sum::<f64>() / seg_len as f64;
+    let s: Vec<f64> = seg.iter().map(|&v| v - mean).collect();
+    let e0 = dot_slice(&s[..w], &s[..w]);
+    if e0 <= 1e-18 {
+        return 0.0;
+    }
+
+    let mut r = vec![0.0_f64; ext_max + 1];
+    let mut et = dot_slice(&s[lag_min..lag_min + w], &s[lag_min..lag_min + w]);
+    for tau in lag_min..=ext_max {
+        if tau > lag_min {
+            let old_v = s[tau - 1];
+            let new_v = s[tau - 1 + w];
+            et = et - old_v * old_v + new_v * new_v;
+            if et < 0.0 {
+                et = dot_slice(&s[tau..tau + w], &s[tau..tau + w]);
+            }
+        }
+        if et > 1e-18 {
+            r[tau] = dot_slice(&s[..w], &s[tau..tau + w]) / (e0 * et).sqrt();
+        }
+    }
+
+    let mut best = 0.0_f64;
+    for tau in lag_min..=lag_max {
+        let mut eff = r[tau];
+        let t2 = 2 * tau;
+        if t2 < ext_max {
+            let v2 = r[t2 - 1].max(r[t2]).max(r[t2 + 1]);
+            if v2 < eff {
+                eff = v2;
+            }
+        }
+        let t3 = 3 * tau;
+        if t3 < ext_max {
+            let v3 = r[t3 - 1].max(r[t3]).max(r[t3 + 1]);
+            if v3 < eff {
+                eff = v3;
+            }
+        }
+        if eff > best {
+            best = eff;
+        }
+    }
+    best.clamp(0.0, 1.0)
+}
+
+/// Pitch periodicity (`WhenToLook.voicing`) in `0..=1`, optionally after a
+/// 4th-order Butterworth high-pass at `cut_below_hz`.
+/// Mirrors `WhenToLook.voicing(samples:sampleRate:cutBelowHz:)` in `DictationCore`.
+fn when_to_look_voicing(
+    samples: &[f32],
+    sample_rate: u32,
+    cut_below_hz: Option<f64>,
+) -> Option<f64> {
+    const MIN_PEAK: f64 = 1e-7;
+    const MIN_DURATION_SEC: f64 = 0.1;
+    const DEAD_FRAME_POWER_RATIO: f64 = 1e-6;
+    const FRAME_MS: f64 = 0.020;
+    const HOP_MS: f64 = 0.010;
+    const ACTIVE_PEAK_PERCENTILE: f64 = 0.98;
+    const ACTIVE_DYNAMIC_RATIO: f64 = 1e-2;
+    const VOICING_PERCENTILE: f64 = 0.75;
+    const MAX_VOICING_FRAMES: usize = 100;
+    const F0_MIN_HZ: f64 = 75.0;
+    const F0_MAX_HZ: f64 = 400.0;
+
+    if sample_rate < 8_000 {
+        return None;
+    }
+    let sr = f64::from(sample_rate);
+    let n = samples.len();
+    let min_samples = 32.max(py_round(MIN_DURATION_SEC * sr));
+    if n < min_samples {
+        return None;
+    }
+
+    let mut x = Vec::with_capacity(n);
+    let mut sum_raw = 0.0_f64;
+    for &raw in samples {
+        let v = f64::from(raw);
+        if !v.is_finite() {
+            return None;
+        }
+        x.push(v);
+        sum_raw += v;
+    }
+
+    if let Some(fc) = cut_below_hz.filter(|&fc| fc.is_finite() && fc > 0.0 && fc < 0.5 * sr) {
+        let raw_mean = sum_raw / n as f64;
+        for slot in &mut x {
+            *slot -= raw_mean;
+        }
+        let q1 = 1.0 / (2.0 * (std::f64::consts::PI / 8.0).cos());
+        let q2 = 1.0 / (2.0 * (3.0 * std::f64::consts::PI / 8.0).cos());
+        WhenToLookBiquad::high_pass(fc, q1, sr).apply_in_place(&mut x);
+        WhenToLookBiquad::high_pass(fc, q2, sr).apply_in_place(&mut x);
+    }
+
+    let clip_mean = x.iter().sum::<f64>() / n as f64;
+    let mut peak = 0.0_f64;
+    for slot in &mut x {
+        let v = *slot - clip_mean;
+        *slot = v;
+        let av = v.abs();
+        if av > peak {
+            peak = av;
+        }
+    }
+    if !peak.is_finite() || peak < MIN_PEAK {
+        return None;
+    }
+    let inv_peak = 1.0 / peak;
+    for slot in &mut x {
+        *slot *= inv_peak;
+    }
+
+    let hop = 8.max(py_round(HOP_MS * sr));
+    let frame_len = 16.max(py_round(FRAME_MS * sr));
+    let n_raw = n / hop;
+    if n_raw < 5 {
+        return None;
+    }
+
+    let inv_hop = 1.0 / hop as f64;
+    let mut raw_pow = vec![0.0_f64; n_raw];
+    let mut raw_max = 0.0_f64;
+    for (i, slot) in raw_pow.iter_mut().enumerate() {
+        let slice = &x[i * hop..i * hop + hop];
+        let p = dot_slice(slice, slice) * inv_hop;
+        *slot = p;
+        if p > raw_max {
+            raw_max = p;
+        }
+    }
+    if raw_max <= 0.0 {
+        return None;
+    }
+
+    let dead_thr = raw_max * DEAD_FRAME_POWER_RATIO;
+    let mut first_nz = 0_usize;
+    while first_nz < n_raw && raw_pow[first_nz] < dead_thr {
+        first_nz += 1;
+    }
+    let mut last_nz = n_raw - 1;
+    while last_nz >= first_nz && raw_pow[last_nz] < dead_thr {
+        if last_nz == 0 {
+            return None;
+        }
+        last_nz -= 1;
+    }
+    if last_nz < first_nz {
+        return None;
+    }
+
+    let s_start = first_nz * hop;
+    let s_end = n.min((last_nz + 1) * hop);
+    let mut x_trim = x[s_start..s_end].to_vec();
+    if x_trim.len() < frame_len {
+        return None;
+    }
+
+    let lp_speech = 5000.0_f64.min(0.45 * sr);
+    let mut xb = x_trim.clone();
+    WhenToLookBiquad::butterworth_hp(200.0, sr).apply_in_place(&mut xb);
+    WhenToLookBiquad::butterworth_lp(lp_speech, sr).apply_in_place(&mut xb);
+
+    let n_frames = 1 + (xb.len() - frame_len) / hop;
+    if n_frames < 3 {
+        return None;
+    }
+
+    let inv_flen = 1.0 / frame_len as f64;
+    let mut sm = vec![0.0_f64; n_frames];
+    let mut sm_max = 0.0_f64;
+    for (i, slot) in sm.iter_mut().enumerate() {
+        let slice = &xb[i * hop..i * hop + frame_len];
+        let val = dot_slice(slice, slice) * inv_flen;
+        *slot = val;
+        if val > sm_max {
+            sm_max = val;
+        }
+    }
+    if sm_max <= 1e-18 {
+        return None;
+    }
+
+    let p98 = percentile_at(&sm, ACTIVE_PEAK_PERCENTILE);
+    let act_thr = p98 * ACTIVE_DYNAMIC_RATIO;
+    let mut active_idx: Vec<usize> = (0..n_frames).filter(|&i| sm[i] >= act_thr).collect();
+    if active_idx.is_empty() {
+        active_idx = (0..n_frames).collect();
+    }
+
+    let decim = 1.max(py_round(sr / 8000.0));
+    let sr_p = sr / decim as f64;
+    let lp_pitch = 3200.0_f64.min(0.40 * sr_p);
+    WhenToLookBiquad::butterworth_hp(65.0, sr).apply_in_place(&mut x_trim);
+    let lp_coef = WhenToLookBiquad::butterworth_lp(lp_pitch, sr);
+    lp_coef.apply_in_place(&mut x_trim);
+    lp_coef.apply_in_place(&mut x_trim);
+
+    let xp: Vec<f64> = x_trim.into_iter().step_by(decim).collect();
+    let lag_min = 4.max(py_round(sr_p / F0_MAX_HZ));
+    let lag_max = (lag_min + 2).max(py_round(sr_p / F0_MIN_HZ));
+    let ext_max = (lag_max + 2).max(py_round(sr_p * 0.020));
+    let corr_win = 16.max(py_round(sr_p * 0.030));
+    let seg_len = corr_win + ext_max;
+
+    let stride = 2.max(active_idx.len() / MAX_VOICING_FRAMES);
+    let mut voicing_scores = Vec::new();
+    let mut j = 0_usize;
+    while j < active_idx.len() {
+        let s0 = (active_idx[j] * hop) / decim;
+        if s0 + seg_len <= xp.len() {
+            voicing_scores.push(nacf_two_period(&xp, s0, seg_len, lag_min, lag_max, ext_max));
+        }
+        j += stride;
+    }
+    if voicing_scores.is_empty() && xp.len() >= seg_len {
+        voicing_scores.push(nacf_two_period(&xp, 0, seg_len, lag_min, lag_max, ext_max));
+    }
+    if voicing_scores.is_empty() {
+        return None;
+    }
+    Some(percentile_at(&voicing_scores, VOICING_PERCENTILE))
 }
 
 fn percentile_at(values: &[f64], share: f64) -> f64 {
@@ -3580,5 +4057,258 @@ mod tests {
             )
             .expect("a clean piece");
         assert_eq!(more.spoken_voicing_ratio, None);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn macbook_room_sound(
+        seconds: f64,
+        hum: f64,
+        brown: f64,
+        breath: f64,
+        voice: f64,
+        f0: f64,
+        fan: f64,
+        jitter: f64,
+    ) -> Vec<f32> {
+        let count = (seconds * f64::from(SAMPLE_RATE)) as usize;
+        let mut state: u64 = 0x1234_5678_9ABC_DEF0;
+        let (mut prev_w, mut b1, mut b2, mut b_hp, mut lp1) = (0.0, 0.0, 0.0, 0.0, 0.0);
+        let (mut y1, mut y2, mut f1_1, mut f1_2, mut ph) = (0.0, 0.0, 0.0, 0.0, 0.0);
+        let a1_2 = -2.0 * 0.90 * (2.0 * std::f64::consts::PI * 1800.0 / 16_000.0).cos();
+        let a2_2 = 0.90 * 0.90;
+        let a1_1 = -2.0 * 0.88 * (2.0 * std::f64::consts::PI * 650.0 / 16_000.0).cos();
+        let a2_1 = 0.88 * 0.88;
+        const HARMONICS: [(f64, f64); 8] = [
+            (1.0, 1.0),
+            (2.0, 0.7),
+            (3.0, 0.5),
+            (4.0, 0.4),
+            (5.0, 0.3),
+            (6.0, 0.2),
+            (8.0, 0.12),
+            (10.0, 0.08),
+        ];
+        let mut out = Vec::with_capacity(count);
+        for i in 0..count {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            let w = ((state >> 33) & 0x7FFF_FFFF) as f64 / f64::from(0x7FFF_FFFF_u32) * 2.0 - 1.0;
+            let hp = w - 0.85 * prev_w;
+            prev_w = w;
+            lp1 = 0.55 * lp1 + 0.45 * hp;
+            let y = 0.25 * lp1 - a1_2 * y1 - a2_2 * y2;
+            y2 = y1;
+            y1 = y;
+            let z = 0.16 * lp1 - a1_1 * f1_1 - a2_1 * f1_2;
+            f1_2 = f1_1;
+            f1_1 = z;
+            b1 = 0.96 * b1 + 0.04 * w;
+            b2 = 0.96 * b2 + 0.04 * b1;
+            b_hp = 0.992 * b_hp + 0.008 * b2;
+            let bn = (b2 - b_hp) * 14.0;
+            let turn = 2.0 * std::f64::consts::PI * i as f64 / 16_000.0;
+            let burst = (turn * 1.5).sin().max(0.0).powi(2);
+            let hm = 0.55 * (turn * 60.0).sin() + 0.83 * (turn * 120.0 + 0.7).sin();
+            ph += 2.0 * std::f64::consts::PI * f0 * (1.0 + 0.06 * (turn * 0.7).sin() + jitter * w)
+                / 16_000.0;
+            let folds = if voice == 0.0 {
+                0.0
+            } else {
+                0.5 * HARMONICS
+                    .iter()
+                    .map(|&(h, amp)| amp * (h * ph).sin())
+                    .sum::<f64>()
+            };
+            out.push(
+                (hum * hm
+                    + brown * bn
+                    + (0.0002 + breath * burst) * (y + z)
+                    + voice * burst * folds
+                    + fan * (0.8 * w + 0.35 * (turn * 180.0).sin())) as f32,
+            );
+        }
+        out
+    }
+
+    #[test]
+    fn macbook_room_hum_whisper_detected_without_false_positives_or_precheck_regression() {
+        let gate = VoiceLockGate::new();
+        let whisper_in_hum = macbook_room_sound(3.5, 0.009, 0.009, 0.025, 0.0, 120.0, 0.0, 0.0);
+        let legacy = VoiceLockGate::analyze_audio(&whisper_in_hum, SAMPLE_RATE);
+        assert!(legacy.voicing_ratio > 100.0);
+        assert!(legacy.spectral_flatness < 0.12);
+        assert!(!gate.is_whisper_audio(&legacy));
+
+        // Sample-based check hears whispers in MacBook hum and clean rooms alike.
+        assert!(VoiceLockGate::is_whisper_samples(
+            &whisper_in_hum,
+            SAMPLE_RATE
+        ));
+        assert!(VoiceLockGate::is_whisper_samples(
+            &macbook_room_sound(3.5, 0.0, 0.0, 0.025, 0.0, 120.0, 0.0, 0.0),
+            SAMPLE_RATE
+        ));
+        let dc_whisper: Vec<f32> = whisper_in_hum.iter().map(|&s| s + 0.05).collect();
+        assert!(VoiceLockGate::is_whisper_samples(&dc_whisper, SAMPLE_RATE));
+
+        // Enrollment rejects the MacBook-hum whisper, while precheck_fail_open stays untouched
+        // so shipping fail-closed callers still run speaker comparison on owners' whispers.
+        assert_eq!(
+            gate.diagnose_enrollment_samples(&legacy, &whisper_in_hum, SAMPLE_RATE),
+            Some(VoiceLockEnrollmentRejection::TooNoisy)
+        );
+        let profile = VoiceLockProfile {
+            embedding: unit_vector(0, 0.0),
+            enrolled_seconds: 12.0,
+            sample_count: 4,
+            enrolled_device_uid: Some("BuiltInMic".into()),
+            updated_at: "t1".into(),
+            prototypes: Vec::new(),
+            spoken_voicing_ratio: None,
+        };
+        assert_eq!(
+            gate.precheck_fail_open(&legacy, Some("BuiltInMic"), Some(&profile)),
+            None
+        );
+
+        // Room hum alone, spoken male/female in hum, hoarse voice, loud fan, silence, and NaN
+        // must never be called whispers.
+        for (label, samples) in [
+            (
+                "room only",
+                macbook_room_sound(3.5, 0.009, 0.009, 0.0, 0.0, 120.0, 0.0, 0.0),
+            ),
+            (
+                "spoken male in hum",
+                macbook_room_sound(3.5, 0.009, 0.009, 0.003, 0.06, 120.0, 0.0, 0.0),
+            ),
+            (
+                "spoken female in hum",
+                macbook_room_sound(3.5, 0.009, 0.009, 0.003, 0.06, 230.0, 0.0, 0.0),
+            ),
+            (
+                "hoarse voice in hum",
+                macbook_room_sound(3.5, 0.009, 0.009, 0.012, 0.04, 115.0, 0.0, 0.03),
+            ),
+            (
+                "spoken beside loud fan",
+                macbook_room_sound(3.5, 0.005, 0.005, 0.003, 0.05, 130.0, 0.025, 0.0),
+            ),
+            (
+                "fan only",
+                macbook_room_sound(3.5, 0.0, 0.0, 0.0, 0.0, 120.0, 0.025, 0.0),
+            ),
+            ("silence", vec![0.0_f32; 56_000]),
+            ("nan", {
+                let mut v = whisper_in_hum.clone();
+                v[100] = f32::NAN;
+                v
+            }),
+        ] {
+            assert!(
+                !VoiceLockGate::is_whisper_samples(&samples, SAMPLE_RATE),
+                "{label} must not be classified as a whisper"
+            );
+        }
+    }
+
+    /// Steps of 80 ms with this likeness, every fourth one a pause this much softer.
+    fn take(likeness: &[f32], pause_db: f32) -> Vec<f32> {
+        likeness
+            .iter()
+            .enumerate()
+            .flat_map(|(t, &near)| {
+                let level = if t % 4 == 3 { -pause_db / 20.0 } else { 0.0 };
+                [near, near, level, 1.0]
+            })
+            .collect()
+    }
+
+    fn tones(hz: &[f64]) -> Vec<f32> {
+        (0..32_000)
+            .map(|n| {
+                let t = f64::from(n) / f64::from(SAMPLE_RATE);
+                hz.iter()
+                    .map(|f| 0.1 * (2.0 * std::f64::consts::PI * f * t).sin())
+                    .sum::<f64>() as f32
+            })
+            .collect()
+    }
+
+    #[test]
+    fn stranger_check_leaves_whispers_to_the_whisper_rule_even_with_a_whispered_mark() {
+        let gate = VoiceLockGate::new();
+        let profile = VoiceLockProfile {
+            embedding: unit_vector(0, 0.0),
+            enrolled_seconds: 12.0,
+            sample_count: 4,
+            enrolled_device_uid: Some("mic".into()),
+            updated_at: "t0".into(),
+            spoken_voicing_ratio: None,
+            prototypes: vec![VoiceLockPrototype {
+                slot: VoiceLockPrototypeSlot::Whispered,
+                kind: VoiceLockPrototypeKind::Whispered,
+                handicap: DEFAULT_WHISPERED_HANDICAP,
+                embedding: unit_vector(1, 0.0),
+                voiced_seconds: 12.0,
+                rms_dbfs: -40.0,
+                snr_db: None,
+                immutable: true,
+                updated_at: "t0".into(),
+            }],
+        };
+        let rows = take(&[0.2; 40], 30.0);
+        let speech = tones(&[150.0, 500.0, 1200.0, 6000.0]);
+        let whisper = whisper_like_noise_signal(2.0, 0.08);
+        assert!(is_stranger_alone(&rows, &whisper));
+        assert!(!gate.should_hold_stranger(&rows, &whisper, &profile));
+        // Nor a whisper over the hum of the room, which sounds voiced at first.
+        let hummed = macbook_room_sound(3.5, 0.009, 0.009, 0.025, 0.0, 120.0, 0.0, 0.0);
+        assert!(is_stranger_alone(&rows, &hummed));
+        assert!(!gate.is_whisper_audio(&VoiceLockGate::analyze_audio(&hummed, SAMPLE_RATE)));
+        assert!(!gate.should_hold_stranger(&rows, &hummed, &profile));
+        assert!(gate.should_hold_stranger(&rows, &speech, &profile));
+        assert!(!gate.should_hold_stranger(&rows, &speech[..1600], &profile));
+    }
+
+    #[test]
+    fn a_stranger_alone_is_clear_sound_in_which_nothing_resembles_the_owner() {
+        let wide = tones(&[500.0, 1200.0, 6000.0]);
+        let stranger = take(&[0.2; 40], 30.0);
+        assert!(is_stranger_alone(&stranger, &wide));
+
+        // One short reply of the owner is enough to keep the take.
+        let mut answered = [0.2; 40];
+        answered[20..23].fill(0.6);
+        assert!(!is_stranger_alone(&take(&answered, 30.0), &wide));
+        // Also when only the short window sees it.
+        let mut one_word = stranger.clone();
+        (20..23).for_each(|step| one_word[4 * step] = 0.6);
+        assert!(!is_stranger_alone(&one_word, &wide));
+        // Just over the limit it stays.
+        assert!(!is_stranger_alone(
+            &take(&[STRANGER_ALONE_LIKENESS + 0.01; 40], 30.0),
+            &wide
+        ));
+    }
+
+    #[test]
+    fn a_take_in_a_crowd_or_on_a_call_is_never_taken_for_a_stranger() {
+        let wide = tones(&[500.0, 1200.0, 6000.0]);
+        let crowd = take(&[0.2; 40], 15.0);
+        assert!(!is_stranger_alone(&crowd, &wide));
+
+        let call = tones(&[500.0, 1200.0]);
+        assert!(!is_stranger_alone(&take(&[0.2; 40], 30.0), &call));
+    }
+
+    #[test]
+    fn features_that_cannot_be_read_hold_nothing_back() {
+        let wide = tones(&[500.0, 6000.0]);
+        assert!(!is_stranger_alone(&[], &wide));
+        assert!(!is_stranger_alone(&[0.1, 0.1, -1.0], &wide));
+        assert!(!is_stranger_alone(&[0.1, f32::NAN, -1.0, 1.0], &wide));
+        assert!(!is_stranger_alone(&take(&[0.2; 40], 30.0), &[]));
     }
 }

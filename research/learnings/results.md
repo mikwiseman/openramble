@@ -4,6 +4,10 @@
 
 27 December 2026. These are engineering decisions. Only a published release and a working download establish delivery. Local pilot numbers below are summaries of development runs. Their trial builds and evaluation material are outside this repository. Use them to design repeat tests. Use the [published benchmarks](../../docs/benchmarks.md) for reproducible comparisons.
 
+## Screen recording size
+
+1 January 2027. [Made 1080p screen recordings](../screen-video-size-2027-01/README.md) on the video chip of an Apple silicon Mac: an even quality (0.5) beats an even data rate. At 15 pictures a second it gives 175 MB/h on a work clip, and the letters look the same as at 300 MB/h with a fixed 580 kbit/s. The old settings gave 2,203 MB/h. A software encoder had promised 230 MB/h for the fixed rate, so measure sizes on the chip that writes the files.
+
 ## Voice Lock setup and discoverability
 
 [Mac 0.69.2](https://github.com/mikwiseman/openramble/releases/tag/v0.69.2) shipped the lesson and search changes below. The first item in the [Sparkle feed](https://mikwiseman.github.io/openramble/appcast.xml) served build 139 on 27 December. We downloaded the disk image and verified its signature with the public key from 0.69.1. The microphone array, camera and personal model experiments remain separate.

@@ -53,6 +53,7 @@ final class AppStateRecordingTests: XCTestCase {
         state.startRecording()
         try await waitUntil { state.meetingState == .recording }
         XCTAssertEqual(harness.meetingCapture.startCount, 1)
+        XCTAssertEqual(state.screenRecordingHint, .waiting)
         let live = try XCTUnwrap(state.liveRecording)
         let directory = try XCTUnwrap(harness.meetingCapture.directory)
         XCTAssertEqual(directory.lastPathComponent, live.id.uuidString)
@@ -68,6 +69,7 @@ final class AppStateRecordingTests: XCTestCase {
         XCTAssertEqual(filed.endReason, .stoppedByUser)
         XCTAssertEqual(filed.microphoneDeviceName, "Fake Microphone")
         XCTAssertEqual(state.lastFinishedRecordingID, live.id)
+        XCTAssertEqual(state.screenRecordingHint, .pending)
         let published = try AppPaths(root: harness.root).recordings().appending(path: live.id.uuidString)
         XCTAssertTrue(FileManager.default.fileExists(atPath: published.path), "moved out of .incomplete")
     }
@@ -188,6 +190,7 @@ final class AppStateRecordingTests: XCTestCase {
         let state = harness.makeState()
         let filed = try await recordOne(state)
         XCTAssertEqual(filed.endReason, .diskFull)
+        XCTAssertEqual(state.screenRecordingHint, .waiting)
         XCTAssertEqual(state.lastNotice?.kind, .warning)
         XCTAssertTrue(state.lastNotice?.message.contains("kept") ?? false)
     }
