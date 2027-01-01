@@ -639,3 +639,7 @@
 "Answer" = "Atsakyti";
 "Tap %@ to answer." = "Kad atsakytumėte, paspauskite %@.";
 "%@ has your answer." = "%@ gavo jūsų atsakymą.";
+"Mark whispers in AI apps" = "Žymėti šnabždesį DI programose";
+"Adds a line under the text with the words you whispered." = "Po tekstu prideda eilutę su žodžiais, kuriuos pasakėte pašnabždomis.";
+"↳ whispered: %@" = "↳ pašnabždomis: %@";
+"\"%@\"" = "„%@“";

@@ -639,3 +639,7 @@
 "Answer" = "Responder";
 "Tap %@ to answer." = "Pressione %@ para responder.";
 "%@ has your answer." = "%@ já tem sua resposta.";
+"Mark whispers in AI apps" = "Marcar sussurros nos apps de IA";
+"Adds a line under the text with the words you whispered." = "Adiciona abaixo do texto uma linha com as palavras que você sussurrou.";
+"↳ whispered: %@" = "↳ sussurrado: %@";
+"\"%@\"" = "“%@”";

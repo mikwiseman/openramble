@@ -639,3 +639,7 @@
 "Answer" = "Antwoorden";
 "Tap %@ to answer." = "Druk kort op %@ om te antwoorden.";
 "%@ has your answer." = "%@ heeft je antwoord.";
+"Mark whispers in AI apps" = "Markeer gefluister in AI-apps";
+"Adds a line under the text with the words you whispered." = "Zet onder de tekst een regel met de woorden die je fluisterde.";
+"↳ whispered: %@" = "↳ gefluisterd: %@";
+"\"%@\"" = "“%@”";

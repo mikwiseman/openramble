@@ -639,3 +639,7 @@
 "Answer" = "לענות";
 "Tap %@ to answer." = "לוחצים על %@ כדי לענות.";
 "%@ has your answer." = "%@: התשובה נמסרה.";
+"Mark whispers in AI apps" = "סימון לחישות ביישומי AI";
+"Adds a line under the text with the words you whispered." = "מוסיף מתחת לטקסט שורה עם המילים שנאמרו בלחישה.";
+"↳ whispered: %@" = "↳ בלחישה: %@";
+"\"%@\"" = "״%@״";

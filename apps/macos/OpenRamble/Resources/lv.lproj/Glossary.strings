@@ -639,3 +639,7 @@
 "Answer" = "Atbildēt";
 "Tap %@ to answer." = "Lai atbildētu, nospiediet taustiņu %@.";
 "%@ has your answer." = "%@ saņēma jūsu atbildi.";
+"Mark whispers in AI apps" = "Atzīmēt čukstus MI lietotnēs";
+"Adds a line under the text with the words you whispered." = "Zem teksta pievieno rindu ar vārdiem, ko teicāt čukstus.";
+"↳ whispered: %@" = "↳ čukstus: %@";
+"\"%@\"" = "„%@”";

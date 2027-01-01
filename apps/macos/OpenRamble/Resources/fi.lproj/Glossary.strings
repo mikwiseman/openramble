@@ -639,3 +639,7 @@
 "Answer" = "Vastaa";
 "Tap %@ to answer." = "Vastaa napauttamalla %@.";
 "%@ has your answer." = "%@ sai vastauksesi.";
+"Mark whispers in AI apps" = "Merkitse kuiskaukset tekoälyapeissa";
+"Adds a line under the text with the words you whispered." = "Lisää tekstin alle rivin, jolla ovat kuiskaamasi sanat.";
+"↳ whispered: %@" = "↳ kuiskaten: %@";
+"\"%@\"" = "”%@”";

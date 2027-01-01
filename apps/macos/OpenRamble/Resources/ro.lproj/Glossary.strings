@@ -639,3 +639,7 @@
 "Answer" = "Răspundeți";
 "Tap %@ to answer." = "Apăsați %@ pentru a răspunde.";
 "%@ has your answer." = "%@ are răspunsul dvs.";
+"Mark whispers in AI apps" = "Marcați șoaptele în aplicațiile IA";
+"Adds a line under the text with the words you whispered." = "Adaugă sub text un rând cu cuvintele pe care le-ați șoptit.";
+"↳ whispered: %@" = "↳ în șoaptă: %@";
+"\"%@\"" = "„%@”";

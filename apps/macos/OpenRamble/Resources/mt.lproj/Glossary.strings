@@ -639,3 +639,7 @@
 "Answer" = "Wieġeb";
 "Tap %@ to answer." = "Agħfas %@ biex twieġeb.";
 "%@ has your answer." = "%@ għandha r-risposta tiegħek.";
+"Mark whispers in AI apps" = "Immarka t-tpespis fl-apps AI";
+"Adds a line under the text with the words you whispered." = "Iżid linja taħt it-test bil-kliem li pespist.";
+"↳ whispered: %@" = "↳ impespes: %@";
+"\"%@\"" = "“%@”";

@@ -712,5 +712,6 @@ enum RoadmapKeys {
     static let autoPauseMedia = "autoPauseMedia"
     static let translateTargetLanguage = "translateTargetLanguage"
     static let sendItPolicy = "sendItPolicy"
+    static let whisperNotePolicy = "whisperNotePolicy"
     static let momentFlagShortcut = "momentFlagShortcut"
 }

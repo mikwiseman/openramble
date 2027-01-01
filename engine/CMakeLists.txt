@@ -66,6 +66,7 @@ set(ORE_SOURCES
     src/ore_sync_offset.c
     src/ore_team.c
     src/ore_threads.c
+    src/ore_tone.c
     src/ore_tracks.c
     src/ore_trie.c
     src/ore_whisper_owner.c
@@ -398,6 +399,16 @@ if(UNIX AND NOT APPLE)
     target_compile_definitions(test_team PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
 endif()
 add_test(NAME test_team COMMAND test_team ${CMAKE_CURRENT_BINARY_DIR}/team_voice.gguf ${CMAKE_CURRENT_BINARY_DIR}/team_scribe.gguf ${CMAKE_CURRENT_BINARY_DIR}/team_ear.gguf)
+
+add_executable(test_tone tests/test_tone.c)
+target_link_libraries(test_tone PRIVATE ore)
+if(NOT MSVC)
+    target_compile_options(test_tone PRIVATE -Wall -Wextra -ffp-contract=off)
+endif()
+if(UNIX AND NOT APPLE)
+    target_compile_definitions(test_tone PRIVATE _POSIX_C_SOURCE=200809L _DEFAULT_SOURCE)
+endif()
+add_test(NAME test_tone COMMAND test_tone)
 
 add_executable(test_mics tests/test_mics.c)
 target_link_libraries(test_mics PRIVATE ore)

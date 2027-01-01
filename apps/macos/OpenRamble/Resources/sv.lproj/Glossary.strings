@@ -639,3 +639,7 @@
 "Answer" = "Svara";
 "Tap %@ to answer." = "Tryck på %@ för att svara.";
 "%@ has your answer." = "%@ har ditt svar.";
+"Mark whispers in AI apps" = "Markera viskningar i AI-appar";
+"Adds a line under the text with the words you whispered." = "Lägger till en rad under texten med de ord du viskade.";
+"↳ whispered: %@" = "↳ viskat: %@";
+"\"%@\"" = "”%@”";

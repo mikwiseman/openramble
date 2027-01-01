@@ -639,3 +639,7 @@
 "Answer" = "Válasz";
 "Tap %@ to answer." = "A válaszhoz nyomja meg ezt: %@.";
 "%@ has your answer." = "%@ megkapta a válaszát.";
+"Mark whispers in AI apps" = "Suttogás jelölése az MI-alkalmazásokban";
+"Adds a line under the text with the words you whispered." = "Egy sort ír a szöveg alá a suttogva kimondott szavakkal.";
+"↳ whispered: %@" = "↳ suttogva: %@";
+"\"%@\"" = "„%@”";
