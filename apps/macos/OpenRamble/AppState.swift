@@ -10823,11 +10823,7 @@ public final class AppState {
 
     func syncLiveWordsPresentation() {
         guard let take = (overlay as? any TakeShowing)?.shownTake else { return }
-        let full = controller?.isStarterTake != true
-        take.setLiveWordsConfiguration(
-            alwaysShows: showsLivePreview,
-            cover: full ? livePreviewCover : nil
-        )
+        take.setLiveWordsConfiguration(alwaysShows: showsLivePreview, cover: livePreviewCover)
     }
 
     private func invalidateVoiceLockEnrollment() {
