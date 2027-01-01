@@ -809,11 +809,11 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Adja hozzá a suttogását, és a Ramble jobban érti majd, amikor mások beszélnek.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Suttog? A Ramble kevesebbet hibázik, ha már ismeri a suttogását.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Angolul suttog? Egy jobb beszédmodell kevesebbet hibázik.";
-"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "Egy jobb orosz beszédmodell kevesebbet hibázik, különösen zajban és amikor mások is beszélnek.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "A Ramble nem biztos benne, hogy Ön volt az. Nincs beillesztve.";
 "That didn’t sound like you." = "Ez nem az Ön hangjának tűnt.";
-"Someone else was talking. Ramble can leave out most of that." = "Valaki más beszélt. A Ramble ki tudja hagyni a szavai nagy részét.";
-"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Valaki más beszélt. Adja hozzá a hangját, és a Ramble kihagyja mások szavainak nagy részét.";
 "Only a guess from your lips. Not pasted." = "Csak tipp az ajkai alapján. Nincs beillesztve.";
+"Someone else was talking. Keep just your words?" = "Más is beszélt. Csak az Ön szavai maradjanak?";
+"It was noisy. Try lip reading for English whispers?" = "Zaj volt. Kipróbálja a szájról olvasást, amikor angolul suttog?";
+"Dictating in Russian? Try a more accurate model." = "Oroszul diktál? Próbáljon ki egy pontosabb modellt.";

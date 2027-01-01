@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "Записать экран и ваш голос, а по желанию — и видео с камеры";
-"You can record the screen too" = "Можно записать и экран";
+"Show what you mean with a screen recording." = "Запишите экран, чтобы показать, что вы имеете в виду.";
 "Bookmark" = "Закладка";
 "Sound" = "Звук";
 "With this Mac’s sound" = "Вместе со звуком Mac";
@@ -230,7 +230,6 @@
 "With details" = "С подробностями";
 "Like this" = "Вот так";
 "It gets bigger when you point at it, or when you need to do something." = "Оно увеличится, если навести на него указатель или если от вас что-то понадобится.";
-"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Размер окна диктовки по умолчанию — «%@». Пока говорите, наведите на окно курсор для подробностей.";
 "The dictation before: %@" = "Предыдущая диктовка: %@";
 "Finish when I stop talking" = "Закончить, когда я замолчу";
 "Hands-free" = "Без удержания";
@@ -469,27 +468,11 @@
 "“Hello Ramble, this is my first sentence.”" = "«Привет, Ramble, это моя первая фраза».";
 "Speak a test sentence" = "Сказать пробную фразу";
 "Allow typing" = "Разрешить ввод";
-"What’s New in Ramble" = "Что нового в Ramble";
-"Try it now" = "Попробовать";
-"Hide demo" = "Скрыть";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Услышьте, как Ramble оставляет ваш голос и отсекает незнакомца рядом.";
-"Read this line aloud, then press Stop to hear the café mix." = "Прочитайте строку вслух и нажмите «Стоп», чтобы услышать запись в кафе.";
-"Mixing with the café…" = "Смешиваю со звуком кафе…";
-"Speak for about 4 seconds so the café mix can run." = "Говорите около 4 секунд, чтобы получилось смешать запись с шумом кафе.";
 "Voice controls" = "Голосовое управление";
-"Ask Ramble to open a setting or to hear only you." = "Попросите Ramble открыть настройку или слушать только вас.";
 "Voice note or meeting" = "Заметка или встреча";
-"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Нажмите %@, чтобы записать голосовую заметку только с микрофона. Чтобы записать встречу со звуком Mac, нажмите правой кнопкой мыши на «Записать».";
 "Meeting or call" = "Встреча или звонок";
-"Recorded" = "Записывается";
-"How to start" = "Как начать";
-"Your microphone only" = "Только ваш микрофон";
-"Your microphone and this Mac’s sound" = "Ваш микрофон и звук этого Mac";
-"Press %@ or click Record. Starts right away." = "Нажмите %@ или кнопку «Записать». Запись начнётся сразу.";
-"Right-click Record and choose “%@”." = "Нажмите правой кнопкой мыши на «Записать» и выберите «%@».";
-"Start voice note" = "Записать заметку";
 "Start meeting recording" = "Записать встречу";
-"For a group, turn off “%@” first." = "Если вас несколько, сначала выключите «%@».";
 "Try new things early" = "Пробовать новое раньше всех";
 "You get new features first. Some may not work well yet." = "Вы первыми получаете новые функции. Некоторые могут ещё работать с ошибками.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Ранние версии приходят как обновления. Если выключить, выключится и всё ниже.";
@@ -568,8 +551,6 @@
 "Microphone at %@. Try again." = "Микрофон на %@. Попробуйте ещё раз.";
 "The camera is on only while you dictate, and no picture is saved." = "Камера включена, только пока вы диктуете, и ни один кадр не сохраняется.";
 "One download, %@." = "Одна загрузка, %@.";
-"Do you often whisper in English?" = "Часто шепчете по-английски?";
-"One more download, %@, makes fewer mistakes. It can wait." = "Ещё одна загрузка, %@, и ошибок будет меньше. Это может подождать.";
 "This also turns on “%@”." = "Вместе с этим включится «%@».";
 "Whispering works. This download makes it better in English." = "Шептать уже можно. С этой загрузкой по-английски будет ещё лучше.";
 "First read a few lines aloud, so that Ramble knows you." = "Сначала прочитайте вслух несколько строк, чтобы Ramble вас узнавал.";
@@ -653,3 +634,15 @@
 "Answer" = "Ответить";
 "Tap %@ to answer." = "Нажмите %@, чтобы ответить.";
 "%@ has your answer." = "Ответ передан: %@.";
+"What Ramble can do" = "Что умеет Ramble";
+"People talk around you" = "Рядом говорят";
+"You have to be quiet" = "Нужно говорить тихо";
+"You want to show something" = "Хочется что-то показать";
+"You have a meeting" = "У вас встреча";
+"You mix two languages" = "Вы говорите на двух языках";
+"A name comes out wrong" = "Ramble ошибается в имени";
+"You have a recording already" = "У вас уже есть запись";
+"You want to say it instead of pressing a key" = "Хочется сказать, а не нажимать клавишу";
+"New" = "Новое";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Прочитайте шесть строк, и Ramble будет записывать только ваши слова. Это займёт около 40 секунд.";
+"Start in one language and finish in another." = "Начните на одном языке, закончите на другом.";

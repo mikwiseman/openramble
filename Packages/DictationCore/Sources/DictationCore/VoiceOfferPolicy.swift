@@ -59,6 +59,8 @@ public enum VoiceOfferKind: String, Codable, Sendable, Equatable, CaseIterable {
     case betterEnglish
     /// The same for Russian.
     case betterRussian
+    /// An English whisper competing with the room or another speaker.
+    case lips
 
     /// The better model for `language`.
     public init(better language: SecondEar.Language) {
@@ -70,7 +72,7 @@ public enum VoiceOfferKind: String, Codable, Sendable, Equatable, CaseIterable {
         switch self {
         case .betterEnglish: .english
         case .betterRussian: .russian
-        case .voice, .whisper, .onlyMe, .firstWhisper: nil
+        case .voice, .whisper, .onlyMe, .firstWhisper, .lips: nil
         }
     }
 }
@@ -284,6 +286,9 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
         }
     }
 
+    /// Update cards and the screen recording invitation use the same clock.
+    public var otherHintAt: Date?
+    public var lips = Counter()
     public var voice: Counter
     public var whisper: Counter
     public var onlyMe: Counter
@@ -310,6 +315,7 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey {
+        case lips, otherHintAt
         case voice
         case whisper
         case onlyMe
@@ -321,6 +327,8 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
+        otherHintAt = try container.decodeIfPresent(Date.self, forKey: .otherHintAt)
+        lips = try container.decodeIfPresent(Counter.self, forKey: .lips) ?? Counter()
         voice = try container.decodeIfPresent(Counter.self, forKey: .voice) ?? Counter()
         whisper = try container.decodeIfPresent(Counter.self, forKey: .whisper) ?? Counter()
         onlyMe = try container.decodeIfPresent(Counter.self, forKey: .onlyMe) ?? Counter()
@@ -332,6 +340,7 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
 
     public func counter(for kind: VoiceOfferKind) -> Counter {
         switch kind {
+        case .lips: lips
         case .voice: voice
         case .whisper: whisper
         case .onlyMe: onlyMe
@@ -354,11 +363,20 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
 
     /// Most recent timestamp any voice/whisper offer was shown.
     public var lastShownAt: Date? {
-        [voice, whisper, onlyMe, firstWhisper, betterEnglish, betterRussian].compactMap(\.lastShownAt).max()
+        let offers = [voice, whisper, onlyMe, firstWhisper, betterEnglish, betterRussian, lips]
+        return (offers.map(\.lastShownAt) + [otherHintAt]).compactMap { $0 }.max()
+    }
+
+    public func canSuggest(at now: Date) -> Bool {
+        guard let lastShownAt else { return true }
+        return now.timeIntervalSince(lastShownAt) >= VoiceOfferPolicy.minimumInterval
     }
 
     public mutating func recordShown(_ kind: VoiceOfferKind, at now: Date) {
         switch kind {
+        case .lips:
+            lips.shownCount += 1
+            lips.lastShownAt = now
         case .voice:
             voice.shownCount += 1
             voice.lastShownAt = now
@@ -387,6 +405,9 @@ public struct VoiceOfferState: Codable, Sendable, Equatable {
 
     public mutating func recordNotNow(_ kind: VoiceOfferKind, at now: Date) {
         switch kind {
+        case .lips:
+            lips.notNowCount += 1
+            lips.lastShownAt = now
         case .voice:
             voice.notNowCount += 1
             voice.lastShownAt = now
@@ -437,8 +458,15 @@ public enum VoiceOfferPolicy {
         switch kind {
         case .firstWhisper: 1
         case .betterEnglish, .betterRussian: 2
-        case .voice, .whisper, .onlyMe: maxTotalOffers
+        case .voice, .whisper, .onlyMe, .lips: maxTotalOffers
         }
+    }
+
+    /// The sound comes from the finished take. No picture is needed to decide.
+    public static func mayOfferLips(
+        english: Bool, whispered: Bool, noisy: Bool, anotherVoice: Bool, canReadLips: Bool, used: Bool
+    ) -> Bool {
+        english && whispered && (noisy || anotherVoice) && canReadLips && !used
     }
 
     /// Whether a whisper would be worth a word at all, before any sound is looked at.
@@ -530,13 +558,18 @@ public enum VoiceOfferPolicy {
         now: Date
     ) -> SuppressionReason? {
         let counter = state.counter(for: kind)
+        if kind == .whisper || kind == .firstWhisper {
+            if state.whisper.notNowCount >= maxNotNowDismissals - state.firstWhisper.notNowCount {
+                return .dismissedTwice
+            }
+        }
         if counter.notNowCount >= maxNotNowDismissals(of: kind) {
             return .dismissedTwice
         }
         if counter.shownCount >= maxTotalOffers(of: kind) {
             return .maxOffersReached
         }
-        if let lastShown = state.lastShownAt, now.timeIntervalSince(lastShown) < minimumInterval {
+        if !state.canSuggest(at: now) {
             return .rateLimitedToday
         }
         return nil
@@ -571,7 +604,7 @@ public enum VoiceOfferPolicy {
         switch kind {
         case .voice:
             guard context.anotherVoiceHeard else { return .suppress(.noSignal) }
-        case .whisper, .onlyMe, .firstWhisper, .betterEnglish, .betterRussian:
+        case .whisper, .onlyMe, .firstWhisper, .betterEnglish, .betterRussian, .lips:
             guard context.soundsWhispered else { return .suppress(.noSignal) }
         }
         if let suppression = canOffer(kind, state: state, now: now) {
@@ -602,19 +635,17 @@ public enum VoiceOfferCopy {
         language: AppLanguage = L10n.shared.language
     ) -> String {
         switch kind {
-        case .voice:
-            return L10n.tr(
-                "Someone else was talking. Add your voice, and Ramble leaves out most of what others say.", language: language
-            )
-        case .onlyMe:
-            return L10n.tr("Someone else was talking. Ramble can leave out most of that.", language: language)
+        case .voice, .onlyMe:
+            return L10n.tr("Someone else was talking. Keep just your words?", language: language)
+        case .lips:
+            return L10n.tr("It was noisy. Try lip reading for English whispers?", language: language)
         case .whisper, .firstWhisper:
             return L10n.tr("Whispering? Ramble makes fewer mistakes once it knows your whisper.", language: language)
         case .betterEnglish:
             return L10n.tr("Whispering in English? A better speech model makes fewer mistakes.", language: language)
         case .betterRussian:
             return L10n.tr(
-                "A better speech model for Russian makes fewer mistakes, especially in noise and when others talk.",
+                "Dictating in Russian? Try a more accurate model.",
                 language: language
             )
         }

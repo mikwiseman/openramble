@@ -19,9 +19,10 @@ enum AroundScene: CaseIterable, Hashable, Sendable {
     case key
     /// The same key, only quietly.
     case whisper
-    /// The better English is offered, once, to somebody who speaks it on a Mac that can
-    /// have it. Whispers gain most from it.
-    case better
+    /// The last try, or the invitation to read if the voice isn't known yet.
+    case nearby
+    /// A separate visit from the guide.
+    case languages
     /// A whisper with the camera on. Nobody
     /// comes here by walking: "Try it" leads here, once the lips can be read.
     case lips
@@ -41,10 +42,18 @@ struct AroundFacts: Equatable, Sendable {
     var typesForYou = false
     /// The speech model is here.
     var knowsTheWords = false
-    /// The better English isn't here, this Mac can have it, and nobody has said no to it.
-    var canGetEnglish = false
-    /// Ramble itself speaks English with this person.
-    var isInEnglish = false
+    var canTeach = false
+    var knowsVoice = false
+    var canVisitCafe = false
+
+    var third: Discovery.Third? {
+        Discovery.third(ready: isReady, canTeach: canTeach, knowsVoice: knowsVoice, canVisitCafe: canVisitCafe)
+    }
+
+    func trying(_ scene: AroundScene) -> WindowRequest {
+        guard hearsYou else { return .setting(.permissions) }
+        return knowsTheWords ? .tryIt(scene) : .setting(.speechModel)
+    }
 
     /// Nothing stands between the person and a dictation but the key.
     var isReady: Bool { hearsYou && knowsTheWords }
@@ -124,9 +133,6 @@ struct AroundWalk: Equatable, Sendable {
     /// Somebody came only to try something, from Home or from Settings, and goes
     /// back there afterwards.
     let isTrial: Bool
-    /// The person said something in English on the way, or something that surely wasn't.
-    private(set) var saidEnglish: Bool?
-
     /// Whoever begins further on has seen what comes before.
     init(at scene: AroundScene = .hello) {
         self.scene = scene
@@ -141,10 +147,11 @@ struct AroundWalk: Equatable, Sendable {
         isTrial = true
     }
 
-    /// What was said into a scene. One English sentence is enough, whatever came with it.
-    mutating func hear(_ language: SecondEar.Language?) {
-        guard let language, saidEnglish != true else { return }
-        saidEnglish = language == .english
+    /// Permissions and the download prepare the first try. A single visit has no tour.
+    func progress(_ facts: AroundFacts) -> [Int]? {
+        guard !isTrial, scene != .over else { return nil }
+        let third = facts.canVisitCafe || facts.canTeach && !facts.knowsVoice || scene == .nearby
+        return [scene == .nearby ? 3 : scene == .whisper ? 2 : 1, third ? 3 : 2]
     }
 
     /// On to the next scene that can be played now.
@@ -162,11 +169,13 @@ struct AroundWalk: Equatable, Sendable {
 
     private func isOpen(_ scene: AroundScene, _ facts: AroundFacts) -> Bool {
         switch scene {
-        case .hello, .say: true
+        case .hello: true
+        case .say: !facts.hearsYou
         case .typing: !facts.typesForYou
         case .wait: !facts.knowsTheWords
         case .key, .whisper: facts.isReady
-        case .better: facts.isReady && facts.canGetEnglish && (saidEnglish ?? facts.isInEnglish)
+        case .nearby: facts.third != nil
+        case .languages: false
         case .lips, .reading, .teachLips, .over: false
         }
     }

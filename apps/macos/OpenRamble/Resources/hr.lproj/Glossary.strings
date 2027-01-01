@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "Snimite zaslon sa svojim glasom i, ako želite, slikom s kamere";
-"You can record the screen too" = "Možete snimiti i zaslon";
+"Show what you mean with a screen recording." = "Snimkom zaslona pokažite na što mislite.";
 "Bookmark" = "Oznaka";
 "Sound" = "Zvuk";
 "With this Mac’s sound" = "Sa zvukom ovog Maca";
@@ -230,7 +230,6 @@
 "With details" = "S detaljima";
 "Like this" = "Ovako";
 "It gets bigger when you point at it, or when you need to do something." = "Poveća se kad pokažete na njega ili kad trebate nešto učiniti.";
-"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Zadana veličina prozora za diktiranje sada je „%@”. Pokažite na prozor dok govorite da biste vidjeli više.";
 "The dictation before: %@" = "Prethodni diktat: %@";
 "Finish when I stop talking" = "Završi kad prestanem govoriti";
 "Hands-free" = "Bez držanja";
@@ -469,27 +468,11 @@
 "“Hello Ramble, this is my first sentence.”" = "„Bok Ramble, ovo je moja prva rečenica.“";
 "Speak a test sentence" = "Izgovorite probnu rečenicu";
 "Allow typing" = "Dopusti tipkanje";
-"What’s New in Ramble" = "Što je novo u Rambleu";
-"Try it now" = "Isprobaj sada";
-"Hide demo" = "Sakrij primjer";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Čujte kako Ramble čuva vaš glas i filtrira stranca koji govori pokraj vas.";
-"Read this line aloud, then press Stop to hear the café mix." = "Pročitajte ovaj redak naglas pa pritisnite Zaustavi da čujete miks iz kafića.";
-"Mixing with the café…" = "Miješanje s kafićem…";
-"Speak for about 4 seconds so the café mix can run." = "Govorite oko 4 sekunde kako bi se mogao napraviti miks iz kafića.";
 "Voice controls" = "Glasovne naredbe";
-"Ask Ramble to open a setting or to hear only you." = "Zamolite Ramble da otvori postavku ili sluša samo vas.";
 "Voice note or meeting" = "Glasovna bilješka ili sastanak";
-"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Pritisnite %@ za glasovnu bilješku samo s mikrofona. Za snimanje zvuka ovog Maca na sastanku kliknite desnom tipkom miša na „Snimi“.";
 "Meeting or call" = "Sastanak ili poziv";
-"Recorded" = "Snima se";
-"How to start" = "Kako započeti";
-"Your microphone only" = "Samo vaš mikrofon";
-"Your microphone and this Mac’s sound" = "Vaš mikrofon i zvuk ovog Maca";
-"Press %@ or click Record. Starts right away." = "Pritisnite %@ ili kliknite Snimi. Počinje odmah.";
-"Right-click Record and choose “%@”." = "Kliknite desnom tipkom miša na „Snimi“ i odaberite „%@“.";
-"Start voice note" = "Pokreni bilješku";
 "Start meeting recording" = "Snimi sastanak";
-"For a group, turn off “%@” first." = "Za grupu najprije isključite „%@”.";
 "Try new things early" = "Isprobaj novosti ranije";
 "You get new features first. Some may not work well yet." = "Nove značajke prvo stižu vama. Neke možda još ne rade dobro.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Rane verzije stižu kao ažuriranja. Ako ovo isključite, isključuje se i sve ispod.";
@@ -568,8 +551,6 @@
 "Microphone at %@. Try again." = "Mikrofon je na %@. Pokušajte ponovno.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera je uključena samo dok diktirate i nijedna se slika ne sprema.";
 "One download, %@." = "Jedno preuzimanje, %@.";
-"Do you often whisper in English?" = "Šapćete li često na engleskom?";
-"One more download, %@, makes fewer mistakes. It can wait." = "Još jedno preuzimanje, %@, za manje pogrešaka. Može pričekati.";
 "This also turns on “%@”." = "Time se uključuje i „%@”.";
 "Whispering works. This download makes it better in English." = "Šaptati možete već sada. Uz ovo preuzimanje na engleskom će biti još bolje.";
 "First read a few lines aloud, so that Ramble knows you." = "Najprije naglas pročitajte nekoliko redaka da vas Ramble upozna.";
@@ -653,3 +634,15 @@
 "Answer" = "Odgovori";
 "Tap %@ to answer." = "Pritisnite %@ za odgovor.";
 "%@ has your answer." = "%@ ima vaš odgovor.";
+"What Ramble can do" = "Što Ramble može";
+"People talk around you" = "Ljudi oko vas razgovaraju";
+"You have to be quiet" = "Morate biti tihi";
+"You want to show something" = "Želite nešto pokazati";
+"You have a meeting" = "Imate sastanak";
+"You mix two languages" = "Miješate dva jezika";
+"A name comes out wrong" = "Ime je pogrešno napisano";
+"You have a recording already" = "Već imate snimku";
+"You want to say it instead of pressing a key" = "Želite govoriti umjesto pritiskanja tipke";
+"New" = "Novo";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Pročitajte šest redaka kako bi Ramble zapisao samo vaše riječi. To traje oko 40 sekundi.";
+"Start in one language and finish in another." = "Počnite na jednom jeziku i završite na drugom.";

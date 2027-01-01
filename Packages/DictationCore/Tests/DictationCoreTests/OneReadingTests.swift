@@ -49,6 +49,23 @@ final class OneReadingTests: XCTestCase {
 
     private func newPerson() throws -> OneReading { try XCTUnwrap(OneReading(known: nil)) }
 
+    func testCafeUsesTheSpokenLanguageForBothHalvesWithoutChangingTheLipLesson() throws {
+        let normal = ["Сегодня я читаю в своём обычном темпе", "У каждого человека свой голос"]
+        let soft = ["Я говорю совсем тихо и не мешаю соседям"]
+        var reading = try XCTUnwrap(OneReading(known: nil, spokenLines: normal, whisperedLines: soft))
+        for line in [normal[0], "Αυτή είναι η φωνή μου σε μια συνηθισμένη μέρα", "Tämä on minun ääneni tavallisena päivänä"] {
+            var test = try XCTUnwrap(OneReading(known: nil, spokenLines: [line]))
+            XCTAssertEqual(read(&test, saying: "Someone in the next room."), .again(.otherWords))
+            XCTAssertEqual(read(&test, saying: line.uppercased() + "."), .counts)
+        }
+        for index in 0..<6 {
+            XCTAssertEqual(reading.line, index < 3 ? normal[index % 2] : soft[0])
+            XCTAssertEqual(read(&reading), .counts)
+        }
+        XCTAssertTrue(reading.isWhole)
+        XCTAssertEqual(try newPerson().line, OneReading.aloud.first)
+    }
+
     func testSixLinesAreAVoiceAndAWhisper() throws {
         var reading = try newPerson()
         XCTAssertEqual(reading.all, 6)

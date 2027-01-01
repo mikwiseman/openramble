@@ -41,6 +41,16 @@ final class VoiceOfferPolicyTests: XCTestCase {
         )
     }
 
+    func testLipsHaveTheirOwnOfferAndBothWaysToTheWhisperLessonRespectTwoRefusals() {
+        XCTAssertNotNil(VoiceOfferKind(rawValue: "lips"))
+        var state = VoiceOfferState()
+        state.recordNotNow(.firstWhisper, at: baseTime)
+        state.recordNotNow(.whisper, at: baseTime + 86_400)
+        for kind in [VoiceOfferKind.whisper, .firstWhisper] {
+            XCTAssertEqual(VoiceOfferPolicy.canOffer(kind, state: state, now: baseTime + 172_800), .dismissedTwice)
+        }
+    }
+
     // MARK: - Eligibility and triggers
 
     func testOffersWhisperWhenVoiceTaughtWithoutWhisperSampleAndTakeSoundsWhispered() {
@@ -533,28 +543,11 @@ final class VoiceOfferPolicyTests: XCTestCase {
 
     // MARK: - Copy
 
-    func testCopyMatchesJobSpecificationInEnglishAndRussian() {
-        XCTAssertEqual(
-            VoiceOfferCopy.message(for: .voice, language: .english),
-            "Someone else was talking. Add your voice, and Ramble leaves out most of what others say."
-        )
-        XCTAssertEqual(
-            VoiceOfferCopy.message(for: .voice, language: .russian),
-            "Рядом говорил кто-то ещё. Добавьте свой голос, и Ramble будет убирать из текста большую часть чужих слов."
-        )
-        let english = VoiceOfferCopy.message(for: .firstWhisper, language: .english)
-        XCTAssertEqual(english, "Whispering? Ramble makes fewer mistakes once it knows your whisper.")
-        XCTAssertEqual(
-            VoiceOfferCopy.message(for: .onlyMe, language: .english), "Someone else was talking. Ramble can leave out most of that."
-        )
-        XCTAssertEqual(
-            VoiceOfferCopy.message(for: .betterRussian, language: .english),
-            "A better speech model for Russian makes fewer mistakes, especially in noise and when others talk."
-        )
-        XCTAssertEqual(
-            VoiceOfferCopy.message(for: .betterRussian, language: .russian),
-            "Более точная речевая модель для русского ошибается реже — особенно в шуме и когда рядом говорят."
-        )
+    func testOfferCopyIsLocalizedAndBothRoutesExplainTheSameFeature() {
+        for language in AppLanguage.allCases {
+            XCTAssertEqual(VoiceOfferCopy.message(for: .voice, language: language),
+                           VoiceOfferCopy.message(for: .onlyMe, language: language))
+        }
         for kind in VoiceOfferKind.allCases {
             for language in AppLanguage.allCases where language != .english {
                 XCTAssertNotEqual(

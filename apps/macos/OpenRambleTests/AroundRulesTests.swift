@@ -20,16 +20,16 @@ final class AroundRulesTests: XCTestCase {
 
     /// Hello, say hello, let it type, hold and talk, whisper: nobody has more to do.
     func testAFewScenesAndNoMore() {
-        XCTAssertEqual(walk(ready), [.hello, .say, .key, .whisper, .over])
+        XCTAssertEqual(walk(ready), [.hello, .key, .whisper, .over])
         var new = ready
         new.typesForYou = false
-        XCTAssertEqual(walk(new), [.hello, .say, .typing, .key, .whisper, .over])
+        XCTAssertEqual(walk(new), [.hello, .typing, .key, .whisper, .over])
     }
 
     // MARK: Only to try something
 
     func testOneThingIsTriedAndNothingElse() {
-        for scene in [AroundScene.whisper, .lips, .reading, .teachLips] {
+        for scene in [AroundScene.whisper, .nearby, .languages, .lips, .reading, .teachLips] {
             var walk = AroundWalk(trying: scene)
             XCTAssertTrue(walk.isTrial)
             XCTAssertEqual(walk.scene, scene)
@@ -42,48 +42,29 @@ final class AroundRulesTests: XCTestCase {
         XCTAssertTrue(AroundWalk(at: .whisper).isLast(ready))
     }
 
-    // MARK: The better English
-
-    /// It comes last, for somebody who speaks English on a Mac that can have it.
-    func testTheBetterEnglishIsOfferedAtTheEnd() {
+    func testThirdTryAndProgressUseTheSameFacts() {
         var facts = ready
-        facts.canGetEnglish = true
-        XCTAssertEqual(walk(facts), [.hello, .say, .key, .whisper, .over], "Ramble speaks another language with them")
-        facts.isInEnglish = true
-        XCTAssertEqual(walk(facts), [.hello, .say, .key, .whisper, .better, .over])
-        XCTAssertFalse(AroundWalk(at: .whisper).isLast(facts), "“Next”, not “Done”")
-        facts.canGetEnglish = false
-        XCTAssertEqual(walk(facts), [.hello, .say, .key, .whisper, .over])
+        facts.canTeach = true
+        XCTAssertEqual(walk(facts), [.hello, .key, .whisper, .nearby, .over])
+        XCTAssertEqual(AroundWalk(at: .whisper).progress(facts), [2, 3])
+        facts.knowsVoice = true
+        XCTAssertEqual(AroundWalk(at: .whisper).progress(facts), [2, 2])
+        facts.canVisitCafe = true
+        XCTAssertEqual(walk(facts).suffix(2), [.nearby, .over])
+        XCTAssertEqual(AroundWalk(at: .nearby).progress(facts), [3, 3])
+        XCTAssertNil(AroundWalk(trying: .whisper).progress(facts))
         XCTAssertTrue(AroundWalk(trying: .whisper).isLast(facts))
-    }
-
-    /// What somebody says on the way counts more than the language of the buttons.
-    func testWhatWasSaidTellsWhoSpeaksEnglish() {
-        var facts = ready
-        facts.canGetEnglish = true
-        func next(after heard: [SecondEar.Language?], isInEnglish: Bool) -> AroundScene {
-            facts.isInEnglish = isInEnglish
-            var walk = AroundWalk(at: .whisper)
-            for language in heard { walk.hear(language) }
-            walk.goOn(facts)
-            return walk.scene
-        }
-        XCTAssertEqual(next(after: [.russian], isInEnglish: true), .over)
-        XCTAssertEqual(next(after: [.english], isInEnglish: false), .better)
-        XCTAssertEqual(next(after: [.english, .russian], isInEnglish: false), .better, "they speak both")
-        XCTAssertEqual(next(after: [.russian, .english], isInEnglish: false), .better)
-        XCTAssertEqual(next(after: [nil], isInEnglish: true), .better, "too short to tell")
     }
 
     func testWhatNeedsTheModelComesOnceTheModelIsThere() {
         var facts = AroundFacts(hearsYou: true)
         var walk = AroundWalk()
         var scenes: [AroundScene] = []
-        for _ in 0..<3 {
+        for _ in 0..<2 {
             walk.goOn(facts)
             scenes.append(walk.scene)
         }
-        XCTAssertEqual(scenes, [.say, .typing, .wait])
+        XCTAssertEqual(scenes, [.typing, .wait])
         facts.knowsTheWords = true
         facts.typesForYou = true
         scenes = []

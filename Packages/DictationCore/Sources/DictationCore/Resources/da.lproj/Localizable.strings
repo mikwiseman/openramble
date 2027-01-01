@@ -809,11 +809,11 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Tilføj din hvisken, så forstår Ramble den bedre, når andre taler.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Hvisker du? Ramble laver færre fejl, når den kender din hvisken.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Hvisker du på engelsk? En bedre talemodel laver færre fejl.";
-"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "En bedre talemodel til russisk laver færre fejl, især i støj og når andre taler.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble er ikke sikker på, at det var dig. Ikke indsat.";
 "That didn’t sound like you." = "Det lød ikke som dig.";
-"Someone else was talking. Ramble can leave out most of that." = "En anden talte. Ramble kan udelade det meste af det.";
-"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "En anden talte. Tilføj din stemme, så udelader Ramble det meste af det, andre siger.";
 "Only a guess from your lips. Not pasted." = "Kun et gæt ud fra dine læber. Ikke indsat.";
+"Someone else was talking. Keep just your words?" = "En anden talte med. Skal kun dine ord skrives ned?";
+"It was noisy. Try lip reading for English whispers?" = "Der var støj. Vil du prøve mundaflæsning, når du hvisker på engelsk?";
+"Dictating in Russian? Try a more accurate model." = "Dikterer du på russisk? Prøv en mere præcis model.";

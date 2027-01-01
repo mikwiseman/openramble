@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "Εγγραφή της οθόνης με τη φωνή σας και, αν θέλετε, με την κάμερά σας";
-"You can record the screen too" = "Μπορείτε να κάνετε και εγγραφή οθόνης";
+"Show what you mean with a screen recording." = "Δείξτε τι εννοείτε με μια εγγραφή οθόνης.";
 "Bookmark" = "Σελιδοδείκτης";
 "Sound" = "Ήχος";
 "With this Mac’s sound" = "Με τον ήχο αυτού του Mac";
@@ -230,7 +230,6 @@
 "With details" = "Με λεπτομέρειες";
 "Like this" = "Έτσι";
 "It gets bigger when you point at it, or when you need to do something." = "Μεγαλώνει όταν το δείχνετε ή όταν πρέπει να κάνετε κάτι.";
-"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Το προεπιλεγμένο μέγεθος του παραθύρου υπαγόρευσης είναι πλέον «%@». Δείξτε το με τον δείκτη ενώ μιλάτε για να δείτε περισσότερα.";
 "The dictation before: %@" = "Η προηγούμενη υπαγόρευση: %@";
 "Finish when I stop talking" = "Τέλος όταν σταματάω να μιλάω";
 "Hands-free" = "Χωρίς παρατεταμένο πάτημα";
@@ -469,27 +468,11 @@
 "“Hello Ramble, this is my first sentence.”" = "«Γεια σου Ramble, αυτή είναι η πρώτη μου πρόταση.»";
 "Speak a test sentence" = "Πείτε μια δοκιμαστική πρόταση";
 "Allow typing" = "Να επιτρέπεται η πληκτρολόγηση";
-"What’s New in Ramble" = "Τι νέο υπάρχει στο Ramble";
-"Try it now" = "Δοκιμάστε τώρα";
-"Hide demo" = "Απόκρυψη επίδειξης";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Ακούστε πώς το Ramble κρατά τη φωνή σας και φιλτράρει έναν άγνωστο που μιλά δίπλα σας.";
-"Read this line aloud, then press Stop to hear the café mix." = "Διαβάστε τη γραμμή δυνατά και πατήστε Διακοπή για να ακούσετε τη μίξη του καφέ.";
-"Mixing with the café…" = "Μίξη με τον ήχο καφέ…";
-"Speak for about 4 seconds so the café mix can run." = "Μιλήστε περίπου 4 δευτερόλεπτα ώστε να δημιουργηθεί η μίξη του καφέ.";
 "Voice controls" = "Φωνητικός έλεγχος";
-"Ask Ramble to open a setting or to hear only you." = "Ζητήστε από το Ramble να ανοίξει μια ρύθμιση ή να ακούει μόνο εσάς.";
 "Voice note or meeting" = "Φωνητική σημείωση ή σύσκεψη";
-"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Πατήστε %@ για φωνητική σημείωση μόνο από το μικρόφωνο. Για να συμπεριλάβετε τον ήχο αυτού του Mac σε μια σύσκεψη, κάντε δεξί κλικ στην «Εγγραφή».";
 "Meeting or call" = "Σύσκεψη ή κλήση";
-"Recorded" = "Τι καταγράφεται";
-"How to start" = "Πώς ξεκινάει";
-"Your microphone only" = "Μόνο το μικρόφωνό σας";
-"Your microphone and this Mac’s sound" = "Το μικρόφωνό σας και ο ήχος αυτού του Mac";
-"Press %@ or click Record. Starts right away." = "Πατήστε %@ ή κάντε κλικ στην Εγγραφή. Ξεκινά αμέσως.";
-"Right-click Record and choose “%@”." = "Κάντε δεξί κλικ στην «Εγγραφή» και επιλέξτε «%@».";
-"Start voice note" = "Έναρξη φωνητικής σημείωσης";
 "Start meeting recording" = "Εγγραφή σύσκεψης";
-"For a group, turn off “%@” first." = "Για ομάδα, απενεργοποιήστε πρώτα την επιλογή «%@».";
 "Try new things early" = "Δοκιμή νέων λειτουργιών νωρίτερα";
 "You get new features first. Some may not work well yet." = "Οι νέες λειτουργίες έρχονται πρώτα σε εσάς. Κάποιες ίσως δεν λειτουργούν ακόμη καλά.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Οι πρώιμες εκδόσεις έρχονται ως ενημερώσεις. Αν το απενεργοποιήσετε, απενεργοποιούνται και όλα τα παρακάτω.";
@@ -568,8 +551,6 @@
 "Microphone at %@. Try again." = "Μικρόφωνο στο %@. Δοκιμάστε ξανά.";
 "The camera is on only while you dictate, and no picture is saved." = "Η κάμερα είναι ανοιχτή μόνο όσο υπαγορεύετε και καμία εικόνα δεν αποθηκεύεται.";
 "One download, %@." = "Μία λήψη, %@.";
-"Do you often whisper in English?" = "Ψιθυρίζετε συχνά στα αγγλικά;";
-"One more download, %@, makes fewer mistakes. It can wait." = "Μία ακόμη λήψη, %@, για λιγότερα λάθη. Μπορεί να περιμένει.";
 "This also turns on “%@”." = "Μαζί ενεργοποιείται και το «%@».";
 "Whispering works. This download makes it better in English." = "Μπορείτε ήδη να ψιθυρίζετε. Με αυτή τη λήψη θα είναι ακόμη καλύτερα στα αγγλικά.";
 "First read a few lines aloud, so that Ramble knows you." = "Πρώτα διαβάστε δυνατά μερικές γραμμές, για να σας γνωρίζει το Ramble.";
@@ -653,3 +634,15 @@
 "Answer" = "Απάντηση";
 "Tap %@ to answer." = "Πατήστε %@ για να απαντήσετε.";
 "%@ has your answer." = "%@: η απάντησή σας παραδόθηκε.";
+"What Ramble can do" = "Τι μπορεί να κάνει το Ramble";
+"People talk around you" = "Μιλούν άλλοι γύρω σας";
+"You have to be quiet" = "Πρέπει να κάνετε ησυχία";
+"You want to show something" = "Θέλετε να δείξετε κάτι";
+"You have a meeting" = "Έχετε συνάντηση";
+"You mix two languages" = "Μιλάτε σε δύο γλώσσες";
+"A name comes out wrong" = "Ένα όνομα γράφεται λάθος";
+"You have a recording already" = "Έχετε ήδη μια ηχογράφηση";
+"You want to say it instead of pressing a key" = "Θέλετε να μιλήσετε αντί να πατήσετε πλήκτρο";
+"New" = "Νέο";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Διαβάστε έξι γραμμές για να γράφει το Ramble μόνο τα δικά σας λόγια. Θα χρειαστείτε περίπου 40 δευτερόλεπτα.";
+"Start in one language and finish in another." = "Ξεκινήστε σε μία γλώσσα και τελειώστε σε άλλη.";

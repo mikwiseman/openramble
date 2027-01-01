@@ -809,11 +809,11 @@
 "Add your whisper, and Ramble understands it better when others talk." = "כדאי להוסיף את הלחישה שלך, ו-Ramble יבין אותה טוב יותר כשאחרים מדברים.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "לוחשים? Ramble טועה פחות אחרי שהוא מכיר את הלחישה שלך.";
 "Whispering in English? A better speech model makes fewer mistakes." = "לוחשים באנגלית? מודל דיבור טוב יותר טועה פחות.";
-"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "מודל דיבור טוב יותר לרוסית טועה פחות, במיוחד ברעש וכשאחרים מדברים.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble לא בטוח שזה היה הקול שלכם. לא הודבק.";
 "That didn’t sound like you." = "זה לא נשמע כמו הקול שלך.";
-"Someone else was talking. Ramble can leave out most of that." = "מישהו אחר דיבר. ‏Ramble יכול לסנן את רוב מה שהוא אמר.";
-"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "מישהו אחר דיבר. כדאי להוסיף את הקול שלך, ואז Ramble יסנן את רוב מה שאחרים אומרים.";
 "Only a guess from your lips. Not pasted." = "רק ניחוש לפי השפתיים שלך. לא הודבק.";
+"Someone else was talking. Keep just your words?" = "מישהו דיבר לידך. לכתוב רק את המילים שלך?";
+"It was noisy. Try lip reading for English whispers?" = "היה רועש. לנסות קריאת שפתיים בלחישה באנגלית?";
+"Dictating in Russian? Try a more accurate model." = "בהכתבה ברוסית אפשר לנסות מודל מדויק יותר.";

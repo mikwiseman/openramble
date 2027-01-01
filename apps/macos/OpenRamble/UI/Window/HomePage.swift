@@ -39,7 +39,7 @@ struct HomePage: View {
         }
         .animation(still ? nil : Bauspiel.Motion.move, value: isTaking)
         .animation(still ? nil : Bauspiel.Motion.move, value: need)
-        .animation(still ? nil : Bauspiel.Motion.move, value: state.showsWhatsNewCard)
+        .animation(still ? nil : Bauspiel.Motion.move, value: state.visibleTry)
         .background { NeedWatch(state: state, need: $need) }
         .background { NumbersWatch(state: state, days: $days) }
         .watches(microphones, of: state)
@@ -54,9 +54,14 @@ struct HomePage: View {
             HomeFacesView(state: state, window: window, picture: fit.picture, heights: $cards)
             if !isTaking {
                 if let numbers = days?.numbers {
-                    Group {
+                    VStack(spacing: 4) {
                         if numbers.words > 0 {
                             HomeNumbers(numbers: numbers) { window.openNumbers(.days) }
+                        }
+                        if Discovery.showsGuide(after: state.rambleStats.totalTakes) {
+                            Button(Situation.heading) { window.carryOut(.whatsNew) }
+                                .buttonStyle(.pill(.quiet))
+                                .foregroundStyle(Bauspiel.Palette.secondary)
                         } else {
                             WhereItTypes()
                         }
@@ -77,7 +82,7 @@ struct HomePage: View {
     /// What waits for the person, the sentence, and what is said about it.
     private func start(isTaking: Bool) -> some View {
         VStack(spacing: 0) {
-            if let need {
+            if let need, need != .betterModel(.offered) || !state.isRecordingForVoiceOffer {
                 // While somebody speaks it only fades, so that the sentence under it stays.
                 NeedCard(state: state, need: need)
                     .padding(.bottom, HomeLayout.betweenParts)
@@ -87,18 +92,21 @@ struct HomePage: View {
                     .transition(.opacity)
             }
             HomeSentence(state: state)
-            UnderSentence(state: state, microphones: microphones, isTaking: isTaking, mayOffer: need == nil)
+            UnderSentence(state: state, microphones: microphones, isTaking: isTaking, mayOffer: need == nil && !window.asksAboutLips && !window.isWhatsNewPresented && !window.isVoiceControlPresented)
                 .onGeometryChange(for: CGFloat?.self) { isTaking ? nil : $0.size.height } action: { new in
                     if let new { said = new }
                 }
             if !isTaking { WhispersGetBetter(state: state) }
-            if WhatsNew.cardVisible(
-                isOffered: state.offersWhatsNew, isTaking: isTaking,
-                isRecording: state.meetingState != .idle, needsHelp: need != nil
-            ) {
-                WhatsNewCard(state: state, window: window)
-                    .padding(.top, HomeLayout.betweenParts)
-                    .transition(.opacity)
+            if !isTaking, need == nil, !window.asksAboutLips, !window.isWhatsNewPresented,
+               !window.isVoiceControlPresented {
+                TimelineView(.periodic(from: .now, by: 60)) { _ in
+                    if let feature = state.releaseToShow {
+                        WhatsNewCard(state: state, window: window, feature: feature)
+                            .id(feature)
+                            .padding(.top, HomeLayout.betweenParts)
+                            .transition(.opacity)
+                    }
+                }
             }
         }
         .frame(maxWidth: .infinity)
@@ -287,7 +295,7 @@ private struct UnreadLine: View {
 
 /// What would make Ramble better for this person, with the one button for it. The window of the
 /// dictation never says it. It goes with the next dictation.
-private struct OfferLine: View {
+struct OfferLine: View {
     var state: AppState
     let offer: VoiceOffer
 

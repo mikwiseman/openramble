@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "Nimm den Bildschirm mit deiner Stimme und auf Wunsch mit deiner Kamera auf";
-"You can record the screen too" = "Du kannst auch den Bildschirm aufnehmen";
+"Show what you mean with a screen recording." = "Zeigen Sie mit einer Bildschirmaufnahme, was Sie meinen.";
 "Bookmark" = "Lesezeichen";
 "Sound" = "Ton";
 "With this Mac’s sound" = "Mit dem Ton dieses Mac";
@@ -230,7 +230,6 @@
 "With details" = "Mit Details";
 "Like this" = "So";
 "It gets bigger when you point at it, or when you need to do something." = "Es wird größer, wenn du darauf zeigst oder etwas tun musst.";
-"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Die Standardgröße des Diktatfensters ist jetzt „%@“. Zeige beim Sprechen auf das Fenster, um mehr zu sehen.";
 "The dictation before: %@" = "Das vorige Diktat: %@";
 "Finish when I stop talking" = "Aufhören, wenn ich nicht mehr spreche";
 "Hands-free" = "Freihändig";
@@ -469,27 +468,11 @@
 "“Hello Ramble, this is my first sentence.”" = "„Hallo Ramble, das ist mein erster Satz.“";
 "Speak a test sentence" = "Testsatz sprechen";
 "Allow typing" = "Tippen erlauben";
-"What’s New in Ramble" = "Neu in Ramble";
-"Try it now" = "Jetzt testen";
-"Hide demo" = "Demo ausblenden";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Hör, wie Ramble deine Stimme behält und fremde Gespräche neben dir ausblendet.";
-"Read this line aloud, then press Stop to hear the café mix." = "Lies diese Zeile laut vor und klicke auf Stopp, um den Café-Mix zu hören.";
-"Mixing with the café…" = "Wird mit dem Café gemischt…";
-"Speak for about 4 seconds so the café mix can run." = "Sprich etwa 4 Sekunden lang, damit der Café-Mix erstellt werden kann.";
 "Voice controls" = "Sprachsteuerung";
-"Ask Ramble to open a setting or to hear only you." = "Bitte Ramble, eine Einstellung zu öffnen oder nur dir zuzuhören.";
 "Voice note or meeting" = "Sprachnotiz oder Meeting";
-"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Drücke %@ für eine Sprachnotiz nur über dein Mikrofon. Klicke mit der rechten Maustaste auf „Aufnehmen“, um bei einem Meeting auch den Ton dieses Mac aufzunehmen.";
 "Meeting or call" = "Meeting oder Anruf";
-"Recorded" = "Aufgenommen";
-"How to start" = "So startest du";
-"Your microphone only" = "Nur dein Mikrofon";
-"Your microphone and this Mac’s sound" = "Dein Mikrofon und der Ton dieses Mac";
-"Press %@ or click Record. Starts right away." = "Drücke %@ oder klicke auf Aufnehmen. Startet sofort.";
-"Right-click Record and choose “%@”." = "Klicke mit der rechten Maustaste auf „Aufnehmen“ und wähle „%@“.";
-"Start voice note" = "Sprachnotiz starten";
 "Start meeting recording" = "Meeting aufnehmen";
-"For a group, turn off “%@” first." = "Schalte für eine Gruppe zuerst „%@“ aus.";
 "Try new things early" = "Neues früher ausprobieren";
 "You get new features first. Some may not work well yet." = "Du bekommst neue Funktionen zuerst. Manche klappen vielleicht noch nicht gut.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Frühe Versionen kommen als Updates. Schaltest du das aus, geht auch alles darunter aus.";
@@ -568,8 +551,6 @@
 "Microphone at %@. Try again." = "Mikrofon auf %@. Versuch es noch einmal.";
 "The camera is on only while you dictate, and no picture is saved." = "Die Kamera läuft nur, solange du diktierst, und kein Bild wird gespeichert.";
 "One download, %@." = "Ein Download, %@.";
-"Do you often whisper in English?" = "Flüsterst du oft auf Englisch?";
-"One more download, %@, makes fewer mistakes. It can wait." = "Noch ein Download, %@, für weniger Fehler. Das kann warten.";
 "This also turns on “%@”." = "Das schaltet auch „%@“ ein.";
 "Whispering works. This download makes it better in English." = "Flüstern geht schon. Mit diesem Download geht es auf Englisch noch besser.";
 "First read a few lines aloud, so that Ramble knows you." = "Lies zuerst ein paar Zeilen laut vor, damit Ramble dich kennt.";
@@ -653,3 +634,15 @@
 "Answer" = "Antworten";
 "Tap %@ to answer." = "Drücke kurz %@, um zu antworten.";
 "%@ has your answer." = "%@ hat deine Antwort.";
+"What Ramble can do" = "Was Ramble kann";
+"People talk around you" = "Andere sprechen neben Ihnen";
+"You have to be quiet" = "Sie müssen leise sein";
+"You want to show something" = "Sie möchten etwas zeigen";
+"You have a meeting" = "Sie haben eine Besprechung";
+"You mix two languages" = "Sie mischen zwei Sprachen";
+"A name comes out wrong" = "Ein Name wird falsch geschrieben";
+"You have a recording already" = "Sie haben schon eine Aufnahme";
+"You want to say it instead of pressing a key" = "Sie möchten sprechen statt eine Taste zu drücken";
+"New" = "Neu";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Lesen Sie sechs Zeilen, damit Ramble nur Ihre Worte schreibt. Das dauert etwa 40 Sekunden.";
+"Start in one language and finish in another." = "Beginnen Sie in einer Sprache und wechseln Sie zur anderen.";

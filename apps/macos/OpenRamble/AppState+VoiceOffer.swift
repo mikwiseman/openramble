@@ -9,11 +9,16 @@ import LocalASR
 extension AppState {
     /// What Home offers, while there is still something to offer.
     var shownHomeOffer: VoiceOffer? {
-        guard let homeOffer else { return nil }
+        guard let homeOffer, !isRecordingForVoiceOffer, !isSystemAudioIntroPresented,
+              !isScreenRecordingSetupPresented, screenRecordingHint != .showing,
+              homeOfferIsSeen || VoiceOfferPolicy.canOffer(homeOffer.kind, state: voiceOfferState, now: voiceOfferClock()) == nil
+        else { return nil }
         let fits = switch homeOffer.kind {
-        case .voice: !knowsVoice
-        case .whisper, .firstWhisper: !hasWhisperedVoiceMark
-        case .onlyMe: knowsVoice && !voiceLockEnabled
+        case .voice: !knowsVoice && isDiarizationModelAvailable && !hasUnreadableVoiceProfile
+        case .lips: canSuggestLips
+        case .whisper: !hasWhisperedVoiceMark && isVoiceLockActive
+        case .firstWhisper: !hasWhisperedVoiceMark && (!knowsVoice || isVoiceLockActive)
+        case .onlyMe: knowsVoice && !voiceLockEnabled && diarizationModelState.isReady
         case .betterEnglish, .betterRussian:
             homeOffer.kind.model.map { isModelOfferStillAvailable(for: $0) } ?? false
         }
@@ -22,7 +27,10 @@ extension AppState {
 
     /// The line is on the screen now, and only that counts as asked.
     func homeOfferWasSeen() {
-        guard let homeOffer, !homeOfferIsSeen else { return }
+        guard let homeOffer = shownHomeOffer, !homeOfferIsSeen else { return }
+        if homeOffer.kind == .lips { tried(.lips) }
+        if homeOffer.kind == .voice || homeOffer.kind == .onlyMe { tried(.onlyMe) }
+        visibleTry = nil
         homeOfferIsSeen = true
         voiceOfferState.recordShown(homeOffer.kind, at: voiceOfferClock())
     }
@@ -81,7 +89,9 @@ extension AppState {
         let model = modelToOffer(after: session)
         guard isDiarizationModelAvailable || model != nil || mayOfferRussian else { return }
         guard !isRecordingForVoiceOffer, !waitsUnseenToday else { return }
-        let mayWhisper = model != nil || mayOfferFirstWhisper(for: session)
+        let checkLips = VoiceOfferPolicy.canOffer(.lips, state: voiceOfferState, now: voiceOfferClock()) == nil
+            && completedText != nil && lipReadingBuildEnabled && voicePack.isMacBook && !hasUsedLips
+        let mayWhisper = checkLips || model != nil || mayOfferFirstWhisper(for: session)
         let mayTeachVoice = VoiceOfferPolicy.eligibleKind(
             canTellVoices: isDiarizationModelAvailable,
             hasTaughtVoice: knowsVoice,
@@ -97,7 +107,7 @@ extension AppState {
             : samples
         let revision = voiceOfferRevision
         let freeDiskBytes = (mayOfferRussian || model != nil) ? freeDiskSpaceProvider() : nil
-        let countVoices = voiceOfferCounter(asksForVoices: asksForVoices)
+        let countVoices = voiceOfferCounter(asksForVoices: asksForVoices || checkLips)
         guard mayOfferRussian || mayWhisper || countVoices != nil else { return }
 
         voiceOfferTask = Task(priority: .utility) { @MainActor [weak self] in
@@ -117,7 +127,22 @@ extension AppState {
             if mayWhisper {
                 let sign = await Task.detached(priority: .utility) { VoiceOfferSignal.whisperSign(samples: bounded) }.value
                 guard !Task.isCancelled, let current = self, current.voiceOfferRevision == revision else { return }
-                if current.whispersHeard.isWhisper(sign, at: current.voiceOfferClock()) {
+                let whispered = current.whispersHeard.isWhisper(sign, at: current.voiceOfferClock())
+                if whispered {
+                    // A possible whisper counts only after the existing repeated-whisper
+                    // check. A clear whisper needs a second voice to warrant the camera.
+                    if checkLips, let completedText {
+                        let english = SecondEar.language(of: completedText, isEnglish: current.lipReadingLanguageDetector) == .english
+                        let noisy = sign == .possible
+                        let counts: SpeakerVoiceCounts? = if english, !noisy, current.canSuggestLips, let countVoices {
+                            await Task.detached(priority: .utility) { await countVoices(bounded) }.value
+                        } else { nil }
+                        guard !Task.isCancelled, current.voiceOfferRevision == revision else { return }
+                        if current.suggestLips(english: english, whispered: whispered, noisy: noisy, counts: counts) {
+                            current.voiceOfferTask = nil
+                            return
+                        }
+                    }
                     current.voiceOfferTask = nil
                     let allowedModel = model.flatMap { language in
                         current.hasEnoughDiskSpace(for: language, availableDiskBytes: freeBytes) ? language : nil
@@ -131,7 +156,7 @@ extension AppState {
                     return
                 }
             }
-            guard let countVoices else {
+            guard asksForVoices, let countVoices else {
                 if let current = self, current.voiceOfferRevision == revision { current.voiceOfferTask = nil }
                 return
             }
@@ -141,6 +166,25 @@ extension AppState {
             guard let counts, VoiceOfferSignal.anotherVoiceClearlyHeard(counts) else { return }
             current.presentVoiceOfferIfAllowed(anotherVoiceHeard: true, soundsWhispered: false)
         }
+    }
+
+    private var canSuggestLips: Bool {
+        !hasUsedLips && microphoneGranted && accessibilityGranted && modelState.isReady
+            && !screenCameraPermission.needsSettings && canExplainLips
+    }
+
+    /// Recheck the limits and hardware after the speaker model returned.
+    private func suggestLips(english: Bool, whispered: Bool, noisy: Bool, counts: SpeakerVoiceCounts?) -> Bool {
+        guard english, !isRecordingForVoiceOffer,
+              VoiceOfferPolicy.canOffer(.lips, state: voiceOfferState, now: voiceOfferClock()) == nil,
+              VoiceOfferPolicy.mayOfferLips(
+                  english: english, whispered: whispered, noisy: noisy,
+                  anotherVoice: counts.map(VoiceOfferSignal.anotherVoiceClearlyHeard) == true,
+                  canReadLips: canSuggestLips, used: hasUsedLips
+              ) else { return false }
+        homeOffer = VoiceOffer(kind: .lips)
+        homeOfferMadeAt = voiceOfferClock()
+        return true
     }
 
     private func voiceOfferCounter(asksForVoices: Bool) -> (@Sendable ([Float]) async -> SpeakerVoiceCounts?)? {
@@ -319,6 +363,10 @@ extension AppState {
         cancelVoiceOfferCheck()
         homeOffer = nil
         switch kind {
+        case .lips:
+            guard canSuggestLips else { return }
+            requestedPlace = route(to: .lips)
+            return
         case .voice, .firstWhisper:
             pendingVoiceLockExtraMark = kind == .firstWhisper && knowsVoice ? .whispered : nil
             pendingWhisperReadAgainSession = nil
@@ -344,7 +392,7 @@ extension AppState {
             || gameCaptureActive
     }
 
-    private var isRecordingForVoiceOffer: Bool {
+    var isRecordingForVoiceOffer: Bool {
         dictationState != .idle || isOtherRecordingForVoiceOffer
     }
 

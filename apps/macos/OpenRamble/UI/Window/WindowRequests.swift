@@ -8,7 +8,7 @@ enum WindowRequest: Equatable {
     case asItIs
     /// Open the command sheet with its microphone off.
     case voiceControl
-    /// Open the versioned What's New sheet with live local demos.
+    /// Open the guide to what Ramble can do.
     case whatsNew
     /// One moment of the walk around Ramble, to try it, and back again.
     case tryIt(AroundScene)

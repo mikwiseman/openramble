@@ -809,11 +809,11 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Lägg till din viskning så förstår Ramble den bättre när andra pratar.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Viskar du? Ramble gör färre fel när den känner din viskning.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Viskar du på engelska? En bättre talmodell gör färre fel.";
-"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "En bättre talmodell för ryska gör färre fel, särskilt i buller och när andra pratar.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble är inte säker på att det var du. Inte inklistrad.";
 "That didn’t sound like you." = "Det lät inte som du.";
-"Someone else was talking. Ramble can leave out most of that." = "Någon annan pratade. Ramble kan utelämna det mesta av det.";
-"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Någon annan pratade. Lägg till din röst, så utelämnar Ramble det mesta som andra säger.";
 "Only a guess from your lips. Not pasted." = "Bara en gissning från dina läppar. Inte inklistrad.";
+"Someone else was talking. Keep just your words?" = "Någon annan pratade. Vill du bara ha med dina ord?";
+"It was noisy. Try lip reading for English whispers?" = "Det var bullrigt. Vill du prova läppavläsning när du viskar på engelska?";
+"Dictating in Russian? Try a more accurate model." = "Dikterar du på ryska? Prova en mer träffsäker modell.";

@@ -217,7 +217,7 @@ enum WelcomeExit: Equatable {
 /// What the pad asks for.
 enum WelcomeDare: Equatable, Sendable {
     /// The first sentence.
-    case speak
+    case speak, languages
     /// The same, only quietly.
     case whisper
     /// A whisper with the camera on.
@@ -230,7 +230,7 @@ enum WelcomeDare: Equatable, Sendable {
     /// A microphone that stands low loses it.
     var isForAWhisper: Bool {
         switch self {
-        case .speak: false
+        case .speak, .languages: false
         case .whisper, .lips: true
         case let .line(_, _, isWhispered): isWhispered
         }
@@ -376,7 +376,7 @@ enum WelcomeTrialRules {
             case nil: return ReadsMyLipsCopy.whatToDo()
             }
         case let .line(_, lead, _): return lead
-        case .speak:
+        case .speak, .languages:
             if hasSentence, mode == .dictation {
                 return L10n.mac("Ramble types where your cursor is, in any app.")
             }
@@ -459,7 +459,7 @@ enum WelcomeTrialRules {
     static func isDone(_ dare: WelcomeDare?, lips: LipsTold?) -> Bool {
         switch dare {
         case .lips: lips?.isDone == true
-        case .speak, .whisper, nil: true
+        case .speak, .languages, .whisper, nil: true
         case .line: false
         }
     }
@@ -467,7 +467,7 @@ enum WelcomeTrialRules {
     /// What stands over the sentence.
     static func askFor(_ dare: WelcomeDare) -> String {
         switch dare {
-        case .speak: L10n.mac("Try saying")
+        case .speak, .languages: L10n.mac("Try saying")
         case .whisper, .lips: L10n.mac("Whisper this")
         case let .line(_, _, isWhispered): isWhispered ? L10n.mac("Whisper this") : L10n.mac("Read this aloud")
         }
@@ -482,13 +482,14 @@ enum WelcomeTrialRules {
         switch dare {
         case .lips: true
         case .whisper: language == .english
-        case .speak, .line, nil: false
+        case .speak, .languages, .line, nil: false
         }
     }
 
     static func samplePrompt(for dare: WelcomeDare, language: AppLanguage = L10n.shared.language) -> String {
         switch dare {
         case .speak: samplePrompt
+        case .languages: L10n.mac("Start in one language and finish in another.", language: language)
         case .whisper: L10n.mac("“Nobody else has to hear this.”", language: language)
         case .lips: sampleForTheLips
         case let .line(line, _, _): line

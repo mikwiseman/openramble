@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "Spela in skärmen med din röst och, om du vill, din kamera";
-"You can record the screen too" = "Du kan också spela in skärmen";
+"Show what you mean with a screen recording." = "Visa vad du menar med en skärminspelning.";
 "Bookmark" = "Bokmärke";
 "Sound" = "Ljud";
 "With this Mac’s sound" = "Med Macens ljud";
@@ -230,7 +230,6 @@
 "With details" = "Med detaljer";
 "Like this" = "Så här";
 "It gets bigger when you point at it, or when you need to do something." = "Det blir större när du pekar på det eller behöver göra något.";
-"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Dikteringsfönstrets standardstorlek är nu ”%@”. Peka på fönstret medan du pratar för att se mer.";
 "The dictation before: %@" = "Den förra dikteringen: %@";
 "Finish when I stop talking" = "Avsluta när jag slutar prata";
 "Hands-free" = "Handsfree";
@@ -469,27 +468,11 @@
 "“Hello Ramble, this is my first sentence.”" = "”Hej Ramble, det här är min första mening.”";
 "Speak a test sentence" = "Säg en testmening";
 "Allow typing" = "Tillåt skrivning";
-"What’s New in Ramble" = "Nyheter i Ramble";
-"Try it now" = "Prova nu";
-"Hide demo" = "Dölj demo";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Hör hur Ramble behåller din röst och filtrerar bort någon som pratar bredvid dig.";
-"Read this line aloud, then press Stop to hear the café mix." = "Läs den här raden högt och klicka på Stoppa för att höra kafémixen.";
-"Mixing with the café…" = "Blandar med kaféet…";
-"Speak for about 4 seconds so the café mix can run." = "Prata i ungefär 4 sekunder så att kafémixen kan skapas.";
 "Voice controls" = "Röststyrning";
-"Ask Ramble to open a setting or to hear only you." = "Be Ramble öppna en inställning eller bara lyssna på dig.";
 "Voice note or meeting" = "Röstanteckning eller möte";
-"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Tryck på %@ för en röstanteckning med bara mikrofonen. Högerklicka på Spela in för att ta med ljudet från den här Mac-datorn under ett möte.";
 "Meeting or call" = "Möte eller samtal";
-"Recorded" = "Spelas in";
-"How to start" = "Så startar du";
-"Your microphone only" = "Bara din mikrofon";
-"Your microphone and this Mac’s sound" = "Din mikrofon och den här Mac-datorns ljud";
-"Press %@ or click Record. Starts right away." = "Tryck %@ eller klicka på Spela in. Startar direkt.";
-"Right-click Record and choose “%@”." = "Högerklicka på Spela in och välj ”%@”.";
-"Start voice note" = "Starta röstanteckning";
 "Start meeting recording" = "Spela in möte";
-"For a group, turn off “%@” first." = "Om ni är flera, stäng först av ”%@”.";
 "Try new things early" = "Prova nyheter tidigt";
 "You get new features first. Some may not work well yet." = "Du får nya funktioner först. En del kanske inte fungerar så bra än.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Tidiga versioner kommer som uppdateringar. Om du stänger av det här stängs även allt nedanför av.";
@@ -568,8 +551,6 @@
 "Microphone at %@. Try again." = "Mikrofon på %@. Försök igen.";
 "The camera is on only while you dictate, and no picture is saved." = "Kameran är bara på medan du dikterar, och ingen bild sparas.";
 "One download, %@." = "En hämtning, %@.";
-"Do you often whisper in English?" = "Viskar du ofta på engelska?";
-"One more download, %@, makes fewer mistakes. It can wait." = "En hämtning till, %@, ger färre fel. Det kan vänta.";
 "This also turns on “%@”." = "Det här slår också på ”%@”.";
 "Whispering works. This download makes it better in English." = "Det går redan att viska. Med den här hämtningen blir det bättre på engelska.";
 "First read a few lines aloud, so that Ramble knows you." = "Läs först några rader högt, så att Ramble känner dig.";
@@ -653,3 +634,15 @@
 "Answer" = "Svara";
 "Tap %@ to answer." = "Tryck på %@ för att svara.";
 "%@ has your answer." = "%@ har ditt svar.";
+"What Ramble can do" = "Det här kan Ramble";
+"People talk around you" = "Andra pratar runt omkring dig";
+"You have to be quiet" = "Du behöver vara tyst";
+"You want to show something" = "Du vill visa något";
+"You have a meeting" = "Du har ett möte";
+"You mix two languages" = "Du blandar två språk";
+"A name comes out wrong" = "Ett namn blir felstavat";
+"You have a recording already" = "Du har redan en inspelning";
+"You want to say it instead of pressing a key" = "Du vill prata i stället för att trycka på en tangent";
+"New" = "Nytt";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Läs sex rader så att Ramble bara skriver dina ord. Det tar ungefär 40 sekunder.";
+"Start in one language and finish in another." = "Börja på ett språk och avsluta på ett annat.";

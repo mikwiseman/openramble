@@ -81,81 +81,19 @@ final class ScreenReaderTests: XCTestCase {
         }
     }
 
-    /// The group hint must work before typing in other apps has been allowed.
-    func testGroupCanReachSpeakerSettingsBeforeTyping() async throws {
+    func testGuideExposesNamedActionsToVoiceOver() async throws {
         let world = try await WindowWorld(.ordinary)
         defer { world.close() }
-        world.harness.permissions.accessibilityGranted = false
-        let state = world.state, model = WindowModel()
-        state.refreshPermissions()
-        XCTAssertFalse(state.accessibilityGranted)
-        XCTAssertTrue(state.isVoiceLockActive)
-        show(WhatsNewSheet(state: state, window: model, initialExpandedDemo: .voiceNoteVsMeeting))
-        let settings = L10n.tr("Settings…")
-        func button() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == settings } }
-        try await wait("speaker settings for a group") { button() != nil }
-        // The directions must name the switch on the page this button opens.
-        let speakerSwitch = Setting.whoIsHeard.title
-        XCTAssertTrue(axStrings().contains { $0 != speakerSwitch && $0.contains(speakerSwitch) })
-        let action = try XCTUnwrap(button())
+        let model = WindowModel()
+        show(WhatsNewSheet(state: world.state, window: model))
+        try await wait("screen action") {
+            self.found().contains { $0.role == kAXButtonRole && $0.name.contains(Situation.screen.title) }
+        }
+        let action = try XCTUnwrap(found().first { $0.role == kAXButtonRole && $0.name.contains(Situation.screen.title) })
         XCTAssertEqual(AXUIElementPerformAction(action.element, kAXPressAction as CFString), .success)
-        try await wait("the way to who is heard") { model.pendingAfterWhatsNew == .setting(.whoIsHeard) }
-        // The window goes there once the sheet is gone.
+        try await wait("screen setup") { model.pendingAfterWhatsNew == .page(.recordScreen) }
         model.finishWhatsNewDismissal()
-        XCTAssertEqual(model.page, .settings)
-        XCTAssertEqual(model.settingsGroup, .dictation)
-        XCTAssertEqual(model.pointedSetting, .whoIsHeard)
-        XCTAssertTrue(state.isVoiceLockActive)
-        XCTAssertEqual(state.meetingState, .idle)
-        XCTAssertNil(WhatsNewSheet.RecordDryRunMode.voiceNote.speakerSettings(onlyMe: false))
-        XCTAssertNil(WhatsNewSheet.RecordDryRunMode.meeting.speakerSettings(onlyMe: true))
-    }
-
-    /// Declined Mac sound in What's New must lead to Permissions, not Recordings.
-    func testDeclinedSystemAudioInWhatsNewLinksToPermissions() async throws {
-        let world = try await WindowWorld(.firstDay)
-        defer { world.close() }
-        let state = world.state, model = WindowModel()
-        state.setSystemAudioDeclined(true)
-        guard state.systemAudioMode == .declined else { throw XCTSkip("this Mac cannot record what it plays") }
-        XCTAssertEqual(state.systemAudioPermission, .declined)
-        XCTAssertFalse(state.isVoiceLockActive)
-
-        show(WhatsNewSheet(state: state, window: model, initialExpandedDemo: .voiceNoteVsMeeting))
-        let settings = L10n.tr("Settings…")
-        func button() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == settings } }
-        try await wait("permissions settings for declined Mac sound") { button() != nil }
-        XCTAssertEqual(AXUIElementPerformAction(try XCTUnwrap(button()).element, kAXPressAction as CFString), .success)
-        try await wait("pending permissions route") { model.pendingAfterWhatsNew == .setting(.permissions) }
-        model.finishWhatsNewDismissal()
-        XCTAssertEqual(model.page, .settings)
-        XCTAssertEqual(model.settingsGroup, .privacy)
-        XCTAssertEqual(model.pointedSetting, .permissions)
-    }
-
-    /// With both Voice Lock active and Mac sound declined, What's New offers
-    /// Permissions alongside the group speaker Settings link.
-    func testDeclinedSystemAudioWithVoiceLockStillOffersPermissionsLink() async throws {
-        let world = try await WindowWorld(.ordinary)
-        defer { world.close() }
-        let state = world.state, model = WindowModel()
-        state.setSystemAudioDeclined(true)
-        guard state.systemAudioMode == .declined else { throw XCTSkip("this Mac cannot record what it plays") }
-        XCTAssertTrue(state.isVoiceLockActive)
-
-        show(WhatsNewSheet(state: state, window: model, initialExpandedDemo: .voiceNoteVsMeeting))
-        let permissionsTitle = Setting.permissions.title
-        func permissionsButton() -> Found? { found().last { $0.role == kAXButtonRole && $0.name == permissionsTitle } }
-        try await wait("permissions button beside group settings") { permissionsButton() != nil }
-        XCTAssertEqual(
-            AXUIElementPerformAction(try XCTUnwrap(permissionsButton()).element, kAXPressAction as CFString),
-            .success
-        )
-        try await wait("pending permissions route") { model.pendingAfterWhatsNew == .setting(.permissions) }
-        model.finishWhatsNewDismissal()
-        XCTAssertEqual(model.page, .settings)
-        XCTAssertEqual(model.settingsGroup, .privacy)
-        XCTAssertEqual(model.pointedSetting, .permissions)
+        XCTAssertEqual(model.page, .recordScreen)
     }
 
     /// Dictating into another app while Try it is visible must not mirror words
@@ -465,7 +403,7 @@ final class ScreenReaderTests: XCTestCase {
             try await wait("the walk begins") { state.onboardingLaunchRequest == nil }
             XCTAssertEqual(model.welcomeStage, .around)
             for (name, next) in [
-                (L10n.tr("Start"), AroundScene.say), (L10n.tr("Not now"), .key), (L10n.tr("Not now"), .whisper),
+                (L10n.tr("Start"), AroundScene.key), (L10n.tr("Not now"), .whisper),
             ] {
                 try await click(name, in: window)
                 try await wait("\(next) after \(name) in \(size)") { model.around.scene == next }
@@ -697,7 +635,7 @@ final class ScreenReaderTests: XCTestCase {
         try await wait("one line about the key") {
             self.axStrings().contains { $0.contains(L10n.mac("Ramble notices that you whisper.")) }
         }
-        XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), WhatsNew.currentMilestone, "Home needn't offer it")
+        XCTAssertFalse(state.pendingTries.contains(.whisper))
 
         harness.monitor.onPress?()
         try await wait("it listens") { state.dictationState == .listening }

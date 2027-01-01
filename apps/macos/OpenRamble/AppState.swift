@@ -954,6 +954,11 @@ public final class AppState {
     /// The sound of the lesson that was just read, while its page or the first
     /// run is open. It is in memory only.
     private var lessonSound: [Float]?
+    var isReadingCafeLesson = false
+
+    func keepCafeLesson(_ samples: [Float]) {
+        lessonSound = samples
+    }
     /// What Ramble writes of it in a café. A test can put one here.
     var cafeVisit: CafeVisit?
     /// Learned just now from the dictations on this Mac, with nothing read
@@ -1929,6 +1934,8 @@ public final class AppState {
         didSet {
             guard oldValue != readsMyLips else { return }
             defaults.set(readsMyLips, forKey: Self.lipReadingEnabledKey)
+            defaults.set(true, forKey: WhatsNew.usedLips)
+            tried(.lips)
             lipsWereLate = false
             let effectiveLearn = LearnLipsPolicy.effectiveSwitchValue(
                 cameraSwitchOn: readsMyLips && lipReadingBuildEnabled,
@@ -2639,7 +2646,7 @@ public final class AppState {
 
     /// Counts and dates of post-dictation voice / whisper offers (`VoiceOfferPolicy`),
     /// in `voice-offer-state.json`. Never stores words, audio, or speaker identity.
-    @ObservationIgnored var voiceOfferState: VoiceOfferState {
+    var voiceOfferState: VoiceOfferState {
         didSet {
             guard oldValue != voiceOfferState else { return }
             _ = finishDeletion(for: .forgetMyVoice)
@@ -6406,7 +6413,9 @@ public final class AppState {
 
     /// Versioned What's New home card state for updating users.
     @ObservationIgnored var checkedWhatsNew = false
-    var showsWhatsNewCard = false
+    var pendingTries: [ReleaseTry] = []
+    var visibleTry: ReleaseTry?
+    @ObservationIgnored var hasCameraForTips: () -> Bool = { AVCaptureDevice.default(for: .video) != nil }
 
     /// Whether the person has finished setting the app up. The Welcome page
     /// says so.
@@ -6896,6 +6905,7 @@ public final class AppState {
     public func prepareScreenRecording() {
         guard meetingState == .idle else { return }
         screenRecordingHint = .done
+        tried(.screen)
         screenSetupIssue = nil
         screenRecordingRestartRequired = false
         screenRecordingSettingsOpened = false
@@ -9446,6 +9456,10 @@ public final class AppState {
         )
         if shouldPresent {
             if !isVoiceUpgradeOfferPresented {
+                guard !isRecordingForVoiceOffer, shownHomeOffer == nil,
+                      voiceOfferState.canSuggest(at: voiceOfferClock()) else { return }
+                visibleTry = nil
+                voiceOfferState.otherHintAt = voiceOfferClock()
                 defaults.set(currentModelID, forKey: Keys.seenVoiceUpgradeModelID)
                 isVoiceUpgradeOfferPresented = true
             }
@@ -10151,7 +10165,7 @@ public final class AppState {
     func visitCafe() async {
         guard canVisitCafe, cafeVisit == nil, let lesson = lessonSound, let visit = await cafe(around: lesson),
               // The page was left meanwhile, or the voice is read once more.
-              !visit.withVoice.isEmpty, lessonSound == lesson
+              !Task.isCancelled, !visit.withVoice.isEmpty, lessonSound == lesson
         else { return }
         cafeVisit = visit
     }
@@ -10200,6 +10214,7 @@ public final class AppState {
 
     /// The page of the lesson is left, or the voice is taught anew or deleted.
     func forgetLesson() {
+        isReadingCafeLesson = false
         lessonSound = nil
         cafeVisit = nil
     }

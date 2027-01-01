@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "Ierakstiet ekrānu ar savu balsi un, ja vēlaties, arī kameras attēlu";
-"You can record the screen too" = "Varat ierakstīt arī ekrānu";
+"Show what you mean with a screen recording." = "Parādiet, ko domājat, ar ekrāna ierakstu.";
 "Bookmark" = "Grāmatzīme";
 "Sound" = "Skaņa";
 "With this Mac’s sound" = "Ar šī Mac skaņu";
@@ -230,7 +230,6 @@
 "With details" = "Ar detaļām";
 "Like this" = "Šādi";
 "It gets bigger when you point at it, or when you need to do something." = "Tas palielinās, kad uz to norādāt vai kad jums kaut kas jādara.";
-"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Diktēšanas loga noklusējuma izmērs tagad ir „%@”. Lai redzētu vairāk, runājot norādiet uz logu.";
 "The dictation before: %@" = "Iepriekšējā diktēšana: %@";
 "Finish when I stop talking" = "Beigt, kad pārstāju runāt";
 "Hands-free" = "Neturot taustiņu";
@@ -469,27 +468,11 @@
 "“Hello Ramble, this is my first sentence.”" = "“Sveiks, Ramble, šis ir mans pirmais teikums.”";
 "Speak a test sentence" = "Pateikt testa teikumu";
 "Allow typing" = "Atļaut rakstīšanu";
-"What’s New in Ramble" = "Jaunumi lietotnē Ramble";
-"Try it now" = "Izmēģināt tagad";
-"Hide demo" = "Slēpt piemēru";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Dzirdiet, kā Ramble saglabā jūsu balsi un atfiltrē blakus runājošu svešinieku.";
-"Read this line aloud, then press Stop to hear the café mix." = "Izlasiet šo rindu skaļi un nospiediet Apturēt, lai dzirdētu kafejnīcas miksu.";
-"Mixing with the café…" = "Sajauc ar kafejnīcas skaņu…";
-"Speak for about 4 seconds so the café mix can run." = "Runājiet apmēram 4 sekundes, lai varētu izveidot kafejnīcas miksu.";
 "Voice controls" = "Balss vadība";
-"Ask Ramble to open a setting or to hear only you." = "Palūdziet Ramble atvērt iestatījumu vai klausīties tikai jūsos.";
 "Voice note or meeting" = "Balss piezīme vai sapulce";
-"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Nospiediet %@, lai ierakstītu balss piezīmi tikai ar mikrofonu. Lai sapulcē ierakstītu arī šī Mac skaņu, ar peles labo pogu noklikšķiniet uz “Ierakstīt”.";
 "Meeting or call" = "Sapulce vai zvans";
-"Recorded" = "Tiek ierakstīts";
-"How to start" = "Kā sākt";
-"Your microphone only" = "Tikai jūsu mikrofons";
-"Your microphone and this Mac’s sound" = "Jūsu mikrofons un šī Mac skaņa";
-"Press %@ or click Record. Starts right away." = "Nospiediet %@ vai noklikšķiniet uz Ierakstīt. Sākas uzreiz.";
-"Right-click Record and choose “%@”." = "Ar peles labo pogu noklikšķiniet uz “Ierakstīt” un izvēlieties “%@”.";
-"Start voice note" = "Sākt balss piezīmi";
 "Start meeting recording" = "Ierakstīt sapulci";
-"For a group, turn off “%@” first." = "Ja runā vairāki cilvēki, vispirms izslēdziet „%@”.";
 "Try new things early" = "Izmēģināt jaunumus agrāk";
 "You get new features first. Some may not work well yet." = "Jaunās funkcijas vispirms nonāk pie jums. Dažas vēl var nedarboties labi.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Agrīnās versijas pienāk kā atjauninājumi. Ja to izslēdzat, izslēdzas arī viss zemāk.";
@@ -568,8 +551,6 @@
 "Microphone at %@. Try again." = "Mikrofona līmenis: %@. Mēģiniet vēlreiz.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera ir ieslēgta tikai, kamēr diktējat, un neviens attēls netiek saglabāts.";
 "One download, %@." = "Viena lejupielāde, %@.";
-"Do you often whisper in English?" = "Vai bieži čukstat angliski?";
-"One more download, %@, makes fewer mistakes. It can wait." = "Vēl viena lejupielāde, %@, un kļūdu būs mazāk. Tas var pagaidīt.";
 "This also turns on “%@”." = "Tas ieslēdz arī „%@”.";
 "Whispering works. This download makes it better in English." = "Čukstēt var jau tagad. Pēc šīs lejupielādes angliski būs vēl labāk.";
 "First read a few lines aloud, so that Ramble knows you." = "Vispirms skaļi izlasiet dažas rindas, lai Ramble jūs pazītu.";
@@ -653,3 +634,15 @@
 "Answer" = "Atbildēt";
 "Tap %@ to answer." = "Lai atbildētu, nospiediet taustiņu %@.";
 "%@ has your answer." = "%@ saņēma jūsu atbildi.";
+"What Ramble can do" = "Ko var paveikt ar Ramble";
+"People talk around you" = "Apkārt runā citi";
+"You have to be quiet" = "Jārunā klusi";
+"You want to show something" = "Vēlaties kaut ko parādīt";
+"You have a meeting" = "Jums ir sapulce";
+"You mix two languages" = "Runājat divās valodās";
+"A name comes out wrong" = "Vārds tiek uzrakstīts nepareizi";
+"You have a recording already" = "Jums jau ir ieraksts";
+"You want to say it instead of pressing a key" = "Vēlaties runāt, nevis spiest taustiņu";
+"New" = "Jaunums";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Izlasiet sešas rindiņas, lai Ramble pierakstītu tikai jūsu vārdus. Tas aizņems apmēram 40 sekundes.";
+"Start in one language and finish in another." = "Sāciet vienā valodā un pabeidziet citā.";

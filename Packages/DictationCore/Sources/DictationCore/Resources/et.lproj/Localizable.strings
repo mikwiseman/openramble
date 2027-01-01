@@ -809,11 +809,11 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Lisage oma sosin ja Ramble saab sellest paremini aru, kui teised räägivad.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Sosistate? Ramble eksib vähem, kui ta tunneb teie sosinat.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Sosistate inglise keeles? Parem kõnemudel teeb vähem vigu.";
-"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "Parem kõnemudel vene keele jaoks teeb vähem vigu, eriti müras ja siis, kui teised räägivad.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble pole kindel, et see olite teie. Ei kleebitud.";
 "That didn’t sound like you." = "See ei kõlanud nagu teie hääl.";
-"Someone else was talking. Ramble can leave out most of that." = "Keegi teine rääkis. Ramble saab suurema osa sellest välja jätta.";
-"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Keegi teine rääkis. Lisage oma hääl ja Ramble jätab välja suurema osa teiste jutust.";
 "Only a guess from your lips. Not pasted." = "Ainult oletus teie huulte järgi. Ei kleebitud.";
+"Someone else was talking. Keep just your words?" = "Keegi rääkis su kõrval. Kas jätta alles ainult sinu sõnad?";
+"It was noisy. Try lip reading for English whispers?" = "Oli lärmakas. Kas proovida inglise keeles sosistades huultelt lugemist?";
+"Dictating in Russian? Try a more accurate model." = "Dikteerid vene keeles? Proovi täpsemat mudelit.";

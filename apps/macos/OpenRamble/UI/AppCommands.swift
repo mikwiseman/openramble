@@ -37,7 +37,7 @@ struct AppCommands: Commands {
             CoverCommand(state: state)
         }
         CommandGroup(replacing: .help) {
-            Button(L10n.mac("What’s New in Ramble")) {
+            Button(Situation.heading) {
                 show(.whatsNew)
             }
             VoiceControlCommand(state: state, show: show)

@@ -49,6 +49,26 @@ final class SettingsSearchTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testSituationSearchOpensTheSameGuide() {
+        let language = L10n.shared.language
+        defer { L10n.shared.language = language }
+        L10n.shared.language = .english
+        for (query, row) in [
+            ("café", Situation.people), ("noise", .people), ("others", .people), ("quiet", .quiet),
+            ("whisper", .quiet), ("screen", .screen), ("meeting", .meeting), ("languages", .languages),
+            ("name", .name), ("recording already", .file), ("voice controls", .commands)
+        ] {
+            let matches = ListFind.matching(query, words: [], snippets: [])
+            let hit = ListFind.setting(.situation(row))
+            XCTAssertTrue(matches.contains(hit), query)
+            let model = WindowModel()
+            model.open(hit)
+            XCTAssertTrue(model.isWhatsNewPresented)
+            XCTAssertEqual(model.pointedSituation, row)
+        }
+    }
+
     // MARK: - Required English and Russian queries
 
     func testRequiredVoiceQueriesFindWhoIsHeardOrVoice() {

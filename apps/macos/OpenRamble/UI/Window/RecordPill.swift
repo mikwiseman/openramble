@@ -27,7 +27,7 @@ struct RecordPill: View {
 
     private var showsInvitation: Bool {
         state.screenRecordingHint.canShow(
-            isIdle: state.meetingState == .idle && state.dictationState == .idle,
+            isIdle: state.canShowScreenTip,
             inFront: activeState == .key,
             hasOtherNote: answer != nil || state.justDeleted != nil || state.isSystemAudioIntroPresented
         )
@@ -512,7 +512,7 @@ private struct ScreenNote: View {
         .focused($isFocused)
         .accessibilityFocused($isRead)
         .help(ScreenWords.record)
-        .onAppear { state.screenRecordingHint = .showing }
+        .onAppear { state.showedScreenTip() }
         .onDisappear { state.screenRecordingHint = .done }
         .onHover { isHovered = $0 }
         .task(id: waits) {

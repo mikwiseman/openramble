@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "הקלטת המסך עם הקול שלכם, ואם תרצו, גם עם המצלמה";
-"You can record the screen too" = "אפשר להקליט גם את המסך";
+"Show what you mean with a screen recording." = "אפשר להראות למה הכוונה בהקלטת מסך.";
 "Bookmark" = "סימנייה";
 "Sound" = "שמע";
 "With this Mac’s sound" = "עם השמע של ה-Mac הזה";
@@ -230,7 +230,6 @@
 "With details" = "עם פרטים";
 "Like this" = "ככה";
 "It gets bigger when you point at it, or when you need to do something." = "גדל כשמצביעים עליו או כשצריך לעשות משהו.";
-"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "גודל ברירת המחדל של חלון ההכתבה הוא ״%@״. מצביעים עליו בזמן הדיבור כדי לראות עוד.";
 "The dictation before: %@" = "ההכתבה הקודמת: %@";
 "Finish when I stop talking" = "סיום כשהדיבור שלי נפסק";
 "Hands-free" = "ללא החזקה";
@@ -469,27 +468,11 @@
 "“Hello Ramble, this is my first sentence.”" = "״שלום Ramble, זה המשפט הראשון שלי.״";
 "Speak a test sentence" = "לומר משפט ניסיון";
 "Allow typing" = "לאפשר הקלדה";
-"What’s New in Ramble" = "מה חדש ב‑Ramble";
-"Try it now" = "לנסות עכשיו";
-"Hide demo" = "הסתרת הדגמה";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "שמעו איך Ramble שומר על הקול שלכם ומסנן זר שמדבר לידכם.";
-"Read this line aloud, then press Stop to hear the café mix." = "קראו את השורה בקול ולחצו על עצירה כדי לשמוע את המיקס מבית הקפה.";
-"Mixing with the café…" = "משלב עם רעש בית הקפה…";
-"Speak for about 4 seconds so the café mix can run." = "דברו כ‑4 שניות כדי שאפשר יהיה ליצור את המיקס של בית הקפה.";
 "Voice controls" = "שליטה קולית";
-"Ask Ramble to open a setting or to hear only you." = "בקשו מ-Ramble לפתוח הגדרה או להקשיב רק לכם.";
 "Voice note or meeting" = "פתק קולי או פגישה";
-"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "לחצו %@ לפתק קולי מהמיקרופון בלבד. כדי לכלול את השמע של ה‑Mac בפגישה, לחצו לחיצה ימנית על ״הקלטה״.";
 "Meeting or call" = "פגישה או שיחה";
-"Recorded" = "מה מוקלט";
-"How to start" = "איך מתחילים";
-"Your microphone only" = "רק המיקרופון שלכם";
-"Your microphone and this Mac’s sound" = "המיקרופון שלכם והשמע של ה‑Mac הזה";
-"Press %@ or click Record. Starts right away." = "לחצו %@ או על ״הקלטה״. מתחיל מיד.";
-"Right-click Record and choose “%@”." = "לחצו לחיצה ימנית על ״הקלטה״ ובחרו ״%@״.";
-"Start voice note" = "התחלת פתק קולי";
 "Start meeting recording" = "התחלת הקלטת פגישה";
-"For a group, turn off “%@” first." = "להקלטת קבוצה, כבו תחילה את ״%@״.";
 "Try new things early" = "לנסות חידושים לפני כולם";
 "You get new features first. Some may not work well yet." = "תכונות חדשות מגיעות אליך קודם. ייתכן שחלקן עדיין לא עובדות טוב.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "גרסאות מוקדמות מגיעות כעדכונים. אם מכבים את זה, נכבה גם כל מה שלמטה.";
@@ -568,8 +551,6 @@
 "Microphone at %@. Try again." = "המיקרופון על %@. נסו שוב.";
 "The camera is on only while you dictate, and no picture is saved." = "המצלמה פועלת רק בזמן הכתבה, ושום תמונה לא נשמרת.";
 "One download, %@." = "הורדה אחת, %@.";
-"Do you often whisper in English?" = "לוחשים הרבה באנגלית?";
-"One more download, %@, makes fewer mistakes. It can wait." = "עוד הורדה אחת, %@, ויהיו פחות טעויות. זה יכול לחכות.";
 "This also turns on “%@”." = "זה מפעיל גם את ״%@״.";
 "Whispering works. This download makes it better in English." = "אפשר כבר ללחוש. עם ההורדה הזאת זה יעבוד טוב יותר באנגלית.";
 "First read a few lines aloud, so that Ramble knows you." = "קודם קוראים כמה שורות בקול, כדי ש-Ramble יכיר אתכם.";
@@ -653,3 +634,15 @@
 "Answer" = "לענות";
 "Tap %@ to answer." = "לוחצים על %@ כדי לענות.";
 "%@ has your answer." = "%@: התשובה נמסרה.";
+"What Ramble can do" = "מה אפשר לעשות עם Ramble";
+"People talk around you" = "אנשים מדברים סביבך";
+"You have to be quiet" = "צריך לשמור על שקט";
+"You want to show something" = "יש לך משהו להראות";
+"You have a meeting" = "יש לך פגישה";
+"You mix two languages" = "שתי שפות באותה הכתבה";
+"A name comes out wrong" = "שם נכתב לא נכון";
+"You have a recording already" = "כבר יש לך הקלטה";
+"You want to say it instead of pressing a key" = "עדיף לך לדבר במקום ללחוץ על מקש";
+"New" = "חדש";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "כדי ש־Ramble יכתוב רק את המילים שלך, יש לקרוא שש שורות. זה לוקח כ־40 שניות.";
+"Start in one language and finish in another." = "אפשר להתחיל בשפה אחת ולסיים באחרת.";

@@ -10,6 +10,10 @@ extension AppState {
             && voiceLockStore?.isUnreadable != true
     }
 
+    /// No Hebrew café track yet. A timed reading in the user's language also
+    /// works if the key cannot send words to the pad.
+    var canReadForCafe: Bool { canReadLines && !knowsVoice && L10n.shared.language != .hebrew }
+
     private var hasVoiceModel: Bool { diarizationModelState.isReady && diarizationModelDirectory != nil }
 
     /// Offer the lines while there is something to learn. Leaving them never
@@ -40,13 +44,17 @@ extension AppState {
     /// The camera looks at whoever reads: the lip reader is here and doesn't know them yet.
     /// Whoever turns one of the two switches off meanwhile, in the menu, has shut it.
     var isReadingForLips: Bool {
-        isReadingLines && readingLesson?.knowsMouth == false && isLipReadingSwitchActive && !lipsRest && lipReader != nil
+        !isReadingCafeLesson && isReadingLines && readingLesson?.knowsMouth == false && isLipReadingSwitchActive && !lipsRest && lipReader != nil
             && LipsCamera(screenCameraPermission, isDictating: false) == .ready
     }
 
-    func beginReading() {
+    func beginReading(forCafe: Bool = false) {
         guard readingLesson == nil, canReadLines, let folder = diarizationModelDirectory,
-              let reading = OneReading(known: activeVoiceLockProfile, gate: voiceLockGate) else { return }
+              let reading = OneReading(
+                  known: activeVoiceLockProfile, gate: voiceLockGate,
+                  spokenLines: forCafe ? (0..<4).map { VoiceTeachingStep.spoken.line(at: $0) } : [],
+                  whisperedLines: forCafe ? (0..<4).map { VoiceTeachingStep.extra(.whispered).line(at: $0) } : []
+              ) else { return }
         cancelVoiceOfferCheck()
         homeOffer = nil
         stopVoiceLockTeaching()
@@ -70,6 +78,7 @@ extension AppState {
                 },
                 keepVoice: { [weak self] voice, read in
                     guard let self, saveVoice(voice) else { return false }
+                    if forCafe { keepCafeLesson(read) }
                     isVoiceFromDictations = false
                     // Until now everything was heard, because no voice was known. It begins here
                     // and not at the end, so that nobody's "Everyone" is turned back afterwards.
@@ -95,7 +104,7 @@ extension AppState {
     /// It brought nothing, or no whisper.
     func beginReadingAgain() {
         readingLesson = nil
-        beginReading()
+        beginReading(forCafe: isReadingCafeLesson)
     }
 
     /// The page is left. A voice that is whole was saved already. The camera was open for a line
