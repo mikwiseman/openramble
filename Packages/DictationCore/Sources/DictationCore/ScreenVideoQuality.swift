@@ -10,7 +10,8 @@ public enum ScreenVideoQuality: String, CaseIterable, Sendable, Codable {
         public let bitsPerSecond: Int
         public let framesPerSecond: Int
         public let keyFrameSeconds = 4
-        public let audioBitsPerSecond = 64_000
+        /// The most that AAC takes for one channel at 16 kHz. With more, the whole film fails.
+        public let audioBitsPerSecond = 48_000
     }
 
     public func settings(width: Int, height: Int) -> Settings {

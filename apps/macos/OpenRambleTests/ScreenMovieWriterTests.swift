@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreVideo
+import DictationCore
 import XCTest
 
 final class ScreenMovieWriterTests: XCTestCase {
@@ -52,6 +53,24 @@ final class ScreenMovieWriterTests: XCTestCase {
 
         let duration = try await asset.load(.duration)
         XCTAssertEqual(duration.seconds, 2, accuracy: 0.1)
+    }
+
+    /// One setting that the encoder refuses, of the picture or of the sound, and the whole film is lost.
+    func testEveryQualityFilmsTheScreensPeopleHave() async throws {
+        for (width, height) in [(1_512, 982), (2_160, 3_840), (3_840, 2_160)] {
+            let frame = try pixelBuffer(width: width, height: height)
+            for quality in ScreenVideoQuality.allCases {
+                let url = directory.appending(path: "\(quality)-\(width).mp4")
+                let writer = try ScreenMovieWriter(url: url, width: width, height: height, quality: quality)
+                for second in 0..<2 {
+                    writer.appendVideo(frame, at: CMTime(value: CMTimeValue(second), timescale: 1))
+                    writer.appendAudio(microphone: [Float](repeating: 0.1, count: 16_000), system: [], startFrame: second * 16_000)
+                }
+                try await writer.finish()
+                let tracks = try await LocalRecordingAsset.make(url: url).load(.tracks)
+                XCTAssertEqual(Set(tracks.map(\.mediaType)), [.video, .audio], "\(quality) at \(width) × \(height)")
+            }
+        }
     }
 
     /// Faster than any encoder takes them, as on a Mac that is busy. Nothing of
