@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Læs seks linjer, så Ramble kun skriver dine ord. Det tager cirka 40 sekunder.";
 "Start in one language and finish in another." = "Begynd på ét sprog, og slut på et andet.";
 "Point at the dictation window to see them." = "Peg på dikteringsvinduet for at se dem.";
+"Mark whispers in AI apps" = "Markér hvisken i AI-apps";
+"Adds a line under the text with the words you whispered." = "Tilføjer en linje under teksten med de ord, du hviskede.";
+"↳ whispered: %@" = "↳ hvisket: %@";
+"\"%@\"" = "»%@«";

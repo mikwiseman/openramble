@@ -491,6 +491,7 @@ ore_status ore_probe_speed(int threads, int target_ms, ore_speed_probe * out);
 #include "ore_sync.h"
 #include "ore_sync_offset.h"
 #include "ore_team.h"
+#include "ore_tone.h"
 #include "ore_tracks.h"
 #include "ore_trie.h"
 #include "ore_whisper_owner.h"

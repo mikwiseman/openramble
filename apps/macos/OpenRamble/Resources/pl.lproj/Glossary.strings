@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Przeczytaj sześć linijek, by Ramble zapisywał tylko Twoje słowa. Zajmie to około 40 sekund.";
 "Start in one language and finish in another." = "Zacznij w jednym języku i skończ w drugim.";
 "Point at the dictation window to see them." = "Wskaż kursorem okno dyktowania, aby je zobaczyć.";
+"Mark whispers in AI apps" = "Oznaczaj szept w aplikacjach AI";
+"Adds a line under the text with the words you whispered." = "Dodaje pod tekstem wiersz ze słowami wypowiedzianymi szeptem.";
+"↳ whispered: %@" = "↳ szeptem: %@";
+"\"%@\"" = "„%@”";

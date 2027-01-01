@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Lees zes regels zodat Ramble alleen jouw woorden opschrijft. Dat duurt zo’n 40 seconden.";
 "Start in one language and finish in another." = "Begin in de ene taal en eindig in de andere.";
 "Point at the dictation window to see them." = "Wijs het dicteervenster aan om ze te zien.";
+"Mark whispers in AI apps" = "Markeer gefluister in AI-apps";
+"Adds a line under the text with the words you whispered." = "Zet onder de tekst een regel met de woorden die je fluisterde.";
+"↳ whispered: %@" = "↳ gefluisterd: %@";
+"\"%@\"" = "“%@”";

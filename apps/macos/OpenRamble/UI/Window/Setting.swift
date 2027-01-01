@@ -9,7 +9,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
     case callOffer, knownVoices, videoQuality
     case recordKeys, screenKeys, momentKeys, pasteKeys, editKeys, clicker
     case keep, cover, spotlight, everything, permissions, devices
-    case handsFreeEnd, sendIt, spaceAfter, quieterSound, pauseMusic, soundWhenNotLanded, learnMyLips
+    case handsFreeEnd, sendIt, whisperNote, spaceAfter, quieterSound, pauseMusic, soundWhenNotLanded, learnMyLips
     case appearance, presence, liveWords, wordsPlace, windowSize
     case speechModel, hebrew
     case aiApps, commandLine
@@ -26,7 +26,8 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .clicker: .clicker
         case .keep, .cover, .spotlight, .everything: .saved
         case .permissions, .devices: .access
-        case .handsFreeEnd, .sendIt, .spaceAfter, .quieterSound, .pauseMusic, .soundWhenNotLanded, .learnMyLips: .talking
+        case .handsFreeEnd, .sendIt, .whisperNote, .spaceAfter, .quieterSound, .pauseMusic, .soundWhenNotLanded,
+             .learnMyLips: .talking
         case .appearance, .presence, .liveWords, .wordsPlace, .windowSize: .looks
         case .speechModel, .hebrew: .languages
         case .aiApps, .commandLine: .apps
@@ -55,6 +56,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .spaceAfter: .spaceAfter
         case .soundWhenNotLanded: .soundWhenNotLanded
         case .sendIt: .sendIt
+        case .whisperNote: .whisperNote
         case .callOffer: .callOffer
         case .knownVoices: .knownVoices
         case .videoQuality: .videoQuality
@@ -108,6 +110,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .spaceAfter: L10n.mac("Add a space after each dictation", language: language)
         case .soundWhenNotLanded: L10n.mac("Play a sound if the text wasn’t pasted", language: language)
         case .sendIt: L10n.mac("Say “send it” to press Return", language: language)
+        case .whisperNote: L10n.mac("Mark whispers in AI apps", language: language)
         case .callOffer: L10n.mac("Ask to record when a call starts", language: language)
         case .knownVoices: L10n.mac("People I named in recordings", language: language)
         case .videoQuality: L10n.mac("Video quality", language: language)
@@ -182,6 +185,8 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
             ScreenVideoQuality.allCases.map { $0.title(language: language) }
         case .sendIt:
             SendItWords.menuTitles(language: language)
+        case .whisperNote:
+            WhisperNotePolicy.apps.map(\.displayName)
         case .clicker:
             ClickerChoice.allCases.map { $0.title(language: language) }
         case .keep:
@@ -263,6 +268,8 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
             [L10n.mac("Only on the Mac’s own speakers, and not during calls", language: language)]
         case .pauseMusic:
             [L10n.mac("Music in a browser keeps playing.", language: language)]
+        case .whisperNote:
+            [L10n.mac("Adds a line under the text with the words you whispered.", language: language)]
         case .callOffer:
             [L10n.mac("Nothing is recorded until you press Record.", language: language)]
         case .videoQuality:

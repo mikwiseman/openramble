@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Lugege kuus rida, et Ramble kirjutaks üles ainult teie sõnad. Selleks kulub umbes 40 sekundit.";
 "Start in one language and finish in another." = "Alustage ühes keeles ja lõpetage teises.";
 "Point at the dictation window to see them." = "Osutage dikteerimisaknale, et neid näha.";
+"Mark whispers in AI apps" = "Märgi sosin TI-rakendustes";
+"Adds a line under the text with the words you whispered." = "Lisab teksti alla rea sõnadega, mida te sosistasite.";
+"↳ whispered: %@" = "↳ sosinal: %@";
+"\"%@\"" = "„%@“";

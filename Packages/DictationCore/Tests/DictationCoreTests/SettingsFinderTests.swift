@@ -231,6 +231,7 @@ final class SettingsFinderTests: XCTestCase {
         case .spaceAfter: mac("Add a space after each dictation")
         case .soundWhenNotLanded: mac("Play a sound if the text wasn’t pasted")
         case .sendIt: mac("Say “send it” to press Return")
+        case .whisperNote: mac("Mark whispers in AI apps")
         case .callOffer: mac("Ask to record when a call starts")
         case .knownVoices: mac("People I named in recordings")
         case .videoQuality: mac("Video quality")
@@ -300,6 +301,8 @@ final class SettingsFinderTests: XCTestCase {
             [mac("Tiny"), mac("Small"), mac("With details")]
         case .sendIt:
             [mac("In terminals")] + SendItTargetPolicy.defaultOptInAppCatalog.map(\.displayName)
+        case .whisperNote:
+            WhisperNotePolicy.apps.map(\.displayName)
         case .clicker:
             [L10n.tr("Mouse side buttons", language: language), L10n.tr("Presentation remote", language: language), mac("Both"), L10n.tr("Off", language: language)]
         case .keep:
@@ -352,6 +355,7 @@ final class SettingsFinderTests: XCTestCase {
         case .handsFreeEnd: [mac("Only when you don’t hold the key")]
         case .quieterSound: [mac("Only on the Mac’s own speakers, and not during calls")]
         case .pauseMusic: [mac("Music in a browser keeps playing.")]
+        case .whisperNote: [mac("Adds a line under the text with the words you whispered.")]
         case .callOffer: [mac("Nothing is recorded until you press Record.")]
         case .videoQuality: [mac("Estimated sizes for new screen recordings at 1080p.")]
         case .knownVoices: [mac("Name a person in a recording, and Ramble can remember their voice."), mac("Kept only on this Mac")]

@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Pročitajte šest redaka kako bi Ramble zapisao samo vaše riječi. To traje oko 40 sekundi.";
 "Start in one language and finish in another." = "Počnite na jednom jeziku i završite na drugom.";
 "Point at the dictation window to see them." = "Pokažite na prozor za diktiranje da ih vidite.";
+"Mark whispers in AI apps" = "Označi šapat u AI aplikacijama";
+"Adds a line under the text with the words you whispered." = "Ispod teksta dodaje redak s riječima koje ste šapnuli.";
+"↳ whispered: %@" = "↳ šapatom: %@";
+"\"%@\"" = "„%@”";

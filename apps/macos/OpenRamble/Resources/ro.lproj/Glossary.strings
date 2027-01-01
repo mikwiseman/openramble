@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Citiți șase rânduri ca Ramble să scrie doar cuvintele dvs. Durează cam 40 de secunde.";
 "Start in one language and finish in another." = "Începeți într-o limbă și terminați în alta.";
 "Point at the dictation window to see them." = "Indicați spre fereastra de dictare ca să le vedeți.";
+"Mark whispers in AI apps" = "Marcați șoaptele în aplicațiile IA";
+"Adds a line under the text with the words you whispered." = "Adaugă sub text un rând cu cuvintele pe care le-ați șoptit.";
+"↳ whispered: %@" = "↳ în șoaptă: %@";
+"\"%@\"" = "„%@”";

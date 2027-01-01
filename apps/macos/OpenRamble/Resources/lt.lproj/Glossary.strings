@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Perskaitykite šešias eilutes, kad „Ramble“ rašytų tik jūsų žodžius. Tai truks apie 40 sekundžių.";
 "Start in one language and finish in another." = "Pradėkite viena kalba ir baikite kita.";
 "Point at the dictation window to see them." = "Nukreipkite žymiklį į diktavimo langą, kad juos matytumėte.";
+"Mark whispers in AI apps" = "Žymėti šnabždesį DI programose";
+"Adds a line under the text with the words you whispered." = "Po tekstu prideda eilutę su žodžiais, kuriuos pasakėte pašnabždomis.";
+"↳ whispered: %@" = "↳ pašnabždomis: %@";
+"\"%@\"" = "„%@“";

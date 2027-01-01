@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Διαβάστε έξι γραμμές για να γράφει το Ramble μόνο τα δικά σας λόγια. Θα χρειαστείτε περίπου 40 δευτερόλεπτα.";
 "Start in one language and finish in another." = "Ξεκινήστε σε μία γλώσσα και τελειώστε σε άλλη.";
 "Point at the dictation window to see them." = "Δείξτε το παράθυρο υπαγόρευσης για να τις δείτε.";
+"Mark whispers in AI apps" = "Σήμανση ψιθύρων σε εφαρμογές ΤΝ";
+"Adds a line under the text with the words you whispered." = "Προσθέτει κάτω από το κείμενο μια γραμμή με τις λέξεις που ψιθυρίσατε.";
+"↳ whispered: %@" = "↳ ψιθυριστά: %@";
+"\"%@\"" = "«%@»";

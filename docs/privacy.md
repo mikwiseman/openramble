@@ -105,6 +105,7 @@ The installed Mac app keeps its data in `~/Library/Application Support/OpenRambl
   - **Names from your project** in terminals and code editors: the project's file names, its branch, `CLAUDE.md`, `AGENTS.md` and `.github/dictation.md`. They stay in memory for that dictation and are never written to disk or to a log.
   - **The server for AI apps (`plugins/openramble`)** talks to the app that started it over `stdio`. It opens no connection.
   - **Questions from an AI app.** An AI app on your Mac can ask you something through `openramble listen --question`. The question stands in the small window, which screen shares and recordings leave out meanwhile. The microphone stays closed until you tap your dictation key or choose **Answer**. Only the app that asked gets your answer, nothing is pasted, and what that app does with it is up to that app. Question and answer cross in the folder `Questions` (mode `0700`/`0600`, left out of backups), and each is deleted as soon as the other side has it. Your answer is kept like every dictation, under **Keep my dictations**.
+  - **Mark whispers in AI apps**, on Mac and off by default, checks the sound of a dictation that goes into an AI app you chose. It does this on your Mac, in memory, and adds to the pasted text which words you whispered. That app then has the note like any text you give it. Ramble keeps only the names of the apps you chose. The note is not saved with your dictations.
 
 ### On Windows and Linux
 
