@@ -40,7 +40,7 @@ The tool draws its own screens, so no real screen, microphone or camera is used.
 - **Work** scrolls a page for five seconds, types in a code editor for six and shows three slides for three seconds each. The circle is 20% of the height.
 - **Film** plays a moving landscape in a window beside small text, with a circle of 34%.
 
-MB/h is the size of the video plus 28.8 for the sound (43.2 before, when the same mix was written twice). "Letters" compares a strip of small text in every picture with the original, as PSNR. Higher is closer.
+MB/h is the size of the video plus 28.8 for the sound (43.2 before, when the same mix was written twice). "Letters" compares a strip of small text in every picture with the original, as PSNR. Higher is closer. The app writes the sound at 48 kbit/s, 21.6 MB an hour: at 16 kHz, AAC takes no more for one channel.
 
 ```sh
 bash research/screen-video-size-2027-01/run.sh
