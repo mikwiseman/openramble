@@ -74,12 +74,16 @@ export const canContinue = (row, now) => Boolean(row.text.trim()) && !row.voiceL
  *   words         as they were said: each can be put right
  *   shaped        turned into something else
  *   wordless      nothing was recognized: it can be tried again
+ *   locked        only sound, waiting for permission to transcribe everyone
  *   writing       it is being tried again
  *   anotherVoice  Voice Lock heard somebody else: covered until it is asked for
  *   theirWords    and then only to be read
  */
 export function stateOf(row, { shape = null, isTryingAgain = false, isUncovered = false } = {}) {
-  if (!row.text.trim()) return isTryingAgain ? "writing" : "wordless";
+  if (!row.text.trim()) {
+    if (isTryingAgain) return "writing";
+    return row.voiceLockSuppressed ? "locked" : "wordless";
+  }
   if (row.voiceLockSuppressed) return isUncovered ? "theirWords" : "anotherVoice";
   return shape ? "shaped" : "words";
 }

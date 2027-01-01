@@ -32,7 +32,7 @@ final class OthersOnlyTakeTests: XCTestCase {
     private func take(
         like likeness: Float, own: Double?, level: Double? = -6, levelIsSlow: Bool = false,
         hears words: String = "the numbers for next week", knowsWhisper: Bool = true, isEnglish: Bool = true,
-        isJoined: Bool = false, sound: [Float] = OthersOnlyTakeTests.sound,
+        isJoined: Bool = false, sound: [Float] = OthersOnlyTakeTests.sound, strangerAlone: Bool = false,
         prepare: (DictationController) -> Void = { _ in }
     ) async throws {
         let capture = Capture(isJoined: isJoined, sound: sound)
@@ -42,7 +42,8 @@ final class OthersOnlyTakeTests: XCTestCase {
             capture: capture,
             transcribe: { _ in ASRResult(text: "", audioDuration: 6.4, processingDuration: 0.05) },
             transcribeSamples: { _ in
-                ASRResult(text: words, audioDuration: 6.4, processingDuration: 0.05, usedSpeakerConditioning: true)
+                ASRResult(text: words, audioDuration: 6.4, processingDuration: 0.05,
+                          usedSpeakerConditioning: true, strangerAlone: strangerAlone)
             },
             readSamples: { _ in sound },
             inserter: inserter,
@@ -102,6 +103,15 @@ final class OthersOnlyTakeTests: XCTestCase {
         XCTAssertEqual(archived.first?.text, "")
         XCTAssertEqual(archived.first?.leftOutByLock, true)
         XCTAssertEqual(leftOut, [.seconds(6.4)], "the journal counts it")
+    }
+
+    func testAStrangerAlsoCaughtByLoudnessDoesNotStartAnUnlockedWhisperRetry() async throws {
+        try await take(like: 0.2, own: -20, strangerAlone: true) {
+            $0.onBlankTake = { _ in XCTFail("A recognized stranger is not a blank whisper") }
+        }
+        XCTAssertEqual(leftOut, [.seconds(6.4)])
+        XCTAssertEqual(archived.map(\.text), [""])
+        XCTAssertEqual(archived.first?.leftOutByLock, true)
     }
 
     /// A colleague's whisper beside a silent person. What Ramble has just called others' doesn't go in as a whisper

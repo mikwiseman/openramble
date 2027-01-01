@@ -89,7 +89,7 @@ impl TakeFolder {
                 if name.ends_with(".wav") {
                     // A copy on its way into History.
                     let _ = kept::remove(&self.path.join(name));
-                } else if name.ends_with(TRIED) {
+                } else if name.ends_with(TRIED) || name.ends_with(LOCKED) {
                     notes.push(name);
                 }
                 continue;
@@ -105,11 +105,12 @@ impl TakeFolder {
             }
         }
         for name in notes {
+            let path = self.path.join(name);
             if !takes
                 .iter()
-                .any(|take| take.note() == self.path.join(&name))
+                .any(|take| take.note() == path || take.lock_note() == path)
             {
-                let _ = kept::remove(&self.path.join(name));
+                let _ = kept::remove(&path);
             }
         }
         takes
@@ -202,6 +203,8 @@ impl TakeFolder {
 
 /// What the name of the note ends with that a dictation was tried again.
 const TRIED: &str = ".tried";
+/// This audio may only be read again at the person's request.
+const LOCKED: &str = ".locked";
 
 /// The files of one dictation. Dropping it leaves them where they are, for the
 /// next start to find: only [`TakeFiles::remove`] takes them away.
@@ -246,6 +249,26 @@ impl TakeFiles {
         } else {
             kept::remove(&self.note())
         };
+    }
+
+    fn lock_note(&self) -> PathBuf {
+        self.folder.join(format!("{}{LOCKED}", self.id))
+    }
+
+    pub fn is_locked(&self) -> bool {
+        self.lock_note().try_exists().unwrap_or(true)
+    }
+
+    /// If the folder cannot remember the refusal, keep just the in-memory
+    /// copy. An unmarked recording would be read automatically after a crash.
+    pub fn lock_for_retry(files: &mut Option<Self>) {
+        if let Some(take) = files.take() {
+            if take.lock_note().exists() || create_private(&take.lock_note()).is_ok() {
+                *files = Some(take);
+            } else {
+                take.remove();
+            }
+        }
     }
 
     fn note(&self) -> PathBuf {
@@ -313,7 +336,7 @@ impl TakeFiles {
     /// one that stayed would bring the dictation back at the next start.
     pub fn remove(self) {
         self.is_gone.store(true, Ordering::SeqCst);
-        for file in self.parts.iter().chain([&self.note()]) {
+        for file in self.parts.iter().chain([&self.note(), &self.lock_note()]) {
             if let Err(error) = kept::remove(file) {
                 eprintln!("The sound of a finished dictation could not be deleted: {error}");
             }

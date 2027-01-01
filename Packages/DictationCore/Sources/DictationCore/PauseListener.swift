@@ -233,6 +233,7 @@ private extension ASRResult {
             encodeDuration: encodeDuration,
             decodeDuration: decodeDuration,
             usedSpeakerConditioning: usedSpeakerConditioning,
+            strangerAlone: strangerAlone,
             engineRun: engineRun
         )
     }

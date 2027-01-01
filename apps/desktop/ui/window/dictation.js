@@ -159,7 +159,7 @@ export function theDictation(frame, page) {
       if (panel) queueMicrotask(() => panel && words?.open(panel.at));
       if (words) return words.node;
       if (state === "shaped") return shapedWords(shaped.text);
-      const says = { wordless: "history.wordless", writing: "take.writing", anotherVoice: "history.anotherVoice" }[state];
+      const says = { wordless: "history.wordless", locked: "history.anotherVoice", writing: "take.writing", anotherVoice: "history.anotherVoice" }[state];
       return make("p", { className: "said is-large is-quiet", role: "status" }, say.label(says));
     });
   }
@@ -176,7 +176,10 @@ export function theDictation(frame, page) {
       return [
         hasWords && copyPill({ label: say.label("history.copy"), copied: say.label("history.copied"), act: () => copy(shownText(row)) }),
         state === "anotherVoice" && peekPill({ label: say.label("history.showText"), kind: "ink", does: "show-text", peek, act: () => uncover(true) }),
-        ["wordless", "writing"].includes(state) && hasSound(row) && pill({ label: say.label("voice.retry"), kind: "ink", does: "again", isDisabled: state === "writing", act: () => tryAgain(id) }),
+        ["wordless", "locked", "writing"].includes(state) && hasSound(row) && pill({
+          label: say.label(row.voiceLockSuppressed ? "history.transcribeAnyway" : "voice.retry"),
+          kind: "ink", does: "again", isDisabled: state === "writing", act: () => tryAgain(id),
+        }),
         goesOn && pill({ label: say.label("history.continue"), title: say.say("said.continueHint"), does: "continue", isDisabled: !isFree, act: goOn }),
         morePill({ items: () => more(state) }),
       ];

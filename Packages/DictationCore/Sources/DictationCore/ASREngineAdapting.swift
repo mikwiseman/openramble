@@ -67,6 +67,8 @@ public struct ASRResult: Sendable, Equatable {
     /// (owner FiLM + 80 ms FDDT) ran across every segment of this recognition.
     /// Callers skip post-hoc Voice Lock word deletion when this is true.
     public let usedSpeakerConditioning: Bool
+    /// Evidence about this reading only. A piece cannot speak for the whole take.
+    public let strangerAlone: Bool
     /// Which run of the engine this text came from, for whoever wants that
     /// run's sound frames before the next one replaces them. Nil when the text
     /// was put together from several runs, or the engine doesn't count them.
@@ -84,6 +86,7 @@ public struct ASRResult: Sendable, Equatable {
         encodeDuration: TimeInterval? = nil,
         decodeDuration: TimeInterval? = nil,
         usedSpeakerConditioning: Bool = false,
+        strangerAlone: Bool = false,
         engineRun: UInt64? = nil
     ) {
         self.text = text
@@ -97,6 +100,7 @@ public struct ASRResult: Sendable, Equatable {
         self.encodeDuration = encodeDuration
         self.decodeDuration = decodeDuration
         self.usedSpeakerConditioning = usedSpeakerConditioning
+        self.strangerAlone = strangerAlone
         self.engineRun = engineRun
     }
 }

@@ -114,9 +114,11 @@ On Macs that can tell voices apart, choose **Help → What’s New in Ramble →
 
 ### If nothing appears on your Mac
 
-When only another person speaks, Ramble may leave the text blank. If Ramble can’t check your voice because a download is missing, the dictation waits. Look at **My voice** in Settings before trying again. With history on, look in the dictation list. With **Keep my dictations → Never**, audio without text can stay until you quit. Unfinished dictations, including failed voice checks, may appear under **Recovered Recordings** in the menu after a restart. Open it to review or delete the files in Finder. See [how long audio stays](privacy.md#on-the-mac).
+If **Only me** hears only someone else in a clear recording, Ramble may show **Your voice wasn’t heard**. It keeps the sound in the dictation list without the words. If it was you, open the dictation and choose **Transcribe anyway**. This writes down everyone on that recording and leaves **Only me** on for your next dictation.
 
-On Windows and Linux, use **Only me** in the menu or **Who Ramble listens to** in Settings, and read the lines in a quiet place. The café test then shows what Ramble writes when it knows your voice, and when it doesn’t.
+If Ramble can’t check your voice because a download is missing, the dictation waits. Look at **My voice** in Settings before trying again. With history on, look in the dictation list. With **Keep my dictations → Never**, audio without text can stay until you quit. Unfinished dictations, including failed voice checks, may appear under **Recovered Recordings** in the menu after a restart. Open it to review or delete the files in Finder. See [how long audio stays](privacy.md#on-the-mac).
+
+On Windows and Linux, use **Only me** in the menu or **Who Ramble listens to** in Settings, and read the lines in a quiet place. The café test then shows what Ramble writes when it knows your voice, and when it doesn’t. If **Only me** leaves a dictation blank, open it and choose **Transcribe anyway** to write down everyone on that recording.
 
 [How well it works, with numbers](../research/crowded-rooms-2026-12/results/voice-v5.1.md)
 
