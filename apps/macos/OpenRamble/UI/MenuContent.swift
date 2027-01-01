@@ -199,7 +199,11 @@ struct MenuContent: View {
             }
         }
         if !state.microphoneGranted {
-            Button(L10n.tr("Allow microphone…")) { state.requestMicrophone() }
+            if state.microphoneRefused {
+                Button(L10n.tr("Open System Settings")) { state.openMicrophoneSettings() }
+            } else {
+                Button(L10n.tr("Allow microphone…")) { state.requestMicrophone() }
+            }
         }
         // Via the same type as both screens. Previously, the menu knew one
         // boolean about the model and suggested "Download" even mid-download —

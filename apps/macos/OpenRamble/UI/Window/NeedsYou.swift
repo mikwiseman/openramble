@@ -183,12 +183,19 @@ private struct TypingNeed: View {
 
     var body: some View {
         let status = PermissionStatus.accessibility(
-            state: state.accessibilityState, detail: L10n.tr("Allow Accessibility, so Ramble can type for you.")
+            state: state.accessibilityState,
+            detail: L10n.tr("Allow Accessibility, so Ramble can type for you."),
+            returnedWithoutGrant: state.accessibilityReturnedWithoutGrant
         )
         let offersRepair = AccessibilityRepairLink.isShown(
             state: state.accessibilityState, returnedWithoutGrant: state.accessibilityReturnedWithoutGrant
         )
-        HomeCard(words: status.detail, hasButtons: status.actionTitle != nil) {
+        let repairEnabled = AccessibilityRepairLink.isEnabled(modelState: state.modelState)
+        HomeCard(
+            words: status.detail,
+            note: offersRepair && !repairEnabled ? L10n.tr("Available once the model has downloaded.") : nil,
+            hasButtons: status.actionTitle != nil
+        ) {
             if let title = status.actionTitle {
                 Button(title, action: act).buttonStyle(.pill(.ink))
             }
@@ -196,7 +203,7 @@ private struct TypingNeed: View {
                 Button(L10n.tr("Already on? Repair")) { asksToRepair = true }
                     .buttonStyle(.pill(.quiet))
                     // A repair starts Ramble again, and a download with it.
-                    .disabled(!AccessibilityRepairLink.isEnabled(modelState: state.modelState))
+                    .disabled(!repairEnabled)
                     .accessibilityHint(L10n.tr("Removes Ramble’s old Accessibility entry and relaunches the app."))
             }
         }

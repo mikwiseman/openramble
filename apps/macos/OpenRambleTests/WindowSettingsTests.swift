@@ -256,6 +256,20 @@ final class WindowSettingsTests: XCTestCase {
         XCTAssertEqual(ShortcutPlan.taken(all, except: .recordKeys), [paste: Setting.pasteKeys.title])
     }
 
+    /// ⌃⌘S (and ⇧⌘K where Voice Control is in the menu) belong to the app's own menu,
+    /// so assigning them as a global shortcut is refused and pre-existing bindings are detected.
+    func testAppMenuShortcutsAreReservedAgainstGlobalShortcuts() {
+        let all: [(row: Setting, keys: KeyCombination?)] = [(.recordKeys, .controlCommandR), (.screenKeys, nil)]
+        let reserved = ShortcutPlan.taken(
+            all, except: .screenKeys, including: ShortcutPlan.menuShortcuts(language: .english)
+        )
+        XCTAssertEqual(reserved[.controlCommandS], L10n.mac("Show or hide the list", language: .english))
+        XCTAssertEqual(reserved[.shiftCommandK], VoiceControlSheet.menuTitle(for: .english))
+        XCTAssertNil(ShortcutPlan.menuShortcuts(language: .german)[.shiftCommandK])
+        XCTAssertFalse(ShortcutPlan.isUsed(.controlCommandS, in: all))
+        XCTAssertTrue(ShortcutPlan.isUsed(.controlCommandS, in: all + [(.screenKeys, .controlCommandS)]))
+    }
+
     // MARK: Models
 
     func testAReadyModelOnlyWaitsToBeDeleted() {

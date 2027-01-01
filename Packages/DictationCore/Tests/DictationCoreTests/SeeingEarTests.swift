@@ -109,6 +109,11 @@ final class SeeingEarTests: XCTestCase {
         XCTAssertEqual(slow.asked, ["vote"])
         let quick = await dictated(own: "end a new while tour day", seeing: "Yes, today.", left: [.milliseconds(2_000), .milliseconds(1_700), .milliseconds(900)])
         XCTAssertEqual(quick.said?.text, "Yes, today.")
+        // With no time left, a zero-duration follow reading must still fall back to voting.
+        let outOfTime = await dictated(own: "end a new while tour day", seeing: "No.", left: [.zero, .zero, .zero])
+        XCTAssertEqual(outOfTime.asked, ["vote"])
+        let overdue = await dictated(own: "end a new while tour day", seeing: "No.", left: [.milliseconds(100), .milliseconds(100), .milliseconds(-50)])
+        XCTAssertEqual(overdue.asked, ["vote"])
     }
 
     /// The camera woke up late, and the sentence is only the end of what was heard.

@@ -29,8 +29,12 @@ final class MicrophoneWakeTests: XCTestCase {
 
     /// Milliseconds from the first sample to the moment the microphone is
     /// awake, when it hands over `cycle` samples at a time.
-    private func wakes(after sound: [Float], cycle: Int = MicrophoneWake.blockSamples) -> Int? {
-        var wake = MicrophoneWake()
+    private func wakes(
+        after sound: [Float],
+        cycle: Int = MicrophoneWake.blockSamples,
+        kind: MicrophoneKind = .other
+    ) -> Int? {
+        var wake = MicrophoneWake(kind: kind)
         for start in stride(from: 0, to: sound.count, by: cycle) {
             let end = min(start + cycle, sound.count)
             if wake.hear(Array(sound[start..<end])) { return end / 16 }
@@ -38,7 +42,9 @@ final class MicrophoneWakeTests: XCTestCase {
         return nil
     }
 
-    private func wakes(after levels: [Double]) -> Int? { wakes(after: sound(levels)) }
+    private func wakes(after levels: [Double], kind: MicrophoneKind = .other) -> Int? {
+        wakes(after: sound(levels), kind: kind)
+    }
 
     func testTheBuiltInMicrophoneIsAwakeWhenTheRoomIsBack() {
         // Within 20 dB of the room from 180 ms, within 10 dB from 190 ms.
@@ -79,6 +85,16 @@ final class MicrophoneWakeTests: XCTestCase {
     /// A headset hands over zeros until its call link is up.
     func testSoundAfterDigitalSilenceIsAnAwakeMicrophone() {
         XCTAssertEqual(wakes(after: Array(repeating: -.infinity, count: 15) + [Self.room]), 170)
+    }
+
+    /// Bluetooth HFP/SCO bringup often hands over digital zeros for 0.5-2.0 s.
+    /// Lighting the red listening sign at 400 ms asks the person to speak into
+    /// zeros and loses their first words.
+    func testBluetoothHeadsetWaitsPastFourHundredMillisecondsOfDigitalZeros() {
+        let zeros900ms = Array(repeating: -Double.infinity, count: 90)
+        XCTAssertEqual(wakes(after: zeros900ms + [Self.room], kind: .bluetooth), 920)
+        let neverHears = Array(repeating: -Double.infinity, count: MicrophoneWake.bluetoothLimit + 10)
+        XCTAssertEqual(wakes(after: neverHears, kind: .bluetooth), MicrophoneWake.bluetoothLimit * 10)
     }
 
     func testItWakesOnceHoweverTheSoundIsCut() {

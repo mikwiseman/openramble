@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Klar. Hold %@ nede, og tal.";
 "Listening. Press %@ to finish." = "Lytter. Tryk på %@ for at afslutte.";
 "Paused. Press %@ to finish." = "På pause. Tryk på %@ for at afslutte.";
-"only your microphone" = "kun din mikrofon";
+"only your microphone" = "uden lyd fra min Mac";
 "not your microphone" = "uden din mikrofon";
 "no sound coming in" = "der kommer ingen lyd";
 
@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Vil du slette ældre dikteringer?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Hvis der ikke kom nogen tekst, kan lyden blive liggende, indtil du afslutter Ramble. Ufærdige dikteringer venter i menuen under »Gendannede optagelser«. Ramble sletter dem efter 7 dage, eller næste gang du åbner den.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Hvis der ikke kom nogen tekst, kan lyden blive liggende, indtil du afslutter Ramble. Ufærdige dikteringer venter i menuen under »Gendannede optagelser«. Mens Ramble er åben, slettes optagelser, der er ældre end 7 dage. Hvis mappen bliver fuld, kan de blive slettet før.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Gemte dikteringer og deres lyd slettes, også fastgjorte dikteringer og lyd i »Gendannede optagelser«.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Dikteringer, der er ældre end %@, og deres lyd fjernes fra denne Mac. De fastgjorte bliver.";
 "Export or delete" = "Eksporter eller slet";
@@ -180,7 +180,7 @@
 "my voice" = "med min stemme";
 "no voice" = "uden stemme";
 "the Mac’s sound" = "med lyden fra min Mac";
-"no sound" = "uden lyd";
+"no sound" = "uden lyd fra min Mac";
 "my camera" = "med mit kamera";
 "no camera" = "uden kamera";
 
@@ -373,7 +373,7 @@
 "The last lesson made nothing better, so nothing changed." = "Den seneste lektion gjorde intet bedre, så intet blev ændret.";
 "The last lesson broke off. Ramble tries again another night." = "Den seneste lektion blev afbrudt. Ramble prøver igen en anden nat.";
 "A lesson needs %@ GB of free space on this Mac." = "En lektion kræver %@ GB ledig plads på denne Mac.";
-"Ramble does not learn in Low Power Mode." = "Ramble lærer ikke i strømbesparelse.";
+"Ramble does not learn in Low Power Mode." = "Ramble lærer ikke, når Energibesparende funktion er slået til.";
 "Deleting what Ramble learned" = "Sletter det, Ramble har lært";
 "Delete what it learned…" = "Slet det, den har lært…";
 "Delete what Ramble learned?" = "Vil du slette det, Ramble har lært?";
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "“Det her behøver ingen andre at høre.”";
 "Whispering works in any app, too." = "Du kan også hviske i alle apps.";
 "Lip reading added the underlined words." = "Læbeaflæsning tilføjede de understregede ord.";
-"Lip reading took out words that someone else said." = "Læbeaflæsning fjernede ord, som en anden sagde.";
+"Lip reading took out words that someone else said." = "Læbeaflæsning fjernede nogle ord.";
 "Lip reading changed nothing this time." = "Læbeaflæsning ændrede ikke noget denne gang.";
 "That was your normal voice, not a whisper. Try again, softer." = "Det var din normale stemme, ikke en hvisken. Prøv igen, lidt lavere.";
 "Add my whisper" = "Tilføj min hvisken";

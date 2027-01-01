@@ -206,7 +206,7 @@
     <string name="settings_voice_lock_reset_title">Vai dzēst jūsu balsi no Ramble?</string>
     <string name="settings_voice_lock_reset_body">Pēc tam Ramble atkal pierakstīs visu cilvēku teikto, līdz vēlreiz pievienosiet savu balsi.</string>
     <string name="settings_block_screenshots">Bloķēt ekrānuzņēmumus</string>
-    <string name="settings_block_screenshots_note">Paslēpj Ramble arī neseno lietotņu sarakstā.</string>
+    <string name="settings_block_screenshots_note">Paslēpj Ramble saturu arī neseno lietotņu sarakstā.</string>
     <string name="notice_discarded">Atmests</string>
     <string name="stage_headline">Pieskarieties un runājiet.</string>
     <string name="stage_tap_to_finish">Pieskarieties, lai pabeigtu</string>
@@ -277,10 +277,10 @@
     <string name="walk_title">Pastaiga</string>
     <string name="walk_pause_note">Neklausās, līdz turpināsiet.</string>
     <string name="walk_flag_note">Atzīmē šo brīdi ierakstā.</string>
-    <string name="walk_last_flag">Pēdējā atzīme: %1$s</string>
+    <string name="walk_last_flag">Pēdējā grāmatzīme: %1$s</string>
     <string name="walk_finish_note">Pārtrauc klausīties un pieraksta jūsu vārdus.</string>
-    <string name="moment_flag">Atzīme</string>
-    <string name="flags_count">Atzīmes: %1$d</string>
+    <string name="moment_flag">Grāmatzīme</string>
+    <string name="flags_count">Grāmatzīmes: %1$d</string>
     <string name="history_flagged">Atzīmētie</string>
     <string name="stats_title">Jūsu skaitļi</string>
     <string name="take_parts">Daļas: %1$d</string>

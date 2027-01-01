@@ -275,10 +275,10 @@
     <string name="walk_title">Mode marche</string>
     <string name="walk_pause_note">N’écoute plus jusqu’à la reprise.</string>
     <string name="walk_flag_note">Marque ce moment dans l’enregistrement.</string>
-    <string name="walk_last_flag">Dernier repère : %1$s</string>
+    <string name="walk_last_flag">Dernier signet : %1$s</string>
     <string name="walk_finish_note">Arrête et transcrit la dictée.</string>
-    <string name="moment_flag">Marquer</string>
-    <string name="flags_count">Repères : %1$d</string>
+    <string name="moment_flag">Signet</string>
+    <string name="flags_count">Signets : %1$d</string>
     <string name="history_flagged">Marquées</string>
     <string name="stats_title">Vos chiffres</string>
     <string name="take_parts">Parties : %1$d</string>

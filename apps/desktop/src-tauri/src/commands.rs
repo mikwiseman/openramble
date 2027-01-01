@@ -383,8 +383,9 @@ pub fn dictation_history(
             let has_audio = dictation.has_sound(&entry, held, &sounds);
             HistoryRow {
                 at: unix(entry.date),
-                // There is no stored dictation for a held one to grow in.
-                continue_until: if held {
+                // There is no stored dictation for a held one to grow in, and
+                // unconfirmed (e.g. taken-back) words are never continued.
+                continue_until: if held || entry.unconfirmed_words.is_some() {
                     0.0
                 } else {
                     unix(dictation.roadmap().continue_until(&entry))
@@ -570,6 +571,8 @@ pub fn set_voice_lock_enabled(
         .voice_lock()
         .set_enabled(enabled)
         .map_err(|error| action_error("error.voiceLock", &error))?;
+    dictation.audience_changed();
+    crate::said::clear_live_words(&app);
     let status = current_voice_lock_status(&dictation);
     crate::tray::speak(&app);
     Ok(status)
@@ -585,6 +588,8 @@ pub fn reset_voice_lock(
         .voice_lock()
         .reset()
         .map_err(|error| action_error("error.voiceLock", &error))?;
+    dictation.audience_changed();
+    crate::said::clear_live_words(&app);
     dictation.clear_cleaner_owner();
     dictation.cafe().forget();
     if let Some(game) = app.try_state::<Arc<VoiceGame>>() {
@@ -652,115 +657,160 @@ pub fn start_voice_lock_teaching(
                 }
             };
 
-            let sample_rate = capture.sample_rate();
-            let device_uid = capture.device_uid().map(str::to_string);
-            let mic_name = microphone::now().in_use;
-            let voice_lock = dictation.voice_lock();
-            let status = || voice_lock.status_for_device(device_uid.as_deref(), mic_name.clone());
-            let mut lesson = voice_lock.begin_lesson(device_uid.as_deref());
-            dictation.cafe().forget();
-            // What was read, for the café after it.
-            let mut read: Vec<f32> = Vec::new();
-            let initial_status = status();
-            let required_seconds = initial_status.required_seconds;
-            let _ = tx.send(Ok(initial_status));
-
-            let mut piece = VoiceLockLessonPiece::new();
-            let mut pending: Vec<f32> = Vec::new();
-            let mut last_voiced_at = Instant::now();
-            let mut silence_warned = false;
-
-            while !stopped() {
-                std::thread::sleep(Duration::from_millis(60));
-                let level = capture.level();
-                if level > 0.08 {
-                    last_voiced_at = Instant::now();
-                    silence_warned = false;
-                }
-                let drained = capture.drain_samples();
-                if !drained.is_empty() {
-                    pending.extend_from_slice(&drained);
-                }
-
-                let mut event = TeachingEvent {
-                    level,
-                    enrolled_seconds: lesson.seconds(),
-                    required_seconds,
-                    accepted: false,
-                    rejection: None,
-                    problem: None,
-                    done: false,
-                    status: None,
-                };
-
-                if last_voiced_at.elapsed() >= Duration::from_secs(6) && !silence_warned {
-                    silence_warned = true;
-                    event.rejection = Some("silence");
-                    pending.clear();
-                    piece.begin_anew();
-                } else if pending.len() as f64 >= piece.seconds * f64::from(sample_rate) {
-                    let raw = std::mem::take(&mut pending);
-                    if let Ok(samples_16k) = ramble_audio::resample(&raw, sample_rate) {
-                        let heard = voice_lock.hear(&samples_16k);
-                        if stopped() {
-                            break;
-                        }
-                        let taught = heard.and_then(|heard| voice_lock.teach(&mut lesson, heard));
-                        // A breath between two lines: what was said before it still counts.
-                        if let Err(NotTaught::Rejected(VoiceLockEnrollmentRejection::TooShort)) =
-                            taught
-                        {
-                            if piece.is_kept_with_too_little_voice() {
-                                pending = raw;
-                            }
-                        } else {
-                            piece.begin_anew();
-                        }
-                        match taught {
-                            Ok(done) => {
-                                read.extend_from_slice(&samples_16k);
-                                if done {
-                                    let read = std::mem::take(&mut read);
-                                    dictation.learn_cleaner_owner(&read, device_uid.as_deref());
-                                    dictation.cafe().remember(read, device_uid.clone());
-                                }
-                                event.enrolled_seconds = lesson.seconds();
-                                event.accepted = true;
-                                event.done = done;
-                                event.status = Some(status());
-                            }
-                            Err(NotTaught::Rejected(reason)) => {
-                                event.rejection = match reason {
-                                    // Only a lesson in whispering can say this, and there is none here yet.
-                                    VoiceLockEnrollmentRejection::TooShort
-                                    | VoiceLockEnrollmentRejection::NotAWhisper => None,
-                                    VoiceLockEnrollmentRejection::TooQuiet => Some("tooQuiet"),
-                                    VoiceLockEnrollmentRejection::TooNoisy => Some("tooNoisy"),
-                                    VoiceLockEnrollmentRejection::AnotherVoice => {
-                                        Some("anotherVoice")
-                                    }
-                                };
-                            }
-                            Err(NotTaught::Failed(error)) => {
-                                event.problem = Some(action_error("error.voiceLock", &error));
-                                event.status = Some(status());
-                            }
-                        }
-                    }
-                }
-
-                let ended = event.done || event.problem.is_some();
-                let _ = app.emit("voice-lock-teaching", event);
-                if ended {
-                    crate::tray::speak(&app);
-                    break;
-                }
-            }
+            run_voice_lock_lesson(
+                capture,
+                &dictation,
+                stopped,
+                Duration::from_millis(60),
+                |initial| {
+                    let _ = tx.send(initial);
+                },
+                |event| {
+                    let _ = app.emit("voice-lock-teaching", event);
+                },
+                || crate::tray::speak(&app),
+            );
         })
         .map_err(|error| action_error("error.voiceLock", &error))?;
 
     rx.recv()
         .unwrap_or_else(|_| Err(Line::new("teach.micMissing")))
+}
+
+fn run_voice_lock_lesson(
+    capture: Capture,
+    dictation: &Dictation,
+    stopped: impl Fn() -> bool,
+    tick: Duration,
+    on_start: impl FnOnce(Result<VoiceLockStatus, Line>),
+    mut emit: impl FnMut(TeachingEvent),
+    mut on_end: impl FnMut(),
+) {
+    if stopped() {
+        drop(capture);
+        on_start(Err(Line::new("teach.micMissing")));
+        return;
+    }
+    let sample_rate = capture.sample_rate();
+    let device_uid = capture.device_uid().map(str::to_string);
+    let mic_name = capture
+        .device_name()
+        .map(str::to_string)
+        .or_else(|| microphone::now().in_use);
+    let voice_lock = dictation.voice_lock();
+    let status = || voice_lock.status_for_device(device_uid.as_deref(), mic_name.clone());
+    let mut lesson = voice_lock.begin_lesson(device_uid.as_deref());
+    dictation.cafe().forget();
+    // What was read, for the café after it.
+    let mut read: Vec<f32> = Vec::new();
+    let initial_status = status();
+    let required_seconds = initial_status.required_seconds;
+    on_start(Ok(initial_status));
+
+    let mut piece = VoiceLockLessonPiece::new();
+    let mut pending: Vec<f32> = Vec::new();
+    let mut last_voiced_at = Instant::now();
+    let mut silence_warned = false;
+
+    while !stopped() {
+        std::thread::sleep(tick);
+        if stopped() {
+            break;
+        }
+        if capture.is_lost() {
+            emit(TeachingEvent {
+                level: 0.0,
+                enrolled_seconds: lesson.seconds(),
+                required_seconds,
+                accepted: false,
+                rejection: None,
+                problem: Some(Line::new("teach.micMissing")),
+                done: false,
+                status: Some(status()),
+            });
+            on_end();
+            break;
+        }
+        let level = capture.level();
+        if level > 0.08 {
+            last_voiced_at = Instant::now();
+            silence_warned = false;
+        }
+        let drained = capture.drain_samples();
+        if !drained.is_empty() {
+            pending.extend_from_slice(&drained);
+        }
+
+        let mut event = TeachingEvent {
+            level,
+            enrolled_seconds: lesson.seconds(),
+            required_seconds,
+            accepted: false,
+            rejection: None,
+            problem: None,
+            done: false,
+            status: None,
+        };
+
+        if last_voiced_at.elapsed() >= Duration::from_secs(6) && !silence_warned {
+            silence_warned = true;
+            event.rejection = Some("silence");
+            pending.clear();
+            piece.begin_anew();
+        } else if pending.len() as f64 >= piece.seconds * f64::from(sample_rate) {
+            let raw = std::mem::take(&mut pending);
+            if let Ok(samples_16k) = ramble_audio::resample(&raw, sample_rate) {
+                let heard = voice_lock.hear(&samples_16k);
+                if stopped() {
+                    break;
+                }
+                let taught = heard.and_then(|heard| voice_lock.teach(&mut lesson, heard));
+                // A breath between two lines: what was said before it still counts.
+                if let Err(NotTaught::Rejected(VoiceLockEnrollmentRejection::TooShort)) = taught {
+                    if piece.is_kept_with_too_little_voice() {
+                        pending = raw;
+                    }
+                } else {
+                    piece.begin_anew();
+                }
+                match taught {
+                    Ok(done) => {
+                        read.extend_from_slice(&samples_16k);
+                        if done {
+                            let read = std::mem::take(&mut read);
+                            dictation.learn_cleaner_owner(&read, device_uid.as_deref());
+                            dictation.cafe().remember(read, device_uid.clone());
+                        }
+                        event.enrolled_seconds = lesson.seconds();
+                        event.accepted = true;
+                        event.done = done;
+                        event.status = Some(status());
+                    }
+                    Err(NotTaught::Rejected(reason)) => {
+                        event.rejection = match reason {
+                            // Only a lesson in whispering can say this, and there is none here yet.
+                            VoiceLockEnrollmentRejection::TooShort
+                            | VoiceLockEnrollmentRejection::NotAWhisper => None,
+                            VoiceLockEnrollmentRejection::TooQuiet => Some("tooQuiet"),
+                            VoiceLockEnrollmentRejection::TooNoisy => Some("tooNoisy"),
+                            VoiceLockEnrollmentRejection::AnotherVoice => Some("anotherVoice"),
+                        };
+                    }
+                    Err(NotTaught::Failed(error)) => {
+                        event.problem = Some(action_error("error.voiceLock", &error));
+                        event.status = Some(status());
+                    }
+                }
+            }
+        }
+
+        let ended = event.done || event.problem.is_some();
+        emit(event);
+        if ended {
+            on_end();
+            break;
+        }
+    }
 }
 
 /// Stop any active Voice Lock teaching capture.
@@ -1762,6 +1812,67 @@ mod tests {
     /// Unplugged in the middle: it stands still with what it heard, and says so
     /// once.
     #[test]
+    fn a_voice_lock_lesson_stops_and_explains_when_its_microphone_is_lost() {
+        let (root, dictation) = dictation_in("lesson-lost-mic");
+        let capture = Capture::that_heard(&[]);
+        capture.lose();
+
+        // Safety cap so the unfixed loop cannot spin forever during red-first testing.
+        let polls = std::sync::atomic::AtomicUsize::new(0);
+        let mut events = Vec::new();
+        let mut ended = false;
+        run_voice_lock_lesson(
+            capture,
+            &dictation,
+            || polls.fetch_add(1, Ordering::SeqCst) >= 4,
+            Duration::from_millis(1),
+            |initial| assert!(initial.is_ok()),
+            |event| events.push(event),
+            || ended = true,
+        );
+        assert!(ended, "lesson must end itself when the microphone is lost");
+        assert_eq!(
+            events.last().and_then(|e| e.problem.clone()),
+            Some(Line::new("teach.micMissing")),
+            "lesson must explain that the microphone was lost"
+        );
+        assert_eq!(
+            events.len(),
+            1,
+            "lesson must stop on the first tick after losing its microphone"
+        );
+
+        // If stopped before the microphone finishes opening, keep any earlier café sound
+        // untouched and do not emit a started status.
+        let voice: Vec<f32> = (0..48_000).map(|i| 0.2 * (i as f32 * 0.1).sin()).collect();
+        dictation.cafe().remember(voice, None);
+        assert!(dictation
+            .cafe()
+            .visit::<()>("en", |_, _| Ok(("Hello".into(), "Bye".into())))
+            .unwrap()
+            .is_some());
+        let mut started = None;
+        run_voice_lock_lesson(
+            Capture::that_heard(&[]),
+            &dictation,
+            || true,
+            Duration::from_millis(1),
+            |initial| started = Some(initial),
+            |_| panic!("a stopped lesson must emit no events"),
+            || panic!("a stopped lesson must not call on_end"),
+        );
+        assert!(
+            dictation.cafe().sound().is_some(),
+            "stopping before open must not wipe an earlier café recording"
+        );
+        assert!(
+            matches!(started, Some(Err(_))),
+            "stopping before open must not report the lesson as started"
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn a_recording_in_the_window_pauses_when_its_microphone_is_unplugged() {
         let mut take = LibraryTake {
             capture: Some(Capture::that_heard(&[0.1; 1_600])),
@@ -2149,6 +2260,7 @@ mod tests {
             text: "Old held.".into(),
             audio_file_name: None,
             voice_lock_suppressed: false,
+            unconfirmed_words: None,
         });
         dictation.set_waiting_for(
             "wait-1",
@@ -2194,6 +2306,7 @@ mod tests {
             text: "New held.".into(),
             audio_file_name: None,
             voice_lock_suppressed: false,
+            unconfirmed_words: None,
         });
         dictation.set_waiting_for(
             "wait-2",

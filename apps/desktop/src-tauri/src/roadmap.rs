@@ -528,6 +528,11 @@ impl RoadmapService {
             .into_iter()
             .find(|row| row.id == entry_id && !is_deleted())
             .ok_or_else(|| "History entry not found.".to_string())?;
+        if entry.unconfirmed_words.is_some() {
+            return Err("Unconfirmed dictation cannot be continued."
+                .to_string()
+                .into());
+        }
         if !can_continue(self.last_part(&entry), part.began.0) {
             return Err(ContinueError::TooLate);
         }

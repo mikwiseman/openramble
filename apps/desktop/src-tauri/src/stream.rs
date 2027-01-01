@@ -804,6 +804,11 @@ impl LiveWords {
         self.running().takes.last() == Some(&heard.take)
     }
 
+    /// Stop showing live words from any take started before an audience change.
+    pub fn clear(&self) {
+        self.running().takes.clear();
+    }
+
     fn running(&self) -> MutexGuard<'_, Running> {
         self.running
             .lock()

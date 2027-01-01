@@ -2185,13 +2185,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld sana lisätty."
+                  "value": "%lld merkintä lisätty."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld sanaa lisätty."
+                  "value": "%lld merkintää lisätty."
                 }
               }
             }
@@ -2645,13 +2645,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld sana muutettu."
+                  "value": "%lld merkintä muutettu."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "%lld sanaa muutettu."
+                  "value": "%lld merkintää muutettu."
                 }
               }
             }
@@ -11066,151 +11066,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Копира я, щом е готова. Клипбордът остава на този %@."
+            "value": "Копира диктовките, записани в приложението, само в клипборда на този %@."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zkopíruje ho, jakmile je hotové. Schránka zůstává na tomto zařízení (%@)."
+            "value": "Diktování pořízená v aplikaci zkopíruje jen do schránky na tomto zařízení (%@)."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopierer den, når den er klar. Udklipsholderen bliver på denne %@."
+            "value": "Kopierer kun det, du dikterer i appen, til den lokale udklipsholder på denne %@."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopiert es, sobald es fertig ist. Die Zwischenablage bleibt auf diesem %@."
+            "value": "Kopiert in der App aufgenommene Diktate nur in die Zwischenablage auf diesem %@."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Την αντιγράφει μόλις είναι έτοιμη. Το πρόχειρο μένει σε αυτό το %@."
+            "value": "Αντιγράφει τις υπαγορεύσεις που ηχογραφείτε στην εφαρμογή μόνο στο πρόχειρο αυτού του %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies dictations recorded in the app to the clipboard on this %@ only."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo copia cuando está listo. El portapapeles se queda en este %@."
+            "value": "Copia los dictados grabados en la app solo en el portapapeles de este %@."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopeerib selle, kui see on valmis. Lõikelaud jääb sellesse %@'i."
+            "value": "Kopeerib rakenduses dikteeritud teksti ainult selle seadme (%@) lõikelauale."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopioi sen heti valmiina. Leikepöytä pysyy tällä %@-laitteella."
+            "value": "Kopioi apissa äänitetyt sanelut vain tämän %@-laitteen leikepöydälle."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La copie dès qu’elle est prête. Le presse-papiers reste sur cet %@."
+            "value": "Copie les dictées enregistrées dans l’app uniquement dans le presse-papiers de cet %@."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "מעתיק אותה ברגע שהיא מוכנה. לוח ההעתקה נשאר ב-%@ הזה."
+            "value": "הכתבות שהוקלטו ביישום מועתקות רק ללוח ההעתקה ב-%@ הזה."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopira ga čim bude spreman. Međuspremnik ostaje na ovom %@u."
+            "value": "Kopira diktate snimljene u aplikaciji samo u međuspremnik na ovom uređaju (%@)."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kimásolja, amint elkészült. A vágólap ezen az %@ eszközön marad."
+            "value": "Az appban rögzített diktálásokat csak ezen az %@ eszközön másolja a vágólapra."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La copia non appena è pronta. Gli Appunti restano su questo %@."
+            "value": "Copia le dettature registrate nell’app solo negli appunti di questo %@."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nukopijuoja, kai tik paruošta. Iškarpinė lieka šiame %@."
+            "value": "Programoje įrašytus diktavimus kopijuoja tik į šio %@ iškarpinę."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nokopē to, tiklīdz tas ir gatavs. Starpliktuve paliek šajā %@."
+            "value": "Lietotnē ierakstītos diktātus kopē tikai šī %@ starpliktuvē."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jikkopjaha malli tkun lesta. Il-clipboard jibqa’ fuq dan l-%@."
+            "value": "Jikkopja d-dettaturi rreġistrati fl-app fil-clipboard ta’ dan l-%@ biss."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopieert het zodra het klaar is. Het klembord blijft op deze %@."
+            "value": "Kopieert dictaten die je in de app opneemt alleen naar het klembord van deze %@."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopiuje je, gdy jest gotowe. Schowek zostaje na tym urządzeniu (%@)."
+            "value": "Kopiuje tekst dyktowany w aplikacji tylko do schowka na tym urządzeniu (%@)."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copia assim que fica pronto. A área de transferência fica neste %@."
+            "value": "Copia os ditados gravados no app apenas para a área de transferência deste %@."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "O copiază când este gata. Clipboardul rămâne pe acest %@."
+            "value": "Copiază dictările înregistrate în aplicație doar în clipboardul de pe acest %@."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Копирует диктовку, как только она готова. Буфер обмена остаётся на этом %@."
+            "value": "Копирует текст, надиктованный в приложении, только в буфер обмена на этом %@."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skopíruje ho, hneď ako je hotový. Schránka zostáva v tomto zariadení (%@)."
+            "value": "Diktáty nahrané v apke skopíruje len do schránky v tomto zariadení (%@)."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopira ga, takoj ko je pripravljen. Odložišče ostane v napravi %@."
+            "value": "Nareke, posnete v aplikaciji, kopira samo v odložišče v napravi %@."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kopierar den när den är klar. Urklipp stannar på den här %@-enheten."
+            "value": "Kopierar dikteringar som du spelar in i appen bara till urklipp på den här %@-enheten."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Копіює диктування, щойно воно готове. Буфер обміну залишається на цьому %@."
+            "value": "Копіює текст, надиктований у програмі, лише в буфер обміну на цьому %@."
           }
         }
       }
@@ -18684,151 +18690,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Всяка диктовка пази записа си. Докоснете която и да е дума, за да чуете точно този момент."
+            "value": "Отворете запазена диктовка със звук и докоснете дума, за да я чуете."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Každé diktování si uchovává svůj zvuk. Klepnutím na libovolné slovo si tu chvíli poslechnete."
+            "value": "Otevřete uložené diktování se zvukem a klepnutím na slovo si ho poslechněte."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hver diktering beholder sin lyd. Tryk på et ord for at høre netop det sted."
+            "value": "Åbn en gemt diktering med lyd, og tryk på et ord for at høre det."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jedes Diktat behält seine Aufnahme. Tippe auf ein Wort, um diese Stelle zu hören."
+            "value": "Öffne ein gespeichertes Diktat mit Aufnahme und tippe auf ein Wort, um es zu hören."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Κάθε υπαγόρευση κρατά τον ήχο της. Πατήστε μια λέξη για να ακούσετε εκείνη τη στιγμή."
+            "value": "Ανοίξτε μια αποθηκευμένη υπαγόρευση με ήχο και αγγίξτε μια λέξη για να την ακούσετε."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open a saved dictation with audio and tap a word to hear it."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada dictado conserva su audio. Toca cualquier palabra para oír ese momento."
+            "value": "Abre un dictado guardado con audio y toca una palabra para oírla."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Iga dikteerimise heli jääb alles. Puudutage mis tahes sõna, et kuulata just seda kohta."
+            "value": "Avage koos heliga salvestatud dikteerimine ja puudutage sõna, et seda kuulda."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jokaisen sanelun ääni säilyy. Napauta mitä tahansa sanaa, niin kuulet sen kohdan."
+            "value": "Avaa äänineen tallennettu sanelu ja kuuntele sana napauttamalla sitä."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chaque dictée garde son audio. Touchez n’importe quel mot pour écouter ce passage."
+            "value": "Ouvrez une dictée enregistrée avec le son et touchez un mot pour l’écouter."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "השמע של כל הכתבה נשמר. מקישים על מילה כדי לשמוע את אותו רגע."
+            "value": "פותחים הכתבה שנשמרה עם שמע ומקישים על מילה כדי לשמוע אותה."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Svaki diktat čuva svoju snimku. Dodirnite bilo koju riječ da biste čuli taj trenutak."
+            "value": "Otvorite spremljeni diktat sa zvučnim zapisom i dodirnite riječ da biste je čuli."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Minden diktálás megőrzi a hangját. Koppintson bármelyik szóra, és meghallgathatja azt a pillanatot."
+            "value": "Nyisson meg egy hanggal együtt mentett diktálást, és koppintson egy szóra a meghallgatásához."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ogni dettatura conserva il suo audio. Tocca una parola per ascoltare quel momento."
+            "value": "Apri una dettatura salvata con l’audio e tocca una parola per ascoltarla."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kiekvienas diktavimas išsaugo savo garsą. Bakstelėkite bet kurį žodį, kad išgirstumėte tą vietą."
+            "value": "Atverkite su garsu išsaugotą diktavimą ir palieskite žodį, kad jį išgirstumėte."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Katrs diktāts saglabā savu skaņu. Pieskarieties jebkuram vārdam, lai dzirdētu šo brīdi."
+            "value": "Atveriet ar skaņu saglabātu diktātu un pieskarieties vārdam, lai to noklausītos."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kull dettatura żżomm il-ħoss tagħha. Agħfas fuq kwalunkwe kelma biex tisma' dak il-mument."
+            "value": "Iftaħ dettatura ssejvjata bl-awdjo u agħfas fuq kelma biex tismagħha."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elk dictaat bewaart zijn opname. Tik op een woord om dat moment te horen."
+            "value": "Open een bewaard dictaat met geluid en tik op een woord om het te horen."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Każde dyktowanie zachowuje nagranie. Stuknij w dowolne słowo, aby usłyszeć ten moment."
+            "value": "Otwórz zapisane dyktowanie z nagraniem i stuknij w słowo, aby je usłyszeć."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cada ditado mantém a sua gravação. Toque em qualquer palavra para ouvir aquele momento."
+            "value": "Abra um ditado salvo com áudio e toque em uma palavra para ouvi-la."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fiecare dictare își păstrează sunetul. Apăsați pe orice cuvânt ca să auziți acel moment."
+            "value": "Deschideți o dictare salvată cu sunet și apăsați pe un cuvânt pentru a-l asculta."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Каждая диктовка хранит свой звук. Нажмите на любое слово, чтобы услышать этот момент."
+            "value": "Откройте сохранённую диктовку со звуком и нажмите на слово, чтобы услышать его."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Každý diktát si ponecháva svoj zvukový záznam. Klepnutím na ľubovoľné slovo si vypočujete práve to miesto."
+            "value": "Otvorte uložený diktát so zvukom a klepnutím na slovo si ho vypočujte."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vsak narek ohrani svoj zvok. Tapnite katero koli besedo, da slišite tisti trenutek."
+            "value": "Odprite shranjeni narek z zvokom in tapnite besedo, da jo slišite."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Varje diktering behåller sitt ljud. Tryck på ett ord för att höra just det ögonblicket."
+            "value": "Öppna en sparad diktering med ljud och tryck på ett ord för att höra det."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Кожне диктування зберігає свій звук. Натисніть будь-яке слово, щоб почути цей момент."
+            "value": "Відкрийте збережене диктування зі звуком і торкніться слова, щоб почути його."
           }
         }
       }
@@ -18880,7 +18892,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kaikki tiedoston sanat ovat jo täällä."
+            "value": "Kaikki tiedoston merkinnät ovat jo täällä."
           }
         },
         "fr": {
@@ -20824,7 +20836,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не записывает большую часть того, что говорят другие. Если говорите вместе, выключите."
+            "value": "Большая часть чужих слов не попадает в текст. Для разговора с другими выключите этот режим."
           }
         },
         "sk": {
@@ -24276,13 +24288,13 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jeg taler, Ramble skriver, og rummet bliver udenfor."
+            "value": "Jeg taler, Ramble skriver, og baggrundsstøjen kommer ikke med."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ich spreche, Ramble tippt, und der Raum bleibt draußen."
+            "value": "Ich spreche, Ramble tippt und blendet den Lärm um mich herum aus."
           }
         },
         "el": {
@@ -24342,7 +24354,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Io parlo, Ramble scrive e la stanza resta fuori."
+            "value": "Io parlo, Ramble scrive e il rumore di fondo resta fuori."
           }
         },
         "lt": {
@@ -24366,7 +24378,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ik praat, Ramble typt en de kamer blijft erbuiten."
+            "value": "Ik praat, Ramble typt en het geroezemoes komt niet in de tekst."
           }
         },
         "pl": {
@@ -24408,7 +24420,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jag pratar, Ramble skriver och rummet stannar utanför."
+            "value": "Jag pratar, Ramble skriver och bakgrundsljuden kommer inte med."
           }
         },
         "uk": {
@@ -28032,7 +28044,7 @@
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Musiikki soi AirPodeissa täydellä äänellä."
+            "value": "Musiikin äänenlaatu säilyy AirPodeissa."
           }
         },
         "fr": {
@@ -28772,151 +28784,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Още няма диктовки."
+            "value": "Няма наличен запазен текст."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zatím tu nejsou žádná diktování."
+            "value": "Není k dispozici žádný uložený text."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der er ingen dikteringer endnu."
+            "value": "Der er ingen gemt tekst tilgængelig."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es gibt noch keine Diktate."
+            "value": "Kein gespeicherter Text verfügbar."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δεν υπάρχουν ακόμη υπαγορεύσεις."
+            "value": "Δεν υπάρχει διαθέσιμο αποθηκευμένο κείμενο."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No saved text is available."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aún no hay dictados."
+            "value": "No hay texto guardado disponible."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dikteerimisi veel pole."
+            "value": "Salvestatud teksti pole saadaval."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saneluja ei ole vielä."
+            "value": "Tallennettua tekstiä ei ole saatavilla."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucune dictée pour l’instant."
+            "value": "Aucun texte enregistré disponible."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "עדיין אין הכתבות."
+            "value": "אין טקסט שמור זמין."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Još nema diktata."
+            "value": "Nema dostupnog spremljenog teksta."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Még nincs diktálás."
+            "value": "Nincs elérhető mentett szöveg."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Non ci sono ancora dettature."
+            "value": "Nessun testo salvato disponibile."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diktavimų dar nėra."
+            "value": "Nėra pasiekiamo išsaugoto teksto."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vēl nav neviena diktāta."
+            "value": "Nav pieejama saglabāta teksta."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Għad m'hemm l-ebda dettatura."
+            "value": "M’hemmx test issejvjat disponibbli."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Er zijn nog geen dictaten."
+            "value": "Er is geen bewaarde tekst beschikbaar."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nie ma jeszcze żadnych dyktowań."
+            "value": "Brak dostępnego tekstu z zapisanych dyktowań."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ainda não há ditados."
+            "value": "Nenhum texto salvo disponível."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Încă nu există dictări."
+            "value": "Nu există text salvat disponibil."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Диктовок пока нет."
+            "value": "Нет доступного текста из сохранённых диктовок."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zatiaľ tu nie sú žiadne diktáty."
+            "value": "Nie je k dispozícii žiadny uložený text."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Narekov še ni."
+            "value": "Na voljo ni shranjenega besedila."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Det finns inga dikteringar än."
+            "value": "Ingen sparad text finns tillgänglig."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Диктувань поки немає."
+            "value": "Немає доступного збереженого тексту."
           }
         }
       }
@@ -32078,7 +32096,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Otvorite Postavke, dodirnite „Tipka postupka”, odaberite „Naredbe” i zatim „Diktiraj” kako biste diktat pokretali jednim pritiskom."
+            "value": "Otvorite Postavke, dodirnite „Tipka postupka”, odaberite „Kontrole” i zatim „Diktiraj” kako biste diktat pokretali jednim pritiskom."
           }
         },
         "hu": {
@@ -43332,7 +43350,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Разпознаването на речта, имената на говорещите, фрагментите и пренаписването работят на този %@. Няма нито акаунт, нито аналитика, нито телеметрия."
+            "value": "Разпознаването на речта, обозначаването на говорещите, фрагментите и пренаписването работят на този %@. Няма нито акаунт, нито аналитика, нито телеметрия."
           }
         },
         "cs": {
@@ -43344,7 +43362,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Talegenkendelse, talernavne, tekststumper og omskrivninger kører på denne %@. Der er ingen konto, ingen sporing og ingen telemetri."
+            "value": "Talegenkendelse, talermarkeringer, tekststumper og omskrivninger kører på denne %@. Der er ingen konto, ingen sporing og ingen telemetri."
           }
         },
         "de": {
@@ -43380,7 +43398,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "La reconnaissance vocale, les noms des intervenants, les raccourcis vocaux et les réécritures fonctionnent sur cet %@. Pas de compte, pas de statistiques d’usage, pas de télémétrie."
+            "value": "La reconnaissance vocale, les étiquettes des intervenants, les raccourcis vocaux et les réécritures fonctionnent sur cet %@. Pas de compte, pas de statistiques d’usage, pas de télémétrie."
           }
         },
         "he": {
@@ -43404,7 +43422,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il riconoscimento del parlato, i nomi delle voci, i testi rapidi e le riscritture avvengono su questo %@. Nessun account, nessuna statistica d'uso, nessuna telemetria."
+            "value": "Il riconoscimento del parlato, le etichette delle voci, i testi rapidi e le riscritture avvengono su questo %@. Nessun account, nessuna statistica d'uso, nessuna telemetria."
           }
         },
         "lt": {
@@ -43422,7 +43440,7 @@
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ir-rikonoxximent tad-diskors, l-ismijiet tal-kelliema, is-snippets u l-kitba mill-ġdid isiru fuq dan l-%@. M'hemm l-ebda kont, l-ebda analitika u l-ebda telemetrija."
+            "value": "Ir-rikonoxximent tad-diskors, it-tikketti tal-kelliema, is-snippets u l-kitba mill-ġdid isiru fuq dan l-%@. M'hemm l-ebda kont, l-ebda analitika u l-ebda telemetrija."
           }
         },
         "nl": {
@@ -43458,7 +43476,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rozpoznávanie reči, mená hovoriacich, hlasové skratky aj preformulovanie bežia v tomto zariadení (%@). Žiadny účet, analytika ani telemetria."
+            "value": "Rozpoznávanie reči, označenia hovoriacich, hlasové skratky aj preformulovanie bežia v tomto zariadení (%@). Žiadny účet, analytika ani telemetria."
           }
         },
         "sl": {
@@ -43470,7 +43488,7 @@
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taligenkänning, talarnamn, textsnuttar och omskrivningar körs på den här %@-enheten. Inget konto, ingen spårning och ingen telemetri."
+            "value": "Taligenkänning, talarmarkeringar, textsnuttar och omskrivningar körs på den här %@-enheten. Inget konto, ingen spårning och ingen telemetri."
           }
         },
         "uk": {
@@ -45723,7 +45741,7 @@
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dodirnite „Dodaj tipkovnicu” i odaberite Ramble."
+            "value": "Dodirnite „Dodaj novu tipkovnicu” i odaberite Ramble."
           }
         },
         "hu": {
@@ -45759,7 +45777,7 @@
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tik op “Voeg nieuw toetsenbord toe” en kies Ramble."
+            "value": "Tik op “Voeg toetsenbord toe” en kies Ramble."
           }
         },
         "pl": {
@@ -45783,13 +45801,13 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Нажмите «Новая клавиатура» и выберите Ramble."
+            "value": "Нажмите «Новые клавиатуры» и выберите Ramble."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Klepnite na „Pridať novú klávesnicu“ a vyberte Ramble."
+            "value": "Klepnite na „Pridať klávesnicu“ a vyberte Ramble."
           }
         },
         "sl": {
@@ -48163,151 +48181,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Този звук не можа да се прочете."
+            "value": "Ramble не успя да отвори файла или да запази диктовката."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tento zvuk se nepodařilo přečíst."
+            "value": "Ramble se nepodařilo otevřít soubor nebo uložit diktování."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lyden kunne ikke læses."
+            "value": "Ramble kunne ikke åbne filen eller gemme dikteringen."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Audio konnte nicht gelesen werden."
+            "value": "Ramble konnte die Datei nicht öffnen oder das Diktat nicht speichern."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Δεν ήταν δυνατή η ανάγνωση του ήχου."
+            "value": "Το Ramble δεν μπόρεσε να ανοίξει το αρχείο ή να αποθηκεύσει την υπαγόρευση."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ramble couldn’t open the file or save the dictation."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo leer ese audio."
+            "value": "Ramble no ha podido abrir el archivo o guardar el dictado."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seda heli ei õnnestunud lugeda."
+            "value": "Ramble ei saanud faili avada või dikteerimist salvestada."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ääntä ei voitu lukea."
+            "value": "Ramble ei voinut avata tiedostoa tai tallentaa sanelua."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossible de lire cet audio."
+            "value": "Ramble n’a pas pu ouvrir le fichier ou enregistrer la dictée."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "לא ניתן היה לקרוא את השמע הזה."
+            "value": "לא ניתן היה לפתוח את הקובץ או לשמור את ההכתבה ב-Ramble."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taj zvuk nije moguće pročitati."
+            "value": "Ramble nije uspio otvoriti datoteku ili spremiti diktat."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ezt a hangot nem sikerült beolvasni."
+            "value": "A Ramble nem tudta megnyitni a fájlt vagy menteni a diktálást."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossibile leggere quell'audio."
+            "value": "Ramble non ha potuto aprire il file o salvare la dettatura."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "To garso perskaityti nepavyko."
+            "value": "Programai Ramble nepavyko atidaryti failo arba išsaugoti diktavimo."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Šo audio neizdevās nolasīt."
+            "value": "Lietotnei Ramble neizdevās atvērt failu vai saglabāt diktātu."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dak l-awdjo ma setax jinqara."
+            "value": "Ramble ma setax jiftaħ il-fajl jew jissejvja d-dettatura."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kan die audio niet lezen."
+            "value": "Ramble kon het bestand niet openen of het dictaat niet bewaren."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nie udało się odczytać tego dźwięku."
+            "value": "Ramble nie może otworzyć pliku lub zapisać dyktowania."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Não foi possível ler esse áudio."
+            "value": "O Ramble não conseguiu abrir o arquivo ou salvar o ditado."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fișierul audio nu a putut fi citit."
+            "value": "Ramble nu a putut deschide fișierul sau salva dictarea."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не удалось прочитать этот звук."
+            "value": "Ramble не удалось открыть файл или сохранить диктовку."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tento zvuk sa nepodarilo prečítať."
+            "value": "Aplikácii Ramble sa nepodarilo otvoriť súbor alebo uložiť diktát."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tega zvoka ni bilo mogoče prebrati."
+            "value": "Ramble ni mogel odpreti datoteke ali shraniti nareka."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ljudet kunde inte läsas."
+            "value": "Ramble kunde inte öppna filen eller spara dikteringen."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Не вдалося прочитати це аудіо."
+            "value": "Ramble не вдалося відкрити файл або зберегти диктування."
           }
         }
       }
@@ -48933,7 +48957,7 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Речникът и статистиката ви са еднакви на всички тях, през собствената ви мрежа и без интернет."
+            "value": "Речникът и общият брой думи са еднакви на всички устройства. Синхронизират се през вашата мрежа, без интернет."
           }
         },
         "cs": {
@@ -49053,7 +49077,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Словарь и статистика одинаковые на всех. Они передаются по вашей сети, без интернета."
+            "value": "Словарь и общее число слов одинаковы на всех устройствах. Они синхронизируются по вашей сети, без интернета."
           }
         },
         "sk": {
@@ -49077,7 +49101,7 @@
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Словник і ваша статистика однакові на всіх, через вашу власну мережу й без інтернету."
+            "value": "Словник і загальна кількість слів однакові на всіх пристроях. Вони синхронізуються через вашу мережу без інтернету."
           }
         },
         "en": {
@@ -52025,151 +52049,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Думите от последната ви диктовка."
+            "value": "Последната запазена диктовка с текст."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slova vašeho posledního diktování."
+            "value": "Poslední uložené diktování s textem."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordene fra din seneste diktering."
+            "value": "Den seneste gemte diktering med tekst."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Text deines letzten Diktats."
+            "value": "Das letzte gespeicherte Diktat mit Text."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Οι λέξεις της πιο πρόσφατης υπαγόρευσής σας."
+            "value": "Η πιο πρόσφατη αποθηκευμένη υπαγόρευση με κείμενο."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The latest saved dictation with text."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Las palabras de tu dictado más reciente."
+            "value": "El último dictado guardado con texto."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Teie viimase dikteerimise sõnad."
+            "value": "Viimane tekstiga salvestatud dikteerimine."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Viimeisimmän sanelusi sanat."
+            "value": "Viimeisin tallennettu sanelu, jossa on tekstiä."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le texte de votre dernière dictée."
+            "value": "La dernière dictée enregistrée avec du texte."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "המילים של ההכתבה האחרונה שלך."
+            "value": "ההכתבה האחרונה שנשמרה עם טקסט."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Riječi vašeg najnovijeg diktata."
+            "value": "Posljednji spremljeni diktat s tekstom."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "A legutóbbi diktálás szövege."
+            "value": "A legutóbbi olyan mentett diktálás, amelyhez szöveg is tartozik."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le parole della tua dettatura più recente."
+            "value": "L’ultima dettatura salvata con del testo."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jūsų naujausio diktavimo žodžiai."
+            "value": "Naujausias išsaugotas diktavimas su tekstu."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jūsu jaunākā diktāta vārdi."
+            "value": "Jaunākais saglabātais diktāts ar tekstu."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il-kliem tal-aħħar dettatura tiegħek."
+            "value": "L-aħħar dettatura ssejvjata bit-test."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "De woorden van je meest recente dictaat."
+            "value": "Het laatste bewaarde dictaat met tekst."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Słowa Twojego ostatniego dyktowania."
+            "value": "Ostatnie zapisane dyktowanie zawierające tekst."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "As palavras do seu ditado mais recente."
+            "value": "O último ditado salvo com texto."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cuvintele celei mai recente dictări."
+            "value": "Cea mai recentă dictare salvată care conține text."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Текст вашей последней диктовки."
+            "value": "Последняя сохранённая диктовка с текстом."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Slová vášho posledného diktátu."
+            "value": "Posledný uložený diktát s textom."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Besede vašega zadnjega nareka."
+            "value": "Zadnji shranjeni narek z besedilom."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Orden i din senaste diktering."
+            "value": "Den senaste sparade dikteringen med text."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Слова вашого останнього диктування."
+            "value": "Останнє збережене диктування з текстом."
           }
         }
       }
@@ -52499,7 +52529,7 @@
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der er ikke nok ledig plads. Talemodellen kræver %1$@, og denne %2$@ har %3$@ ledig."
+            "value": "Ikke nok plads. Talemodellen kræver %1$@, men denne %2$@ har kun %3$@ ledig plads."
           }
         },
         "de": {
@@ -58867,151 +58897,157 @@
         "bg": {
           "stringUnit": {
             "state": "translated",
-            "value": "Изписва думите, изговорени в аудиофайл, на това устройство. Файлът се пази като диктовка в Ramble."
+            "value": "Изписва думите, изговорени в аудиофайл, на това устройство. За целта Ramble трябва да запази диктовката."
           }
         },
         "cs": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zapíše slova vyslovená ve zvukovém souboru, přímo v tomto zařízení. Soubor se v Ramble uloží jako diktování."
+            "value": "Zapíše slova vyslovená ve zvukovém souboru, přímo v tomto zařízení. Ramble k tomu potřebuje diktování uložit."
           }
         },
         "da": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skriver de ord ned, der bliver sagt i en lydfil, på denne enhed. Filen gemmes som en diktering i Ramble."
+            "value": "Skriver de ord ned, der bliver sagt i en lydfil, på denne enhed. Det kræver, at Ramble kan gemme dikteringen."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wandelt das Gesprochene in einer Audiodatei auf diesem Gerät in Text um. Die Datei wird als Diktat in Ramble gesichert."
+            "value": "Wandelt das Gesprochene in einer Audiodatei auf diesem Gerät in Text um. Dafür muss Ramble das Diktat speichern können."
           }
         },
         "el": {
           "stringUnit": {
             "state": "translated",
-            "value": "Γράφει τις λέξεις που ακούγονται σε ένα αρχείο ήχου, σε αυτή τη συσκευή. Το αρχείο διατηρείται ως υπαγόρευση στο Ramble."
+            "value": "Γράφει τις λέξεις που ακούγονται σε ένα αρχείο ήχου, σε αυτή τη συσκευή. Για να γίνει αυτό, το Ramble πρέπει να μπορεί να αποθηκεύσει την υπαγόρευση."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writes the words spoken in an audio file, on this device. This action needs Ramble to save the dictation."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escribe las palabras que se dicen en un archivo de audio, en este dispositivo. El archivo se guarda como dictado en Ramble."
+            "value": "Escribe las palabras que se dicen en un archivo de audio, en este dispositivo. Para ello, Ramble necesita guardar el dictado."
           }
         },
         "et": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kirjutab helifailis öeldud sõnad üles, selles seadmes. Fail säilitatakse Ramble'is dikteerimisena."
+            "value": "Kirjutab helifailis öeldud sõnad üles, selles seadmes. Selleks peab Ramble saama dikteerimise salvestada."
           }
         },
         "fi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kirjoittaa äänitiedostossa puhutut sanat tällä laitteella. Tiedosto säilytetään saneluna Ramblessa."
+            "value": "Kirjoittaa äänitiedostossa puhutut sanat tällä laitteella. Tätä varten Ramblen on voitava tallentaa sanelu."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transcrit les paroles d’un fichier audio, sur cet appareil. Le fichier est conservé comme dictée dans Ramble."
+            "value": "Transcrit les paroles d’un fichier audio, sur cet appareil. Pour cela, Ramble doit pouvoir enregistrer la dictée."
           }
         },
         "he": {
           "stringUnit": {
             "state": "translated",
-            "value": "כותב את המילים שנאמרו בקובץ שמע, במכשיר הזה. הקובץ נשמר כהכתבה ב-Ramble."
+            "value": "כותב את המילים שנאמרו בקובץ שמע, במכשיר הזה. לשם כך יש לאפשר ל-Ramble לשמור את ההכתבה."
           }
         },
         "hr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zapisuje riječi izgovorene u zvučnoj datoteci, na ovom uređaju. Datoteka se čuva kao diktat u aplikaciji Ramble."
+            "value": "Zapisuje riječi izgovorene u zvučnoj datoteci, na ovom uređaju. Za to Ramble mora moći spremiti diktat."
           }
         },
         "hu": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ezen az eszközön leírja a hangfájlban elhangzott szavakat. A fájl diktálásként megmarad a Ramble-ben."
+            "value": "Ezen az eszközön leírja a hangfájlban elhangzott szavakat. Ehhez a Ramble-nek el kell mentenie a diktálást."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trascrive le parole dette in un file audio, su questo dispositivo. Il file viene salvato come dettatura in Ramble."
+            "value": "Trascrive le parole dette in un file audio, su questo dispositivo. Per farlo, Ramble deve poter salvare la dettatura."
           }
         },
         "lt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Šiame įrenginyje užrašo garso faile pasakytus žodžius. Failas išsaugomas programoje Ramble kaip diktavimas."
+            "value": "Šiame įrenginyje užrašo garso faile pasakytus žodžius. Tam programa Ramble turi galėti išsaugoti diktavimą."
           }
         },
         "lv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pieraksta audio failā teiktos vārdus šajā ierīcē. Fails tiek saglabāts kā diktāts lietotnē Ramble."
+            "value": "Pieraksta audio failā teiktos vārdus šajā ierīcē. Lai to izdarītu, lietotnei Ramble jāsaglabā diktāts."
           }
         },
         "mt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jikteb il-kliem li jingħad f'fajl tal-awdjo, fuq dan l-apparat. Il-fajl jinżamm bħala dettatura f'Ramble."
+            "value": "Jikteb il-kliem li jingħad f’fajl tal-awdjo fuq dan l-apparat. Għal dan, Ramble jeħtieġ li jkun jista’ jissejvja d-dettatura."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schrijft de woorden uit een audiobestand op, op dit apparaat. Het bestand wordt in Ramble bewaard als dictaat."
+            "value": "Zet spraak uit een audiobestand op dit apparaat om in tekst. Hiervoor moet Ramble het dictaat kunnen bewaren."
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zapisuje słowa wypowiedziane w pliku audio, na tym urządzeniu. Plik zostaje zachowany jako dyktowanie w Ramble."
+            "value": "Zapisuje słowa wypowiedziane w pliku audio, na tym urządzeniu. W tym celu Ramble musi mieć możliwość zapisania dyktowania."
           }
         },
         "pt": {
           "stringUnit": {
             "state": "translated",
-            "value": "Escreve as palavras faladas em um arquivo de áudio, neste dispositivo. O arquivo fica salvo como um ditado no Ramble."
+            "value": "Escreve as palavras faladas em um arquivo de áudio, neste dispositivo. Para isso, o Ramble precisa salvar o ditado."
           }
         },
         "ro": {
           "stringUnit": {
             "state": "translated",
-            "value": "Transcrie cuvintele rostite într-un fișier audio, pe acest dispozitiv. Fișierul este păstrat ca dictare în Ramble."
+            "value": "Transcrie cuvintele rostite într-un fișier audio, pe acest dispozitiv. Pentru aceasta, Ramble trebuie să poată salva dictarea."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Превращает речь из аудиофайла в текст на этом устройстве. Файл сохраняется в Ramble как диктовка."
+            "value": "Превращает речь из аудиофайла в текст на этом устройстве. Для этого Ramble нужно сохранить диктовку."
           }
         },
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zapíše slová vyslovené vo zvukovom súbore, priamo v tomto zariadení. Súbor sa v Ramble uchová ako diktát."
+            "value": "Zapíše slová vyslovené vo zvukovom súbore, priamo v tomto zariadení. Ramble na to potrebuje uložiť diktát."
           }
         },
         "sl": {
           "stringUnit": {
             "state": "translated",
-            "value": "V tej napravi zapiše besede, izgovorjene v zvočni datoteki. Datoteka se v Ramble shrani kot narek."
+            "value": "V tej napravi zapiše besede, izgovorjene v zvočni datoteki. Za to mora Ramble shraniti narek."
           }
         },
         "sv": {
           "stringUnit": {
             "state": "translated",
-            "value": "Skriver ner orden som sägs i en ljudfil, på den här enheten. Filen sparas som en diktering i Ramble."
+            "value": "Skriver ner orden som sägs i en ljudfil, på den här enheten. För det måste Ramble kunna spara dikteringen."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Записує текстом слова з аудіофайлу на цьому пристрої. Файл зберігається як диктування в Ramble."
+            "value": "Записує текстом слова з аудіофайлу на цьому пристрої. Для цього Ramble має зберегти диктування."
           }
         }
       }

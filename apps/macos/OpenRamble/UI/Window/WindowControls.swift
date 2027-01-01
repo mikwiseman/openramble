@@ -228,9 +228,10 @@ struct PaleHint: ViewModifier {
         isEmpty && !takesItsColour && contrast != .increased ? 0.78 : 1
     }
 
-    private static let takesItsColour: Bool = {
+    static let takesItsColour: Bool = {
         if #available(macOS 27.0, *) { return true }
-        return false
+        if #available(macOS 26.0, *) { return false }
+        return true
     }()
 }
 

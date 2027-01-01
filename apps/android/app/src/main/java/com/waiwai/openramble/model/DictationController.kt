@@ -504,6 +504,7 @@ class DictationController(
 
     /** The app is closed. With "Never" a dictation without words, or in another voice, stays only until then. */
     fun onClosed() {
+        clearStageResult()
         if (settings.state.value.keepDictations == KeepDictations.NEVER) forgetWhatIsDone()
     }
 
@@ -526,6 +527,7 @@ class DictationController(
     var isOnScreen = false
         set(value) {
             field = value
+            if (!value && teachingJob?.isActive == true) stopVoiceLockTeaching()
             endWithoutScreen()
         }
 
@@ -1690,7 +1692,7 @@ class DictationController(
                     store.update(liveMerged.id) { it.copy(unseen = true) }
                 } else {
                     waitingResultId = null
-                    _ui.value = _ui.value.copy(stageResult = liveMerged)
+                    _ui.value = _ui.value.copy(stageResult = liveMerged, lastCopiedTakeId = null)
                     if (never) store.delete(liveMerged.id)
                 }
                 count(wordCount, take.durationSec)
@@ -1737,6 +1739,7 @@ class DictationController(
 
             if (autoCopy) {
                 copyToClipboard(polished)
+                if (_ui.value.stageResult?.id == id) _ui.value = _ui.value.copy(lastCopiedTakeId = id)
                 showNotice(Notice.Copied, 1800L)
             } else {
                 showKeptBadge(id)

@@ -40,7 +40,7 @@ final class MenuBarStatusTests: XCTestCase {
         XCTAssertEqual(MenuBarStatus.recordingLine(isPaused: true, duration: 724), "Paused · 12:04")
         XCTAssertEqual(
             MenuBarStatus.recordingLine(isPaused: false, duration: 724, isDegraded: true),
-            "Recording · 12:04 · only your microphone"
+            MenuBarStatus.recordingLine(isPaused: false, duration: 724) + " · " + L10n.mac("only your microphone")
         )
         XCTAssertEqual(
             MenuBarStatus.recordingLine(isPaused: false, duration: 724, microphoneMissing: true),
@@ -55,6 +55,12 @@ final class MenuBarStatusTests: XCTestCase {
     /// A meeting whose other side is missing needs you: listening would say
     /// everything is fine.
     func testADegradedRecordingNeedsYou() {
+        let line = MenuBarStatus.recordingLine(isPaused: false, duration: 724, isDegraded: true)
+        let spoken = MenuBarStatus.accessibilityLabel(
+            state: .idle, isDictationReady: true, isRecordingMeeting: true, recordingIsDegraded: true
+        )
+        XCTAssertTrue(line.contains("Mac") && spoken.contains("Mac"))
+        XCTAssertFalse(line.contains("microphone"), "it can be off during a screen recording")
         XCTAssertEqual(
             MenuBarStatus.picture(state: .idle, isRecordingMeeting: true, recordingIsDegraded: true),
             .needsYou
@@ -465,5 +471,32 @@ final class SetupAttentionTests: XCTestCase {
         XCTAssertFalse(needsAction(model: .downloading(receivedBytes: 1, totalBytes: 2)))
         XCTAssertFalse(needsAction(model: .verifying(checked: 1, total: 2)))
         XCTAssertFalse(needsAction(model: .deleting))
+    }
+
+    /// Another account on the same Mac is never named as the one that protects typing.
+    func testOnlyThePersonsOwnSessionTellsWhoProtectsTyping() {
+        let otherAccount: [String: Any] = [
+            "kCGSSessionOnConsoleKey": false,
+            "kCGSSessionUserIDKey": NSNumber(value: 502),
+            "kCGSSessionSecureInputPID": NSNumber(value: 111),
+        ]
+        let wrongUID: [String: Any] = [
+            "kCGSSessionOnConsoleKey": true,
+            "kCGSSessionUserIDKey": NSNumber(value: 502),
+            "kCGSSessionSecureInputPID": NSNumber(value: 222),
+        ]
+        let activeAccount: [String: Any] = [
+            "kCGSSessionOnConsoleKey": true,
+            "kCGSSessionUserIDKey": NSNumber(value: 501),
+            "kCGSSessionSecureInputPID": NSNumber(value: 333),
+        ]
+        XCTAssertEqual(
+            TypingProtection.consoleHolderPIDs(in: [otherAccount, wrongUID, activeAccount], currentUID: 501, selfPID: 999),
+            [333]
+        )
+        XCTAssertEqual(
+            TypingProtection.consoleHolderPIDs(in: [otherAccount, wrongUID], currentUID: 501, selfPID: 999),
+            []
+        )
     }
 }

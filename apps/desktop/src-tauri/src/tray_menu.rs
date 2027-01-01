@@ -349,7 +349,10 @@ fn turn_only_my_voice(app: &AppHandle) {
     let click = only_my_voice(status.profile_ready && status.model_ready, voice.is_on());
     let turned = match click {
         OnlyMyVoice::Teach => Ok(()),
-        OnlyMyVoice::Turn(on) => voice.set_enabled(on),
+        OnlyMyVoice::Turn(on) => voice.set_enabled(on).inspect(|()| {
+            dictation.audience_changed();
+            crate::said::clear_live_words(app);
+        }),
     };
     // Also where nothing changed: the click has turned the tick by itself.
     crate::tray::speak(app);

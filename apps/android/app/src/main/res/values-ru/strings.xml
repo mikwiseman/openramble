@@ -200,9 +200,9 @@
     <string name="notification_recording_text">Ничего не покидает этот телефон.</string>
     <string name="notification_recording_text_voice_lock">«Только я» включено. С этого телефона ничего не уходит.</string>
 
-    <string name="notice_voice_lock_ignored">Ramble не стал записывать чужой голос.</string>
+    <string name="notice_voice_lock_ignored">Ramble распознал чужой голос и не передал текст.</string>
     <string name="settings_voice_lock">Только я</string>
-    <string name="settings_voice_lock_note">Не записывает большую часть того, что говорят другие. Если говорите вместе, выключите.</string>
+    <string name="settings_voice_lock_note">Большая часть чужой речи не попадает в текст. Если говорите вместе, выключите.</string>
     <string name="settings_voice_lock_learning">Изучаю ваш голос: %1$d из 12 секунд.</string>
     <string name="settings_voice_lock_once">Добавьте свой голос один раз. Он подойдёт к любому микрофону.</string>
     <string name="settings_voice_lock_known">Знает ваш голос</string>
@@ -211,7 +211,7 @@
     <string name="settings_voice_lock_reset_title">Удалить ваш голос из Ramble?</string>
     <string name="settings_voice_lock_reset_body">После этого Ramble снова будет записывать слова всех вокруг, пока вы не добавите свой голос ещё раз.</string>
     <string name="settings_block_screenshots">Запретить скриншоты</string>
-    <string name="settings_block_screenshots_note">Также скрывает Ramble в списке недавних приложений.</string>
+    <string name="settings_block_screenshots_note">Также скрывает содержимое окна Ramble в списке недавних приложений.</string>
     <string name="notice_discarded">Удалено</string>
     <string name="stage_headline">Нажмите и говорите.</string>
     <string name="stage_tap_to_finish">Нажмите, чтобы закончить</string>
@@ -220,7 +220,7 @@
     <string name="stage_voice_lock_on">Только я</string>
     <string name="stage_copied_seconds">Скопировано · %1$d с</string>
     <string name="stage_done_seconds">Готово · %1$d с</string>
-    <string name="stage_voice_lock_partial">Ramble не стал записывать чужой голос.</string>
+    <string name="stage_voice_lock_partial">Ramble исключил из текста слова другого человека.</string>
     <string name="history_title">История</string>
     <string name="history_cover_note">Текст скрыт. Нажмите на диктовку, чтобы прочитать её, или на глаз, чтобы показать все.</string>
     <string name="history_show_text">Показать текст</string>
@@ -282,10 +282,10 @@
     <string name="walk_title">Прогулка</string>
     <string name="walk_pause_note">Не слушает, пока вы не продолжите.</string>
     <string name="walk_flag_note">Отмечает этот момент в записи.</string>
-    <string name="walk_last_flag">Последняя метка: %1$s</string>
+    <string name="walk_last_flag">Последняя закладка: %1$s</string>
     <string name="walk_finish_note">Перестаёт слушать и пишет ваш текст.</string>
-    <string name="moment_flag">Метка</string>
-    <string name="flags_count">Метки: %1$d</string>
+    <string name="moment_flag">Закладка</string>
+    <string name="flags_count">Закладки: %1$d</string>
     <string name="history_flagged">Отмеченные</string>
     <string name="stats_title">Ваша статистика</string>
     <string name="take_parts">Части: %1$d</string>

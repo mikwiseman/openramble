@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "מוכן. מחזיקים את %@ ומדברים.";
 "Listening. Press %@ to finish." = "מקשיב. לסיום לוחצים על %@.";
 "Paused. Press %@ to finish." = "מושהה. לסיום לוחצים על %@.";
-"only your microphone" = "רק המיקרופון שלך";
+"only your microphone" = "בלי השמע של ה-Mac";
 "not your microphone" = "המיקרופון שלך לא מוקלט";
 "no sound coming in" = "לא מגיע שמע";
 
@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "למחוק את ההכתבות הישנות יותר?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "אם לא יצא טקסט, הקול יכול להישאר עד היציאה מ-Ramble. הכתבות שלא הושלמו מחכות בתפריט, תחת ״הקלטות ששוחזרו״. Ramble מוחק אותן אחרי 7 ימים, או בפתיחה הבאה שלו.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "אם לא יצא טקסט, הקול יכול להישאר עד היציאה מ-Ramble. הכתבות שלא הושלמו מחכות בתפריט, תחת ״הקלטות ששוחזרו״. כשיישום Ramble פתוח הוא מוחק הקלטות בנות יותר מ-7 ימים. אם התיקייה מתמלאת, ייתכן שהן יימחקו מוקדם יותר.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "ההכתבות השמורות והשמע שלהן יימחקו, כולל הכתבות מוצמדות ושמע מהתיקייה ״הקלטות ששוחזרו״.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "הכתבות מלפני יותר מ-%@ והשמע שלהן יוסרו מה-Mac הזה. המוצמדות נשארות.";
 "Export or delete" = "ייצוא או מחיקה";
@@ -180,7 +180,7 @@
 "my voice" = "עם הקול שלי";
 "no voice" = "בלי הקול שלי";
 "the Mac’s sound" = "עם השמע של ה-Mac";
-"no sound" = "בלי שמע";
+"no sound" = "בלי השמע של ה-Mac";
 "my camera" = "עם המצלמה שלי";
 "no camera" = "בלי מצלמה";
 
@@ -336,7 +336,7 @@
 
 /* HomeRules */
 "%@ saved, compared with typing" = "%@ מהר יותר מהקלדה";
-"%@ saved" = "נחסכו %@";
+"%@ saved" = "חיסכון של %@";
 "%@ in a row" = "%@ ברצף";
 
 /* ChosenPage */
@@ -373,7 +373,7 @@
 "The last lesson made nothing better, so nothing changed." = "השיעור האחרון לא שיפר דבר, ולכן דבר לא השתנה.";
 "The last lesson broke off. Ramble tries again another night." = "השיעור האחרון נקטע. Ramble ינסה שוב בלילה אחר.";
 "A lesson needs %@ GB of free space on this Mac." = "שיעור דורש %@ ג״ב של מקום פנוי ב-Mac הזה.";
-"Ramble does not learn in Low Power Mode." = "Ramble לא לומד במצב צריכת חשמל נמוכה.";
+"Ramble does not learn in Low Power Mode." = "Ramble לא לומד במצב חיסכון באנרגיה.";
 "Deleting what Ramble learned" = "מוחק את מה ש-Ramble למד";
 "Delete what it learned…" = "מחיקת מה שנלמד…";
 "Delete what Ramble learned?" = "למחוק את מה ש-Ramble למד?";
@@ -517,7 +517,7 @@
 "%@ whispered." = "%@ בלחישה.";
 "Dictations: %@" = "הכתבות: %@";
 "Counted since %@" = "נספר מאז %@";
-"%@ changed by lip reading." = "%@ שונו בקריאת שפתיים.";
+"%@ changed by lip reading." = "קריאת השפתיים שינתה %@.";
 "Above the line: the words I said. Below it: the words lip reading changed." = "מעל הקו: המילים שאמרתי. מתחת לקו: המילים שקריאת השפתיים שינתה.";
 "Changed: %@" = "שונו: %@";
 "Nothing to count here yet." = "עוד אין כאן מה לספור.";
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "״אף אחד אחר לא צריך לשמוע את זה.״";
 "Whispering works in any app, too." = "גם לחישה עובדת, בכל יישום.";
 "Lip reading added the underlined words." = "קריאת השפתיים הוסיפה את המילים עם הקו התחתון.";
-"Lip reading took out words that someone else said." = "קריאת השפתיים הסירה מילים שמישהו אחר אמר.";
+"Lip reading took out words that someone else said." = "קריאת השפתיים הסירה כמה מילים.";
 "Lip reading changed nothing this time." = "הפעם קריאת השפתיים לא שינתה כלום.";
 "That was your normal voice, not a whisper. Try again, softer." = "זה היה הקול הרגיל שלך, לא לחישה. כדאי לנסות שוב, בשקט יותר.";
 "Add my whisper" = "הוספת הלחישה שלי";

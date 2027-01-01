@@ -168,7 +168,6 @@ fun HomeScreen(
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         peeking = false
         closeSearch()
-        dictation.clearStageResult()
     }
     BackHandler(enabled = searching) { closeSearch() }
 
@@ -497,7 +496,9 @@ private fun Stage(
                     val shows = settingsState.showWordsWhileTalking && !settingsState.coverHistoryText
                     if (shows && ui.liveDraft.isNotBlank()) LiveWords(ui.liveDraft) else StageLine(R.string.state_listening)
                 }
-                StageContent.RESULT -> ui.stageResult?.let { StageResult(it, dictation, settingsState, onOpenTake) }
+                StageContent.RESULT -> ui.stageResult?.let {
+                    StageResult(it, dictation, settingsState, copied = ui.lastCopiedTakeId == it.id, onOpenTake = onOpenTake)
+                }
             }
         }
     }
@@ -563,6 +564,7 @@ private fun StageResult(
     result: Take,
     dictation: DictationController,
     settingsState: SettingsState,
+    copied: Boolean,
     onOpenTake: (String) -> Unit,
 ) {
     val palette = BauspielPaletteCurrent
@@ -610,7 +612,7 @@ private fun StageResult(
             val secs = max(1, result.durationSec.roundToInt())
             Text(
                 text = stringResource(
-                    if (settingsState.autoCopy) R.string.stage_copied_seconds else R.string.stage_done_seconds,
+                    if (copied) R.string.stage_copied_seconds else R.string.stage_done_seconds,
                     secs,
                 ),
                 style = Bauspiel.Typography.note.textStyle(),

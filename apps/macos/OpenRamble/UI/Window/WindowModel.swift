@@ -12,6 +12,7 @@ final class WindowModel {
         didSet {
             if place.page != oldValue.page {
                 recordingTab = .said
+                suspendedWelcome = nil
                 if oldValue.page == .welcome {
                     welcomeStage = .setup
                     welcomeTrialText = ""
@@ -31,6 +32,8 @@ final class WindowModel {
     var welcomeStage = WelcomeStage.setup
     /// Where the person is on the walk around Ramble.
     var around = AroundWalk()
+    /// First-run welcome progress preserved across closing the window mid-setup.
+    @ObservationIgnored private var suspendedWelcome: (stage: WelcomeStage, around: AroundWalk)?
     /// Text accumulated inside the Welcome live Try-It scratchpad.
     var welcomeTrialText = ""
     /// Home says what "Read my lips" brings before it brings it.
@@ -131,9 +134,14 @@ final class WindowModel {
     /// it, it stays.
     func putListAway() { if isListHidden == false { isListHidden = nil } }
 
-    /// The key of a button on the page. While somebody types a search, Return
-    /// and Escape belong to the search.
-    func key(_ shortcut: KeyboardShortcut) -> KeyboardShortcut? { isTypingSearch ? nil : shortcut }
+    /// The list covers the page in a narrow window.
+    var isListOverThePage: Bool { !page.isAlone && isNarrow && isListHidden == false }
+
+    /// The key of a button on the page. While somebody types a search, or the
+    /// list covers the page in a narrow window, Return and Escape belong to the list.
+    func key(_ shortcut: KeyboardShortcut) -> KeyboardShortcut? {
+        isTypingSearch || isListOverThePage ? nil : shortcut
+    }
 
     func forget(_ gone: Set<UUID>, next: UUID? = nil) { place.forget(gone, next: next) }
 
@@ -144,9 +152,19 @@ final class WindowModel {
         searchCalls += 1
     }
 
+    func consumeSuspendedWelcome() -> (stage: WelcomeStage, around: AroundWalk)? {
+        defer { suspendedWelcome = nil }
+        return suspendedWelcome
+    }
+
     /// The window was closed. It opens on Home, with nothing looked for.
     func close() {
+        let resume: (stage: WelcomeStage, around: AroundWalk)? =
+            (place.page == .welcome && !around.isTrial && (welcomeStage != .around || around.scene != .hello))
+            ? (stage: welcomeStage, around: around)
+            : nil
         place = WindowPlace()
+        suspendedWelcome = resume
         search.query = ""
         isListHidden = nil
         pointedSetting = nil

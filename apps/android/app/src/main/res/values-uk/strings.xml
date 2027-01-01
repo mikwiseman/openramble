@@ -127,7 +127,7 @@
     <string name="guide_clean_title">Без слів-паразитів, із командами</string>
     <string name="guide_clean_body">Коли ви говорите англійською або російською, слова-паразити й повтори прибираються, а ваші формулювання не змінюються. Скажіть «scratch that», щоб скасувати останнє речення, «new paragraph», щоб почати новий абзац, або «bullet point», щоб додати пункт списку. Російською кажіть «отмени последнее», «новый абзац» або «новый пункт». Довга пауза після речення починає новий абзац будь-якою мовою.</string>
     <string name="guide_words_title">Натисніть слово, щоб почути або виправити його</string>
-    <string name="guide_words_body">Запис диктування зберігається на цьому телефоні стільки, скільки ви виберете в Налаштуваннях.</string>
+    <string name="guide_words_body">Запис диктування зберігається на цьому телефоні стільки, скільки ви виберете в Параметрах.</string>
     <string name="guide_share_title">Голосові повідомлення в текст</string>
     <string name="guide_share_body">Поширте в Ramble голосове повідомлення або відео з Telegram, WhatsApp чи «Файлів», і сказане стане текстом на цьому телефоні, без інтернету.</string>
     <string name="guide_dictionary_body">Додайте імена, терміни й заготовки в Параметрах, у розділі «Словник».</string>
@@ -208,7 +208,7 @@
     <string name="settings_voice_lock_reset_title">Видалити ваш голос із Ramble?</string>
     <string name="settings_voice_lock_reset_body">Тоді Ramble знову записуватиме слова всіх, доки ви ще раз не додасте свій голос.</string>
     <string name="settings_block_screenshots">Блокувати знімки екрана</string>
-    <string name="settings_block_screenshots_note">Також приховує Ramble у списку недавніх програм.</string>
+    <string name="settings_block_screenshots_note">Також приховує вміст вікна Ramble у списку недавніх програм.</string>
     <string name="notice_discarded">Відкинуто</string>
     <string name="stage_headline">Натисніть і говоріть.</string>
     <string name="stage_tap_to_finish">Торкніться, щоб завершити</string>
@@ -279,10 +279,10 @@
     <string name="walk_title">Прогулянка</string>
     <string name="walk_pause_note">Не слухає, доки ви не продовжите.</string>
     <string name="walk_flag_note">Позначає цей момент у записі.</string>
-    <string name="walk_last_flag">Остання мітка: %1$s</string>
+    <string name="walk_last_flag">Остання закладка: %1$s</string>
     <string name="walk_finish_note">Перестає слухати й перетворює сказане на текст.</string>
-    <string name="moment_flag">Мітка</string>
-    <string name="flags_count">Мітки: %1$d</string>
+    <string name="moment_flag">Закладка</string>
+    <string name="flags_count">Закладки: %1$d</string>
     <string name="history_flagged">Позначені</string>
     <string name="stats_title">Ваша статистика</string>
     <string name="take_parts">Частини: %1$d</string>

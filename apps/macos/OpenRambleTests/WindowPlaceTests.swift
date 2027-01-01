@@ -126,6 +126,28 @@ final class WindowPlaceTests: XCTestCase {
         XCTAssertEqual(window.isListHidden, true, "what the person folded away stays away")
     }
 
+    /// ⌘, (and `.page(.settings)`) always opens Settings at its first page, not the last sub-page visited.
+    @MainActor
+    func testSettingsShortcutOpensTheFirstPageOfSettings() {
+        let window = WindowModel()
+        window.carryOut(.setting(.recordKeys))
+        XCTAssertEqual(window.settingsGroup, .shortcuts)
+        XCTAssertEqual(window.pointedSetting, .recordKeys)
+
+        window.carryOut(.page(.home))
+        window.carryOut(.page(.settings))
+        XCTAssertEqual(window.page, .settings)
+        XCTAssertEqual(window.settingsGroup, .dictation)
+        XCTAssertNil(window.pointedSetting)
+
+        window.carryOut(.settings(.ramble))
+        window.carryOut(.page(.home))
+        window.carryOut(.settings(.dictation))
+        XCTAssertEqual(window.page, .settings)
+        XCTAssertEqual(window.settingsGroup, .dictation)
+        XCTAssertNil(window.pointedSetting)
+    }
+
     @MainActor
     func testReturnAndEscapeBelongToTheSearchWhileItIsTyped() {
         let window = WindowModel()
@@ -133,6 +155,34 @@ final class WindowPlaceTests: XCTestCase {
         window.isTypingSearch = true
         XCTAssertNil(window.key(.defaultAction), "Return would have started a recording")
         XCTAssertNil(window.key(.cancelAction))
+    }
+
+    /// In a narrow window the opened list covers the page, so Return and Escape must not
+    /// fire shortcuts on the hidden page underneath.
+    @MainActor
+    func testReturnAndEscapeDoNotReachThePageBehindTheNarrowList() {
+        let window = WindowModel()
+        window.go(to: .recordScreen)
+        window.isNarrow = true
+        XCTAssertNotNil(window.key(.defaultAction))
+        XCTAssertNotNil(window.key(.cancelAction))
+
+        window.turnTheList()
+        XCTAssertEqual(window.isListHidden, false)
+        XCTAssertTrue(window.isListOverThePage)
+        XCTAssertNil(window.key(.defaultAction), "Return in the list would start recording the screen")
+        XCTAssertNil(window.key(.cancelAction), "Escape must put the list away before leaving the page")
+
+        window.putListAway()
+        XCTAssertFalse(window.isListOverThePage)
+        XCTAssertNotNil(window.key(.defaultAction))
+        XCTAssertNotNil(window.key(.cancelAction))
+
+        // A page that stands alone has no list to cover it.
+        window.isListHidden = false
+        window.go(to: .welcome)
+        XCTAssertFalse(window.isListOverThePage)
+        XCTAssertNotNil(window.key(.defaultAction))
     }
 
     @MainActor

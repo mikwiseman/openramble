@@ -20,6 +20,25 @@ final class PaleHintTests: XCTestCase {
         XCTAssertLessThan(PaleHint.opacity(isEmpty: true, takesItsColour: false, contrast: .standard), 0.8)
     }
 
+    func testMacOS14And15KeepFullHintOpacityAndDarkPaperShadow() {
+        if #available(macOS 27.0, *) {
+            XCTAssertTrue(PaleHint.takesItsColour)
+        } else if #available(macOS 26.0, *) {
+            XCTAssertFalse(PaleHint.takesItsColour)
+        } else {
+            XCTAssertTrue(PaleHint.takesItsColour, "macOS 14 and 15 already honour the prompt colour")
+        }
+        let darkPaper = Floating.paperShadow(scheme: .dark, isOnGlass: false)
+        XCTAssertGreaterThan(darkPaper.near, 0)
+        XCTAssertGreaterThan(darkPaper.wide, 0)
+        let darkOnGlass = Floating.paperShadow(scheme: .dark, isOnGlass: true)
+        XCTAssertEqual(darkOnGlass.near, 0)
+        XCTAssertEqual(darkOnGlass.wide, 0)
+        let lightPaper = Floating.paperShadow(scheme: .light, isOnGlass: false)
+        XCTAssertEqual(lightPaper.near, 0.05)
+        XCTAssertEqual(lightPaper.wide, 0.06)
+    }
+
     /// How far the strongest dot of the words is from the ground they stand on.
     private func strength(of text: String, isDark: Bool) throws -> Double {
         let size = NSSize(width: 240, height: WindowSize.field)

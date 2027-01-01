@@ -204,7 +204,7 @@
     <string name="settings_voice_lock_reset_title">Je stem uit Ramble verwijderen?</string>
     <string name="settings_voice_lock_reset_body">Ramble schrijft dan weer op wat iedereen zegt, tot je je stem opnieuw toevoegt.</string>
     <string name="settings_block_screenshots">Schermafbeeldingen blokkeren</string>
-    <string name="settings_block_screenshots_note">Houdt Ramble ook uit het overzicht met recente apps.</string>
+    <string name="settings_block_screenshots_note">Verbergt ook de inhoud van Ramble in het overzicht van recente apps.</string>
     <string name="notice_discarded">Weggegooid</string>
     <string name="stage_headline">Tik en spreek.</string>
     <string name="stage_tap_to_finish">Tik om af te ronden</string>
@@ -275,10 +275,10 @@
     <string name="walk_title">Wandelmodus</string>
     <string name="walk_pause_note">Luistert niet tot je doorgaat.</string>
     <string name="walk_flag_note">Markeert dit moment in de opname.</string>
-    <string name="walk_last_flag">Laatste markering: %1$s</string>
+    <string name="walk_last_flag">Laatste bladwijzer: %1$s</string>
     <string name="walk_finish_note">Stopt en schrijft de woorden op.</string>
-    <string name="moment_flag">Markering</string>
-    <string name="flags_count">Markeringen: %1$d</string>
+    <string name="moment_flag">Bladwijzer</string>
+    <string name="flags_count">Bladwijzers: %1$d</string>
     <string name="history_flagged">Gemarkeerd</string>
     <string name="stats_title">Jouw cijfers</string>
     <string name="take_parts">Delen: %1$d</string>

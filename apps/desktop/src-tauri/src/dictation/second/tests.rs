@@ -110,6 +110,88 @@ fn only_a_confirmed_language_can_change_the_next_prediction() {
 }
 
 #[test]
+fn delete_all_forgets_remembered_language_and_taken_back_takes_do_not_ask_the_worker() {
+    let root = std::env::temp_dir().join(format!(
+        "second-delete-and-taken-back-{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&root);
+    let service = dictation_keeping_history_in(root.join("History"), &root);
+
+    // A confirmed language is remembered until Delete all clears it, without
+    // cancelling an already-open recording's reader.
+    service.second.confirm(EN);
+    assert_eq!(
+        service.second.slot.lock().unwrap().last,
+        Some(Language::English)
+    );
+    let (live, active_worker) = Reading::pair();
+    service.second.slot.lock().unwrap().current = Arc::downgrade(&live.watch);
+
+    service.delete_all().unwrap();
+    assert_eq!(
+        service.second.slot.lock().unwrap().last,
+        None,
+        "Delete all must forget the last dictation language"
+    );
+    assert!(
+        !active_worker.watch.stopped(),
+        "Delete all must leave an open take's reader alone"
+    );
+    drop(live);
+
+    // A taken-back dictation leaves no words to respell, so it must not ask
+    // the second-ear worker or replace the remembered language.
+    service.second.confirm(RU);
+    let taken_back = "we met the plumber at noon. Scratch that.";
+    let (reading, worker) = Reading::pair();
+    let check = Check {
+        reading,
+        voice: Voice {
+            certainty: vec![0.5; timed(taken_back).len()],
+            score: Box::new(|_, _, _| panic!("taken-back take must not score spans")),
+        },
+    };
+    {
+        let mut machine = service.writing();
+        machine.handle(ramble_core::session::Event::Pressed, true);
+        machine.handle(ramble_core::session::Event::CaptureStarted, true);
+        machine.handle(
+            ramble_core::session::Event::Released {
+                held: Duration::from_secs(2),
+            },
+            true,
+        );
+        machine.handle(
+            ramble_core::session::Event::CaptureFinished {
+                recorded: Duration::from_secs(2),
+                truncated: false,
+            },
+            true,
+        );
+    }
+    let result = service.process_and_deliver_recognized(
+        taken_back.into(),
+        timed(taken_back),
+        NameCheck::Second(Box::new(check)),
+        VoiceRoute::Conditioned,
+        &vec![0.1; WHOLE],
+        None,
+        false,
+        None,
+        &mut None,
+    );
+    assert_eq!(result, Outcome::TakenBack);
+    assert!(worker.watch.stopped());
+    assert!(worker.requests.try_recv().is_err());
+    assert_eq!(
+        service.second.slot.lock().unwrap().last,
+        Some(Language::Russian)
+    );
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
 fn a_stranger_an_unscorable_place_and_a_certain_word_never_win() {
     let watch = SecondWatch::default();
     for (first, other, stranger) in [(RU, OTHER, "слесаря"), (EN, SCRIBE, "doctor")] {

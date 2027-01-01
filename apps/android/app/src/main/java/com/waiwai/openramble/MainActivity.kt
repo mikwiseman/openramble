@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
 import com.waiwai.openramble.model.DeviceEvent
 import com.waiwai.openramble.model.Shortcut
 import com.waiwai.openramble.system.AppLanguage
@@ -70,6 +71,9 @@ class MainActivity : ComponentActivity() {
         const val ROUTE_MIC = "mic"
         const val ROUTE_MODEL = "model"
         const val ROUTE_HISTORY = "history"
+        private const val STATE_PENDING_RECORD = "pending_record_after_permission"
+        private const val STATE_PENDING_CONTINUE = "pending_continue_take_id"
+        private const val STATE_PENDING_START = "pending_start_dictation"
 
         fun startDictationIntent(context: Context): Intent =
             Intent(context, MainActivity::class.java)
@@ -91,6 +95,7 @@ class MainActivity : ComponentActivity() {
 
     private var pendingRecordAfterPermission = false
     private var pendingContinueTakeId: String? = null
+    private var pendingStartDictation = false
     private val pendingRoute = MutableStateFlow<String?>(null)
 
     private val micPermissionLauncher = registerForActivityResult(
@@ -139,6 +144,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState != null) {
+            pendingRecordAfterPermission = savedInstanceState.getBoolean(STATE_PENDING_RECORD, false)
+            pendingContinueTakeId = savedInstanceState.getString(STATE_PENDING_CONTINUE)
+            pendingStartDictation = savedInstanceState.getBoolean(STATE_PENDING_START, false)
+        }
         enableEdgeToEdge()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             window.isNavigationBarContrastEnforced = false
@@ -197,9 +207,23 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         container.dictation.isOnScreen = true
+        if (pendingStartDictation) {
+            pendingStartDictation = false
+            val isRecording = container.dictation.ui.value.isRecording
+            if (IncomingIntentPolicy.togglesRecording(ACTION_START_DICTATION, isRecording, container.modelSetup.isReady)) {
+                toggleRecording()
+            }
+        }
         networkAccess.value = LocalNetwork.access(LocalNetwork.isAllowed(this), networkAccess.value)
         container.devices.tell(DeviceEvent.Start)
         container.modelSetup.stopWaiting()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_PENDING_RECORD, pendingRecordAfterPermission)
+        outState.putString(STATE_PENDING_CONTINUE, pendingContinueTakeId)
+        outState.putBoolean(STATE_PENDING_START, pendingStartDictation)
     }
 
     override fun onStop() {
@@ -305,7 +329,18 @@ class MainActivity : ComponentActivity() {
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
         when (intent.action) {
-            ACTION_START_DICTATION, ACTION_STOP_DICTATION -> {
+            ACTION_START_DICTATION -> {
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                    val isRecording = container.dictation.ui.value.isRecording
+                    if (IncomingIntentPolicy.togglesRecording(intent.action, isRecording, container.modelSetup.isReady)) {
+                        toggleRecording()
+                    }
+                } else {
+                    pendingStartDictation = true
+                }
+            }
+            ACTION_STOP_DICTATION -> {
+                pendingStartDictation = false
                 val isRecording = container.dictation.ui.value.isRecording
                 if (IncomingIntentPolicy.togglesRecording(intent.action, isRecording, container.modelSetup.isReady)) {
                     toggleRecording()

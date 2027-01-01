@@ -29,7 +29,7 @@ use ramble_engine::{Cut, Engine, EngineError, SpeakerConditioning, Watch};
 use ramble_history::flags::MomentFlag;
 use ramble_history::kept::{self, Unread};
 use ramble_history::stats::count_words;
-use ramble_history::{HistoryEntry, HistoryStore, ReferenceDate};
+use ramble_history::{HistoryEntry, HistoryStore, ReferenceDate, UnconfirmedWords};
 use ramble_model::{Manifest, ModelState, ModelStore};
 use ramble_text::paragraphs;
 use ramble_text::pipeline::TextPipeline;
@@ -508,6 +508,8 @@ pub struct Dictation {
     line: Arc<Line>,
     capture: Mutex<Option<Capture>>,
     stream: Mutex<Option<StreamedTake>>,
+    /// Voice Lock audience `(is_enabled, knows_voice, reset_generation)` when the open take began.
+    stream_audience: Mutex<Option<(bool, bool, u64)>>,
     second: second::SecondEars,
     cleaner: cleaner::CleanerSlot,
     machine_capability: OnceLock<cleaner::MachineCapabilitySlot>,
@@ -634,6 +636,7 @@ pub struct Ended {
     /// Nothing where no microphone was open.
     sound: Option<TakeSound>,
     stream: Option<StreamedTake>,
+    stream_audience: Option<(bool, bool, u64)>,
     files: Option<TakeFiles>,
     take: TrackedTake,
     target: Option<Target>,
@@ -702,6 +705,7 @@ impl Dictation {
             line: Arc::default(),
             capture: Mutex::new(None),
             stream: Mutex::new(None),
+            stream_audience: Mutex::new(None),
             second: second::SecondEars::default(),
             cleaner: cleaner::CleanerSlot::open(&root),
             machine_capability: OnceLock::new(),
@@ -793,6 +797,7 @@ impl Dictation {
             line: Arc::default(),
             capture: Mutex::new(None),
             stream: Mutex::new(None),
+            stream_audience: Mutex::new(None),
             second: second::SecondEars::default(),
             cleaner: cleaner::CleanerSlot::open(&root),
             machine_capability: OnceLock::new(),
@@ -1358,7 +1363,7 @@ impl Dictation {
     fn find_own_names(&self, rows: &[HistoryEntry]) {
         let texts: Vec<&str> = rows
             .iter()
-            .filter(|row| !row.voice_lock_suppressed)
+            .filter(|row| !row.voice_lock_suppressed && row.unconfirmed_words.is_none())
             .map(|row| row.text.as_str())
             .collect();
         let found = ramble_text::own_names::found(&texts);
@@ -1473,6 +1478,7 @@ impl Dictation {
 
         // The optional policy waits for release. No speculative recognition
         // or name check can occupy the Voice session on one of these takes.
+        let started_audience = self.voice_lock_audience();
         let opened = if hebrew.is_some() {
             Capture::start_kept(&mut files)
         } else {
@@ -1543,6 +1549,10 @@ impl Dictation {
                     .stream
                     .lock()
                     .unwrap_or_else(|poisoned| poisoned.into_inner()) = started_stream;
+                *self
+                    .stream_audience
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(started_audience);
                 *self
                     .capture
                     .lock()
@@ -1675,12 +1685,48 @@ impl Dictation {
         }
     }
 
+    /// Whose words are written has changed (Voice Lock toggled or reset).
+    /// Discard any committed or speculative streamed segments, optional live
+    /// helpers, and live preview words so the take falls back to whole-take
+    /// recognition under the current Voice Lock setting.
+    pub fn audience_changed(&self) {
+        if let Some(mut stream) = self
+            .stream
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take()
+        {
+            stream.cancel();
+        }
+        *self
+            .stream_audience
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+        self.second.take();
+        self.second.take_leading();
+        self.cleaner.take_live();
+        self.cleaner.take_early_english();
+        self.live.clear();
+    }
+
+    fn voice_lock_audience(&self) -> (bool, bool, u64) {
+        (
+            self.voice_lock.is_enabled(),
+            self.voice_lock.knows_voice(),
+            self.voice_lock.reset_generation(),
+        )
+    }
+
     /// A take that records with `capture`, for whoever has neither a model nor
     /// a microphone.
     #[cfg(test)]
     pub(crate) fn record_with(&self, capture: Capture) {
         self.machine().handle(Event::Pressed, true);
         self.machine().handle(Event::CaptureStarted, true);
+        *self
+            .stream_audience
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(self.voice_lock_audience());
         *self.capture.lock().unwrap() = Some(capture);
     }
 
@@ -1951,6 +1997,11 @@ impl Dictation {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .take();
+        let stream_audience = self
+            .stream_audience
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take();
         if let Some(stream) = &stream {
             stream.key_up();
         }
@@ -2015,6 +2066,7 @@ impl Dictation {
             machine: std::mem::take(&mut *self.machine()),
             sound,
             stream,
+            stream_audience,
             files,
             take,
             target,
@@ -2035,6 +2087,7 @@ impl Dictation {
             machine,
             sound,
             stream,
+            stream_audience,
             mut files,
             take,
             target,
@@ -2043,7 +2096,14 @@ impl Dictation {
         } = ended;
         *self.writing() = machine;
         let mut take = Some(take);
-        let outcome = self.write_sound(sound, stream, target, &mut files, &mut take);
+        let outcome = self.write_sound(
+            sound,
+            stream,
+            stream_audience,
+            target,
+            &mut files,
+            &mut take,
+        );
         // Whoever holds a dictation that has no words yet has taken its files.
         if let Some(files) = files {
             files.remove();
@@ -2054,11 +2114,17 @@ impl Dictation {
     fn write_sound(
         &self,
         sound: Option<TakeSound>,
-        active_stream: Option<StreamedTake>,
+        mut active_stream: Option<StreamedTake>,
+        stream_audience: Option<(bool, bool, u64)>,
         target: Option<Target>,
         files: &mut Option<TakeFiles>,
         take: &mut Option<TrackedTake>,
     ) -> Outcome {
+        if stream_audience != Some(self.voice_lock_audience()) {
+            if let Some(mut stale) = active_stream.take() {
+                stale.cancel();
+            }
+        }
         let Some(TakeSound {
             probe,
             held,
@@ -2640,7 +2706,14 @@ impl Dictation {
     ) -> std::io::Result<WindowTake> {
         if words.trim().is_empty() {
             if !heard.trim().is_empty() {
-                self.remember_marked(stamp, heard, samples, voice_locked, flags)?;
+                self.remember_entry(
+                    stamp,
+                    heard,
+                    samples,
+                    voice_locked,
+                    Some(UnconfirmedWords::TakenBack),
+                    flags,
+                )?;
             }
             return Ok(WindowTake {
                 nothing_to_insert: true,
@@ -2895,6 +2968,7 @@ impl Dictation {
                             if !suppressed_all
                                 && !stranger
                                 && !truncated
+                                && !first.output.text.trim().is_empty()
                                 && heard_count == effective_words.len() =>
                         {
                             check
@@ -3364,14 +3438,29 @@ impl Dictation {
             return Outcome::DroppedSilently;
         }
         // What was heard, not what cleanup left: that is what a person
-        // needs to undo a take-back they did not mean.
+        // needs to undo a take-back they did not mean. Marked unconfirmed so it
+        // stays out of Copy last dictation, word totals, OwnNames, and Continue.
         let stamp = Stamp::for_take(files.as_ref(), take.map(TrackedTake::id));
-        match self.remember_marked(stamp.clone(), heard, samples, false, &[]) {
+        match self.remember_entry(
+            stamp.clone(),
+            heard,
+            samples,
+            false,
+            Some(UnconfirmedWords::TakenBack),
+            &[],
+        ) {
             Ok(true) => Outcome::TakenBack,
             Ok(false) => Outcome::NothingToInsert,
             Err(_) => {
                 let sound = (samples, ramble_audio::ENGINE_SAMPLE_RATE);
-                self.hold(stamp, heard, false, sound, files);
+                self.hold_entry(
+                    stamp,
+                    heard,
+                    false,
+                    Some(UnconfirmedWords::TakenBack),
+                    sound,
+                    files,
+                );
                 Outcome::FailedHeld(
                     "Nothing left to insert after cleanup, and the take couldn't be saved to History."
                         .into(),
@@ -3682,6 +3771,18 @@ impl Dictation {
         (samples, rate): (&[f32], u32),
         files: &mut Option<TakeFiles>,
     ) {
+        self.hold_entry(stamp, words, voice_locked, None, (samples, rate), files);
+    }
+
+    fn hold_entry(
+        &self,
+        stamp: Stamp,
+        words: &str,
+        voice_locked: bool,
+        unconfirmed_words: Option<UnconfirmedWords>,
+        (samples, rate): (&[f32], u32),
+        files: &mut Option<TakeFiles>,
+    ) {
         let mut files = files.take();
         if let Some(files) = &mut files {
             files.settle();
@@ -3692,6 +3793,7 @@ impl Dictation {
             text: words.trim().to_string(),
             audio_file_name: None,
             voice_lock_suppressed: voice_locked,
+            unconfirmed_words,
         };
         self.held
             .add(entry, (Arc::new(samples.to_vec()), rate), files);
@@ -3705,6 +3807,7 @@ impl Dictation {
             text: words.trim().to_string(),
             audio_file_name: None,
             voice_lock_suppressed: false,
+            unconfirmed_words: None,
         };
         self.held.add_text(entry);
     }
@@ -3852,30 +3955,30 @@ impl Dictation {
         clears: u64,
     ) -> Result<bool, String> {
         // As a dictation keeps it: where cleanup took every word back, what
-        // was heard.
-        let words = if words.trim().is_empty() {
-            heard
-        } else {
-            words
-        };
+        // was heard, marked unconfirmed so it stays out of totals and names.
+        let taken_back = words.trim().is_empty() && !heard.trim().is_empty();
+        let words = if taken_back { heard } else { words };
         if words.trim().is_empty() {
             return Ok(false);
         }
+        let unconfirmed = taken_back.then_some(UnconfirmedWords::TakenBack);
         let _publish = self.publish_lock();
         if self.folder.clears() != clears {
             return Ok(false);
         }
-        if !self.held.write(id, &words, suppressed) {
+        if !self.held.write_entry(id, &words, suppressed, unconfirmed) {
             let rows = self
                 .history
-                .replace_text(id, &words, suppressed)
+                .replace_text_entry(id, &words, suppressed, unconfirmed)
                 .map_err(|error| error.to_string())?;
             self.find_own_names(&rows);
             if !rows.iter().any(|row| row.id == id) {
                 return Ok(false);
             }
         }
-        self.count(&words, samples, suppressed);
+        if !taken_back {
+            self.count(&words, samples, suppressed);
+        }
         Ok(true)
     }
 
@@ -3926,6 +4029,10 @@ impl Dictation {
             stream.cancel();
         }
         *self
+            .stream_audience
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+        *self
             .capture
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
@@ -3950,7 +4057,11 @@ impl Dictation {
             .load()
             .into_iter()
             .filter(|entry| !deleted.contains(&entry.id))
-            .find(|entry| !entry.voice_lock_suppressed && !entry.text.trim().is_empty())
+            .find(|entry| {
+                !entry.voice_lock_suppressed
+                    && entry.unconfirmed_words.is_none()
+                    && !entry.text.trim().is_empty()
+            })
             .map(|entry| entry.text)
     }
 
@@ -4023,6 +4134,7 @@ impl Dictation {
             }
         }
         self.clear_last_dictation();
+        self.second.forget_last();
         self.held.clear();
         let before = self.history.load();
         let cleared = self
@@ -4091,12 +4203,33 @@ impl Dictation {
         voice_lock_suppressed: bool,
         flags: &[MomentFlag],
     ) -> std::io::Result<bool> {
-        if !voice_lock_suppressed {
+        self.remember_entry(stamp, text, samples, voice_lock_suppressed, None, flags)
+    }
+
+    fn remember_entry(
+        &self,
+        stamp: Stamp,
+        text: &str,
+        samples: &[f32],
+        voice_lock_suppressed: bool,
+        unconfirmed_words: Option<UnconfirmedWords>,
+        flags: &[MomentFlag],
+    ) -> std::io::Result<bool> {
+        let confirmed = !voice_lock_suppressed && unconfirmed_words.is_none();
+        if confirmed {
             self.note_last(&stamp.id, text);
         }
-        self.count(text, samples, voice_lock_suppressed);
+        self.count(text, samples, !confirmed);
         let rate = ramble_audio::ENGINE_SAMPLE_RATE;
-        self.store_take(stamp, text, samples, rate, voice_lock_suppressed, flags)
+        self.store_take_entry(
+            stamp,
+            text,
+            samples,
+            rate,
+            voice_lock_suppressed,
+            unconfirmed_words,
+            flags,
+        )
     }
 
     /// Write a take to History, and say whether it is there.
@@ -4107,6 +4240,28 @@ impl Dictation {
         samples: &[f32],
         rate: u32,
         voice_lock_suppressed: bool,
+        flags: &[MomentFlag],
+    ) -> std::io::Result<bool> {
+        self.store_take_entry(
+            stamp,
+            text,
+            samples,
+            rate,
+            voice_lock_suppressed,
+            None,
+            flags,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn store_take_entry(
+        &self,
+        stamp: Stamp,
+        text: &str,
+        samples: &[f32],
+        rate: u32,
+        voice_lock_suppressed: bool,
+        unconfirmed_words: Option<UnconfirmedWords>,
         flags: &[MomentFlag],
     ) -> std::io::Result<bool> {
         if self.preferences.keeps_nothing() {
@@ -4126,13 +4281,14 @@ impl Dictation {
             return Err(std::io::Error::other(error.to_string()));
         }
         let source = written.is_ok().then_some(audio.as_path());
-        let kept = self.history.record_marked(
+        let kept = self.history.record_entry(
             text,
             source,
             limit,
             date,
             id.clone(),
             voice_lock_suppressed,
+            unconfirmed_words,
         );
         let _ = std::fs::remove_file(&audio);
         let mut rows = kept?;
@@ -4766,6 +4922,7 @@ pub(crate) mod tests {
             line: Arc::default(),
             capture: Mutex::new(None),
             stream: Mutex::new(None),
+            stream_audience: Mutex::new(None),
             second: second::SecondEars::default(),
             cleaner: cleaner::CleanerSlot::open(root),
             machine_capability: OnceLock::new(),
@@ -4907,6 +5064,108 @@ pub(crate) mod tests {
         );
         assert_eq!(kept.history().load().len(), 1);
 
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn taken_back_words_stay_in_history_but_out_of_last_copy_totals_names_and_continuation() {
+        let root = fresh_root("taken-back-isolation");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        let samples = [0.1_f32; 16_000];
+
+        // One confirmed dictation first.
+        dictation
+            .keep_window_take(
+                Stamp::now(),
+                "Send the draft to Elena.",
+                "Send the draft to Elena.".into(),
+                &samples,
+                false,
+                &[],
+                None,
+            )
+            .unwrap();
+        assert_eq!(
+            dictation.last_dictation_text().as_deref(),
+            Some("Send the draft to Elena.")
+        );
+        let words_before = dictation.roadmap().stats().total_words;
+        assert_eq!(words_before, 5);
+
+        // Two taken-back takes containing a Latin name inside Russian text (which would
+        // normally meet OwnNames::MINIMUM_TAKES == 2 and teach the vocabulary).
+        for _ in 0..2 {
+            assert_eq!(
+                dictation.keep_taken_back(
+                    "Открыть Zorgon завтра утром. Scratch that.",
+                    &samples,
+                    &mut None
+                ),
+                Outcome::TakenBack
+            );
+        }
+        // And a window take where cleanup removed every word.
+        let window = dictation
+            .keep_window_take(
+                Stamp::now(),
+                "Позвонить Xylar сейчас. Scratch that.",
+                String::new(),
+                &samples,
+                false,
+                &[],
+                None,
+            )
+            .unwrap();
+        assert!(window.nothing_to_insert);
+
+        let rows = dictation.history().load();
+        assert_eq!(
+            rows.len(),
+            4,
+            "taken-back takes remain in History for recovery"
+        );
+        assert_eq!(
+            dictation.last_dictation_text().as_deref(),
+            Some("Send the draft to Elena."),
+            "Copy last dictation must not return taken-back words"
+        );
+        // Even after a restart (in-memory cache empty), History fallback skips taken-back rows.
+        dictation.clear_last_dictation();
+        assert_eq!(
+            dictation.last_dictation_text().as_deref(),
+            Some("Send the draft to Elena."),
+            "History fallback for Copy last dictation must skip taken-back entries"
+        );
+        assert_eq!(
+            dictation.roadmap().stats().total_words,
+            words_before,
+            "taken-back words must not count toward totals"
+        );
+        assert!(
+            !dictation
+                .vocabulary
+                .lock()
+                .unwrap()
+                .own_names
+                .iter()
+                .any(|name| name == "Zorgon"),
+            "taken-back words must not teach OwnNames"
+        );
+        let taken_back_id = &rows[0].id;
+        let part = NextPart {
+            id: "next-part".into(),
+            words: "More words.",
+            samples_16k: &samples,
+            flags: &[],
+            began: ReferenceDate::now(),
+        };
+        assert!(
+            dictation
+                .roadmap()
+                .continue_dictation(dictation.history(), &dictation.folder, taken_back_id, part)
+                .is_err(),
+            "a taken-back dictation must not be continuable"
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -6540,6 +6799,69 @@ pub(crate) mod tests {
             rows[0].text,
             "План готов. Мы открыли Qwen и Smurfit вместе."
         );
+    }
+
+    #[test]
+    fn committed_streamed_segments_are_discarded_when_voice_lock_changes_mid_take() {
+        let root = fresh_root("audience-change");
+        let mut dictation = dictation_keeping_history_in(root.join("History"), &root);
+        dictation.stand_in = Some(StandIn {
+            hears: Box::new(|| Capture::that_heard(&[0.2; 6 * 16_000])),
+            writes: Box::new(|_| "Whole take with everyone speaking.".into()),
+        });
+        dictation.voice_lock().set_enabled(true).unwrap();
+
+        let samples = vec![0.2; 6 * 16_000];
+        let (committed, done) = std::sync::mpsc::channel();
+        let (stream, mut send) =
+            StreamedTake::start(16_000, dictation.live.begin(), move |_, _, _| {
+                committed.send(()).unwrap();
+                // Committed while Voice Lock was on: dropped the words as another voice.
+                Ok(Answer {
+                    recognized: ramble_engine::Recognized {
+                        text: String::new(),
+                        words: Vec::new(),
+                        truncated: false,
+                        used_speaker_conditioning: true,
+                    },
+                    review: false,
+                    run: 0,
+                })
+            });
+        dictation.record_with(Capture::that_heard(&samples));
+        send(crate::stream::Piece::Finished(samples));
+        drop(send);
+        done.recv_timeout(std::time::Duration::from_secs(2))
+            .unwrap();
+        *dictation.stream.lock().unwrap() = Some(stream);
+
+        // Turn Voice Lock off before the take finishes.
+        dictation.voice_lock().set_enabled(false).unwrap();
+
+        assert_eq!(
+            dictation.finish(std::time::Duration::from_secs(6), None),
+            Outcome::Inserted,
+            "changing Voice Lock mid-take must discard earlier committed segments and run whole-take recognition"
+        );
+        let rows = dictation.history().load();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].text, "Whole take with everyone speaking.");
+
+        // Also check explicit audience_changed(): cancels active stream and stops live preview words.
+        let heard_rx = dictation.live().listen();
+        let live_take = dictation.live.begin();
+        live_take.hear("Stranger words");
+        let preview = heard_rx.recv().unwrap();
+        assert_eq!(
+            dictation.live_words(&preview).as_deref(),
+            Some("Stranger words")
+        );
+        let (stream2, _send2) = StreamedTake::start(16_000, live_take, |_, _, _| unreachable!());
+        *dictation.stream.lock().unwrap() = Some(stream2);
+        dictation.audience_changed();
+        assert!(dictation.stream.lock().unwrap().is_none());
+        assert_eq!(dictation.live_words(&preview), None);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

@@ -2350,6 +2350,8 @@ public final class AppState {
     let modelDownloader: any ModelDownloading
     private let requestMicrophoneAccess: () async -> Bool
     private let openMicrophoneSettingsPane: () -> Void
+    /// System Settings was opened from here for the microphone, which is still off.
+    @ObservationIgnored private var awaitsMicrophoneFromSettings = false
     private let activateApplication: () -> Void
     private let workspaceNotifications: NotificationCenter
     private let notifications: NotificationCenter
@@ -2568,8 +2570,6 @@ public final class AppState {
     /// its paste, and whether that key is up again. If the text landed, the
     /// person went on: the press starts its take once the paste is done.
     @ObservationIgnored private var pressDuringRecovery: (target: TargetApplication?, released: ContinuousClock.Instant?)?
-    /// A message that waits for the end of the session.
-    @ObservationIgnored private var noticeAfterSession: DictationNotice?
     @ObservationIgnored var microphoneLevelDriver: any MicrophoneLevelDriving
     /// How far the microphone was turned up in the take that is running or just ended.
     @ObservationIgnored var takeLevel: MicrophoneLevel?
@@ -2742,6 +2742,13 @@ public final class AppState {
             for: hotkey,
             fnUsage: FnKeyUsage(rawValue: defaults.object(forKey: Keys.fnUsage) as? Int)
         )
+    }
+
+    /// macOS opens something of its own with this key (such as Emoji & Symbols
+    /// on `🌐`). Keyboard settings can take the system action off the key.
+    var macUsesHotkeyToo: Bool {
+        guard let warning = hotkeyWarning else { return false }
+        return warning != HotkeyAdvice.warning(for: hotkey, fnUsage: .doNothing)
     }
 
     public convenience init() {
@@ -3112,10 +3119,7 @@ public final class AppState {
                     // finish the complete retained take normally instead of
                     // dropping history or continuing into unrecoverable audio.
                     Task { @MainActor in
-                        guard let self,
-                              self.controller?.stopAtCaptureMemoryLimit(session: session) == true
-                        else { return }
-                        self.noticeAfterSession = Self.stoppedEarly(Self.soundNotSaved)
+                        self?.controller?.stopEarly(session: session, saying: Self.stoppedEarly(Self.soundNotSaved))
                     }
                 },
                 {
@@ -3477,6 +3481,10 @@ public final class AppState {
             controller.onOthersOnly = { audio in
                 engineLog.notice("voice lock others only audio=\(String(format: "%.2f", audio.appSeconds), privacy: .public)s")
             }
+            controller.hasWhisperedVoiceMark = { [weak self] in
+                guard let self else { return false }
+                return self.voiceLockEnabled && self.hasWhisperedVoiceMark
+            }
             controller.whisperVoice = { [weak self] samples in
                 guard let self else { return nil }
                 let active = await MainActor.run { self.voiceLockEnabled && self.hasWhisperedVoiceMark }
@@ -3577,7 +3585,6 @@ public final class AppState {
                 self?.currentDictationSession = state == .idle ? nil : self?.controller?.currentSessionID
                 self?.dictationState = state
                 self?.showSwitchMarks()
-                self?.flushNoticeAfterSession(state)
                 self?.goWhereItWasAsked()
                 self?.followAnswer()
                 // A take that ended without saying anything leaves nothing
@@ -3713,9 +3720,6 @@ public final class AppState {
                         )
                     }
                 }
-                // The kernel explained itself. Your own explanation on top of his words would be
-                // worse than silence: the session has one reason for ending, not two.
-                self?.noticeAfterSession = nil
             }
             controller.onHandsFreeChange = { [weak self] active in
                 // The monitor needs to know the mode: in it, a single press means
@@ -4528,8 +4532,7 @@ public final class AppState {
     /// not keep it, History's sentence joins the take's own notice, or the
     /// reason this app stopped the take, instead of hiding it or being hidden
     /// by it. Words that are there without their sound need no message.
-    private func takeEndingNotice(_ notice: DictationNotice?) -> DictationNotice? {
-        let said = notice ?? noticeAfterSession
+    private func takeEndingNotice(_ said: DictationNotice?) -> DictationNotice? {
         guard let problem = takeSaveNotice?.takeProblem() else { return said }
         guard problem == .dictation else {
             diagnostics.record(.dictationWarning, failureReason: .storage)
@@ -4543,7 +4546,6 @@ public final class AppState {
                 kind: .warning, topic: .notSaved, message: notKept, wordsDidNotLand: false, reason: .storage
             )
         }
-        noticeAfterSession = nil
         return DictationNotice(
             // Words History could not keep are no longer mere info.
             kind: said.kind == .info ? .warning : said.kind,
@@ -6132,8 +6134,7 @@ public final class AppState {
 
     /// What was said before bed has already been written down. Let's recognize it and not throw it away.
     private func stopRecordingForSleep() {
-        noticeAfterSession = Self.stoppedEarly(L10n.mac("Recording stopped early. Check the text."))
-        stopCurrentRecording()
+        controller?.stopEarly(saying: Self.stoppedEarly(L10n.mac("Recording stopped early. Check the text.")))
     }
 
     /// The computer woke up.
@@ -6509,17 +6510,6 @@ public final class AppState {
               !isRecyclingEngine
         else { return }
         pingEngine(deadline: .seconds(10))
-    }
-
-    /// Say what was waiting for the end of the session.
-    ///
-    /// It’s impossible to say right away: after stopping, the kernel redraws the panel
-    /// under “I recognize”, and the explanation lives on the screen for a split second. And say
-    /// it is necessary - otherwise it is not clear why the recording was cut off mid-sentence.
-    private func flushNoticeAfterSession(_ state: DictationState) {
-        guard state == .idle, let pending = noticeAfterSession else { return }
-        noticeAfterSession = nil
-        notify(pending)
     }
 
     /// Finish the running recording as a human would finish it.
@@ -6922,6 +6912,11 @@ public final class AppState {
         return status.camera.isGranted && status.microphone.isGranted
     }
 
+    /// Live camera permission state without publishing changes to the setup panel or prompting.
+    var isCameraAuthorized: Bool {
+        readScreenCapturePermissionState().camera.isGranted
+    }
+
     /// Re-read TCC state after returning from System Settings. This is kept
     /// separate from the regular dictation permission poll because the screen
     /// flow is only alive while its panel is open.
@@ -7193,6 +7188,7 @@ public final class AppState {
     }
 
     public func openMicrophoneSettings() {
+        awaitsMicrophoneFromSettings = !microphoneGranted
         openMicrophoneSettingsPane()
     }
 
@@ -7996,9 +7992,19 @@ public final class AppState {
         if utterances.isEmpty { utterances = meetingStore?.transcript(for: id)?.utterances ?? [] }
         guard !utterances.isEmpty else { return "" }
         let recording = recordings.first { $0.id == id }
+        // The page of a short note shows no name over its words, so a copy has none either.
+        // While it is still recorded, or once somebody else is in it, the names stay.
+        let isNote = recording.map {
+            utterances.allSatisfy { $0.channel == .microphone } && Talk.isNote(
+                $0,
+                people: Talk.people(in: utterances),
+                letters: utterances.reduce(0) { $0 + $1.text.count },
+                moments: momentFlags(for: id).count
+            )
+        } ?? false
         return MeetingTranscriptFormatter.plainText(
             utterances,
-            speakers: !(recording?.isImported ?? false),
+            speakers: !(recording?.isImported ?? false) && !isNote,
             speakerNames: recording?.speakerNames ?? [:]
         )
     }
@@ -8340,8 +8346,10 @@ public final class AppState {
         let selectedIn = targetApplicationSnapshot()
         isEditingSelection = true
         controller?.transformBeforeInsert = { [weak self] instruction, target in
-            (self?.overlay as? any LivePreviewPresenting)?.setLivePreview(L10n.tr("Editing selection on this Mac"))
             guard let self, target == selectedIn else { throw TextInsertionError.targetChanged }
+            if !self.isTakeWaiting {
+                (self.overlay as? any LivePreviewPresenting)?.setLivePreview(L10n.tr("Editing selection on this Mac"))
+            }
             // The selection can change during either recognition or rewriting.
             @MainActor func checkSelection() throws {
                 guard self.targetApplicationSnapshot() == selectedIn,
@@ -9018,6 +9026,13 @@ public final class AppState {
         // again, so setup shows the switch instead of promising a question.
         if refused, !microphoneRefused { microphoneRefused = true }
 
+        // Turned on in the System Settings window we opened: bring Ramble back,
+        // as for Accessibility. A grant that came by itself takes nobody's place.
+        if microphone, !previousMicrophone, awaitsMicrophoneFromSettings {
+            awaitsMicrophoneFromSettings = false
+            activateApplication()
+        }
+
         if accessibility {
             // The person turned it on in the System Settings window we opened.
             // Bring ours back, as the microphone grant does: they should not
@@ -9206,9 +9221,10 @@ public final class AppState {
                 // The TCC prompt can restore focus to whichever app was active before
                 // this menu-bar app. Bring the Welcome window back after a successful
                 // grant so onboarding continues where the user left it.
+                awaitsMicrophoneFromSettings = false
                 activateApplication()
             } else {
-                openMicrophoneSettingsPane()
+                openMicrophoneSettings()
             }
             refreshPermissions()
         }
@@ -9547,7 +9563,11 @@ public final class AppState {
             }
 
             if (!mainLatest.isReady || engineRejectedModels), !installCancelRequested {
-                let speakerOffset: Int64 = needsSpeaker ? self.diarizationModelBytes : 0
+                let speakerOffset = ModelPairState.completedSpeakerOffset(
+                    neededSpeaker: needsSpeaker,
+                    speakerState: latestSpeaker,
+                    speakerTotalBytes: self.diarizationModelBytes
+                )
                 let states = await store.states()
                 let monitor = Task { @MainActor in
                     for await state in states {
@@ -10686,6 +10706,7 @@ public final class AppState {
                 // Up to 0.76 the switch of the lips outlived the voice that was deleted. A new voice
                 // alone opens no camera: whoever wants it says so, or reads into it now.
                 if !knowsVoice, readsMyLips, !lipsWereAskedFor, !isReadingLines { turnOffLips() }
+                if !isReadingLines || readingLesson?.knowsMouth != true { forgetYourMouth() }
                 voiceLockProfiles = [key: profile]
                 clearVoiceCleanerOwner()
                 try? threeMicDirectionStore?.clear()
@@ -11291,6 +11312,13 @@ public final class AppState {
 
         engineWarmupTaskRevision &+= 1
         let revision = engineWarmupTaskRevision
+        if transcriber != nil, modelState.isReady {
+            isEngineReady = false
+            isPreparingEngine = true
+            if engineWarmupRetryTask == nil, preparationTimer == nil {
+                beginPreparationCountdown(phase: .loadingRecognizer)
+            }
+        }
         let task = Task { @MainActor [weak self] in
             guard let self else { return EngineWarmupOutcome.skipped }
             return await self.performEngineWarmup()
@@ -11299,6 +11327,10 @@ public final class AppState {
         let outcome = await task.value
         if engineWarmupTaskRevision == revision {
             engineWarmupTask = nil
+            if engineWarmupRetryTask == nil, !preparationContinues(after: outcome) {
+                isPreparingEngine = false
+                endPreparationCountdown()
+            }
         }
 
         if allowAutomaticRetry, preparationContinues(after: outcome) {
@@ -11327,7 +11359,7 @@ public final class AppState {
         // The retry loop owns one continuous countdown across its waits; a
         // lone attempt owns its own. Whoever owns it also ends it, so the
         // indicator never blinks between two attempts of the same preparation.
-        if engineWarmupRetryTask == nil {
+        if engineWarmupRetryTask == nil, preparationTimer == nil {
             beginPreparationCountdown(phase: .loadingRecognizer)
         }
         defer {

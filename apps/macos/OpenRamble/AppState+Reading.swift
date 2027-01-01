@@ -62,7 +62,7 @@ extension AppState {
         let isFirst = !knowsVoice, input = preferredInputDeviceID
         let level = Task { await Self.inputLevel(of: input) }
         readingLesson = ReadingLesson(
-            reading, knowsMouth: resolvedLipTakeCoordinator().remembersMouth,
+            reading, knowsMouth: knowsVoice && resolvedLipTakeCoordinator().remembersMouth,
             surroundings: .init(
                 voice: voiceOfSound ?? { [speakerDiarizer] in
                     await speakerDiarizer.voiceEmbedding(samples: $0, modelDirectory: folder)
@@ -88,7 +88,11 @@ extension AppState {
                 },
                 keepWhisper: { [weak self] in self?.saveExtraVoiceMark($0) == true },
                 lips: { [weak self] in await self?.sentence(onLips: $0, in: $1) },
-                meetMouth: { [weak self] in self?.resolvedLipTakeCoordinator().meetMouth() },
+                meetMouth: { [weak self] in
+                    // A film may finish after a lesson that saved no voice.
+                    guard let self, self.isReadingLines || self.knowsVoice else { return }
+                    self.resolvedLipTakeCoordinator().meetMouth()
+                },
                 isOver: { [weak self] in self?.endReading($0) }
             )
         )
@@ -112,6 +116,7 @@ extension AppState {
     }
 
     private func endReading(_ how: ReadingLesson.End) {
+        if !knowsVoice, resolvedLipTakeCoordinator().remembersMouth { forgetYourMouth() }
         if how == .left || how == .notHeard, knowsVoice, !hasWhisperedVoiceMark {
             defaults.set(true, forKey: Self.passedOverWhisperKey)
         }

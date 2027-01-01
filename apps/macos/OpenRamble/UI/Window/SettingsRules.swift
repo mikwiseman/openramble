@@ -206,12 +206,33 @@ enum VoiceNames {
 
 /// Keys that another row has, with the name of that row.
 enum ShortcutPlan {
-    static func taken(_ all: [(row: Setting, keys: KeyCombination?)], except own: Setting) -> [KeyCombination: String] {
-        var taken: [KeyCombination: String] = [:]
+    /// Menu shortcuts in `AppCommands` whose modifiers are accepted by the global
+    /// shortcut recorder, so binding them would collide while Ramble is in front.
+    static func menuShortcuts(language: AppLanguage? = nil) -> [KeyCombination: String] {
+        let current = language ?? L10n.shared.language
+        var reserved: [KeyCombination: String] = [
+            .controlCommandS: L10n.mac("Show or hide the list", language: current),
+        ]
+        if let voice = VoiceControlSheet.menuTitle(for: current) {
+            reserved[.shiftCommandK] = voice
+        }
+        return reserved
+    }
+
+    static func taken(
+        _ all: [(row: Setting, keys: KeyCombination?)],
+        except own: Setting,
+        including extra: [KeyCombination: String] = [:]
+    ) -> [KeyCombination: String] {
+        var taken = extra
         for (row, keys) in all where row != own {
             if let keys { taken[keys] = row.title }
         }
         return taken
+    }
+
+    static func isUsed(_ keys: KeyCombination, in all: [(row: Setting, keys: KeyCombination?)]) -> Bool {
+        all.contains { $0.keys == keys }
     }
 }
 

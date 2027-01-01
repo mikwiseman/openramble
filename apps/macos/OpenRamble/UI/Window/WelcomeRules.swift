@@ -47,6 +47,10 @@ struct WelcomeStep: Equatable {
     let acts: [Act]
     /// What has to be done next is a switch in System Settings, so its row is shown.
     var showsTheSwitch: Bool { acts.contains(.allowTyping) || acts.contains(.typingSettings) }
+    /// Shown whenever "Already on? Repair" is disabled during a model download.
+    var repairLaterNote: String? {
+        acts.contains(.repairLater) ? L10n.tr("Available once the model has downloaded.") : nil
+    }
 
     static func microphone(isGranted: Bool, isRefused: Bool) -> WelcomeStep {
         if isGranted { return WelcomeStep(hint: L10n.mac("The microphone"), isDone: true, acts: []) }
@@ -62,9 +66,13 @@ struct WelcomeStep: Equatable {
         _ state: AccessibilityPermissionState, returnedWithoutGrant: Bool, modelState: ModelState
     ) -> WelcomeStep {
         // Before a press, what comes next: a name of macOS helps nobody to find the switch.
-        let status = PermissionStatus.accessibility(state: state, detail: state == .granted
-            ? L10n.mac("In macOS it’s called Accessibility.")
-            : L10n.mac("macOS opens System Settings. Switch Ramble on there."))
+        let status = PermissionStatus.accessibility(
+            state: state,
+            detail: state == .granted
+                ? L10n.mac("In macOS it’s called Accessibility.")
+                : L10n.mac("macOS opens System Settings. Switch Ramble on there."),
+            returnedWithoutGrant: returnedWithoutGrant
+        )
         let canRepair = AccessibilityRepairLink.isEnabled(modelState: modelState)
         let acts: [Act] = switch state {
         case .granted, .repairing: []
@@ -283,6 +291,17 @@ enum WelcomeTrialRules {
         !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// Whether the scratchpad editor should claim keyboard focus when entering
+    /// dictation mode or returning from another app such as System Settings.
+    static func shouldFocusPad(
+        mode: Mode,
+        isCovered: Bool,
+        hasSentence: Bool = false,
+        isEditorFocused: Bool = false
+    ) -> Bool {
+        mode == .dictation && !isCovered && !hasSentence && !isEditorFocused
+    }
+
     static func lead(
         mode: Mode,
         hasSentence: Bool,
@@ -291,7 +310,8 @@ enum WelcomeTrialRules {
         isHandsFree: Bool,
         hotkeyInSentence: String,
         hotkeyShort: String,
-        isRightOfSpace: Bool = false
+        isRightOfSpace: Bool = false,
+        macUsesHotkeyToo: Bool = false
     ) -> String {
         if let live = HomeWords.whileTaking(dictationState, isHandsFree: isHandsFree, key: hotkeyInSentence) {
             return live
@@ -310,6 +330,7 @@ enum WelcomeTrialRules {
         if let missed { return missed }
         switch mode {
         case .dictation:
+            if macUsesHotkeyToo { return L10n.mac("Your Mac uses this key too.") }
             return isRightOfSpace
                 ? L10n.mac("The key is to the right of the space bar. Let go when you are done.")
                 : L10n.mac("Let go when you are done. Your words appear below.")
@@ -330,13 +351,17 @@ enum WelcomeTrialRules {
         isHandsFree: Bool,
         hotkeyInSentence: String,
         hotkeyShort: String,
-        isRightOfSpace: Bool = false
+        isRightOfSpace: Bool = false,
+        macUsesHotkeyToo: Bool = false
     ) -> String {
         if let live = HomeWords.whileTaking(dictationState, isHandsFree: isHandsFree, key: hotkeyInSentence) {
             return live
         }
         // What went wrong comes before what to do: the title still says that.
         if !hasSentence, let missed { return missed }
+        if !hasSentence, mode == .dictation, macUsesHotkeyToo, dare.line == nil {
+            return L10n.mac("Your Mac uses this key too.")
+        }
         switch dare {
         case .whisper:
             return hasSentence
@@ -385,7 +410,9 @@ enum WelcomeTrialRules {
     /// Why nothing stands in the pad. Where the recording of an ordinary take went is
     /// no matter here: what is only tried out isn't kept.
     static func missed(_ notice: DictationNotice) -> String {
-        notice.kind == .info && !notice.isOtherVoice && !notice.offersLouderMicrophone ? noWords : notice.message
+        notice.kind == .info && notice.topic != .tooShort && !notice.isOtherVoice && !notice.offersLouderMicrophone
+            ? noWords
+            : notice.message
     }
 
     /// Why nothing stands in the pad after a try, and what to do another way. `nil` as
@@ -395,7 +422,7 @@ enum WelcomeTrialRules {
         obstacle: LipsReport.Obstacle? = nil
     ) -> String? {
         // Something to press or to repair comes first: without it nothing else helps.
-        if let notice, notice.kind != .info || notice.offersLouderMicrophone || notice.isOtherVoice {
+        if let notice, notice.kind != .info || notice.topic == .tooShort || notice.offersLouderMicrophone || notice.isOtherVoice {
             return missed(notice)
         }
         guard notice != nil || hasTried else { return nil }

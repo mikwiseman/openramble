@@ -34,9 +34,30 @@ struct PermissionStatus: Equatable {
         explicitActionTitle = actionTitle
     }
 
+    static func microphone(
+        granted: Bool,
+        refused: Bool,
+        detail: String
+    ) -> PermissionStatus {
+        if granted {
+            return PermissionStatus(title: L10n.tr("Microphone"), detail: detail, granted: true)
+        }
+        if refused {
+            return .init(
+                title: L10n.tr("Microphone"),
+                detail: L10n.tr("The microphone is off for Ramble."),
+                granted: false,
+                value: L10n.tr("Permission not granted"),
+                actionTitle: L10n.tr("Open System Settings")
+            )
+        }
+        return PermissionStatus(title: L10n.tr("Microphone"), detail: detail, granted: false)
+    }
+
     static func accessibility(
         state: AccessibilityPermissionState,
-        detail: String
+        detail: String,
+        returnedWithoutGrant: Bool = false
     ) -> PermissionStatus {
         switch state {
         case .denied:
@@ -50,7 +71,9 @@ struct PermissionStatus: Equatable {
         case .waitingForSettings:
             return .init(
                 title: L10n.tr("Accessibility"),
-                detail: L10n.tr("Turn on Ramble in the System Settings window that just opened, then come back here."),
+                detail: returnedWithoutGrant
+                    ? detail
+                    : L10n.tr("Turn on Ramble in the System Settings window that just opened, then come back here."),
                 granted: false,
                 value: L10n.tr("Waiting for permission in System Settings"),
                 actionTitle: L10n.tr("Open System Settings")

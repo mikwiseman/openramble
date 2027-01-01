@@ -279,6 +279,7 @@ pub struct Capture {
     sample_rate: u32,
     channels: u16,
     device_uid: Option<String>,
+    device_name: Option<String>,
 }
 
 fn input_stream<T: SizedSample>(
@@ -383,6 +384,7 @@ impl Capture {
         let (heard, (buffer, hearing)) = (open.heard, open.with);
         let sample_rate = heard.config.sample_rate();
         let device_uid = heard.uid;
+        let device_name = heard.name;
         // Only now is it certain which microphone hears, and at what rate.
         let mut whole = match pieces {
             Some((make_cuts, make_sink)) => TakeBuffer::with_segmenter(
@@ -407,6 +409,7 @@ impl Capture {
             sample_rate,
             channels: heard.config.channels(),
             device_uid,
+            device_name,
         })
     }
 
@@ -454,6 +457,11 @@ impl Capture {
         self.device_uid.as_deref()
     }
 
+    /// Display name of the exact microphone that was opened for this capture.
+    pub fn device_name(&self) -> Option<&str> {
+        self.device_name.as_deref()
+    }
+
     /// How loud the last twelfth of a second was, from 0 to 1. Drawn by the
     /// take block while it listens; never kept.
     pub fn level(&self) -> f32 {
@@ -487,6 +495,7 @@ impl Capture {
             sample_rate,
             channels: 1,
             device_uid: None,
+            device_name: None,
         }
     }
 

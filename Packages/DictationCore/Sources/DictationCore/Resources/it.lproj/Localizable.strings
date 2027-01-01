@@ -119,7 +119,7 @@
 "Move recording to Trash" = "Sposta la registrazione nel Cestino";
 "Move selected recordings to Trash" = "Sposta le registrazioni selezionate nel Cestino";
 "Move to Trash" = "Sposta nel Cestino";
-"Neither you nor the others in this call were recorded." = "In questa chiamata non siete stati registrati né tu né gli altri.";
+"Neither you nor the others in this call were recorded." = "Non sono stati registrati né il tuo microfono né l’audio di questo Mac.";
 "No display available" = "Nessuno schermo disponibile";
 "No recording is running." = "Nessuna registrazione in corso.";
 "No recordings kept yet." = "Ancora nessuna registrazione salvata.";
@@ -132,15 +132,15 @@
 "Not enough free space to record. Free up at least 500 MB and try again." = "Spazio insufficiente per registrare. Libera almeno 500 MB e riprova.";
 "Not transcribed" = "Non trascritto";
 "Nothing dictated yet." = "Ancora nessuna dettatura.";
-"No sound comes from your microphone. Maybe another app is using it, or it’s muted. The others in the call are still being recorded." = "Dal tuo microfono non arriva alcun suono. Forse lo usa un’altra app, oppure è disattivato. Gli altri in chiamata continuano a essere registrati.";
+"No sound comes from your microphone. Maybe another app is using it, or it’s muted. The others in the call are still being recorded." = "Dal tuo microfono non arriva alcun suono. Forse lo usa un’altra app, oppure è disattivato.";
 "Nothing to import. Every phrase in the file is already in the dictionary." = "Niente da importare. Tutte le frasi del file sono già nel dizionario.";
 "Nothing to import." = "Niente da importare.";
 "Nothing to transcribe" = "Niente da trascrivere";
 "Notices your dictation key and types the finished text at your cursor." = "Rileva il tasto di dettatura e scrive il testo finito nel punto del cursore.";
 "Off" = "Disattivato";
 "On an external keyboard without a 🌐 key, dictation won't start at all." = "Su una tastiera esterna senza tasto 🌐 la dettatura non partirà affatto.";
-"Only your microphone is being recorded" = "Viene registrato solo il tuo microfono";
-"Only your microphone was recorded. The others in this call weren’t." = "È stato registrato solo il tuo microfono. Gli altri in questa chiamata no.";
+"Only your microphone is being recorded" = "Nessun audio da questo Mac";
+"Only your microphone was recorded. The others in this call weren’t." = "L’audio di questo Mac non è stato registrato.";
 "Open System Settings" = "Apri Impostazioni di Sistema";
 "Opens the folder with the saved sound" = "Apre la cartella con l’audio salvato";
 "Others" = "Altri";
@@ -249,12 +249,12 @@
 "The microphone you chose isn't connected. Dictation is using the system default." = "Il microfono scelto non è collegato. La dettatura usa quello predefinito di sistema.";
 "The speech model didn’t start. Download it again: %@ MB." = "Il modello vocale non si è avviato. Scaricalo di nuovo: %@ MB.";
 "The model's file list is corrupted: %@" = "L'elenco dei file del modello è danneggiato: %@";
-"The others in the call are being recorded." = "Gli altri in chiamata vengono registrati.";
-"The others in the call aren’t being recorded." = "Gli altri in chiamata non vengono registrati.";
-"The others in the call aren’t being recorded (%@). Only your microphone is." = "Gli altri in chiamata non vengono registrati (%@). Viene registrato solo il tuo microfono.";
-"The others in this call were recorded. Your microphone wasn’t." = "Gli altri in questa chiamata sono stati registrati. Il tuo microfono no.";
-"The others went quiet %@ ago" = "Gli altri non si sentono da %@";
-"The others in the call went quiet." = "Gli altri in chiamata non si sentono più.";
+"The others in the call are being recorded." = "L’audio di questo Mac viene registrato.";
+"The others in the call aren’t being recorded." = "Nessun audio da questo Mac.";
+"The others in the call aren’t being recorded (%@). Only your microphone is." = "Nessun audio da questo Mac (%@).";
+"The others in this call were recorded. Your microphone wasn’t." = "È stato registrato l’audio di questo Mac, ma non il tuo microfono.";
+"The others went quiet %@ ago" = "Da %@ non arriva audio da questo Mac";
+"The others in the call went quiet." = "Non arriva più audio da questo Mac.";
 "The recording could not be read. %@" = "Impossibile leggere la registrazione. %@";
 "The recording ended, but it couldn’t be saved: %@" = "La registrazione è terminata, ma non è stato possibile salvarla: %@";
 "The recording is in an unexpected format." = "La registrazione è in un formato imprevisto.";
@@ -263,7 +263,7 @@
 "The rest of this recording is being transcribed. The audio is complete." = "Il resto di questa registrazione è in trascrizione. L'audio è completo.";
 "The speech model isn't ready yet." = "Il modello vocale non è ancora pronto.";
 "The transcript can't be saved. The recording continues." = "Impossibile salvare la trascrizione. La registrazione continua.";
-"Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Il loro audio è salvato, quindi non si è perso nulla. Ramble lo elimina dopo sette giorni.";
+"Their sound is saved, so nothing is lost. Ramble deletes it after seven days." = "Quando è aperto, Ramble elimina le registrazioni più vecchie di 7 giorni. Se la cartella si riempie, può eliminarle prima.";
 "This Mac can't record other apps' audio" = "Questo Mac non può registrare l'audio di altre app";
 "This Mac restricts camera access. Turn off the bubble to record your screen." = "Questo Mac limita l'accesso alla fotocamera. Disattiva la bolla per registrare lo schermo.";
 "This copy of Ramble can’t check that updates are genuine, so it doesn’t update itself. Download Ramble again from ramble.is." = "Questa copia di Ramble non può verificare che gli aggiornamenti siano autentici, quindi non si aggiorna da sola. Scarica di nuovo Ramble da ramble.is.";
@@ -296,7 +296,7 @@
 "Your display" = "Il tuo schermo";
 "Your microphone isn’t being recorded." = "Il tuo microfono non viene registrato.";
 "Your microphone isn’t being recorded" = "Il tuo microfono non viene registrato";
-"Your microphone isn’t being recorded (%@). The others in the call still are." = "Il tuo microfono non viene registrato (%@). Gli altri in chiamata continuano a essere registrati.";
+"Your microphone isn’t being recorded (%@). The others in the call still are." = "Il tuo microfono non viene registrato (%@).";
 "Your microphone wasn’t recorded." = "Il tuo microfono non è stato registrato.";
 "Your microphone went quiet %@ ago" = "Il tuo microfono non si sente da %@";
 "Your microphone went quiet." = "Il tuo microfono non si sente più.";
@@ -547,7 +547,7 @@
 "Ramble: paused" = "Ramble: in pausa";
 "Ramble: ready to dictate" = "Ramble: pronto per dettare";
 "Ramble: recording" = "Ramble: registrazione in corso";
-"Ramble: recording, but not the others in the call" = "Ramble: registrazione in corso, ma senza gli altri in chiamata";
+"Ramble: recording, but not the others in the call" = "Ramble: registrazione in corso · Nessun audio da questo Mac";
 "Ramble: recording, but not your microphone" = "Ramble: registrazione in corso, ma senza il tuo microfono";
 "Ramble: setup needed" = "Ramble: configurazione necessaria";
 "Ramble: turning on the microphone" = "Ramble: attivazione del microfono";
@@ -623,7 +623,7 @@
 "The unfinished dictation was empty, so it was deleted." = "La dettatura non completata era vuota, quindi è stata eliminata.";
 "There is no recent dictation to continue." = "Non c'è una dettatura recente da continuare.";
 "Bookmark added at %@." = "Segnalibro aggiunto a %@.";
-"Unfinished dictations are safe. For seven days you’ll find them in the menu under Recovered Recordings." = "Le dettature non completate sono al sicuro. Per sette giorni le trovi nel menu, in “Registrazioni recuperate”.";
+"Unfinished dictations are safe. For seven days you’ll find them in the menu under Recovered Recordings." = "Trovi le dettature non completate nel menu, in “Registrazioni recuperate”.";
 "Translation runs on this Mac. Download the languages once in System Settings → General → Language & Region." = "La traduzione avviene su questo Mac. Scarica le lingue una volta in Impostazioni di Sistema → Generali → Lingua e zona.";
 "Translation needs macOS 15 or later." = "La traduzione richiede macOS 15 o successivo.";
 "Download this language first in System Settings → General → Language & Region." = "Scarica prima questa lingua in Impostazioni di Sistema → Generali → Lingua e zona.";
@@ -672,7 +672,7 @@
 "Yes, the same" = "Sì, lo stesso";
 "Last synced: %@" = "Ultima sincronizzazione: %@";
 "Now answer on %@." = "Ora rispondi su %@.";
-"Allow Ramble to use your local network in Settings." = "Consenti a Ramble di usare la rete locale in Impostazioni.";
+"Allow Ramble to use your local network in Settings." = "Consenti a Ramble di usare la rete locale in Impostazioni di Sistema.";
 "Me" = "Io";
 "Not recognized" = "Non riconosciuto";
 "The recording, moment by moment" = "La registrazione, momento per momento";
@@ -697,7 +697,7 @@
 "Save picture" = "Salva immagine";
 "Couldn’t save the file" = "Impossibile salvare il file";
 "Coffee machines, open offices and trains are all fine by me." = "Macchine del caffè, uffici aperti e treni per me vanno benissimo.";
-"I talk, Ramble types, and the room stays out of it." = "Io parlo, Ramble scrive e la stanza resta fuori.";
+"I talk, Ramble types, and the room stays out of it." = "Io parlo, Ramble scrive e il rumore di fondo resta fuori.";
 "This is my voice on an ordinary day, at an ordinary pace." = "Questa è la mia voce in un giorno normale, a un ritmo normale.";
 "When someone else speaks, leave their words where they are." = "Quando parla qualcun altro, lascia le sue parole dove sono.";
 "Ramble can’t tell your voice from others now. Look at “My voice” in Settings." = "Ora Ramble non distingue la tua voce dalle altre. Controlla “La mia voce” in Impostazioni.";
@@ -726,7 +726,7 @@
 "Speak in your other language — read anything nearby, or say what you did today." = "Parla nell’altra tua lingua: leggi qualcosa qui intorno o racconta cosa hai fatto oggi.";
 "This is my quiet voice, late at night or close to the screen." = "Questa è la mia voce bassa, a tarda notte o vicino allo schermo.";
 "To leave out other voices, Ramble needs to hear you read once more. It takes 15 seconds." = "Per escludere le altre voci, Ramble deve sentirti leggere ancora una volta. Ci vogliono 15 secondi.";
-"When I whisper to myself, keep my words and leave the room out." = "Quando sussurro tra me e me, tieni le mie parole e lascia la stanza fuori.";
+"When I whisper to myself, keep my words and leave the room out." = "Quando sussurro tra me e me, scrivi le mie parole e ignora il rumore di fondo.";
 "Whisper a little closer to the microphone." = "Sussurra un po’ più vicino al microfono.";
 "Whisper again" = "Sussurra di nuovo";
 "Whisper again…" = "Sussurra di nuovo…";
@@ -799,7 +799,7 @@
 "Your voice wasn't heard. Not pasted." = "La tua voce non si è sentita. Non incollato.";
 
 /* LoudEmptyTake */
-"Read it again" = "Rileggi";
+"Read it again" = "Trascrivi di nuovo";
 "Transcribe anyway" = "Trascrivi comunque";
 
 /* WhisperLessonFlow & UntaughtWhisperTake */

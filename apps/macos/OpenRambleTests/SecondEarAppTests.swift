@@ -664,6 +664,22 @@ final class SecondEarAppTests: XCTestCase {
         XCTAssertTrue(ears.isShown(.russian))
     }
 
+    /// On a capable Mac whose system and keyboards have no "en" code (for instance German only),
+    /// Settings still offers the English model row, while Home does not offer it unasked.
+    func testEnglishModelRowIsShownOnACapableMacWithoutAnEnglishKeyboard() async throws {
+        try skipOnIntel()
+        let state = try await started()
+        state.secondEars.person = { ([], ["de-DE"]) }
+        await state.secondEars.refresh()
+        XCTAssertTrue(state.secondEars.isShown(.english))
+        XCTAssertFalse(state.secondEars.isShown(.russian))
+        XCTAssertEqual(state.secondEars.offered, [])
+
+        // Still hidden on an 8 GB Mac that cannot run two models at once.
+        state.secondEars.memory = 8 << 30
+        XCTAssertFalse(state.secondEars.isShown(.english))
+    }
+
     func testAFailedDownloadSaysSoUntilItIsTriedAgain() async throws {
         let ears = try publishedEars()
         await ears.refresh()

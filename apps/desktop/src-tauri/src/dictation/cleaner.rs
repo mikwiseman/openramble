@@ -1477,8 +1477,10 @@ impl CleanerSlot {
                             )
                             .ok()?;
                         let text = reading.usable_text()?;
-                        (!stop.stopped() && !leading_english::runaway(text, samples.len()))
-                            .then(|| text.to_string())
+                        (!stop.stopped()
+                            && !leading_english::runaway(text, samples.len())
+                            && !leading_english::loops(text))
+                        .then(|| text.to_string())
                     })
                     .filter(|_| model.current())
                 })();
@@ -1651,8 +1653,9 @@ fn committed_pieces(clauses: &[StreamClause]) -> Vec<EarlyPiece> {
         .iter()
         .map(|c| EarlyPiece {
             end_samples: c.end_sample,
-            text: (!leading_english::runaway(&c.text, c.end_sample.saturating_sub(c.start_sample)))
-                .then(|| c.text.clone()),
+            text: (!leading_english::runaway(&c.text, c.end_sample.saturating_sub(c.start_sample))
+                && !leading_english::loops(&c.text))
+            .then(|| c.text.clone()),
             is_taught: false,
             ending: Border::Cut,
         })
@@ -1683,6 +1686,7 @@ where
     if end > sample_count
         || final_words.last()?.end_ms.max(0) as usize * 16 > end
         || leading_english::runaway(&streamed.full_text, end)
+        || leading_english::loops(&streamed.full_text)
     {
         return None;
     }
@@ -1849,7 +1853,7 @@ where
             .collect::<Vec<_>>()
             .join(" ");
         let range = leading_english::place(piece.time, sample_count);
-        let answer = read_piece(range, &guess);
+        let answer = read_piece(range, &guess).filter(|a| !leading_english::loops(&a.text));
         let ending = if piece.words.end < final_words.len() {
             Border::Cut
         } else {
@@ -2501,5 +2505,93 @@ mod tests {
         assert!(res.is_none());
         assert!(t0.elapsed() < Duration::from_millis(300));
         assert!(stop.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn looping_english_stream_output_is_rejected_below_runaway_rate() {
+        // 20 words in 10 seconds = 2 words/sec (far below the 8 words/sec runaway cap),
+        // but a 4-word circle repeated 5 times must still be rejected as a loop.
+        let raw = "we should check the draft on monday then check the draft on tuesday \
+                   then check the draft on wednesday and finish";
+        let words = timed_words(raw);
+        let pipe = TextPipeline {
+            mode: PromptMode::Prose,
+            ..Default::default()
+        };
+        let first_run = pipe.run(raw);
+        let loop_text = "Check the draft now. ".repeat(5).trim().to_string();
+        let streamed = StreamedEnglish {
+            full_text: loop_text.clone(),
+            clauses: vec![StreamClause {
+                start_sample: 0,
+                end_sample: 10 * 16_000,
+                text: loop_text.clone(),
+            }],
+        };
+        let pieces = committed_pieces(&streamed.clauses);
+        assert_eq!(
+            pieces[0].text, None,
+            "committed_pieces must drop a looping clause"
+        );
+        // Even with a taught reading (which trusts edit-distance <= 60%), a looping
+        // Scribe output must never replace the first recognizer's words.
+        let mut taught_loop = evaluate_pieces(
+            raw,
+            &words,
+            &words,
+            true,
+            true,
+            false,
+            10 * 16_000,
+            &pipe,
+            &first_run,
+            350,
+            || 100,
+            &[],
+            |_, _| {
+                Some(EnglishRead {
+                    text: "Check the draft on check the draft on check the draft on \
+                           check the draft on check the draft on."
+                        .into(),
+                    taught: true,
+                })
+            },
+        );
+        // Directly check streamed path too when anchor words align with a circle.
+        let anchor_raw = "we check the draft now and send the file soon then check the draft now \
+                          and review the plan today";
+        let anchor_words = timed_words(anchor_raw);
+        let anchor_first = pipe.run(anchor_raw);
+        let anchor_loop = "Check the draft now. ".repeat(5).trim().to_string();
+        let anchor_streamed = StreamedEnglish {
+            full_text: anchor_loop.clone(),
+            clauses: vec![StreamClause {
+                start_sample: 0,
+                end_sample: 10 * 16_000,
+                text: anchor_loop,
+            }],
+        };
+        let from_stream = evaluate_english_writing_from_stream(
+            anchor_raw,
+            &anchor_words,
+            &anchor_words,
+            false,
+            false,
+            false,
+            10 * 16_000,
+            &anchor_streamed,
+            &pipe,
+            &anchor_first,
+            350,
+            || 100,
+        );
+        assert!(
+            from_stream.is_none(),
+            "looping streamed English must be rejected"
+        );
+        assert!(
+            taught_loop.take().is_none(),
+            "looping taught English piece must be rejected"
+        );
     }
 }

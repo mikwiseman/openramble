@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Pripravené. Podržte %@ a hovorte.";
 "Listening. Press %@ to finish." = "Počúvam. Na ukončenie stlačte %@.";
 "Paused. Press %@ to finish." = "Pozastavené. Na ukončenie stlačte %@.";
-"only your microphone" = "len váš mikrofón";
+"only your microphone" = "bez zvuku Macu";
 "not your microphone" = "bez vášho mikrofónu";
 "no sound coming in" = "neprichádza žiadny zvuk";
 
@@ -108,7 +108,7 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Vymazať staršie diktáty?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Ak nevznikol žiadny text, zvuk môže zostať, kým Ramble neukončíte. Nedokončené diktáty čakajú v menu pod „Obnovené nahrávky“. Ramble ich vymaže po 7 dňoch, alebo keď ho nabudúce otvoríte.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Ak nevznikol žiadny text, zvuk môže zostať, kým Ramble neukončíte. Nedokončené diktáty čakajú v menu pod „Obnovené nahrávky“. Keď je Ramble spustený, vymaže nahrávky staršie ako 7 dní. Ak sa priečinok zaplní, môže ich vymazať aj skôr.";
 "This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "Vymažú sa uložené diktáty aj so zvukom vrátane pripnutých diktátov a zvuku v priečinku „Obnovené nahrávky“.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "Diktáty staršie ako %@ aj ich nahrávky sa z tohto Macu odstránia. Pripnuté zostanú.";
 "Export or delete" = "Exportovať alebo vymazať";
@@ -180,7 +180,7 @@
 "my voice" = "s mojím hlasom";
 "no voice" = "bez hlasu";
 "the Mac’s sound" = "so zvukom Macu";
-"no sound" = "bez zvuku";
+"no sound" = "bez zvuku Macu";
 "my camera" = "s mojou kamerou";
 "no camera" = "bez kamery";
 
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "„Nikto iný to nemusí počuť.“";
 "Whispering works in any app, too." = "Šepkať môžete tiež v každej aplikácii.";
 "Lip reading added the underlined words." = "Podčiarknuté slová doplnilo odčítavanie z pier.";
-"Lip reading took out words that someone else said." = "Odčítavanie z pier odstránilo slová, ktoré povedal niekto iný.";
+"Lip reading took out words that someone else said." = "Pri odčítavaní z pier sa vynechali niektoré slová.";
 "Lip reading changed nothing this time." = "Odčítavanie z pier tentoraz nič nezmenilo.";
 "That was your normal voice, not a whisper. Try again, softer." = "To bol váš bežný hlas, nie šepot. Skúste to znova, tichšie.";
 "Add my whisper" = "Pridať môj šepot";

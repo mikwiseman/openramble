@@ -279,10 +279,10 @@
     <string name="walk_title">Spacer</string>
     <string name="walk_pause_note">Nie słucha, dopóki nie wznowisz.</string>
     <string name="walk_flag_note">Oznacza ten moment w nagraniu.</string>
-    <string name="walk_last_flag">Ostatni znacznik: %1$s</string>
+    <string name="walk_last_flag">Ostatnia zakładka: %1$s</string>
     <string name="walk_finish_note">Przestaje słuchać i zapisuje Twoje słowa.</string>
-    <string name="moment_flag">Znacznik</string>
-    <string name="flags_count">Znaczniki: %1$d</string>
+    <string name="moment_flag">Zakładka</string>
+    <string name="flags_count">Zakładki: %1$d</string>
     <string name="history_flagged">Oznaczone</string>
     <string name="stats_title">Twoje liczby</string>
     <string name="take_parts">Części: %1$d</string>

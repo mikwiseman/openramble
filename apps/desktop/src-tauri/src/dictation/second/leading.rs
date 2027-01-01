@@ -429,7 +429,10 @@ pub(in crate::dictation) fn write(
             .map(|w| w.text.as_str())
             .collect::<Vec<_>>()
             .join(" ");
-        if super::desktop_language(&text) != Some(Language::Russian) {
+        if super::desktop_language(&text) != Some(Language::Russian)
+            || leading_english::runaway(&text, only.range.len())
+            || leading_english::loops(&text)
+        {
             return None;
         }
         (text, words)
@@ -443,6 +446,9 @@ pub(in crate::dictation) fn write(
         let out = ramble_text::leading_parts::write(parts, first, &keeping)?;
         if out.words.is_empty() {
             return Some((String::new(), Vec::new()));
+        }
+        if leading_english::loops(&out.text) {
+            return None;
         }
         (out.text, out.words)
     };
@@ -519,5 +525,78 @@ mod tests {
         assert!(write(&[part("hello")], &[], "", &pipeline, true).is_none());
         assert!(write(&[part("...")], &[], "", &pipeline, true).is_none());
         assert!(write(&[part("привет")], &[], "", &pipeline, true).is_some());
+    }
+
+    #[test]
+    fn looping_and_runaway_russian_helper_output_is_rejected() {
+        let pipeline = ramble_text::TextPipeline::default();
+        let make_words = |tokens: &[&str], step: f64| -> Vec<HeardWord> {
+            tokens
+                .iter()
+                .enumerate()
+                .map(|(i, text)| HeardWord {
+                    text: (*text).into(),
+                    start: i as f64 * step,
+                    end: (i as f64 + 0.8) * step,
+                    certainty: Some(0.95),
+                })
+                .collect()
+        };
+
+        // 1. Empty-take recovery: a 4-word phrase repeated 5 times in 5 seconds (4 words/sec).
+        let circle: Vec<&str> = ["мы", "должны", "отправить", "документ"]
+            .into_iter()
+            .cycle()
+            .take(20)
+            .collect();
+        let looping_empty = Part {
+            range: 0..(5 * 16_000),
+            pieces: vec![make_words(&circle, 0.25)],
+            lock: [0.6, 0.5, -1., 1.].repeat(62),
+        };
+        assert!(
+            write(&[looping_empty], &[], "", &pipeline, true).is_none(),
+            "looping helper output must not fill an empty Russian take"
+        );
+
+        // 2. Empty-take recovery: runaway word rate (> 8 words/sec, 12 words in 1 second).
+        let fast = [
+            "один",
+            "два",
+            "три",
+            "четыре",
+            "пять",
+            "шесть",
+            "семь",
+            "восемь",
+            "девять",
+            "десять",
+            "одиннадцать",
+            "двенадцать",
+        ];
+        let runaway_empty = Part {
+            range: 0..16_000,
+            pieces: vec![make_words(&fast, 0.08)],
+            lock: [0.6, 0.5, -1., 1.].repeat(12),
+        };
+        assert!(
+            write(&[runaway_empty], &[], "", &pipeline, true).is_none(),
+            "runaway helper output must not fill an empty Russian take"
+        );
+
+        // 3. Non-empty take: Voice heard 5 real words; Locked Ear repeats them 5 times.
+        let first_tokens = ["мы", "должны", "отправить", "этот", "документ"];
+        let first = make_words(&first_tokens, 0.8);
+        let first_text = first_tokens.join(" ");
+        let looped_tokens: Vec<&str> = first_tokens.into_iter().cycle().take(25).collect();
+        let looping_led = Part {
+            range: 0..(5 * 16_000),
+            pieces: vec![make_words(&looped_tokens, 0.2)],
+            lock: [0.6, 0.5, -1., 1.].repeat(62),
+        };
+        assert!(
+            write(&[looping_led], &first, &first_text, &pipeline, false).is_none(),
+            "looping helper output must not replace a non-empty Russian dictation"
+        );
     }
 }

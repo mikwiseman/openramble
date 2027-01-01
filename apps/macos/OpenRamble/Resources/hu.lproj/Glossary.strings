@@ -5,7 +5,7 @@
 "Ready. Hold %@ and speak." = "Kész. Tartsa nyomva ezt: %@, és beszéljen.";
 "Listening. Press %@ to finish." = "Hallgatom. A befejezéshez nyomja meg ezt: %@.";
 "Paused. Press %@ to finish." = "Szüneteltetve. A befejezéshez nyomja meg ezt: %@.";
-"only your microphone" = "csak a mikrofonja";
+"only your microphone" = "a Mac hangja nélkül";
 "not your microphone" = "a mikrofonja nem rögzül";
 "no sound coming in" = "nem jön hang";
 
@@ -108,8 +108,8 @@
 
 /* SettingsPrivacy */
 "Delete older dictations?" = "Törli a régebbi diktálásokat?";
-"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Ha nem lett belőle szöveg, a hang a kilépésig megmaradhat. A befejezetlen diktálások a menüben, a „Helyreállított felvételek” alatt várnak. A Ramble 7 nap után törli őket, vagy amikor legközelebb megnyitja.";
-"This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "A mentett diktálások és hanganyaguk törlődnek, a rögzített diktálások és a „Helyreállított felvételek” mappában lévő hanganyagok is.";
+"If no text came out, the sound can stay until you quit Ramble. Unfinished dictations wait in the menu under Recovered Recordings. Ramble deletes them after 7 days, or when you next open it." = "Ha nem lett belőle szöveg, a hang a kilépésig megmaradhat. A befejezetlen diktálások a menüben, a „Helyreállított felvételek” alatt várnak. A Ramble futás közben törli a 7 napnál régebbi hangfelvételeket. Ha a mappa megtelik, erre korábban is sor kerülhet.";
+"This deletes saved dictations and their audio, including pinned dictations and audio in Recovered Recordings." = "A mentett diktálások és hanganyaguk törlődnek, a kitűzött diktálások és a „Helyreállított felvételek” mappában lévő hanganyagok is.";
 "Dictations older than %@ and their audio are removed from this Mac. Pinned ones stay." = "A diktálások és a hangjuk %@ maradnak ezen a Macen, a régebbiek törlődnek. A kitűzöttek megmaradnak.";
 "Export or delete" = "Exportálás vagy törlés";
 "Nothing yet" = "Még semmi";
@@ -180,7 +180,7 @@
 "my voice" = "a hangommal";
 "no voice" = "a hangom nélkül";
 "the Mac’s sound" = "a Mac hangjával";
-"no sound" = "hang nélkül";
+"no sound" = "a Mac hangja nélkül";
 "my camera" = "a kamerámmal";
 "no camera" = "kamera nélkül";
 
@@ -373,7 +373,7 @@
 "The last lesson made nothing better, so nothing changed." = "Az utolsó lecke semmin sem javított, ezért semmi sem változott.";
 "The last lesson broke off. Ramble tries again another night." = "Az utolsó lecke megszakadt. A Ramble egy másik éjjel újra megpróbálja.";
 "A lesson needs %@ GB of free space on this Mac." = "Egy leckéhez %@ GB szabad hely kell ezen a Macen.";
-"Ramble does not learn in Low Power Mode." = "A Ramble alacsony energiaellátású módban nem tanul.";
+"Ramble does not learn in Low Power Mode." = "A Ramble alacsony töltöttségű módban nem tanul.";
 "Deleting what Ramble learned" = "A megtanultak törlése";
 "Delete what it learned…" = "A megtanultak törlése…";
 "Delete what Ramble learned?" = "Törli, amit a Ramble megtanult?";
@@ -547,7 +547,7 @@
 "“Nobody else has to hear this.”" = "„Ezt senki másnak nem kell hallania.”";
 "Whispering works in any app, too." = "A suttogás is működik, bármelyik alkalmazásban.";
 "Lip reading added the underlined words." = "Az aláhúzott szavakat a szájról olvasás tette hozzá.";
-"Lip reading took out words that someone else said." = "A szájról olvasás kivett olyan szavakat, amelyeket valaki más mondott.";
+"Lip reading took out words that someone else said." = "A szájról olvasás kihagyott néhány szót.";
 "Lip reading changed nothing this time." = "A szájról olvasás ezúttal semmin sem változtatott.";
 "That was your normal voice, not a whisper. Try again, softer." = "Ez a rendes hangja volt, nem suttogás. Próbálja újra, halkabban.";
 "Add my whisper" = "Suttogásom hozzáadása";

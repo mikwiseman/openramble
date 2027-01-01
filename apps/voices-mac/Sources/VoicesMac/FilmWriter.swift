@@ -26,20 +26,23 @@ final class FilmWriter {
     }
 
     /// `time` is when the picture was taken, by the Mac's own clock. `hasFace` is nil where nobody looked for one.
-    func add(_ picture: CMSampleBuffer, at time: CMTime, hasFace: Bool?) {
-        guard input.isReadyForMoreMediaData else { return }
+    /// False where the encoder was still busy and the picture is not in the film.
+    @discardableResult
+    func add(_ picture: CMSampleBuffer, at time: CMTime, hasFace: Bool?) -> Bool {
+        guard input.isReadyForMoreMediaData else { return false }
         // The film counts from here, also if this picture then doesn't get into it.
         if first == nil {
             writer.startSession(atSourceTime: picture.presentationTimeStamp)
             first = time
         }
-        guard input.append(picture) else { return }
+        guard input.append(picture) else { return false }
         last = time
         pictures += 1
         if let hasFace {
             looks += 1
             faces += hasFace ? 1 : 0
         }
+        return true
     }
 
     func finish() async throws -> Film {

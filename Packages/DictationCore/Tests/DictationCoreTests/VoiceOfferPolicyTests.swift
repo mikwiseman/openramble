@@ -540,7 +540,7 @@ final class VoiceOfferPolicyTests: XCTestCase {
         )
         XCTAssertEqual(
             VoiceOfferCopy.message(for: .voice, language: .russian),
-            "Рядом говорил кто-то ещё. Добавьте свой голос, и Ramble не будет записывать большую часть чужих слов."
+            "Рядом говорил кто-то ещё. Добавьте свой голос, и Ramble будет убирать из текста большую часть чужих слов."
         )
         let english = VoiceOfferCopy.message(for: .firstWhisper, language: .english)
         XCTAssertEqual(english, "Whispering? Ramble makes fewer mistakes once it knows your whisper.")

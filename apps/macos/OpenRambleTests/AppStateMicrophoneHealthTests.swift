@@ -64,7 +64,7 @@ final class AppStateMicrophoneHealthTests: XCTestCase {
         XCTAssertEqual(filed.microphoneEverDeliveredAudio, false)
         XCTAssertEqual(
             RecordingsPlaceholder.degradedNote(for: filed),
-            "The others in this call were recorded. Your microphone wasn’t."
+            L10n.tr("The others in this call were recorded. Your microphone wasn’t.")
         )
         XCTAssertEqual(state.liveMicrophoneHealth, .idle)
     }

@@ -627,7 +627,7 @@ final class AppStateTranscriptTests: XCTestCase {
         try await waitUntil { state.transcribingRecordingID == nil }
         let filed = try XCTUnwrap(state.recordings.first)
         state.copyTranscript(filed.id)
-        XCTAssertEqual(harness.copied.last, "You · 00:00:00\nCopied.")
+        XCTAssertEqual(harness.copied.last, "00:00:00\nCopied.", "the page of a short note shows no name either")
     }
 
     func testCopyDuringRecordingIncludesBothSourcesAndThePendingParagraphWithoutStopping() async throws {

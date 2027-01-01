@@ -1,6 +1,7 @@
 import DictationCore
 import LocalASR
 import OpenRambleKit
+import SwiftUI
 import UIKit
 import XCTest
 @testable import OpenRamble
@@ -251,6 +252,21 @@ actor Counter {
 }
 
 final class IOSOnboardingTests: XCTestCase {
+    @MainActor
+    func testTheSpaceLeftOnThePhoneFitsInTheDownloadError() {
+        let message = ModelSetup.describe(.notEnoughDiskSpace(requiredBytes: 587_385_412, availableBytes: 200_000_000))
+        let room = CGSize(width: 375 - 2 * 20, height: 1000)
+        @MainActor
+        func height(_ view: some View) -> CGFloat {
+            UIHostingController(rootView: view.environment(\.dynamicTypeSize, .accessibility3))
+                .sizeThatFits(in: room).height
+        }
+        let text = Text(message).typeset(Bauspiel.Typography.meta).multilineTextAlignment(.center)
+        let full = height(text.fixedSize(horizontal: false, vertical: true))
+        XCTAssertGreaterThan(full, height(text.lineLimit(2)))
+        XCTAssertEqual(height(IOSOnboardingFlowView.downloadMessage(message, isError: true)), full, accuracy: 1)
+    }
+
     private typealias Conditions = IOSOnboardingConditions
 
     func testWalkthroughRunsOnlyForFreshInstallsWithNoTakes() {

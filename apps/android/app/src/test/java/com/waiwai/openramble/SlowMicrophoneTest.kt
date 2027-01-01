@@ -537,6 +537,15 @@ class SlowMicrophoneTest {
     }
 
     @Test
+    fun closingTheAppClearsWordsWaitingOnTheStage() {
+        val app = app(KeepDictations.NEVER)
+        onMain { app.startRecording(); app.stopAndTranscribe() }
+        until("on the page") { app.ui.value.stageResult?.text == "Said." }
+        onMain { app.onClosed() }
+        assertNull(app.ui.value.stageResult)
+    }
+
+    @Test
     fun clearAllWhileMicrophoneClosesStillDeliversWithoutKeeping() {
         for (copies in listOf(true, false)) {
             val copied = mutableListOf<String>()
@@ -640,6 +649,18 @@ class SlowMicrophoneTest {
         onMain { app.stopVoiceLockTeaching() }
         settle()
         assertFalse(microphone.isRecording)
+    }
+
+    @Test
+    fun aLessonStopsWhenTheAppLeavesTheScreen() {
+        val app = app()
+        onMain { app.startVoiceLockTeaching() }
+        until("the lesson listens") { app.teachingState.value.phase == VoiceLockTeachingPhase.LISTENING }
+        assertTrue(microphone.isRecording)
+        onMain { app.isOnScreen = false }
+        settle()
+        assertFalse(microphone.isRecording)
+        assertEquals(VoiceLockTeachingPhase.IDLE, app.teachingState.value.phase)
     }
 
     private companion object {

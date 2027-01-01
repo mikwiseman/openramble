@@ -38,6 +38,7 @@ final class KeyboardViewController: UIInputViewController {
         hasDictationKey = true
 
         dictation.onLost = { [weak self] in self?.finishTake() }
+        dictation.onUnplaced = { [weak self] text, id in self?.offerUnplaced(text, of: id) }
         let rootView = KeyboardBarView(
             state: state,
             dictation: dictation,
@@ -270,7 +271,10 @@ final class KeyboardViewController: UIInputViewController {
         Task { [weak self] in
             guard let self, composing?.id == take.id else { return }
             let result = await dictation.finish()
-            guard let current = composing, current.id == take.id else { return }
+            guard let current = composing, current.id == take.id else {
+                if case let .words(text, id) = result { offerUnplaced(text, of: id) }
+                return
+            }
             switch result {
             case let .words(text, id):
                 if stoppedHere && !current.moved && take.place == place {
@@ -280,6 +284,9 @@ final class KeyboardViewController: UIInputViewController {
                     clearMarkedWords()
                     state.statusBanner = nil
                     state.offer = KeyboardBridge.PendingInsertion(text: text, take: id)
+                } else {
+                    clearMarkedWords()
+                    offerUnplaced(text, of: id)
                 }
             case let .nothing(sentence):
                 clearMarkedWords()
@@ -287,6 +294,18 @@ final class KeyboardViewController: UIInputViewController {
             }
             composing = nil
             refreshTakes()
+        }
+    }
+
+    /// Words that finished after the keyboard left wait until it comes back,
+    /// or appear above the block if it is already open again.
+    private func offerUnplaced(_ text: String, of id: UUID) {
+        if !dictation.isAway, composing == nil, dictation.phase == .idle {
+            state.statusBanner = nil
+            state.offer = KeyboardBridge.PendingInsertion(text: text, take: id)
+            refreshTakes()
+        } else {
+            KeyboardBridge.writePendingInsertion(text, take: id)
         }
     }
 

@@ -43,6 +43,15 @@ final class WindowRequestsTests: XCTestCase {
         XCTAssertEqual(window.page, page)
     }
 
+    /// Reopening a closed window via "Open Ramble" during first run returns to
+    /// Welcome instead of stranding the person on empty Home.
+    func testReopeningClosedWindowDuringFirstRunReturnsToWelcome() {
+        XCTAssertEqual(WindowRequest.asItIs.resolved(isPastFirstRun: false, wasClosed: true), .page(.welcome))
+        XCTAssertEqual(WindowRequest.asItIs.resolved(isPastFirstRun: true, wasClosed: true), .asItIs)
+        XCTAssertEqual(WindowRequest.asItIs.resolved(isPastFirstRun: false, wasClosed: false), .asItIs)
+        XCTAssertEqual(WindowRequest.setting(.permissions).resolved(isPastFirstRun: false, wasClosed: true), .setting(.permissions))
+    }
+
     /// The row in the View menu does what the button at the top does.
     func testTheListIsTurnedFromTheMenu() {
         let window = WindowModel()

@@ -7,7 +7,7 @@
 //! words Voice Lock left out, which are nowhere else either.
 
 use crate::on_disk::TakeFiles;
-use ramble_history::HistoryEntry;
+use ramble_history::{HistoryEntry, UnconfirmedWords};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 /// Sound and the rate it was recorded at.
@@ -110,6 +110,28 @@ impl HeldTakes {
         };
         one.entry.text = words.trim().to_string();
         one.entry.voice_lock_suppressed = voice_lock_suppressed;
+        if let Some(files) = one.files.take() {
+            files.remove();
+        }
+        true
+    }
+
+    /// Put newly recognized words and their `unconfirmed_words` status on a
+    /// held take. `false` when it is not held here.
+    pub fn write_entry(
+        &self,
+        id: &str,
+        words: &str,
+        voice_lock_suppressed: bool,
+        unconfirmed_words: Option<UnconfirmedWords>,
+    ) -> bool {
+        let mut held = self.held();
+        let Some(one) = held.iter_mut().find(|held| held.entry.id == id) else {
+            return false;
+        };
+        one.entry.text = words.trim().to_string();
+        one.entry.voice_lock_suppressed = voice_lock_suppressed;
+        one.entry.unconfirmed_words = unconfirmed_words;
         if let Some(files) = one.files.take() {
             files.remove();
         }

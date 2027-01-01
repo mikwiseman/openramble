@@ -18,9 +18,14 @@ final class FilmWriterTests: XCTestCase {
         for (turn, time) in times.enumerated() {
             // The camera counts by a clock of its own, half a second behind the Mac's.
             let hasFace: Bool? = turn % 10 == 0 ? turn < 15 : nil
-            writer.add(try picture(at: time - 0.5), at: CMTime(seconds: time, preferredTimescale: 600_000), hasFace: hasFace)
-            // The writer takes them as fast as a camera gives them, and no faster.
-            try await Task.sleep(for: .milliseconds(20))
+            let picture = try picture(at: time - 0.5)
+            // An encoder on a slow machine needs a moment now and then, and a camera would lose
+            // the picture. Here every one goes in: this is about their times.
+            let end = ContinuousClock.now + .seconds(30)
+            while !writer.add(picture, at: CMTime(seconds: time, preferredTimescale: 600_000), hasFace: hasFace) {
+                guard ContinuousClock.now < end else { return XCTFail("the writer took no more pictures") }
+                try await Task.sleep(for: .milliseconds(5))
+            }
         }
         let film = try await writer.finish()
         XCTAssertEqual([film.pictures, film.width, film.height], [30, 640, 480])

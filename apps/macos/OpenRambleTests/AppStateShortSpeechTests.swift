@@ -46,4 +46,27 @@ final class AppStateShortSpeechTests: XCTestCase {
             XCTAssertEqual(FileManager.default.fileExists(atPath: file.path), retention == .forever)
         }
     }
+
+    /// Releasing slightly early after speaking drops the short take; the
+    /// `.tooShort` notice must still mark `wordsDidNotLand` so the attention
+    /// sound plays and onboarding shows the hold-longer hint.
+    func testReleasingTooEarlyMarksTooShortNoticeAsWordsDidNotLand() async throws {
+        let harness = try AppHarness()
+        defer { harness.tearDown() }
+        try harness.installModelMarker()
+        harness.recognizer = ReadinessControlledRecognizer()
+        await harness.capture.setDuration(0.30)
+        await harness.capture.setBufferedSamples((0..<4_800).map { sin(Float($0)) * 0.1 })
+        let state = harness.makeState()
+        try await until { state.isEngineReady }
+
+        harness.monitor.onPress?()
+        try await until { state.dictationState == .listening }
+        try await Task.sleep(for: .milliseconds(300))
+        harness.monitor.onRelease?()
+        try await until { state.dictationState == .idle }
+
+        XCTAssertEqual(state.lastNotice?.topic, .tooShort)
+        XCTAssertEqual(state.lastNotice?.wordsDidNotLand, true)
+    }
 }

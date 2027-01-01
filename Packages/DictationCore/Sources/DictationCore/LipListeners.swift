@@ -105,6 +105,9 @@ struct LipLook: Sendable {
     var isAsked: @Sendable () -> Void = {}
     /// Told where the time was over before the English model or the lips had answered.
     var cameTooLate: @Sendable () -> Void = {}
+    /// Only after two misses. The film can confirm a settled sentence
+    /// after the words land, without deciding whether they go in.
+    var settledMatch: ReadyLatch<KnownMouth.Evidence>?
 }
 
 /// The ears in `LipTeam`: they say how likely a sentence is, and whose voice it was.
@@ -173,10 +176,19 @@ public struct LipListeners: Sendable {
         let took = before.flatMap { before in look.left().map { before - $0 } } ?? .zero
         // Nothing is left to choose then. The lips are waited for only to vouch for the person.
         let isSettled = earsAgree || isAlone && own.map { LipTeam.isNearly(second, $0) } == true
-            && 2 * LipTeam.words(second).count >= ears.count
+            && 2 * LipTeam.words(second).count > ears.count
         // Asked before this take has its say about the mouth.
         let isThePersons = look.mouth.isThePersons()
-        if isSettled, isProven, !ears.isEmpty, isThePersons { return earsAgree ? Said(text: second, byMouth: false) : nil }
+        if isSettled, isProven, !ears.isEmpty, isThePersons {
+            let settled = earsAgree ? Said(text: second, byMouth: false) : nil
+            guard let match = look.settledMatch else { return settled }
+            if let settled { look.hasHeard(settled) }
+            if let seen = await look.read(), !Task.isCancelled,
+               let near = await likeness(samples).flatMap(Self.middle), !Task.isCancelled, look.isWanted {
+                match.resolve(.init(lips: seen.sentence, locked: first, english: second, following: own, likeness: near))
+            }
+            return settled
+        }
 
         let ofTheEars = isAlone ? nil : own.map { Self.heardBesideOthers(first, second, $0) }
         func said(_ text: String, byMouth: Bool = false, lips: LipsSaid? = nil) -> Said {
@@ -236,7 +248,7 @@ public struct LipListeners: Sendable {
         of seen: LipReading, besides english: String, _ own: String?, took: Duration, left: Duration?, in samples: [Float]
     ) async -> String? {
         guard let seeing, let own, seen.parts.isEmpty, let sight = seen.sight, !LipTeam.isNearly(own, english) else { return nil }
-        if let left, left < took * 1.5 { return nil }
+        if let left, left <= .zero || left < took * 1.5 { return nil }
         guard let sight = await sight(), !Task.isCancelled else { return nil }
         return possible(await seeing(english, sight, samples), in: samples)
     }

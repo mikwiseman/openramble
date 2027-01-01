@@ -204,7 +204,7 @@
     <string name="settings_voice_lock_reset_title">Vil du slette din stemme fra Ramble?</string>
     <string name="settings_voice_lock_reset_body">Så skriver Ramble igen, hvad alle siger, indtil du tilføjer din stemme på ny.</string>
     <string name="settings_block_screenshots">Bloker skærmbilleder</string>
-    <string name="settings_block_screenshots_note">Skjuler også Ramble fra oversigten over seneste apps.</string>
+    <string name="settings_block_screenshots_note">Skjuler også indholdet i Ramble i oversigten over seneste apps.</string>
     <string name="notice_discarded">Kasseret</string>
     <string name="stage_headline">Tryk og tal.</string>
     <string name="stage_tap_to_finish">Tryk for at afslutte</string>
@@ -275,10 +275,10 @@
     <string name="walk_title">Gåtilstand</string>
     <string name="walk_pause_note">Lytter ikke, før du fortsætter.</string>
     <string name="walk_flag_note">Markerer dette sted i optagelsen.</string>
-    <string name="walk_last_flag">Seneste markering: %1$s</string>
+    <string name="walk_last_flag">Seneste bogmærke: %1$s</string>
     <string name="walk_finish_note">Stopper og skriver ordene ned.</string>
-    <string name="moment_flag">Markering</string>
-    <string name="flags_count">Markeringer: %1$d</string>
+    <string name="moment_flag">Bogmærke</string>
+    <string name="flags_count">Bogmærker: %1$d</string>
     <string name="history_flagged">Markerede</string>
     <string name="stats_title">Dine tal</string>
     <string name="take_parts">Dele: %1$d</string>

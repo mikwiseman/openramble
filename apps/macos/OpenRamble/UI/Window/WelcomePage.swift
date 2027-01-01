@@ -292,9 +292,14 @@ struct WelcomeTryItView: View {
         .onAppear {
             if dare == .lips { state.isPadAsking = true }
             if dare?.line != nil { state.readingPad = focusAnchor }
-            if mode == .dictation {
-                padFocused = true
+            focusPadIfNeeded(evenWithSentence: true)
+        }
+        .onChange(of: mode) { _, newMode in
+            if newMode == .dictation {
+                localTrial.cancel()
+                focusPadIfNeeded(evenWithSentence: true)
             }
+            observeTrialTake()
         }
         .onDisappear {
             if dare == .lips { state.isPadAsking = false }
@@ -309,6 +314,14 @@ struct WelcomeTryItView: View {
             observeTrialTake()
         }
         .onChange(of: padFocused) { _, _ in
+            observeTrialTake()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            focusPadIfNeeded()
+            observeTrialTake()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            focusPadIfNeeded()
             observeTrialTake()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
@@ -338,10 +351,8 @@ struct WelcomeTryItView: View {
             revealedSentence = nil
             if covered { liveTail = LiveTail() }
         }
-        .onChange(of: isCovered) { _, covered in
-            if !covered, mode == .dictation, !hasSentence {
-                padFocused = true
-            }
+        .onChange(of: isCovered) { _, _ in
+            focusPadIfNeeded()
         }
         .onChange(of: isListening) { _, listening in
             guard listening else { return }
@@ -405,6 +416,10 @@ struct WelcomeTryItView: View {
                 forgetTheTry()
             }
             .buttonStyle(.pill(.ink))
+        } else if mode == .dictation, state.macUsesHotkeyToo, dare?.line == nil {
+            Button(L10n.tr("Keyboard settings…"), action: state.openKeyboardSettings)
+                .buttonStyle(.pill(.ink))
+                .help(state.hotkeyWarning ?? "")
         } else if dare?.isForAWhisper == true || localTrial.miss == .silent {
             // Before anybody whispers for nothing.
             LowMicrophone(state: state, microphones: microphones)
@@ -445,6 +460,7 @@ struct WelcomeTryItView: View {
 
     private var leadLine: some View {
         let dictationState = isTrialDictating ? state.dictationState : .idle
+        let hasKeyConflict = mode == .dictation && state.macUsesHotkeyToo && dare?.line == nil
         let text = if let dare {
             WelcomeTrialRules.leadOnTheWalk(
                 dare,
@@ -456,7 +472,8 @@ struct WelcomeTryItView: View {
                 isHandsFree: state.isHandsFreeActive,
                 hotkeyInSentence: state.hotkey.titleInSentence,
                 hotkeyShort: state.hotkey.shortTitle,
-                isRightOfSpace: state.hotkey.isRightOfSpace
+                isRightOfSpace: state.hotkey.isRightOfSpace,
+                macUsesHotkeyToo: state.macUsesHotkeyToo
             )
         } else {
             WelcomeTrialRules.lead(
@@ -467,13 +484,14 @@ struct WelcomeTryItView: View {
                 isHandsFree: state.isHandsFreeActive,
                 hotkeyInSentence: state.hotkey.titleInSentence,
                 hotkeyShort: state.hotkey.shortTitle,
-                isRightOfSpace: state.hotkey.isRightOfSpace
+                isRightOfSpace: state.hotkey.isRightOfSpace,
+                macUsesHotkeyToo: state.macUsesHotkeyToo
             )
         }
         let isDone = hasSentence && !isBusy
             && WelcomeTrialRules.isDone(dare, lips: signs?.lips)
         // Said in ink with a sign, because the next try fails too if nobody reads it.
-        let told = told, isProblem = told == nil && !hasSentence && !isBusy && whyNothingCame != nil
+        let told = told, isProblem = told == nil && !hasSentence && !isBusy && (whyNothingCame != nil || hasKeyConflict)
         // Until it is known what the lips did, the line still says what to do.
         let isAnswer = told != nil || isProblem || hasSentence && !isBusy && (dare != .lips || signs?.lips != nil)
         // Who can't see the line under the words of the lips hears them here.
@@ -682,6 +700,17 @@ struct WelcomeTryItView: View {
             .buttonStyle(.pill(.soft, height: 28))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func focusPadIfNeeded(evenWithSentence: Bool = false) {
+        if WelcomeTrialRules.shouldFocusPad(
+            mode: mode,
+            isCovered: isCovered,
+            hasSentence: evenWithSentence ? false : hasSentence,
+            isEditorFocused: focusAnchor.isEditorFocused
+        ) {
+            padFocused = true
+        }
     }
 
     @discardableResult
@@ -1030,6 +1059,11 @@ private struct TypingStep: View {
                         TypingAct(state: state, act: act, kind: act != step.acts.last ? .quiet : isNext ? .ink : .soft)
                     }
                 }
+            }
+            if let note = step.repairLaterNote {
+                Text(note)
+                    .written(WindowType.small, Bauspiel.Palette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             // In a list of rows only while the person looks for it.
             if step.acts.contains(.typingSettings) { SwitchInTheList().padding(.bottom, 8) }

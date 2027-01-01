@@ -101,7 +101,9 @@ public struct SmallWindowRule<Saying: Equatable>: Equatable {
     /// Hide progress without announcing an earlier failure before this paste finishes.
     public mutating func insert() {
         take = .inserting
-        clear()
+        // The next microphone may already have failed. Starting the
+        // earlier paste must not cut short the warning about that failure.
+        if weight < .failure { clear() }
     }
 
     /// The words are in, or there are none.

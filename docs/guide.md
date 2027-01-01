@@ -17,7 +17,7 @@ Hold the key, talk, let go. The text appears where your cursor is, and your clip
 | Linux with Wayland | [Ctrl+Super+Space](#linux), or the keys you choose | press them twice, then once to stop |
 | iPhone, Android | the record button, or the Ramble keyboard in another app | tap, then tap again |
 
-You can choose another key in Settings. On the Mac, Escape cancels the dictation, and **Turn sound down while I talk** (on macOS 14.2 and later) lowers music and video on built-in speakers while you speak, never in headphones or in a call.
+You can choose another key in Settings. Escape cancels dictation on Mac. **Turn sound down while I talk** (macOS 14.2+, Windows, Linux with `pactl`) lowers speaker audio while you speak, never in headphones or calls.
 
 **Need time to think?** Press the Mac dictation key twice to go hands-free. Press it once more to finish. To finish automatically after a pause, open **Settings → Advanced → Finish when I stop talking**. Pick 2, 5, 10 or 30 seconds. If you previously had this on, it stays at 2 seconds.
 
@@ -31,7 +31,7 @@ Choose **With details** or rest the pointer on the window to see more. While you
 
 On Windows and Linux you start with **Normal**. While you hold the key, the time replaces the word at ten seconds. **Small** shows which key to press when you talk without holding it. **Tiny** is the lines alone. On all three platforms even a tiny window grows for a message that needs your attention.
 
-**No right Ctrl on your keyboard?** On Windows or Linux, click **right Ctrl** in the sentence on Home. Choose **left Ctrl**, **right Shift** or **right Alt**. Home shows the new key.
+**No right Ctrl on your keyboard?** On Windows or Linux (X11), click **right Ctrl** in the sentence on Home. Choose **left Ctrl**, **right Shift** or **right Alt**. Home shows it.
 
 On Windows and Linux you can also choose the microphone, in Settings or in the menu of the tray icon. If it is not plugged in, the system's own microphone hears until it is back.
 
@@ -70,7 +70,7 @@ In the window on Windows and Linux:
 | F2 | Gives a recording a name. A double click on it does the same |
 | Delete | Deletes what is chosen. For ten seconds Undo or Ctrl+Z brings it back, then it is gone for good |
 
-On an iPad or an Android tablet with a keyboard: ⌘ or Ctrl with N starts a recording and with F searches, and on the page of a dictation C copies and Space plays.
+On an iPad or an Android tablet with a keyboard: ⌘ or Ctrl with N starts a recording and with F searches. On a dictation's page, ⌘ or Ctrl with C copies the text and Space plays the sound.
 
 ## Voice commands and terminal behavior
 
@@ -126,7 +126,7 @@ On Windows and Linux, use **Only me** in the menu or **Who Ramble listens to** i
 - **Who appears in a voice note?** Once Ramble knows your voice, the Mac uses the setting you chose when you spoke. If you turn **Only me** on or off in the middle of a phrase, Ramble checks the whole phrase against your voice. This affects the transcript. Other voices can still be heard in the audio.
 - **Missing words in a voice note?** If the transcript is incomplete and the original audio is available, turn off **Only me** and choose **Transcribe again**. This reads the entire recording and may include other speakers. Switch back to **Only me** when you’re done.
 - **Meetings on the Mac (⌃⌘R).** To include the other side of a call, allow Ramble to record what your Mac plays. Without that access, the recording can have only your microphone. With both sources, Ramble labels You and Others. **Show who said what** separates the others, and you can name them. On macOS 26 with Apple Intelligence, **Make a summary** writes an overview, decisions, tasks and open questions on the Mac. The other side of a call needs macOS 14.2 or later.
-- **Meetings on Windows and Linux.** **Record with this computer's sound**, in the menu of the tray icon or behind the arrow beside **Record**, records your microphone and what the computer plays, and labels You and Them. **Record** alone records only your microphone. While it runs you can pause it and bookmark a moment.
+- **Meetings on Windows and Linux.** Choose **Record me and this computer’s sound** in the tray menu, or open the arrow beside **Record** and choose **With this computer’s sound**. Ramble records your microphone and what the computer plays, and labels You and Them. **Record** alone records only your microphone. While it runs you can pause it and bookmark a moment.
 - **When a call starts,** the Mac app shows a Record button. It does not join calls, does not read your calendar and never records by itself. You can turn this off in Settings, Recordings. When the call ends, or after two quiet minutes, a long recording asks "Still recording?". With no answer for five more minutes it stops, keeps everything up to the last sound, and offers **Continue**.
 - **Screen (⌃⇧⌘R, Mac).** With no recording in progress, open the choices, select a screen and press Return to start. Ramble saves an MP4 on the Mac, with your microphone, the Mac’s sound and a camera bubble if you want them. To show a fault to Claude Code or Codex, record it, talk while you point, then choose Share, **For an AI app**, and paste: the text brings pictures of what the screen showed while you spoke. `openramble meetings get latest` gives an agent the same.
 - **Files.** On the Mac, drop audio or video onto Ramble's window: M4A, MP3, WAV, AIFF, FLAC, CAF, AMR, Ogg, Opus, MP4 or MOV. On iPhone and Android, open a file in Ramble or share it from another app.
@@ -136,7 +136,7 @@ On Windows and Linux, use **Only me** in the menu or **Who Ramble listens to** i
 
 ## History and your numbers
 
-- **The line of a dictation** (new in 0.67). A dictation shows how it was said: a tall stroke where you were loud, a short one where you paused. On the Mac the line stands on the page of the dictation, elsewhere also beside each dictation in the list. On a computer and on Android, open the dictation and press on its line to play from there. A dictation without its sound has no line.
+- **The line of a dictation** (new in 0.67). A dictation shows how it was said: a tall stroke where you were loud, a short one where you paused. On the Mac the line stands on the page of the dictation, elsewhere also beside each dictation in the list. Open a dictation and press on its line to play from there. A dictation without its sound has no line.
 - **Your numbers.** On Windows and Linux they stand on Home. On the Mac, one line under the two cards on Home says how much you have said. A click on it opens the days, the hours and your speed. On a phone the word count beside the title of History opens them.
 - **Your year as a picture** (new in 0.67). At the end of your numbers, on the Mac behind their three dots: one reed for every day, a line for every month, and a red sun on your best day. It says how much you said and in which months, and nothing of what you said. On a phone, Share gives it away. On the Mac, **Save picture** opens a Save dialog; on Windows and Linux it puts the picture into Downloads.
 
@@ -204,7 +204,7 @@ Ramble hears 25 European languages and tells them apart by itself: Bulgarian, Cr
 
 A word or two say little about their language, so the app also looks at which languages your computer or phone is in, and on the Mac and the iPhone at which keyboards you have. With an English and a Russian keyboard, "девять" is written in Russian letters and not as "Devite". Ramble reads only the names of the languages, never what you type.
 
-**Hebrew** has a speech model of its own (741 MB). On the Mac, download it in Settings, under Advanced; when your keyboard is set to Hebrew, Ramble listens in Hebrew. On Windows and Linux, you can enable **Hebrew** in Settings after placing the model file in the models folder by hand. It is [`parakeet-tdt-0.6b-v3-he-gguf`](https://huggingface.co/vladkens/parakeet-tdt-0.6b-v3-he-gguf), trained by Yakov Kolani on [ivrit.ai](https://www.ivrit.ai), CC BY 4.0.
+**Hebrew** has a speech model of its own (741 MB). On the Mac, download it in Settings, under Advanced; when your keyboard is set to Hebrew, Ramble listens in Hebrew. On Windows and Linux, put the Hebrew model in the models folder by hand, then choose **Always** under **Hebrew dictation** in Settings. For **Auto**, add the language detector to the same folder too. It is [`parakeet-tdt-0.6b-v3-he-gguf`](https://huggingface.co/vladkens/parakeet-tdt-0.6b-v3-he-gguf), trained by Yakov Kolani on [ivrit.ai](https://www.ivrit.ai), CC BY 4.0.
 
 The app itself is in 26 languages: the 25 above and Hebrew.
 
@@ -218,7 +218,7 @@ Every app uses OpenRamble Voice 5.1. The files are in [`mikwiseman/openramble-vo
 | `openramble-voice-v5-Q4_plus_heads.gguf` | 489 MB | browser, and older versions on iPhone and Android |
 | `openramble-voice-v5-Q4_careful.gguf` | 489 MB | iPhone from 1.15.0, Android from 1.14.0 |
 
-Voice 5.2 is there too. It makes fewer errors when two people talk at once and writes down more of the crowd when you pause: 28 words a minute instead of 3 in English when Ramble knows your voice. So 5.1 is the one the apps use. [The comparison](../research/crowded-rooms-2026-12/results/voice-v5.2.md) If a Windows or Linux computer still has 5.2, which came with 0.58.0, choose **Download update** under **Speech model** in Settings.
+Voice 5.2 is there too. It makes fewer errors with two voices at once and writes more of the crowd in pauses: 28 words a minute vs 3 on that engine (4 in 0.76) in English with **Only me**. So 5.1 is the one the apps use. [The comparison](../research/crowded-rooms-2026-12/results/voice-v5.2.md) If a Windows or Linux computer still has 5.2, which came with 0.58.0, choose **Download update** under **Speech model** in Settings.
 
 On the Mac the model stays in memory for an hour after the last dictation, so that the next one starts at once.
 
@@ -280,7 +280,7 @@ xcodebuild -project apps/macos/OpenRamble.xcodeproj -scheme OpenRamble \
   -destination 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO build
 ```
 
-`./scripts/build-dmg.sh` builds an app called `OpenRambleDev` with an identifier of its own (`is.waiwai.dictation.dev`), so the permissions of your installed Ramble stay as they are. By default it also builds an inactive on-device adaptation helper (`ramble-lessons`), which needs Xcode 26.4 and its Metal compiler (`xcodebuild -downloadComponent MetalToolchain`). `LESSON_HELPER=0 ./scripts/build-dmg.sh` omits that helper. You can still add your voice in the app. For a build in Xcode, run `./scripts/build-lesson-helper.sh` once before it.
+`./scripts/build-dmg.sh` builds an app called `OpenRambleDev` with an identifier of its own (`is.waiwai.dictation.dev`), so the permissions of your installed Ramble stay as they are. By default it omits the inactive on-device adaptation helper (`ramble-lessons`); pass `LESSON_HELPER=1 ./scripts/build-dmg.sh` to include it (needs Xcode 26.4 and `xcodebuild -downloadComponent MetalToolchain`). You can still add your voice without it. To include it in an Xcode Debug build, run `./scripts/build-lesson-helper.sh` once first.
 
 ### iPhone and iPad
 

@@ -405,9 +405,11 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertEqual(acts(.waitingForSettings, returned: true), [.showFile, .askRepair, .typingSettings])
         // The repair relaunches Ramble, and the download would begin again.
         let loading = ModelState.downloading(receivedBytes: 1, totalBytes: 2)
-        XCTAssertEqual(
-            acts(.waitingForSettings, returned: true, model: loading), [.showFile, .repairLater, .typingSettings]
-        )
+        let repairLaterStep = WelcomeStep.typing(.waitingForSettings, returnedWithoutGrant: true, modelState: loading)
+        XCTAssertEqual(repairLaterStep.acts, [.showFile, .repairLater, .typingSettings])
+        XCTAssertEqual(repairLaterStep.hint, "macOS opens System Settings. Switch Ramble on there.")
+        XCTAssertEqual(repairLaterStep.repairLaterNote, "Available once the model has downloaded.")
+        XCTAssertNil(WelcomeStep.typing(.waitingForSettings, returnedWithoutGrant: true, modelState: .notInstalled).repairLaterNote)
         XCTAssertEqual(acts(.failed("no")), [.showFile, .repair])
         XCTAssertEqual(acts(.repairing), [])
         XCTAssertEqual(acts(.granted), [])
@@ -592,7 +594,9 @@ final class WindowMomentsTests: XCTestCase {
         XCTAssertEqual(ScreenWords.display(1, of: [displays[0]], here: 7), "this display", "there is only one")
         XCTAssertEqual(ScreenWords.display(nil, of: [], here: nil), "this display")
         XCTAssertEqual(ScreenWords.voice(true), "my voice")
-        XCTAssertEqual(ScreenWords.sound(false), "no sound")
+        // Voice can be on with the Mac's sound off.
+        XCTAssertTrue(ScreenWords.sound(false).contains("Mac"))
+        XCTAssertNotEqual(ScreenWords.sound(false), ScreenWords.sound(true))
         XCTAssertEqual(ScreenWords.camera(false), "no camera")
         let sentence = Sentence(L10n.mac("Record %@ with %@, %@ and %@."))
         XCTAssertEqual(

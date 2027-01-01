@@ -299,14 +299,20 @@ struct IOSOnboardingFlowView: View {
 
     // MARK: - Footer
 
+    // The disk space still available comes at the end of the error.
+    static func downloadMessage(_ text: String, isError: Bool) -> some View {
+        Text(text)
+            .typeset(Bauspiel.Typography.meta)
+            .foregroundStyle(isError ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
+            .lineLimit(isError ? nil : 2)
+            .fixedSize(horizontal: false, vertical: isError)
+            .multilineTextAlignment(.center)
+    }
+
     private var footer: some View {
         VStack(spacing: 10) {
             if let dl = downloadFooterLine {
-                Text(dl.text)
-                    .typeset(Bauspiel.Typography.meta)
-                    .foregroundStyle(dl.isError ? Bauspiel.Palette.ink : Bauspiel.Palette.grey)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
+                Self.downloadMessage(dl.text, isError: dl.isError)
             }
             if step.showsDownloadRecovery(model: modelProgress) {
                 Button {

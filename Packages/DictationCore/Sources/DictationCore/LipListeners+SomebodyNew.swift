@@ -26,11 +26,11 @@ extension LipListeners {
         free: String, following: String?, ears: String?, look: LipLook, othersWereLouder: Bool, in samples: [Float]
     ) async -> Said? {
         let followed = possible(following, in: samples)
-        guard let seen = await look.read(), seen.parts.isEmpty, !seen.sentence.isEmpty else { return nil }
+        guard let seen = await look.read(), !Task.isCancelled, look.isWanted,
+              seen.parts.isEmpty, !seen.sentence.isEmpty else { return nil }
         let isTheSame = followed.map { LipTeam.isNearly(free, $0) } ?? false
         guard look.mouth.mayCount(lips: seen.sentence, heard: followed ?? free, throughLock: followed != nil)
-                || look.mouth.mayCount(lips: seen.sentence, heard: free, throughLock: isTheSame)
-                || look.mouth.isKnown() else { return nil }
+                || look.mouth.mayCount(lips: seen.sentence, heard: free, throughLock: isTheSame) else { return nil }
         let agreement = max(LipTeam.agreement(seen.sentence, free), LipTeam.agreement(seen.sentence, followed ?? ""))
         guard agreement >= Self.somebodysLips || othersWereLouder else { return nil }
         // Where nobody was followed, the free reading speaks for the person.

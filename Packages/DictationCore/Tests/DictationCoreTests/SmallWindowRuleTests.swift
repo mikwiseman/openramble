@@ -280,3 +280,19 @@ final class SmallWindowRuleTests: XCTestCase {
         XCTAssertEqual(Set(NoticeTopic.allCases.filter(\.isPermanentLoss)), [.speechIsLost, .clipboardIsLost])
     }
 }
+
+extension SmallWindowRuleTests {
+    func testTheNextMicrophoneFailureStaysWhileThePreviousWordsGoIn() throws {
+        var rule = SmallWindowRule<Int>()
+        rule.write()
+        rule.begin()
+        rule.write()
+        XCTAssertTrue(rule.say(1, .failure, ofThisTake: true))
+        let failure = try XCTUnwrap(rule.said)
+        rule.insert()
+        rule.finish()
+        XCTAssertEqual(rule.said, failure)
+        rule.end(failure.id)
+        XCTAssertFalse(rule.isShown)
+    }
+}

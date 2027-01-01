@@ -251,9 +251,14 @@ enum KeyboardMemory {
     static let reserve = 16 * megabyte
     static let needed = engine + reserve
 
-    static func maxSeconds(headroom: Int) -> Int? {
-        if fits(headroom: headroom) { return Stretches.longest }
-        return headroom >= 43 * megabyte + reserve ? 8 : nil
+    /// The model open on its own, before it is handed audio.
+    static let model = 33 * megabyte
+
+    static func maxSeconds(headroom: Int, modelOpen: Bool = false) -> Int? {
+        if headroom == 0 { return Stretches.longest }
+        let effective = modelOpen ? headroom + model : headroom
+        if fits(headroom: effective) { return Stretches.longest }
+        return effective >= 43 * megabyte + reserve ? 8 : nil
     }
 
     /// `headroom` is what `os_proc_available_memory()` says before the model

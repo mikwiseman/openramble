@@ -1721,6 +1721,92 @@ pub fn runaway(text: &str, samples: usize) -> bool {
     taught_keys(text).len() as f64 > 8.0 * samples as f64 / 16_000.0
 }
 
+/// Hesitation sounds ignored when checking whether a long helper reading
+/// collapses to repeated short phrases (`CleanVerbatim.hesitationSounds`).
+const LOOP_HESITATION_SOUNDS: &[&str] = &["uh", "uhh", "uhm", "um", "umm", "er", "erm"];
+
+/// Whether a text says the same few words again and again (`EnglishEyesRule.loops`).
+///
+/// Exempts genuine lists ("No eggs, no milk, no sugar...") and paired digits
+/// ("zero zero one, zero zero two...") where something new follows each repeat.
+pub fn loops(text: &str) -> bool {
+    use std::collections::{HashMap, HashSet};
+
+    let words = taught_keys(text);
+    if words.len() < 12 {
+        return false;
+    }
+    let mut grouped: HashMap<&[char], Vec<usize>> = HashMap::new();
+    for (index, word) in words.iter().enumerate() {
+        grouped.entry(word.as_slice()).or_default().push(index);
+    }
+    for (word, places) in grouped {
+        if places.len() * 5 <= words.len() * 2 {
+            continue;
+        }
+        // "No eggs, no milk, no sugar": in a list something new comes after it each time.
+        let after: Vec<&[char]> = places
+            .iter()
+            .filter_map(|&idx| words.get(idx + 1).map(Vec::as_slice))
+            .collect();
+        let different: HashSet<&[char]> = after.iter().copied().filter(|&w| w != word).collect();
+        if different.len() * 2 > after.len() {
+            continue;
+        }
+        // In "zero zero one, zero zero two..." each pair still leads to a new item.
+        let paired = places.len() == 2 * different.len()
+            && places.last().copied() != Some(words.len() - 1)
+            && after
+                .iter()
+                .enumerate()
+                .all(|(offset, &next)| (next == word) == (offset % 2 == 0));
+        if !paired {
+            return true;
+        }
+    }
+    if goes_in_circles(&words) {
+        return true;
+    }
+    if words.len() < 24 {
+        return false;
+    }
+    let mut kept: Vec<&[char]> = Vec::new();
+    for word in &words {
+        let lower: String = word.iter().collect();
+        if LOOP_HESITATION_SOUNDS.contains(&lower.as_str()) {
+            continue;
+        }
+        kept.push(word.as_slice());
+        for length in 1..=3 {
+            if kept.len() >= length * 2
+                && kept[kept.len() - length..] == kept[kept.len() - 2 * length..kept.len() - length]
+            {
+                kept.truncate(kept.len() - length);
+                break;
+            }
+        }
+    }
+    kept.len() * 2 < words.len()
+}
+
+/// Whether four to twelve words come five times in a row (`EnglishEyesRule.goesInCircles`).
+fn goes_in_circles(words: &[Vec<char>]) -> bool {
+    (4..=12).any(|length| {
+        let mut same = 0usize;
+        for place in length..words.len() {
+            if words[place] == words[place - length] {
+                same += 1;
+                if same >= 4 * length {
+                    return true;
+                }
+            } else {
+                same = 0;
+            }
+        }
+        false
+    })
+}
+
 /// Whether nobody but others spoke in a sound where the taught English helper
 /// wrote `text` (`TaughtEnglish.isSomebodyElses(_:_:)`). Unsure, it is the owner's.
 pub fn taught_is_somebody_elses(text: &str, lock: &[f32]) -> bool {
@@ -2351,5 +2437,39 @@ mod tests {
             .map(|w| w.start)
             .collect();
         assert_eq!(times, vec![1.0, 1.5], "{}", out.text);
+    }
+
+    #[test]
+    fn loops_detects_circles_and_repetitions_while_keeping_lists_and_paired_digits() {
+        // Too short to judge as a loop.
+        assert!(!loops("yes yes yes yes yes yes yes yes yes yes yes"));
+        // Dominant single word (> 40%) without new items after it.
+        assert!(loops("yes yes yes yes yes yes yes yes yes yes yes yes"));
+        // Genuine list: "no" is 50% of 14 words, yet every occurrence introduces a new item.
+        assert!(!loops(
+            "No eggs, no milk, no sugar, no butter, no flour, no salt, no bread."
+        ));
+        // Paired-digit list: "zero" is 67% of 15 words, each pair followed by a new digit.
+        assert!(!loops(
+            "zero zero one, zero zero two, zero zero three, zero zero four, zero zero five"
+        ));
+        // 4-word circle repeated 4 times is allowed; 5 times is a loop.
+        assert!(!loops(&"check the draft now ".repeat(4)));
+        assert!(loops(&"check the draft now ".repeat(5)));
+        // 24+ words: strictly less than half survive after stripping hesitations and
+        // collapsing 1..=3 word repeats.
+        assert!(!loops(
+            "one two one two three four three four five six five six \
+             seven eight seven eight nine ten nine ten eleven twelve eleven twelve"
+        ));
+        assert!(loops(
+            "one two one two one two three four three four five six five six \
+             seven eight seven eight nine ten nine ten eleven twelve eleven twelve"
+        ));
+        // Normal English prose does not loop.
+        assert!(!loops(
+            "We should call the printer tomorrow morning and ask about the heavy paper stock \
+             for the invitations before Friday afternoon."
+        ));
     }
 }

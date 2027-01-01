@@ -372,6 +372,29 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertTrue(left.readsMyLips)
     }
 
+    /// Teaching a voice forgets any mouth that was trusted before, whether for ten minutes
+    /// without a voice or for good under an earlier voice.
+    func testTeachingAVoiceForgetsAnEarlierMouth() async throws {
+        harness.lipReadingBuildEnabled = true
+        let voice = VoiceLockProfile(embedding: Self.voice, enrolledSeconds: 15, sampleCount: 1, enrolledDeviceUID: "mic")
+        let state = try await makeState(knowsVoice: false)
+        let untaught = state.resolvedLipTakeCoordinator().mouth
+        XCTAssertTrue(untaught.mayCount(lips: "send the brown letter", heard: "send the brown letter", throughLock: true))
+        XCTAssertTrue(untaught.isKnown())
+        XCTAssertTrue(state.saveVoice(voice))
+        XCTAssertFalse(state.resolvedLipTakeCoordinator().mouth.isKnown())
+        XCTAssertFalse(state.knowsYourMouth)
+
+        state.resolvedLipTakeCoordinator().meetMouth()
+        XCTAssertTrue(state.resolvedLipTakeCoordinator().mouth.isKnown())
+        let another = VoiceLockProfile(
+            embedding: Self.voice.map { -$0 }, enrolledSeconds: 15, sampleCount: 1, enrolledDeviceUID: "mic"
+        )
+        XCTAssertTrue(state.saveVoice(another))
+        XCTAssertFalse(state.resolvedLipTakeCoordinator().mouth.isKnown())
+        XCTAssertFalse(state.knowsYourMouth)
+    }
+
     /// Who turns the lips on first and teaches the voice after it wants both.
     func testLipsThatWereJustAskedForStayOnWithTheNewVoice() async throws {
         harness.lipReadingBuildEnabled = true

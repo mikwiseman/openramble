@@ -12,6 +12,15 @@ final class PermissionStatusTests: XCTestCase {
 
         XCTAssertEqual(status.actionTitle, "Allow")
         XCTAssertEqual(status.accessibilityValue, "Permission not granted")
+
+        let refused = PermissionStatus.microphone(
+            granted: false,
+            refused: true,
+            detail: "To hear your speech."
+        )
+        XCTAssertEqual(refused.detail, "The microphone is off for Ramble.")
+        XCTAssertEqual(refused.actionTitle, "Open System Settings")
+        XCTAssertEqual(refused.actionAccessibilityLabel, "Open System Settings: Microphone")
     }
 
     /// The issued button resolution does not show: there is nothing more to press.
@@ -59,6 +68,14 @@ final class PermissionStatusTests: XCTestCase {
 
         XCTAssertEqual(status.actionTitle, "Open System Settings")
         XCTAssertEqual(status.accessibilityValue, "Waiting for permission in System Settings")
+
+        let returned = PermissionStatus.accessibility(
+            state: .waitingForSettings,
+            detail: "macOS opens System Settings. Switch Ramble on there.",
+            returnedWithoutGrant: true
+        )
+        XCTAssertEqual(returned.detail, "macOS opens System Settings. Switch Ramble on there.")
+        XCTAssertEqual(returned.actionTitle, "Open System Settings")
     }
 
     func testScenario007() {

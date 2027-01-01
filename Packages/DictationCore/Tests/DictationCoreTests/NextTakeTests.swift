@@ -3,7 +3,7 @@ import XCTest
 @testable import DictationCore
 
 /// A microphone that notes which take had it, and when.
-private actor QueueCapture: AudioCapturing {
+actor QueueCapture: AudioCapturing {
     private(set) var opened: [DictationSessionID] = []
     private(set) var closed: [DictationSessionID] = []
     private(set) var aborted: [DictationSessionID] = []
@@ -22,8 +22,12 @@ private actor QueueCapture: AudioCapturing {
     private var slowFreeze = Duration.zero
     /// Seconds in the take with this number, the first one being 1.
     private var lengths: [Int: TimeInterval] = [:]
-    private var whispers: [Int: [Float]] = [:]
-    func whisper(_ samples: [Float], in number: Int) { whispers[number] = samples }
+    private var whispers: [Int: ([Float], AimSigns?)] = [:]
+    func whisper(
+        _ samples: [Float], in number: Int, signs: AimSigns? = AimSigns([0.1, 0, 0, 0, 0.9, 0])?.ofOneMicrophone
+    ) {
+        whispers[number] = (samples, signs)
+    }
     private var variedSound = false
     func varySound() { variedSound = true }
 
@@ -82,9 +86,9 @@ private actor QueueCapture: AudioCapturing {
         }
         closed.append(session)
         let number = opened.firstIndex(of: session)! + 1
-        if let whisper = whispers[number] {
+        if let (whisper, signs) = whispers[number] {
             var recording = CapturedRecording(url: expectedURL, duration: 4, samples: whisper)
-            recording.aimSigns = AimSigns([0.1, 0, 0, 0, 0.9, 0])?.ofOneMicrophone
+            recording.aimSigns = signs
             return recording
         }
         let seconds = lengths[number] ?? 2
@@ -1309,6 +1313,32 @@ final class NextTakeTests: XCTestCase {
         XCTAssertEqual(inserter.pasted.count, 2)
     }
 
+    func testOnlyTheTakeCutOffBySleepOrAFullBufferSaysItStoppedEarly() async throws {
+        for sleep in [true, false] {
+            let controller = makeController()
+            var amended: [NoticeTopic?] = []
+            controller.amendTakeNotice = { amended.append($0?.topic); return $0 }
+            if !sleep { inserter.refuse("First.") }
+            try await sayTheFirst(controller)
+            let first = try XCTUnwrap(controller.currentSessionID)
+            press(controller)
+            try await until("next microphone") { await capture.opened.count == 2 }
+            let second = try XCTUnwrap(controller.lastAdmission)
+            let notice = DictationNotice(kind: .warning, topic: .stoppedEarly, message: "Cut off.")
+            XCTAssertFalse(controller.stopEarly(session: first, saying: notice))
+            XCTAssertTrue(controller.stopEarly(session: sleep ? nil : second, saying: notice))
+            XCTAssertFalse(controller.stopEarly(session: second, saying: notice))
+            inserter.setHeld(false)
+            await recognizer.letWrite(1)
+            await recognizer.letWrite(2)
+            try await until("both endings") { controller.state == .idle }
+            try await until("window finished") { await overlay.dismissCount > 0 }
+            XCTAssertEqual(amended, [sleep ? nil : .notPasted, .stoppedEarly])
+            let shown = await overlay.notices
+            XCTAssertEqual(shown.filter { $0.topic == .stoppedEarly }.map(\.isOfEarlierTake), [false])
+        }
+    }
+
     /// Without a model or with dictation off a press is nothing, as ever.
     func testAPressThatMayNotDictateOpensNothing() async throws {
         let controller = makeController()
@@ -1796,8 +1826,13 @@ private final class EndingPanel: OverlayPresenting {
     enum Saying: Equatable { case earlier(NoticeTopic), undo, waiting(String) }
     var rule = SmallWindowRule<Saying>()
     var dismissals = 0
+    var listening = 0
+    var delay: DictationState?
+    let gate = Gate()
 
     func present(_ state: DictationState, elapsed: TimeInterval) async {
+        if state == .listening { listening += 1 }
+        if listening == 2, state == delay { await gate.pass() }
         switch state {
         case .preparing, .listening: rule.begin()
         case .transcribing: rule.write()
@@ -1831,8 +1866,22 @@ extension NextTakeTests {
         }
     }
 
-    private func checkEndings(refused: Bool, waiting: Bool, handsFree: Bool) async throws {
+    /// The app has heard of the paste before the window catches up.
+    func testUndoSurvivesADelayedWindowAndPrecedesTheEarlierNotice() async throws {
+        for delay in [DictationState.listening, .transcribing, .inserting] {
+            try await checkEndings(refused: false, waiting: false, handsFree: false, delay: delay)
+        }
+    }
+
+    func testADelayedUndoCannotReachANewerMicrophone() async throws {
+        try await checkEndings(refused: false, waiting: false, handsFree: false, delay: .inserting, pressAgain: true)
+    }
+
+    private func checkEndings(
+        refused: Bool, waiting: Bool, handsFree: Bool, delay: DictationState? = nil, pressAgain: Bool = false
+    ) async throws {
         let panel = EndingPanel(), first = Gate(), capture = QueueCapture()
+        panel.delay = delay
         let whisper = BlankWhisperTests.sound(breath: 0.01, voice: 0)
         await capture.varySound()
         inserter = QueueInserter()
@@ -1860,10 +1909,14 @@ extension NextTakeTests {
         controller.onNotice = { notice in
             if let text = notice.recoverableText { panel.rule.hold(.waiting(text)) }
         }
-        controller.onUnsureWordsWritten = { _, _ in panel.rule.say(.undo, .quiet) }
+        controller.onUnsureWordsWritten = { _, _ in
+            XCTAssertFalse(pressAgain, "The next take owns the window")
+            panel.rule.say(.undo, .quiet)
+        }
 
         press(controller)
         try await until("first microphone") { controller.state == .listening }
+        if delay != nil { try await until("first panel") { panel.listening == 1 } }
         release(controller)
         try await until("first reader") { await first.isWaitedAt }
         var awake = false
@@ -1871,6 +1924,7 @@ extension NextTakeTests {
         inserter.setFront("Chat")
         controller.begin(handsFree: handsFree, isEnabled: true, isModelReady: true)
         try await until("queued microphone") { awake }
+        if delay != nil { try await until("next panel") { panel.listening == 2 } }
         if handsFree {
             XCTAssertTrue(controller.setPaused(true))
             XCTAssertTrue(controller.setPaused(false))
@@ -1879,8 +1933,36 @@ extension NextTakeTests {
             controller.stop()
         }
         try await until("second release") { await capture.closed.count == 2 }
+        if delay == .inserting { inserter.holdOn(true) }
+        defer { inserter.holdOn(false) }
         await first.open()
+        if delay != nil {
+            try await until("slow window") { await panel.gate.isWaitedAt }
+            inserter.holdOn(false)
+            try await until("paste complete") { controller.state == .idle }
+            if pressAgain {
+                press(controller, in: "Notes")
+                try await until("new microphone") { controller.state == .listening }
+                await panel.gate.open()
+                try await until("new panel") { panel.listening == 3 }
+                release(controller)
+                try await until("new ending") { controller.state == .idle && panel.dismissals == 1 }
+                // The window has had no finish yet on which to deliver the
+                // first notice. It still owes that one, but no Undo.
+                let owed = try XCTUnwrap(panel.rule.said)
+                XCTAssertEqual(owed.saying, .earlier(.nothingRecognized))
+                panel.rule.end(owed.id)
+                XCTAssertFalse(panel.rule.isShown)
+                XCTAssertEqual(inserter.pasted, ["Second. > Chat", "Third. > Notes"])
+                return
+            }
+            await panel.gate.open()
+        }
         try await until("both endings") { controller.state == .idle && panel.dismissals == 1 }
+        if let delay, panel.rule.said?.saying != .undo {
+            XCTFail("Undo missing after a delayed \(delay) update")
+            return
+        }
         XCTAssertEqual(panel.rule.said?.saying, waiting ? .waiting("Second.") : .undo)
         if waiting { panel.rule.release() } else { panel.rule.end(try XCTUnwrap(panel.rule.said?.id)) }
         XCTAssertEqual(panel.rule.said?.saying, .earlier(refused ? .notYou : .nothingRecognized))
@@ -1894,5 +1976,310 @@ extension NextTakeTests {
         XCTAssertEqual(kept, ["", "Second.", "Third."])
         XCTAssertEqual(inserter.pasted, (waiting ? [] : ["Second. > Chat"]) + ["Third. > Notes"])
         XCTAssertFalse(panel.rule.isShown)
+    }
+}
+
+private final class DelayedLikenessCleaner: VoiceCleanerTakeRunning {
+    func hear(_: [Float]) {}
+    func finish(plainSamples _: [Float], plainResult _: ASRResult) async -> CleanedTakeReading? { nil }
+    func likeness(of samples: [Float]) async -> Float? {
+        // The score comes back after the text, well within its 150 ms allowance.
+        try? await Task.sleep(for: .milliseconds(15))
+        return samples.first == 1 ? 0.08 : 0.85
+    }
+    func cancel() {}
+}
+
+extension NextTakeTests {
+    /// Stop the second take before the first reader returns. The first can
+    /// skip an improvement to its text, but still has to check whose it is.
+    func testReleasingTheNextTakeStillChecksWhoSpoke() async throws {
+        enum Check: CaseIterable { case draft, question, edit, cleaner, whisper, otherWhisper, othersOnly }
+        for check in Check.allCases {
+            let first = Gate(), capture = QueueCapture()
+            await capture.varySound()
+            if check == .otherWhisper {
+                var samples = BlankWhisperTests.sound(breath: 0.01, voice: 0)
+                samples[0] = 1
+                await capture.whisper(samples, in: 1, signs: AimSigns([0, 1, 0, 0, 0, 0]))
+            }
+            if check == .othersOnly { await capture.setLength(6.4, ofTake: 1) }
+            inserter = QueueInserter()
+            let controller = DictationController(
+                capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+                transcribeSamples: { samples in
+                    let isFirst = samples.first == 1
+                    if isFirst { await first.pass() }
+                    return ASRResult(
+                        text: isFirst ? "Meet at the station on Friday." : "Second.",
+                        audioDuration: Double(samples.count) / 16_000, processingDuration: 0,
+                        usedSpeakerConditioning: true
+                    )
+                },
+                inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+                recoveryForegroundGrace: .seconds(20)
+            )
+            controller.isEnglish = { _ in true }
+            if check == .othersOnly {
+                controller.takeMicrophone = { "desk" }
+                controller.voiceSampleDate = { _ in Date(timeIntervalSince1970: 1_000) }
+                controller.inputLevel = { -6 }
+                controller.ownLoudness = { _, _ in -3 }
+            }
+            if check == .whisper || check == .otherWhisper || check == .othersOnly {
+                var ear = SecondEarSource(taught: [], readers: [.english: { _, _ in nil }], isEnglish: { _ in true })
+                ear.whisperVoice = { samples in
+                    guard samples.first == 1 else { return nil }
+                    let step = WhisperMode.Step(
+                        spokenLong: 0.1, whisperedLong: check == .whisper ? 0.8 : 0.1,
+                        loudness: 0, isVoiced: true
+                    )
+                    let steps = Array(repeating: step, count: samples.count / 1_280)
+                    return LeadingEarSource.Voice(mark: [], lock: [], whisperSteps: steps)
+                }
+                controller.secondEar = { [ear] in ear }
+            }
+            if check != .othersOnly && check != .otherWhisper {
+                controller.otherVoiceWaits = { true }
+                if check == .cleaner {
+                    controller.voiceCleaner = { VoiceCleanerSource { DelayedLikenessCleaner() } }
+                } else {
+                    controller.draftHoldSource = { _, _ in
+                        DraftHoldSource(
+                            analyzeAudio: { _ in
+                                DraftHoldAudioSummary(rmsDBFS: -20, voicedSeconds: 2, isWhisperAudio: false)
+                            },
+                            recordedLikeness: { samples in
+                                if check == .whisper { return 0.8 }
+                                return await DelayedLikenessCleaner().likeness(of: samples)
+                            },
+                            spokenLikeness: { _ in 0.22 }
+                        )
+                    }
+                }
+            }
+            if check == .edit {
+                controller.transformBeforeInsert = { _, _ in XCTFail("edited"); return "Rewritten." }
+            }
+            var kept: [FinishedTake] = []
+            controller.onFinishedTake = { kept.append($0); return true }
+            if check == .question {
+                var asker = TargetApplication(bundleIdentifier: nil, processIdentifier: 777, localizedName: "Question")
+                asker.takesWords = { _ in XCTFail("answered") }
+                controller.begin(handsFree: false, isEnabled: true, isModelReady: true, destination: { asker })
+            } else {
+                press(controller)
+            }
+            try await until("first microphone") { controller.state == .listening }
+            release(controller)
+            try await until("first reader") { await first.isWaitedAt }
+            press(controller, in: "Chat")
+            try await until("second microphone") { await capture.opened.count == 2 }
+            inserter.setHeld(false)
+            let up = ContinuousClock.now
+            controller.stop(releasedAt: up, pressedAt: up - .seconds(2))
+            try await until("second release") { await capture.closed.count == 2 }
+            await first.open()
+            try await until("both endings") { controller.state == .idle && !controller.isTakeWaiting }
+            XCTAssertEqual(inserter.pasted, ["Second. > Chat"], "\(check)")
+            if check == .othersOnly {
+                XCTAssertEqual(kept.first?.text, "", "\(check)")
+            } else {
+                XCTAssertEqual(kept.first?.isOtherVoice, true, "\(check)")
+            }
+        }
+    }
+}
+
+extension NextTakeTests {
+    /// A scan can finish without a score. On its own this isn't a timeout.
+    /// After the next release the bounded speaker review may still get a score.
+    func testANilVoiceStillGetsTheQueuedSpeakerReview() async {
+        let controller = makeController()
+        controller.hasWhisperedVoiceMark = { true }
+        let sound = [Float](repeating: 0.1, count: 16_000)
+        let other = WhisperMode.Step(spokenLong: 0.18, whisperedLong: 0.1, loudness: 1, isVoiced: true)
+        for blank in [false, true] {
+            let clock = HandClock()
+            let scope = TakeScope(end: clock.start + .seconds(5), clock: clock)
+            let first = await controller.isSomebodyElsesWhisper(sound, by: { _ in nil }, in: scope, refused: .none)
+            XCTAssertFalse(first)
+            scope.endOptionalWaits()
+            let held = await controller.isSomebodyElsesWhisper(
+                sound, by: { _ in LeadingEarSource.Voice(mark: [], lock: [], whisperSteps: [other]) },
+                in: scope, refused: .none, retryUntil: blank ? .now + .seconds(1) : nil
+            )
+            XCTAssertTrue(held, "blank: \(blank)")
+        }
+    }
+
+    func testSpeakerReviewEndsOnEscapeOrItsOwnDeadline() async {
+        for escape in [true, false] {
+            let clock = HandClock(), gate = Gate(), scope = TakeScope(clock: clock)
+            scope.endOptionalWaits()
+            let answer = Task {
+                await scope.checkSpeaker { await gate.pass(); return true }
+            }
+            await clock.hasSleeper(until: clock.start + .milliseconds(150))
+            if escape { scope.cancel() } else { clock.advance(by: .milliseconds(150)) }
+            let value = await answer.value
+            XCTAssertNil(value)
+            await gate.open()
+        }
+    }
+}
+
+extension NextTakeTests {
+    func testAStalledEditLetsTheNextTwoTakesThroughAndCannotWriteLate() async throws {
+        let clock = HandClock(), edit = Gate()
+        let controller = makeController()
+        controller.takeClock = clock
+        controller.transformBeforeInsert = { _, _ in await edit.pass(); return "Late revision." }
+        try await sayTheFirst(controller)
+        await recognizer.letWrite(1)
+        try await until("rewriter") { await edit.isWaitedAt }
+        for number in 2...3 {
+            press(controller, in: "Field \(number)")
+            try await until("next microphone") { await capture.opened.count == number }
+            release(controller)
+            try await until("next release") { await capture.closed.count == number }
+            await recognizer.letWrite(number)
+        }
+        clock.advance(by: .seconds(180))
+        let limit = ContinuousClock.now + .seconds(2)
+        while controller.state != .idle, ContinuousClock.now < limit { await Task.yield() }
+        XCTAssertEqual(controller.state, .idle)
+        XCTAssertEqual(notices.map(\.topic), [.editFailed])
+        XCTAssertEqual(controller.pendingEditInstruction, "First.")
+        await edit.open()
+        try await until("both later takes") { controller.state == .idle && !controller.isTakeWaiting }
+        XCTAssertEqual(inserter.pasted, ["Second. > Field 2", "Third. > Field 3"])
+    }
+}
+
+extension NextTakeTests {
+    func testDroppingTheThirdKeyRestoresWritingDuringTheFirstPaste() async throws {
+        let controller = makeController()
+        inserter.holdOn(true)
+        defer { inserter.holdOn(false) }
+        try await sayTheFirst(controller)
+        await recognizer.letWrite(1)
+        try await until("first paste") { !inserter.pasted.isEmpty }
+        press(controller)
+        try await until("second microphone") { await capture.opened.count == 2 }
+        release(controller)
+        try await until("second release") { await capture.closed.count == 2 }
+        press(controller)
+        try await until("third microphone") { await capture.opened.count == 3 }
+        try await until("third panel") { await overlay.presentedStates.last == .listening }
+        XCTAssertTrue(controller.dropNextTake())
+        inserter.setHeld(false)
+        try await until("second panel") {
+            if await overlay.dismissCount > 0 { return true }
+            return await overlay.presentedStates.last == .transcribing
+        }
+        let dismissals = await overlay.dismissCount
+        XCTAssertEqual(dismissals, 0)
+        inserter.holdOn(false)
+        await recognizer.letWrite(2)
+        try await until("both endings") { controller.state == .idle }
+        XCTAssertEqual(inserter.pasted, ["First. > Letter", "Second. > Letter"])
+    }
+
+    func testLockDropsAnUnopenedKeyWithoutRelabellingTheFirstNotice() async throws {
+        let gate = Gate(), controller = makeController([""], preparingStopDeadline: .seconds(5))
+        await capture.holdNextStart(until: gate)
+        press(controller)
+        try await until("first microphone opening") { await gate.isWaitedAt }
+        release(controller)
+        press(controller)
+        XCTAssertTrue(controller.isNextTakeOpen)
+        controller.stopForSessionLock()
+        inserter.setHeld(false)
+        controller.interrupt(reason: "Microphone disconnected.")
+        await gate.open()
+        try await until("first and only ending") { await overlay.dismissCount == 1 }
+        let shown = await overlay.notices
+        XCTAssertEqual(shown.map(\.isOfEarlierTake), [false])
+        let opened = await capture.opened
+        XCTAssertEqual(opened.count, 1)
+    }
+}
+
+extension NextTakeTests {
+    /// The first take had already finished when the next one began. Its
+    /// notice is still queued behind a call to the window server.
+    func testAnUndeliveredLossSurvivesANewPressAfterIdle() async throws {
+        let capture = QueueCapture(), panel = BusyPanel(hold: .listening)
+        await capture.failNextFreeze()
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+            transcribeSamples: { _ in ASRResult(text: "Second.", audioDuration: 2, processingDuration: 0) },
+            inserter: QueueInserter(), overlay: panel, sounds: FakeSounds()
+        )
+        var told: [NoticeTopic] = []
+        controller.onNotice = { told.append($0.topic) }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("busy panel") { await panel.gate.isWaitedAt }
+        controller.stop()
+        try await until("lost recording") { controller.state == .idle }
+        XCTAssertEqual(told, [.speechIsLost])
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("second microphone") { controller.state == .listening }
+        controller.stop()
+        try await until("second ending") { controller.state == .idle }
+        await panel.gate.open()
+        try await until("dismissal") { await panel.dismissed }
+        let shown = await panel.notices
+        XCTAssertEqual(shown.map(\.topic), [.speechIsLost])
+        XCTAssertEqual(shown.map(\.isOfEarlierTake), [true])
+    }
+}
+
+extension NextTakeTests {
+    /// A failed microphone has already spoken to the host. A failed
+    /// paste has its card there too, but the window still owes the loss.
+    func testAnUnreadMicrophoneLossSurvivesTheEarlierPastesFailure() async throws {
+        let capture = QueueCapture(), panel = BusyPanel(), recognizer = HeldRecognizer(["First."])
+        let inserter = QueueInserter()
+        await capture.refuseStart(2)
+        inserter.refuse("First.")
+        let controller = DictationController(
+            capture: capture, transcribe: { _ in throw AudioCaptureError.notRecording },
+            transcribeSamples: { try await recognizer.write($0) },
+            inserter: inserter, overlay: panel, sounds: FakeSounds()
+        )
+        var told: [NoticeTopic] = []
+        controller.onNotice = { told.append($0.topic) }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("first microphone") { controller.state == .listening }
+        controller.stop()
+        try await until("busy panel") { await panel.gate.isWaitedAt }
+        try await until("first reader") { await recognizer.asked == [1] }
+        controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+        try await until("failed microphone") { !told.isEmpty }
+        await recognizer.letWrite(1)
+        try await until("failed paste") { controller.state == .idle }
+        XCTAssertEqual(told, [.speechIsLost, .notPasted])
+        XCTAssertEqual(controller.pendingRecovery?.text, "First.")
+        await panel.gate.open()
+        try await until("dismissal") { await panel.dismissed }
+        let shown = await panel.notices
+        XCTAssertEqual(shown.map(\.topic), [.speechIsLost])
+        XCTAssertEqual(shown.map(\.isOfEarlierTake), [false])
+    }
+
+    func testAnEmptyFirstTakeIsEarlierThanAFailedMicrophone() async throws {
+        let controller = makeController([""])
+        await capture.refuseStart(2)
+        try await sayTheFirst(controller)
+        press(controller)
+        try await until("failed microphone") { await overlay.notices.count == 1 }
+        inserter.setHeld(false)
+        await recognizer.letWrite(1)
+        try await until("both endings") { await overlay.dismissCount == 1 }
+        let shown = await overlay.notices
+        XCTAssertEqual(shown.map(\.topic), [.speechIsLost, .noSound])
+        XCTAssertEqual(shown.map(\.isOfEarlierTake), [false, true])
     }
 }

@@ -376,6 +376,36 @@ final class MicrophoneCaptureInputTests: XCTestCase {
         }
     }
 
+    /// A Bluetooth headset hands over digital zeros while switching from A2DP
+    /// to HFP/SCO. Even after 800 ms of zeros, `waitUntilAwake` stays asleep
+    /// until real audio arrives.
+    func testBluetoothHeadsetStaysAsleepAcrossEightHundredMillisecondsOfZeros() async throws {
+        let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false)!
+        let opener = Opener(format: format)
+        opener.kind = .bluetooth
+        let capture = MicrophoneCapture(directory: directory, openInput: opener.open)
+
+        for hasAudio in [false, true] {
+            let session = DictationSessionID()
+            let url = try await capture.startRecording(session: session, disposition: RecordingDisposition())
+            let waiting = Task { await capture.waitUntilAwake() }
+            let input = try XCTUnwrap(opener.opened.last)
+            let zeros = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 12_800)!
+            zeros.frameLength = 12_800
+            memset(zeros.floatChannelData![0], 0, 12_800 * MemoryLayout<Float>.size)
+            input.deliver(zeros, sampleTime: 0)
+            if hasAudio {
+                input.deliver(cycle(from: 12_800, frames: 320, format: format), sampleTime: 12_800)
+                let awake = await waiting.value
+                XCTAssertTrue(awake)
+            }
+            let recording = try await capture.freezeRecording(session: session, expectedURL: url)
+            _ = try? await recording.durableURL()
+            let awake = await waiting.value
+            XCTAssertEqual(awake, hasAudio, "Bluetooth SCO zeros alone must not wake the listening sign")
+        }
+    }
+
     /// While a call holds voice processing, a Mac's built-in microphones are
     /// three interleaved channels. AVAudioFormat will not describe more than
     /// two without a layout, so the I/O proc gave up on the device, and the
