@@ -18,6 +18,7 @@ on stdin/stdout:
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import json
 import math
 import os
@@ -31,7 +32,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 SERVER_NAME = "openramble"
-SERVER_VERSION = "0.4.0"
+SERVER_VERSION = "0.5.0"
 DEFAULT_PROTOCOL_VERSION = "2025-03-26"
 SUPPORTED_PROTOCOL_VERSIONS = {
     "2024-11-05",
@@ -678,24 +679,10 @@ def _exact_pattern(needle: str, inflected: bool) -> str:
     return leading + prefix + re.escape(stem) + f"(?:{tails})?" + trailing
 
 
-def _apply_exact(replacements: list[dict[str, Any]], text: str) -> str:
-    if not replacements or not text:
-        return text
-    result = text
-    ordered = sorted(replacements, key=lambda r: len(r["spoken"]), reverse=True)
-    for rep in ordered:
-        spoken = rep["spoken"].strip()
-        if not spoken:
-            continue
-        pattern = _exact_pattern(spoken, bool(rep.get("inflects", True)))
-        written = rep["written"]
-        try:
-            result = re.sub(pattern, lambda _m, w=written: w, result, flags=re.IGNORECASE)
-        except re.error:
-            continue
-    return result
+WORD_SPAN_RE = re.compile(r"[^\W_]+")
 
 
+@functools.lru_cache(maxsize=65536)
 def _phonetic_key(word: str) -> str:
     lowered = word.lower()
     squeezed: list[str] = []
@@ -728,68 +715,190 @@ def _compact_cyrillic(phrase: str) -> str | None:
     return "".join(letters) if letters else None
 
 
+class CompiledDictionary:
+    """Pre-compiled two-pass OpenRamble replacement engine shared by verify tools."""
+
+    def __init__(self, replacements: list[dict[str, Any]]) -> None:
+        self.exact_rules: list[tuple[re.Pattern[str], str, tuple[str, ...]]] = []
+        self.phonetic_exact_idx: dict[str, str] = {}
+        self.phonetic_inflected_idx: dict[str, str] = {}
+
+        ordered = sorted(replacements, key=lambda r: len(r["spoken"]), reverse=True)
+        for rep in ordered:
+            spoken = rep["spoken"].strip()
+            if not spoken:
+                continue
+            inflected = bool(rep.get("inflects", True))
+            pattern = _exact_pattern(spoken, inflected)
+            written = rep["written"]
+            try:
+                compiled = re.compile(pattern, re.IGNORECASE)
+            except re.error:
+                continue
+            if inflected and _is_inflectable(spoken):
+                words = [w.lower() for w in spoken.split(" ") if w]
+                last = words[-1]
+                stem = last[:-1] if last.endswith("й") else last
+                needles = tuple(words[:-1] + [stem])
+            else:
+                needles = (spoken.lower(),)
+            self.exact_rules.append((compiled, written, needles))
+
+        for rep in replacements:
+            if not rep.get("allowsPhoneticMatching", True):
+                continue
+            compacted = _compact_cyrillic(rep["spoken"])
+            if not compacted or len(compacted) < PHONETIC_MIN_LETTERS:
+                continue
+            key = _phonetic_key(compacted)
+            self.phonetic_exact_idx.setdefault(key, rep["written"])
+            if rep.get("inflects", True):
+                stem = compacted[:-1] if compacted.endswith("й") else compacted
+                self.phonetic_inflected_idx.setdefault(_phonetic_key(stem), rep["written"])
+
+    def apply_exact(self, text: str) -> str:
+        if not self.exact_rules or not text:
+            return text
+        result = text
+        result_lower = text.lower()
+        for compiled, written, needles in self.exact_rules:
+            if not all(needle in result_lower for needle in needles):
+                continue
+            updated = compiled.sub(lambda _m, w=written: w, result)
+            if updated != result:
+                result = updated
+                result_lower = result.lower()
+        return result
+
+    def apply_phonetic(self, text: str) -> str:
+        if not self.phonetic_exact_idx or not text:
+            return text
+        words = [(m.start(), m.end(), m.group(0)) for m in WORD_SPAN_RE.finditer(text)]
+        if not words:
+            return text
+
+        exact_idx = self.phonetic_exact_idx
+        inflected_idx = self.phonetic_inflected_idx
+        out: list[str] = []
+        cursor = 0
+        i = 0
+        num_words = len(words)
+        while i < num_words:
+            matched = False
+            max_size = min(PHONETIC_MAX_WINDOW, num_words - i)
+            for size in range(max_size, 0, -1):
+                window_start = words[i][0]
+                window_end = words[i + size - 1][1]
+                raw_slice = text[window_start:window_end]
+                compacted = _compact_cyrillic(raw_slice)
+                if not compacted or len(compacted) < PHONETIC_MIN_LETTERS:
+                    continue
+                written = exact_idx.get(_phonetic_key(compacted))
+                if written is None and inflected_idx:
+                    for ending in RUSSIAN_CASE_ENDINGS:
+                        if compacted.endswith(ending) and len(compacted) - len(ending) >= 4:
+                            stem = compacted[: -len(ending)]
+                            candidate = inflected_idx.get(_phonetic_key(stem))
+                            if candidate is not None:
+                                written = candidate
+                                break
+                if written is not None:
+                    out.append(text[cursor:window_start])
+                    out.append(written)
+                    cursor = window_end
+                    i += size
+                    matched = True
+                    break
+            if not matched:
+                i += 1
+        out.append(text[cursor:])
+        return "".join(out)
+
+    def apply(self, text: str) -> str:
+        return self.apply_phonetic(self.apply_exact(text))
+
+    def apply_with_changes(self, text: str) -> tuple[str, list[tuple[str, str, str]]]:
+        """Apply both passes and record every changed span as (pass_name, before, after)."""
+        changes: list[tuple[str, str, str]] = []
+        result = text
+        if self.exact_rules and result:
+            result_lower = result.lower()
+            for compiled, written, needles in self.exact_rules:
+                if not all(needle in result_lower for needle in needles):
+                    continue
+
+                def _replace_exact(match: re.Match[str], w: str = written) -> str:
+                    found = match.group(0)
+                    if found != w:
+                        changes.append(("exact", found, w))
+                    return w
+
+                updated = compiled.sub(_replace_exact, result)
+                if updated != result:
+                    result = updated
+                    result_lower = result.lower()
+
+        if self.phonetic_exact_idx and result:
+            words = [(m.start(), m.end(), m.group(0)) for m in WORD_SPAN_RE.finditer(result)]
+            if words:
+                exact_idx = self.phonetic_exact_idx
+                inflected_idx = self.phonetic_inflected_idx
+                out: list[str] = []
+                cursor = 0
+                i = 0
+                num_words = len(words)
+                while i < num_words:
+                    matched = False
+                    max_size = min(PHONETIC_MAX_WINDOW, num_words - i)
+                    for size in range(max_size, 0, -1):
+                        window_start = words[i][0]
+                        window_end = words[i + size - 1][1]
+                        raw_slice = result[window_start:window_end]
+                        compacted = _compact_cyrillic(raw_slice)
+                        if not compacted or len(compacted) < PHONETIC_MIN_LETTERS:
+                            continue
+                        written = exact_idx.get(_phonetic_key(compacted))
+                        if written is None and inflected_idx:
+                            for ending in RUSSIAN_CASE_ENDINGS:
+                                if compacted.endswith(ending) and len(compacted) - len(ending) >= 4:
+                                    stem = compacted[: -len(ending)]
+                                    candidate = inflected_idx.get(_phonetic_key(stem))
+                                    if candidate is not None:
+                                        written = candidate
+                                        break
+                        if written is not None:
+                            if raw_slice != written:
+                                changes.append(("phonetic", raw_slice, written))
+                            out.append(result[cursor:window_start])
+                            out.append(written)
+                            cursor = window_end
+                            i += size
+                            matched = True
+                            break
+                    if not matched:
+                        i += 1
+                out.append(result[cursor:])
+                result = "".join(out)
+
+        return result, changes
+
+
+def _apply_exact(replacements: list[dict[str, Any]], text: str) -> str:
+    if not replacements or not text:
+        return text
+    return CompiledDictionary(replacements).apply_exact(text)
+
+
 def _apply_phonetic(replacements: list[dict[str, Any]], text: str) -> str:
     if not replacements or not text:
         return text
-    exact_idx: dict[str, str] = {}
-    inflected_idx: dict[str, str] = {}
-    for rep in replacements:
-        if not rep.get("allowsPhoneticMatching", True):
-            continue
-        compacted = _compact_cyrillic(rep["spoken"])
-        if not compacted or len(compacted) < PHONETIC_MIN_LETTERS:
-            continue
-        key = _phonetic_key(compacted)
-        exact_idx.setdefault(key, rep["written"])
-        if rep.get("inflects", True):
-            stem = compacted[:-1] if compacted.endswith("й") else compacted
-            inflected_idx.setdefault(_phonetic_key(stem), rep["written"])
-
-    if not exact_idx:
-        return text
-
-    words = [(m.start(), m.end(), m.group(0)) for m in re.finditer(r"[^\W_]+", text)]
-    if not words:
-        return text
-
-    out: list[str] = []
-    cursor = 0
-    i = 0
-    while i < len(words):
-        matched = False
-        max_size = min(PHONETIC_MAX_WINDOW, len(words) - i)
-        for size in range(max_size, 0, -1):
-            window_start = words[i][0]
-            window_end = words[i + size - 1][1]
-            raw_slice = text[window_start:window_end]
-            compacted = _compact_cyrillic(raw_slice)
-            if not compacted or len(compacted) < PHONETIC_MIN_LETTERS:
-                continue
-            written = exact_idx.get(_phonetic_key(compacted))
-            if written is None:
-                for ending in RUSSIAN_CASE_ENDINGS:
-                    if compacted.endswith(ending) and len(compacted) - len(ending) >= 4:
-                        stem = compacted[: -len(ending)]
-                        candidate = inflected_idx.get(_phonetic_key(stem))
-                        if candidate is not None:
-                            written = candidate
-                            break
-            if written is not None:
-                out.append(text[cursor:window_start])
-                out.append(written)
-                cursor = window_end
-                i += size
-                matched = True
-                break
-        if not matched:
-            i += 1
-    out.append(text[cursor:])
-    return "".join(out)
+    return CompiledDictionary(replacements).apply_phonetic(text)
 
 
 def apply_dictionary(replacements: list[dict[str, Any]], text: str) -> str:
-    after_exact = _apply_exact(replacements, text)
-    return _apply_phonetic(replacements, after_exact)
+    if not replacements or not text:
+        return text
+    return CompiledDictionary(replacements).apply(text)
 
 
 def count_term_occurrences(term: str, texts: list[str]) -> int:
@@ -836,8 +945,10 @@ def audit_candidate_safety(
                 }
             )
 
+        compiled_rep = CompiledDictionary([rep]) if collision_corpus else None
         for sentence in collision_corpus:
-            rewritten = apply_dictionary([rep], sentence)
+            assert compiled_rep is not None
+            rewritten = compiled_rep.apply(sentence)
             if rewritten != sentence and written not in sentence:
                 collisions.append(
                     {
@@ -1232,8 +1343,10 @@ def tool_personalize_verify(args: dict[str, Any]) -> dict[str, Any]:
                 expected_terms.append(term)
 
     combined = baseline + candidates
-    before_takes = [apply_dictionary(baseline, take) for take in takes]
-    after_takes = [apply_dictionary(combined, take) for take in takes]
+    compiled_baseline = CompiledDictionary(baseline)
+    compiled_combined = CompiledDictionary(combined)
+    before_takes = [compiled_baseline.apply(take) for take in takes]
+    after_takes = [compiled_combined.apply(take) for take in takes]
     changed_takes = sum(1 for b, a in zip(before_takes, after_takes) if b != a)
 
     per_term: list[dict[str, Any]] = []

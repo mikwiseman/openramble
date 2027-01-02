@@ -1,7 +1,7 @@
 {
   "name": "openramble",
-  "version": "0.4.0",
-  "description": "Teach Ramble your names from your own work, search your dictations and recordings, turn a recording into a page or a private link when you ask, and transcribe audio files. Ramble itself stays offline.",
+  "version": "0.5.0",
+  "description": "Teach Ramble your names from your local AI chats, search your dictations and recordings, turn a recording into a page or a private link when you ask, and transcribe audio files. Ramble itself stays offline.",
   "author": {
     "name": "Mik Wiseman",
     "url": "https://github.com/mikwiseman"

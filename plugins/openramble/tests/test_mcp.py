@@ -10,6 +10,7 @@ import os
 import struct
 import subprocess
 import sys
+import sysconfig
 import tempfile
 import unittest
 from pathlib import Path
@@ -120,8 +121,22 @@ class MCPServerNetworkBoundaryTests(unittest.TestCase):
             imported.isdisjoint(FORBIDDEN_NETWORK_IMPORTS),
             f"network imports found: {imported & FORBIDDEN_NETWORK_IMPORTS}",
         )
-        # Every import must belong to Python 3 stdlib.
-        stdlib = set(sys.stdlib_module_names)
+        # Every import must belong to Python 3 stdlib (works on Python 3.9+ too).
+        if hasattr(sys, "stdlib_module_names"):
+            stdlib = set(sys.stdlib_module_names)
+        else:
+            stdlib = set(sys.builtin_module_names) | {"__future__"}
+            stdlib_dir = Path(sysconfig.get_paths()["stdlib"])
+            if stdlib_dir.is_dir():
+                for item in stdlib_dir.iterdir():
+                    if item.suffix == ".py":
+                        stdlib.add(item.stem)
+                    elif item.is_dir() and (item / "__init__.py").is_file():
+                        stdlib.add(item.name)
+            platstdlib = Path(sysconfig.get_paths().get("platstdlib", "")) / "lib-dynload"
+            if platstdlib.is_dir():
+                for item in platstdlib.iterdir():
+                    stdlib.add(item.name.split(".")[0])
         self.assertTrue(imported.issubset(stdlib), f"non-stdlib imports: {imported - stdlib}")
 
 
