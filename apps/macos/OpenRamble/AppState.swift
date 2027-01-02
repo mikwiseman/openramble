@@ -471,14 +471,17 @@ public struct AppEnvironment {
     /// What opens the MacBook's three microphones, or nil while they rest: then a take, spoken
     /// or whispered, goes the ordinary way with nothing of it beside it.
     static func threeMicrophones(
-        isEnabled: @escaping @Sendable () -> Bool, atRest: Set<String> = Experiment.atRest
+        isEnabled: @escaping @Sendable () -> Bool, atRest: Set<String> = Experiment.atRest,
+        defaults: UserDefaults = .standard
     ) -> OreThreeMicProvider? {
         guard !atRest.contains(Experiment.aimAtMe.id) else { return nil }
+        // Foundation's settings may be read from any thread.
+        nonisolated(unsafe) let defaults = defaults
         return OreThreeMicProvider(
             isEnabled: isEnabled,
-            joinMode: { ThreeMicSettings.joinMode(in: .standard) },
-            isWhisperOwnerEnabled: { EarlyAccess(in: .standard, atRest: atRest).tries(.whisperOwner) },
-            aimsAtMe: { EarlyAccess(in: .standard, atRest: atRest).tries(.aimAtMe, onlyMe: $0) }
+            joinMode: { ThreeMicSettings.joinMode(in: defaults) },
+            isWhisperOwnerEnabled: { EarlyAccess(in: defaults, atRest: atRest).tries(.whisperOwner) },
+            aimsAtMe: { EarlyAccess(in: defaults, atRest: atRest).tries(.aimAtMe, onlyMe: $0) }
         )
     }
 
