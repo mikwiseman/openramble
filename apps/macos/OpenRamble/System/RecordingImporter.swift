@@ -263,6 +263,7 @@ final class RecordingImporter {
         var done = 0
         var failuresInARow = 0
         var isWhole = true
+        var previous: EmptyPiece.Previous?
 
         for piece in pieces {
             await edges.arbiter.awaitDictationEnd()
@@ -272,11 +273,15 @@ final class RecordingImporter {
             let end = Double(piece.upperBound) / rate
             let decoded: MeetingUtteranceAssembler.Segment
             do {
-                let text = try await Self.decode(segment, reader: reader, recognizer: recognizer)
+                let (text, heard) = try await Self.decode(
+                    segment, reader: reader, recognizer: recognizer, previous: previous, after: piece != pieces.last
+                )
+                previous = heard
                 decoded = .init(channel: .microphone, start: start, end: end, text: pipeline.run(text).output.text)
                 failuresInARow = 0
             } catch {
                 decoded = .init(channel: .microphone, start: start, end: end, text: "", isFailed: true)
+                previous = nil
                 failuresInARow += 1
                 isWhole = false
             }
@@ -495,9 +500,16 @@ final class RecordingImporter {
     private nonisolated static func decode(
         _ segment: MeetingSegmentRef,
         reader: MeetingPCMWindowReader,
-        recognizer: any DictationRecognizing
-    ) async throws -> String {
+        recognizer: any DictationRecognizing,
+        previous: EmptyPiece.Previous?, after: Bool
+    ) async throws -> (String, EmptyPiece.Previous?) {
         let samples = try reader.read(segment)
-        return try await recognizer.transcribe(samples: samples).text
+        let first = try await recognizer.transcribe(samples: samples)
+        let result = try await EmptyPiece.checked(
+            first, samples: samples, at: segment.startFrame, after: after, previous: previous,
+            hasSpeechAfter: { try await recognizer.hasSpeechAfter(cutSample: $0, in: $1) },
+            transcribe: { try await recognizer.transcribeTimed(samples: $0) }
+        )
+        return (result.text, EmptyPiece.Previous(samples, result))
     }
 }

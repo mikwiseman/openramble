@@ -160,15 +160,27 @@ final class RecordingImporterTests: XCTestCase {
     }
 
     func testMissingPieceInTheLibraryKeepsTheFirstReading() async throws {
-        let file = root.appending(path: "Whisper.wav")
-        try SpeechLikeAudio.write(to: file, seconds: 35) { $0 < 24 }
+        let recording = MeetingRecordingMetadata(
+            startedAt: Date(), duration: 35, systemAudio: SystemAudioSummary(wasRequested: false),
+            transcriptionState: .live, importLanguage: .automatic
+        )
+        try store.write(recording)
+        let writer = MeetingWriter(directory: store.directory(for: recording.id))
+        try writer.open()
+        let quiet = [Float](repeating: 0, count: 16_000)
+        for second in 0..<35 {
+            let sound = second < 24 ? (0..<16_000).map { SpeechLikeAudio.sample(second * 16_000 + $0) } : quiet
+            try writer.append(microphone: sound, system: quiet)
+        }
+        try writer.finish()
         await engine.hearSpeech()
         await engine.script(["First part.", "", "", "first part and the rest."])
-        importer.add([file], language: .automatic)
+        importer.resume([recording])
         try await wait("the transcript") { self.finished.count == 1 }
-        let recording = try XCTUnwrap(store.list().first)
         let lines = try XCTUnwrap(store.transcript(for: recording.id)?.utterances)
-        XCTAssertTrue(lines.contains { $0.text.contains("rest") })
+        let text = lines.map(\.text).joined(separator: " ")
+        XCTAssertTrue(text.hasPrefix("First part."))
+        XCTAssertTrue(text.contains("rest"))
         let calls = await engine.decodes
         XCTAssertEqual(calls, 4)
     }
