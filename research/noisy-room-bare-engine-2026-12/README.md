@@ -44,7 +44,7 @@ Word error rate (178 reference words), or words written when the target is silen
 | SNR 0 | 67.4% | 66.3% | 122.5% | 118.0% |
 | SNR -5 | 111.8% | 111.8% | 123.0% | 122.5% |
 | Bystander only: words (clips with text, of 16) | 159 (10) | 159 (10) | 236 (16) | 236 (16) |
-| Non-speech noise: words | 0 | 0 | 5 | 24 |
+| Non-speech noise: words | 0 | 0 | 5 | 7 |
 
 ## How to read it
 
@@ -57,7 +57,7 @@ The language split and the text comparisons below are counted from the per-clip 
 
 - Synthetic voices, small set, no confidence intervals, CLI and not the app.
 - The two runs are not identical. 20 of 85 audio files differ between them, all of them the clips that use the `Karen` voice. Voice v3 output changed on 2 clips. Whisper's output on noise clips varies a lot.
-- SNR labels are conservative by about 1 dB: target RMS included 0.5 s of silence at each end.
+- Real SNR on speech is 0.96 to 1.23 dB higher than labelled, because target RMS included 0.5 s of silence at each end. So the conditions are slightly easier than the labels say, for both engines.
 - References are spelled out in words and hypotheses are not digit-normalised, which raises WER for both engines.
 - Apple's recogniser and FluidVoice were not measured.
 
