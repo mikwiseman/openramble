@@ -23,6 +23,7 @@ class StreamedResultTest {
                 RecognizeResult("ok", "changed words last", listOf(
                     NativeTimedWord("changed", 1000, 1200),
                     NativeTimedWord("words", 1300, 1600),
+                    NativeTimedWord("the", 14230, 14290),
                     NativeTimedWord("last", 14300, 14600),
                 ))
             } else {
@@ -30,8 +31,27 @@ class StreamedResultTest {
             }
         }
         assertEquals(listOf(95591, 291591), calls)
-        assertEquals("last", result?.text)
-        assertEquals(50L, result?.words?.single()?.t0Ms)
+        assertEquals("the last", result?.text)
+        assertEquals(listOf(0L, 50L), result?.words?.map { it.t0Ms })
+    }
+
+    @Test
+    fun onlyBlankUnfilteredPiecesNeedTheDetector() = runTest {
+        for (locked in listOf(false, true)) {
+            val pieces = StreamedResult(
+                listOf("First", "", "last"), List(3) { emptyList() }, listOf(100000, 70000, 80000),
+                listOf(false, locked, false), failed = false,
+            )
+            val text = StringBuilder()
+            pieces.appendTo(250000, 3, 250000, text, mutableListOf(), retry = { before, from, cut, end ->
+                assertFalse(locked)
+                assertEquals(listOf(0, 100000, 170000), listOf(from, cut, end))
+                recoverPiece(before, from, cut, end, { a, b -> FloatArray(b - a) }, { _, _ -> true }) {
+                    RecognizeResult("ok", if (it.size == end) "first middle" else "")
+                }
+            }) { error("no tail") }
+            assertEquals(if (locked) "First last" else "First middle last", text.toString())
+        }
     }
 
     @Test

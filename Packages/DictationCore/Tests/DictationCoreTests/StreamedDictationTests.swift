@@ -1251,6 +1251,7 @@ final class StreamedDictationTests: XCTestCase {
         await checkMissingPiece(speech: nil)
         await checkMissingPiece(neverHeard: true)
         await checkMissingPiece(neverHeard: true, temporary: true)
+        await checkMissingPiece(neverHeard: true, fails: true)
         await checkMissingPiece(cancel: true)
     }
 
@@ -1293,7 +1294,8 @@ final class StreamedDictationTests: XCTestCase {
     private func checkMissingPiece(
         overlap: Bool = false, middle: Bool = false, timed: Bool = true,
         ordinary: Bool = false, locked: Bool = false, speech: Bool? = true,
-        neverHeard: Bool = false, temporary: Bool = false, cancel: Bool = false, line: UInt = #line
+        neverHeard: Bool = false, temporary: Bool = false, fails: Bool = false,
+        cancel: Bool = false, line: UInt = #line
     ) async {
         let prefix = 228_000, missing = 63_591, rest = middle ? 52_000 : 0
         let shared = overlap ? (middle ? 32_000 : OverlappedStreamPolicy.before(last: missing)) : 0
@@ -1321,6 +1323,7 @@ final class StreamedDictationTests: XCTestCase {
                 case missing + 32_000: (text, start) = ("", 0)
                 case prefix + missing:
                     if cancel { await holder.value?.cancel() }
+                    if fails { throw ASREngineError.inferenceFailed("retry failed") }
                     (text, start) = (neverHeard ? "" : "keep this tomorrow morning.", 13.5)
                 case rest: (text, start) = ("After.", 0)
                 default: XCTFail("unexpected read of \(samples.count) samples"); (text, start) = ("", 0)
@@ -1364,6 +1367,7 @@ final class StreamedDictationTests: XCTestCase {
         XCTAssertEqual(notices.contains { $0.topic == .nothingRecognized }, neverHeard, line: line)
         if neverHeard {
             XCTAssertEqual(archived.map(\.text), temporary ? [""] : actual, line: line)
+            XCTAssertEqual(archived.first?.voiceWasRefused, false, line: line)
         } else if recovered && !cancel {
             let words = archived.first?.words ?? []
             if timed {
