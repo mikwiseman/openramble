@@ -53,6 +53,51 @@ final class FileTranscriberTests: XCTestCase {
         XCTAssertEqual(requests.count, 1)
     }
 
+    func testMissingPieceInAFileIsRetriedBeforeProgressAdvances() async throws {
+        let samples: [Float] = (0..<(32 * 16_000)).map { i in
+            i >= 22 * 16_000 || i % 3200 < 960 ? 0 : (i.isMultiple(of: 2) ? 0.15 : -0.15)
+        }
+        let pieces = FilePiecePlanner.pieces(of: samples, atMost: 15)
+        guard pieces.count == 2 else { return XCTFail("expected two pieces") }
+        let first = pieces[0].count, last = pieces[1].count
+        let engine = BlankEngine(first: first)
+        let transcriber = LocalTranscriber(engine: engine)
+        try await transcriber.prepare(modelDirectory: FileManager.default.temporaryDirectory)
+        let result = try await transcriber.withPreparedModel { generation in
+            try await FileTranscriber(transcriber: transcriber).transcribe(
+                chunks: FileAudioChunks(samples: samples, seconds: 15), generation: generation, isDictation: false
+            )
+        }
+        let reads = await engine.reads
+        XCTAssertEqual(reads, [first, last, last + 32_000, first + last])
+        XCTAssertEqual(result.text, "Earlier Later")
+        XCTAssertEqual(result.words.last?.start ?? -1, Double(pieces[1].lowerBound) / 16_000 + 0.1, accuracy: 0.001)
+    }
+
+    private actor BlankEngine: BatchASREngineAdapting {
+        let first: Int
+        var reads: [Int] = []
+        init(first: Int) { self.first = first }
+        func loadModels(from directory: URL) async throws {}
+        func unload() async {}
+        func hasSpeechAfter(cutSample: Int, in samples: [Float]) async throws -> Bool? { true }
+        func transcribe(samples: [Float]) async throws -> ASRResult { throw ASREngineError.cancelled }
+        func transcribe(batch: [[Float]], timestamps: Bool,
+                        shouldYield: @escaping @Sendable () -> Bool) async throws -> [Result<ASRResult, ASREngineError>] {
+            reads.append(batch[0].count)
+            var words: [ASRResult.Word] = []
+            if reads.count == 1 || reads.count == 4 {
+                words.append(.init(text: reads.count == 1 ? "Earlier" : "Changed", start: 0.1, end: 1))
+            }
+            if reads.count == 4 {
+                let at = Double(first) / 16_000
+                words.append(.init(text: "Later", start: at + 0.1, end: at + 0.5))
+            }
+            return [.success(ASRResult(text: words.map(\.text).joined(separator: " "), words: words,
+                                       audioDuration: Double(batch[0].count) / 16_000, processingDuration: 0))]
+        }
+    }
+
     private func recording(at url: URL, value: Float) throws -> URL {
         let format = try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatFloat32,
             sampleRate: 16_000, channels: 1, interleaved: false))

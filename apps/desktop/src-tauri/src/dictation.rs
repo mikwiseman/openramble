@@ -682,6 +682,7 @@ enum LandedWrite {
         stamp: Stamp,
         words: String,
         samples: Vec<f32>,
+        missing_words: bool,
         files: Option<TakeFiles>,
         take: TrackedTake,
     },
@@ -2240,13 +2241,9 @@ impl Dictation {
                     &raw_samples,
                     rate,
                     is_silent,
-                    |tail| {
+                    |tail, cut| {
                         let resampled =
                             ramble_audio::resample(tail, rate).map_err(|e| e.to_string())?;
-                        let cut = Cut {
-                            before: tail.len() < raw_samples.len(),
-                            after: false,
-                        };
                         let tail = Clip {
                             samples: &resampled,
                             cut,
@@ -2255,6 +2252,13 @@ impl Dictation {
                         self.recognize_for_dictation(tail, device_uid.as_deref(), false, now)
                             .map(|answer| answer.recognized)
                             .map_err(|error| error.to_string())
+                    },
+                    |cut, window| {
+                        let Ok(samples) = ramble_audio::resample(window, rate) else {
+                            return false;
+                        };
+                        let cut = (cut as u64 * 16_000 / u64::from(rate)) as usize;
+                        self.has_speech_after(cut, &samples)
                     },
                     if take_policy.enabled() && !truncated {
                         Some(&mut verify)
@@ -2324,6 +2328,8 @@ impl Dictation {
                 }
             }
         };
+        let missing_words = recognized.truncated;
+        let truncated = truncated || missing_words;
         let route = VoiceRoute::of(
             recognized.used_speaker_conditioning,
             review.filter(|_| !truncated),
@@ -2383,6 +2389,7 @@ impl Dictation {
                 &samples,
                 device_uid.as_deref(),
                 truncated,
+                missing_words,
                 target,
                 files,
                 held,
@@ -2552,6 +2559,7 @@ impl Dictation {
             &samples,
             device_uid.as_deref(),
             truncated,
+            false,
             target,
             files,
             held,
@@ -2853,6 +2861,7 @@ impl Dictation {
             samples,
             device_uid,
             truncated,
+            false,
             target,
             files,
             std::time::Duration::ZERO,
@@ -2871,6 +2880,7 @@ impl Dictation {
         samples: &[f32],
         device_uid: Option<&str>,
         truncated: bool,
+        missing_words: bool,
         target: Option<Target>,
         files: &mut Option<TakeFiles>,
         held: std::time::Duration,
@@ -3099,6 +3109,13 @@ impl Dictation {
             .as_ref()
             .and_then(|_| inject::Receipt::before(target.as_ref()?, &output.text));
         let (landed, landing) = self.deliver(&output.text, target.clone());
+        let inserted = if missing_words {
+            Outcome::MissingWords
+        } else if truncated {
+            Outcome::Truncated
+        } else {
+            Outcome::Inserted
+        };
         let mut to_write = None;
         {
             let _publish = self.publish_lock();
@@ -3114,11 +3131,7 @@ impl Dictation {
                     return Outcome::WordsWait;
                 }
                 self.go_on_writing(Event::Inserted);
-                return if truncated {
-                    Outcome::Truncated
-                } else {
-                    Outcome::Inserted
-                };
+                return inserted;
             }
             self.note_last(&stamp.id, &output.text);
             let did_land = if landing == Landing::Typed {
@@ -3130,6 +3143,7 @@ impl Dictation {
                     words: output.text.clone(),
                     samples: samples.to_vec(),
                     files: files.take(),
+                    missing_words,
                     take: tracked,
                 }));
                 true
@@ -3143,7 +3157,9 @@ impl Dictation {
                 {
                     self.store_waiting(Some(stamp.id.clone()), waiting);
                 }
-                if refused {
+                if missing_words && nowhere_else {
+                    self.hold(stamp.clone(), "", false, (samples, rate), files);
+                } else if refused {
                     // In the list until Ramble quits, which says so beside it.
                     if on_clipboard {
                         self.hold_text(stamp.clone(), &output.text);
@@ -3178,11 +3194,7 @@ impl Dictation {
         if let Some(landed) = to_write {
             self.write_soon(landed);
             self.go_on_writing(Event::Inserted);
-            return if truncated {
-                Outcome::Truncated
-            } else {
-                Outcome::Inserted
-            };
+            return inserted;
         }
         self.go_on_writing(Event::InsertionFailed);
         Outcome::WordsWait
@@ -3226,6 +3238,7 @@ impl Dictation {
                 stamp,
                 words,
                 samples,
+                missing_words,
                 mut files,
                 take,
             } => {
@@ -3236,10 +3249,16 @@ impl Dictation {
                     return LandedOutcome::Stored;
                 }
                 let sound = (samples.as_slice(), false);
-                if self
-                    .keep_take(&stamp, &words, sound, true, &mut files)
-                    .is_err()
-                {
+                let written = self.keep_take(&stamp, &words, sound, true, &mut files);
+                if missing_words && !matches!(written, Ok(true)) {
+                    self.hold(
+                        stamp,
+                        "",
+                        false,
+                        (&samples, ramble_audio::ENGINE_SAMPLE_RATE),
+                        &mut files,
+                    );
+                } else if written.is_err() {
                     // In the list until Ramble quits, which says so beside it.
                     self.hold_text(stamp, &words);
                 }
@@ -4712,9 +4731,20 @@ impl Dictation {
             .and_then(|(_, loaded)| loaded.words.score_span(text, t0, t1))
     }
 
+    /// Only an affirmative answer allows a blank piece to be read again.
+    pub(crate) fn has_speech_after(&self, cut: usize, samples: &[f32]) -> bool {
+        let slot = self.engine.lock().unwrap_or_else(|e| e.into_inner());
+        slot.as_ref().is_some_and(|(_, loaded)| {
+            matches!(loaded.words.has_speech_after(cut, samples), Ok(Some(true)))
+        })
+    }
+
     /// Transcribe one 16 kHz mono meeting segment using the shared offline
     /// engine, while no dictation wants it.
-    pub(crate) fn transcribe_meeting_segment(&self, samples: &[f32]) -> Result<String, String> {
+    pub(crate) fn transcribe_meeting_segment(
+        &self,
+        samples: &[f32],
+    ) -> Result<ramble_engine::Recognized, String> {
         let directory = self.active_store().engine_directory();
         let heard = self.engine_use.when_free(|watch| {
             Self::recognize_slot(
@@ -4727,10 +4757,9 @@ impl Dictation {
                 watch,
             )
         });
-        match heard {
-            Ok(heard) => Ok(heard.recognized.text),
-            Err(error) => Err(error.to_string()),
-        }
+        heard
+            .map(|answer| answer.recognized)
+            .map_err(|error| error.to_string())
     }
 
     /// Build a Clean Verbatim text pipeline configured for meeting transcripts
@@ -6007,6 +6036,7 @@ pub(crate) mod tests {
                 sound,
                 None,
                 false,
+                false,
                 None,
                 &mut files,
                 short_hold,
@@ -6649,6 +6679,7 @@ pub(crate) mod tests {
             VoiceRoute::Review,
             &[0.2; 32_000],
             None,
+            false,
             false,
             None,
             &mut None,
@@ -7986,6 +8017,36 @@ pub(crate) mod tests {
         assert!(failed.is_err());
         assert!(!next.folder.is_marked(&id));
 
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn missing_speech_leaves_the_recording_for_retry_even_with_history_off() {
+        let root = fresh_root("missing-speech");
+        let dictation = dictation_keeping_history_in(root.join("History"), &root);
+        keep_nothing(&dictation);
+        let sound = [0.25_f32; 16_000];
+        let mut files = Some(on_disk(&dictation, &sound));
+        let outcome = dictation.process_and_deliver_recognized_with_chain(
+            "First words.".into(),
+            vec![],
+            NameCheck::TextOnly,
+            VoiceRoute::WordFilter,
+            &sound,
+            None,
+            true,
+            true,
+            None,
+            &mut files,
+            std::time::Duration::ZERO,
+            &mut None,
+            None,
+        );
+        assert_eq!(outcome, Outcome::MissingWords);
+        let held = dictation.held().list().remove(0);
+        assert!(held.text.is_empty());
+        assert!(dictation.sound(&held.id).is_ok());
+        dictation.shutdown();
         let _ = std::fs::remove_dir_all(&root);
     }
 

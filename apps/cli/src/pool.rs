@@ -24,6 +24,9 @@ use crate::schedule::{Class, JobError, JobId, Refusal, Scheduler};
 /// Something that turns 16 kHz samples into words: the engine, or a fake.
 pub trait Recognize: Send {
     fn recognize(&self, samples: &[f32]) -> Result<Recognized, EngineError>;
+    fn has_speech_after(&self, _cut: usize, _samples: &[f32]) -> bool {
+        false
+    }
     /// Drop the model; called once, on the engine's own thread.
     fn shutdown(self: Box<Self>);
 }
@@ -31,6 +34,10 @@ pub trait Recognize: Send {
 impl Recognize for Engine {
     fn recognize(&self, samples: &[f32]) -> Result<Recognized, EngineError> {
         Engine::recognize(self, samples)
+    }
+
+    fn has_speech_after(&self, cut: usize, samples: &[f32]) -> bool {
+        matches!(Engine::has_speech_after(self, cut, samples), Ok(Some(true)))
     }
 
     fn shutdown(self: Box<Self>) {
@@ -274,13 +281,7 @@ fn work(shared: &Shared, recognizer: Box<dyn Recognize>) {
         };
         let Some(task) = task else { break };
         let started = Instant::now();
-        let outcome = read_piece(&task.source, &task.range)
-            .map_err(|error| format!("reading the decoded audio failed: {error}"))
-            .and_then(|samples| {
-                recognizer
-                    .recognize(&samples)
-                    .map_err(|error| error.to_string())
-            });
+        let outcome = recognize_piece(shared, &task, &*recognizer);
         let compute_s = started.elapsed().as_secs_f64();
         if let Ok(recognized) = &outcome {
             note_oddities(recognized, &task.range);
@@ -289,6 +290,39 @@ fn work(shared: &Shared, recognizer: Box<dyn Recognize>) {
         shared.changed.notify_all();
     }
     recognizer.shutdown();
+}
+
+fn recognize_piece(
+    shared: &Shared,
+    task: &crate::schedule::Task<Pcm>,
+    engine: &dyn Recognize,
+) -> Result<Recognized, String> {
+    let read = |range| {
+        read_piece(&task.source, &range)
+            .map_err(|error| format!("reading the decoded audio failed: {error}"))
+    };
+    let recognize = |samples: &[f32]| engine.recognize(samples).map_err(|e| e.to_string());
+    let samples = read(task.range.clone())?;
+    let mut result = recognize(&samples)?;
+    if result.text.trim().is_empty() && !result.used_speaker_conditioning {
+        let previous = shared.lock().scheduler.previous(task);
+        if let Some((before, text)) = previous {
+            let room = (30usize * 16_000).saturating_sub(samples.len()) as u64;
+            let start = before.start.max(before.end.saturating_sub(room));
+            let mut audio = read(start..before.end)?;
+            let cut = audio.len();
+            audio.extend_from_slice(&samples);
+            let pair = ramble_engine::PieceRetry::new(&audio, cut, 16_000);
+            let (cut, probe) = pair.probe();
+            if engine.has_speech_after(cut, probe) {
+                result = pair.read(&text, recognize)?;
+            }
+        }
+    }
+    if result.truncated {
+        return Err("speech was missing from a piece".into());
+    }
+    Ok(result)
 }
 
 /// Counts only, never words.
@@ -300,9 +334,6 @@ fn note_oddities(recognized: &Recognized, range: &Range<u64>) {
             "piece of {seconds:.1} s came back with {} words ({rate:.1} per second): possible loop",
             recognized.words.len()
         );
-    }
-    if recognized.truncated {
-        eprintln!("piece of {seconds:.1} s hit the output budget and was truncated");
     }
 }
 
@@ -425,6 +456,48 @@ mod tests {
         );
         pool.close(job);
         pool.stop();
+    }
+
+    #[test]
+    fn missing_piece_is_heard_with_its_neighbour_on_the_file_clock() {
+        struct Whisper;
+        impl Recognize for Whisper {
+            fn recognize(&self, samples: &[f32]) -> Result<Recognized, EngineError> {
+                let word = |text: &str, start_ms| ramble_engine::Word {
+                    text: text.into(),
+                    start_ms,
+                    end_ms: start_ms + 100,
+                };
+                let words = match samples.len() {
+                    228_000 => vec![word("First", 20)],
+                    291_591 => vec![word("Changed", 20), word("last", 14_300)],
+                    _ => vec![],
+                };
+                Ok(Recognized {
+                    text: words
+                        .iter()
+                        .map(|w| w.text.as_str())
+                        .collect::<Vec<_>>()
+                        .join(" "),
+                    words,
+                    ..Default::default()
+                })
+            }
+            fn has_speech_after(&self, cut: usize, samples: &[f32]) -> bool {
+                cut == 32_000 && samples.len() == 95_591
+            }
+            fn shutdown(self: Box<Self>) {}
+        }
+        let pool = Pool::start(vec![Box::new(Whisper)]);
+        let job = pool.open().unwrap();
+        pool.admit(job, pcm(20), vec![0..228_000, 228_000..291_591], 0.0, 180.0)
+            .unwrap();
+        let heard = pool.wait(job, &|| false).unwrap().unwrap();
+        pool.close(job);
+        pool.stop();
+        assert_eq!(heard[0].text, "First");
+        assert_eq!(heard[1].text, "last");
+        assert_eq!(heard[1].words[0].start_ms, 50);
     }
 
     #[test]

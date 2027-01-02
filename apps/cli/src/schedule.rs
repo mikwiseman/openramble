@@ -225,6 +225,29 @@ impl<S: Clone> Scheduler<S> {
         None
     }
 
+    /// A worker can finish before the preceding one. The engine supplies
+    /// timestamps even then. Leave out gaps, just as the file planner did.
+    pub fn previous(&self, task: &Task<S>) -> Option<(Range<u64>, String)> {
+        let job = self.jobs.get(&task.job)?;
+        let i = task.index.checked_sub(1)?;
+        let before = &job.pieces[i];
+        if job.failure.is_some()
+            || before.end > task.range.start
+            || job.results[i]
+                .as_ref()
+                .is_some_and(|r| r.used_speaker_conditioning)
+        {
+            return None;
+        }
+        Some((
+            before.clone(),
+            job.results[i]
+                .as_ref()
+                .map(|r| r.text.clone())
+                .unwrap_or_default(),
+        ))
+    }
+
     /// An engine finished a piece in `compute_s` seconds.
     pub fn complete(
         &mut self,

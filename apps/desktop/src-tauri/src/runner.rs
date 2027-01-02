@@ -830,6 +830,7 @@ fn report(outcome: &Outcome) {
         | Outcome::OnlySilence
         | Outcome::VoiceLocked
         | Outcome::VoiceLockedHeld => {}
+        Outcome::MissingWords => eprintln!("Some of the words are missing."),
         Outcome::Truncated => {
             eprintln!("The recording reached the ten-minute limit and was cut short.")
         }

@@ -1404,6 +1404,10 @@ actor ScriptedImportRecognizer: DictationRecognizing {
     /// Hold the decode with this number, counting from one.
     func holdDecode(_ number: Int) { heldDecode = number }
     /// What each decode answers, in order, instead of its number.
+    var detectsSpeech = false
+    func hearSpeech() { detectsSpeech = true }
+    func hasSpeechAfter(cutSample: Int, in samples: [Float]) async throws -> Bool? { detectsSpeech ? true : nil }
+
     func script(_ lines: [String]) { self.lines = lines }
 
     func releaseDecode() {

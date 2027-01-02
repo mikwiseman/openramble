@@ -1382,6 +1382,27 @@ fn is_quiet_after(
     peak < DEFAULT_SPEECH_PEAK && !stands_out_after(samples, cut) && hears_speech() == Some(false)
 }
 
+/// A retry needs positive evidence. The quiet-tail rule treats a missing
+/// detector as possible speech, so its inverse is not enough.
+#[no_mangle]
+pub extern "system" fn Java_com_waiwai_openramble_engine_NativeBridge_nativeHasSpeechAfter(
+    env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    samples: JFloatArray,
+    cut: jint,
+) -> jboolean {
+    let Some(engine) = (unsafe { (handle as *const EngineHandle).as_ref() }) else {
+        return JNI_FALSE;
+    };
+    let total = env.get_array_length(&samples).unwrap_or(0).max(0) as usize;
+    let mut heard = vec![0.0f32; total];
+    if cut < 0 || env.get_float_array_region(&samples, 0, &mut heard).is_err() {
+        return JNI_FALSE;
+    }
+    jboolean::from(hears_speech_after(engine, &heard, cut as usize) == Some(true))
+}
+
 /// What comes before `cut` in `samples` is what the speech head knows a voice
 /// by. A `handle` of 0 leaves only the loudness to go by.
 #[no_mangle]

@@ -14,6 +14,64 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.coroutineContext
+
+/** The short retry, then as much of the preceding piece as fits. Times stay on the new piece's clock. */
+internal suspend fun recoverPiece(
+    previous: String,
+    from: Int,
+    cut: Int,
+    end: Int,
+    read: suspend (Int, Int) -> FloatArray,
+    hasSpeech: suspend (FloatArray, Int) -> Boolean,
+    recognize: suspend (FloatArray) -> RecognizeResult,
+): RecognizeResult? {
+    fun key(word: String) = word.lowercase().filter { it.isLetterOrDigit() }.replace('ё', 'е')
+    val rate = WavFile.SAMPLE_RATE
+    val start = maxOf(from, end - 30 * rate).coerceAtMost(cut)
+    val short = maxOf(start, cut - 2 * rate)
+    val window = read(short, end)
+    if (!hasSpeech(window, cut - short)) return null
+    for (at in listOf(short, start).distinct()) {
+        if (at == cut) continue
+        coroutineContext.ensureActive()
+        val result = recognize(if (at == short) window else read(at, end))
+        coroutineContext.ensureActive()
+        if (result.status != "ok") return result
+        val boundary = (cut - at) * 1000L / rate
+        val crossing = if (at < short && previous.isNotBlank()) {
+            val index = result.words.indexOfLast { it.t0Ms < boundary && it.t1Ms > boundary }
+            result.words.getOrNull(index)?.takeUnless {
+                // It already ends the text: the same word, perhaps cut off, or
+                // the one before a last word that was only half heard.
+                val end = previous.trim().split(Regex("\\s+")).takeLast(3).map(::key)
+                val word = key(it.text)
+                val last = end.last()
+                last == word ||
+                    minOf(last.length, word.length) >= 3 && (last.startsWith(word) || word.startsWith(last)) ||
+                    end.size == 3 && end[1] == word &&
+                    end[0] == key(result.words.getOrNull(index - 1)?.text.orEmpty())
+            }
+        } else null
+        val words = result.words.filter { it.t0Ms >= boundary || it === crossing }.map {
+            it.copy(t0Ms = maxOf(0L, it.t0Ms - boundary), t1Ms = it.t1Ms - boundary)
+        }
+        val text = if (result.words.isEmpty()) {
+            val left = previous.trim().split(Regex("\\s+")).map(::key)
+            val tokens = result.text.trim().split(Regex("\\s+"))
+            val right = tokens.map(::key)
+            val shared = (minOf(left.size, right.size) downTo 1).firstOrNull {
+                right[it - 1].isNotEmpty() && left.takeLast(it) == right.take(it)
+            }
+            if (shared == null) "" else tokens.drop(shared).joinToString(" ")
+        } else {
+            words.joinToString(" ") { it.text }
+        }
+        if (text.any { it.isLetterOrDigit() }) return result.copy(text = text, words = words)
+        if (result.usedSpeakerConditioning) return null
+    }
+    return RecognizeResult("error")
+}
 
 /** The words of a recording that were recognized while it went on, a phrase at a time and in order. */
 internal data class StreamedResult(
@@ -43,16 +101,24 @@ internal data class StreamedResult(
         tailStart: Int,
         allText: StringBuilder,
         allWords: MutableList<NativeTimedWord>,
+        retry: suspend (String, Int, Int, Int) -> RecognizeResult? = { _, _, _, _ -> null },
         recognizeTail: suspend () -> Boolean,
     ): Boolean {
-        fun appendSegment(index: Int, start: Long) {
-            val text = texts[index].trim()
+        suspend fun appendSegment(index: Int, start: Long) {
+            val cut = start.toInt()
+            val recovered = if (index > 0 && texts[index].isBlank() &&
+                conditioned.getOrNull(index) == false && conditioned.getOrNull(index - 1) == false
+            ) {
+                retry(texts[index - 1], cut - sampleCounts[index - 1], cut, cut + sampleCounts[index])
+            } else null
+            check(recovered == null || recovered.status == "ok")
+            val text = (recovered?.text ?: texts[index]).trim()
             if (text.isNotEmpty()) {
                 if (allText.isNotEmpty()) allText.append(' ')
                 allText.append(text)
             }
             val offset = start * 1000L / WavFile.SAMPLE_RATE
-            for (word in words[index]) {
+            for (word in recovered?.words ?: words[index]) {
                 allWords.add(word.copy(t0Ms = word.t0Ms + offset, t1Ms = word.t1Ms + offset))
             }
         }

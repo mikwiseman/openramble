@@ -263,6 +263,7 @@ final class RecordingImporter {
         var done = 0
         var failuresInARow = 0
         var isWhole = true
+        let readings = RecordingPieces()
 
         for piece in pieces {
             await edges.arbiter.awaitDictationEnd()
@@ -272,11 +273,14 @@ final class RecordingImporter {
             let end = Double(piece.upperBound) / rate
             let decoded: MeetingUtteranceAssembler.Segment
             do {
-                let text = try await Self.decode(segment, reader: reader, recognizer: recognizer)
+                let text = try await Self.decode(
+                    segment, reader: reader, recognizer: recognizer, readings: readings, after: piece != pieces.last
+                )
                 decoded = .init(channel: .microphone, start: start, end: end, text: pipeline.run(text).output.text)
                 failuresInARow = 0
             } catch {
                 decoded = .init(channel: .microphone, start: start, end: end, text: "", isFailed: true)
+                await readings.forget(segment.channel)
                 failuresInARow += 1
                 isWhole = false
             }
@@ -495,9 +499,36 @@ final class RecordingImporter {
     private nonisolated static func decode(
         _ segment: MeetingSegmentRef,
         reader: MeetingPCMWindowReader,
-        recognizer: any DictationRecognizing
+        recognizer: any DictationRecognizing,
+        readings: RecordingPieces, after: Bool
     ) async throws -> String {
         let samples = try reader.read(segment)
-        return try await recognizer.transcribe(samples: samples).text
+        let first = try await recognizer.transcribe(samples: samples)
+        return try await readings.checked(
+            first, segment: segment, samples: samples, recognizer: recognizer, after: after
+        ).text
+    }
+}
+
+/// A recording's microphone and system sound are read in time order. Each
+/// has its own preceding piece, even when the other one was just heard.
+actor RecordingPieces {
+    private var previous: [MeetingChannel: EmptyPiece.Previous] = [:]
+
+    func forget(_ channel: MeetingChannel) { previous[channel] = nil }
+
+    func checked(
+        _ first: ASRResult, segment: MeetingSegmentRef, samples: [Float],
+        recognizer: any DictationRecognizing, after: Bool = false,
+        shouldYield: @escaping @Sendable () -> Bool = { false }
+    ) async throws -> ASRResult {
+        let result = try await EmptyPiece.checked(
+            first, samples: samples, at: segment.startFrame, after: after, previous: previous[segment.channel],
+            hasSpeechAfter: { try await recognizer.hasSpeechAfter(cutSample: $0, in: $1) },
+            transcribe: { try await recognizer.transcribeTimed(samples: $0, shouldYield: shouldYield) }
+        )
+        try Task.checkCancellation()
+        previous[segment.channel] = EmptyPiece.Previous(samples, result)
+        return result
     }
 }

@@ -159,6 +159,58 @@ final class RecordingImporterTests: XCTestCase {
         XCTAssertTrue(importer.activity.isIdle)
     }
 
+    func testARecordingCanOnlyBorrowTheSameChannel() async throws {
+        let pieces = RecordingPieces()
+        try await engine.prepare(modelDirectory: mainModel)
+        await engine.hearSpeech()
+        await engine.script(["", "microphone ending"])
+        func hear(_ channel: MeetingChannel, _ text: String, from: Int, count: Int) async throws -> String {
+            let segment = MeetingSegmentRef(channel: channel, startFrame: from, frameCount: count)
+            let first = ASRResult(text: text, audioDuration: Double(count) / 16_000, processingDuration: 0)
+            let result = try await pieces.checked(
+                first, segment: segment, samples: [Float](repeating: 0.1, count: count), recognizer: engine
+            )
+            return result.text
+        }
+        _ = try await hear(.microphone, "Microphone.", from: 0, count: 228_000)
+        _ = try await hear(.system, "System.", from: 0, count: 120_000)
+        let ending = try await hear(.microphone, "", from: 228_000, count: 63_591)
+        XCTAssertEqual(ending, "ending")
+        let lengths = await engine.decodedSamples
+        XCTAssertEqual(lengths, [95_591, 291_591])
+        await pieces.forget(.microphone)
+        let locked = try await hear(.microphone, "", from: 291_591, count: 63_591)
+        XCTAssertTrue(locked.isEmpty)
+        let calls = await engine.decodes
+        XCTAssertEqual(calls, 2)
+    }
+
+    func testMissingPieceInTheLibraryKeepsTheFirstReading() async throws {
+        let recording = MeetingRecordingMetadata(
+            startedAt: Date(), duration: 35, systemAudio: SystemAudioSummary(wasRequested: false),
+            transcriptionState: .live, importLanguage: .automatic
+        )
+        try store.write(recording)
+        let writer = MeetingWriter(directory: store.directory(for: recording.id))
+        try writer.open()
+        let quiet = [Float](repeating: 0, count: 16_000)
+        for second in 0..<35 {
+            let sound = second < 24 ? (0..<16_000).map { SpeechLikeAudio.sample(second * 16_000 + $0) } : quiet
+            try writer.append(microphone: sound, system: quiet)
+        }
+        try writer.finish()
+        await engine.hearSpeech()
+        await engine.script(["First part.", "", "", "first part and the rest."])
+        importer.resume([recording])
+        try await wait("the transcript") { self.finished.count == 1 }
+        let lines = try XCTUnwrap(store.transcript(for: recording.id)?.utterances)
+        let text = lines.map(\.text).joined(separator: " ")
+        XCTAssertTrue(text.hasPrefix("First part."))
+        XCTAssertTrue(text.contains("rest"))
+        let calls = await engine.decodes
+        XCTAssertEqual(calls, 4)
+    }
+
     func testAShortFileIsOnePiece() async throws {
         let file = root.appending(path: "Note.wav")
         try SpeechLikeAudio.write(to: file, seconds: 5)

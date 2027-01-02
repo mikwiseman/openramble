@@ -40,6 +40,8 @@ pub use ore::second::{
     SecondWatch,
 };
 pub use ore::SpeedProbe;
+mod piece;
+pub use piece::PieceRetry;
 mod report;
 pub use report::{processor_notice, BackendReport};
 
@@ -110,8 +112,7 @@ pub struct Recognized {
     pub text: String,
     /// The raw words in order, each trimmed and never empty.
     pub words: Vec<Word>,
-    /// Always false: this model's decoder has no output budget that stops it
-    /// before the end of the clip. Kept for the callers that report it.
+    /// A piece stayed blank after the speech detector heard a voice.
     pub truncated: bool,
     /// True only when in-encoder Target-Speaker FastConformer conditioning
     /// (owner FiLM + 80 ms FDDT) ran across every segment of this recognition.
@@ -1169,7 +1170,7 @@ impl Engine {
         self.last_single_run.store(false, Ordering::Release);
         self.runs.fetch_add(1, Ordering::Release);
         let mut whole = Recognized::default();
-        let mut texts = Vec::new();
+        let mut texts: Vec<String> = Vec::new();
         let segments = runs(samples);
         let is_single = segments.len() == 1;
         let last = segments.len().saturating_sub(1);
@@ -1182,6 +1183,8 @@ impl Engine {
         } else {
             None
         };
+        let mut previous = 0;
+        let mut retried = false;
         for (index, run) in segments.into_iter().enumerate() {
             let offset = clip_ms(run.start);
             guard.0.set_cut(Cut {
@@ -1199,8 +1202,38 @@ impl Engine {
                     })?;
             }
             let prepared = ramble_audio::prepare_for_engine(&samples[run.clone()]);
-            let part = recognized(guard.0.run(&prepared, watch), clip_ms(run.len()))?;
-            if let Some(tokens) = tokens.as_deref_mut() {
+            let mut part = recognized(guard.0.run(&prepared, watch), clip_ms(run.len()))?;
+            if index > 0 && active_cond.is_none() && part.text.trim().is_empty() {
+                let pair = PieceRetry::new(
+                    &samples[previous..run.end],
+                    run.start - previous,
+                    ramble_audio::ENGINE_SAMPLE_RATE,
+                );
+                let (boundary, window) = pair.probe();
+                if Self::probabilities(guard.0, window)?.is_some_and(|vad| {
+                    speech_detected_after(
+                        &vad.probabilities,
+                        boundary,
+                        vad.frame_samples,
+                        vad.threshold,
+                    )
+                }) {
+                    retried = true;
+                    part = pair.read(&texts[index - 1], |audio| {
+                        guard.0.set_cut(Cut {
+                            before: cut.before || audio.len() < run.end,
+                            after: cut.after || index < last,
+                        });
+                        let prepared = ramble_audio::prepare_for_engine(audio);
+                        recognized(guard.0.run(&prepared, watch), clip_ms(audio.len()))
+                    })?;
+                    whole.truncated |= part.truncated;
+                }
+            }
+            previous = run.start;
+            // A combined read has token scores for the old words too. They
+            // cannot be attributed to the recovered suffix.
+            if let Some(tokens) = tokens.as_deref_mut().filter(|_| !retried) {
                 let before = tokens.len();
                 if guard.0.tokens(tokens).is_none()
                     || (before == tokens.len() && !part.text.is_empty())
@@ -1216,6 +1249,9 @@ impl Engine {
             }));
         }
         self.last_single_run.store(is_single, Ordering::Release);
+        if let Some(tokens) = tokens.filter(|_| retried) {
+            tokens.clear();
+        }
         whole.text = joined(texts);
         whole.used_speaker_conditioning = active_cond.is_some();
         Ok(whole)
@@ -1249,6 +1285,13 @@ impl Engine {
             .recognizer
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
+        Self::probabilities(&mut recognizer, samples)
+    }
+
+    fn probabilities(
+        recognizer: &mut ore::Recognizer,
+        samples: &[f32],
+    ) -> Result<Option<SpeechProbabilities>, EngineError> {
         if !recognizer.has_vad() {
             return Ok(None);
         }

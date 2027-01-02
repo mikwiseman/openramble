@@ -454,6 +454,7 @@ impl MeetingService {
             id,
             &pipeline,
             goes_on,
+            |cut, samples| self.dictation.has_speech_after(cut, samples),
             |_channel, samples| self.dictation.transcribe_meeting_segment(samples),
         );
         if let Err(err) = result {

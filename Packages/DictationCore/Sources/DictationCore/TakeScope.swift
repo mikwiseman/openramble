@@ -22,6 +22,9 @@ public final class TakeScope: @unchecked Sendable {
     private var cancelled = false
     private var optionalEnd: ContinuousClock.Instant?
     private var optionalWaitHandlers: [UUID: @Sendable () -> Void] = [:]
+    /// Waits with an end of their own (`inItsOwnTime`), and whether the next key has ended those, too.
+    private var ownWaitHandlers: [UUID: @Sendable () -> Void] = [:]
+    private var isHurried = false
     private var cancelHandlers: [UUID: @Sendable () -> Void] = [:]
     /// A timely nil is an answer too. Only a missing reply means the wait ended early.
     private struct WhisperReply: Sendable {
@@ -109,7 +112,16 @@ public final class TakeScope: @unchecked Sendable {
         _ work: @escaping @Sendable () async -> T?
     ) async -> T? {
         let now = clock.now
-        return await wait(until: now + remaining(upTo: limit, now: now), optional: true, work)
+        return await wait(until: now + remaining(upTo: limit, now: now), .shared, work)
+    }
+
+    /// For the one helper that may take longer than the end that all others share. The next
+    /// key (`endOptionalWaits`) and Escape end it like them.
+    func inItsOwnTime<T: Sendable>(
+        until cutoff: ContinuousClock.Instant,
+        _ work: @escaping @Sendable () async -> T?
+    ) async -> T? {
+        await wait(until: cutoff, .own, work)
     }
 
     /// The next key may cut short a second reading, never the check of
@@ -118,11 +130,13 @@ public final class TakeScope: @unchecked Sendable {
         upTo limit: Duration = .milliseconds(150),
         _ work: @escaping @Sendable () async -> T?
     ) async -> T? {
-        await wait(until: clock.now + limit, optional: false, work)
+        await wait(until: clock.now + limit, .speaker, work)
     }
 
+    private enum Wait { case shared, own, speaker }
+
     private func wait<T: Sendable>(
-        until cutoff: ContinuousClock.Instant, optional: Bool,
+        until cutoff: ContinuousClock.Instant, _ kind: Wait,
         _ work: @escaping @Sendable () async -> T?
     ) async -> T? {
         let budget = clock.now.duration(to: cutoff)
@@ -135,9 +149,18 @@ public final class TakeScope: @unchecked Sendable {
                 return await work()
             }
         }
-        let token = optional ? addOptionalWait { task.cancel() } : addCancelHandler { task.cancel() }
+        let stop = { @Sendable in task.cancel() }
+        let token = switch kind {
+        case .shared: addOptionalWait(stop)
+        case .own: addOwnWait(stop)
+        case .speaker: addCancelHandler(stop)
+        }
         defer {
-            if optional { removeOptionalWait(token) } else { removeCancelHandler(token) }
+            switch kind {
+            case .shared: removeOptionalWait(token)
+            case .own: lock.withLock { _ = ownWaitHandlers.removeValue(forKey: token) }
+            case .speaker: removeCancelHandler(token)
+            }
         }
         let result = await withTaskCancellationHandler {
             await task.value
@@ -255,10 +278,32 @@ public final class TakeScope: @unchecked Sendable {
         lock.withLock { _ = optionalWaitHandlers.removeValue(forKey: token) }
     }
 
+    private func addOwnWait(_ handler: @escaping @Sendable () -> Void) -> UUID {
+        let token = UUID()
+        let already: Bool = lock.withLock {
+            if cancelled || isHurried { return true }
+            ownWaitHandlers[token] = handler
+            return false
+        }
+        if already { handler() }
+        return token
+    }
+
     /// Cancels only in-flight optional post-key-up waits (for example, when a
     /// released next take needs the recognizer), leaving the take itself alive
     /// so its plain words still paste.
     public func endOptionalWaits() {
+        let own = lock.withLock {
+            isHurried = true
+            defer { ownWaitHandlers.removeAll() }
+            return Array(ownWaitHandlers.values)
+        }
+        endSharedWaits()
+        for handler in own { handler() }
+    }
+
+    /// The end that they share has come. Whoever waits `inItsOwnTime` goes on.
+    func endSharedWaits() {
         cap(at: clock.now)
         let (handlers, inFlightTasks, waiters): (
             [@Sendable () -> Void],
@@ -311,8 +356,9 @@ public final class TakeScope: @unchecked Sendable {
         ) = lock.withLock {
             guard !cancelled else { return ([], [], []) }
             cancelled = true
-            let all = Array(optionalWaitHandlers.values) + Array(cancelHandlers.values)
+            let all = Array(optionalWaitHandlers.values) + Array(ownWaitHandlers.values) + Array(cancelHandlers.values)
             optionalWaitHandlers.removeAll(keepingCapacity: false)
+            ownWaitHandlers.removeAll()
             cancelHandlers.removeAll(keepingCapacity: false)
             let checks = Array(whisperChecks.values)
             whisperChecks.removeAll(keepingCapacity: false)

@@ -19,7 +19,9 @@ use super::format::{
 use super::planner::{plan_channel_segments, DecodedSegment, MeetingUtteranceAssembler};
 use super::store::MeetingStore;
 use super::writer::read_stereo_wav;
+use ramble_engine::{PieceRetry, Recognized};
 use ramble_text::pipeline::TextPipeline;
+use std::collections::HashMap;
 
 /// Outcome of transcribing one stored meeting recording.
 #[derive(Debug, Clone)]
@@ -44,10 +46,11 @@ pub fn transcribe_recording_with<F>(
     id: &str,
     pipeline: &TextPipeline,
     goes_on: impl Fn() -> bool,
+    has_speech: impl Fn(usize, &[f32]) -> bool,
     mut decode_segment: F,
 ) -> Result<TranscriptionOutcome, String>
 where
-    F: FnMut(MeetingChannel, &[f32]) -> Result<String, String>,
+    F: FnMut(MeetingChannel, &[f32]) -> Result<Recognized, String>,
 {
     let stopped = || Err("the transcription was stopped".to_string());
     let audio_path = store
@@ -77,6 +80,8 @@ where
     let mut transcript = MeetingTranscript::default();
     let mut assembler = MeetingUtteranceAssembler::default();
     let mut any_failed = false;
+    // Neighbours on the same channel. The other channel can be a different speaker.
+    let mut previous = HashMap::new();
 
     for seg in segments {
         let source = match seg.channel {
@@ -94,9 +99,15 @@ where
         let start_secs = seg.start_frame as f64 / f64::from(sample_rate);
         let end_secs = end as f64 / f64::from(sample_rate);
 
-        let decoded = match decode_segment(seg.channel, slice) {
-            Ok(raw_text) => {
-                let cleaned = pipeline.process(&raw_text).text;
+        let result = read_piece(slice, previous.remove(&seg.channel), &has_speech, |audio| {
+            decode_segment(seg.channel, audio)
+        });
+        let decoded = match result {
+            Ok(heard) if !heard.truncated => {
+                let cleaned = pipeline.process(&heard.text).text;
+                if !heard.used_speaker_conditioning {
+                    previous.insert(seg.channel, (slice, heard.text));
+                }
                 DecodedSegment {
                     channel: seg.channel,
                     start: start_secs,
@@ -105,7 +116,7 @@ where
                     is_failed: false,
                 }
             }
-            Err(_) => {
+            _ => {
                 any_failed = true;
                 DecodedSegment {
                     channel: seg.channel,
@@ -173,6 +184,28 @@ pub fn meeting_pipeline(
     pipeline
 }
 
+fn read_piece(
+    samples: &[f32],
+    previous: Option<(&[f32], String)>,
+    has_speech: impl Fn(usize, &[f32]) -> bool,
+    mut recognize: impl FnMut(&[f32]) -> Result<Recognized, String>,
+) -> Result<Recognized, String> {
+    let first = recognize(samples)?;
+    let Some((before, text)) = previous else {
+        return Ok(first);
+    };
+    if !first.text.trim().is_empty() || first.used_speaker_conditioning {
+        return Ok(first);
+    }
+    let both = [before, samples].concat();
+    let pair = PieceRetry::new(&both, before.len(), super::format::MEETING_SAMPLE_RATE);
+    let (cut, probe) = pair.probe();
+    if !has_speech(cut, probe) {
+        return Ok(first);
+    }
+    pair.read(&text, recognize)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -180,6 +213,32 @@ mod tests {
         new_uuid_v4, system_time_from_unix_secs, MeetingRecordingMetadata, SystemAudioSummary,
     };
     use crate::meetings::writer::MeetingWriter;
+
+    #[test]
+    fn blank_speech_in_a_meeting_uses_the_previous_voice_on_that_channel() {
+        let mut calls = vec![];
+        let first = vec![0.1; 228_000];
+        let last = vec![0.2; 63_591];
+        let heard = read_piece(
+            &last,
+            Some((first.as_slice(), "First.".into())),
+            |cut, probe| cut == 32_000 && probe.len() == 95_591,
+            |samples| {
+                calls.push(samples.len());
+                Ok(ramble_engine::Recognized {
+                    text: if samples.len() == 291_591 {
+                        "first and last".into()
+                    } else {
+                        String::new()
+                    },
+                    ..Default::default()
+                })
+            },
+        )
+        .unwrap();
+        assert_eq!(heard.text, "and last");
+        assert_eq!(calls, [63_591, 95_591, 291_591]);
+    }
 
     #[test]
     fn meeting_transcription_runs_echo_removal_and_clean_verbatim_meeting_mode() {
@@ -222,17 +281,24 @@ mod tests {
         store.publish(&id).unwrap();
 
         let pipeline = meeting_pipeline(ramble_text::starter::developer());
-        let said = |channel: MeetingChannel, _: &[f32]| match channel {
-            MeetingChannel::Microphone => {
-                Ok("Um, the deploy failed. Scratch that. It passed.".to_string())
-            }
-            MeetingChannel::System => Ok("Uh, yeah.".to_string()),
+        let said = |channel: MeetingChannel, _: &[f32]| {
+            Ok(Recognized {
+                text: match channel {
+                    MeetingChannel::Microphone => "Um, the deploy failed. Scratch that. It passed.",
+                    MeetingChannel::System => "Uh, yeah.",
+                }
+                .into(),
+                ..Default::default()
+            })
         };
+        let unused =
+            |_: usize, _: &[f32]| -> bool { panic!("a piece with words needs no detector") };
         // Deleted or left meanwhile: nothing is written.
-        assert!(transcribe_recording_with(&store, &id, &pipeline, || false, said).is_err());
+        assert!(transcribe_recording_with(&store, &id, &pipeline, || false, unused, said).is_err());
         assert!(store.transcript(&id).is_none());
 
-        let outcome = transcribe_recording_with(&store, &id, &pipeline, || true, said).unwrap();
+        let outcome =
+            transcribe_recording_with(&store, &id, &pipeline, || true, unused, said).unwrap();
 
         assert_eq!(outcome.state, MeetingTranscriptionState::Complete);
         assert_eq!(outcome.transcript.utterances.len(), 2);
@@ -270,7 +336,7 @@ mod tests {
             }
             true
         };
-        assert!(transcribe_recording_with(&store, &id, &pipeline, goes_on, said).is_err());
+        assert!(transcribe_recording_with(&store, &id, &pipeline, goes_on, unused, said).is_err());
         assert_eq!(asked.get(), 3, "once for each part, and once more");
         assert!(!store.directory(&id).exists());
 

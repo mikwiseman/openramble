@@ -55,6 +55,7 @@ final class LiveWriting {
     /// The same for a look into speech, whose words may still change.
     @ObservationIgnored private let lookListen: Listen
     @ObservationIgnored private let hasSpeech: HasSpeech?
+    @ObservationIgnored private let retryLimit: Int
     /// Hears the thinking pauses a second time, after a breath or a piece, so
     /// that a full stop in the middle of a sentence goes.
     @ObservationIgnored private let pauses: PauseListener
@@ -66,6 +67,8 @@ final class LiveWriting {
     /// Audio heard and not yet kept as a piece.
     @ObservationIgnored private var waiting: [Float] = []
     @ObservationIgnored private var pieces: [Heard] = []
+    // The last finished read. The microphone may already have queued a newer piece.
+    @ObservationIgnored private var previous: EmptyPiece.Previous?
     /// The newest piece's audio, for a tail too short to be recognized alone.
     @ObservationIgnored private var newestPiece: [Float] = []
     @ObservationIgnored private var keptSamples = 0
@@ -86,7 +89,7 @@ final class LiveWriting {
 
     init(
         listen: @escaping Listen, look: Listen? = nil, hasSpeech: HasSpeech? = nil,
-        polish: Polish = Polish(), rule: LiveTake = LiveTake()
+        maxSeconds: Int = 30, polish: Polish = Polish(), rule: LiveTake = LiveTake()
     ) {
         self.listen = listen
         let mayRun = Switch()
@@ -94,6 +97,7 @@ final class LiveWriting {
         pauses = PauseListener { samples in try await listen(samples) { !mayRun.isOn } }
         lookListen = look ?? listen
         self.hasSpeech = hasSpeech
+        retryLimit = maxSeconds * 16_000
         self.polish = polish
         self.rule = rule
     }
@@ -316,14 +320,20 @@ final class LiveWriting {
     ) async {
         guard !failed, !gaveUp else { return }
         do {
-            var heard = await known(of: samples, from: early)
-            if heard == nil {
+            var initial = await known(of: samples, from: early)
+            if initial == nil {
                 let cut = RecognitionCut.piece(before: offset > 0, after: !isTail)
-                heard = try await RecognitionCut.$current.withValue(cut) {
+                initial = try await RecognitionCut.$current.withValue(cut) {
                     try await listen(samples) { false }
                 }
             }
-            guard let heard else { return }
+            guard let first = initial else { return }
+            let heard = try await EmptyPiece.checked(
+                first, samples: samples, at: offset, after: !isTail,
+                previous: replacingNewest ? nil : previous, limit: retryLimit, hasSpeechAfter: hasSpeech
+            ) { [listen] audio in try await listen(audio) { false } }
+            guard !gaveUp else { return }
+            previous = isTail ? nil : EmptyPiece.Previous(samples, heard)
             let shift = Double(offset) / 16_000
             let piece = Heard(
                 text: heard.text.trimmingCharacters(in: .whitespacesAndNewlines),

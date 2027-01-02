@@ -231,6 +231,8 @@ private struct LipTake {
     var reading: Task<LipReading?, Never>?
     /// What became of them. Nil while they may still be asked.
     var outcome: LipsReport.Outcome?
+    /// Nobody but the Russian reader may ask them any more.
+    var isLate = false
     var sight: LipsReport.Sight { handle.sight }
     /// What Voice 5.1 makes of the sound, for a reader that hears as well (`RussianLips`).
     let hears: EnglishLockTrack?
@@ -331,10 +333,16 @@ private struct LipTake {
         }
     }
 
-    /// When nobody waits any more for the Russian reader. Nil where it has nothing to do with this text.
-    func russianEnd(of text: String) -> ContinuousClock.Instant? {
-        guard let russian = source.russian, let released, RussianLips.words(of: text) != nil else { return nil }
+    /// When nobody waits any more for the Russian reader. Nil without one. It has more time than the
+    /// voice cleaner leaves to everybody else, so this is not the end of the other helpers.
+    var russianEnd: ContinuousClock.Instant? {
+        guard let russian = source.russian, let released else { return nil }
         return released + russian.patience
+    }
+
+    /// The same for this text, and nil where the reader has nothing to do with it.
+    func russianEnd(of text: String) -> ContinuousClock.Instant? {
+        RussianLips.words(of: text) == nil ? nil : russianEnd
     }
 
     /// The sentence that a reader who hears and sees may put in the place of this Russian one.
@@ -342,7 +350,7 @@ private struct LipTake {
         guard let russian = source.russian, let pictures else { return nil }
         let clock = source.deadlineClock
         let film = russianFilm(pictures, for: samples.count)
-        let read = await scope.inTime(upTo: clock.now.duration(to: end)) { [session, hears] in
+        let read = await scope.inItsOwnTime(until: end) { [session, hears] in
             await russian.sentence(
                 for: text, samples: samples.count, hearing: hears?.sound(for: samples), film: film,
                 session: session, clock: clock, until: end
@@ -2175,7 +2183,13 @@ public final class DictationController {
         let timer = Task { [weak self, weak take, clock = take.clock] in
             try? await clock.sleep(until: end, tolerance: nil)
             guard let take, take.isAlive, take.end == end else { return }
-            take.endOptionalWaits()
+            take.endSharedWaits()
+            // Of the lips only the Russian reader goes on, where it may.
+            if let russianEnd = self?.lips(for: take.id)?.russianEnd, russianEnd > end {
+                self?.lips?.isLate = true
+                try? await clock.sleep(until: russianEnd, tolerance: nil)
+                guard take.isAlive else { return }
+            }
             self?.endLips(for: take.id, unasked: .tooLate)
         }
         take.addCancelHandler { timer.cancel() }
@@ -3264,6 +3278,8 @@ public final class DictationController {
         return word(last) == word(end)
     }
 
+    private enum PieceRecovery: Sendable { case recovered, missing }
+
     /// Put a streamed take together: the pieces already recognized, plus the
     /// tail nobody has looked at yet (or a verified speculative tail already
     /// decoded before key-up).
@@ -3290,7 +3306,7 @@ public final class DictationController {
         transcribe: @Sendable ([Float]) async throws -> ASRResult,
         verifyPiece: (@Sendable ([ASRResult.Word], [Float]) async -> EmptyTakeFallback.OwnerEvidence)? = nil,
         refusedPiece: MeasurementBox<Range<Int>>? = nil,
-        streamedReturnVeto: MeasurementBox<Bool>,
+        streamedReturnVeto: MeasurementBox<Bool>, pieceRecovery: MeasurementBox<PieceRecovery>,
         readAs: MeasurementBox<[TakeStretch]>? = nil,
         recorded: EnglishLockTrack? = nil,
         readsInOneGo: (@Sendable () -> Void)? = nil
@@ -3319,7 +3335,7 @@ public final class DictationController {
                 consumedSamples: segmentSampleCounts[..<first].reduce(0, +), samples: samples,
                 decodingDuration: decodingDuration, hasSpeechAfter: hasSpeechAfter, transcribe: transcribe,
                 verifyPiece: verifyPiece, refusedPiece: refusedPiece,
-                streamedReturnVeto: streamedReturnVeto, readAs: readAs, recorded: recorded
+                streamedReturnVeto: streamedReturnVeto, pieceRecovery: pieceRecovery, readAs: readAs, recorded: recorded
             )
         }
         let readings = isCut ? OverlappedStreamPolicy.standing(
@@ -3478,117 +3494,68 @@ public final class DictationController {
         var processing = speculativeTail == nil ? tail?.processingDuration ?? 0 : 0
         var dispatch = speculativeTail == nil ? tail?.engineDispatchDuration ?? 0 : 0
 
-        if hasOverlappedFlow || actualTailOverlap > 0 {
-            var joinPieces: [OverlappedTranscriptJoiner.Piece] = []
-            joinPieces.reserveCapacity(pieces.count)
-            var offset = 0
-            for index in pieces.indices {
-                let end = offset + counts[index]
-                let pieceOverlap = overlaps[index]
-                // An apparently nonempty piece can repeat a command entirely
-                // from the shared sound, with nothing heard after the cut.
-                let onlyOverlap = pieceOverlap > 0 && !timings[index].isEmpty
-                    && timings[index].allSatisfy { $0.end <= Double(pieceOverlap) / Double(sampleRate) }
-                if offset > 0,
-                   onlyOverlap || pieces[index].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                   let hasSpeechAfter {
-                    let context = min(offset, 2 * sampleRate)
-                    let window = Array(samples[(offset - context)..<end])
-                    let speech = try? await hasSpeechAfter(context, window)
-                    // Measure only the new sound. Only confirmed silence leaves Return intact.
-                    if speech != false { streamedReturnVeto.set(true) }
-                    // Never retry the overlap or bring back words that Voice Lock left out.
-                    if speech == true, pieceOverlap == 0, !conditioned[index] {
-                        try Task.checkCancellation()
-                        let retry = try await transcribe(window)
-                        processing += retry.processingDuration
-                        dispatch += retry.engineDispatchDuration
-                        let boundary = Double(context) / Double(sampleRate)
-                        let recovered = retry.words.filter { $0.start >= boundary }
-                        timings[index] = shift(recovered, by: -context)
-                        pieces[index] = recovered.map(\.text).joined(separator: " ")
-                        conditioned[index] = retry.usedSpeakerConditioning
-                    }
-                }
-                let effectiveCount = (index == pieces.count - 1 ? speculativeTail?.sampleCount : nil) ?? counts[index]
-                joinPieces.append(OverlappedTranscriptJoiner.Piece(
-                    coreStart: offset,
-                    coreCount: effectiveCount,
-                    overlap: pieceOverlap,
-                    text: pieces[index],
-                    words: timings[index],
-                    endedUnbroken: unbroken[index]
-                ))
-                offset = end
-            }
-            let joined = OverlappedTranscriptJoiner.join(joinPieces, totalSamples: samples.count)
-            if OverlappedTranscriptJoiner.ambiguousReturn(joined, across: joinPieces) {
-                streamedReturnVeto.set(true)
-            }
-            readAs?.set(joined.stretches)
-            return ASRResult(
-                text: joined.text,
-                words: joined.words,
-                audioDuration: Double(samples.count) / Double(sampleRate),
-                processingDuration: processing,
-                engineDispatchDuration: dispatch,
-                decodingDuration: decodingDuration,
-                melDuration: tail?.melDuration,
-                encodeDuration: tail?.encodeDuration,
-                decodeDuration: tail?.decodeDuration,
-                usedSpeakerConditioning: !conditioned.isEmpty && conditioned.allSatisfy { $0 },
-                engineRun: texts.isEmpty ? tail?.engineRun : nil
-            )
-        }
-
+        let usesOverlap = hasOverlappedFlow || actualTailOverlap > 0
+        var joinPieces: [OverlappedTranscriptJoiner.Piece] = []
+        if usesOverlap { joinPieces.reserveCapacity(pieces.count) }
         var words: [ASRResult.Word]? = []
         var stretches: [TakeStretch] = []
         var offset = 0
         for index in pieces.indices {
             let end = offset + counts[index]
-            // A short phrase can decode to nothing in isolation. Retry only
-            // when the detector actually heard speech and no voice profile
-            // deliberately excluded it. Keep the original neighbouring text.
-            if offset > 0,
-               pieces[index].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-               let hasSpeechAfter {
-                let context = min(offset, 2 * sampleRate)
-                let window = Array(samples[(offset - context)..<end])
-                let speech = try? await hasSpeechAfter(context, window)
-                // Only confirmed silence leaves Return intact. The retry can
-                // lose a “don't” across the cut or miss a retraction entirely.
-                if speech != false { streamedReturnVeto.set(true) }
-                // Speech after an apparent command can veto it even under
-                // Voice Lock. Never retry audio the speaker filter excluded.
-                if speech == true, !conditioned[index] {
-                    try Task.checkCancellation()
-                    let retry = try await transcribe(window)
+            let read = index == pieces.count - 1 ? speculativeTail?.sampleCount : nil
+            let blank = pieces[index].allSatisfy(\.isWhitespace)
+            // A command heard only in the shared sound still needs the veto.
+            let onlyOverlap = overlaps[index] > 0 && !timings[index].isEmpty
+                && timings[index].allSatisfy { $0.end <= Double(overlaps[index]) / Double(sampleRate) }
+            if offset > 0, blank || onlyOverlap, let hasSpeechAfter {
+                let before = offset - counts[index - 1]
+                let protected = conditioned[index] || conditioned[index - 1]
+                    || (index == pieces.count - 1 && tail?.strangerAlone == true)
+                let retry = try await EmptyPiece.retry(
+                    previous: samples[before..<offset], text: pieces[index - 1], samples: samples[offset..<end],
+                    offset: offset, after: end < samples.count, overlap: overlaps[index],
+                    mayRetry: blank && !protected, veto: { streamedReturnVeto.set(true) },
+                    hasSpeechAfter: hasSpeechAfter, transcribe: transcribe
+                )
+                if let retry {
                     processing += retry.processingDuration
                     dispatch += retry.engineDispatchDuration
-                    let boundary = Double(context) / Double(sampleRate)
-                    let recovered = retry.words.filter { $0.start >= boundary }
-                    timings[index] = shift(recovered, by: -context)
-                    pieces[index] = recovered.map(\.text).joined(separator: " ")
+                    if pieceRecovery.get() != .missing {
+                        pieceRecovery.set(retry.text.isEmpty ? .missing : .recovered)
+                    }
+                    // The recovered words already start at the cut. Splitting
+                    // the overlap again would shorten the committed piece.
+                    overlaps[index] = 0
+                    timings[index] = retry.words
+                    pieces[index] = retry.text
                     conditioned[index] = retry.usedSpeakerConditioning
                 }
             }
-            // Timings only make sense when every nonempty piece supplied them.
-            if !pieces[index].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-               timings[index].isEmpty {
-                words = nil
+            if usesOverlap {
+                joinPieces.append(.init(
+                    coreStart: offset, coreCount: read ?? counts[index], overlap: overlaps[index],
+                    text: pieces[index], words: timings[index], endedUnbroken: unbroken[index]
+                ))
+            } else {
+                // Timings only make sense when every nonempty piece supplied them.
+                if !pieces[index].allSatisfy(\.isWhitespace), timings[index].isEmpty { words = nil }
+                words?.append(contentsOf: shift(timings[index], by: offset))
+                stretches.append(TakeStretch(range: offset..<(read.map { offset + $0 } ?? end), text: pieces[index]))
             }
-            words?.append(contentsOf: shift(timings[index], by: offset))
-            // An ending read in the pause stops where the pause was cut.
-            let read = index == pieces.count - 1 ? speculativeTail?.sampleCount : nil
-            stretches.append(TakeStretch(range: offset..<(read.map { offset + $0 } ?? end), text: pieces[index]))
             offset = end
         }
+        let text: String
+        if usesOverlap {
+            let joined = OverlappedTranscriptJoiner.join(joinPieces, totalSamples: samples.count)
+            if OverlappedTranscriptJoiner.ambiguousReturn(joined, across: joinPieces) {
+                streamedReturnVeto.set(true)
+            }
+            (text, words, stretches) = (joined.text, joined.words, joined.stretches)
+        } else {
+            text = pieces.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }.joined(separator: " ")
+        }
         readAs?.set(stretches)
-
-        let text = pieces
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
 
         // The durations describe the tail, and that is deliberate: they are what
         // the person waited for after letting go of the key. Reporting the sum
@@ -3918,6 +3885,7 @@ public final class DictationController {
         let stretchBox = MeasurementBox<[TakeStretch]>()
         let trimmedPiece = MeasurementBox<Bool>()
         let streamedReturnVeto = MeasurementBox<Bool>()
+        let pieceRecovery = MeasurementBox<PieceRecovery>()
         // Where Voice Lock let nothing through of words that were heard before.
         let refusedPiece = MeasurementBox<Range<Int>>()
         // The pieces of an unbroken take left speech out: it was read as if there were none.
@@ -4021,6 +3989,7 @@ public final class DictationController {
                     stretchBox.clear()
                     trimmedPiece.clear()
                     streamedReturnVeto.clear()
+                    pieceRecovery.clear()
                     refusedPiece.clear()
                     speculativeEngineBox.clear()
                     isReadAgain.set(true)
@@ -4030,6 +3999,9 @@ public final class DictationController {
                 let lock = ears?.leading?.voice ?? ears?.leadingEnglish?.voice ?? ears?.whisperVoice ?? whisperVoice
                 let stands: @Sendable ([Float], ASRResult) async -> Bool = { samples, joined in
                     guard streamed?.submittedEndedUnbroken.contains(true) == true else { return true }
+                    // Reopening the whole take after a speech retry would discard
+                    // both the committed words and the veto on commands.
+                    if pieceRecovery.get() != nil { return true }
                     // Another language than expected, or the second one is gone since.
                     guard joined.text.isEmpty || ears?.leads(joined.text) == true else {
                         beginsAgain()
@@ -4111,7 +4083,7 @@ public final class DictationController {
                                         skipTailListenAgain: skipTailListenAgain,
                                         hasSpeechAfter: hasSpeechAfter,
                                         transcribe: transcribeSamples,
-                                        streamedReturnVeto: streamedReturnVeto, readAs: stretchBox,
+                                        streamedReturnVeto: streamedReturnVeto, pieceRecovery: pieceRecovery, readAs: stretchBox,
                                         recorded: recorded, readsInOneGo: beginsAgain
                                     )
                                     if let joined, await stands(bufferedSamples, joined) {
@@ -4137,7 +4109,7 @@ public final class DictationController {
                                         hasSpeechAfter: hasSpeechAfter,
                                         transcribe: transcribeSamples,
                                         verifyPiece: verifyPiece, refusedPiece: refusedPiece,
-                                        streamedReturnVeto: streamedReturnVeto, readAs: stretchBox,
+                                        streamedReturnVeto: streamedReturnVeto, pieceRecovery: pieceRecovery, readAs: stretchBox,
                                         recorded: recorded, readsInOneGo: beginsAgain
                                     )
                                     if let joined, await stands(bufferedSamples, joined) {
@@ -4218,7 +4190,7 @@ public final class DictationController {
                                 hasSpeechAfter: hasSpeechAfter,
                                 transcribe: transcribeSamples,
                                 verifyPiece: verifyPiece, refusedPiece: refusedPiece,
-                                streamedReturnVeto: streamedReturnVeto, readsInOneGo: beginsAgain
+                                streamedReturnVeto: streamedReturnVeto, pieceRecovery: pieceRecovery, readsInOneGo: beginsAgain
                             )
                             if let joined { return await settled(samples, joined) }
                         }
@@ -5805,12 +5777,13 @@ public final class DictationController {
         func askTheLips() async -> Bool {
             if let lips, let usualDue = lipsDue {
                 let clock = lips.source.deadlineClock
-                let russianEnd = lips.russianEnd(of: effectiveText).map { min(optionalEnd, $0) }
-                let due = russianEnd ?? usualDue
+                let russianEnd = lips.russianEnd(of: effectiveText)
+                let asksRussian = !filterTookWords && !usedCleanedReading
+                    && bufferedSamples.map { door.allowsAll(of: $0.indices) } == true
+                    && transformBeforeInsert == nil && recoveredText == nil
+                let due = russianEnd.map { asksRussian ? $0 : min(optionalEnd, $0) } ?? usualDue
                 var joined: String?
-                if let russianEnd, let bufferedSamples, !filterTookWords, !usedCleanedReading,
-                   door.allowsAll(of: bufferedSamples.indices),
-                   transformBeforeInsert == nil, recoveredText == nil {
+                if asksRussian, let russianEnd, let bufferedSamples {
                     let said = await lips.readRussian(
                         effectiveText.replacingOccurrences(of: String(ParagraphBreaks.marker), with: " "),
                         samples: bufferedSamples, in: scope, until: russianEnd
@@ -6392,10 +6365,12 @@ public final class DictationController {
                     }
                 }
             }
+            let missingSpeech = pieceRecovery.get() == .missing
             guard let archive = await archiveTake(
                 text: finalOutput.text, recording: recording, words: effectiveWords,
                 target: insertionTarget, wordsLeftOut: wordsLeftOut, lockCouldNotCheck: lockCouldNotCheck,
-                keepForRecoveryOnLoss: wordsDidNotLand, trackRetryFile: true, session: session,
+                keepForRecoveryOnLoss: wordsDidNotLand || missingSpeech, trackRetryFile: true, session: session,
+                missingSpeech: missingSpeech,
                 // What only the lips vouched for teaches nobody's lips.
                 lockTookWords: isInUnasked || filterTookWords || wordsLeftOut && !recognized.usedSpeakerConditioning
             ) else { return }
@@ -6430,8 +6405,9 @@ public final class DictationController {
                let last = nextTakes.last, case .taken = last.microphone {
                 forgetNextTake(at: nextTakes.count - 1)
             }
+            let partial = missingSpeech ? missingWordsNotice(archive) : nil
             let finalNotice = await end(
-                session, saying: notice, audioNotSaved: archive == .textOnly,
+                session, saying: notice ?? partial, audioNotSaved: archive == .textOnly,
                 lostAudio: notice == nil && !transformed ? recording.lostAudio : nil,
                 offer: isInUnasked ? takeBackOffer(session, from: insertionTarget) : nil
             )
@@ -6584,17 +6560,27 @@ public final class DictationController {
 
     private enum ArchiveResult { case notKept, textOnly, complete }
 
+    private func missingWordsNotice(_ archive: ArchiveResult) -> DictationNotice {
+        var message = L10n.tr("The sound is complete, but some of the words are missing.")
+        if archive == .complete {
+            message += historyEndsWithApp?() == true
+                ? L10n.tr(" The recording stays only until you quit Ramble.")
+                : L10n.tr(" The recording is in Ramble.")
+        }
+        return DictationNotice(kind: .warning, topic: .nothingRecognized, message: message, wordsDidNotLand: true)
+    }
+
     /// Resolve whole audio while `recording` (and its samples) stay owned,
     /// hand over to History, then dispose. Returns nil on cancellation.
     private func archiveTake(
         text: String, recording: CapturedRecording, words: [ASRResult.Word],
         target: TargetApplication?, wordsLeftOut: Bool, lockCouldNotCheck: Bool,
         keepForRecoveryOnLoss: Bool, trackRetryFile: Bool, session: DictationSessionID,
-        isOtherVoice: Bool = false, holdReason: DraftHoldReason? = nil, lockTookWords: Bool? = nil
+        missingSpeech: Bool = false, isOtherVoice: Bool = false, holdReason: DraftHoldReason? = nil, lockTookWords: Bool? = nil
     ) async -> ArchiveResult? {
         let microphone = currentTake?.microphone
         // With History off, what was left out stays like every take without words: its sound, until Ramble quits.
-        let historyOff = historyEndsWithApp?() == true, onlySound = isOtherVoice && historyOff
+        let historyOff = historyEndsWithApp?() == true, onlySound = (isOtherVoice || missingSpeech) && historyOff
         let wantsHistory = (onFinishedTake != nil || onTakeFinished != nil) && !isRunningTakeDeleted && (!historyOff || onlySound)
         let source: (url: URL, rebuiltFromPCM: Bool)? = wantsHistory
             ? (try? await recoverySourceURL(for: recording))
@@ -6615,7 +6601,7 @@ public final class DictationController {
                 leftOutByLock: wordsLeftOut,
                 lockTookWords: lockTookWords,
                 lockCouldNotCheck: lockCouldNotCheck,
-                voiceWasRefused: onlySound && holdReason != .onlyLips,
+                voiceWasRefused: onlySound && isOtherVoice && holdReason != .onlyLips,
                 microphone: microphone,
                 words: onlySound ? [] : words.map { WordTimestamp(text: $0.text, start: $0.start, end: $0.end) },
                 duration: recording.duration,
@@ -7903,7 +7889,7 @@ public final class DictationController {
             filmOfNoWords = nil
         }
         guard let lips, session == nil || lips.session == session else { return }
-        let report = LipsReport(lips.sight, lips.outcome ?? unasked)
+        let report = LipsReport(lips.sight, lips.outcome ?? (lips.isLate ? .tooLate : unasked))
         if session != nil, lips.released != nil, isCurrent(lips.session), readsLipsWithoutASound?() == true {
             filmOfNoWords = lips
         } else {
