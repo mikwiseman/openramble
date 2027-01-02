@@ -62,6 +62,9 @@ public struct OneReading: Sendable {
     /// For the number of reeds: what a line of the reading usually lasts.
     static let usualLine = 5.0
 
+    private let localized: Bool
+    private let spokenLines: [String]
+    private let whisperedLines: [String]
     private let gate: VoiceLockGate
     /// The voice, once it is whole or was known before.
     public private(set) var voice: VoiceLockProfile?
@@ -77,7 +80,15 @@ public struct OneReading: Sendable {
 
     /// What there is to read for somebody, or nil where Ramble knows their voice and their whisper.
     /// - Parameter known: the voice that was taught before.
-    public init?(known: VoiceLockProfile?, gate: VoiceLockGate = VoiceLockGate()) {
+    /// The camera exercise uses the English defaults. A voice-only lesson can
+    /// use the same localized prompts as the spoken and whispered lessons.
+    public init?(
+        known: VoiceLockProfile?, gate: VoiceLockGate = VoiceLockGate(),
+        spokenLines: [String] = [], whisperedLines: [String] = []
+    ) {
+        localized = !spokenLines.isEmpty || !whisperedLines.isEmpty
+        self.spokenLines = spokenLines.isEmpty ? Self.aloud : spokenLines
+        self.whisperedLines = whisperedLines.isEmpty ? Self.whispered : whisperedLines
         self.gate = gate
         if let known, known.isReady(requiredSeconds: gate.requiredEnrolledSeconds) { voice = known }
         guard voice?.hasWhisperedMark != true else { return nil }
@@ -91,8 +102,8 @@ public struct OneReading: Sendable {
 
     public var line: String? {
         switch way {
-        case .aloud: Self.aloud[at % Self.aloud.count]
-        case .whispered: Self.whispered[at % Self.whispered.count]
+        case .aloud: spokenLines[at % spokenLines.count]
+        case .whispered: whisperedLines[at % whisperedLines.count]
         case nil: nil
         }
     }
@@ -120,10 +131,19 @@ public struct OneReading: Sendable {
 
     // MARK: - A line
 
+    /// The lip reader's tokenizer deliberately discards non-English letters.
+    /// Compare the localized voice exercise in its own alphabet.
+    private func letters(_ text: String) -> [Unicode.Scalar] {
+        guard localized else { return LipTeam.letters(text) }
+        return text.lowercased().unicodeScalars.filter { $0.properties.isAlphabetic }.map { $0 }
+    }
+
     /// What of a take can teach, or what was wrong with it. Takes some time and changes nothing.
     public func piece(of samples: [Float], heard text: String, words: [WordTimestamp]) -> Result<Piece, Trouble> {
         guard let way, let line else { return .failure(.nothing) }
-        let isLine = LipTeam.agreement(line, text) >= (way == .aloud ? Self.heardAloud : Self.heardWhispered)
+        let target = letters(line), heard = letters(text)
+        let agreement = target.isEmpty || heard.isEmpty ? 0 : LipJoin.normalizedLevenshteinSimilarity(target, heard)
+        let isLine = agreement >= (way == .aloud ? Self.heardAloud : Self.heardWhispered)
         let said = isLine ? Self.cut(samples, to: words) : samples
         let stats = VoiceLockGate.analyzeAudio(samples: said)
         // With the moments before and after it: a breath is told by how far it rises over the room.
@@ -137,7 +157,7 @@ public struct OneReading: Sendable {
                 )
             }
         }
-        let hasWords = LipTeam.letters(text).count >= KnownMouth.fewestLetters
+        let hasWords = heard.count >= KnownMouth.fewestLetters
         if !isLine, hasWords, way == .aloud || !wasRefused { return .failure(.otherWords) }
         if let wrong { return .failure(Trouble(wrong, way)) }
         // Without a word nobody knows who that was. A whisper may well have none: Ramble

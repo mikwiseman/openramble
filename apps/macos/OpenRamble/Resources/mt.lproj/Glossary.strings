@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "Irreġistra l-iskrin bil-vuċi tiegħek u, jekk trid, bil-kamera tiegħek";
-"You can record the screen too" = "Tista’ tirreġistra l-iskrin ukoll";
+"Show what you mean with a screen recording." = "Uri xi trid tgħid billi tirrekordja l-iskrin.";
 "Bookmark" = "Marka";
 "Sound" = "Awdjo";
 "With this Mac’s sound" = "Bl-awdjo ta’ dan il-Mac";
@@ -230,7 +230,6 @@
 "With details" = "Bid-dettalji";
 "Like this" = "Hekk";
 "It gets bigger when you point at it, or when you need to do something." = "Tikber meta tipponta lejha jew meta jkollok bżonn tagħmel xi ħaġa.";
-"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Id-daqs prestabbilit tat-tieqa tad-dettatura issa hu “%@”. Ipponta lejha waqt li titkellem biex tara aktar.";
 "The dictation before: %@" = "Id-dettatura ta’ qabel: %@";
 "Finish when I stop talking" = "Temm meta nieqaf nitkellem";
 "Hands-free" = "Mingħajr ma żżomm it-tast";
@@ -469,27 +468,11 @@
 "“Hello Ramble, this is my first sentence.”" = "“Bonġu Ramble, din hija l-ewwel sentenza tiegħi.”";
 "Speak a test sentence" = "Għid sentenza ta’ prova";
 "Allow typing" = "Ippermetti l-kitba";
-"What’s New in Ramble" = "X’hemm ġdid f’Ramble";
-"Try it now" = "Ipprova issa";
-"Hide demo" = "Aħbi d-demo";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Isma’ kif Ramble jżomm leħnek u jiffiltra barrani jitkellem ħdejk.";
-"Read this line aloud, then press Stop to hear the café mix." = "Aqra din il-linja b’leħen għoli, imbagħad agħfas Waqqaf biex tisma’ t-taħlita tal-kafetterija.";
-"Mixing with the café…" = "Qiegħed iħallat mal-kafetterija…";
-"Speak for about 4 seconds so the café mix can run." = "Tkellem għal madwar 4 sekondi biex tinħoloq it-taħlita tal-kafetterija.";
 "Voice controls" = "Kmandi bil-vuċi";
-"Ask Ramble to open a setting or to hear only you." = "Itlob lil Ramble jiftaħ setting jew jisma’ lilek biss.";
 "Voice note or meeting" = "Nota bil-vuċi jew laqgħa";
-"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Agħfas %@ għal nota bil-vuċi mill-mikrofonu biss. Biex tinkludi l-ħoss ta’ dan il-Mac f’laqgħa, ikklikkja bil-buttuna tal-lemin fuq “Irreġistra”.";
 "Meeting or call" = "Laqgħa jew telefonata";
-"Recorded" = "Irrekordjat";
-"How to start" = "Kif tibda";
-"Your microphone only" = "Il-mikrofonu tiegħek biss";
-"Your microphone and this Mac’s sound" = "Il-mikrofonu tiegħek u l-ħoss ta’ dan il-Mac";
-"Press %@ or click Record. Starts right away." = "Agħfas %@ jew ikklikkja “Irreġistra”. Jibda mill-ewwel.";
-"Right-click Record and choose “%@”." = "Ikklikkja bil-buttuna tal-lemin fuq “Irreġistra” u agħżel “%@”.";
-"Start voice note" = "Ibda nota bil-vuċi";
 "Start meeting recording" = "Irrekordja laqgħa";
-"For a group, turn off “%@” first." = "Għal grupp, l-ewwel itfi “%@”.";
 "Try new things early" = "Ipprova affarijiet ġodda kmieni";
 "You get new features first. Some may not work well yet." = "Il-funzjonijiet ġodda tirċevihom int l-ewwel. Xi wħud jistgħu jkunu għadhom ma jaħdmux tajjeb.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Il-verżjonijiet bikrin jaslu bħala aġġornamenti. Jekk titfi dan, jintefa wkoll kull ma hemm taħtu.";
@@ -568,8 +551,6 @@
 "Microphone at %@. Try again." = "Il-mikrofonu qiegħed fuq %@. Erġa’ pprova.";
 "The camera is on only while you dictate, and no picture is saved." = "Il-kamera tkun mixgħula biss waqt li tiddetta, u l-ebda stampa ma tiġi ssejvjata.";
 "One download, %@." = "Tniżżila waħda, %@.";
-"Do you often whisper in English?" = "Tfesfes ta’ spiss bl-Ingliż?";
-"One more download, %@, makes fewer mistakes. It can wait." = "Tniżżila oħra, %@, biex ikun hemm inqas żbalji. Tista’ tistenna.";
 "This also turns on “%@”." = "Dan jixgħel ukoll “%@”.";
 "Whispering works. This download makes it better in English." = "Diġà tista’ tpespes. B’dan it-tniżżil jaħdem aħjar bl-Ingliż.";
 "First read a few lines aloud, so that Ramble knows you." = "L-ewwel aqra ftit linji b’leħen għoli, biex Ramble isir jafek.";
@@ -653,3 +634,16 @@
 "Answer" = "Wieġeb";
 "Tap %@ to answer." = "Agħfas %@ biex twieġeb.";
 "%@ has your answer." = "%@ għandha r-risposta tiegħek.";
+"What Ramble can do" = "X’jista’ jagħmel Ramble";
+"People talk around you" = "Hemm min qed jitkellem ħdejk";
+"You have to be quiet" = "Trid iżżomm il-kwiet";
+"You want to show something" = "Trid turi xi ħaġa";
+"You have a meeting" = "Għandek laqgħa";
+"You mix two languages" = "Tħallat żewġ lingwi";
+"A name comes out wrong" = "Isem jinkiteb ħażin";
+"You have a recording already" = "Diġà għandek reġistrazzjoni";
+"You want to say it instead of pressing a key" = "Trid titkellem flok tagħfas tast";
+"New" = "Ġdid";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Aqra sitt linji biex Ramble jikteb kliemek biss. Tieħu madwar 40 sekonda.";
+"Start in one language and finish in another." = "Ibda b’lingwa u spiċċa b’oħra.";
+"Point at the dictation window to see them." = "Ipponta lejn it-tieqa tad-dettatura biex tarahom.";

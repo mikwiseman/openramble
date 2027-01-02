@@ -22,6 +22,11 @@ final class RussianLipsTests: XCTestCase {
         XCTAssertFalse(RussianLips.Answer(fit: 0.2, words: [], gain: 50).counts, "nothing was said")
         XCTAssertFalse(RussianLips.Answer(fit: .nan, words: ["да"], gain: 50).counts)
         XCTAssertFalse(RussianLips.Answer(fit: 0.2, words: ["да"], gain: .nan).counts)
+        XCTAssertTrue(RussianLips.Answer(fit: RussianLips.alone + 0.01, words: ["да"]).standsAlone)
+        XCTAssertFalse(RussianLips.Answer(fit: RussianLips.alone, words: ["да"]).standsAlone, "a mouth at rest beside a colleague")
+        XCTAssertFalse(RussianLips.Answer(fit: 9).standsAlone, "nothing was said")
+        XCTAssertFalse(RussianLips.Answer(fit: .nan, words: ["да"]).standsAlone)
+        XCTAssertGreaterThanOrEqual(RussianLips.alone, RussianLips.fits, "never easier than beside Ramble's own words")
     }
 
     // MARK: - Its words in Ramble's clothes
@@ -123,6 +128,31 @@ final class RussianLipsTests: XCTestCase {
         }
         let silent = await ask(Reader(nil), hearing: rows, film: film())
         XCTAssertEqual(silent, .failure(.noAnswer))
+    }
+
+    func testWhereRambleWroteNothingTheFaceHasToFitMoreClearly() async {
+        func alone(_ answer: RussianLips.Answer?, hearing: EncoderTapFrames?) async -> (Result<String, LipsReport.Outcome>, [RussianLips.Take]) {
+            let reader = Reader(answer)
+            let said = await RussianLipsSource(reader: reader).sentenceAlone(
+                samples: sound.count, hearing: hearing,
+                film: { [count = sound.count, film = film()] in
+                    await RussianLipsSource.film(for: count, pictures: { film }, finder: GridLipCropFinder())
+                },
+                session: DictationSessionID(), clock: ContinuousClock(), until: .now + .seconds(20)
+            )
+            return (said, reader.takes)
+        }
+        let words = ["мама", "мыла", "раму"]
+        let (said, asked) = await alone(.init(fit: RussianLips.alone + 0.1, words: words), hearing: rows)
+        XCTAssertEqual(said, .success("Мама мыла раму."))
+        XCTAssertEqual(asked.map(\.words), [[]])
+        let (still, _) = await alone(.init(fit: RussianLips.alone - 0.05, words: words, gain: 90), hearing: rows)
+        XCTAssertEqual(still, .failure(.notSure))
+        let (silent, _) = await alone(nil, hearing: rows)
+        XCTAssertEqual(silent, .failure(.noAnswer))
+        let (deaf, nobody) = await alone(.init(fit: 9, words: words), hearing: nil)
+        XCTAssertEqual(deaf, .failure(.notAsked))
+        XCTAssertTrue(nobody.isEmpty)
     }
 
     func testNobodyIsAskedWithoutAFaceOrWithoutWhatWasHeard() async {

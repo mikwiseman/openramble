@@ -321,6 +321,81 @@ final class OverlayModelTests: XCTestCase {
         XCTAssertTrue(announcer.messages.isEmpty)
     }
 
+    func testPeekModeStaysSmallUntilPointedTogglesCaptureExclusionAndShowsCoverNote() async throws {
+        model.rest = .zero
+        model.size = .small
+        model.setLiveWordsConfiguration(alwaysShows: false, cover: nil)
+
+        var pointedEvents: [Bool] = []
+        var wordsShownChanges = 0
+        model.onPointedChange = { pointedEvents.append($0) }
+        model.onWordsShownChange = { wordsShownChanges += 1 }
+
+        model.show(.listening, elapsed: 4)
+        model.showSwitches(SwitchMark.Facts().marks)
+        model.setLivePreview("Meet me at seven")
+
+        // Small by default: never grows on its own, never marks capture-excluded.
+        XCTAssertNil(model.content.livePreview)
+        XCTAssertFalse(model.content.showsDictatedWords)
+        XCTAssertEqual(drawn(), CGSize(width: 84, height: 32))
+        XCTAssertEqual(pointedEvents, [])
+        XCTAssertEqual(wordsShownChanges, 0)
+
+        // Pointing reveals words and notifies capture exclusion without VoiceOver speech.
+        model.setPointed(true)
+        try await waitUntil { self.model.isPointedAt }
+        XCTAssertEqual(pointedEvents, [true])
+        XCTAssertEqual(wordsShownChanges, 1)
+        XCTAssertEqual(model.content.livePreview, "Meet me at seven")
+        XCTAssertTrue(model.content.showsDictatedWords)
+        XCTAssertGreaterThan(drawn().height, Bauspiel.Size.capsuleHeight)
+        XCTAssertTrue(announcer.messages.isEmpty)
+
+        // Turning "Only me" on while pointing swaps words for the cover line and clears capture exclusion.
+        model.setLivePreview(nil)
+        model.setLiveWordsConfiguration(alwaysShows: false, cover: .voiceLock)
+        XCTAssertNil(model.content.livePreview)
+        XCTAssertEqual(model.content.liveWordsCover, .voiceLock)
+        XCTAssertFalse(model.content.showsDictatedWords)
+        XCTAssertEqual(wordsShownChanges, 2)
+
+        // Leaving collapses the window back to its chosen small size.
+        model.setPointed(false)
+        XCTAssertEqual(pointedEvents, [true, false])
+        XCTAssertNil(model.content.liveWordsCover)
+        XCTAssertEqual(drawn(), CGSize(width: 84, height: 32))
+
+        // Right-to-left words fit inside the take's stage when pointed.
+        model.setLiveWordsConfiguration(alwaysShows: false, cover: nil)
+        model.setLivePreview("שלום לכולם ניפגש ליד התחנה בשבע")
+        model.setPointed(true)
+        try await waitUntil { self.model.isPointedAt }
+        let rtlSize = drawn()
+        XCTAssertLessThanOrEqual(rtlSize.width, OverlayStage.room.width)
+        XCTAssertLessThanOrEqual(rtlSize.height, OverlayStage.room.height)
+        XCTAssertTrue(model.content.showsDictatedWords)
+
+        // Take ending while pointer is there clears pointing and collapses cleanly.
+        model.show(.transcribing, elapsed: 9)
+        XCTAssertFalse(model.isPointedAt)
+        XCTAssertEqual(pointedEvents, [true, false, true, false])
+        XCTAssertNil(model.content.livePreview)
+        XCTAssertFalse(model.content.showsDictatedWords)
+        XCTAssertEqual(drawn(), CGSize(width: 84, height: 32))
+        XCTAssertTrue(announcer.messages.isEmpty)
+
+        // A passing pointer shorter than `rest` never triggers a peek.
+        model.rest = .milliseconds(40)
+        model.show(.listening, elapsed: 0)
+        let beforePass = pointedEvents.count
+        model.setPointed(true)
+        model.setPointed(false)
+        try await Task.sleep(for: .milliseconds(80))
+        XCTAssertEqual(pointedEvents.count, beforePass)
+        XCTAssertFalse(model.isPointedAt)
+    }
+
     func testASmallerWindowIsAsLargeAsItsReedsAndGrowsForANotice() {
         for (size, take) in [
             (DictationOverlaySize.small, CGSize(width: 84, height: 32)), (.tiny, CGSize(width: 44, height: 18)),
@@ -1236,5 +1311,53 @@ final class OverlayPanelSizeTests: XCTestCase {
         }
         XCTAssertTrue(returned.frame.contains(beside))
         XCTAssertTrue(returned.ignoresMouseEvents)
+    }
+
+    /// A pointer already parked where the small window opens is not a wish to see words:
+    /// a real move is required, and leaving restores screen-capture sharing cleanly.
+    func testStationaryPointerAtStartDoesNotPeekAndRealMoveTogglesSharingType() async throws {
+        let overlay = DictationOverlay(announcer: FakeAnnouncer())
+        let model = overlay.shownTake
+        model.rest = .zero
+        model.setLiveWordsConfiguration(alwaysShows: false, cover: nil)
+        overlay.size = .small
+        var pointed: [Bool] = []
+        model.onPointedChange = { pointed.append($0) }
+
+        await overlay.present(.listening, elapsed: 2)
+        defer { Task { await overlay.dismiss() } }
+        let panel = try XCTUnwrap(overlay.activePanel)
+        try await settle()
+
+        let center = CGPoint(
+            x: panel.frame.minX + model.blockPlace.midX,
+            y: panel.frame.maxY - model.blockPlace.midY
+        )
+        // Restart the take with the pointer already resting at the panel's center.
+        await overlay.dismiss()
+        overlay.mouseLocation = { center }
+        await overlay.present(.listening, elapsed: 0)
+        overlay.setLivePreview("Words from a pause")
+        try await settle()
+
+        let freshPanel = try XCTUnwrap(overlay.activePanel)
+        XCTAssertFalse(model.isPointedAt, "stationary pointer at take start must not open words")
+        XCTAssertEqual(pointed, [])
+        XCTAssertEqual(freshPanel.sharingType, .readOnly)
+
+        // A real move onto the capsule opens words and excludes the panel from screen capture.
+        overlay.pointerMoved(to: center)
+        for _ in 0..<1_000 where !model.isPointedAt { try await Task.sleep(for: .milliseconds(2)) }
+        XCTAssertTrue(model.isPointedAt)
+        XCTAssertEqual(pointed, [true])
+        XCTAssertEqual(model.content.livePreview, "Words from a pause")
+        XCTAssertEqual(overlay.activePanel?.sharingType, NSWindow.SharingType.none)
+
+        // Leaving collapses words and restores capturability.
+        overlay.pointerMoved(to: CGPoint(x: freshPanel.frame.maxX + 60, y: freshPanel.frame.minY - 60))
+        XCTAssertFalse(model.isPointedAt)
+        XCTAssertEqual(pointed, [true, false])
+        XCTAssertNil(model.content.livePreview)
+        XCTAssertEqual(overlay.activePanel?.sharingType, .readOnly)
     }
 }

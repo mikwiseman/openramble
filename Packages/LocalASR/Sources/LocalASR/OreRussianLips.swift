@@ -180,7 +180,8 @@ public final class OreRussianLips: RussianLipsReading, @unchecked Sendable {
             guard sound.dim == Int(ore_lips_model_ear_dim(model)), sound.frameCount > 0,
                   sound.frames.count == sound.frameCount * sound.dim else { return nil }
             let own = cutter.encodeDictIDs(take.words.joined(separator: " "), dict: numbers).map(Int32.init)
-            guard !own.isEmpty, own.count < Int(ORE_LIPS_MAX_NEXT), look(at: take.film, until: stop), let rows = seen?.rows else { return nil }
+            // Words that can't be written in its pieces are not the same as none.
+            guard own.isEmpty == take.words.isEmpty, own.count < Int(ORE_LIPS_MAX_NEXT), look(at: take.film, until: stop), let rows = seen?.rows else { return nil }
             defer { seen = nil }
             return during(stop) {
                 // What is heard with closed eyes, and the same take with everything.
@@ -196,8 +197,11 @@ public final class OreRussianLips: RussianLipsReading, @unchecked Sendable {
                 guard isRead, !heard.isEmpty, let byLips = sureness(of: heard, seeing, nil),
                       let byNothing = sureness(of: heard, nothing, nil) else { return nil }
                 let fit = (byLips - byNothing) / Double(heard.count + 1)
-                guard fit > RussianLips.fits else { return RussianLips.Answer(fit: fit) }
-                guard let said = write(both, hearing), let ramble = sureness(of: own, both, hearing) else { return nil }
+                guard fit > (own.isEmpty ? RussianLips.alone : RussianLips.fits) else { return RussianLips.Answer(fit: fit) }
+                guard let said = write(both, hearing) else { return nil }
+                // Nothing to be surer of.
+                guard !own.isEmpty else { return RussianLips.Answer(fit: fit, words: words(said.words)) }
+                guard let ramble = sureness(of: own, both, hearing) else { return nil }
                 return RussianLips.Answer(fit: fit, words: words(said.words), gain: said.sureness - ramble)
             }
         }

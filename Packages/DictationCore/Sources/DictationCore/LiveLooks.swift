@@ -92,6 +92,27 @@ public struct LiveLooks: Sendable, Equatable {
     /// or somebody recognized it already.
     public mutating func spent() { said = false }
 
+    /// Someone just asked to see the words now. Looks right away if there is
+    /// enough unspent speech waiting, without waiting for the next steady
+    /// interval or the next audio frame (for instance while paused).
+    public mutating func lookNow(waiting: Int, allowed: Bool = true) -> Bool {
+        guard allowed, said,
+              waiting >= samples(parameters.shortest),
+              waiting <= samples(parameters.longest)
+        else { return false }
+        said = false
+        return true
+    }
+
+    /// The same speech history with updated look parameters.
+    public func with(parameters: Parameters) -> LiveLooks {
+        var next = LiveLooks(parameters: parameters, sampleRate: sampleRate)
+        next.quiet = quiet
+        next.said = said
+        next.since = since
+        return next
+    }
+
     private func samples(_ duration: Duration) -> Int {
         let seconds = Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
         return Int(seconds * Double(sampleRate))

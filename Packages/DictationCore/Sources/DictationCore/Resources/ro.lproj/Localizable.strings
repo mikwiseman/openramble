@@ -809,11 +809,11 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Adăugați șoapta dvs., iar Ramble o va înțelege mai bine când vorbesc alții.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Șoptiți? Ramble greșește mai rar după ce vă cunoaște șoapta.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Șoptiți în engleză? Un model de vorbire mai bun greșește mai rar.";
-"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "Un model de vorbire mai bun pentru rusă greșește mai rar, mai ales în zgomot și când vorbesc alții.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble nu este sigur că ați fost dvs. Nu s-a lipit.";
 "That didn’t sound like you." = "Nu a sunat ca vocea dvs.";
-"Someone else was talking. Ramble can leave out most of that." = "Vorbea și altcineva. Ramble poate omite cea mai mare parte din ce a spus.";
-"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Vorbea și altcineva. Adăugați-vă vocea, iar Ramble va omite cea mai mare parte din ce spun alții.";
 "Only a guess from your lips. Not pasted." = "Doar o presupunere după buzele dvs. Nu s-a lipit.";
+"Someone else was talking. Keep just your words?" = "Mai vorbea cineva. Păstrăm doar cuvintele dvs.?";
+"It was noisy. Try lip reading for English whispers?" = "Era zgomot. Încercați citirea pe buze când șoptiți în engleză?";
+"Dictating in Russian? Try a more accurate model." = "Dictați în rusă? Încercați un model mai precis.";

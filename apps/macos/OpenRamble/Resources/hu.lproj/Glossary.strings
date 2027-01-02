@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "A képernyő rögzítése a hangjával és igény szerint a kamera képével";
-"You can record the screen too" = "A képernyőt is rögzítheti";
+"Show what you mean with a screen recording." = "Mutassa meg képernyőfelvétellel, mire gondol.";
 "Bookmark" = "Könyvjelző";
 "Sound" = "Hang";
 "With this Mac’s sound" = "A Mac hangjával";
@@ -230,7 +230,6 @@
 "With details" = "Részletekkel";
 "Like this" = "Így";
 "It gets bigger when you point at it, or when you need to do something." = "Megnő, ha rámutat, vagy ha Önnek tennie kell valamit.";
-"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "A diktálóablak alapértelmezett mérete mostantól „%@”. Ha beszéd közben az ablakra mutat, többet láthat.";
 "The dictation before: %@" = "Az előző diktálás: %@";
 "Finish when I stop talking" = "Befejezés, ha elhallgatok";
 "Hands-free" = "Kéz nélkül";
@@ -469,27 +468,11 @@
 "“Hello Ramble, this is my first sentence.”" = "„Szia Ramble, ez az első mondatom.”";
 "Speak a test sentence" = "Próbamondat kimondása";
 "Allow typing" = "Gépelés engedélyezése";
-"What’s New in Ramble" = "Újdonságok a Ramble-ben";
-"Try it now" = "Kipróbálás most";
-"Hide demo" = "Bemutató elrejtése";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Hallgassa meg, hogyan tartja meg a Ramble az Ön hangját és szűri ki a mellette beszélő idegent.";
-"Read this line aloud, then press Stop to hear the café mix." = "Olvassa fel ezt a sort hangosan, majd nyomja meg a Leállítás gombot a kávézói keveréshez.";
-"Mixing with the café…" = "Keverés a kávézóval…";
-"Speak for about 4 seconds so the café mix can run." = "Beszéljen körülbelül 4 másodpercig, hogy elkészülhessen a kávézói keverés.";
 "Voice controls" = "Hangvezérlés";
-"Ask Ramble to open a setting or to hear only you." = "Kérje meg a Ramble-t, hogy nyisson meg egy beállítást, vagy csak Önre figyeljen.";
 "Voice note or meeting" = "Hangjegyzet vagy megbeszélés";
-"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "A %@ megnyomásával csak a mikrofon hangját rögzíti hangjegyzetként. Ha a megbeszélésen a Mac hangját is rögzítené, kattintson jobb gombbal a Felvétel gombra.";
 "Meeting or call" = "Megbeszélés vagy hívás";
-"Recorded" = "Mit rögzít";
-"How to start" = "Hogyan indítsa";
-"Your microphone only" = "Csak a mikrofonja";
-"Your microphone and this Mac’s sound" = "A mikrofonja és ennek a Macnek a hangja";
-"Press %@ or click Record. Starts right away." = "Nyomja meg a %@ gombot vagy kattintson a Felvételre. Azonnal indul.";
-"Right-click Record and choose “%@”." = "Kattintson jobb gombbal a Felvétel gombra, és válassza a „%@” lehetőséget.";
-"Start voice note" = "Hangjegyzet indítása";
 "Start meeting recording" = "Megbeszélés rögzítése";
-"For a group, turn off “%@” first." = "Csoport esetén először kapcsolja ki a „%@” beállítást.";
 "Try new things early" = "Újdonságok kipróbálása korábban";
 "You get new features first. Some may not work well yet." = "Az új funkciókat Ön kapja meg elsőként. Lehet, hogy némelyik még nem működik jól.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "A korai verziók frissítésként érkeznek. Ha ezt kikapcsolja, minden kikapcsol, ami alatta van.";
@@ -568,8 +551,6 @@
 "Microphone at %@. Try again." = "A mikrofon szintje %@. Próbálja újra.";
 "The camera is on only while you dictate, and no picture is saved." = "A kamera csak addig működik, amíg diktál, és egyetlen képet sem ment.";
 "One download, %@." = "Egy letöltés, %@.";
-"Do you often whisper in English?" = "Gyakran suttog angolul?";
-"One more download, %@, makes fewer mistakes. It can wait." = "Még egy letöltés, %@, és kevesebb lesz a hiba. Ráér.";
 "This also turns on “%@”." = "Ezzel a „%@” is bekapcsol.";
 "Whispering works. This download makes it better in English." = "Már most is suttoghat. Ezzel a letöltéssel angolul még jobb lesz.";
 "First read a few lines aloud, so that Ramble knows you." = "Előbb olvasson fel néhány sort, hogy a Ramble megismerje.";
@@ -653,3 +634,16 @@
 "Answer" = "Válasz";
 "Tap %@ to answer." = "A válaszhoz nyomja meg ezt: %@.";
 "%@ has your answer." = "%@ megkapta a válaszát.";
+"What Ramble can do" = "Mit tud a Ramble?";
+"People talk around you" = "Mások beszélnek Ön körül";
+"You have to be quiet" = "Csendben kell maradnia";
+"You want to show something" = "Szeretne valamit megmutatni";
+"You have a meeting" = "Megbeszélése van";
+"You mix two languages" = "Két nyelvet használ felváltva";
+"A name comes out wrong" = "Egy név hibásan jelenik meg";
+"You have a recording already" = "Már van felvétele";
+"You want to say it instead of pressing a key" = "Billentyű helyett hanggal vezérelne";
+"New" = "Új";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Olvasson fel hat sort, hogy a Ramble csak az Ön szavait írja le. Ez körülbelül 40 másodperc.";
+"Start in one language and finish in another." = "Kezdje az egyik nyelven, és fejezze be a másikon.";
+"Point at the dictation window to see them." = "Mutasson a diktálóablakra, hogy lássa őket.";

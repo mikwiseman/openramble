@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "Neem je scherm op met je stem en, als je wilt, je camera";
-"You can record the screen too" = "Je kunt ook je scherm opnemen";
+"Show what you mean with a screen recording." = "Laat met een schermopname zien wat je bedoelt.";
 "Bookmark" = "Bladwijzer";
 "Sound" = "Geluid";
 "With this Mac’s sound" = "Met het geluid van deze Mac";
@@ -230,7 +230,6 @@
 "With details" = "Met details";
 "Like this" = "Zo";
 "It gets bigger when you point at it, or when you need to do something." = "Het wordt groter als je het aanwijst of als je iets moet doen.";
-"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "De standaardgrootte van het dicteervenster is nu ‘%@’. Wijs het venster aan terwijl je praat om meer te zien.";
 "The dictation before: %@" = "Het vorige dictaat: %@";
 "Finish when I stop talking" = "Rond af als ik stop met praten";
 "Hands-free" = "Handenvrij";
@@ -469,27 +468,11 @@
 "“Hello Ramble, this is my first sentence.”" = "“Hallo Ramble, dit is mijn eerste zin.”";
 "Speak a test sentence" = "Spreek een testzin in";
 "Allow typing" = "Typen toestaan";
-"What’s New in Ramble" = "Nieuw in Ramble";
-"Try it now" = "Nu proberen";
-"Hide demo" = "Demo verbergen";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Hoor hoe Ramble jouw stem behoudt en een vreemde naast je wegfiltert.";
-"Read this line aloud, then press Stop to hear the café mix." = "Lees deze regel hardop en klik op Stop om de cafémix te horen.";
-"Mixing with the café…" = "Mixen met het café…";
-"Speak for about 4 seconds so the café mix can run." = "Spreek ongeveer 4 seconden zodat de cafémix gemaakt kan worden.";
 "Voice controls" = "Spraakbediening";
-"Ask Ramble to open a setting or to hear only you." = "Vraag Ramble een instelling te openen of alleen naar jou te luisteren.";
 "Voice note or meeting" = "Spraaknotitie of vergadering";
-"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Druk op %@ voor een spraaknotitie met alleen je microfoon. Klik met de rechtermuisknop op ‘Neem op’ om bij een vergadering ook het geluid van deze Mac op te nemen.";
 "Meeting or call" = "Vergadering of gesprek";
-"Recorded" = "Opgenomen";
-"How to start" = "Zo start je";
-"Your microphone only" = "Alleen je microfoon";
-"Your microphone and this Mac’s sound" = "Je microfoon en het geluid van deze Mac";
-"Press %@ or click Record. Starts right away." = "Druk op %@ of klik op ‘Neem op’. Begint direct.";
-"Right-click Record and choose “%@”." = "Klik met de rechtermuisknop op ‘Neem op’ en kies ‘%@’.";
-"Start voice note" = "Spraaknotitie starten";
 "Start meeting recording" = "Vergadering opnemen";
-"For a group, turn off “%@” first." = "Zet voor een groep eerst ‘%@’ uit.";
 "Try new things early" = "Probeer nieuwe dingen vroeg";
 "You get new features first. Some may not work well yet." = "Jij krijgt nieuwe functies als eerste. Sommige werken misschien nog niet goed.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Vroege versies komen als updates. Zet je dit uit, dan gaat ook alles hieronder uit.";
@@ -568,8 +551,6 @@
 "Microphone at %@. Try again." = "Microfoon op %@. Probeer het opnieuw.";
 "The camera is on only while you dictate, and no picture is saved." = "De camera staat alleen aan zolang je dicteert, en er wordt geen beeld bewaard.";
 "One download, %@." = "Eén download, %@.";
-"Do you often whisper in English?" = "Fluister je vaak in het Engels?";
-"One more download, %@, makes fewer mistakes. It can wait." = "Nog één download, %@, voor minder fouten. Dat kan wachten.";
 "This also turns on “%@”." = "Dit zet ook “%@” aan.";
 "Whispering works. This download makes it better in English." = "Fluisteren werkt al. Met deze download gaat het in het Engels nog beter.";
 "First read a few lines aloud, so that Ramble knows you." = "Lees eerst een paar regels hardop, zodat Ramble je kent.";
@@ -653,3 +634,16 @@
 "Answer" = "Antwoorden";
 "Tap %@ to answer." = "Druk kort op %@ om te antwoorden.";
 "%@ has your answer." = "%@ heeft je antwoord.";
+"What Ramble can do" = "Wat Ramble kan";
+"People talk around you" = "Er praten mensen om je heen";
+"You have to be quiet" = "Je moet stil zijn";
+"You want to show something" = "Je wilt iets laten zien";
+"You have a meeting" = "Je hebt een vergadering";
+"You mix two languages" = "Je gebruikt twee talen door elkaar";
+"A name comes out wrong" = "Een naam wordt verkeerd geschreven";
+"You have a recording already" = "Je hebt al een opname";
+"You want to say it instead of pressing a key" = "Je wilt praten in plaats van op een toets te drukken";
+"New" = "Nieuw";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Lees zes regels zodat Ramble alleen jouw woorden opschrijft. Dat duurt zo’n 40 seconden.";
+"Start in one language and finish in another." = "Begin in de ene taal en eindig in de andere.";
+"Point at the dictation window to see them." = "Wijs het dicteervenster aan om ze te zien.";

@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "Tallenna näyttö, oma äänesi ja halutessasi myös kamerakuva";
-"You can record the screen too" = "Voit tallentaa myös näytön";
+"Show what you mean with a screen recording." = "Näytä näyttötallenteella, mitä tarkoitat.";
 "Bookmark" = "Kirjanmerkki";
 "Sound" = "Ääni";
 "With this Mac’s sound" = "Myös Macin ääni";
@@ -230,7 +230,6 @@
 "With details" = "Lisätietojen kanssa";
 "Like this" = "Näin";
 "It gets bigger when you point at it, or when you need to do something." = "Se suurenee, kun osoitat sitä tai kun sinun pitää tehdä jotain.";
-"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Saneluikkunan oletuskoko on nyt ”%@”. Näet lisää, kun osoitat ikkunaa puhuessasi.";
 "The dictation before: %@" = "Edellinen sanelu: %@";
 "Finish when I stop talking" = "Lopeta, kun lakkaan puhumasta";
 "Hands-free" = "Ilman pohjassa pitämistä";
@@ -469,27 +468,11 @@
 "“Hello Ramble, this is my first sentence.”" = "”Hei Ramble, tämä on ensimmäinen lauseeni.”";
 "Speak a test sentence" = "Sano testilause";
 "Allow typing" = "Salli kirjoittaminen";
-"What’s New in Ramble" = "Uutta Ramblessa";
-"Try it now" = "Kokeile nyt";
-"Hide demo" = "Piilota kokeilu";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Kuule, miten Ramble säilyttää äänesi ja suodattaa vieressä puhuvan pois.";
-"Read this line aloud, then press Stop to hear the café mix." = "Lue tämä rivi ääneen ja paina Lopeta kuullaksesi kahvilamiksauksen.";
-"Mixing with the café…" = "Sekoitetaan kahvilan ääniin…";
-"Speak for about 4 seconds so the café mix can run." = "Puhu noin 4 sekuntia, jotta kahvilamiksaus voidaan tehdä.";
 "Voice controls" = "Äänikomennot";
-"Ask Ramble to open a setting or to hear only you." = "Pyydä Ramblea avaamaan asetus tai kuuntelemaan vain sinua.";
 "Voice note or meeting" = "Äänimuistiinpano tai kokous";
-"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Paina %@, niin voit tallentaa äänimuistiinpanon pelkällä mikrofonilla. Jos haluat tallentaa kokouksessa myös tämän Macin äänet, klikkaa Tallenna-painiketta hiiren oikealla painikkeella.";
 "Meeting or call" = "Kokous tai puhelu";
-"Recorded" = "Tallennetaan";
-"How to start" = "Näin aloitat";
-"Your microphone only" = "Vain mikrofonisi";
-"Your microphone and this Mac’s sound" = "Mikrofonisi ja tämän Macin ääni";
-"Press %@ or click Record. Starts right away." = "Paina %@ tai klikkaa Tallenna. Alkaa heti.";
-"Right-click Record and choose “%@”." = "Klikkaa Tallenna-painiketta hiiren oikealla painikkeella ja valitse ”%@”.";
-"Start voice note" = "Aloita äänimuistiinpano";
 "Start meeting recording" = "Aloita kokoustallennus";
-"For a group, turn off “%@” first." = "Jos puhujia on useita, laita ensin ”%@” pois päältä.";
 "Try new things early" = "Kokeile uutta etuajassa";
 "You get new features first. Some may not work well yet." = "Saat uudet ominaisuudet ensimmäisenä. Osa ei ehkä vielä toimi kunnolla.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Varhaiset versiot tulevat päivityksinä. Jos laitat tämän pois päältä, myös kaikki alla oleva menee pois päältä.";
@@ -568,8 +551,6 @@
 "Microphone at %@. Try again." = "Mikrofoni tasolla %@. Yritä uudelleen.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera on päällä vain, kun sanelet, eikä yhtään kuvaa tallenneta.";
 "One download, %@." = "Yksi lataus, %@.";
-"Do you often whisper in English?" = "Kuiskaatko usein englanniksi?";
-"One more download, %@, makes fewer mistakes. It can wait." = "Vielä yksi lataus, %@, niin virheitä on vähemmän. Sillä ei ole kiire.";
 "This also turns on “%@”." = "Tämä laittaa päälle myös valinnan ”%@”.";
 "Whispering works. This download makes it better in English." = "Voit jo kuiskata. Tämän latauksen jälkeen se toimii englanniksi vielä paremmin.";
 "First read a few lines aloud, so that Ramble knows you." = "Lue ensin muutama rivi ääneen, jotta Ramble tuntee sinut.";
@@ -653,3 +634,16 @@
 "Answer" = "Vastaa";
 "Tap %@ to answer." = "Vastaa napauttamalla %@.";
 "%@ has your answer." = "%@ sai vastauksesi.";
+"What Ramble can do" = "Mitä Ramble osaa";
+"People talk around you" = "Ympärilläsi puhutaan";
+"You have to be quiet" = "Sinun pitää olla hiljaa";
+"You want to show something" = "Haluat näyttää jotakin";
+"You have a meeting" = "Sinulla on kokous";
+"You mix two languages" = "Käytät kahta kieltä sekaisin";
+"A name comes out wrong" = "Nimi kirjoitetaan väärin";
+"You have a recording already" = "Sinulla on jo tallenne";
+"You want to say it instead of pressing a key" = "Haluat puhua näppäimen painamisen sijaan";
+"New" = "Uutta";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Lue kuusi riviä, jotta Ramble kirjoittaa vain sinun sanasi. Siihen menee noin 40 sekuntia.";
+"Start in one language and finish in another." = "Aloita yhdellä kielellä ja lopeta toisella.";
+"Point at the dictation window to see them." = "Osoita saneluikkunaa nähdäksesi ne.";

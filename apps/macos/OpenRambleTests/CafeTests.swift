@@ -62,7 +62,7 @@ final class CafeTests: XCTestCase {
         XCTAssertNil(state.cafeVisit)
     }
 
-    func testWhatsNewCafeDemoWorksWithEveryoneHereAndDistinguishesFilterFailureFromShortSpeech() async throws {
+    func testCafeWorksWithEveryoneHereAndDistinguishesFilterFailureFromShortSpeech() async throws {
         let originalLanguage = L10n.shared.language
         L10n.shared.language = .english
         defer { L10n.shared.language = originalLanguage }
@@ -99,26 +99,21 @@ final class CafeTests: XCTestCase {
         let ordinaryDictationVoice = await state.prepareSpeakerConditioningForCurrentTake(samples: speech)
         XCTAssertNil(ordinaryDictationVoice, "ordinary dictation still respects Everyone")
 
-        let demo = WhatsNewCafeDemo()
-        await demo.mix(speech, with: state)
-        if case let .result(visit) = demo.phase {
+        if case let .visit(visit) = await state.cafeOutcome(around: speech) {
             XCTAssertEqual(visit.withVoice, "Own words.")
             XCTAssertEqual(visit.other?.text, "Stranger and own words.")
         } else {
-            XCTFail("expected café result with Everyone, got \(demo.phase)")
+            XCTFail("expected café result with Everyone")
         }
         XCTAssertFalse(state.voiceLockEnabled, "café demo must not flip Everyone")
 
         // A voice-filter failure on a full clip must not be reported as too short.
         state.personInSound = { _ in nil }
-        await demo.mix(speech, with: state)
-        XCTAssertEqual(demo.phase, .failed)
-
-        // Genuinely short or silent clips still report too short.
-        await demo.mix(MadeUpVoice.samples(seconds: 1, seed: 7), with: state)
-        XCTAssertEqual(demo.phase, .tooShort)
-
-        await demo.mix([Float](repeating: 0, count: 80_000), with: state)
-        XCTAssertEqual(demo.phase, .tooShort)
+        let failed = await state.cafeOutcome(around: speech)
+        XCTAssertEqual(failed, .unavailable)
+        for samples in [MadeUpVoice.samples(seconds: 1, seed: 7), [Float](repeating: 0, count: 80_000)] {
+            let short = await state.cafeOutcome(around: samples)
+            XCTAssertEqual(short, .tooShort)
+        }
     }
 }

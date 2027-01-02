@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "Salvesta ekraan koos oma hääle ja soovi korral ka kaamerapildiga";
-"You can record the screen too" = "Saad salvestada ka ekraani";
+"Show what you mean with a screen recording." = "Näidake ekraanisalvestusega, mida mõtlete.";
 "Bookmark" = "Järjehoidja";
 "Sound" = "Heli";
 "With this Mac’s sound" = "Koos selle Maci heliga";
@@ -230,7 +230,6 @@
 "With details" = "Üksikasjadega";
 "Like this" = "Niimoodi";
 "It gets bigger when you point at it, or when you need to do something." = "See läheb suuremaks, kui osutate sellele või kui peate midagi tegema.";
-"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Dikteerimisakna vaikesuurus on nüüd „%@“. Kui rääkimise ajal aknale osutad, näed rohkem.";
 "The dictation before: %@" = "Eelmine dikteerimine: %@";
 "Finish when I stop talking" = "Lõpeta, kui ma enam ei räägi";
 "Hands-free" = "Käed vabad";
@@ -469,27 +468,11 @@
 "“Hello Ramble, this is my first sentence.”" = "„Tere Ramble, see on minu esimene lause.“";
 "Speak a test sentence" = "Ütle proovilause";
 "Allow typing" = "Luba tippimine";
-"What’s New in Ramble" = "Mis on Ramble’is uut";
-"Try it now" = "Proovi kohe";
-"Hide demo" = "Peida näidis";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Kuule, kuidas Ramble hoiab sinu hääle alles ja filtreerib kõrval rääkiva võõra välja.";
-"Read this line aloud, then press Stop to hear the café mix." = "Loe see rida ette ja vajuta Peata, et kuulda kohvikumiksi.";
-"Mixing with the café…" = "Sega kohviku heliga…";
-"Speak for about 4 seconds so the café mix can run." = "Räägi umbes 4 sekundit, et kohvikumiksi saaks luua.";
 "Voice controls" = "Häälkäsklused";
-"Ask Ramble to open a setting or to hear only you." = "Paluge Ramble’il avada seade või kuulata ainult teid.";
 "Voice note or meeting" = "Häälmärge või koosolek";
-"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Vajuta %@, et salvestada häälmärge ainult mikrofoniga. Koosolekul ka selle Maci heli salvestamiseks paremklõpsa nupul „Salvesta“.";
 "Meeting or call" = "Koosolek või kõne";
-"Recorded" = "Salvestatakse";
-"How to start" = "Kuidas alustada";
-"Your microphone only" = "Ainult sinu mikrofon";
-"Your microphone and this Mac’s sound" = "Sinu mikrofon ja selle Maci heli";
-"Press %@ or click Record. Starts right away." = "Vajuta %@ või klõpsa Salvesta. Algab kohe.";
-"Right-click Record and choose “%@”." = "Paremklõpsa nupul „Salvesta“ ja vali „%@“.";
-"Start voice note" = "Alusta häälmärget";
 "Start meeting recording" = "Salvesta koosolek";
-"For a group, turn off “%@” first." = "Mitme kõneleja korral lülita esmalt „%@“ välja.";
 "Try new things early" = "Proovi uut varem";
 "You get new features first. Some may not work well yet." = "Saate uued funktsioonid esimesena. Mõni ei pruugi veel hästi töötada.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Varased versioonid tulevad värskendustena. Kui lülitate selle välja, lülitub välja ka kõik allpool.";
@@ -568,8 +551,6 @@
 "Microphone at %@. Try again." = "Mikrofon tasemel %@. Proovige uuesti.";
 "The camera is on only while you dictate, and no picture is saved." = "Kaamera töötab ainult dikteerimise ajal ja ühtki pilti ei salvestata.";
 "One download, %@." = "Üks allalaadimine, %@.";
-"Do you often whisper in English?" = "Kas sosistate tihti inglise keeles?";
-"One more download, %@, makes fewer mistakes. It can wait." = "Veel üks allalaadimine, %@, ja vigu on vähem. Sellega pole kiiret.";
 "This also turns on “%@”." = "See lülitab sisse ka valiku „%@“.";
 "Whispering works. This download makes it better in English." = "Sosistada saab juba praegu. Pärast seda allalaadimist läheb see inglise keeles veel paremini.";
 "First read a few lines aloud, so that Ramble knows you." = "Lugege esmalt mõni rida ette, et Ramble teid tunneks.";
@@ -653,3 +634,16 @@
 "Answer" = "Vasta";
 "Tap %@ to answer." = "Vastamiseks vajutage klahvi %@.";
 "%@ has your answer." = "%@ sai teie vastuse.";
+"What Ramble can do" = "Mida Ramble oskab";
+"People talk around you" = "Teised räägivad teie ümber";
+"You have to be quiet" = "Peate vaikselt rääkima";
+"You want to show something" = "Tahate midagi näidata";
+"You have a meeting" = "Teil on koosolek";
+"You mix two languages" = "Kasutate korraga kaht keelt";
+"A name comes out wrong" = "Nimi läheb valesti kirja";
+"You have a recording already" = "Teil on salvestis juba olemas";
+"You want to say it instead of pressing a key" = "Tahate klahvivajutuse asemel rääkida";
+"New" = "Uus";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Lugege kuus rida, et Ramble kirjutaks üles ainult teie sõnad. Selleks kulub umbes 40 sekundit.";
+"Start in one language and finish in another." = "Alustage ühes keeles ja lõpetage teises.";
+"Point at the dictation window to see them." = "Osutage dikteerimisaknale, et neid näha.";

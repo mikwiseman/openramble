@@ -809,11 +809,11 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Ajoutez votre chuchotement, et Ramble le comprendra mieux quand d’autres parlent.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Vous chuchotez ? Ramble fait moins d’erreurs une fois qu’il connaît votre chuchotement.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Vous chuchotez en anglais ? Un meilleur modèle vocal fait moins d’erreurs.";
-"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "Un meilleur modèle vocal pour le russe fait moins d’erreurs, surtout dans le bruit et quand d’autres parlent.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble n’est pas sûr que c’était vous. Non collé.";
 "That didn’t sound like you." = "Cela ne ressemblait pas à votre voix.";
-"Someone else was talking. Ramble can leave out most of that." = "Quelqu’un d’autre parlait. Ramble peut en ignorer la majeure partie.";
-"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Quelqu’un d’autre parlait. Ajoutez votre voix, et Ramble ignorera la majeure partie de ce que disent les autres.";
 "Only a guess from your lips. Not pasted." = "Seulement deviné sur vos lèvres. Non collé.";
+"Someone else was talking. Keep just your words?" = "Quelqu’un parlait à côté de vous. Garder seulement vos mots ?";
+"It was noisy. Try lip reading for English whispers?" = "Il y avait du bruit. Essayer la lecture labiale quand vous chuchotez en anglais ?";
+"Dictating in Russian? Try a more accurate model." = "Vous dictez en russe ? Essayez un modèle plus précis.";

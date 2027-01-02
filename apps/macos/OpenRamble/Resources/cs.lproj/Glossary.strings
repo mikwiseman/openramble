@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "Nahrát obrazovku s vaším hlasem a případně i s obrazem z kamery";
-"You can record the screen too" = "Můžete nahrát i obrazovku";
+"Show what you mean with a screen recording." = "Ukažte, co máte na mysli, pomocí záznamu obrazovky.";
 "Bookmark" = "Záložka";
 "Sound" = "Zvuk";
 "With this Mac’s sound" = "Se zvukem tohoto Macu";
@@ -230,7 +230,6 @@
 "With details" = "S podrobnostmi";
 "Like this" = "Takhle";
 "It gets bigger when you point at it, or when you need to do something." = "Zvětší se, když na něj ukážete nebo když máte něco udělat.";
-"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Výchozí velikost okna diktování je teď „%@“. Když mluvíte, ukažte na okno a uvidíte víc.";
 "The dictation before: %@" = "Předchozí diktování: %@";
 "Finish when I stop talking" = "Skončit, když přestanu mluvit";
 "Hands-free" = "Bez držení";
@@ -469,27 +468,11 @@
 "“Hello Ramble, this is my first sentence.”" = "„Ahoj Ramble, tohle je moje první věta.“";
 "Speak a test sentence" = "Říct zkušební větu";
 "Allow typing" = "Povolit psaní";
-"What’s New in Ramble" = "Co je nového v Ramble";
-"Try it now" = "Vyzkoušet";
-"Hide demo" = "Skrýt ukázku";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Poslechněte si, jak Ramble udrží váš hlas a odfiltruje cizího člověka vedle vás.";
-"Read this line aloud, then press Stop to hear the café mix." = "Přečtěte řádek nahlas a stiskněte Zastavit, abyste slyšeli mix z kavárny.";
-"Mixing with the café…" = "Míchám se zvukem kavárny…";
-"Speak for about 4 seconds so the café mix can run." = "Mluvte asi 4 sekundy, aby se mohl vytvořit mix z kavárny.";
 "Voice controls" = "Hlasové ovládání";
-"Ask Ramble to open a setting or to hear only you." = "Řekněte Ramble, ať otevře nastavení nebo poslouchá jen vás.";
 "Voice note or meeting" = "Hlasová poznámka nebo schůzka";
-"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Stisknutím %@ nahrajete hlasovou poznámku jen z mikrofonu. Chcete-li při schůzce nahrát i zvuk tohoto Macu, klikněte pravým tlačítkem na „Nahrát“.";
 "Meeting or call" = "Schůzka nebo hovor";
-"Recorded" = "Nahrává se";
-"How to start" = "Jak začít";
-"Your microphone only" = "Jen váš mikrofon";
-"Your microphone and this Mac’s sound" = "Váš mikrofon a zvuk tohoto Macu";
-"Press %@ or click Record. Starts right away." = "Stiskněte %@ nebo klikněte na „Nahrát“. Začne hned.";
-"Right-click Record and choose “%@”." = "Klikněte pravým tlačítkem na „Nahrát“ a vyberte „%@“.";
-"Start voice note" = "Spustit poznámku";
 "Start meeting recording" = "Nahrát schůzku";
-"For a group, turn off “%@” first." = "Pokud mluví víc lidí, nejdřív vypněte „%@“.";
 "Try new things early" = "Zkoušet novinky dřív";
 "You get new features first. Some may not work well yet." = "Nové funkce dostanete jako první. Některé ještě nemusí dobře fungovat.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Předběžné verze přicházejí jako aktualizace. Když to vypnete, vypne se i všechno níže.";
@@ -568,8 +551,6 @@
 "Microphone at %@. Try again." = "Mikrofon je na %@. Zkuste to znovu.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera běží, jen když diktujete, a žádný obrázek se neukládá.";
 "One download, %@." = "Jedno stažení, %@.";
-"Do you often whisper in English?" = "Šeptáte často anglicky?";
-"One more download, %@, makes fewer mistakes. It can wait." = "Ještě jedno stažení, %@, a chyb bude méně. Může to počkat.";
 "This also turns on “%@”." = "Zapne se tím i „%@“.";
 "Whispering works. This download makes it better in English." = "Šeptat můžete už teď. Po tomto stažení to bude v angličtině ještě lepší.";
 "First read a few lines aloud, so that Ramble knows you." = "Nejdřív přečtěte nahlas pár řádků, ať vás Ramble pozná.";
@@ -653,3 +634,16 @@
 "Answer" = "Odpovědět";
 "Tap %@ to answer." = "Stiskněte %@ a odpovězte.";
 "%@ has your answer." = "%@ má vaši odpověď.";
+"What Ramble can do" = "Co Ramble umí";
+"People talk around you" = "Lidé kolem vás mluví";
+"You have to be quiet" = "Musíte být potichu";
+"You want to show something" = "Chcete něco ukázat";
+"You have a meeting" = "Máte schůzku";
+"You mix two languages" = "Střídáte dva jazyky";
+"A name comes out wrong" = "Jméno se píše špatně";
+"You have a recording already" = "Už máte nahrávku";
+"You want to say it instead of pressing a key" = "Místo stisku klávesy chcete dát hlasový pokyn";
+"New" = "Nové";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Přečtěte šest řádků, aby Ramble psal jen vaše slova. Trvá to asi 40 sekund.";
+"Start in one language and finish in another." = "Začněte v jednom jazyce a dokončete větu v jiném.";
+"Point at the dictation window to see them." = "Ukažte na okno diktování, abyste je viděli.";

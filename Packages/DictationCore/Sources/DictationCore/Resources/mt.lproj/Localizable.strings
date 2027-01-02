@@ -809,11 +809,11 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Żid it-tpespis tiegħek, u Ramble jifhmu aħjar meta jitkellmu l-oħrajn.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Qed tpespes? Ramble jagħmel inqas żbalji meta jkun jaf it-tpespis tiegħek.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Qed tpespes bl-Ingliż? Mudell tad-diskors aħjar jagħmel inqas żbalji.";
-"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "Mudell tad-diskors aħjar għar-Russu jagħmel inqas żbalji, speċjalment fl-istorbju u meta jitkellmu oħrajn.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble mhux ċert li kont int. Mhux imwaħħal.";
 "That didn’t sound like you." = "Ma nstemax bħal leħnek.";
-"Someone else was talking. Ramble can leave out most of that." = "Kien qed jitkellem ħaddieħor. Ramble jista’ jħalli barra l-biċċa l-kbira ta’ dak li qal.";
-"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Kien qed jitkellem ħaddieħor. Żid leħnek, u Ramble iħalli barra l-biċċa l-kbira ta’ dak li jgħidu l-oħrajn.";
 "Only a guess from your lips. Not pasted." = "Suppożizzjoni biss, minn xufftejk. Mhux imwaħħal.";
+"Someone else was talking. Keep just your words?" = "Kien hemm xi ħadd ieħor jitkellem. Inżomm kliemek biss?";
+"It was noisy. Try lip reading for English whispers?" = "Kien hemm storbju. Trid tipprova l-qari tax-xufftejn meta tlissen bil-mod bl-Ingliż?";
+"Dictating in Russian? Try a more accurate model." = "Tiddetta bir-Russu? Ipprova mudell iktar preċiż.";

@@ -71,7 +71,8 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
     /// When to offer the last seconds to be read, and what counts as speech
     /// there: a whisper too. The pieces keep the fixed limit of `segmenter`,
     /// so a take is cut in the same places whether anybody reads it or not.
-    private var looks: LiveLooks?
+    private var looks: LiveLooks
+    private var offersLooks: Bool
     private var voice: QuietVoice
     /// How much of the take a look hears. What is shown already stays as it
     /// is, so only the end matters, and a look costs the same in a long take.
@@ -111,7 +112,8 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
         self.streamsFrom = streamsFrom
         quietest = endsUnbrokenSpeech ? QuietestPlace() : nil
         places = streamsUnbrokenSpeech ? OverlappedStreamPolicy.places : nil
-        self.looks = looks.map { LiveLooks(parameters: $0) }
+        self.looks = LiveLooks(parameters: looks ?? .betweenPauses)
+        self.offersLooks = looks != nil
         voice = QuietVoice(
             ordinary: segmenter.parameters.speechPeak, faintest: segmenter.parameters.speechPeak / 10
         )
@@ -321,6 +323,31 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
         }
     }
 
+    /// Turns live looks on or off during a running take. When turned on with
+    /// unspent speech already waiting (e.g. a person points while speaking or
+    /// during a Spacebar pause), emits one look right away.
+    func setLiveLooks(_ parameters: LiveLooks.Parameters?) {
+        queue.async { [self] in
+            guard !closed, !lock.withLock({ detached }) else { return }
+            guard let parameters else {
+                offersLooks = false
+                return
+            }
+            if looks.parameters != parameters {
+                looks = looks.with(parameters: parameters)
+            }
+            let wasOffering = offersLooks
+            offersLooks = true
+            guard !wasOffering else { return }
+            let complete = pendingStart == consumed
+            let paused = complete && segmenter.isSpeculativeActive
+            let waiting = pendingStart + pending.count - consumed
+            if looks.lookNow(waiting: waiting, allowed: !paused) {
+                emitLook()
+            }
+        }
+    }
+
     /// Offers the last seconds of unbroken speech to be read. A pause and a
     /// piece are read from what the take recognizes for itself.
     ///
@@ -328,18 +355,23 @@ final class RecordingSegmentAttachment: @unchecked Sendable {
     /// with that answer, and the engine is then asked how single words of it
     /// sounded: after a look it would answer about other sound.
     private func offerLook(peak: Float, count: Int, unless event: SpeechSegmenter.Event, paused: Bool) {
-        guard looks != nil else { return }
         let limit = voice.limit(hearing: peak, for: Double(count) / 16_000)
         switch event {
         case .startSpeculative, .commit:
-            looks?.spent()
+            looks.spent()
         case .none, .cancelSpeculative:
             let waiting = pendingStart + pending.count - consumed
-            let isTime = looks?.hear(speech: peak >= limit, count: count, waiting: waiting, allowed: !paused)
-            guard isTime == true, let liveSink = lock.withLock({ self.liveSink }) else { return }
-            let start = max(0, pending.count - Self.lookReach)
-            liveSink(.look(samples: Array(pending[start...]), baseOffset: pendingStart + start))
+            let isTime = looks.hear(
+                speech: peak >= limit, count: count, waiting: waiting, allowed: offersLooks && !paused
+            )
+            if isTime { emitLook() }
         }
+    }
+
+    private func emitLook() {
+        guard let liveSink = lock.withLock({ self.liveSink }) else { return }
+        let start = max(0, pending.count - Self.lookReach)
+        liveSink(.look(samples: Array(pending[start...]), baseOffset: pendingStart + start))
     }
 
     /// Everything submitted so far has been processed; how much left in

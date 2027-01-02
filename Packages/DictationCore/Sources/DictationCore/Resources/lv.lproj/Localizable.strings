@@ -809,11 +809,11 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Pievienojiet savus čukstus, un Ramble tos sapratīs labāk, kad citi runā.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Čukstat? Ramble kļūdās retāk, kad pazīst jūsu čukstus.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Čukstat angliski? Labāks runas modelis kļūdās retāk.";
-"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "Labāks krievu valodas runas modelis kļūdās retāk, īpaši troksnī un tad, kad runā citi.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble nav drošs, ka tas bijāt jūs. Nav ielīmēts.";
 "That didn’t sound like you." = "Tas neizklausījās pēc jūsu balss.";
-"Someone else was talking. Ramble can leave out most of that." = "Runāja kāds cits. Ramble var nepierakstīt lielāko daļu no tā.";
-"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Runāja kāds cits. Pievienojiet savu balsi, un Ramble nepierakstīs lielāko daļu no tā, ko saka citi.";
 "Only a guess from your lips. Not pasted." = "Tikai minējums pēc jūsu lūpām. Nav ielīmēts.";
+"Someone else was talking. Keep just your words?" = "Blakus kāds runāja. Atstāt tikai jūsu vārdus?";
+"It was noisy. Try lip reading for English whispers?" = "Bija skaļi. Izmēģināt lasīšanu no lūpām, kad čukstat angliski?";
+"Dictating in Russian? Try a more accurate model." = "Diktējat krieviski? Izmēģiniet precīzāku modeli.";

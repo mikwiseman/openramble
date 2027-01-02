@@ -534,13 +534,12 @@ struct LiveWordsRow: View {
     }
 
     /// A switch that is on and shows nothing looks broken: another setting
-    /// hides the words.
+    /// hides the words. When it is off, say that pointing still shows them.
     private var hint: String? {
-        guard state.showsLivePreview, let cover = state.livePreviewCover else { return nil }
-        return switch cover {
-        case .coveredText: L10n.tr("Words stay hidden while “%@” is on.", Setting.cover.title)
-        case .voiceLock: L10n.tr("Words stay hidden while “%@” is on.", HearsChoice.onlyMe.title())
+        if let cover = state.livePreviewCover {
+            return state.showsLivePreview ? cover.explanation() : nil
         }
+        return state.showsLivePreview ? nil : L10n.mac("Point at the dictation window to see them.")
     }
 }
 

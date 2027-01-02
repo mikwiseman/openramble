@@ -70,6 +70,8 @@ final class WindowModel {
     var isChoosingFiles = false
     var isVoiceControlPresented = false
     var isWhatsNewPresented = false
+    var pointedSituation: Situation?
+    var chooseAfterGuide = false
     /// Follow-up route executed cleanly once `WhatsNewSheet` finishes dismissing.
     var pendingAfterWhatsNew: WindowRequest?
     /// What stands in the form of the dictionary. It waits here while another
@@ -77,6 +79,11 @@ final class WindowModel {
     var dictionaryDraft = DictionaryDraft()
 
     func finishWhatsNewDismissal() {
+        pointedSituation = nil
+        if chooseAfterGuide {
+            chooseAfterGuide = false
+            isChoosingFiles = true
+        }
         guard let next = pendingAfterWhatsNew else { return }
         pendingAfterWhatsNew = nil
         carryOut(next)
@@ -103,6 +110,15 @@ final class WindowModel {
 
     /// Back to the first page of Settings.
     func leaveSettingsGroup() { settingsGroup = .dictation }
+
+    func openSettings(_ group: SettingsGroup, at hit: ListFind.Hit) {
+        switch hit {
+        case let .row(setting): openSettings(group, at: setting)
+        case let .situation(row):
+            pointedSituation = row
+            carryOut(.whatsNew)
+        }
+    }
 
     func openSettings(_ group: SettingsGroup, at setting: Setting? = nil) {
         // The page that has the row, wherever the asker thought it was.

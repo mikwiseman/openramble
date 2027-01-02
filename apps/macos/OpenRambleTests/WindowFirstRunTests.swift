@@ -27,16 +27,16 @@ final class WindowFirstRunTests: XCTestCase {
         let state = harness.makeState()
         XCTAssertFalse(state.isPastTheFirstRun())
         XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), WhatsNew.currentMilestone)
-        XCTAssertFalse(state.showsWhatsNewCard)
+        XCTAssertTrue(state.pendingTries.isEmpty)
 
         state.finishOnboarding()
         XCTAssertTrue(state.isPastTheFirstRun())
-        XCTAssertFalse(state.showsWhatsNewCard)
+        XCTAssertTrue(state.pendingTries.isEmpty)
 
         // Next launch as a returning user still does not show What's New for this same milestone.
         let relaunched = harness.makeState()
         XCTAssertTrue(relaunched.isPastTheFirstRun())
-        XCTAssertFalse(relaunched.showsWhatsNewCard)
+        XCTAssertTrue(relaunched.pendingTries.isEmpty)
     }
 
     func testNewUserFlowReachesAndCompletesLiveFirstSentenceTryItStepDuringSetup() async throws {
@@ -81,7 +81,7 @@ final class WindowFirstRunTests: XCTestCase {
         state.finishOnboarding()
         window.go(to: .home)
         XCTAssertTrue(state.isPastTheFirstRun())
-        XCTAssertFalse(state.showsWhatsNewCard)
+        XCTAssertTrue(state.pendingTries.isEmpty)
         XCTAssertEqual(window.welcomeStage, .setup, "leaving Welcome resets its stage")
         XCTAssertEqual(window.welcomeTrialText, "")
     }
@@ -201,33 +201,34 @@ final class WindowFirstRunTests: XCTestCase {
         XCTAssertFalse(tracker.acceptsCompletion(session: session, targetPID: ownPID, ownPID: ownPID))
     }
 
-    func testUpdatingUserSeesWhatsNewOnceDismissPersistsMilestoneAndHelpReopensIt() {
-        // Returning user from an older release (no stored milestone yet).
+    func testCardAndScreenNoteShareTheDayAcrossLaunches() async throws {
+        harness.permissions.microphoneGranted = true
         harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
+        harness.defaults.set("0.80", forKey: WhatsNew.key)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
         let state = harness.makeState()
+        state.voiceOfferClock = { now }
         XCTAssertTrue(state.isPastTheFirstRun())
-        XCTAssertTrue(state.showsWhatsNewCard)
-        XCTAssertNil(
-            harness.defaults.string(forKey: WhatsNew.key),
-            "must NOT persist milestone automatically before explicit dismiss or viewing the sheet"
-        )
-
-        // Explicit dismiss persists milestone and hides card.
+        XCTAssertEqual(state.pendingTries, [.screen, .lips])
+        state.showedRelease(.screen)
         state.dismissWhatsNewCard()
-        XCTAssertFalse(state.showsWhatsNewCard)
-        XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), WhatsNew.currentMilestone)
-
-        // Subsequent launch does NOT show the card again for the same milestone.
-        let nextLaunch = harness.makeState()
-        XCTAssertTrue(nextLaunch.isPastTheFirstRun())
-        XCTAssertFalse(nextLaunch.showsWhatsNewCard)
-
-        // Help → What's New in Ramble permanently reopens WhatsNewSheet.
-        let window = WindowModel()
-        XCTAssertFalse(window.isWhatsNewPresented)
-        window.carryOut(.whatsNew)
-        XCTAssertTrue(window.isWhatsNewPresented)
-        XCTAssertEqual(window.page, .home)
+        XCTAssertEqual(state.screenRecordingHint, .done, "The same invitation must not return beside Record.")
+        XCTAssertFalse(state.canShowScreenTip)
+        let next = harness.makeState()
+        next.voiceOfferClock = { now + 60 }
+        XCTAssertTrue(next.isPastTheFirstRun())
+        XCTAssertEqual(next.pendingTries, [.lips])
+        XCTAssertEqual(next.screenRecordingHint, .done)
+        XCTAssertFalse(next.voiceOfferState.canSuggest(at: now + 60))
+        XCTAssertTrue(next.voiceOfferState.canSuggest(at: now + 86_400))
+        let model = WindowModel()
+        model.carryOut(.whatsNew)
+        XCTAssertTrue(model.isWhatsNewPresented)
+        model.pendingAfterWhatsNew = .voiceControl
+        model.isWhatsNewPresented = false
+        model.finishWhatsNewDismissal()
+        XCTAssertTrue(model.isVoiceControlPresented)
+        XCTAssertNil(model.pendingAfterWhatsNew)
     }
 
     /// In a small window 143 points are left for it under the sentence, and its
@@ -236,215 +237,43 @@ final class WindowFirstRunTests: XCTestCase {
         let state = harness.makeState(), window = WindowModel()
         for language in AppLanguage.allCases {
             L10n.shared.language = language
-            let card = WhatsNewCard(state: state, window: window).frame(width: 620)
+            let card = WhatsNewCard(state: state, window: window, feature: .screen).frame(width: 620)
             let height = NSHostingView(rootView: card).fittingSize.height
             XCTAssertGreaterThan(height, 60)
             XCTAssertLessThanOrEqual(height, 143, language.rawValue)
         }
     }
 
-    /// It comes once this Mac can write, and nothing else stands there before. What was new
-    /// earlier is in the Help menu.
-    func testTheCardComesWhenRambleIsReadyAndOnlyOnce() async throws {
-        harness.permissions.microphoneGranted = true
-        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
-        harness.defaults.set("0.70", forKey: WhatsNew.key)
-        try harness.installModelMarker()
-        let state = harness.makeState()
-        XCTAssertTrue(state.isPastTheFirstRun())
-        state.refreshPermissions()
-        XCTAssertTrue(state.showsWhatsNewCard)
-        XCTAssertFalse(state.offersWhatsNew, "not while the speech model starts")
-        await state.refreshModelState()
-        for _ in 0..<30_000 where !state.isEngineReady { try await Task.sleep(for: .milliseconds(2)) }
-        XCTAssertTrue(state.offersWhatsNew)
-
-        let window = WindowModel()
-        WhatsNewCard(state: state, window: window).openSettings()
-        XCTAssertEqual(window.page, .settings)
-        XCTAssertEqual(window.pointedSetting, .windowSize)
-        XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), WhatsNew.currentMilestone)
-        XCTAssertFalse(state.offersWhatsNew)
-        let next = harness.makeState()
-        XCTAssertTrue(next.isPastTheFirstRun())
-        next.refreshPermissions()
-        await next.refreshModelState()
-        for _ in 0..<30_000 where !next.isEngineReady { try await Task.sleep(for: .milliseconds(2)) }
-        XCTAssertFalse(next.offersWhatsNew)
-    }
-
-    func testViewingWhatsNewSheetMarksMilestoneSeenAndSupportsCleanSheetHandoffToVoiceControls() {
-        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
-        harness.defaults.set("0.69", forKey: WhatsNew.key)
-        let state = harness.makeState()
-        XCTAssertTrue(state.isPastTheFirstRun())
-        XCTAssertTrue(state.showsWhatsNewCard)
-
-        // Viewing the sheet marks the milestone seen.
-        state.markWhatsNewSeen()
-        XCTAssertFalse(state.showsWhatsNewCard)
-        XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), WhatsNew.currentMilestone)
-
-        // Launching Voice Controls from inside What's New hands off cleanly on sheet dismiss.
-        let window = WindowModel()
-        window.carryOut(.whatsNew)
-        XCTAssertTrue(window.isWhatsNewPresented)
-        window.pendingAfterWhatsNew = .voiceControl
-        window.isWhatsNewPresented = false
-        window.finishWhatsNewDismissal()
-        XCTAssertTrue(window.isVoiceControlPresented)
-        XCTAssertNil(window.pendingAfterWhatsNew)
-    }
-
     func testMilestoneComparisonAndDowngradeSafety() {
-        XCTAssertTrue(WhatsNew.isOlder(nil, than: "0.70"))
-        XCTAssertTrue(WhatsNew.isOlder("", than: "0.70"))
-        XCTAssertTrue(WhatsNew.isOlder("0.69", than: "0.70"))
-        XCTAssertTrue(WhatsNew.isOlder("0.69.9", than: "0.70"))
-        XCTAssertFalse(WhatsNew.isOlder("0.70", than: "0.70"))
-        XCTAssertFalse(WhatsNew.isOlder("0.70.0", than: "0.70"))
-        XCTAssertFalse(WhatsNew.isOlder("0.71", than: "0.70"))
-        XCTAssertFalse(WhatsNew.isOlder("0.100", than: "0.70"))
+        XCTAssertTrue(ReleaseTry.isOlder(nil, than: "0.70"))
+        XCTAssertTrue(ReleaseTry.isOlder("", than: "0.70"))
+        XCTAssertTrue(ReleaseTry.isOlder("0.69", than: "0.70"))
+        XCTAssertTrue(ReleaseTry.isOlder("0.69.9", than: "0.70"))
+        XCTAssertFalse(ReleaseTry.isOlder("0.70", than: "0.70"))
+        XCTAssertFalse(ReleaseTry.isOlder("0.70.0", than: "0.70"))
+        XCTAssertFalse(ReleaseTry.isOlder("0.71", than: "0.70"))
+        XCTAssertFalse(ReleaseTry.isOlder("0.100", than: "0.70"))
 
         // Returning to an older build must not re-show or downgrade a higher milestone.
         harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
         harness.defaults.set("0.99", forKey: WhatsNew.key)
         let state = harness.makeState()
         XCTAssertTrue(state.isPastTheFirstRun())
-        XCTAssertFalse(state.showsWhatsNewCard)
-        state.markWhatsNewSeen()
+        XCTAssertTrue(state.pendingTries.isEmpty)
         XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), "0.99")
     }
 
-    func testTryingAWhisperLeadsToTheMissingPermissionOrModel() {
+    func testUnavailableTriesAndPermissionRoutes() {
+        XCTAssertEqual(Situation.rows(voices: false, systemAudio: false, controls: false),
+                       [.quiet, .screen, .languages, .name, .file])
+        XCTAssertEqual(Situation.rows(voices: true, systemAudio: true, controls: true).count, 8)
         var facts = AroundFacts()
-        XCTAssertEqual(WhatsNewSheet.whisperDestination(facts), .setting(.permissions))
-        facts.knowsTheWords = true
-        XCTAssertEqual(WhatsNewSheet.whisperDestination(facts), .setting(.permissions))
+        XCTAssertEqual(facts.trying(.whisper), .setting(.permissions))
         facts.hearsYou = true
-        XCTAssertEqual(WhatsNewSheet.whisperDestination(facts), .tryIt(.whisper))
-        facts.knowsTheWords = false
-        XCTAssertEqual(WhatsNewSheet.whisperDestination(facts), .setting(.speechModel))
-    }
-
-    func testWhatsNewNamesTheDefaultSizeAsItAppearsInSettings() {
-        for language in AppLanguage.allCases {
-            let card = WhatsNew.Feature.smallWindow
-            let size = SettingsDefaults.overlaySize.title(language: language)
-            XCTAssertEqual(card.title(language: language), Setting.windowSize.title(language: language))
-            XCTAssertTrue(card.summary(language: language).contains(size), "\(language)")
-        }
-    }
-
-    func testWhatsNewCardsAreHardwareAndLanguageFiltered() {
-        let fullEnglish = WhatsNew.Context(
-            language: .english, canTellVoices: true, knowsVoice: false, voiceModelReady: false,
-            speechModelReady: true, hasSystemAudio: true, hasMicrophone: true, canVisitCafe: false
-        )
-        XCTAssertEqual(
-            WhatsNew.features(for: fullEnglish),
-            [.smallWindow, .cafeVoiceLock, .whisper, .voiceControls, .voiceNoteVsMeeting]
-        )
-
-        var fullRussian = fullEnglish
-        fullRussian.language = .russian
-        XCTAssertEqual(
-            WhatsNew.features(for: fullRussian),
-            [.smallWindow, .cafeVoiceLock, .whisper, .voiceControls, .voiceNoteVsMeeting]
-        )
-
-        // Mac without diarization hardware hides Café Voice Lock.
-        var noVoiceLock = fullEnglish
-        noVoiceLock.canTellVoices = false
-        XCTAssertEqual(
-            WhatsNew.features(for: noVoiceLock),
-            [.smallWindow, .whisper, .voiceControls, .voiceNoteVsMeeting]
-        )
-
-        // The café speaks no Hebrew, and voice controls know English and Russian only.
-        var hebrew = fullEnglish
-        hebrew.language = .hebrew
-        XCTAssertEqual(WhatsNew.features(for: hebrew), [.smallWindow, .whisper, .voiceNoteVsMeeting])
-        var german = fullEnglish
-        german.language = .german
-        XCTAssertEqual(WhatsNew.features(for: german), [.smallWindow, .cafeVoiceLock, .whisper, .voiceNoteVsMeeting])
-
-        // The model of a language comes first, and only where it can be had and isn't yet.
-        var canHaveMore = german
-        canHaveMore.models = [.russian, .english]
-        XCTAssertEqual(
-            WhatsNew.features(for: canHaveMore),
-            [.smallWindow, .russianModel, .englishModel, .cafeVoiceLock, .whisper, .voiceNoteVsMeeting]
-        )
-
-        // Before macOS 14.2 nothing records this Mac's sound.
-        for language in AppLanguage.allCases {
-            let note = WhatsNew.Feature.voiceNoteVsMeeting
-            XCTAssertTrue(note.summary(language: language, hasSystemAudio: false).contains("⌘N"))
-            XCTAssertNotEqual(
-                note.summary(language: language, hasSystemAudio: false), note.summary(language: language, hasSystemAudio: true)
-            )
-            XCTAssertNotEqual(
-                note.title(language: language, hasSystemAudio: false), note.title(language: language, hasSystemAudio: true)
-            )
-        }
-        XCTAssertFalse(WhatsNew.Feature.voiceNoteVsMeeting.summary(language: .english, hasSystemAudio: false).contains("meeting"))
-        XCTAssertFalse(WhatsNew.Feature.voiceNoteVsMeeting.title(language: .english, hasSystemAudio: false).localizedCaseInsensitiveContains("meeting"))
-
-        XCTAssertEqual(WhatsNewSheet.RecordDryRunMode.modes(hasSystemAudio: false), [.voiceNote])
-        XCTAssertEqual(WhatsNewSheet.RecordDryRunMode.modes(hasSystemAudio: true), [.voiceNote, .meeting])
-
-        // Declined or unheard Mac sound links to Permissions; unsupported Macs stay on voice notes and Recordings.
-        XCTAssertEqual(
-            WhatsNewSheet.RecordDryRunMode.voiceNote.settingsDestination(onlyMe: false, systemAudio: .declined),
-            .setting(.permissions)
-        )
-        XCTAssertEqual(
-            WhatsNewSheet.RecordDryRunMode.voiceNote.settingsDestination(onlyMe: false, systemAudio: .unheard),
-            .setting(.permissions)
-        )
-        XCTAssertEqual(
-            WhatsNewSheet.RecordDryRunMode.voiceNote.settingsDestination(onlyMe: false, systemAudio: .unsupported),
-            .settings(.recordings)
-        )
-        XCTAssertEqual(
-            WhatsNewSheet.RecordDryRunMode.voiceNote.settingsDestination(onlyMe: false, systemAudio: .notChecked),
-            .settings(.recordings)
-        )
-        XCTAssertEqual(
-            WhatsNewSheet.RecordDryRunMode.voiceNote.settingsDestination(onlyMe: true, systemAudio: .declined),
-            .setting(.whoIsHeard)
-        )
-        XCTAssertEqual(
-            WhatsNewSheet.RecordDryRunMode.voiceNote.permissionsSettings(onlyMe: true, systemAudio: .declined),
-            .setting(.permissions)
-        )
-        XCTAssertNil(
-            WhatsNewSheet.RecordDryRunMode.voiceNote.permissionsSettings(onlyMe: false, systemAudio: .declined)
-        )
-        XCTAssertNil(
-            WhatsNewSheet.RecordDryRunMode.voiceNote.permissionsSettings(onlyMe: true, systemAudio: .unsupported)
-        )
-        XCTAssertEqual(
-            WhatsNewSheet.RecordDryRunMode.meeting.settingsDestination(onlyMe: true, systemAudio: .unheard),
-            .setting(.permissions)
-        )
-        XCTAssertEqual(
-            WhatsNewSheet.RecordDryRunMode.meeting.settingsDestination(onlyMe: true, systemAudio: .working),
-            .settings(.recordings)
-        )
-
-        // Card hides cleanly during active dictation, recording, or critical NeedCard.
-        for taking in [false, true] {
-            for recording in [false, true] {
-                for needsHelp in [false, true] {
-                    XCTAssertEqual(
-                        WhatsNew.cardVisible(isOffered: true, isTaking: taking, isRecording: recording, needsHelp: needsHelp),
-                        !taking && !recording && !needsHelp
-                    )
-                }
-            }
-        }
+        XCTAssertEqual(facts.trying(.languages), .setting(.speechModel))
+        facts.knowsTheWords = true
+        XCTAssertEqual(facts.trying(.whisper), .tryIt(.whisper))
+        XCTAssertEqual(facts.trying(.languages), .tryIt(.languages))
     }
 
     // MARK: - Existing FirstRun invariants
@@ -489,7 +318,7 @@ final class WindowFirstRunTests: XCTestCase {
         let restored = harness.makeState()
         XCTAssertFalse(restored.hasCompletedOnboarding)
         XCTAssertTrue(restored.isPastTheFirstRun())
-        XCTAssertNil(harness.defaults.string(forKey: WhatsNew.key))
+        XCTAssertEqual(harness.defaults.string(forKey: WhatsNew.key), WhatsNew.currentMilestone)
         XCTAssertEqual(restored.replacements, words)
         XCTAssertTrue(restored.hasCompletedOnboarding)
     }

@@ -18,24 +18,25 @@ struct WelcomePage: View {
     @State private var isTeaching = false
     /// The voice is known, and the speech model came after the lesson.
     @State private var isInCafe = false
+    @State private var readingOnTour = false
     @State private var localTrial = WelcomeLocalTrial()
     @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         ZStack {
-            if isTeaching {
-                VoicePage(state: state, window: window, leave: { isTeaching = false }, isOver: isInCafe)
+            if isTeaching || showsCafe {
+                VoicePage(
+                    state: state, window: window, leave: finishLesson, isOver: isInCafe || showsCafe,
+                    duringDownload: isWaiting, thirdTry: isThird,
+                    showsProgress: readingOnTour || (!window.around.isTrial && (isThird || isWaiting))
+                )
             } else if window.welcomeStage == .around {
                 AroundPage(
                     state: state,
                     window: window,
                     isAgain: isAgain,
                     localTrial: localTrial,
-                    teachVoice: {
-                        state.pendingVoiceLockExtraMark = nil
-                        isInCafe = false
-                        isTeaching = true
-                    },
+                    teachVoice: teachVoice,
                     leave: leave
                 )
             } else if window.welcomeStage == .tryIt {
@@ -45,6 +46,11 @@ struct WelcomePage: View {
             }
         }
         .animation(still ? nil : Bauspiel.Motion.move, value: window.welcomeStage)
+        .onChange(of: state.readingLesson?.stage) { _, stage in
+            guard state.isReadingCafeLesson, stage == .over(.done), state.canVisitCafe else { return }
+            isInCafe = true
+            isTeaching = true
+        }
         .background { StageGround().ignoresSafeArea() }
         .onAppear {
             if state.hasCompletedOnboarding { isAgain = true }
@@ -64,6 +70,28 @@ struct WelcomePage: View {
             window.welcomeStage = request.isReplay ? .around : .setup
             state.consumeOnboardingLaunchRequest()
         }
+    }
+
+    private var isWaiting: Bool { window.welcomeStage == .around && window.around.scene == .wait }
+    private var isThird: Bool { window.around.scene == .nearby || state.isReadingCafeLesson }
+    private var showsCafe: Bool {
+        window.welcomeStage == .around && window.around.scene == .nearby && state.canVisitCafe
+    }
+
+    private func teachVoice() {
+        state.pendingVoiceLockExtraMark = nil
+        if window.around.scene == .nearby, state.canReadForCafe {
+            readingOnTour = !window.around.isTrial
+            state.isReadingCafeLesson = true
+            window.around = AroundWalk(trying: .reading)
+        } else {
+            isInCafe = false
+            isTeaching = true
+        }
+    }
+
+    private func finishLesson() {
+        if isThird { leave() } else { isTeaching = false }
     }
 
     // MARK: - Beat 1: Essentials setup
@@ -534,7 +562,7 @@ struct WelcomeTryItView: View {
             if dare == .lips {
                 // The title is about the lips, so the key is told here.
                 HoldAndSpeak(state: state, role: WindowType.lead, how: .whisper)
-            } else {
+            } else if dare != .languages {
                 Text(WelcomeTrialRules.askFor(dare ?? .speak))
                     .written(WindowType.smallStrong, Bauspiel.Palette.secondary)
             }

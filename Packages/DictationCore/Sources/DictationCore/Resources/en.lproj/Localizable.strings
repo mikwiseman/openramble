@@ -809,11 +809,11 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Add your whisper, and Ramble understands it better when others talk.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Whispering? Ramble makes fewer mistakes once it knows your whisper.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Whispering in English? A better speech model makes fewer mistakes.";
-"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "A better speech model for Russian makes fewer mistakes, especially in noise and when others talk.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble isn’t sure that was you. Not pasted.";
 "That didn’t sound like you." = "That didn’t sound like you.";
-"Someone else was talking. Ramble can leave out most of that." = "Someone else was talking. Ramble can leave out most of that.";
-"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Someone else was talking. Add your voice, and Ramble leaves out most of what others say.";
 "Only a guess from your lips. Not pasted." = "Only a guess from your lips. Not pasted.";
+"Someone else was talking. Keep just your words?" = "Someone else was talking. Keep just your words?";
+"It was noisy. Try lip reading for English whispers?" = "It was noisy. Try lip reading for English whispers?";
+"Dictating in Russian? Try a more accurate model." = "Dictating in Russian? Try a more accurate model.";

@@ -809,11 +809,11 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Додайте свій шепіт, і Ramble краще розумітиме його, коли говорять інші.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Шепочете? Ramble помиляється рідше, коли знає ваш шепіт.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Шепочете англійською? Краща модель мовлення робить менше помилок.";
-"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "Краща модель мовлення для російської робить менше помилок, особливо в шумі та коли поруч говорять.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble не впевнений, що це були ви. Не вставлено.";
 "That didn’t sound like you." = "Це не схоже на ваш голос.";
-"Someone else was talking. Ramble can leave out most of that." = "Говорив ще хтось. Ramble може відсіяти більшість його слів.";
-"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Говорив ще хтось. Додайте свій голос, і Ramble відсіюватиме більшість того, що кажуть інші.";
 "Only a guess from your lips. Not pasted." = "Лише здогад по ваших губах. Не вставлено.";
+"Someone else was talking. Keep just your words?" = "Поруч хтось говорив. Залишити тільки ваші слова?";
+"It was noisy. Try lip reading for English whispers?" = "Було шумно. Спробувати читання з губ, коли ви шепочете англійською?";
+"Dictating in Russian? Try a more accurate model." = "Диктуєте російською? Спробуйте точнішу модель.";

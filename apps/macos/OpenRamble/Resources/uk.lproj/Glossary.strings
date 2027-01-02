@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "Записати екран із вашим голосом і, за бажанням, відео з камери";
-"You can record the screen too" = "Можна записати й екран";
+"Show what you mean with a screen recording." = "Запишіть екран, щоб показати, що маєте на увазі.";
 "Bookmark" = "Закладка";
 "Sound" = "Звук";
 "With this Mac’s sound" = "Зі звуком цього Mac";
@@ -230,7 +230,6 @@
 "With details" = "З подробицями";
 "Like this" = "Ось так";
 "It gets bigger when you point at it, or when you need to do something." = "Збільшується, коли ви наводите на нього вказівник або коли вам треба щось зробити.";
-"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Типовий розмір вікна диктування — «%@». Поки говорите, наведіть на вікно вказівник, щоб побачити більше.";
 "The dictation before: %@" = "Попереднє диктування: %@";
 "Finish when I stop talking" = "Завершувати, коли я замовкаю";
 "Hands-free" = "Без утримання";
@@ -469,27 +468,11 @@
 "“Hello Ramble, this is my first sentence.”" = "«Привіт, Ramble, це моє перше речення».";
 "Speak a test sentence" = "Сказати пробне речення";
 "Allow typing" = "Дозволити введення";
-"What’s New in Ramble" = "Що нового в Ramble";
-"Try it now" = "Спробувати";
-"Hide demo" = "Сховати";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Почуйте, як Ramble зберігає ваш голос і відсікає незнайомця поруч.";
-"Read this line aloud, then press Stop to hear the café mix." = "Прочитайте рядок уголос і натисніть «Стоп», щоб почути запис у кафе.";
-"Mixing with the café…" = "Змішую зі звуком кафе…";
-"Speak for about 4 seconds so the café mix can run." = "Говоріть приблизно 4 секунди, щоб змішати запис із шумом кафе.";
 "Voice controls" = "Голосове керування";
-"Ask Ramble to open a setting or to hear only you." = "Попросіть Ramble відкрити налаштування або слухати лише вас.";
 "Voice note or meeting" = "Нотатка або зустріч";
-"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Натисніть %@, щоб записати голосову нотатку лише з мікрофона. Щоб записати зустріч зі звуком Mac, клацніть правою кнопкою миші «Записати».";
 "Meeting or call" = "Зустріч або дзвінок";
-"Recorded" = "Записується";
-"How to start" = "Як почати";
-"Your microphone only" = "Лише ваш мікрофон";
-"Your microphone and this Mac’s sound" = "Ваш мікрофон і звук цього Mac";
-"Press %@ or click Record. Starts right away." = "Натисніть %@ або кнопку «Записати». Почнеться одразу.";
-"Right-click Record and choose “%@”." = "Клацніть правою кнопкою миші «Записати» й виберіть «%@».";
-"Start voice note" = "Почати нотатку";
 "Start meeting recording" = "Почати запис зустрічі";
-"For a group, turn off “%@” first." = "Якщо вас кілька, спершу вимкніть «%@».";
 "Try new things early" = "Пробувати нове раніше за всіх";
 "You get new features first. Some may not work well yet." = "Ви отримуєте нові функції першими. Деякі ще можуть погано працювати.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Ранні версії приходять як оновлення. Якщо це вимкнути, вимкнеться й усе нижче.";
@@ -568,8 +551,6 @@
 "Microphone at %@. Try again." = "Мікрофон на %@. Спробуйте ще раз.";
 "The camera is on only while you dictate, and no picture is saved." = "Камера увімкнена, лише поки ви диктуєте, і жоден кадр не зберігається.";
 "One download, %@." = "Одне завантаження, %@.";
-"Do you often whisper in English?" = "Часто шепочете англійською?";
-"One more download, %@, makes fewer mistakes. It can wait." = "Ще одне завантаження, %@, і помилок буде менше. Це може зачекати.";
 "This also turns on “%@”." = "Це також увімкне «%@».";
 "Whispering works. This download makes it better in English." = "Шепотіти можна вже зараз. З цим завантаженням англійською буде ще краще.";
 "First read a few lines aloud, so that Ramble knows you." = "Спершу прочитайте вголос кілька рядків, щоб Ramble вас упізнавав.";
@@ -653,3 +634,16 @@
 "Answer" = "Відповісти";
 "Tap %@ to answer." = "Натисніть %@, щоб відповісти.";
 "%@ has your answer." = "Відповідь передано: %@.";
+"What Ramble can do" = "Що вміє Ramble";
+"People talk around you" = "Поруч розмовляють";
+"You have to be quiet" = "Треба говорити тихо";
+"You want to show something" = "Хочете щось показати";
+"You have a meeting" = "У вас зустріч";
+"You mix two languages" = "Ви говорите двома мовами";
+"A name comes out wrong" = "Ім’я записується неправильно";
+"You have a recording already" = "У вас уже є запис";
+"You want to say it instead of pressing a key" = "Хочете сказати замість натискати клавішу";
+"New" = "Нове";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Прочитайте шість рядків, і Ramble записуватиме лише ваші слова. Це займе близько 40 секунд.";
+"Start in one language and finish in another." = "Почніть однією мовою, а закінчіть іншою.";
+"Point at the dictation window to see them." = "Наведіть вказівник на вікно диктування, щоб побачити їх.";

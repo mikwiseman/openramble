@@ -166,6 +166,9 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     var mouseLocation: () -> CGPoint = { NSEvent.mouseLocation }
     /// The block has buttons and takes every click on it.
     private var isCard = false
+    /// Display hosting the visible panel, kept stable across mid-take panel recreation
+    /// so sweeping the pointer off onto another monitor does not move the take's window.
+    private var currentScreenNumber: NSNumber?
 
     var placement: DictationOverlayPlacement = .top {
         didSet {
@@ -351,7 +354,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
             object: panel,
             queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.position() }
+            MainActor.assumeIsolated { self?.position(followMouse: false) }
         }
         if screenObserver == nil {
             // A Dock move, display reconnect or resolution change can alter
@@ -361,7 +364,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
                 object: nil,
                 queue: .main
             ) { [weak self] _ in
-                MainActor.assumeIsolated { self?.position() }
+                MainActor.assumeIsolated { self?.position(followMouse: false) }
             }
         }
         self.panel = panel
@@ -408,7 +411,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
                 // `.none`, changing it back to `.readOnly` in place can be
                 // ignored. Recreate the panel so error notices stay capturable.
                 createPanel(sharingType: .readOnly, ignoresMouseEvents: panel.ignoresMouseEvents)
-                position()
+                position(followMouse: false)
                 if model.isVisible {
                     self.panel?.orderFrontRegardless()
                     checkCard()
@@ -437,6 +440,7 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
 
     private func hidePanel() {
         pointer.stop()
+        currentScreenNumber = nil
         panel?.orderOut(nil)
     }
 
@@ -485,11 +489,18 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
     ///
     /// The position is recalculated for each impression: during the time between dictations
     /// the monitor could be turned off or the mouse could move to another one.
-    private func position() {
+    private func position(followMouse: Bool = true) {
         guard let panel else { return }
-        let mouse = mouseLocation()
-        let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) }
-            ?? NSScreen.main
+        let screen: NSScreen?
+        if !followMouse, let number = currentScreenNumber,
+           let staying = NSScreen.screens.first(where: { Self.screenNumber(of: $0) == number }) {
+            screen = staying
+        } else {
+            let mouse = mouseLocation()
+            screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) }
+                ?? NSScreen.main
+        }
+        currentScreenNumber = screen.flatMap(Self.screenNumber(of:))
         guard let frame = screen?.visibleFrame else { return }
 
         // The block goes where it belongs, and the margin round it goes beyond.
@@ -501,6 +512,10 @@ public final class DictationOverlay: OverlayPresenting, EngineWaitPresenting, Ha
         )
         panel.setFrameOrigin(CGPoint(x: origin.x - margin, y: origin.y - margin))
         checkCard()
+    }
+
+    private static func screenNumber(of screen: NSScreen) -> NSNumber? {
+        screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
     }
 }
 
@@ -681,6 +696,11 @@ final class OverlayModel: ObservableObject {
 
     /// Rolling words recognized while speaking, cleared on exit.
     @Published private(set) var livePreview: String?
+    /// Whether "Show words while I talk" is on. Off by default in the app: words
+    /// appear only while the pointer rests on the window.
+    @Published private(set) var alwaysShowsLivePreview = true
+    /// Setting currently keeping live words hidden, if any.
+    @Published private(set) var liveWordsCover: LivePreviewCover?
     /// Only the space survives when changing whose words count clears the preview.
     var expectsLiveWords = false
     /// How large the window is while somebody speaks.
@@ -715,6 +735,8 @@ final class OverlayModel: ObservableObject {
     }
     var onBlockMove: (() -> Void)?
     var onSwitchMark: ((MainSwitch) -> Void)?
+    /// The pointer began or stopped resting on the listening window.
+    var onPointedChange: ((Bool) -> Void)?
     /// The block started or stopped showing dictated words, or something to press.
     var onWordsShownChange: (() -> Void)?
     /// A new take in the same visible window can be on another display.
@@ -761,12 +783,22 @@ final class OverlayModel: ObservableObject {
             answered: answered,
             outcome: outcome,
             livePreview: livePreview,
+            alwaysShowsLivePreview: alwaysShowsLivePreview,
+            liveWordsCover: liveWordsCover,
             key: key,
             isPaused: isRamblePaused,
             size: size,
             switches: switches,
             isPointedAt: isPointedAt
         )
+    }
+
+    func setLiveWordsConfiguration(alwaysShows: Bool, cover: LivePreviewCover?) {
+        guard alwaysShowsLivePreview != alwaysShows || liveWordsCover != cover else { return }
+        atOnce {
+            alwaysShowsLivePreview = alwaysShows
+            liveWordsCover = cover
+        }
     }
 
     func showSwitches(_ marks: [SwitchMark]) {
@@ -780,9 +812,17 @@ final class OverlayModel: ObservableObject {
         guard isThere, state == .listening, notice == nil else {
             resting?.cancel()
             resting = nil
-            if isPointedAt { isPointedAt = false }
-            switchPlaces.removeAll()
-            if pointedSwitch != nil { pointedSwitch = nil }
+            let wasPointed = isPointedAt
+            if wasPointed || pointedSwitch != nil {
+                atOnce {
+                    if isPointedAt { isPointedAt = false }
+                    switchPlaces.removeAll()
+                    if pointedSwitch != nil { pointedSwitch = nil }
+                }
+            } else {
+                switchPlaces.removeAll()
+            }
+            if wasPointed { onPointedChange?(false) }
             return
         }
         guard !isPointedAt, resting == nil else { return }
@@ -790,7 +830,10 @@ final class OverlayModel: ObservableObject {
         resting = Task { [weak self] in
             try? await Task.sleep(for: rest)
             guard let self, !Task.isCancelled else { return }
-            isPointedAt = true
+            resting = nil
+            guard state == .listening, notice == nil, !isPointedAt else { return }
+            atOnce { isPointedAt = true }
+            onPointedChange?(true)
         }
     }
 
@@ -882,6 +925,7 @@ final class OverlayModel: ObservableObject {
                 isUnderPointer = false
                 leave(said, after: said.flatMap { seconds(for: $0.saying) })
             }
+            if notice != nil, isPointedAt { setPointed(false) }
             // The same words in a later impression are news again.
             if said == nil, before != nil || !rule.isShown { lastAnnouncement = nil }
             setVisible(rule.isShown)
@@ -1052,6 +1096,7 @@ final class OverlayModel: ObservableObject {
                 hasCuedThisTake = false
                 hasCuedHandsFree = false
                 livePreview = nil
+                expectsLiveWords = false
                 // A new take grows from bare ground. At release the reeds lie
                 // down and the clock freezes: that says the microphone has closed.
                 reeds.clear()
@@ -1304,7 +1349,12 @@ struct OverlayView: View {
             .animation(still ? nil : Bauspiel.Motion.move, value: outline(of: content))
             .accessibilityElement(children: content.hasButtons ? .contain : .ignore)
             .accessibilityLabel(model.accessibilityLabel)
-            .modifier(ListeningControls(rows: content.switches, label: content.accessibilityLabel) { model.onSwitchMark?($0) })
+            .modifier(ListeningControls(
+                rows: content.switches,
+                label: content.accessibilityLabel,
+                words: content.livePreview,
+                cover: content.liveWordsCover?.explanation()
+            ) { model.onSwitchMark?($0) })
             // The window changes its size at once between a take and a card, so nothing glides there.
             .id(content.isTake)
     }
@@ -1314,7 +1364,7 @@ struct OverlayView: View {
         guard content.isTake else { return [] }
         return [
             content.size, model.isPointedAt, content.isPaused, content.showsKeyCap, content.elapsedTimer != nil,
-            content.livePreview != nil,
+            content.livePreview != nil, content.liveWordsCover != nil,
         ]
     }
 
@@ -1405,10 +1455,20 @@ struct OverlayView: View {
     @ViewBuilder
     private func preview(_ content: OverlayContent) -> some View {
         let keepsSpace = content.showsSwitches && model.expectsLiveWords
-        if keepsSpace || content.livePreview != nil {
+        let edge: Edge.Set = model.growsUp && content.showsSwitches ? .top : .bottom
+        if let cover = content.liveWordsCover {
+            aside(cover.explanation())
+                .frame(
+                    maxWidth: .infinity,
+                    minHeight: keepsSpace ? 2 * Bauspiel.Typography.wordsSmall.lineHeight : nil,
+                    alignment: .leading
+                )
+                .padding(.horizontal, 16)
+                .padding(edge, 12)
+        } else if keepsSpace || content.livePreview != nil {
             NewestWords(words: content.livePreview ?? "", margin: 16)
                 .frame(height: keepsSpace ? 2 * Bauspiel.Typography.wordsSmall.lineHeight : nil)
-                .padding(model.growsUp && content.showsSwitches ? .top : .bottom, 12)
+                .padding(edge, 12)
         }
     }
 

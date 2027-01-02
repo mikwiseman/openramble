@@ -809,11 +809,11 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Voeg je gefluister toe en Ramble verstaat het beter als anderen praten.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Fluister je? Ramble maakt minder fouten zodra het je fluisterstem kent.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Fluister je in het Engels? Een beter spraakmodel maakt minder fouten.";
-"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "Een beter spraakmodel voor Russisch maakt minder fouten, vooral in lawaai en als anderen praten.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Ramble weet niet zeker of jij het was. Niet geplakt.";
 "That didn’t sound like you." = "Dat klonk niet als jij.";
-"Someone else was talking. Ramble can leave out most of that." = "Er praatte iemand anders. Ramble kan het meeste daarvan weglaten.";
-"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Er praatte iemand anders. Voeg je stem toe, dan laat Ramble het meeste weg van wat anderen zeggen.";
 "Only a guess from your lips. Not pasted." = "Alleen geraden van je lippen. Niet geplakt.";
+"Someone else was talking. Keep just your words?" = "Er praatte nog iemand. Alleen jouw woorden opschrijven?";
+"It was noisy. Try lip reading for English whispers?" = "Er was lawaai. Wil je liplezen proberen als je in het Engels fluistert?";
+"Dictating in Russian? Try a more accurate model." = "Dicteer je in het Russisch? Probeer een nauwkeuriger model.";

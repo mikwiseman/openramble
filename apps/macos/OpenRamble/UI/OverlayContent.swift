@@ -85,8 +85,11 @@ struct OverlayContent: Equatable {
     var question: SpokenQuestion?
     /// How a waiting take ended, said once before the block leaves.
     var outcome: TakeOutcome?
-    /// Live rolling transcript while speaking, when live preview is enabled.
+    /// Live rolling transcript while speaking, when shown.
     var livePreview: String?
+    /// When the pointer rests on the window while a setting hides live words,
+    /// names what keeps them hidden instead of showing nothing.
+    var liveWordsCover: LivePreviewCover? = nil
     /// Running elapsed timer (`M:SS`, or `H:MM:SS` at 1h+), shown cleanly once
     /// a take runs past `elapsedTimerThreshold` (10 seconds) so long takes sail
     /// past 10:00 with zero cap.
@@ -156,6 +159,7 @@ struct OverlayContent: Equatable {
         if showsSwitches { return Self.switchWidth }
         if question != nil { return 384 }
         if let livePreview, !livePreview.isEmpty { return 360 }
+        if liveWordsCover != nil { return 360 }
         if noticeActionTitle != nil { return 320 }
         if title != nil, !titleIsLabel { return 320 }
         return nil
@@ -232,6 +236,8 @@ struct OverlayContent: Equatable {
         answered: SpokenQuestion? = nil,
         outcome: TakeOutcome? = nil,
         livePreview: String? = nil,
+        alwaysShowsLivePreview: Bool = true,
+        liveWordsCover: LivePreviewCover? = nil,
         key: DictationHotkey = SettingsDefaults.hotkey,
         isPaused: Bool = false,
         size: DictationOverlaySize = .normal,
@@ -282,10 +288,18 @@ struct OverlayContent: Equatable {
             return OverlayContent(accessibilityLabel: label, voice: .speech(label, urgent: false), question: asked)
         }
 
+        let shownWords = LiveWordsShown.resolve(
+            state: state,
+            alwaysShows: alwaysShowsLivePreview,
+            isPointedAt: isPointedAt,
+            cover: liveWordsCover,
+            words: livePreview
+        )
         var content = take(
             state: state, elapsed: elapsed, isWaitingForEngine: isWaitingForEngine, hasLingered: hasLingered,
-            handsFreeFinishKey: handsFreeFinishKey, livePreview: livePreview, isPaused: isPaused
+            handsFreeFinishKey: handsFreeFinishKey, livePreview: shownWords.words, isPaused: isPaused
         )
+        content.liveWordsCover = shownWords.cover
         // They count while somebody speaks. Once the microphone has closed there is nothing to turn.
         if state == .listening {
             content.switches = switches
@@ -448,10 +462,14 @@ struct OverlayContent: Equatable {
     }
 }
 
-/// Why the words of a running dictation stay off the screen.
-enum LivePreviewCover: Equatable {
-    /// The text in the window is covered, so nothing of it appears beforehand.
-    case coveredText
-    /// The words are checked against the voice only when the take is complete.
-    case voiceLock
+extension LivePreviewCover {
+    /// One short line naming what keeps the words of a running dictation hidden.
+    func explanation(language: AppLanguage? = nil) -> String {
+        switch self {
+        case .coveredText:
+            L10n.tr("Words stay hidden while “%@” is on.", Setting.cover.title(language: language), language: language)
+        case .voiceLock:
+            L10n.tr("Words stay hidden while “%@” is on.", HearsChoice.onlyMe.title(language: language), language: language)
+        }
+    }
 }

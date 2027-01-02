@@ -1,3 +1,4 @@
+import AppKit
 import DictationCore
 import SwiftUI
 
@@ -12,6 +13,9 @@ struct VoicePage: View {
     let leave: () -> Void
     /// It was read already, and only the café is still to come.
     var isOver = false
+    var duringDownload = false
+    var thirdTry = false
+    var showsProgress = false
     /// Opens the game from the taught stage; `nil` inside first-run setup.
     var openGame: (() -> Void)? = nil
 
@@ -43,6 +47,7 @@ struct VoicePage: View {
 
     var body: some View {
         CalmStage(width: StageSize.lesson) {
+            if showsProgress { TourProgress(step: thirdTry ? 3 : 1, total: 3) }
             // A step that can be passed over says so at the foot, and once it is over there is Done.
             if stage != .taught, !flow.isWhisperContinuation {
                 StageClose(key: window.key(.cancelAction)) {
@@ -66,10 +71,13 @@ struct VoicePage: View {
         }
         // Without an answer the page stays as it is.
         .task(id: step == .spoken && stage == .taught && state.canVisitCafe) {
-            if step == .spoken, stage == .taught { await state.visitCafe() }
+            guard !duringDownload, step == .spoken, stage == .taught else { return }
+            await state.visitCafe()
         }
         .onChange(of: visit) { _, visit in
             guard let visit else { return player.stop() }
+            if thirdTry, !visit.sound.isEmpty, NSApp.isActive, !state.gameCaptureActive,
+               !NSWorkspace.shared.isVoiceOverEnabled { player.toggle(visit.sound) }
             SystemAccessibilityAnnouncer().announce("\(CafeVisit.lead) \(visit.withVoice)", urgent: false)
         }
         .onChange(of: state.dictationState) { _, now in if now != .idle { player.stop() } }
@@ -86,6 +94,7 @@ struct VoicePage: View {
             hear(state.voiceLockTeachingState, isModelReady: state.diarizationModelState.isReady)
         }
         .onChange(of: stage) { _, now in
+            if duringDownload, now == .taught { leave(); return }
             guard now.announcement(for: step) != nil else { return }
             let said = lead
             SystemAccessibilityAnnouncer().announce([said, origin].compactMap(\.self).joined(separator: " "), urgent: true)
@@ -119,7 +128,7 @@ struct VoicePage: View {
             }
         }
         if saysItIsOn { SwitchIsOn(one: .onlyMe).padding(.top, 10) }
-        if step == .spoken, stage == .taught, state.knowsVoice { extras }
+        if !thirdTry, !duringDownload, step == .spoken, stage == .taught, state.knowsVoice { extras }
         if let note {
             Text(note)
                 .written(WindowType.small, Bauspiel.Palette.secondary)
@@ -280,7 +289,7 @@ struct VoicePage: View {
         } else if offersReadAgain {
             quiet(L10n.tr("Done"), leave)
         }
-        if step == .spoken {
+        if step == .spoken, !thirdTry, !duringDownload {
             if state.knowsVoice, !state.hasWhisperedVoiceMark {
                 quiet(L10n.mac("Add my whisper")) { beginExtra(.whispered) }
             }
@@ -335,6 +344,7 @@ struct VoicePage: View {
         // Known already, and only the model has to come: there is nothing to
         // read then.
         isKnown = isOver || (state.knowsVoice && !isReady)
+        if isOver { stage = .taught }
     }
 
     private func hear(_ teaching: AppState.VoiceLockTeachingState, isModelReady: Bool) {
@@ -368,7 +378,7 @@ struct VoicePage: View {
             state.resetVoiceLockTeachingUI()
             return
         }
-        let showAsKnown = step == .spoken && isKnown
+        let showAsKnown = step == .spoken && (isKnown || isOver)
         let now = VoiceStage(teaching, isModelReady: isModelReady, isKnown: showAsKnown)
         if case let .listening(_, _, level, line, _) = teaching {
             pace.value.hear(
@@ -547,7 +557,7 @@ private struct VoiceModelButton: View {
     }
 }
 
-private extension AppState {
+extension AppState {
     /// `nil` where this Mac cannot have the model.
     var voiceModelStatus: ModelStatus.Supplement? {
         guard isDiarizationModelAvailable else { return nil }

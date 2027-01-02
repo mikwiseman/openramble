@@ -214,6 +214,8 @@ final class WindowPicturesTests: XCTestCase {
                 try await wait("the answer about the train") { stage.model.search.hasAnswer }
                 try await see("\(name)-empty", on: stage)
                 XCTAssertEqual(stage.model.scope, .recordings)
+                // On a busy machine the table has its row a moment after the answer.
+                try await wait("the row that offers all") { stage.sidebarRows == 1 }
                 XCTAssertEqual(stage.sidebarRows, 1)
                 stage.change { $0.scope = .all }
                 try await stage.settle(for: false)
@@ -529,7 +531,7 @@ final class WindowPicturesTests: XCTestCase {
             try await see("around-whisper-done", on: stage) {
                 $0.welcomeTrialText = WelcomeTrialRules.samplePrompt(for: .whisper).trimmingCharacters(in: Self.quotes)
             }
-            try await see("around-better", on: stage) { $0.walk(to: .better) }
+            try await see("around-languages", on: stage) { $0.around = AroundWalk(trying: .languages) }
             try await see("around-lips", on: stage) {
                 $0.welcomeTrialText = ""
                 $0.around = AroundWalk(trying: .lips)
@@ -553,36 +555,106 @@ final class WindowPicturesTests: XCTestCase {
                 try await see("around-hello-\(language.rawValue)", on: stage) { $0.walk(to: .hello) }
                 try await see("around-key-\(language.rawValue)", on: stage) { $0.walk(to: .key) }
                 try await see("around-whisper-\(language.rawValue)", on: stage) { $0.walk(to: .whisper) }
-                try await see("around-better-\(language.rawValue)", on: stage) { $0.walk(to: .better) }
+                try await see("around-languages-\(language.rawValue)", on: stage) { $0.around = AroundWalk(trying: .languages) }
                 try await see("around-lips-\(language.rawValue)", on: stage) { $0.around = AroundWalk(trying: .lips) }
             }
         }
     }
 
-    func testReturningHomeShowsCalmWhatsNewCardUntilDismissed() async throws {
-        for language in [AppLanguage.english, .russian, .hebrew, .german] {
+    /// The guide and all three tries share the same window sizes, including
+    /// the smallest Mac window with the longest words and right-to-left type.
+    func testFindingWhatRambleCanDo() async throws {
+        let new = try await makeWorld(.firstRun)
+        let ready = try await makeWorld(.firstDay)
+        let known = try await makeWorld(.ordinary)
+        ready.state.voicePack.isMacBook = true
+        ready.state.hasCameraForTips = { true }
+        ready.state.voicePack.open(VoicePackStore(
+            modelsRoot: try AppPaths(root: ready.harness.root).models(),
+            downloader: ready.harness.downloader, memory: 16 << 30
+        ))
+        await ready.state.voicePack.refresh()
+        for language in [AppLanguage.english, .russian, .german, .hebrew] {
             L10n.shared.language = language
-            let smallest = [Look(size: Look.smallest, isDark: false)]
-            for look in looks.filter({ $0.isNarrow || language == .english }) + smallest {
-                let world = try await makeWorld(.firstDay)
-                let state = world.state
-                // With the lips it says one sentence more.
-                world.harness.defaults.set("/lips/mouth.eyes", forKey: AppState.eyesModelPathKey)
-                state.finishOnboarding()
-                XCTAssertTrue(state.isPastTheFirstRun())
-                XCTAssertTrue(state.showsWhatsNewCard)
-                let stage = try await show(world, look)
-                try await see("whats-new-home-\(language.rawValue)", on: stage)
-                XCTAssertNil(
-                    world.harness.defaults.string(forKey: WhatsNew.key),
-                    "Home card must never auto-dismiss on a timer"
-                )
-                state.dismissWhatsNewCard()
-                XCTAssertFalse(state.showsWhatsNewCard)
-                XCTAssertEqual(world.harness.defaults.string(forKey: WhatsNew.key), WhatsNew.currentMilestone)
-                if language == .english { try await see("whats-new-home-dismissed", on: stage) }
+            for size in [Look.smallest, Look.narrow, Look.wide] {
+                for isDark in [false, true] {
+                    let look = Look(size: size, isDark: isDark)
+                    try await showTries(new, ready, known, look)
+                    try await showGuide(ready.state, look)
+                }
             }
         }
+    }
+
+    private func showTries(_ new: WindowWorld, _ ready: WindowWorld, _ known: WindowWorld, _ look: Look) async throws {
+        let lang = L10n.shared.language.rawValue
+        let setup = try await show(new, look)
+        for scene in [AroundScene.hello, .say, .typing, .wait] {
+            try await see("start-\(scene)-\(lang)", on: setup) { $0.walk(to: scene) }
+        }
+        let trial = try await show(ready, look)
+        for scene in [AroundScene.key, .whisper, .nearby] {
+            try await see("start-\(scene)-\(lang)", on: trial) { $0.walk(to: scene) }
+        }
+        try await see("try-languages-\(lang)", on: trial) { $0.around = AroundWalk(trying: .languages) }
+        if ready.state.canReadForCafe {
+            try await see("try-six-lines-\(lang)", on: trial) {
+                ready.state.isReadingCafeLesson = true
+                $0.around = AroundWalk(trying: .reading)
+            }
+        }
+        ready.state.voiceOfferState = VoiceOfferState()
+        ready.state.screenRecordingHint = .pending
+        let screen = try await show(ready, look, inFront: true)
+        try await see("first-screen-tip-\(lang)", on: screen) { $0.go(to: .home) }
+        let home = try await show(known, look)
+        try await see("home-guide-\(lang)", on: home) { $0.go(to: .home) }
+        if L10n.shared.language != .hebrew {
+            let own = VoiceTeachingStep.spoken.line(at: 0)
+            try await see("start-cafe-\(lang)", on: home) {
+                known.state.keepCafeLesson([])
+                known.state.cafeVisit = CafeVisit(withVoice: own, without: "A coffee. \(own)", sound: [])
+                $0.walk(to: .nearby)
+            }
+        }
+    }
+
+    private func showGuide(_ state: AppState, _ look: Look) async throws {
+        let model = WindowModel()
+        state.pendingTries = ReleaseTry.allCases
+        model.pointedSituation = .quiet
+        try await captureGuide("guide", look, WhatsNewSheet(state: state, window: model))
+        try await captureGuide("guide-meeting", look, WhatsNewSheet(state: state, window: model, confirmsMeeting: true))
+        for feature in ReleaseTry.allCases {
+            let card = WhatsNewCard(state: state, window: model, feature: feature)
+            try await captureGuide("update-\(feature)", look, card.frame(maxWidth: HomeLayout.width).padding(24))
+        }
+        for kind in VoiceOfferKind.allCases {
+            let line = OfferLine(state: state, offer: VoiceOffer(kind: kind, megabytes: 995))
+            try await captureGuide("hint-\(kind)", look, line.padding(24))
+        }
+    }
+
+    private func captureGuide<V: View>(_ name: String, _ look: Look, _ view: V) async throws {
+        let size = look.size
+        let host = NSHostingView(rootView: view
+            .frame(width: size.width, height: size.height)
+            .background(Bauspiel.Palette.sheet)
+            .followingInterfaceLanguage()
+            .environment(\.colorScheme, look.isDark ? .dark : .light)
+            .environment(\._accessibilityReduceTransparency, true)
+            .transaction { $0.disablesAnimations = true })
+        host.appearance = NSAppearance(named: look.isDark ? .darkAqua : .aqua)
+        host.frame.size = size
+        host.layoutSubtreeIfNeeded()
+        await Task.yield()
+        host.layoutSubtreeIfNeeded()
+        let picture = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: picture)
+        XCTAssertGreaterThan(picture.ink(in: host.bounds), NSBitmapImageRep.emptyInk, name)
+        guard let folder else { return }
+        let file = "\(name)-\(L10n.shared.language.rawValue)-\(look.name).png"
+        try XCTUnwrap(picture.representation(using: .png, properties: [:])).write(to: folder.appending(path: file))
     }
 
     func testWelcomeLiveTryItStage() async throws {
@@ -737,7 +809,7 @@ final class WindowPicturesTests: XCTestCase {
                 downloader: world.harness.downloader, memory: 16 << 30
             ))
             await state.voicePack.refresh()
-            state.dismissWhatsNewCard()
+            state.pendingTries = []
             let stage = try await show(world, look)
             let name = "home-cards-\(language.rawValue)"
             state.voiceLockEnabled = false
@@ -775,7 +847,7 @@ final class WindowPicturesTests: XCTestCase {
                 downloader: world.harness.downloader, memory: 16 << 30
             ))
             await state.voicePack.refresh()
-            state.dismissWhatsNewCard()
+            state.pendingTries = []
             state.homeOffer = VoiceOffer(kind: .betterRussian, megabytes: 867)
             XCTAssertNotNil(state.shownHomeOffer)
             let stage = try await show(world, look)
@@ -823,7 +895,7 @@ final class WindowPicturesTests: XCTestCase {
             let world = try await WindowWorld(.ordinary, asShipped: true)
             worlds.append(world)
             world.state.voicePack.isMacBook = true
-            world.state.dismissWhatsNewCard()
+            world.state.pendingTries = []
             let stage = try await show(world, look)
             try await see("home-ships-\(language.rawValue)-only-me", on: stage) { $0.go(to: .home) }
             world.state.voiceLockEnabled = false
@@ -1118,6 +1190,67 @@ final class WindowPicturesTests: XCTestCase {
         try picture.representation(using: .png, properties: [:])?.write(to: folder.appending(
             path: "\(name)-\(dark ? "dark" : "light").png"
         ))
+    }
+
+    /// Small by default when "Show words while I talk" is off, expanding with the
+    /// newest words (LTR and RTL) or one short cover line when the pointer rests on it.
+    func testPeekingAtWordsInTheSmallWindow() async throws {
+        struct Case {
+            let name: String
+            let size: DictationOverlaySize
+            let growsUp: Bool
+            let pointed: Bool
+            let paused: Bool
+            let switches: [SwitchMark]
+            let words: String?
+            let cover: LivePreviewCover?
+        }
+        let switches = SwitchMark.Facts(onlyMe: false, lips: false).marks
+        let onlyMeOn = SwitchMark.Facts(onlyMe: true, lips: false).marks
+        let longLTR = "We should keep the small window quiet while dictating, and only show the newest words when you point at it."
+        let rtl = "ניפגש ליד תחנת הרכבת בשעה שבע בערב ונמשיך משם יחד אל המשרד החדש."
+        let cases: [Case] = [
+            .init(name: "small-default", size: .small, growsUp: false, pointed: false, paused: false, switches: switches, words: longLTR, cover: nil),
+            .init(name: "tiny-default", size: .tiny, growsUp: false, pointed: false, paused: false, switches: switches, words: longLTR, cover: nil),
+            .init(name: "words-top", size: .small, growsUp: false, pointed: true, paused: false, switches: switches, words: longLTR, cover: nil),
+            .init(name: "words-bottom", size: .tiny, growsUp: true, pointed: true, paused: false, switches: switches, words: longLTR, cover: nil),
+            .init(name: "words-paused", size: .small, growsUp: false, pointed: true, paused: true, switches: switches, words: longLTR, cover: nil),
+            .init(name: "words-no-switches", size: .small, growsUp: false, pointed: true, paused: false, switches: [], words: longLTR, cover: nil),
+            .init(name: "words-rtl", size: .small, growsUp: false, pointed: true, paused: false, switches: switches, words: rtl, cover: nil),
+            .init(name: "cover-only-me", size: .small, growsUp: false, pointed: true, paused: false, switches: onlyMeOn, words: nil, cover: .voiceLock),
+            .init(name: "cover-hidden-bottom", size: .small, growsUp: true, pointed: true, paused: false, switches: switches, words: nil, cover: .coveredText),
+            .init(name: "cover-no-switches", size: .tiny, growsUp: false, pointed: true, paused: false, switches: [], words: nil, cover: .coveredText),
+        ]
+        for language in [AppLanguage.english, .russian, .german, .hebrew] {
+            L10n.shared.language = language
+            for item in cases {
+                let model = OverlayModel(announcer: FakeAnnouncer())
+                model.rest = .zero
+                model.size = item.size
+                model.growsUp = item.growsUp
+                model.setLiveWordsConfiguration(alwaysShows: false, cover: item.cover)
+                model.show(.listening, elapsed: 42)
+                if item.paused {
+                    model.setHandsFree(finishKey: "Right Command")
+                    model.setRamblePaused(true)
+                }
+                model.showSwitches(item.switches)
+                if let words = item.words { model.setLivePreview(words) }
+                if item.pointed {
+                    model.setPointed(true)
+                    try await wait("pointed") { model.isPointedAt }
+                    XCTAssertEqual(model.content.liveWordsCover, item.cover, item.name)
+                    XCTAssertEqual(model.content.showsDictatedWords, item.cover == nil && item.words != nil, item.name)
+                } else {
+                    XCTAssertNil(model.content.livePreview, item.name)
+                    XCTAssertNil(model.content.liveWordsCover, item.name)
+                    XCTAssertFalse(model.content.showsDictatedWords, item.name)
+                }
+                for dark in [false, true] {
+                    try switchPicture(model, name: "peek-\(item.name)-\(language.rawValue)", dark: dark)
+                }
+            }
+        }
     }
 
     /// The small window while it listens, writes and is paused, with the two switches under it

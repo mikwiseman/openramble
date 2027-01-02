@@ -4417,8 +4417,18 @@ public actor MicrophoneCapture: AudioCapturing {
     /// path. The only production call site reduces these samples to a waveform
     /// peak; recognition uses `CapturedRecording.samples` instead.
     private let sampleObserver: CoalescingSampleObserver
+    private final class WeakSegmentAttachment: @unchecked Sendable {
+        let session: DictationSessionID
+        weak var value: RecordingSegmentAttachment?
+        init(session: DictationSessionID, value: RecordingSegmentAttachment) {
+            self.session = session
+            self.value = value
+        }
+    }
+
     /// Only the controls follow the newest take. Callbacks and recovery keep their own gate.
     private let currentPauseGate = OSAllocatedUnfairLock<CapturePauseGate?>(initialState: nil)
+    private let currentSegmentAttachment = OSAllocatedUnfairLock<WeakSegmentAttachment?>(initialState: nil)
     /// Where finished pieces of a running take go, when anybody wants them.
     ///
     /// Absent by default, and absent is the old behaviour exactly: nothing is
@@ -4652,6 +4662,14 @@ public actor MicrophoneCapture: AudioCapturing {
         liveLooks = looks
     }
 
+    public nonisolated func setLiveLooks(_ looks: LiveLooks.Parameters?, for session: DictationSessionID) {
+        let attachment = currentSegmentAttachment.withLock { current -> RecordingSegmentAttachment? in
+            guard let current, current.session == session else { return nil }
+            return current.value
+        }
+        attachment?.setLiveLooks(looks)
+    }
+
     public func setEndsUnbrokenSpeech(_ ends: Bool) { endsUnbrokenSpeech = ends }
 
     public func setStreamsUnbrokenSpeech(_ enabled: Bool) { streamsUnbrokenSpeech = enabled }
@@ -4829,6 +4847,7 @@ public actor MicrophoneCapture: AudioCapturing {
         sampleObserver.reset()
         let pauseGate = CapturePauseGate(seamSamples: pauseSeamSamples)
         currentPauseGate.withLock { $0 = pauseGate }
+        currentSegmentAttachment.withLock { $0 = WeakSegmentAttachment(session: session, value: segmentAttachment) }
         let commitConverted: @Sendable (
             _ heard: [Float],
             _ frame: RecordingPCMFrame,

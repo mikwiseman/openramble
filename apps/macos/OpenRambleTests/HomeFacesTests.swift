@@ -569,25 +569,26 @@ final class HomeFacesTests: XCTestCase {
         XCTAssertEqual(inks(2.5, on: 0), [0, 0, 0, 0])
     }
 
-    // MARK: At the end of the first steps
-
-    func testTheFirstStepsOfferTheBetterEnglishUntilItIsHereOrSomebodySaysNo() async throws {
-        let state = try await makeState(downloader: OneFile(folder: harness.root))
-        XCTAssertTrue(state.aroundFacts.canGetEnglish)
-        state.noteEnglishWasDeclined()
-        XCTAssertFalse(state.aroundFacts.canGetEnglish, "“Not now” is an answer")
-
-        let other = try await makeState(downloader: OneFile(folder: harness.root))
-        other.voiceOfferState = VoiceOfferState()
-        other.noteEnglishWasOffered()
-        XCTAssertEqual(other.voiceOfferState.betterEnglish.shownCount, 1)
-        XCTAssertFalse(other.aroundFacts.canGetEnglish, "not twice in one day")
-        other.voiceOfferState = VoiceOfferState()
-        XCTAssertTrue(other.aroundFacts.canGetEnglish)
-        other.switchOnModel(for: .english)
-        XCTAssertFalse(other.aroundFacts.canGetEnglish, "it is on its way")
-        try await waitUntil { other.voicePack.asked.isEmpty }
-        XCTAssertFalse(other.aroundFacts.canGetEnglish)
+    func testLipSuggestionNeedsACameraAndEndsAfterTheSwitchWasUsed() async throws {
+        harness.permissions.microphoneGranted = true
+        harness.permissions.accessibilityGranted = true
+        harness.screenCameraPermission = .notDetermined
+        let state = try await makeState(downloader: OneFile(folder: harness.root), knowsVoice: false)
+        state.refreshPermissions()
+        state.hasCameraForTips = { false }
+        state.homeOffer = VoiceOffer(kind: .lips)
+        XCTAssertNil(state.shownHomeOffer)
+        state.hasCameraForTips = { true }
+        XCTAssertEqual(state.shownHomeOffer?.kind, .lips)
+        XCTAssertEqual(state.route(to: .lips), .askAboutLips)
+        XCTAssertFalse(state.readsMyLips, "The suggestion cannot consent for the person")
+        state.voicePack.isMacBook = false
+        XCTAssertNil(state.shownHomeOffer)
+        state.voicePack.isMacBook = true
+        state.readsMyLips = true
+        state.readsMyLips = false
+        XCTAssertTrue(state.hasUsedLips)
+        XCTAssertNil(state.shownHomeOffer)
     }
 
     // MARK: Helpers

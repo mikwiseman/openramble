@@ -248,8 +248,8 @@ final class OverlayContentTests: XCTestCase {
         XCTAssertEqual(state.livePreviewCover, .coveredText)
     }
 
-    /// Words nobody may see are not looked for either, and the switch is off
-    /// until somebody asks for them.
+    /// Words nobody may see are not looked for either. With the switch off,
+    /// the source stays ready for peeking without running looks until pointed.
     @MainActor
     func testWordsAreLookedForOnlyWhenTheyMayBeSeen() throws {
         let harness = try AppHarness()
@@ -257,12 +257,103 @@ final class OverlayContentTests: XCTestCase {
         harness.recognizer = ScriptedImportRecognizer()
         let state = harness.makeState()
         let controller = try XCTUnwrap(state.controller)
-        XCTAssertNil(controller.liveWordsSource?())
+        let peekSource = try XCTUnwrap(controller.liveWordsSource?())
+        XCTAssertFalse(peekSource.alwaysShows, "setting off starts in peek mode, never growing by itself")
 
         state.showsLivePreview = true
-        XCTAssertNotNil(controller.liveWordsSource?())
+        let alwaysSource = try XCTUnwrap(controller.liveWordsSource?())
+        XCTAssertTrue(alwaysSource.alwaysShows)
         state.coverHistoryText = true
         XCTAssertNil(controller.liveWordsSource?())
+    }
+
+    func testPeekWordsStaySmallUntilPointedAndCoverShowsOneShortLine() {
+        let switches = SwitchMark.Facts().marks
+        for size in DictationOverlaySize.allCases {
+            for isPaused in [false, true] {
+                for finishKey in [nil, "Right Command"] {
+                    let quiet = OverlayContent.make(
+                        state: .listening, notice: nil, elapsed: 18,
+                        handsFreeFinishKey: finishKey, livePreview: "Meet me at seven",
+                        alwaysShowsLivePreview: false, isPaused: isPaused, size: size,
+                        switches: switches, isPointedAt: false
+                    )
+                    XCTAssertEqual(quiet.size, size)
+                    XCTAssertNil(quiet.livePreview)
+                    XCTAssertNil(quiet.liveWordsCover)
+                    XCTAssertNil(quiet.panelWidth)
+                    XCTAssertFalse(quiet.showsDictatedWords)
+
+                    let peeked = OverlayContent.make(
+                        state: .listening, notice: nil, elapsed: 18,
+                        handsFreeFinishKey: finishKey, livePreview: "Meet me at seven",
+                        alwaysShowsLivePreview: false, isPaused: isPaused, size: size,
+                        switches: switches, isPointedAt: true
+                    )
+                    XCTAssertEqual(peeked.size, .normal)
+                    XCTAssertEqual(peeked.livePreview, "Meet me at seven")
+                    XCTAssertNil(peeked.liveWordsCover)
+                    XCTAssertEqual(peeked.panelWidth, OverlayContent.switchWidth)
+                    XCTAssertTrue(peeked.showsDictatedWords)
+                    XCTAssertTrue(peeked.showsSwitches)
+                }
+            }
+            // A take ending while the pointer rests on the window collapses when the setting is off.
+            let ended = OverlayContent.make(
+                state: .transcribing, notice: nil, elapsed: 18,
+                livePreview: "Meet me at seven", alwaysShowsLivePreview: false,
+                size: size, switches: switches, isPointedAt: true
+            )
+            XCTAssertNil(ended.livePreview)
+            XCTAssertNil(ended.liveWordsCover)
+            XCTAssertFalse(ended.showsDictatedWords)
+
+            // Without switches, pointing still widens the panel for words or the cover line.
+            let noSwitchesWords = OverlayContent.make(
+                state: .listening, notice: nil, elapsed: 5,
+                livePreview: "Hello", alwaysShowsLivePreview: false,
+                size: size, switches: [], isPointedAt: true
+            )
+            XCTAssertEqual(noSwitchesWords.panelWidth, 360)
+            XCTAssertTrue(noSwitchesWords.showsDictatedWords)
+
+            for cover in [LivePreviewCover.voiceLock, .coveredText] {
+                let hiddenQuiet = OverlayContent.make(
+                    state: .listening, notice: nil, elapsed: 5,
+                    livePreview: "Secret", alwaysShowsLivePreview: false,
+                    liveWordsCover: cover, size: size, switches: [], isPointedAt: false
+                )
+                XCTAssertNil(hiddenQuiet.livePreview)
+                XCTAssertNil(hiddenQuiet.liveWordsCover)
+                XCTAssertNil(hiddenQuiet.panelWidth)
+                XCTAssertFalse(hiddenQuiet.showsDictatedWords)
+
+                let hiddenPeek = OverlayContent.make(
+                    state: .listening, notice: nil, elapsed: 5,
+                    livePreview: "Secret", alwaysShowsLivePreview: false,
+                    liveWordsCover: cover, size: size, switches: [], isPointedAt: true
+                )
+                XCTAssertNil(hiddenPeek.livePreview)
+                XCTAssertEqual(hiddenPeek.liveWordsCover, cover)
+                XCTAssertEqual(hiddenPeek.panelWidth, 360)
+                XCTAssertFalse(hiddenPeek.showsDictatedWords)
+            }
+        }
+    }
+
+    func testPeekCopyAndCoverLinesExistInAllTwentySixLanguages() {
+        let englishHint = "Point at the dictation window to see them."
+        for language in AppLanguage.allCases {
+            let voice = LivePreviewCover.voiceLock.explanation(language: language)
+            let covered = LivePreviewCover.coveredText.explanation(language: language)
+            let hint = L10n.mac(englishHint, language: language)
+            XCTAssertTrue(voice.contains(HearsChoice.onlyMe.title(language: language)), "\(language): \(voice)")
+            XCTAssertTrue(covered.contains(Setting.cover.title(language: language)), "\(language): \(covered)")
+            XCTAssertFalse(hint.isEmpty, "\(language)")
+            if language != .english {
+                XCTAssertNotEqual(hint, englishHint, "\(language): untranslated peek hint")
+            }
+        }
     }
 
     /// Someone else's words are not shown even for a moment: nothing is looked

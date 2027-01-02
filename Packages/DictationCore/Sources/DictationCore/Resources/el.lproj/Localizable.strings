@@ -809,11 +809,11 @@
 "Add your whisper, and Ramble understands it better when others talk." = "Προσθέστε τον ψίθυρό σας και το Ramble θα τον καταλαβαίνει καλύτερα όταν μιλούν άλλοι.";
 "Whispering? Ramble makes fewer mistakes once it knows your whisper." = "Ψιθυρίζετε; Το Ramble κάνει λιγότερα λάθη μόλις γνωρίσει τον ψίθυρό σας.";
 "Whispering in English? A better speech model makes fewer mistakes." = "Ψιθυρίζετε στα αγγλικά; Ένα καλύτερο μοντέλο ομιλίας κάνει λιγότερα λάθη.";
-"A better speech model for Russian makes fewer mistakes, especially in noise and when others talk." = "Ένα καλύτερο μοντέλο ομιλίας για τα ρωσικά κάνει λιγότερα λάθη, ειδικά με θόρυβο και όταν μιλούν άλλοι.";
 
 /* DraftHoldRule */
 "Ramble isn’t sure that was you. Not pasted." = "Το Ramble δεν είναι σίγουρο ότι ήσασταν εσείς. Δεν επικολλήθηκε.";
 "That didn’t sound like you." = "Δεν ακούστηκε σαν τη δική σας φωνή.";
-"Someone else was talking. Ramble can leave out most of that." = "Μιλούσε κάποιος άλλος. Το Ramble μπορεί να αφήσει έξω τα περισσότερα από όσα είπε.";
-"Someone else was talking. Add your voice, and Ramble leaves out most of what others say." = "Μιλούσε κάποιος άλλος. Προσθέστε τη φωνή σας και το Ramble θα αφήνει έξω τα περισσότερα από όσα λένε οι άλλοι.";
 "Only a guess from your lips. Not pasted." = "Μόνο μια εικασία από τα χείλη σας. Δεν επικολλήθηκε.";
+"Someone else was talking. Keep just your words?" = "Μιλούσε και κάποιος άλλος. Να κρατήσω μόνο τα δικά σας λόγια;";
+"It was noisy. Try lip reading for English whispers?" = "Είχε θόρυβο. Να δοκιμάσουμε ανάγνωση χειλιών όταν ψιθυρίζετε στα αγγλικά;";
+"Dictating in Russian? Try a more accurate model." = "Υπαγορεύετε στα ρωσικά; Δοκιμάστε ένα πιο ακριβές μοντέλο.";

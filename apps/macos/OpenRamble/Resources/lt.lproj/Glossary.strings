@@ -210,7 +210,7 @@
 
 /* RecordPill */
 "Record the screen, with your voice and, if you like, your camera" = "Įrašykite ekraną su savo balsu ir, jei norite, kameros vaizdu";
-"You can record the screen too" = "Galite įrašyti ir ekraną";
+"Show what you mean with a screen recording." = "Ekrano įrašu parodykite, ką turite omenyje.";
 "Bookmark" = "Žymė";
 "Sound" = "Garsas";
 "With this Mac’s sound" = "Su šio Mac garsu";
@@ -230,7 +230,6 @@
 "With details" = "Su detalėmis";
 "Like this" = "Štai taip";
 "It gets bigger when you point at it, or when you need to do something." = "Jis padidėja, kai į jį nukreipiate žymiklį arba kai jums reikia ką nors padaryti.";
-"The default size of the dictation window is now “%@”. Point at the window while you talk to see more." = "Numatytasis diktavimo lango dydis dabar „%@“. Kalbėdami nukreipkite į jį žymiklį ir matysite daugiau.";
 "The dictation before: %@" = "Ankstesnis diktavimas: %@";
 "Finish when I stop talking" = "Baigti, kai nustoju kalbėti";
 "Hands-free" = "Nelaikant klavišo";
@@ -469,27 +468,11 @@
 "“Hello Ramble, this is my first sentence.”" = "„Labas, Ramble, tai mano pirmasis sakinys.“";
 "Speak a test sentence" = "Pasakyti bandomąjį sakinį";
 "Allow typing" = "Leisti rašyti";
-"What’s New in Ramble" = "Kas naujo „Ramble“";
-"Try it now" = "Išbandyti dabar";
-"Hide demo" = "Slėpti pavyzdį";
 "Hear how Ramble keeps your voice and filters out a stranger talking beside you." = "Išgirskite, kaip „Ramble“ išlaiko jūsų balsą ir atfiltruoja šalia kalbantį nepažįstamąjį.";
-"Read this line aloud, then press Stop to hear the café mix." = "Perskaitykite eilutę garsiai ir paspauskite Stabdyti, kad išgirstumėte kavinės miksą.";
-"Mixing with the café…" = "Maišoma su kavinės garsu…";
-"Speak for about 4 seconds so the café mix can run." = "Kalbėkite apie 4 sekundes, kad būtų galima sukurti kavinės miksą.";
 "Voice controls" = "Balso komandos";
-"Ask Ramble to open a setting or to hear only you." = "Paprašykite Ramble atidaryti nustatymą arba klausytis tik jūsų.";
 "Voice note or meeting" = "Balso pastaba arba susitikimas";
-"Press %@ for a voice note from your microphone only. Right-click Record to include this Mac’s sound in a meeting." = "Paspauskite %@, kad įrašytumėte balso pastabą tik per mikrofoną. Jei per susitikimą norite įrašyti ir šio „Mac“ garsą, dešiniuoju pelės mygtuku spustelėkite „Įrašyti“.";
 "Meeting or call" = "Susitikimas arba skambutis";
-"Recorded" = "Įrašoma";
-"How to start" = "Kaip pradėti";
-"Your microphone only" = "Tik jūsų mikrofonas";
-"Your microphone and this Mac’s sound" = "Jūsų mikrofonas ir šio „Mac“ garsas";
-"Press %@ or click Record. Starts right away." = "Paspauskite %@ arba spustelėkite Įrašyti. Pradedama iškart.";
-"Right-click Record and choose “%@”." = "Dešiniuoju pelės mygtuku spustelėkite „Įrašyti“ ir pasirinkite „%@“.";
-"Start voice note" = "Pradėti balso pastabą";
 "Start meeting recording" = "Įrašyti susitikimą";
-"For a group, turn off “%@” first." = "Jei kalba keli žmonės, pirmiausia išjunkite „%@“.";
 "Try new things early" = "Išbandyti naujoves anksčiau";
 "You get new features first. Some may not work well yet." = "Naujos funkcijos pirmiausia pasiekia jus. Kai kurios dar gali veikti ne visai gerai.";
 "Early versions arrive as updates. Turning this off also turns off everything below." = "Ankstyvosios versijos ateina kaip naujiniai. Tai išjungus, išsijungia ir viskas žemiau.";
@@ -568,8 +551,6 @@
 "Microphone at %@. Try again." = "Mikrofono lygis: %@. Bandykite dar kartą.";
 "The camera is on only while you dictate, and no picture is saved." = "Kamera įjungta tik tol, kol diktuojate, ir joks vaizdas neišsaugomas.";
 "One download, %@." = "Vienas atsisiuntimas, %@.";
-"Do you often whisper in English?" = "Ar dažnai šnabždate angliškai?";
-"One more download, %@, makes fewer mistakes. It can wait." = "Dar vienas atsisiuntimas, %@, ir klaidų bus mažiau. Tai gali palaukti.";
 "This also turns on “%@”." = "Tai įjungia ir „%@“.";
 "Whispering works. This download makes it better in English." = "Šnabždėti galite jau dabar. Atsisiuntus šį failą, angliškai veiks dar geriau.";
 "First read a few lines aloud, so that Ramble knows you." = "Pirmiausia garsiai perskaitykite kelias eilutes, kad Ramble jus pažintų.";
@@ -653,3 +634,16 @@
 "Answer" = "Atsakyti";
 "Tap %@ to answer." = "Kad atsakytumėte, paspauskite %@.";
 "%@ has your answer." = "%@ gavo jūsų atsakymą.";
+"What Ramble can do" = "Ką gali „Ramble“";
+"People talk around you" = "Šalia jūsų kalbasi žmonės";
+"You have to be quiet" = "Turite kalbėti tyliai";
+"You want to show something" = "Norite ką nors parodyti";
+"You have a meeting" = "Turite susitikimą";
+"You mix two languages" = "Kalbate dviem kalbomis";
+"A name comes out wrong" = "Vardas užrašomas klaidingai";
+"You have a recording already" = "Jau turite įrašą";
+"You want to say it instead of pressing a key" = "Norite kalbėti užuot spaudę klavišą";
+"New" = "Nauja";
+"Read six lines so Ramble can write just your words. About 40 seconds." = "Perskaitykite šešias eilutes, kad „Ramble“ rašytų tik jūsų žodžius. Tai truks apie 40 sekundžių.";
+"Start in one language and finish in another." = "Pradėkite viena kalba ir baikite kita.";
+"Point at the dictation window to see them." = "Nukreipkite žymiklį į diktavimo langą, kad juos matytumėte.";

@@ -121,6 +121,20 @@ final class VoiceUpgradeOfferTests: XCTestCase {
         XCTAssertEqual(listening.first, [.statusLine])
     }
 
+    func testAnUpdateWaitsIfHomeAlreadyTaughtSomethingToday() async throws {
+        try harness.installPreviousModelMarker()
+        harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)
+        let state = harness.makeState()
+        let now = Date()
+        state.voiceOfferState.otherHintAt = now
+        await state.refreshModelState()
+        XCTAssertFalse(state.isVoiceUpgradeOfferPresented)
+        state.voiceOfferClock = { now + 86_401 }
+        state.evaluateVoiceUpgradeOffer()
+        XCTAssertTrue(state.isVoiceUpgradeOfferPresented)
+        XCTAssertFalse(state.voiceOfferState.canSuggest(at: now + 86_402))
+    }
+
     func testExistingOnboardedMacShowsUpgradeOfferOnceAndNamesItsModel() async throws {
         try harness.installPreviousModelMarker()
         harness.defaults.set(true, forKey: AppState.onboardingCompletedKey)

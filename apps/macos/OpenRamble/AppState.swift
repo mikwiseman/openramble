@@ -672,6 +672,7 @@ public final class AppState {
             case .preparing:
                 diagnostics.record(.dictationPreparing)
             case .listening:
+                syncLiveWordsPresentation()
                 (overlay as? any TakeShowing)?.shownTake.expectsLiveWords = showsLivePreview && livePreviewCover == nil
                 startGPUKeepAwake()
                 diagnostics.record(.dictationListening)
@@ -921,6 +922,7 @@ public final class AppState {
             tellMicrophonesOfTheVoice()
             if oldValue != voiceLockProfiles, readsMyLips, learnsYourLipsEnabled { lipLearningConsentChanged() }
             switchesMayDiffer()
+            syncLiveWordsPresentation()
         }
     }
     /// Most recently updated Voice Lock profile (kept for callers observing profile presence).
@@ -954,6 +956,11 @@ public final class AppState {
     /// The sound of the lesson that was just read, while its page or the first
     /// run is open. It is in memory only.
     private var lessonSound: [Float]?
+    var isReadingCafeLesson = false
+
+    func keepCafeLesson(_ samples: [Float]) {
+        lessonSound = samples
+    }
     /// What Ramble writes of it in a café. A test can put one here.
     var cafeVisit: CafeVisit?
     /// Learned just now from the dictations on this Mac, with nothing read
@@ -1627,6 +1634,11 @@ public final class AppState {
         didSet {
             guard oldValue != coverHistoryText else { return }
             defaults.set(coverHistoryText, forKey: Keys.coverHistoryText)
+            syncLiveWordsPresentation()
+            controller?.setLiveWordsCover(livePreviewCover)
+            if coverHistoryText {
+                (overlay as? any LivePreviewPresenting)?.setLivePreview(nil)
+            }
         }
     }
 
@@ -1757,6 +1769,7 @@ public final class AppState {
             guard oldValue != voiceLockEnabled else { return }
             noteAudienceChanged()
             controller?.audienceChanged()
+            syncLiveWordsPresentation()
             defaults.set(voiceLockEnabled, forKey: Keys.voiceLockEnabled)
             if readsMyLips && learnsYourLipsEnabled { lipLearningConsentChanged() }
             if voiceLockEnabled {
@@ -1929,6 +1942,8 @@ public final class AppState {
         didSet {
             guard oldValue != readsMyLips else { return }
             defaults.set(readsMyLips, forKey: Self.lipReadingEnabledKey)
+            defaults.set(true, forKey: WhatsNew.usedLips)
+            tried(.lips)
             lipsWereLate = false
             let effectiveLearn = LearnLipsPolicy.effectiveSwitchValue(
                 cameraSwitchOn: readsMyLips && lipReadingBuildEnabled,
@@ -2194,7 +2209,9 @@ public final class AppState {
         didSet {
             guard oldValue != showsLivePreview else { return }
             defaults.set(showsLivePreview, forKey: Keys.showsLivePreview)
-            if !showsLivePreview {
+            syncLiveWordsPresentation()
+            controller?.setLiveWordsAlwaysShows(showsLivePreview)
+            if !showsLivePreview, (overlay as? any TakeShowing)?.shownTake.isPointedAt != true {
                 (overlay as? any LivePreviewPresenting)?.setLivePreview(nil)
             }
         }
@@ -2639,7 +2656,7 @@ public final class AppState {
 
     /// Counts and dates of post-dictation voice / whisper offers (`VoiceOfferPolicy`),
     /// in `voice-offer-state.json`. Never stores words, audio, or speaker identity.
-    @ObservationIgnored var voiceOfferState: VoiceOfferState {
+    var voiceOfferState: VoiceOfferState {
         didSet {
             guard oldValue != voiceOfferState else { return }
             _ = finishDeletion(for: .forgetMyVoice)
@@ -3462,7 +3479,8 @@ public final class AppState {
             }
             controller.onLiveWordsChange = { [weak self] text in
                 guard let self else { return }
-                let preview = self.showsLivePreview && self.livePreviewCover == nil ? text : nil
+                let isPointed = (self.overlay as? any TakeShowing)?.shownTake.isPointedAt == true
+                let preview = (self.showsLivePreview || isPointed) && self.livePreviewCover == nil ? text : nil
                 (self.overlay as? any LivePreviewPresenting)?.setLivePreview(preview)
             }
             controller.onTakeReachesRecognizer = { quietTake.begin() }
@@ -6406,7 +6424,9 @@ public final class AppState {
 
     /// Versioned What's New home card state for updating users.
     @ObservationIgnored var checkedWhatsNew = false
-    var showsWhatsNewCard = false
+    var pendingTries: [ReleaseTry] = []
+    var visibleTry: ReleaseTry?
+    @ObservationIgnored var hasCameraForTips: () -> Bool = { AVCaptureDevice.default(for: .video) != nil }
 
     /// Whether the person has finished setting the app up. The Welcome page
     /// says so.
@@ -6626,6 +6646,10 @@ public final class AppState {
         }
         noticeActionPresenter?.onNoticeAction = { [weak self] in self?.carryOut($0) }
         (overlay as? any SwitchMarksPresenting)?.onSwitchMark = { [weak self] in self?.turnFromTheWindow($0) }
+        (overlay as? any TakeShowing)?.shownTake.onPointedChange = { [weak self] pointed in
+            self?.controller?.setLiveWordsPointed(pointed)
+        }
+        syncLiveWordsPresentation()
         screenRecordingShortcutMonitor?.onPress = { [weak self] in
             self?.handleScreenRecordingShortcut()
         }
@@ -6896,6 +6920,7 @@ public final class AppState {
     public func prepareScreenRecording() {
         guard meetingState == .idle else { return }
         screenRecordingHint = .done
+        tried(.screen)
         screenSetupIssue = nil
         screenRecordingRestartRequired = false
         screenRecordingSettingsOpened = false
@@ -9446,6 +9471,10 @@ public final class AppState {
         )
         if shouldPresent {
             if !isVoiceUpgradeOfferPresented {
+                guard !isRecordingForVoiceOffer, shownHomeOffer == nil,
+                      voiceOfferState.canSuggest(at: voiceOfferClock()) else { return }
+                visibleTry = nil
+                voiceOfferState.otherHintAt = voiceOfferClock()
                 defaults.set(currentModelID, forKey: Keys.seenVoiceUpgradeModelID)
                 isVoiceUpgradeOfferPresented = true
             }
@@ -10151,7 +10180,7 @@ public final class AppState {
     func visitCafe() async {
         guard canVisitCafe, cafeVisit == nil, let lesson = lessonSound, let visit = await cafe(around: lesson),
               // The page was left meanwhile, or the voice is read once more.
-              !visit.withVoice.isEmpty, lessonSound == lesson
+              !Task.isCancelled, !visit.withVoice.isEmpty, lessonSound == lesson
         else { return }
         cafeVisit = visit
     }
@@ -10200,6 +10229,7 @@ public final class AppState {
 
     /// The page of the lesson is left, or the voice is taught anew or deleted.
     func forgetLesson() {
+        isReadingCafeLesson = false
         lessonSound = nil
         cafeVisit = nil
     }
@@ -10777,11 +10807,11 @@ public final class AppState {
     }
 
     /// How the words of the take that starts now reach the capsule, or nil when
-    /// they are not to be seen. The engine is then asked for nothing more than
-    /// the take needs.
+    /// another setting covers them. With `showsLivePreview` off, no look runs
+    /// until the person points at the small window.
     private func liveWordsSource(heardBy quietTake: QuietTake) -> LiveWords.Source? {
-        guard let transcriber, showsLivePreview, livePreviewCover == nil else { return nil }
-        return LiveWords.Source(looks: LiveWordsPace.current) { samples in
+        guard let transcriber, livePreviewCover == nil else { return nil }
+        return LiveWords.Source(looks: LiveWordsPace.current, alwaysShows: showsLivePreview) { samples in
             try await transcriber.transcribeTimed(
                 samples: quietTake.raisedForALook(samples),
                 speakerConditioning: nil,
@@ -10789,6 +10819,11 @@ public final class AppState {
                 shouldYield: { false }
             )
         }
+    }
+
+    func syncLiveWordsPresentation() {
+        guard let take = (overlay as? any TakeShowing)?.shownTake else { return }
+        take.setLiveWordsConfiguration(alwaysShows: showsLivePreview, cover: livePreviewCover)
     }
 
     private func invalidateVoiceLockEnrollment() {

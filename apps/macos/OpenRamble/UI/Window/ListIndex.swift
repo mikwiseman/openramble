@@ -1,3 +1,4 @@
+import DictationAudio
 import DictationCore
 import Foundation
 
@@ -263,7 +264,24 @@ enum ListIndex {
 /// What a search finds beside what was said: a setting, or something the
 /// dictionary writes.
 enum ListFind: Hashable, Identifiable {
-    case setting(Setting)
+    /// An entry in Settings search opens either a setting or a named row of Help.
+    enum Hit: Hashable {
+        case row(Setting)
+        case situation(Situation)
+
+        var group: SettingsGroup {
+            if case let .row(setting) = self { return setting.group }
+            return .dictation
+        }
+        var title: String {
+            switch self {
+            case let .row(setting): setting.title
+            case let .situation(item): item.title
+            }
+        }
+    }
+    case setting(Hit)
+    static func setting(_ setting: Setting) -> Self { .setting(.row(setting)) }
     case word(String)
 
     var id: Self { self }
@@ -278,7 +296,8 @@ enum ListFind: Hashable, Identifiable {
     /// Where it is.
     var place: String {
         switch self {
-        case .setting: L10n.tr("Settings")
+        case .setting(.situation): L10n.mac("Try it")
+        case .setting(.row): L10n.tr("Settings")
         case .word: L10n.tr("Dictionary")
         }
     }
@@ -308,7 +327,19 @@ enum ListFind: Hashable, Identifiable {
             showsReadsMyLips: showsReadsMyLips,
             showsLearnMyLips: showsLearnMyLips,
             showsForgetLips: showsForgetLips
-        ).prefix(most).map(ListFind.setting)
+        ).prefix(most).map { ListFind.setting(.row($0)) }
+        // Keep exact setting names first, and make a situation reachable without expanding the list.
+        if wanted.count >= 2, most > 0 {
+            let rows = Situation.rows(voices: true, systemAudio: SystemAudioAvailability.isSupported,
+                                      controls: VoiceControlSheet.menuTitle(for: L10n.shared.language) != nil)
+            let entries = rows.map { row in
+                SettingsFinder.Entry(id: row, title: row.title, keywords: row.searchWords)
+            }
+            let matches = SettingsFinder.matching(wanted, in: entries)
+            let offset = min(1, finds.count)
+            finds.insert(contentsOf: matches.prefix(2).map { .setting(.situation($0)) }, at: offset)
+            if finds.count > most { finds.removeLast(finds.count - most) }
+        }
         var known = Set(finds)
         func add(_ written: String) {
             let find = ListFind.word(ListIndex.line(of: written))

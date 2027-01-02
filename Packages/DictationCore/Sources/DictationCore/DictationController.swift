@@ -341,17 +341,10 @@ private struct LipTake {
     func readRussian(_ text: String, samples: [Float], in scope: TakeScope, until end: ContinuousClock.Instant) async -> String? {
         guard let russian = source.russian, let pictures else { return nil }
         let clock = source.deadlineClock
-        let read = await scope.inTime(upTo: clock.now.duration(to: end)) { [source, session, hears, russianFilm, russianLook] in
+        let film = russianFilm(pictures, for: samples.count)
+        let read = await scope.inTime(upTo: clock.now.duration(to: end)) { [session, hears] in
             await russian.sentence(
-                for: text, samples: samples.count, hearing: hears?.sound(for: samples),
-                film: {
-                    if let russianFilm {
-                        // The question comes after the first look, never before it.
-                        await russianLook?.value
-                        return await russianFilm.value
-                    }
-                    return await RussianLipsSource.film(for: samples.count, pictures: { await pictures.value }, finder: source.cropFinder)
-                },
+                for: text, samples: samples.count, hearing: hears?.sound(for: samples), film: film,
                 session: session, clock: clock, until: end
             )
         }
@@ -361,6 +354,31 @@ private struct LipTake {
         case nil: handle.lipsGaveNothing(.tooLate)
         }
         return nil
+    }
+
+    /// What that reader makes of a take in which Ramble wrote nothing.
+    func readRussianAlone(_ samples: [Float], until end: ContinuousClock.Instant) async -> String? {
+        guard let russian = source.russian, let pictures else { return nil }
+        let read = await russian.sentenceAlone(
+            samples: samples.count, hearing: hears?.sound(for: samples), film: russianFilm(pictures, for: samples.count),
+            session: session, clock: source.deadlineClock, until: end
+        )
+        if case let .failure(why) = read { handle.lipsGaveNothing(why) }
+        return try? read.get()
+    }
+
+    /// The film that was cut at the key-up, or cut now.
+    private func russianFilm(
+        _ pictures: Task<LipCutTakeSnapshot, Never>, for samples: Int
+    ) -> @Sendable () async -> Result<LipCropSequence, LipsReport.Outcome> {
+        { [source, russianFilm, russianLook] in
+            if let russianFilm {
+                // The question comes after the first look, never before it.
+                await russianLook?.value
+                return await russianFilm.value
+            }
+            return await RussianLipsSource.film(for: samples, pictures: { await pictures.value }, finder: source.cropFinder)
+        }
     }
 
     /// The camera and the reader are done with this take, for good.
@@ -1490,12 +1508,26 @@ public final class DictationController {
                 return try await look(samples)
             }
         }
-        let looks = source?.looks
+        let displayLooks = source?.looks
+        let initialLooks = source?.alwaysShows == true ? displayLooks : nil
+        let hasLipSound = lipSound != nil
         let live = source.map { source in
-            LiveWords(source: source) { [weak self] text in
-                guard let self, self.isCurrent(session), self.state == .listening else { return }
-                self.onLiveWordsChange?(text)
-            }
+            LiveWords(
+                source: source,
+                clock: takeClock,
+                onLooksChange: { [capture] allowed in
+                    guard let displayLooks else { return }
+                    if allowed {
+                        capture.setLiveLooks(displayLooks, for: session)
+                    } else if !hasLipSound {
+                        capture.setLiveLooks(nil, for: session)
+                    }
+                },
+                show: { [weak self] text in
+                    guard let self, self.isCurrent(session), self.state == .listening else { return }
+                    self.onLiveWordsChange?(text)
+                }
+            )
         }
         let cleaner = voiceCleaner?()?.startTake(session: session)
         let cleanerTake = cleaner.map { CleanerTake(session: session, runner: $0) }
@@ -1570,7 +1602,7 @@ public final class DictationController {
                     guard eventSession == session, take.isAlive else { return }
                     lipSound?.submit(event)
                     // A look that only the camera asked for is nobody else's.
-                    if looks == nil, case .look = event { return }
+                    if displayLooks == nil, case .look = event { return }
                     // First, so that a look in flight lets go of the engine.
                     live?.submit(event)
                     early?.submit(event)
@@ -1596,7 +1628,7 @@ public final class DictationController {
             let callbacks = CaptureCallbacks(
                 liveSegmentSink: segmentSink,
                 liveAudioSink: boundAudioSink,
-                liveLooks: looks ?? (lipSound == nil ? nil : .betweenPauses),
+                liveLooks: initialLooks ?? (lipSound == nil ? nil : .betweenPauses),
                 endsUnbrokenSpeech: early?.wantsUnbrokenSpeech == true,
                 streamsUnbrokenSpeech: streamUnbroken,
                 streamsFrom: streamsFrom
@@ -2367,6 +2399,8 @@ public final class DictationController {
         guard readsLipsWithoutASound?() == true, nextTakes.isEmpty, canGoOn(session) else { return nil }
         endLips(for: session)
         guard let film = filmOfNoWords, film.session == session else { return nil }
+        if !ear.expectsEnglish, let samples, let run = await russianWithoutRamblesWords(film, samples, target: target, session: session) { return run }
+        guard canGoOn(session), nextTakes.isEmpty, filmOfNoWords?.session == session else { return nil }
         let end = ContinuousClock.now + OnlyLips.patience, take = currentTake
         let question = Task { () -> LipReading? in
             let read = try? await withTranscriptionDeadline(OnlyLips.patience) { await film.readAlone(lasting: seconds, until: end) }
@@ -2427,6 +2461,35 @@ public final class DictationController {
         lastSight = (session, report)
         onLipsReport?(report)
         return isWritten ? written : nil
+    }
+
+    /// A Russian take that "Only me" left empty, read by the model that hears and sees. Nil without its trial file.
+    private func russianWithoutRamblesWords(
+        _ film: LipTake, _ samples: [Float], target: TargetApplication?, session: DictationSessionID
+    ) async -> TextPipeline.Run? {
+        guard let russian = film.source.russian, !samples.isEmpty else { return nil }
+        let end = ContinuousClock.now + russian.patience, take = currentTake
+        let question = Task { () -> String? in
+            let said = try? await withTranscriptionDeadline(russian.patience) { await film.readRussianAlone(samples, until: end) }
+            return said ?? nil
+        }
+        let stop = { @Sendable in question.cancel() }
+        stopAskingOnlyTheLips = stop
+        let cancel = take?.addCancelHandler(stop)
+        defer {
+            stopAskingOnlyTheLips = nil
+            if let cancel { take?.removeCancelHandler(cancel) }
+        }
+        guard let sentence = await question.value, canGoOn(session), nextTakes.isEmpty, filmOfNoWords?.session == session else { return nil }
+        // It may be wrong, and then it never sends a message off.
+        let written = await Self.processed(
+            ParagraphBreaks.mark(sentence, words: []), words: [], by: pipeline(target).withoutReturn, scorer: nil, displaced: false
+        )
+        guard canGoOn(session), EmptyTakeFallback.hasSpokenContent(written.output.text) else { return nil }
+        let report = LipsReport(film.sight, .onlyLips)
+        lastSight = (session, report)
+        onLipsReport?(report)
+        return written
     }
 
     /// Puts in what the lips said where nobody was heard, like every other dictation: at once, with the same
@@ -6904,6 +6967,37 @@ public final class DictationController {
         return true
     }
 
+    /// The person moved the pointer onto or off the small dictation window.
+    public func setLiveWordsPointed(_ pointed: Bool) {
+        activeLiveWords?.setPointed(pointed)
+    }
+
+    /// "Show words while I talk" changed while a take is running.
+    public func setLiveWordsAlwaysShows(_ alwaysShows: Bool) {
+        if state == .preparing || state == .listening {
+            liveWords?.setAlwaysShows(alwaysShows)
+        }
+        for take in nextTakes where take.isOpen {
+            take.live?.setAlwaysShows(alwaysShows)
+        }
+    }
+
+    /// What hides live words ("Only me" or "Hide the text") changed mid-take.
+    public func setLiveWordsCover(_ cover: LivePreviewCover?) {
+        if state == .preparing || state == .listening {
+            liveWords?.setCover(cover)
+        }
+        for take in nextTakes where take.isOpen {
+            take.live?.setCover(cover)
+        }
+    }
+
+    private var activeLiveWords: LiveWords? {
+        if let next = nextTakes.last, next.isOpen { return next.live }
+        guard state == .preparing || state == .listening else { return nil }
+        return liveWords
+    }
+
     /// Whose words are written has changed. What was read ahead in every take that isn't written
     /// yet was read the old way: a colleague's words would stay in it, or be missing. The words
     /// that show while one speaks are everybody's, so they end with it.
@@ -7606,6 +7700,9 @@ public final class DictationController {
             microphoneOpened(session: take.session, url: url, at: since)
             if let words = take.words, isCurrent(take.session), !cancellationRequested {
                 onLivePreviewChange?(words)
+            }
+            if isCurrent(take.session), state == .listening, !cancellationRequested {
+                liveWords?.reemitIfShowing()
             }
         } else {
             armMicrophoneStartWatchdog(
