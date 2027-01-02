@@ -1,7 +1,7 @@
 {
   "name": "openramble",
-  "version": "0.4.0",
-  "description": "Teach Ramble your names from your own work, search your dictations and recordings, turn a recording into a page or a private link when you ask, and transcribe audio files. Ramble itself stays offline.",
+  "version": "0.5.0",
+  "description": "Teach Ramble your names from your local AI chats, search your dictations and recordings, turn a recording into a page or a private link when you ask, and transcribe audio files. Ramble itself stays offline.",
   "author": {
     "name": "Mik Wiseman"
   },
@@ -17,7 +17,7 @@
   "interface": {
     "displayName": "OpenRamble",
     "shortDescription": "Teaches Ramble your names and turns a recording into a page.",
-    "longDescription": "Connects the offline dictation app Ramble with Codex. It reads your projects and the tools you allow to learn your names, companies and terms, searches your dictations and recordings on this Mac, and turns a recording into a page with what was decided and what to do. It puts a page online only when you ask, and tells you where.",
+    "longDescription": "Connects the offline dictation app Ramble with Codex. It learns your names, projects, companies and products from your local AI chats (and other sources if you ask), searches your dictations and recordings, and turns a recording into a page with what was decided and what to do. It puts a page online only when you ask, and tells you where.",
     "developerName": "Mik Wiseman",
     "category": "Productivity",
     "capabilities": [
@@ -28,7 +28,7 @@
     "composerIcon": "./assets/logo.svg",
     "logo": "./assets/logo.svg",
     "defaultPrompt": [
-      "Learn the names of my people, companies and projects from my repositories, notes, messages and calendar, and add them to Ramble's dictionary",
+      "Ramble, learn my names",
       "Make a page from my latest recording, with what was decided and what to do, and give me a private link",
       "What did I promise in my recordings this week?"
     ]
