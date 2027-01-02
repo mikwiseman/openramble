@@ -11,7 +11,9 @@ public final class MacEye: Eye {
     /// Which opening this is, as in `MacEar`.
     private var turn = 0
 
-    public init() {}
+    private let bitRate: Int
+
+    public init(bitRate: Int = 2_500_000) { self.bitRate = bitRate }
 
     public var sight: Sight? { camera?.sight }
 
@@ -24,7 +26,7 @@ public final class MacEye: Eye {
         let found = AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera], mediaType: .video, position: .unspecified)
         // Behind a shut lid it is still in the list, and sees nothing.
         guard let device = found.devices.first(where: { !$0.isContinuityCamera && !$0.isSuspended }) else { throw EyeTrouble.notFound }
-        let camera = try Camera(device)
+        let camera = try Camera(device, bitRate: bitRate)
         self.camera = camera
         let isRunning = await camera.start()
         // `close()` has stopped this one already.
@@ -74,7 +76,10 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     private var seen: Sight?
     var sight: Sight? { lock.withLock { seen } }
 
-    init(_ device: AVCaptureDevice) throws {
+    private let bitRate: Int
+
+    init(_ device: AVCaptureDevice, bitRate: Int) throws {
+        self.bitRate = bitRate
         super.init()
         session.beginConfiguration()
         defer { session.commitConfiguration() }
@@ -117,7 +122,7 @@ private final class Camera: NSObject, AVCaptureVideoDataOutputSampleBufferDelega
     func film(into file: URL) throws {
         try queue.sync {
             writer?.cancel()
-            writer = try FilmWriter(file: file, width: size.width, height: size.height)
+            writer = try FilmWriter(file: file, width: size.width, height: size.height, bitRate: bitRate)
         }
     }
 

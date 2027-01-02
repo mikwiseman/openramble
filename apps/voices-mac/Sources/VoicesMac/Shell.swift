@@ -2,7 +2,7 @@ import AppKit
 import WebKit
 
 /// The window: the pages of web/voices, the ear that they listen with, the eye of
-/// the whisper round, and the Mac's share menu for the file that they make.
+/// the two filmed rounds, and the Mac's share menu for the file that they make.
 @MainActor
 public final class Shell: NSObject {
     /// Gives a file away: the file, the words for saving it, and "share", "save" or "failed" for how it went, and nil when the person chose nothing.
@@ -22,11 +22,11 @@ public final class Shell: NSObject {
     private var expected: [String: CheckedContinuation<URL?, Never>] = [:]
     private var names: [ObjectIdentifier: URL] = [:]
 
-    /// With an `eye` it is the whisper round, and without one the game.
-    public init(pages folder: URL, ear: any Ear, eye: (any Eye)? = nil, give: @escaping Give, store: WKWebsiteDataStore = .default()) {
+    /// Without an `eye` it is always the game.
+    public init(pages folder: URL, ear: any Ear, eye: (any Eye)? = nil, talk: Bool = false, give: @escaping Give, store: WKWebsiteDataStore = .default()) {
         pages = Pages(folder: folder)
         (self.ear, self.eye, self.give) = (ear, eye, give)
-        files = FileManager.default.temporaryDirectory.appending(path: "voices-files")
+        files = FileManager.default.temporaryDirectory.appending(path: talk ? "talk-files" : "voices-files")
         let setting = WKWebViewConfiguration()
         setting.websiteDataStore = store
         setting.setURLSchemeHandler(pages, forURLScheme: Pages.scheme)
@@ -38,7 +38,7 @@ public final class Shell: NSObject {
         setting.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "voices")
         view.navigationDelegate = self
         pages.sight = { eye?.sight }
-        view.load(URLRequest(url: eye == nil ? Pages.address : Pages.whisper))
+        view.load(URLRequest(url: eye == nil ? Pages.address : talk ? Pages.talk : Pages.whisper))
     }
 
     /// Ends listening and looking, as when the microphone goes away: the page keeps what it has.

@@ -34,7 +34,7 @@ public enum EyeTrouble: String, Error {
     case broken = "CameraNotReadableError"
 }
 
-/// Only the whisper round has one: the game for teaching never sees anybody.
+/// The two filmed rounds have one. The game never sees anybody.
 @MainActor
 public protocol Eye: AnyObject {
     /// `lost` is called once when the camera goes away by itself.

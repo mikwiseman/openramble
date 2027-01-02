@@ -164,12 +164,13 @@ the public privacy description in `README.md` if this boundary ever changes.
   person sends, and `mac/voices.py` checks it and sorts it in.
   Texts, consent and questions of law are in `web/voices/README.md`.
   `whisper/` is a second page with papers of its own: its recordings compare
-  dictation apps and may never teach. It also films the face, which the game
-  never does, so it runs only in an app of its own.
+  dictation apps and may never teach. `talk/` records nine talks and sixteen face
+  sentences in English or Russian with separate consent to teach. The two filmed
+  rounds share `round.js` and each has its own Mac app, store and intake folder.
   `./scripts/test-voices.sh` tests all of it.
 - `apps/voices-mac` is the recording app for a Mac, a small Swift package around
-  those pages: `MacEar.swift` opens a MacBook's three microphones, `MacEye.swift`
-  the camera for the whisper round alone (`ROUND=whisper build.sh`), `Pages.swift`
+  those pages: `MacEar.swift` opens one microphone for Talk and up to three
+  otherwise, `MacEye.swift` the camera only for `ROUND=whisper` or `ROUND=talk`, `Pages.swift`
   gives the window its files and the sound, `ShareMenu.swift` is the Mac's own
   menu. `swift test --package-path apps/voices-mac` walks through it, and
   `apps/voices-mac/build.sh` builds the app, or a notarized ZIP for real people.

@@ -10,13 +10,17 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         let isRussian = Bundle.main.preferredLocalizations.first == "ru" || Locale.preferredLanguages.first?.hasPrefix("ru") == true
         let say = { (english: String, russian: String) in isRussian ? russian : english }
-        // The whisper round is built from the same sources, with an Info.plist of its own. Only it has a camera.
-        let isRound = Bundle.main.object(forInfoDictionaryKey: "WhisperRound") != nil
-        let title = isRound ? "Whisper Round" : say("Voices for Ramble", "Голоса для Ramble")
+        // Only the two rounds with their own papers and camera entitlement get an eye.
+        let talk = Bundle.main.object(forInfoDictionaryKey: "TalkRound") as? Bool == true
+        let whisper = Bundle.main.object(forInfoDictionaryKey: "WhisperRound") as? Bool == true
+        let title = talk ? "Talk Round" : whisper ? "Whisper Round" : say("Voices for Ramble", "Голоса для Ramble")
         NSApp.mainMenu = Self.menus(title, say)
 
         let pages = Bundle.main.resourceURL!.appending(path: "pages")
-        let shell = Shell(pages: pages, ear: MacEar(), eye: isRound ? MacEye() : nil) { [menu] file, words, view in await menu.give(file, saveWords: words, in: view) }
+        let eye = talk || whisper ? MacEye(bitRate: talk ? 1_900_000 : 2_500_000) : nil
+        let shell = Shell(pages: pages, ear: MacEar(usesThree: !talk), eye: eye, talk: talk) { [menu] file, words, view in
+            await menu.give(file, saveWords: words, in: view)
+        }
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1_000, height: 760), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = title
         window.contentMinSize = NSSize(width: 420, height: 560)

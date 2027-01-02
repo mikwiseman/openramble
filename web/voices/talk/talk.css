@@ -1,0 +1,17 @@
+/* The mirror gives way to a quiet progress ring. The dot stays while the camera records. */
+.ring {
+  --fill: 0turn;
+  display: grid; place-items: center; width: 116px; aspect-ratio: 1; margin-bottom: 10px;
+  border-radius: 50%; background: conic-gradient(var(--ink) var(--fill), var(--well-hi) 0);
+}
+.ring::before { content: ""; grid-area: 1/1; width: calc(100% - 10px); aspect-ratio: 1; border-radius: inherit; background: var(--page); }
+.ring.is-recorded::after { content: ""; grid-area: 1/1; width: 12px; aspect-ratio: 1; border-radius: inherit; background: var(--live); }
+.ring + .how { max-width: 32rem; text-wrap: balance; }
+/* The sentence stays the same four times. What changes is how it is said, so that is what stands out. */
+.ring[role="img"] + .how { color: var(--ink); font: var(--w-words); font-size: clamp(1.5rem, 6.4vw, 2rem); font-weight: 700; line-height: 1.3; }
+.ring[role="img"] + .how + .words { color: var(--secondary); font-size: 1.5rem; }
+@media (max-height: 650px) {
+  .ring { width: 76px; margin-bottom: 2px; }
+  body.speaks main { gap: 10px; }
+  .words { font-size: 1.375rem; line-height: 1.3; }
+}

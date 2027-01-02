@@ -53,6 +53,12 @@ function stand(panel, anchor) {
   panel.querySelector("button")?.focus();
 }
 
+/** Let people find their language even when the Mac speaks the other one. */
+export function languageTabs(language, choose) {
+  return el("div", { class: "tabs" }, [["ru", "Русский"], ["en", "English"]].map(([one, words]) =>
+    el("button", { type: "button", class: "tab", lang: one, "aria-pressed": String(one === language), onclick: () => choose(one) }, words)));
+}
+
 /** An underlined word that is changed: `choices` are [value, words]. */
 export function change(value, choices, then) {
   const word = el("button", { type: "button", class: "change", "aria-haspopup": "menu", onclick: () => stand(

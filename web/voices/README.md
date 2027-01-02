@@ -286,8 +286,7 @@ AirDrop or through a messenger on the Mac, and somebody with an Android phone ma
 neither. What comes back is about 100 MB: three microphones make 26 MB a minute, the
 film 19. Mail doesn't carry that. Telegram, WhatsApp and AirDrop do.
 
-**The film of the face.** Ramble reads lips as well, so this round, and only this one,
-has the camera on. Every take has a film of 640 by 480 without sound, which is what
+**The film of the face.** Ramble reads lips as well, so this round films the face. Every take has a film of 640 by 480 without sound, which is what
 Ramble itself sees. The person watches themselves in a circle the whole time, and its rim
 is red while something is recorded. The film leaves the Mac only inside the file that the
 person sends. The paper says what may happen to it: it is shown to Ramble alone, goes to
@@ -340,3 +339,65 @@ its app has no right to, and `scripts/check-network-surface.sh` keeps it so.
 
 Hebrew and Greek need two files each in `texts/` and a column in `words.json` and
 `consent.json`. Hebrew is read from the right, so the page needs `dir` as well.
+
+## The talk round
+
+Talk Round is a separate Mac app for the [three-person trial](../../research/smile-round-2027-01/PLAN.md).
+It starts in the Mac’s language, with a choice of English or Russian before signing.
+The single tick covers teaching and testing with sound and film. The paper in
+`talk/words.json` names the uses, who may see the pictures and who can take part.
+For a local try leave out `PLACE.json`. As with Whisper, use the complete company
+details for a build that goes to people.
+
+```bash
+ROUND=talk ./apps/voices-mac/build.sh OUT PLACE.json
+python3 web/voices/mac/voices.py --talks receive
+python3 web/voices/mac/voices.py --talks list
+python3 web/voices/mac/voices.py --talks forget 017
+```
+
+The camera opens after consent. Once it sees a face in the circle, the person
+can start. A ring replaces the mirror for the rest of the round, including after
+a pause or restart. It fills over 40 seconds of microphone time. The next quiet
+third of a second ends the take, with a hard stop at 50 seconds. After nine
+talks come four sentences, each in four ways. Next or Space ends a sentence.
+Pausing discards the current take. A missing part or a face seen in fewer than
+half the checks means another try. Completed takes stay in `ramble-talks` on the
+person’s Mac until they delete them.
+
+Each `ramble-talk-…zip` holds one signed paper and 25 pairs of mono 24-bit WAV
+and silent 640 × 480 MP4 files. At 48 kHz and the 1.9 Mbit/s video target,
+seven minutes is about 160 MB. Long sentences or a higher microphone rate can
+bring it over 200 MB. The send screen shows the actual size. Each take has a
+unique `id`, a `prompt`, `time`, `language`, and either `kind: talk` with `tone`
+(`plain` or `light`) or `kind: face` with `face` (`usual`, `smile`, `pressed` or
+`nose`). The three rounds refuse one another’s files and withdrawal notes.
+
+Only the talk round goes into `~/Ramble Talks`. A complete person has all 25
+different takes with both files. The name stays apart in `signed/`. A withdrawal
+note or `forget` deletes the recordings and every label for that number. Remove
+copies in the chat and on the backup disk too, within 30 days. Recordings and
+labels can stay at most three years, the signed paper three more.
+
+### Labelling
+
+With Python 3 and ffmpeg on the receiving Mac, run the first command and open
+the local address it prints. Use a different name for each person labelling.
+
+```bash
+python3 research/smile-round-2027-01/label.py A
+python3 research/smile-round-2027-01/label.py --agree A B
+```
+
+The page binds only to `127.0.0.1`. It shows six pictures from each full
+five-second stretch of a talk (a shorter tail is skipped), or from a whole face
+sentence, in hash order. It gives no sound, name or prompt. Pictures stay in
+memory. Press **1** for a clear smile, **2** for faint or short, **3** for none,
+**4** if you can’t tell. **Backspace** takes the last answer back. Each choice
+goes straight to `labels/A.tsv` as person number, take id, start in seconds and
+answer. Run it again to continue. Stop the local page with Ctrl-C.
+
+Agreement counts identical keys on pieces both people labelled. Each person’s
+clear smiles per 100 labelled pieces are shown separately for light and plain
+talks. Face sentences only enter agreement. Both tools accept `--folder DIR`
+to use a test folder.

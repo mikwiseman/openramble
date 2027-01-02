@@ -9,7 +9,8 @@ final class Pages: NSObject, WKURLSchemeHandler {
     /// To WebKit a page of localhost is as safe as one with https, and may keep things.
     /// Whoever has this app was invited: the page asks them to sign before they send.
     static let address = URL(string: "voices://localhost/index.html#invited")!
-    /// The whisper round is an app of its own, with other papers.
+    /// The filmed rounds each have an app and papers of their own.
+    static let talk = URL(string: "voices://localhost/talk/index.html")!
     static let whisper = URL(string: "voices://localhost/whisper/index.html")!
 
     private let folder: URL

@@ -72,13 +72,21 @@ class Take {
   /** Its loudness, frame by frame. */
   levels = [];
 
-  constructor(rate, write) {
+  constructor(rate, write, limit) {
+    this.limit = limit * rate;
     this.rate = rate;
     this.write = write;
   }
 
   /** `sound` is what is measured, and `kept` the same moment as it is written down. `clipped` of its samples hit the end of the scale. */
   hear(sound, kept, clipped) {
+    // The last buffer can straddle the hard end of a timed talk.
+    const left = this.limit - this.samples - this.waiting;
+    if (left <= 0) return;
+    if (left < sound.length) {
+      kept = kept.subarray(0, left * kept.length / sound.length);
+      sound = sound.subarray(0, left);
+    }
     this.parts.push(kept);
     this.waiting += sound.length;
     this.clipped += clipped;
@@ -173,8 +181,8 @@ export async function open({ lost, isSeen = false }) {
      * bytes. Two takes can run at once: the end of one is still in the air
      * when the next one begins.
      */
-    begin(write) {
-      const take = new Take(rate, write);
+    begin(write, limit = Infinity) {
+      const take = new Take(rate, write, limit);
       /** Where it begins in all that was heard, in seconds: a film is laid beside it by that. */
       take.from = heard / rate;
       running.add(take);

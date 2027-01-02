@@ -7,6 +7,7 @@
     voices.py forget NUMBER        deletes a person's recordings, after a letter
     voices.py --whispers ...       the same for the whisper round, in ~/Ramble Whispers; its list
                                    says who is complete
+    voices.py --talks ...          the talk round, in ~/Ramble Talks, with its own paper and labels
     voices.py --whispers forget-films   deletes all films of faces, once the comparison is counted
 
 One file for the Python that comes with Apple's developer tools (3.9), nothing
@@ -32,6 +33,7 @@ within a year in any case: `list` says how old the oldest one is.
 """
 
 import argparse
+import fcntl
 import io
 import json
 import os
@@ -47,6 +49,7 @@ from pathlib import Path
 
 HOME = Path.home() / "Ramble Voices"
 WHISPERS = Path.home() / "Ramble Whispers"
+TALKS = Path.home() / "Ramble Talks"
 UUID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 LARGEST_SOUND = 200 << 20
 """The app cuts a talk after five minutes: 29 MB, and 130 MB with three microphones."""
@@ -56,6 +59,27 @@ LARGEST_FILE = 1 << 30
 """The app puts 300 MB into one file. Strangers send files too, and one could unpack without end."""
 ROUND = ["aloud", "lesson", "silent", *["whisper"] * 10]
 """What the app of the whisper round asks of everybody."""
+
+TALK_STEPS = {
+    *(("talk", prompt, "plain") for prompt in ("day", "plumber", "way", "week")),
+    *(("talk", prompt, "light") for prompt in ("silly", "twister", "dog", "present", "joke")),
+    *(("face", f"sentence-{n}", face) for n in range(1, 5) for face in ("usual", "smile", "pressed", "nose")),
+}
+
+
+def talk_step(take):
+    return take["kind"], take["prompt"], take["tone" if take["kind"] == "talk" else "face"]
+
+
+def filmed(take, language):
+    """Only a whole mono recording with a matching film counts in Talk Round."""
+    film = take["film"]
+    return (take["round"] == "talk" and take["channels"] == 1 and take["language"] == language
+            and take["time"] and talk_step(take) in TALK_STEPS
+            and (take["kind"] == "face" or 40 <= take["seconds"] <= 50)
+            and (film["width"], film["height"]) == (640, 480) and 0.5 <= film["faces"] <= 1
+            and film["seconds"] > 0 and film["pictures"] >= 10 * film["seconds"]
+            and abs(film["began"]) <= 0.25 and abs(film["began"] + film["seconds"] - take["seconds"]) <= 0.26)
 
 
 def now():
@@ -139,7 +163,7 @@ class Shelf:
     """The folder with everything that arrived."""
 
     def __init__(self, folder, of=None):
-        """`of` is the round whose files belong here: None, or "whisper"."""
+        """`of` is the round whose files belong here: None, "whisper" or "talk"."""
         self.folder, self.of = Path(folder), of
         for name in ("people", "signed", "recordings"):
             (self.folder / name).mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -170,11 +194,19 @@ class Shelf:
         return papers[-1]["signed"].get("name", "a guest") if papers else "?"
 
     def takes(self, number):
-        return [json.loads(one.read_text(encoding="utf-8")) for one in sorted((self.folder / "recordings" / number).glob("*.json"))]
+        files = sorted((self.folder / "recordings" / number).glob("*.json"))
+        # A resend can replace a lost pair even when its description survived.
+        if self.of == "talk":
+            files = [one for one in files if all(one.with_suffix(ext).is_file() for ext in (".wav", ".mp4"))]
+        return [json.loads(one.read_text(encoding="utf-8")) for one in files]
 
     def is_complete(self, number):
-        """Whether a person of the whisper round counts: both samples, ten sentences and the silence, each with three microphones,
-        and four of the sentences beside two voices as loud as they should be (-4 to 12 dB under the whisper)."""
+        """All 25 different steps for Talk, or the two samples, ten whispers and silence for Whisper."""
+        if self.of == "talk":
+            takes = self.takes(number)
+            return (len(takes) == len(TALK_STEPS) and not self.missing(number)
+                    and {talk_step(take) for take in takes} == TALK_STEPS
+                    and len({take["language"] for take in takes}) == 1)
         takes = [take for take in self.takes(number) if take.get("channels") == 3]
         beside = [take for take in takes if take["kind"] == "whisper" and -4 <= take["noise"].get("under", 99) <= 12]
         return sorted(take["kind"] for take in takes) == ROUND and len(beside) >= 4
@@ -189,7 +221,10 @@ class Shelf:
         parcel = Parcel(path)
         letter = parcel.letter
         if letter.get("round") != self.of:
-            raise Unreadable("it is from the whisper round, which has other papers: use --whispers" if letter.get("round") == "whisper" else "it is not from the whisper round")
+            if letter.get("round") in ("whisper", "talk"):
+                other = letter["round"]
+                raise Unreadable(f"it is from the {other} round, which has other papers: use --{other}s")
+            raise Unreadable(f"it is not from the {self.of or 'voice'} round")
         number = self.number(letter["person"])
         if letter.get("delete"):
             said = self.forget(number) if number else self.refuse(letter["person"])
@@ -208,6 +243,9 @@ class Shelf:
             is_guest = "agreed" in letter
             signed, takes, everything = letter["agreed" if is_guest else "signed"], letter["takes"], letter["all"]
             is_right = signed["text"].strip() and signed["time"] if is_guest else signed["name"].isprintable() and signed["documents"]
+            if self.of == "talk":
+                if is_guest or signed["language"] not in ("en", "ru") or [doc["id"] for doc in signed["documents"]] != ["talk"]:
+                    raise ValueError
             if not (is_right and all(UUID.fullmatch(one) for one in everything) and all(UUID.fullmatch(take["id"]) and take["seconds"] >= 0 for take in takes)):
                 raise ValueError
         except (AttributeError, KeyError, TypeError, ValueError):
@@ -237,6 +275,8 @@ class Shelf:
             sound = parcel.sound(take)
             try:
                 film = parcel.film(take)
+                if self.of == "talk" and (not film or not filmed(take, signed["language"])):
+                    sound = None
             except (KeyError, TypeError, ValueError):
                 sound = None
             if sound is None:
@@ -273,15 +313,34 @@ class Shelf:
     def forget(self, number):
         """Deletes every recording of a person. The papers stay, with the day they ended."""
         name, count = self.name(number), len(self.takes(number))
-        shutil.rmtree(self.folder / "recordings" / number, ignore_errors=True)
+        folder = self.folder / "recordings" / number
+        if self.of == "talk":
+            if folder.exists():
+                shutil.rmtree(folder)
+            self.forget_labels(number)
+        else:
+            shutil.rmtree(folder, ignore_errors=True)
         self.put(self.folder / "people" / f"{number}.json", {**self.get("people", number), "left": now()})
         papers = self.get("signed", number)
         if papers:
             papers[-1]["withdrawn"] = now()
             self.put(self.folder / "signed" / f"{number}.json", papers)
         return (f"{number}, {name}, took the consent back: {count} recordings were deleted here."
-                f"\n   Please delete them in your chat with them, on your backup disk, and in every copy made for {'the comparison, published ones too' if self.of else 'teaching too'}.")
+                f"\n   Please delete them in your chat with them, on your backup disk, and in every copy made for {'the comparison, published ones too' if self.of == 'whisper' else 'teaching too'}.")
 
+    def forget_labels(self, number):
+        """A label page may still be open. Finish any write before removing this person's rows."""
+        labels = self.folder / "labels"
+        if not labels.exists():
+            return
+        lock = os.open(labels, os.O_RDONLY)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            for path in labels.glob("*.tsv"):
+                lines = path.read_bytes().splitlines(keepends=True)
+                self.put(path, b"".join(row for row in lines if not row.startswith(number.encode() + b"\t")))
+        finally:
+            os.close(lock)
 
     def films(self):
         """All films that are still here, with the day each of them came."""
@@ -305,8 +364,10 @@ def arrived(downloads, of=None):
 
 def main(given=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--folder", type=Path, help="where everything lies (~/Ramble Voices, ~/Ramble Whispers)")
-    parser.add_argument("--whispers", dest="of", action="store_const", const="whisper", help="the files of the whisper round")
+    parser.add_argument("--folder", type=Path, help="where everything lies (~/Ramble Voices, ~/Ramble Whispers, ~/Ramble Talks)")
+    rounds = parser.add_mutually_exclusive_group()
+    rounds.add_argument("--talks", dest="of", action="store_const", const="talk", help="the files of the talk round")
+    rounds.add_argument("--whispers", dest="of", action="store_const", const="whisper", help="the files of the whisper round")
     does = parser.add_subparsers(dest="does", required=True)
     one = does.add_parser("receive")
     one.add_argument("file", type=Path, nargs="*")
@@ -318,7 +379,9 @@ def main(given=None):
     one.add_argument("number")
     given = parser.parse_args(given)
     os.umask(0o077)
-    shelf = Shelf(given.folder or (WHISPERS if given.of else HOME), given.of)
+    if given.of == "talk" and given.does == "forget-films":
+        parser.error("use forget NUMBER for a withdrawal from the talk round")
+    shelf = Shelf(given.folder or {None: HOME, "whisper": WHISPERS, "talk": TALKS}[given.of], given.of)
 
     if given.does == "receive":
         files = given.file or arrived(given.downloads, given.of)
@@ -354,7 +417,7 @@ def main(given=None):
         print(f"{number}  {shelf.name(number)}  {state}{', complete' if shelf.is_complete(number) else ''}")
     if shelf.of:
         print(f"Complete: {sum(map(shelf.is_complete, shelf.numbers()))}.")
-    films = shelf.films()
+    films = shelf.films() if shelf.of == "whisper" else []
     if films:
         print(f"{len(films)} films of faces, the oldest since {min(day for _, day in films)[:10]}. They go with forget-films once the comparison is counted.")
     return 0

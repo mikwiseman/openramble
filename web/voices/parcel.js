@@ -63,7 +63,7 @@ export function agreement(words, values) {
   return filled([words.title, words.lead, ...parts, words.tick, words.signs].join("\n\n"), values);
 }
 
-/** `round` is for a page whose recordings are for something else than teaching: they keep another name all the way. */
+/** `round` is for a page with its own papers: they keep another name all the way. */
 function file(person, word, { round, ...rest }, sounds = []) {
   const name = `ramble-${round ?? "voice"}-${person.slice(0, 4)}-${word}`;
   const letter = round ? { round, ...rest } : rest;
