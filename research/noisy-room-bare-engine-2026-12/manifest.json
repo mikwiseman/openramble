@@ -1,0 +1,512 @@
+[
+ {
+  "id": "en00",
+  "cond": "clean",
+  "lang": "en",
+  "ref": "Please send the invoice to the finance team by Friday afternoon."
+ },
+ {
+  "id": "en00",
+  "cond": "snr10",
+  "lang": "en",
+  "ref": "Please send the invoice to the finance team by Friday afternoon."
+ },
+ {
+  "id": "en00",
+  "cond": "snr0",
+  "lang": "en",
+  "ref": "Please send the invoice to the finance team by Friday afternoon."
+ },
+ {
+  "id": "en00",
+  "cond": "snr-5",
+  "lang": "en",
+  "ref": "Please send the invoice to the finance team by Friday afternoon."
+ },
+ {
+  "id": "en00",
+  "cond": "bgonly",
+  "lang": "en",
+  "ref": ""
+ },
+ {
+  "id": "en01",
+  "cond": "clean",
+  "lang": "en",
+  "ref": "The meeting moved to three thirty so we can review the budget together."
+ },
+ {
+  "id": "en01",
+  "cond": "snr10",
+  "lang": "en",
+  "ref": "The meeting moved to three thirty so we can review the budget together."
+ },
+ {
+  "id": "en01",
+  "cond": "snr0",
+  "lang": "en",
+  "ref": "The meeting moved to three thirty so we can review the budget together."
+ },
+ {
+  "id": "en01",
+  "cond": "snr-5",
+  "lang": "en",
+  "ref": "The meeting moved to three thirty so we can review the budget together."
+ },
+ {
+  "id": "en01",
+  "cond": "bgonly",
+  "lang": "en",
+  "ref": ""
+ },
+ {
+  "id": "en02",
+  "cond": "clean",
+  "lang": "en",
+  "ref": "Remind me to buy milk bread and two dozen eggs on the way home."
+ },
+ {
+  "id": "en02",
+  "cond": "snr10",
+  "lang": "en",
+  "ref": "Remind me to buy milk bread and two dozen eggs on the way home."
+ },
+ {
+  "id": "en02",
+  "cond": "snr0",
+  "lang": "en",
+  "ref": "Remind me to buy milk bread and two dozen eggs on the way home."
+ },
+ {
+  "id": "en02",
+  "cond": "snr-5",
+  "lang": "en",
+  "ref": "Remind me to buy milk bread and two dozen eggs on the way home."
+ },
+ {
+  "id": "en02",
+  "cond": "bgonly",
+  "lang": "en",
+  "ref": ""
+ },
+ {
+  "id": "en03",
+  "cond": "clean",
+  "lang": "en",
+  "ref": "Our new release fixes the crash that happened when the file was empty."
+ },
+ {
+  "id": "en03",
+  "cond": "snr10",
+  "lang": "en",
+  "ref": "Our new release fixes the crash that happened when the file was empty."
+ },
+ {
+  "id": "en03",
+  "cond": "snr0",
+  "lang": "en",
+  "ref": "Our new release fixes the crash that happened when the file was empty."
+ },
+ {
+  "id": "en03",
+  "cond": "snr-5",
+  "lang": "en",
+  "ref": "Our new release fixes the crash that happened when the file was empty."
+ },
+ {
+  "id": "en03",
+  "cond": "bgonly",
+  "lang": "en",
+  "ref": ""
+ },
+ {
+  "id": "en04",
+  "cond": "clean",
+  "lang": "en",
+  "ref": "Turn the heating down a little and close the window in the kitchen."
+ },
+ {
+  "id": "en04",
+  "cond": "snr10",
+  "lang": "en",
+  "ref": "Turn the heating down a little and close the window in the kitchen."
+ },
+ {
+  "id": "en04",
+  "cond": "snr0",
+  "lang": "en",
+  "ref": "Turn the heating down a little and close the window in the kitchen."
+ },
+ {
+  "id": "en04",
+  "cond": "snr-5",
+  "lang": "en",
+  "ref": "Turn the heating down a little and close the window in the kitchen."
+ },
+ {
+  "id": "en04",
+  "cond": "bgonly",
+  "lang": "en",
+  "ref": ""
+ },
+ {
+  "id": "en05",
+  "cond": "clean",
+  "lang": "en",
+  "ref": "Tell Anna that the train arrives at nine fifteen on platform four."
+ },
+ {
+  "id": "en05",
+  "cond": "snr10",
+  "lang": "en",
+  "ref": "Tell Anna that the train arrives at nine fifteen on platform four."
+ },
+ {
+  "id": "en05",
+  "cond": "snr0",
+  "lang": "en",
+  "ref": "Tell Anna that the train arrives at nine fifteen on platform four."
+ },
+ {
+  "id": "en05",
+  "cond": "snr-5",
+  "lang": "en",
+  "ref": "Tell Anna that the train arrives at nine fifteen on platform four."
+ },
+ {
+  "id": "en05",
+  "cond": "bgonly",
+  "lang": "en",
+  "ref": ""
+ },
+ {
+  "id": "en06",
+  "cond": "clean",
+  "lang": "en",
+  "ref": "I would like to book a table for six people tomorrow evening."
+ },
+ {
+  "id": "en06",
+  "cond": "snr10",
+  "lang": "en",
+  "ref": "I would like to book a table for six people tomorrow evening."
+ },
+ {
+  "id": "en06",
+  "cond": "snr0",
+  "lang": "en",
+  "ref": "I would like to book a table for six people tomorrow evening."
+ },
+ {
+  "id": "en06",
+  "cond": "snr-5",
+  "lang": "en",
+  "ref": "I would like to book a table for six people tomorrow evening."
+ },
+ {
+  "id": "en06",
+  "cond": "bgonly",
+  "lang": "en",
+  "ref": ""
+ },
+ {
+  "id": "en07",
+  "cond": "clean",
+  "lang": "en",
+  "ref": "The quarterly report shows revenue grew by twelve percent this year."
+ },
+ {
+  "id": "en07",
+  "cond": "snr10",
+  "lang": "en",
+  "ref": "The quarterly report shows revenue grew by twelve percent this year."
+ },
+ {
+  "id": "en07",
+  "cond": "snr0",
+  "lang": "en",
+  "ref": "The quarterly report shows revenue grew by twelve percent this year."
+ },
+ {
+  "id": "en07",
+  "cond": "snr-5",
+  "lang": "en",
+  "ref": "The quarterly report shows revenue grew by twelve percent this year."
+ },
+ {
+  "id": "en07",
+  "cond": "bgonly",
+  "lang": "en",
+  "ref": ""
+ },
+ {
+  "id": "en08",
+  "cond": "clean",
+  "lang": "en",
+  "ref": "Write a short note thanking the team for the great work last week."
+ },
+ {
+  "id": "en08",
+  "cond": "snr10",
+  "lang": "en",
+  "ref": "Write a short note thanking the team for the great work last week."
+ },
+ {
+  "id": "en08",
+  "cond": "snr0",
+  "lang": "en",
+  "ref": "Write a short note thanking the team for the great work last week."
+ },
+ {
+  "id": "en08",
+  "cond": "snr-5",
+  "lang": "en",
+  "ref": "Write a short note thanking the team for the great work last week."
+ },
+ {
+  "id": "en08",
+  "cond": "bgonly",
+  "lang": "en",
+  "ref": ""
+ },
+ {
+  "id": "en09",
+  "cond": "clean",
+  "lang": "en",
+  "ref": "Can you check whether the package was delivered to the front door."
+ },
+ {
+  "id": "en09",
+  "cond": "snr10",
+  "lang": "en",
+  "ref": "Can you check whether the package was delivered to the front door."
+ },
+ {
+  "id": "en09",
+  "cond": "snr0",
+  "lang": "en",
+  "ref": "Can you check whether the package was delivered to the front door."
+ },
+ {
+  "id": "en09",
+  "cond": "snr-5",
+  "lang": "en",
+  "ref": "Can you check whether the package was delivered to the front door."
+ },
+ {
+  "id": "en09",
+  "cond": "bgonly",
+  "lang": "en",
+  "ref": ""
+ },
+ {
+  "id": "ru00",
+  "cond": "clean",
+  "lang": "ru",
+  "ref": "Пожалуйста отправь счёт в бухгалтерию до пятницы."
+ },
+ {
+  "id": "ru00",
+  "cond": "snr10",
+  "lang": "ru",
+  "ref": "Пожалуйста отправь счёт в бухгалтерию до пятницы."
+ },
+ {
+  "id": "ru00",
+  "cond": "snr0",
+  "lang": "ru",
+  "ref": "Пожалуйста отправь счёт в бухгалтерию до пятницы."
+ },
+ {
+  "id": "ru00",
+  "cond": "snr-5",
+  "lang": "ru",
+  "ref": "Пожалуйста отправь счёт в бухгалтерию до пятницы."
+ },
+ {
+  "id": "ru00",
+  "cond": "bgonly",
+  "lang": "ru",
+  "ref": ""
+ },
+ {
+  "id": "ru01",
+  "cond": "clean",
+  "lang": "ru",
+  "ref": "Встреча перенесена на три тридцать, там посмотрим бюджет."
+ },
+ {
+  "id": "ru01",
+  "cond": "snr10",
+  "lang": "ru",
+  "ref": "Встреча перенесена на три тридцать, там посмотрим бюджет."
+ },
+ {
+  "id": "ru01",
+  "cond": "snr0",
+  "lang": "ru",
+  "ref": "Встреча перенесена на три тридцать, там посмотрим бюджет."
+ },
+ {
+  "id": "ru01",
+  "cond": "snr-5",
+  "lang": "ru",
+  "ref": "Встреча перенесена на три тридцать, там посмотрим бюджет."
+ },
+ {
+  "id": "ru01",
+  "cond": "bgonly",
+  "lang": "ru",
+  "ref": ""
+ },
+ {
+  "id": "ru02",
+  "cond": "clean",
+  "lang": "ru",
+  "ref": "Напомни мне купить молоко хлеб и десяток яиц по дороге домой."
+ },
+ {
+  "id": "ru02",
+  "cond": "snr10",
+  "lang": "ru",
+  "ref": "Напомни мне купить молоко хлеб и десяток яиц по дороге домой."
+ },
+ {
+  "id": "ru02",
+  "cond": "snr0",
+  "lang": "ru",
+  "ref": "Напомни мне купить молоко хлеб и десяток яиц по дороге домой."
+ },
+ {
+  "id": "ru02",
+  "cond": "snr-5",
+  "lang": "ru",
+  "ref": "Напомни мне купить молоко хлеб и десяток яиц по дороге домой."
+ },
+ {
+  "id": "ru02",
+  "cond": "bgonly",
+  "lang": "ru",
+  "ref": ""
+ },
+ {
+  "id": "ru03",
+  "cond": "clean",
+  "lang": "ru",
+  "ref": "В новой версии исправлена ошибка при открытии пустого файла."
+ },
+ {
+  "id": "ru03",
+  "cond": "snr10",
+  "lang": "ru",
+  "ref": "В новой версии исправлена ошибка при открытии пустого файла."
+ },
+ {
+  "id": "ru03",
+  "cond": "snr0",
+  "lang": "ru",
+  "ref": "В новой версии исправлена ошибка при открытии пустого файла."
+ },
+ {
+  "id": "ru03",
+  "cond": "snr-5",
+  "lang": "ru",
+  "ref": "В новой версии исправлена ошибка при открытии пустого файла."
+ },
+ {
+  "id": "ru03",
+  "cond": "bgonly",
+  "lang": "ru",
+  "ref": ""
+ },
+ {
+  "id": "ru04",
+  "cond": "clean",
+  "lang": "ru",
+  "ref": "Сделай отопление потише и закрой окно на кухне."
+ },
+ {
+  "id": "ru04",
+  "cond": "snr10",
+  "lang": "ru",
+  "ref": "Сделай отопление потише и закрой окно на кухне."
+ },
+ {
+  "id": "ru04",
+  "cond": "snr0",
+  "lang": "ru",
+  "ref": "Сделай отопление потише и закрой окно на кухне."
+ },
+ {
+  "id": "ru04",
+  "cond": "snr-5",
+  "lang": "ru",
+  "ref": "Сделай отопление потише и закрой окно на кухне."
+ },
+ {
+  "id": "ru04",
+  "cond": "bgonly",
+  "lang": "ru",
+  "ref": ""
+ },
+ {
+  "id": "ru05",
+  "cond": "clean",
+  "lang": "ru",
+  "ref": "Скажи Ане что поезд приходит в девять пятнадцать на четвёртый путь."
+ },
+ {
+  "id": "ru05",
+  "cond": "snr10",
+  "lang": "ru",
+  "ref": "Скажи Ане что поезд приходит в девять пятнадцать на четвёртый путь."
+ },
+ {
+  "id": "ru05",
+  "cond": "snr0",
+  "lang": "ru",
+  "ref": "Скажи Ане что поезд приходит в девять пятнадцать на четвёртый путь."
+ },
+ {
+  "id": "ru05",
+  "cond": "snr-5",
+  "lang": "ru",
+  "ref": "Скажи Ане что поезд приходит в девять пятнадцать на четвёртый путь."
+ },
+ {
+  "id": "ru05",
+  "cond": "bgonly",
+  "lang": "ru",
+  "ref": ""
+ },
+ {
+  "id": "noise0",
+  "cond": "noise",
+  "lang": "en",
+  "ref": ""
+ },
+ {
+  "id": "noise1",
+  "cond": "noise",
+  "lang": "en",
+  "ref": ""
+ },
+ {
+  "id": "noise2",
+  "cond": "noise",
+  "lang": "en",
+  "ref": ""
+ },
+ {
+  "id": "noise3",
+  "cond": "noise",
+  "lang": "en",
+  "ref": ""
+ },
+ {
+  "id": "noise4",
+  "cond": "noise",
+  "lang": "en",
+  "ref": ""
+ }
+]
