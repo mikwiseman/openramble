@@ -707,6 +707,7 @@ final class StreamedDictationTests: XCTestCase {
     private actor LiveEventCapture: AudioCapturing {
         private let file = URL(fileURLWithPath: "/tmp/speculative-take.wav")
         private var samples: [Float]
+        private let consumed: Int
         private var liveSink: (@Sendable (LiveSegmentEvent) -> Void)?
         private let onStart: (@Sendable (@Sendable (LiveSegmentEvent) -> Void) async -> Void)?
         private final class DynamicLooksLog: @unchecked Sendable {
@@ -725,9 +726,11 @@ final class StreamedDictationTests: XCTestCase {
 
         init(
             samples: [Float],
+            consumed: Int = 0,
             onStart: (@Sendable (@Sendable (LiveSegmentEvent) -> Void) async -> Void)? = nil
         ) {
             self.samples = samples
+            self.consumed = consumed
             self.onStart = onStart
         }
 
@@ -769,7 +772,7 @@ final class StreamedDictationTests: XCTestCase {
                 url: file,
                 duration: Double(samples.count) / 16_000,
                 samples: samples,
-                consumedSampleCount: 0
+                consumedSampleCount: consumed
             )
         }
 
@@ -1231,6 +1234,96 @@ final class StreamedDictationTests: XCTestCase {
         XCTAssertEqual(text, ["Ship it afternoon."])
     }
 
+    func testMissingPieceGetsItsNeighbourOnce() async {
+        for overlap in [false, true] {
+            for middle in [false, true] {
+                for timed in [true, false] {
+                    await checkMissingPiece(overlap: overlap, middle: middle, timed: timed)
+                }
+            }
+        }
+    }
+
+    func testMissingPieceDoesNotChangeAnOrdinaryTakeOrOverrideTheLock() async {
+        await checkMissingPiece(ordinary: true)
+        await checkMissingPiece(locked: true)
+        await checkMissingPiece(speech: false)
+        await checkMissingPiece(speech: nil)
+        await checkMissingPiece(neverHeard: true)
+        await checkMissingPiece(cancel: true)
+    }
+
+    private func checkMissingPiece(
+        overlap: Bool = false, middle: Bool = false, timed: Bool = true,
+        ordinary: Bool = false, locked: Bool = false, speech: Bool? = true,
+        neverHeard: Bool = false, cancel: Bool = false, line: UInt = #line
+    ) async {
+        let prefix = 228_000, missing = 63_591, rest = middle ? 52_000 : 0
+        let shared = overlap ? (middle ? 32_000 : OverlappedStreamPolicy.before(last: missing)) : 0
+        let take = [Float](repeating: 0.2, count: prefix + missing + rest)
+        let capture = LiveEventCapture(samples: take, consumed: prefix + (middle ? missing : 0)) { sink in
+            sink(.commitOverlapped(samples: Array(take.prefix(prefix)), baseOffset: 0,
+                                   coreCount: prefix, overlap: 0, endedUnbroken: overlap))
+            if middle {
+                sink(.commitOverlapped(samples: Array(take[(prefix - shared)..<(prefix + missing)]),
+                                       baseOffset: prefix, coreCount: missing, overlap: shared, endedUnbroken: false))
+            }
+        }
+        let inserter = FakeInserter(), calls = UncheckedBox<[Int]>([])
+        let holder = UncheckedBox<DictationController?>(nil)
+        let controller = DictationController(
+            capture: capture,
+            transcribe: { _ in throw ASREngineError.cancelled },
+            transcribeSamples: { samples in
+                calls.value.append(samples.count)
+                let text: String
+                let start: Double
+                switch samples.count {
+                case prefix: (text, start) = ("Keep THIS.", 13.5)
+                case missing + shared: (text, start) = (ordinary ? "Yeah," : "", 0)
+                case missing + 32_000: (text, start) = ("", 0)
+                case prefix + missing:
+                    if cancel { await holder.value?.cancel() }
+                    (text, start) = (neverHeard ? "" : "keep this tomorrow morning.", 13.5)
+                case rest: (text, start) = ("After.", 0)
+                default: XCTFail("unexpected read of \(samples.count) samples"); (text, start) = ("", 0)
+                }
+                let words = text.split(separator: " ").enumerated().map { i, token in
+                    let time = start + 0.38 * Double(i)
+                    return ASRResult.Word(text: String(token), start: time, end: time + 0.3)
+                }
+                return ASRResult(text: text, words: timed ? words : [], audioDuration: Double(samples.count) / 16_000,
+                                 processingDuration: 0.01, usedSpeakerConditioning: locked)
+            },
+            inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+            pipeline: { _ in TextPipeline() },
+            hasSpeechAfter: { cut, samples in
+                XCTAssertFalse(ordinary)
+                XCTAssertEqual(samples.count - cut, missing)
+                return speech
+            }
+        )
+        holder.value = controller
+        var notices: [DictationNotice] = []
+        controller.onNotice = { notices.append($0) }
+        await run(controller)
+        holder.value = nil
+        let actual = await inserter.insertedTexts
+        let tries = !locked && !ordinary && speech == true
+        let recovered = tries && !neverHeard
+        var expectedCalls = [prefix, missing + shared]
+        if middle { expectedCalls.append(rest) }
+        if tries && !overlap { expectedCalls.append(missing + 32_000) }
+        if tries { expectedCalls.append(prefix + missing) }
+        XCTAssertEqual(calls.value, expectedCalls, line: line)
+        var expected = "Keep THIS."
+        if ordinary { expected += " Yeah," }
+        if recovered { expected += " tomorrow morning." }
+        if middle { expected += " After." }
+        XCTAssertEqual(actual, cancel ? [] : [TextPipeline().process(expected).text], line: line)
+        XCTAssertEqual(notices.contains { $0.topic == .nothingRecognized }, neverHeard, line: line)
+    }
+
     func testBlankSpeechRetryCannotAuthorizeReturn() async {
         // The retry includes two seconds already transcribed. A word crossing
         // that boundary disappears from the recovered text. It may be a veto.
@@ -1279,6 +1372,10 @@ final class StreamedDictationTests: XCTestCase {
                         retried.value = true
                         text = retry.map(\.text).joined(separator: " ")
                         words = retry
+                    case prefix + tail:
+                        XCTAssertEqual(speech, true)
+                        XCTAssertFalse(conditioned)
+                        text = first
                     default: XCTFail("unexpected decode size"); text = ""
                     }
                     return ASRResult(text: text, words: words, audioDuration: Double(chunk.count) / 16_000,
