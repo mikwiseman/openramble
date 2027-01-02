@@ -182,6 +182,26 @@ mod tests {
     use crate::meetings::writer::MeetingWriter;
 
     #[test]
+    fn blank_speech_in_a_meeting_uses_the_previous_voice_on_that_channel() {
+        let mut calls = vec![];
+        let first = vec![0.1; 228_000];
+        let last = vec![0.2; 63_591];
+        let heard = read_piece(
+            &last, Some((first.as_slice(), "First.".into())),
+            |cut, probe| cut == 32_000 && probe.len() == 95_591,
+            |samples| {
+                calls.push(samples.len());
+                Ok(ramble_engine::Recognized {
+                    text: if samples.len() == 291_591 { "first and last".into() } else { String::new() },
+                    ..Default::default()
+                })
+            },
+        ).unwrap();
+        assert_eq!(heard.text, "and last");
+        assert_eq!(calls, [63_591, 95_591, 291_591]);
+    }
+
+    #[test]
     fn meeting_transcription_runs_echo_removal_and_clean_verbatim_meeting_mode() {
         let dir = std::env::temp_dir().join(format!(
             "openramble-meeting-transcribe-{}-{:?}",
