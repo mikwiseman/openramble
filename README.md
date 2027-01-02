@@ -17,7 +17,7 @@ We compared Ramble with twelve other AI models that turn speech into text. All o
   <img alt="Wrong words out of 100: Ramble 12, Xiaomi CocktailASR-1 6, OpenAI Whisper 54, Apple's speech model 78." src="docs/images/numbers/talk-over.svg" width="100%">
 </picture>
 
-Xiaomi's model is better here. It can follow a voice, too, but it takes 17.8 GB on your disk. Ramble's takes 0.9 GB. For Ramble, you turn on **Only me** and read a few lines aloud, once.
+Xiaomi's model is better here. It can follow a voice, too, but it takes 17.8 GB on your disk. Ramble's takes 0.9 GB. For Ramble, you turn on **Only me** and read a few lines aloud, once. With it off, Ramble gets 75 words of 100 wrong here.
 
 ### You say nothing in a loud café
 
@@ -59,6 +59,10 @@ On a Mac with an M4 Pro, our [engine](engine/README.md) turns ten seconds of spe
 </picture>
 
 On Windows, without a graphics card, it needs half the time of transcribe.cpp. [How we measured](docs/benchmarks.md#speed)
+
+## Whose work is in it
+
+The app and the engine are ours. The speech model isn't ours from the first word: we taught our Voice 5.1 on top of [Parakeet Ultra](https://huggingface.co/moondream/parakeet-ultra) by Moondream, which grew out of NVIDIA's [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3). We added the way it follows one voice, two languages in one dictation, and more Russian speech. [Everybody we owe thanks to](THIRD_PARTY_LICENSES.md).
 
 ## Whispers
 
