@@ -589,6 +589,7 @@ fn a_replaced_hebrew_insertion_updates_history_through_the_writer() {
         },
         words: "שלום".into(),
         samples: vec![0.1; PREFIX],
+        missing_words: false,
         files: None,
         take: queued.track_closed("one".into(), None),
     }));

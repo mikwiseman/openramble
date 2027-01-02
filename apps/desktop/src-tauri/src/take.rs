@@ -176,6 +176,8 @@ pub enum Ending {
     NothingToInsert,
     /// The recording reached the ten-minute limit and typed what was heard.
     Truncated,
+    /// Some words were written, but a piece with speech stayed blank.
+    MissingWords,
     /// The microphone gave nothing: it could not be opened, or it is muted,
     /// dead or held by another application.
     NoMicrophone,
@@ -194,6 +196,7 @@ impl Ending {
             | Ending::NothingRecognized
             | Ending::OnlySilence
             | Ending::TooShort
+            | Ending::MissingWords
             | Ending::Truncated => Duration::from_secs(4),
             Ending::Failed
             | Ending::FailedHeld
@@ -215,6 +218,7 @@ impl Ending {
                 | Ending::NothingRecognizedHeld
                 | Ending::Failed
                 | Ending::FailedHeld
+                | Ending::MissingWords
                 | Ending::Truncated
                 | Ending::NoMicrophone
                 | Ending::MicrophonePermission
@@ -355,6 +359,9 @@ impl Block {
             },
             Outcome::OnlySilence => Block::Ending {
                 ending: Ending::OnlySilence,
+            },
+            Outcome::MissingWords => Block::Ending {
+                ending: Ending::MissingWords,
             },
             Outcome::Truncated => Block::Ending {
                 ending: Ending::Truncated,
@@ -502,6 +509,7 @@ impl Phase {
                 | Ending::Failed
                 | Ending::FailedHeld
                 | Ending::NothingToInsert
+                | Ending::MissingWords
                 | Ending::Truncated => Phase::Idle,
             },
         }
@@ -715,8 +723,7 @@ mod tests {
         );
     }
 
-    /// The page says an ending with the string named `take.` and the ending's
-    /// own name. An ending with no string would show its id.
+    /// An ending with no string would show its id.
     #[test]
     fn every_ending_has_its_words() {
         for ending in [
@@ -732,6 +739,7 @@ mod tests {
             Ending::Failed,
             Ending::FailedHeld,
             Ending::NothingToInsert,
+            Ending::MissingWords,
             Ending::Truncated,
             Ending::NoMicrophone,
             Ending::MicrophonePermission,
@@ -750,12 +758,17 @@ mod tests {
                 | Ending::Failed
                 | Ending::FailedHeld
                 | Ending::NothingToInsert
+                | Ending::MissingWords
                 | Ending::Truncated
                 | Ending::NoMicrophone
                 | Ending::MicrophonePermission => {}
             }
             let name = serde_json::to_value(ending).unwrap();
-            let id = format!("take.{}", name.as_str().unwrap());
+            let id = if ending == Ending::MissingWords {
+                "recording.unfinished".to_string()
+            } else {
+                format!("take.{}", name.as_str().unwrap())
+            };
             for code in ["en", "ru"] {
                 let language = crate::l10n::named(code).unwrap();
                 assert_ne!(crate::l10n::say(language, &id, &[]), id, "{code}");
@@ -851,6 +864,7 @@ mod tests {
             Ending::Failed,
             Ending::FailedHeld,
             Ending::NothingToInsert,
+            Ending::MissingWords,
             Ending::Truncated,
             Ending::NoMicrophone,
         ] {

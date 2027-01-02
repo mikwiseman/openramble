@@ -16,7 +16,7 @@ use ramble_core::segmenter::{
     post_cut_peak, tail_start_after_segments, SegmenterEvent, SegmenterParameters, SpeechSegmenter,
     DEFAULT_SPEECH_PEAK,
 };
-use ramble_engine::{Recognized, Watch, Word};
+use ramble_engine::{Cut, Recognized, Watch, Word};
 use ramble_text::thinking_pauses::{Listen, Pauses, Sound};
 use ramble_text::TimedWordSpan;
 use std::borrow::Cow;
@@ -516,18 +516,19 @@ pub fn finish_streamed<S, F>(
     full_samples: &[f32],
     sample_rate: u32,
     is_silent_after: S,
-    recognize_tail: F,
+    mut recognize_tail: F,
 ) -> Result<Option<Recognized>, String>
 where
     S: Fn(usize) -> bool,
-    F: FnOnce(&[f32]) -> Result<Recognized, String>,
+    F: FnMut(&[f32]) -> Result<Recognized, String>,
 {
     finish_for_take(
         outcome,
         full_samples,
         sample_rate,
         is_silent_after,
-        recognize_tail,
+        |samples, _| recognize_tail(samples),
+        |_, _| false,
         None,
     )
 }
@@ -543,12 +544,13 @@ pub fn finish_for_take<S, F>(
     full_samples: &[f32],
     sample_rate: u32,
     is_silent_after: S,
-    recognize_tail: F,
+    mut recognize_tail: F,
+    has_speech: impl Fn(usize, &[f32]) -> bool,
     verify: Option<&mut VerifyPiece<'_>>,
 ) -> Result<Option<Recognized>, String>
 where
     S: Fn(usize) -> bool,
-    F: FnOnce(&[f32]) -> Result<Recognized, String>,
+    F: FnMut(&[f32], Cut) -> Result<Recognized, String>,
 {
     let (mut texts, mut segment_words, sample_counts, segment_conditioned, early) = match outcome {
         StreamOutcome::Recognized {
@@ -589,7 +591,13 @@ where
             kept = texts.len();
             None
         }
-        _ => Some(recognize_tail(&full_samples[tail_start..])?),
+        _ => Some(recognize_tail(
+            &full_samples[tail_start..],
+            Cut {
+                before: tail_start > 0,
+                after: false,
+            },
+        )?),
     };
     if kept + 1 == texts.len() {
         if let (Some(&conditioned), Some(last)) = (segment_conditioned.get(kept), tail.as_ref()) {
@@ -654,41 +662,70 @@ where
     }
 
     let mut pieces: Vec<String> = Vec::with_capacity(kept + 1);
-    let mut all_words: Vec<Word> = Vec::new();
-    let mut all_conditioned = segment_conditioned.len() == sample_counts.len()
-        && segment_conditioned.iter().take(kept).all(|&c| c);
-    let mut has_any_part = kept > 0;
-    let mut offset_samples = 0usize;
-    for ((seg_text, seg_words), count) in texts
+    let mut all_words = Vec::new();
+    let mut all_conditioned = if kept > 0 {
+        segment_conditioned.len() == sample_counts.len()
+    } else {
+        tail.is_some()
+    };
+    let mut offset = 0;
+    let mut before = 0;
+    let mut previous_locked = false;
+    let mut truncated = false;
+    let finished = texts
         .into_iter()
         .zip(segment_words)
-        .zip(sample_counts)
         .take(kept)
-    {
-        let offset_ms = samples_to_ms(offset_samples, sample_rate);
-        pieces.push(seg_text);
-        all_words.extend(seg_words.into_iter().map(|w| Word {
+        .enumerate()
+        .map(|(i, (text, words))| {
+            (
+                sample_counts[i],
+                Recognized {
+                    text,
+                    words,
+                    used_speaker_conditioning: segment_conditioned.get(i).copied().unwrap_or(false),
+                    truncated: false,
+                },
+            )
+        });
+    let ending = tail.map(|result| (full_samples.len() - tail_start, result));
+    for (count, mut part) in finished.chain(ending) {
+        let end = offset + count;
+        if offset > 0
+            && part.text.trim().is_empty()
+            && !part.used_speaker_conditioning
+            && !previous_locked
+        {
+            let pair = ramble_engine::PieceRetry::new(
+                &full_samples[before..end],
+                offset - before,
+                sample_rate,
+            );
+            let (cut, probe) = pair.probe();
+            if has_speech(cut, probe) {
+                part = pair.read(pieces.last().unwrap(), |audio| {
+                    recognize_tail(
+                        audio,
+                        Cut {
+                            before: audio.len() < end,
+                            after: end < full_samples.len(),
+                        },
+                    )
+                })?;
+            }
+        }
+        truncated |= part.truncated;
+        previous_locked = part.used_speaker_conditioning;
+        all_conditioned &= previous_locked;
+        let offset_ms = samples_to_ms(offset, sample_rate);
+        pieces.push(part.text);
+        all_words.extend(part.words.into_iter().map(|w| Word {
             text: w.text,
             start_ms: w.start_ms.saturating_add(offset_ms),
             end_ms: w.end_ms.saturating_add(offset_ms),
         }));
-        offset_samples = offset_samples.saturating_add(count);
-    }
-
-    if let Some(tail_recognized) = tail {
-        all_conditioned = if has_any_part {
-            all_conditioned && tail_recognized.used_speaker_conditioning
-        } else {
-            tail_recognized.used_speaker_conditioning
-        };
-        has_any_part = true;
-        let tail_offset_ms = samples_to_ms(tail_start, sample_rate);
-        pieces.push(tail_recognized.text);
-        all_words.extend(tail_recognized.words.into_iter().map(|w| Word {
-            text: w.text,
-            start_ms: w.start_ms.saturating_add(tail_offset_ms),
-            end_ms: w.end_ms.saturating_add(tail_offset_ms),
-        }));
+        before = offset;
+        offset = end;
     }
 
     let joined = pieces
@@ -700,8 +737,8 @@ where
     Ok(Some(Recognized {
         text: joined,
         words: all_words,
-        truncated: false,
-        used_speaker_conditioning: has_any_part && all_conditioned,
+        truncated,
+        used_speaker_conditioning: all_conditioned,
     }))
 }
 
@@ -1118,17 +1155,22 @@ mod tests {
             conditioned: vec![false, false],
             early: None,
         };
-        let heard = finish_streamed(
+        let heard = finish_for_take(
             outcome,
             &vec![0.1; 21 * rate],
             rate as u32,
             |_| false,
-            |samples| match samples.len() / rate {
+            |samples, cut| match samples.len() / rate {
                 4 => Ok(fake_recognized("last", 100, 300)),
                 7 => Ok(Recognized::default()),
-                17 => Ok(fake_recognized("middle", 12_200, 12_800)),
+                17 => {
+                    assert!(!cut.before && cut.after);
+                    Ok(fake_recognized("middle", 12_200, 12_800))
+                }
                 _ => panic!("unexpected window"),
             },
+            |cut, samples| cut == 2 * rate && samples.len() == 7 * rate,
+            None,
         )
         .unwrap()
         .unwrap();
@@ -1211,7 +1253,7 @@ mod tests {
                 &vec![0.5; RATE * 10],
                 RATE as u32,
                 |_| false,
-                |_| {
+                |_, _| {
                     Ok(Recognized {
                         text: String::new(),
                         words: vec![],
@@ -1219,6 +1261,7 @@ mod tests {
                         used_speaker_conditioning: true,
                     })
                 },
+                |_, _| false,
                 Some(&mut |words, samples| {
                     assert_eq!(samples.len(), RATE * 5);
                     assert_eq!(words[0].start_ms, 100);
@@ -1296,10 +1339,11 @@ mod tests {
             &full,
             rate,
             |_| false,
-            |tail| {
+            |tail, _| {
                 tail_len = tail.len();
                 Ok(fake_recognized("Merged cleanly.", 0, 1_000))
             },
+            |_, _| false,
             Some(&mut |_, _| None),
         )
         .expect("ok")

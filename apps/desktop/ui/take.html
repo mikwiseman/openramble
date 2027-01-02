@@ -311,7 +311,8 @@
       }
 
       function sayEnding({ ending }) {
-        const word = say.label(`take.${ending}`, { shortcut: say.say("key.paste") });
+        const key = ending === "missingWords" ? "recording.unfinished" : `take.${ending}`;
+        const word = say.label(key, { shortcut: say.say("key.paste") });
         el("word").textContent = word;
         el("caps").setAttribute("aria-label", word);
         announce(word);
@@ -411,7 +412,7 @@
         reeds.phase("listening", false);
       }
 
-      const needs = new Set(["noMicrophone", "microphonePermission", "voiceLocked", "voiceLockedHeld", "onlySilence", "failed", "failedHeld"]);
+      const needs = new Set(["missingWords", "noMicrophone", "microphonePermission", "voiceLocked", "voiceLockedHeld", "onlySilence", "failed", "failedHeld"]);
       // Nothing was written and nothing is wrong: no sign says that.
       const plain = new Set(["tooShort", "nothingToInsert", "nothingRecognized", "nothingRecognizedHeld"]);
       function drawEnding({ ending }) {

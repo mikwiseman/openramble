@@ -44,6 +44,8 @@ pub enum Outcome {
     /// The text was inserted, but the recording had hit the ceiling and was cut
     /// short. Worth saying, because the person's last words are missing.
     Truncated,
+    /// Some words were written, but a piece with speech stayed blank.
+    MissingWords,
     /// The words were recognized and could not be put into the other
     /// application. They wait on the take block, in full, with the reason.
     ///
