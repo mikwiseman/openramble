@@ -31,6 +31,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -734,7 +735,8 @@ class DictationController(
     }
 
     /** Recognition ended without words; [failure] says whether it was cut short or went wrong. */
-    private class RecognitionStopped(val failure: TakeFailure) : Exception()
+    private open class RecognitionStopped(val failure: TakeFailure) : Exception()
+    private class MissingSpeech(failure: TakeFailure) : RecognitionStopped(failure)
 
     suspend fun onModelReady(file: File?) {
         if (file == null) {
@@ -1325,6 +1327,22 @@ class DictationController(
         }
     }
 
+    private suspend fun retryBlank(
+        sound: LongSound, gain: Float, fromMicrophone: Boolean,
+        previous: String, from: Int, cut: Int, end: Int,
+    ): RecognizeResult? {
+        val heard = recoverPiece(
+            previous, from, cut, end,
+            read = { a, b -> sound.read(a, b).also { NativeBridge.raise(it, gain) } },
+            hasSpeech = engine::hasSpeechAfter,
+        ) { samples ->
+            val work = EngineWork(cutBefore = samples.size < end, cutAfter = end < sound.samples)
+            engine.recognize(samples, owner = work, fromMicrophone = fromMicrophone)
+        }
+        if (heard != null && heard.status != "ok") throw MissingSpeech(failureOf(heard.status))
+        return heard
+    }
+
     /** Recognizes [sound] from [from] on, and answers whether all of it was heard with the known voice in mind. */
     private suspend fun recognizeFrom(
         id: String,
@@ -1335,16 +1353,23 @@ class DictationController(
         fromMicrophone: Boolean,
         deviceUid: String?,
         gain: Float,
+        previous: Pair<Int, String>? = null,
     ): Boolean {
+        var before = previous
         val follows = fromMicrophone && settings.state.value.voiceLockEnabled && engine.hasSpeakerCond
         var allConditioned = true
         var anyChunk = false
         sound.pieces(from, follow = if (follows) { stretch -> speakerConditioning(stretch, deviceUid) } else null) { piece ->
             NativeBridge.raise(piece.samples, gain)
             val work = EngineWork(cutBefore = piece.from > 0, cutAfter = piece.to < sound.samples)
-            val res = engine.recognize(
+            var res = engine.recognize(
                 piece.samples, piece.voice, piece.voiceOverTime, owner = work, fromMicrophone = fromMicrophone,
             )
+            val last = before
+            if (last != null && res.status == "ok" && res.text.isBlank() && !res.usedSpeakerConditioning && !follows) {
+                res = retryBlank(sound, gain, fromMicrophone, last.second, last.first, piece.from, piece.to) ?: res
+            }
+            before = if (res.usedSpeakerConditioning) null else piece.from to res.text
             if (res.status != "ok") {
                 throw RecognitionStopped(failureOf(res.status))
             }
@@ -1542,9 +1567,19 @@ class DictationController(
                     val tailOk = runCatching {
                         usedSpeakerConditioning = parts.appendTo(
                             sound.samples, kept, tailStart, allText, allWords,
+                            retry = { text, start, cut, end ->
+                                retryBlank(sound, gain, fromMicrophone, text, start, cut, end)
+                            },
                         ) {
-                            recognizeFrom(id, sound, tailStart, allText, allWords, fromMicrophone, deviceUid, gain)
+                            val previous = if (kept > 0 && parts.conditioned.getOrNull(kept - 1) == false) {
+                                (tailStart - parts.sampleCounts[kept - 1]) to parts.texts[kept - 1]
+                            } else null
+                            recognizeFrom(id, sound, tailStart, allText, allWords, fromMicrophone, deviceUid, gain, previous)
                         }
+                    }.onFailure {
+                        currentCoroutineContext().ensureActive()
+                        // A failed recovery must not start over with the same pieces.
+                        if (it is MissingSpeech) throw it
                     }.isSuccess
                     if (tailOk) {
                         usedStreamed = true

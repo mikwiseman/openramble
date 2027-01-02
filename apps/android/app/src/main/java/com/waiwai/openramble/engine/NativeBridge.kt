@@ -115,6 +115,7 @@ object NativeBridge {
         ownerEmbedding: FloatArray,
         fddt: FloatArray,
     ): String
+    external fun nativeHasSpeechAfter(handle: Long, samples: FloatArray, cut: Int): Boolean
     external fun nativeIsQuietAfter(handle: Long, samples: FloatArray, cut: Int): Boolean
     external fun nativeProcessText(rawText: String, configJson: String): String
     external fun nativeOwnNames(takesJson: String): String
@@ -521,6 +522,18 @@ open class SpeechEngine {
             running.begin(null) { NativeBridge.nativeClearAbort(h) }
             try {
                 NativeBridge.nativeIsQuietAfter(h, samples, cut)
+            } finally {
+                running.end()
+            }
+        }
+    }
+
+    open suspend fun hasSpeechAfter(samples: FloatArray, cut: Int): Boolean = withContext(Dispatchers.Default) {
+        mutex.withLock {
+            val h = handle
+            if (h == 0L || !running.begin(null) { NativeBridge.nativeClearAbort(h) }) return@withLock false
+            try {
+                NativeBridge.nativeHasSpeechAfter(h, samples, cut)
             } finally {
                 running.end()
             }
