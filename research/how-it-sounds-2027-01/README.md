@@ -51,7 +51,7 @@ Taught by AVID, Emozionalmente, ProsodyEmoji (CC BY 4.0) and Common Voice (CC0).
 3. **The camera teaches the ear**, the bold idea: a head of one's own learns how this person's smile sounds. With a perfect camera it found 49 of 100, but marked 3.6 of 100 others, and was 2 points better than a head taught on strangers. Dead by its rule.
 4. **The strangers' head** from that test heard 47 of 100 smiles by sound, 0.8 of 100 false. Taught by free recordings instead, it fell to 20 of 100 and was right 69 of 100 times, so its final test was never read. Most of the 47 was one studio and twelve sentences.
 
-**The lesson in all four: acting is easy, ordinary life is not.** What is missing is not another model but recordings: people who dictate into their own camera, smile, don't smile and make faces, and agree that it may teach. Nothing free has that. About 20 people with a few minutes each would be a start. CREMA-D and the 137 people can't decide again.
+**The lesson in all four: acting is easy, ordinary life is not.** What is missing is not another model but recordings: people who dictate into their own camera, smile, don't smile and make faces, and agree that it may teach. Nothing free has that. [The plan for recording them](../smile-round-2027-01/PLAN.md) asks 24 people for 15 minutes each. CREMA-D and the 137 people can't decide again.
 
 ## What we take from the world
 
