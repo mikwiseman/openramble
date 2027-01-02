@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Der er intet at skrive endnu. Hold tasten nede, mens du taler.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble opfangede ingen ord. Prøv igen, lidt højere.";
 "Aim the microphones at me" = "Ret mikrofonerne mod mig";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Når du dikterer igen inden for fem minutter, hører din MacBook mere af dig og mindre af rummet.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Slås til sammen med »Kun mig«. Når du dikterer igen inden for fem minutter, hører din MacBook mere af dig og mindre af rummet.";
 "Without a sound it works only sometimes." = "Uden lyd virker det kun nogle gange.";
 "“%@” is on." = "»%@« er slået til.";
 "“%@” is off." = "»%@« er slået fra.";
@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Læs seks linjer, så Ramble kun skriver dine ord. Det tager cirka 40 sekunder.";
 "Start in one language and finish in another." = "Begynd på ét sprog, og slut på et andet.";
 "Point at the dictation window to see them." = "Peg på dikteringsvinduet for at se dem.";
+"Mark whispers in AI apps" = "Markér hvisken i AI-apps";
+"Adds a line under the text with the words you whispered." = "Tilføjer en linje under teksten med de ord, du hviskede.";
+"↳ whispered: %@" = "↳ hvisket: %@";
+"\"%@\"" = "»%@«";

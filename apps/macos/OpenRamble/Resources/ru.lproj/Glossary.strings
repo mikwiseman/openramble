@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Пока нечего записать. Держите клавишу, пока говорите.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble не разобрал слов. Попробуйте ещё раз, чуть громче.";
 "Aim the microphones at me" = "Направлять микрофоны на меня";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Когда вы диктуете снова в течение пяти минут, MacBook слышит вас громче, а комнату тише.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Включается вместе с «Только я». Когда вы диктуете снова в течение пяти минут, MacBook слышит вас громче, а комнату тише.";
 "Without a sound it works only sometimes." = "Без звука получается лишь иногда.";
 "“%@” is on." = "«%@» включено.";
 "“%@” is off." = "«%@» выключено.";
@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Прочитайте шесть строк, и Ramble будет записывать только ваши слова. Это займёт около 40 секунд.";
 "Start in one language and finish in another." = "Начните на одном языке, закончите на другом.";
 "Point at the dictation window to see them." = "Наведите указатель на окно диктовки, чтобы увидеть их.";
+"Mark whispers in AI apps" = "Отмечать шёпот в ИИ-приложениях";
+"Adds a line under the text with the words you whispered." = "Добавляет под текстом строку со словами, которые вы сказали шёпотом.";
+"↳ whispered: %@" = "↳ шёпотом: %@";
+"\"%@\"" = "«%@»";

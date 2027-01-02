@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Dar nėra ko užrašyti. Laikykite klavišą, kol kalbate.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble neišgirdo žodžių. Bandykite dar kartą, truputį garsiau.";
 "Aim the microphones at me" = "Nukreipti mikrofonus į mane";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Kai per penkias minutes vėl diktuojate, „MacBook“ geriau girdi jus ir mažiau kambarį.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Įsijungia kartu su „Tik aš“. Kai per penkias minutes vėl diktuojate, „MacBook“ geriau girdi jus ir mažiau kambarį.";
 "Without a sound it works only sometimes." = "Be garso pavyksta tik kartais.";
 "“%@” is on." = "„%@“ įjungta.";
 "“%@” is off." = "„%@“ išjungta.";
@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Perskaitykite šešias eilutes, kad „Ramble“ rašytų tik jūsų žodžius. Tai truks apie 40 sekundžių.";
 "Start in one language and finish in another." = "Pradėkite viena kalba ir baikite kita.";
 "Point at the dictation window to see them." = "Nukreipkite žymiklį į diktavimo langą, kad juos matytumėte.";
+"Mark whispers in AI apps" = "Žymėti šnabždesį DI programose";
+"Adds a line under the text with the words you whispered." = "Po tekstu prideda eilutę su žodžiais, kuriuos pasakėte pašnabždomis.";
+"↳ whispered: %@" = "↳ pašnabždomis: %@";
+"\"%@\"" = "„%@“";

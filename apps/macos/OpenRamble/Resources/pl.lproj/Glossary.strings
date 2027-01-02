@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Na razie nie ma czego zapisać. Trzymaj klawisz, gdy mówisz.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nie wychwycił żadnych słów. Spróbuj jeszcze raz, trochę głośniej.";
 "Aim the microphones at me" = "Skieruj mikrofony na mnie";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Gdy w ciągu pięciu minut dyktujesz ponownie, MacBook słyszy Cię głośniej, a pokój ciszej.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Włącza się razem z „Tylko ja”. Gdy w ciągu pięciu minut dyktujesz ponownie, MacBook słyszy Cię głośniej, a pokój ciszej.";
 "Without a sound it works only sometimes." = "Bez dźwięku udaje się to tylko czasami.";
 "“%@” is on." = "„%@” jest włączone.";
 "“%@” is off." = "„%@” jest wyłączone.";
@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Przeczytaj sześć linijek, by Ramble zapisywał tylko Twoje słowa. Zajmie to około 40 sekund.";
 "Start in one language and finish in another." = "Zacznij w jednym języku i skończ w drugim.";
 "Point at the dictation window to see them." = "Wskaż kursorem okno dyktowania, aby je zobaczyć.";
+"Mark whispers in AI apps" = "Oznaczaj szept w aplikacjach AI";
+"Adds a line under the text with the words you whispered." = "Dodaje pod tekstem wiersz ze słowami wypowiedzianymi szeptem.";
+"↳ whispered: %@" = "↳ szeptem: %@";
+"\"%@\"" = "„%@”";

@@ -79,6 +79,10 @@ the tail recognition call: `melMilliseconds`, `encodeMilliseconds`, and
 `lessonNotBetter`, `lessonTooLittle`, `lessonFailed`, `lessonStopped`). As
 before, no words, audio, frames, or device names can enter the journal.
 
+From 0.85.0, completed dictations also include `threeMicrophones`: `true` where
+the MacBook's three microphones made the take's sound, or a part of it. A yes or
+a no, so that the takes with them can be looked at beside the others.
+
 After 0.75.0, a dictation with the camera also writes `dictationLips`: whether
 the camera opened (`cameraOpen`, left out where the words were written before it
 had answered), how much of the time it saw a face (`facePercent`), how many

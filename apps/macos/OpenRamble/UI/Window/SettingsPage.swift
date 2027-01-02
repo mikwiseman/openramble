@@ -152,6 +152,7 @@ private struct SettingsRow: View {
         case .spaceAfter: turn(\.appendsTrailingSpace)
         case .soundWhenNotLanded: turn(\.soundsEnabled)
         case .sendIt: SendItRow(state: state)
+        case .whisperNote: WhisperNoteRow(state: state)
         case .callOffer: turn(\.detectCalls, L10n.mac("Nothing is recorded until you press Record."))
         case .knownVoices: KnownVoicesRow(state: state)
         case .videoQuality: VideoQualityRow(state: state)

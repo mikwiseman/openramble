@@ -277,6 +277,33 @@ final class DictationLogFileTests: XCTestCase {
         XCTAssertEqual(reread.data.split(separator: 10).count, 1, "the untouched line still exports")
     }
 
+    /// Whether the three microphones made a take's sound: a yes or a no and no word of it, so
+    /// that real takes can be looked at later.
+    func testCompletedDictationRecordsWhetherTheThreeMicrophonesWereUsed() throws {
+        let log = DictationLogFile(directory: root, enabled: true)
+        for isSeveral in [true, false] {
+            let recognition = try XCTUnwrap(DictationLogFile.Recognition(report: DictationSpeedReport(
+                toRecognizedText: .milliseconds(170),
+                phases: DictationPhaseBreakdown(
+                    captureFreeze: .milliseconds(12),
+                    enginePreparation: nil,
+                    recognition: .milliseconds(150),
+                    engineProcessing: .milliseconds(140),
+                    audioDuration: .seconds(4),
+                    severalMicrophones: isSeveral
+                )
+            )))
+            log.record(.dictationCompleted, milliseconds: 170, recognition: recognition)
+        }
+
+        let saved = log.snapshot()
+        XCTAssertFalse(saved.incomplete)
+        let lines = saved.data.split(separator: 10).map { String(decoding: $0, as: UTF8.self) }
+        XCTAssertEqual(lines.count, 2)
+        XCTAssertTrue(lines[0].contains("\"threeMicrophones\":true"), lines[0])
+        XCTAssertTrue(lines[1].contains("\"threeMicrophones\":false"), lines[1])
+    }
+
     func testSupportLogsDirectoryAndFilesAreExcludedFromBackupsAndHardenedOnOpen() throws {
         let log = DictationLogFile(directory: root, enabled: true)
         log.record(.dictationListening)

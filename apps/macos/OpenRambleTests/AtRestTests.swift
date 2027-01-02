@@ -86,7 +86,8 @@ final class AtRestTests: XCTestCase {
         state.voicePack.isMacBook = true
         XCTAssertEqual(state.early.rows(of: Self.resting, isMacBook: true).map(\.id), [])
         let found = Setting.matching(
-            Experiment.aimAtMe.title(.english), showsReadsMyLips: state.showsReadsMyLipsSetting, language: .english
+            Experiment.aimAtMe.title(.english), showsReadsMyLips: state.showsReadsMyLipsSetting,
+            atRest: Set(Self.resting.map(\.id)), language: .english
         )
         XCTAssertFalse(found.contains(.tryEarly), "Settings doesn't find them either")
         let letter = EarlyFeedback.letter(version: "1", system: "27.3", early: state.early, experiments: Self.resting)

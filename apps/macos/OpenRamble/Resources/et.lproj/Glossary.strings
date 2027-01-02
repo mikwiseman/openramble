@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Veel pole midagi kirjutada. Hoidke klahvi all, kuni räägite.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ei saanud sõnadest aru. Proovige uuesti, veidi valjemini.";
 "Aim the microphones at me" = "Suuna mikrofonid minu poole";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Kui dikteerite viie minuti jooksul uuesti, kuuleb MacBook teid rohkem ja ruumi vähem.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Lülitub sisse koos valikuga „Ainult mina“. Kui dikteerite viie minuti jooksul uuesti, kuuleb MacBook teid rohkem ja ruumi vähem.";
 "Without a sound it works only sometimes." = "Ilma hääleta õnnestub see ainult vahel.";
 "“%@” is on." = "„%@“ on sees.";
 "“%@” is off." = "„%@“ on väljas.";
@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Lugege kuus rida, et Ramble kirjutaks üles ainult teie sõnad. Selleks kulub umbes 40 sekundit.";
 "Start in one language and finish in another." = "Alustage ühes keeles ja lõpetage teises.";
 "Point at the dictation window to see them." = "Osutage dikteerimisaknale, et neid näha.";
+"Mark whispers in AI apps" = "Märgi sosin TI-rakendustes";
+"Adds a line under the text with the words you whispered." = "Lisab teksti alla rea sõnadega, mida te sosistasite.";
+"↳ whispered: %@" = "↳ sosinal: %@";
+"\"%@\"" = "„%@“";

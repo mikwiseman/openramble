@@ -142,7 +142,9 @@ for the check.
     early starts off in a normal build and on in a manually installed early
     build. Turn it off and reopen the early build. It must stay off.
     Where Aim the microphones at me is available, check that it keeps its
-    own setting when you turn early access off.
+    own setting when you turn early access off. On a MacBook that never
+    touched it, it is on exactly while Only me is on. Turn it off by hand,
+    then Only me off and on again. It must stay off.
 13. Press ⌃⌘R for the first time on a build that has never asked. Confirm the
     window opens and "Ready to record" appears once over the Record button.
     Cancel records nothing and it is asked again; Continue starts, macOS then

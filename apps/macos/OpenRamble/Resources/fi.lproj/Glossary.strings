@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Ei vielä mitään kirjoitettavaa. Pidä näppäintä painettuna, kun puhut.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble ei saanut sanoista selvää. Yritä uudelleen, hieman kovempaa.";
 "Aim the microphones at me" = "Suuntaa mikrofonit minuun";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Kun sanelet uudelleen viiden minuutin sisällä, MacBook kuulee sinua enemmän ja huonetta vähemmän.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Menee päälle yhdessä ”Vain minä” -valinnan kanssa. Kun sanelet uudelleen viiden minuutin sisällä, MacBook kuulee sinua enemmän ja huonetta vähemmän.";
 "Without a sound it works only sometimes." = "Ilman ääntä se onnistuu vain joskus.";
 "“%@” is on." = "”%@” on päällä.";
 "“%@” is off." = "”%@” on pois päältä.";
@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Lue kuusi riviä, jotta Ramble kirjoittaa vain sinun sanasi. Siihen menee noin 40 sekuntia.";
 "Start in one language and finish in another." = "Aloita yhdellä kielellä ja lopeta toisella.";
 "Point at the dictation window to see them." = "Osoita saneluikkunaa nähdäksesi ne.";
+"Mark whispers in AI apps" = "Merkitse kuiskaukset tekoälyapeissa";
+"Adds a line under the text with the words you whispered." = "Lisää tekstin alle rivin, jolla ovat kuiskaamasi sanat.";
+"↳ whispered: %@" = "↳ kuiskaten: %@";
+"\"%@\"" = "”%@”";

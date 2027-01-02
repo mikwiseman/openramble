@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Vēl nav ko pierakstīt. Turiet taustiņu, kamēr runājat.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nesadzirdēja vārdus. Mēģiniet vēlreiz, mazliet skaļāk.";
 "Aim the microphones at me" = "Pavērst mikrofonus pret mani";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Kad piecu minūšu laikā diktējat vēlreiz, MacBook dzird vairāk jūs un mazāk telpu.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Ieslēdzas kopā ar „Tikai es”. Kad piecu minūšu laikā diktējat vēlreiz, MacBook dzird vairāk jūs un mazāk telpu.";
 "Without a sound it works only sometimes." = "Bez skaņas tas izdodas tikai dažreiz.";
 "“%@” is on." = "„%@” ir ieslēgts.";
 "“%@” is off." = "„%@” ir izslēgts.";
@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Izlasiet sešas rindiņas, lai Ramble pierakstītu tikai jūsu vārdus. Tas aizņems apmēram 40 sekundes.";
 "Start in one language and finish in another." = "Sāciet vienā valodā un pabeidziet citā.";
 "Point at the dictation window to see them." = "Norādiet uz diktēšanas logu, lai tos redzētu.";
+"Mark whispers in AI apps" = "Atzīmēt čukstus MI lietotnēs";
+"Adds a line under the text with the words you whispered." = "Zem teksta pievieno rindu ar vārdiem, ko teicāt čukstus.";
+"↳ whispered: %@" = "↳ čukstus: %@";
+"\"%@\"" = "„%@”";

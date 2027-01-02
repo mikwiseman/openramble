@@ -92,6 +92,19 @@ Every dictation starts with a capital letter, in every app. Fillers and repeats 
 
 **Want to write the words “Send it”?** On Mac, if you say “Quote this. Send it.”, Ramble types both sentences and leaves the draft open. If you mean to send, use “It’s ready. Send it.” in an app where sending is on. If you never want Ramble to press Return in a chat app, leave that app off in Settings.
 
+**Want an AI to know what you whispered?** On Mac, choose Claude, ChatGPT, Cursor, Antigravity or Windsurf in Settings → Advanced → Mark whispers in AI apps. It is off until you choose one. Then say “Write a caption” aloud, whisper “my toes are still numb”, and Ramble adds a line under your text:
+
+```
+Write a caption. My toes are still numb.
+↳ whispered: "My toes are still numb"
+```
+
+- In Cursor, Antigravity, Windsurf and the ChatGPT app with Codex, the note follows your text on the same line, because a line break could run a command there.
+- If you whisper several whole dictations in a row, only the first one gets the note.
+- With a note, Ramble leaves the draft open, even if you said “Send it”.
+- The note goes only into that app. Your list of dictations and **Copy** have just your words.
+- Where Ramble isn't sure which words you whispered, it adds nothing.
+
 You can also just correct yourself. "Let's meet Tuesday, no, Wednesday" becomes "Let's meet Wednesday". It works for one day, month or number at a time. If you correct a whole range such as "from 3 to 5", or it is not clear what you changed, Ramble keeps every word.
 
 Spoken addresses are written as addresses: "john dot smith at example dot com" becomes john.smith@example.com. Ordinary uses of "at" stay.

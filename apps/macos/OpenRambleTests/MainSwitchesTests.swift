@@ -479,6 +479,75 @@ final class MainSwitchesTests: XCTestCase {
         XCTAssertTrue(state.isOn(.lips))
     }
 
+    /// The page, the recognizers and the microphones have to agree, also right after a switch.
+    func testTheMicrophonesAreAimedWithOnlyMe() async throws {
+        try XCTSkipUnless(EarlyAccess.isOffered)
+        let state = try await makeState(), microphones = OreThreeMicProvider(isEnabled: { false })
+        state.voicePack.isMacBook = true
+        // It opens nothing here: this one only remembers whether it was told of a voice.
+        state.threeMicProvider = microphones
+        func isAimed() -> [Bool] {
+            [state.isTrying(.aimAtMe), EarlyAccess(in: harness.defaults, atRest: []).tries(
+                .aimAtMe, onlyMe: microphones.knowsVoice, isMacBook: true
+            )]
+        }
+        XCTAssertEqual(isAimed(), [false, false], "everybody is written")
+        state.voiceLockEnabled = true
+        XCTAssertEqual(isAimed(), [true, true])
+        XCTAssertNil(state.early.choices[Experiment.aimAtMe.id], "nothing is chosen in their name")
+        state.voicePack.isMacBook = false
+        XCTAssertFalse(state.isTrying(.aimAtMe))
+        state.voicePack.isMacBook = true
+        state.voiceLockEnabled = false
+        XCTAssertEqual(isAimed(), [false, false])
+
+        state.early.choices[Experiment.aimAtMe.id] = false
+        state.voiceLockEnabled = true
+        XCTAssertEqual(isAimed(), [false, false], "their own no stays")
+        state.early.choices[Experiment.aimAtMe.id] = true
+        state.voiceLockEnabled = false
+        XCTAssertEqual(isAimed(), [true, true], "and so does their yes")
+    }
+
+    /// The same with the app's own microphones and the network that ships: "Only me" on aims the
+    /// next take, off takes that back, and a choice made by hand stays.
+    func testTheAppsOwnMicrophonesAimWithOnlyMe() async throws {
+        try XCTSkipUnless(EarlyAccess.isOffered && ThisMac.isMacBook, "only a MacBook with Apple silicon aims")
+        try XCTSkipUnless(OreKeeper.openBundled() != nil, "this build has no network to aim with")
+        let state = try await makeState()
+        let microphones = try XCTUnwrap(AppEnvironment.threeMicrophones(
+            isEnabled: { false }, atRest: [], defaults: harness.defaults
+        ))
+        state.voicePack.isMacBook = true
+        state.threeMicProvider = microphones
+        func aims(_ expected: Bool, _ why: String, line: UInt = #line) async throws {
+            // The network is read when somebody first asks for it.
+            for _ in 0..<400 where microphones.aims() != expected { try await Task.sleep(for: .milliseconds(25)) }
+            XCTAssertEqual(microphones.aims(), expected, why, line: line)
+        }
+        try await aims(false, "everybody is written")
+        state.voiceLockEnabled = true
+        try await aims(true, "on with Only me")
+        state.voiceLockEnabled = false
+        try await aims(false, "and off with it")
+        state.early.choices[Experiment.aimAtMe.id] = false
+        state.voiceLockEnabled = true
+        try await aims(false, "their own no stays")
+        state.early.choices[Experiment.aimAtMe.id] = true
+        state.voiceLockEnabled = false
+        try await aims(true, "and so does their yes")
+    }
+
+    /// Without a voice that Ramble knows, "Only me" leaves nobody out, and nothing is aimed.
+    func testWithoutAVoiceNothingIsAimed() async throws {
+        let state = try await makeState(knowsVoice: false), microphones = OreThreeMicProvider(isEnabled: { false })
+        state.voicePack.isMacBook = true
+        state.threeMicProvider = microphones
+        state.voiceLockEnabled = true
+        XCTAssertFalse(state.isTrying(.aimAtMe))
+        XCTAssertFalse(microphones.knowsVoice)
+    }
+
     /// The lesson learns how the microphone hears them. After a dictation it would get three of them.
     func testALessonHearsOneMicrophone() async throws {
         let state = try await makeState(), microphones = OreThreeMicProvider(isEnabled: { true })

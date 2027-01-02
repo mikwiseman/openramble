@@ -3494,7 +3494,8 @@ private final class RecordingContext: @unchecked Sendable {
     let fallbackSeam: RecordingFallbackSeam
     let seamClock: RecordingSeamClock
     let pauseGate: CapturePauseGate
-    let isThreeMicFeatureEnabled: Bool
+    private let isThreeMicTake: OSAllocatedUnfairLock<Bool>
+    var isThreeMicFeatureEnabled: Bool { isThreeMicTake.withLock { $0 } }
     let threeMicSeal = ThreeMicTakeSeal()
     let makeHandler: @Sendable (AVAudioConverter?, Bool, MicrophoneKind) -> StampedCaptureHandler
     let onLost: @Sendable () -> Void
@@ -3818,7 +3819,7 @@ private final class RecordingContext: @unchecked Sendable {
         fallbackSeam: RecordingFallbackSeam,
         seamClock: RecordingSeamClock,
         pauseGate: CapturePauseGate,
-        isThreeMicFeatureEnabled: Bool,
+        isThreeMicTake: OSAllocatedUnfairLock<Bool>,
         makeHandler: @escaping @Sendable (AVAudioConverter?, Bool, MicrophoneKind) -> StampedCaptureHandler,
         onLost: @escaping @Sendable () -> Void
     ) {
@@ -3827,7 +3828,7 @@ private final class RecordingContext: @unchecked Sendable {
         self.fallbackSeam = fallbackSeam
         self.seamClock = seamClock
         self.pauseGate = pauseGate
-        self.isThreeMicFeatureEnabled = isThreeMicFeatureEnabled
+        self.isThreeMicTake = isThreeMicTake
         self.makeHandler = makeHandler
         self.onLost = onLost
         self.id = id
@@ -4842,7 +4843,9 @@ public actor MicrophoneCapture: AudioCapturing {
         let wantsWhisperOwnerRaw = threeMicProvider?.isWhisperOwnerEnabled() == true
         let activeThreeMicProvider: (any ThreeMicCaptureProvider)? =
             (wantsThreeMicJoin || wantsWhisperOwnerRaw) ? threeMicProvider : nil
-        let isThreeMicEnabled = activeThreeMicProvider != nil
+        // A take that begins on another microphone than the MacBook's own is an ordinary one,
+        // whatever was wanted when the key went down.
+        let isThreeMicTake = OSAllocatedUnfairLock(initialState: activeThreeMicProvider != nil)
         let sampleObserver = sampleObserver
         sampleObserver.reset()
         let pauseGate = CapturePauseGate(seamSamples: pauseSeamSamples)
@@ -4963,7 +4966,7 @@ public actor MicrophoneCapture: AudioCapturing {
                             for i in heard.indices { heard[i] = ThreeMicSettings.raised(heard[i]) }
                         }
                         let at = ContinuousClock.now
-                        guard isThreeMicEnabled else {
+                        guard isThreeMicTake.withLock({ $0 }) else {
                             return commitConverted(
                                 heard, frame, at, at, bufferHostSeconds, bufferRawHostSeconds, true, pauseStamp, true, wake, true
                             )
@@ -5299,7 +5302,7 @@ public actor MicrophoneCapture: AudioCapturing {
             fallbackSeam: fallbackSeam,
             seamClock: seamClock,
             pauseGate: pauseGate,
-            isThreeMicFeatureEnabled: activeThreeMicProvider != nil,
+            isThreeMicTake: isThreeMicTake,
             makeHandler: makeHandler,
             onLost: onLost
         )
@@ -5401,6 +5404,7 @@ public actor MicrophoneCapture: AudioCapturing {
                 }
                 let heardAHole: @Sendable () -> Void = { MicrophoneOwner.shared.heardAHole() }
                 continuity.begin(with: microphone.kind, onHole: microphone is ThreeMicCaptureInput ? heardAHole : nil)
+                isThreeMicTake.withLock { $0 = activeThreeMicProvider != nil && microphone.kind == .builtIn }
                 let handler: StampedCaptureHandler
                 if let provider = activeThreeMicProvider,
                    let tagged = microphone as? any ThreeMicTaggedCaptureInput,
@@ -5514,12 +5518,12 @@ public actor MicrophoneCapture: AudioCapturing {
                     // opener while a call or recent teardown still holds 3 raw
                     // built-in channels, apply the built-in reference gain once.
                     let raiseRawBuiltIn = ThreeMicSettings.shouldRaiseRawBuiltInFallback(
-                        isFeatureEnabled: activeThreeMicProvider != nil,
+                        isFeatureEnabled: isThreeMicTake.withLock { $0 },
                         microphoneKind: microphone.kind,
                         channelCount: Int(inputFormat.channelCount),
                         sampleRate: inputFormat.sampleRate
                     )
-                    if activeThreeMicProvider != nil {
+                    if isThreeMicTake.withLock({ $0 }) {
                         microphone.enableRouteChangeWatching(resolvePreferredDevice: resolvePreferred)
                     }
                     handler = makeHandler(converter, raiseRawBuiltIn, microphone.kind)

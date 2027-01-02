@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Zatiaľ nie je čo zapísať. Držte kláves, kým hovoríte.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble nezachytil žiadne slová. Skúste to znova, trochu hlasnejšie.";
 "Aim the microphones at me" = "Namieriť mikrofóny na mňa";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Keď do piatich minút diktujete znova, MacBook počuje viac vás a menej miestnosť.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Zapne sa spolu s „Len ja“. Keď do piatich minút diktujete znova, MacBook počuje viac vás a menej miestnosť.";
 "Without a sound it works only sometimes." = "Bez hlasu to funguje len niekedy.";
 "“%@” is on." = "„%@“ je zapnuté.";
 "“%@” is off." = "„%@“ je vypnuté.";
@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Prečítajte šesť riadkov, aby Ramble zapisoval len vaše slová. Trvá to asi 40 sekúnd.";
 "Start in one language and finish in another." = "Začnite v jednom jazyku a skončite v druhom.";
 "Point at the dictation window to see them." = "Ukážte na okno diktovania, aby ste ich videli.";
+"Mark whispers in AI apps" = "Označovať šepot v AI aplikáciách";
+"Adds a line under the text with the words you whispered." = "Pridá pod text riadok so slovami, ktoré ste zašepkali.";
+"↳ whispered: %@" = "↳ šeptom: %@";
+"\"%@\"" = "„%@“";

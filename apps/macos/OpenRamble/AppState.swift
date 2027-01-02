@@ -471,14 +471,17 @@ public struct AppEnvironment {
     /// What opens the MacBook's three microphones, or nil while they rest: then a take, spoken
     /// or whispered, goes the ordinary way with nothing of it beside it.
     static func threeMicrophones(
-        isEnabled: @escaping @Sendable () -> Bool, atRest: Set<String> = Experiment.atRest
+        isEnabled: @escaping @Sendable () -> Bool, atRest: Set<String> = Experiment.atRest,
+        defaults: UserDefaults = .standard
     ) -> OreThreeMicProvider? {
         guard !atRest.contains(Experiment.aimAtMe.id) else { return nil }
+        // Foundation's settings may be read from any thread.
+        nonisolated(unsafe) let defaults = defaults
         return OreThreeMicProvider(
             isEnabled: isEnabled,
-            joinMode: { ThreeMicSettings.joinMode(in: .standard) },
-            isWhisperOwnerEnabled: { EarlyAccess(in: .standard, atRest: atRest).tries(.whisperOwner) },
-            aimsAtMe: { EarlyAccess(in: .standard, atRest: atRest).tries(.aimAtMe) }
+            joinMode: { ThreeMicSettings.joinMode(in: defaults) },
+            isWhisperOwnerEnabled: { EarlyAccess(in: defaults, atRest: atRest).tries(.whisperOwner) },
+            aimsAtMe: { EarlyAccess(in: defaults, atRest: atRest).tries(.aimAtMe, onlyMe: $0) }
         )
     }
 
@@ -2032,7 +2035,9 @@ public final class AppState {
         }
     }
 
-    func isTrying(_ experiment: Experiment) -> Bool { early.tries(experiment) }
+    func isTrying(_ experiment: Experiment) -> Bool {
+        early.tries(experiment, onlyMe: isVoiceLockActive, isMacBook: voicePack.isMacBook)
+    }
 
     public var autoPauseMedia: Bool {
         didSet {
@@ -2067,6 +2072,14 @@ public final class AppState {
             if let data = try? JSONEncoder().encode(sendItPolicy) {
                 defaults.set(data, forKey: RoadmapKeys.sendItPolicy)
             }
+        }
+    }
+
+    /// The AI apps that are told which words were whispered. None: nobody listens for a whisper.
+    public var whisperNotePolicy: WhisperNotePolicy {
+        didSet {
+            guard oldValue != whisperNotePolicy, let data = try? JSONEncoder().encode(whisperNotePolicy) else { return }
+            defaults.set(data, forKey: RoadmapKeys.whisperNotePolicy)
         }
     }
 
@@ -2900,6 +2913,7 @@ public final class AppState {
         translateTargetLanguage = environment.defaults.string(forKey: RoadmapKeys.translateTargetLanguage)
             ?? SettingsDefaults.translateTargetLanguage
         sendItPolicy = SendItTargetPolicy.saved(in: environment.defaults)
+        whisperNotePolicy = WhisperNotePolicy.saved(in: environment.defaults)
         if environment.defaults.object(forKey: RoadmapKeys.momentFlagShortcut) == nil {
             momentFlagShortcut = SettingsDefaults.momentFlagShortcut
         } else {
@@ -3490,6 +3504,7 @@ public final class AppState {
                 }
             }
             controller.soundFollower = { [weak self] in self?.voiceAhead() }
+            controller.whisperNotes = whisperNotes()
             controller.onMicrophoneAwake = { [weak self] in
                 self?.microphoneHears = true
                 self?.turnSoundDown()
@@ -10909,9 +10924,9 @@ public final class AppState {
             && diarizationModelDirectory != nil && !readyProfiles.isEmpty
         threeMicProvider?.knowsVoice = hasVoice
         threeMicProvider?.hearsOneMicrophone = isReadingLines
-        // Switched off within the minute after a take, or a lesson has begun: the ordinary
-        // microphone comes back now.
-        if !isTrying(.aimAtMe) || isReadingLines {
+        // It or "Only me" was switched off soon after a take, or a lesson has begun: the
+        // ordinary microphone comes back now.
+        if threeMicProvider?.aims() != true || isReadingLines {
             MicrophoneCapture.stopWantingThreeMicrophones()
         }
         threeMicProvider?.prepareToAim { [weak provider = threeMicProvider] in

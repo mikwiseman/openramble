@@ -853,6 +853,9 @@ public final class DictationController {
     /// Who hears a take while it is spoken, to work ahead. Asked once for every
     /// take that has the recognizer to itself.
     public var soundFollower: (@MainActor () -> (any TakeSoundFollowing)?)?
+    /// The line under words that were whispered, for the apps the person picked.
+    /// Without it nobody listens for a whisper.
+    public var whisperNotes: WhisperNoteSource?
     public var onVoiceCleaner: (@MainActor (VoiceCleanerReport) -> Void)?
 
     /// What a take that reached `onTakeFinished` says as it ends.
@@ -1230,6 +1233,9 @@ public final class DictationController {
     /// the microphone remained on, and there was nothing to get out of it.
     /// The running take's scope (identity, shared optional deadline, and cancellation).
     private var currentTake: TakeScope?
+    private var whisperStreak = WhisperStreak()
+    /// What the sound of the running take says about whispering, once that is known.
+    var whispers: ReadyLatch<WhisperedParts?>? { currentTake?.whispers }
     private var currentSession: DictationSessionID? {
         get { currentTake?.id }
     }
@@ -3821,6 +3827,7 @@ public final class DictationController {
             ? min(optionalEnd, releasedAt.advanced(by: OverlappedStreamPolicy.postKeyUpBudget))
             : nil
         takeFollower?.takeIsOver()
+        if transformBeforeInsert == nil { whisperNotes?.listen(to: bufferedSamples, of: scope, for: targetApplication) }
         earlyReadings?.english?.takeIsOver(count: bufferedSamples?.count)
         // Short takes go to the helpers whole. File-only takes and helpers
         // switched off during capture no longer need the early work.
@@ -4394,7 +4401,8 @@ public final class DictationController {
                 }(),
                 lostAudio: recording.lostAudio,
                 audioDuration: .seconds(recognized.audioDuration),
-                streamedSegments: streamedSegmentCount
+                streamedSegments: streamedSegmentCount,
+                severalMicrophones: recording.holdsSeveralMicrophones
             )
         }
 
@@ -6326,8 +6334,12 @@ public final class DictationController {
                     onLastLanguage?(nextLanguage)
                 }
             }
+            let whispered = transformed ? nil : whisperLine(
+                under: finalOutput.text, words: effectiveWords, of: scope, from: microphone, for: insertionTarget
+            )
             let outcome = await insert(
                 finalOutput,
+                note: whispered?.line,
                 provenance: run.provenance,
                 recognizedAt: recognizedAt,
                 microphoneStartup: microphoneStartup,
@@ -6343,6 +6355,9 @@ public final class DictationController {
                 wordsDidNotLand = notice.wordsDidNotLand
             } else {
                 wordsDidNotLand = false
+            }
+            if let whispered, !wordsDidNotLand, case .ended = outcome {
+                whisperStreak.landed(isWhole: whispered.isWhole, at: monotonicNow(), on: microphone)
             }
             if !isInUnasked, recognized.usedSpeakerConditioning, !finalOutput.text.isEmpty,
                isCurrent(session), !isRunningTakeDeleted, let voiceReading {
@@ -6812,8 +6827,24 @@ public final class DictationController {
         }
     }
 
+    /// The line for the words that go in now, and whether the whole take was whispered.
+    /// Nil where the app gets none, or where nobody knows yet how the take was said.
+    private func whisperLine(
+        under text: String, words: [ASRResult.Word], of take: TakeScope, from microphone: TakeMicrophone?,
+        for target: TargetApplication?
+    ) -> (line: String?, isWhole: Bool)? {
+        guard let whisperNotes, whisperNotes.isWanted(target), let sound = take.whispers?.currentValue ?? nil else { return nil }
+        let note = WhisperNote(text: text, words: words, sound: sound)
+        let isWhole = note?.isWhole ?? sound.isWhole
+        guard let note, !isWhole || !whisperStreak.isInOne(at: monotonicNow(), on: microphone) else { return (nil, isWhole) }
+        return (whisperNotes.line(note, text), isWhole)
+    }
+
+    /// `note` goes in under the words, and nowhere else: not into what waits for the
+    /// person, not into what is counted, kept or learned from.
     private func insert(
         _ output: TextPipeline.Output,
+        note: String? = nil,
         provenance: PipelineProvenance,
         recognizedAt: ContinuousClock.Instant,
         microphoneStartup: Duration?,
@@ -6832,10 +6863,11 @@ public final class DictationController {
         let marks: InsertionMarks
         do {
             let inserter = inserter
-            let deadline = insertionDeadline + inserter.extraTime(for: output.text, into: target)
+            let written = note.map { WhisperNote.text(output.text, with: $0, in: target) } ?? output.text
+            let deadline = insertionDeadline + inserter.extraTime(for: written, into: target)
             marks = try await withInsertionDeadline(deadline, for: session) {
                 guard let takesWords = target?.takesWords else {
-                    return try await inserter.insertReportingMarks(output.text, into: target)
+                    return try await inserter.insertReportingMarks(written, into: target)
                 }
                 try await takesWords(output.text)
                 return InsertionMarks()
@@ -6866,8 +6898,8 @@ public final class DictationController {
 
         // The click is parsed separately from the insertion intentionally. These are different
         // system calls, and the second one fails when the first one is alive - for example,
-        // when the user never released the modifier.
-        if output.command == .pressReturn, target?.takesWords == nil {
+        // when the user never released the modifier. A note is read before it is sent.
+        if output.command == .pressReturn, note == nil, target?.takesWords == nil {
             do {
                 let inserter = inserter
                 try await withInsertionDeadline(returnDeadline, for: session) {

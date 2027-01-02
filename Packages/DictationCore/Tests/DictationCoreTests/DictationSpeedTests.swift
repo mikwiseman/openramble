@@ -187,6 +187,50 @@ final class DictationPhaseBreakdownTests: XCTestCase {
     }
 }
 
+// MARK: - The three microphones
+
+/// The journal is where real takes are looked at later, to see whether three microphones help.
+@MainActor
+final class DictationSeveralMicrophonesReportTests: XCTestCase {
+    private actor Capture: AudioCapturing {
+        let isSeveral: Bool
+        private let file = URL(fileURLWithPath: "/tmp/speed-several-test.wav")
+
+        init(isSeveral: Bool) { self.isSeveral = isSeveral }
+
+        func startRecording() async throws -> URL { file }
+        func stopRecording() async throws -> (url: URL, duration: TimeInterval) { (file, 2) }
+        func freezeRecording() async throws -> CapturedRecording {
+            var recording = CapturedRecording(url: file, duration: 2)
+            recording.holdsSeveralMicrophones = isSeveral
+            return recording
+        }
+        func abortRecording() async {}
+    }
+
+    func testTheReportSaysWhetherSeveralMicrophonesMadeTheSound() async throws {
+        for isSeveral in [true, false] {
+            var report: DictationSpeedReport?
+            let controller = DictationController(
+                capture: Capture(isSeveral: isSeveral),
+                transcribe: { _ in ASRResult(text: "words", audioDuration: 2, processingDuration: 0.05) },
+                inserter: FakeInserter(),
+                overlay: FakeOverlay(),
+                sounds: FakeSounds()
+            )
+            controller.onSpeed = { report = $0 }
+
+            controller.begin(handsFree: false, isEnabled: true, isModelReady: true)
+            for _ in 0..<2_000 where report == nil {
+                if controller.state == .listening { controller.stop() }
+                try? await Task.sleep(for: .milliseconds(5))
+            }
+
+            XCTAssertEqual(try XCTUnwrap(report?.phases).severalMicrophones, isSeveral)
+        }
+    }
+}
+
 // MARK: - Waiting for the model
 
 /// The panel is the only feedback channel during dictation. A stop-time model

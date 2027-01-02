@@ -87,6 +87,8 @@ final class DictationLogFile: @unchecked Sendable {
         /// The rate the device itself delivered, in Hz, before the conversion
         /// to 16 kHz: a Bluetooth headset's call profile shows here.
         var microphoneSampleRate: Int? = nil
+        /// Did the MacBook's three microphones make the take's sound, or a part of it?
+        var threeMicrophones: Bool? = nil
     }
 
     static func milliseconds(_ seconds: Double) -> Int? {
@@ -360,7 +362,8 @@ extension DictationLogFile.Recognition {
             engineIdleSeconds: paging?.engineIdle.map { Int($0.components.seconds) },
             lostAudioMilliseconds: phases.lostAudio.flatMap { ms($0.appSeconds) },
             microphoneKind: report.microphone?.kind,
-            microphoneSampleRate: report.microphone.flatMap { Int(exactly: $0.sampleRate.rounded()) }
+            microphoneSampleRate: report.microphone.flatMap { Int(exactly: $0.sampleRate.rounded()) },
+            threeMicrophones: phases.severalMicrophones
         )
     }
 }

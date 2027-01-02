@@ -625,7 +625,7 @@ struct EarlyRow: View {
         let system = ProcessInfo.processInfo.operatingSystemVersion
         NSWorkspace.shared.open(EarlyFeedback.letter(
             version: VersionRow.number, system: "\(system.majorVersion).\(system.minorVersion)",
-            early: state.early, experiments: experiments
+            early: state.early, onlyMe: state.isVoiceLockActive, experiments: experiments
         ))
     }
 }

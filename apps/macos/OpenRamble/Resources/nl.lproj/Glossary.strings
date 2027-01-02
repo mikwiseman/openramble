@@ -599,7 +599,7 @@
 "Nothing to write yet. Hold the key while you speak." = "Nog niets om op te schrijven. Houd de toets ingedrukt terwijl je praat.";
 "Ramble didn’t catch any words. Try again, a little louder." = "Ramble heeft geen woorden verstaan. Probeer het opnieuw, iets harder.";
 "Aim the microphones at me" = "Microfoons op mij richten";
-"When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Als je binnen vijf minuten weer dicteert, hoort je MacBook meer van jou en minder van de kamer.";
+"Turns on together with “Only me”. When you dictate again within five minutes, your MacBook hears more of you and less of the room." = "Gaat aan samen met “Alleen ik”. Als je binnen vijf minuten weer dicteert, hoort je MacBook meer van jou en minder van de kamer.";
 "Without a sound it works only sometimes." = "Zonder geluid lukt het maar soms.";
 "“%@” is on." = "“%@” staat aan.";
 "“%@” is off." = "“%@” staat uit.";
@@ -647,3 +647,7 @@
 "Read six lines so Ramble can write just your words. About 40 seconds." = "Lees zes regels zodat Ramble alleen jouw woorden opschrijft. Dat duurt zo’n 40 seconden.";
 "Start in one language and finish in another." = "Begin in de ene taal en eindig in de andere.";
 "Point at the dictation window to see them." = "Wijs het dicteervenster aan om ze te zien.";
+"Mark whispers in AI apps" = "Markeer gefluister in AI-apps";
+"Adds a line under the text with the words you whispered." = "Zet onder de tekst een regel met de woorden die je fluisterde.";
+"↳ whispered: %@" = "↳ gefluisterd: %@";
+"\"%@\"" = "“%@”";
