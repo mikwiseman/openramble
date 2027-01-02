@@ -2,7 +2,7 @@
 // anything, and a way to give away what was said. One page that shows one thing
 // at a time.
 
-import { change, el, fill, pill, question, SVG } from "./dom.js";
+import { change, el, fill, languageTabs, pill, question, SVG } from "./dom.js";
 import { play } from "./game/play.js";
 import { postcard } from "./game/postcard.js";
 import { GUESTS, PAGES, result } from "./game/rules.js";
@@ -96,8 +96,12 @@ addEventListener("keydown", (event) => {
   foot.querySelector(".is-ink:not(:disabled), .is-next")?.click();
 });
 
-const tabs = (again) => el("div", { class: "tabs" }, [["ru", "Русский"], ["en", "English"]].map(([one, words]) =>
-  el("button", { type: "button", class: "tab", lang: one, "aria-pressed": String(one === language), onclick: async () => { speak(one); me.language = one; await keep.savePerson(me); again(); } }, words)));
+const tabs = (again) => languageTabs(language, async (one) => {
+  speak(one);
+  me.language = one;
+  await keep.savePerson(me);
+  again();
+});
 
 /** While a person reads or talks the screen stays on. */
 async function stayAwake(on) {

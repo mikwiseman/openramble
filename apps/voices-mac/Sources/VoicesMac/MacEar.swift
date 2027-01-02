@@ -24,7 +24,9 @@ public final class MacEar: Ear {
     private var watches: [() -> Void] = []
     private let queue = DispatchQueue(label: "voices.ear", qos: .userInteractive)
 
-    public init() {}
+    private let usesThree: Bool
+
+    public init(usesThree: Bool = true) { self.usesThree = usesThree }
 
     public func open(hear: @escaping @Sendable (Data, Double) -> Void, lost: @escaping @MainActor () -> Void) async throws -> Shape {
         close()
@@ -34,7 +36,7 @@ public final class MacEar: Ear {
         guard isAllowed else { throw EarTrouble.notAllowed }
         guard let input = Self.defaultInput() else { throw EarTrouble.notFound }
         device = input
-        if Self.isBuiltIn(input) { await askForThree(mine) }
+        if usesThree && Self.isBuiltIn(input) { await askForThree(mine) }
         guard mine == turn else { throw EarTrouble.broken }
         do {
             return try listen(hear: hear, lost: lost)

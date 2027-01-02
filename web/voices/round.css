@@ -1,4 +1,4 @@
-/* What only the whisper round has: the mirror, and the track for the phone's volume. */
+/* The two filmed rounds share a mirror. Only Whisper uses the volume track. */
 
 .mirror { width: 116px; height: 116px; border-radius: 50%; background: var(--well); box-shadow: 0 0 0 calc(3px + var(--loud, 0) * 6px) var(--well-hi); }
 .mirror canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }

@@ -15,7 +15,7 @@ const ask = (what) => shell.postMessage(what).catch((error) => { throw Object.as
  * The Mac's microphones, as whole 24 bit samples with the channels side by side.
  * They come as the body of an answer that ends when the microphone does. `hear` also
  * learns in how many frames one of them hit the end of its scale. With
- * `isSeen` the camera opens as well, which only the whisper round's app may do.
+ * `isSeen` the camera opens as well, which only the two filmed rounds may do.
  */
 export async function listen(hear, gone, isSeen) {
   // The three are quieter than the sound a Mac usually gives: `lift` dB are added to what is measured, never to what is kept.

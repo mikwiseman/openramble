@@ -2,8 +2,8 @@
 // on, and everybody sees by themselves whether their mouth is in it. The rim
 // grows with the whisper, and is red while something is recorded.
 
-import { el } from "../dom.js";
-import { look } from "../shell.js";
+import { el } from "./dom.js";
+import { look } from "./shell.js";
 
 /** So many milliseconds between two pictures. */
 const EVERY = 90;

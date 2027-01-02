@@ -11,13 +11,13 @@ final class FilmWriter {
     private var looks = 0
     private var faces = 0
 
-    init(file: URL, width: Int, height: Int) throws {
+    init(file: URL, width: Int, height: Int, bitRate: Int = 2_500_000) throws {
         size = CGSize(width: width, height: height)
         writer = try AVAssetWriter(url: file, fileType: .mp4)
         input = AVAssetWriterInput(mediaType: .video, outputSettings: [
             AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: width, AVVideoHeightKey: height,
-            // Lips are small and quick: more than a film for people needs, and still a third of a megabyte a second.
-            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 2_500_000, AVVideoMaxKeyFrameIntervalKey: 30],
+            // Talk has up to 450 seconds of free speech besides its sentences.
+            AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: bitRate, AVVideoMaxKeyFrameIntervalKey: 30],
         ])
         input.expectsMediaDataInRealTime = true
         guard writer.canAdd(input) else { throw EyeTrouble.broken }
