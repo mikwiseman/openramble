@@ -1,0 +1,342 @@
+{
+ "en00_clean": {
+  "text": "Please send the invoice to the finance team by Friday afternoon.",
+  "sec": 0.59
+ },
+ "en00_snr10": {
+  "text": "Please send the invoice to the finance team by Friday afternoon.",
+  "sec": 0.15
+ },
+ "en00_snr0": {
+  "text": "Please send the invoice to the finance team by Friday afternoon.",
+  "sec": 0.15
+ },
+ "en00_snr-5": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this summer",
+  "sec": 0.16
+ },
+ "en00_bgonly": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this sum.",
+  "sec": 0.16
+ },
+ "en01_clean": {
+  "text": "The meeting moved to 3:30 so we can review the budget together.",
+  "sec": 0.16
+ },
+ "en01_snr10": {
+  "text": "The meeting moved to 3:30 so we can review the budget together.",
+  "sec": 0.15
+ },
+ "en01_snr0": {
+  "text": "",
+  "sec": 0.15
+ },
+ "en01_snr-5": {
+  "text": "So then the waiter came back and told us the kitchen was closed",
+  "sec": 0.15
+ },
+ "en01_bgonly": {
+  "text": "So then the waiter came back and told us the kitchen was closed, which was strange because",
+  "sec": 0.15
+ },
+ "en02_clean": {
+  "text": "Remind me to buy milkbread and two dozen eggs on the way home.",
+  "sec": 0.15
+ },
+ "en02_snr10": {
+  "text": "Remind me to buy milkbread and two dozen eggs on the way home.",
+  "sec": 0.15
+ },
+ "en02_snr0": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this",
+  "sec": 0.15
+ },
+ "en02_snr-5": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this",
+  "sec": 0.15
+ },
+ "en02_bgonly": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this",
+  "sec": 0.15
+ },
+ "en03_clean": {
+  "text": "Our new release fixes the crash that happened when the file was empty.",
+  "sec": 0.15
+ },
+ "en03_snr10": {
+  "text": "Our new release fixes the crash that happened when the file was empty.",
+  "sec": 0.15
+ },
+ "en03_snr0": {
+  "text": "",
+  "sec": 0.15
+ },
+ "en03_snr-5": {
+  "text": "So then the waiter came back and told us the kitchen was closed, which was strange because",
+  "sec": 0.15
+ },
+ "en03_bgonly": {
+  "text": "So then the waiter came back and told us the kitchen was closed, which was strange because",
+  "sec": 0.15
+ },
+ "en04_clean": {
+  "text": "Turn the heating down a little and close the window in the kitchen.",
+  "sec": 0.15
+ },
+ "en04_snr10": {
+  "text": "Turn the heating down a little and close the window in the kitchen.",
+  "sec": 0.15
+ },
+ "en04_snr0": {
+  "text": "Turn the heating down a little and close the window in the kitchen.",
+  "sec": 0.15
+ },
+ "en04_snr-5": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly",
+  "sec": 0.15
+ },
+ "en04_bgonly": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly",
+  "sec": 0.15
+ },
+ "en05_clean": {
+  "text": "Tell Anna that the train arrives at 9.15 on Platform 4.",
+  "sec": 0.16
+ },
+ "en05_snr10": {
+  "text": "Tell Anna that the train arrives at 9:15 on Platform 4.",
+  "sec": 0.16
+ },
+ "en05_snr0": {
+  "text": "",
+  "sec": 0.15
+ },
+ "en05_snr-5": {
+  "text": "So then the waiter came back and told us the kitchen was closed, which was strange because",
+  "sec": 0.16
+ },
+ "en05_bgonly": {
+  "text": "So then the waiter came back and told us the kitchen was closed, which was strange because",
+  "sec": 0.16
+ },
+ "en06_clean": {
+  "text": "I would like to book a table for six people tomorrow evening.",
+  "sec": 0.15
+ },
+ "en06_snr10": {
+  "text": "I would like to book a table for six people tomorrow evening.",
+  "sec": 0.15
+ },
+ "en06_snr0": {
+  "text": "I would like to book a table for six people tomorrow evening.",
+  "sec": 0.15
+ },
+ "en06_snr-5": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this",
+  "sec": 0.15
+ },
+ "en06_bgonly": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this",
+  "sec": 0.15
+ },
+ "en07_clean": {
+  "text": "The quarterly report shows revenue grew by 12% this year.",
+  "sec": 0.15
+ },
+ "en07_snr10": {
+  "text": "The quarterly report shows revenue grew by 12% this year.",
+  "sec": 0.15
+ },
+ "en07_snr0": {
+  "text": "",
+  "sec": 0.15
+ },
+ "en07_snr-5": {
+  "text": "So then the waiter came back and told us the kitchen was closed, which was strange because",
+  "sec": 0.16
+ },
+ "en07_bgonly": {
+  "text": "So then the waiter came back and told us the kitchen was closed, which was strange because",
+  "sec": 0.15
+ },
+ "en08_clean": {
+  "text": "Write a short note thanking the team for the great work last week.",
+  "sec": 0.15
+ },
+ "en08_snr10": {
+  "text": "Write a short note thanking the team for the great work last week.",
+  "sec": 0.15
+ },
+ "en08_snr0": {
+  "text": "Write a short note thanking the team for the great work last week.",
+  "sec": 0.15
+ },
+ "en08_snr-5": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this",
+  "sec": 0.15
+ },
+ "en08_bgonly": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this",
+  "sec": 0.15
+ },
+ "en09_clean": {
+  "text": "Can you check whether the package was delivered to the front door?",
+  "sec": 0.15
+ },
+ "en09_snr10": {
+  "text": "Can you check whether the package was delivered to the front door?",
+  "sec": 0.15
+ },
+ "en09_snr0": {
+  "text": "Can we check whether the package was delivered to the front door?",
+  "sec": 0.15
+ },
+ "en09_snr-5": {
+  "text": "So then the waiter came back and told us the kitchen was closed, which was strange",
+  "sec": 0.14
+ },
+ "en09_bgonly": {
+  "text": "So then the waiter came back and told us the kitchen was closed, which was strange.",
+  "sec": 0.15
+ },
+ "ru00_clean": {
+  "text": "Пожалуйста, отправь счет в бунгалтерию до пятницы.",
+  "sec": 0.15
+ },
+ "ru00_snr10": {
+  "text": "Пожалуйста, отправь счет в бухгалтерию до пятницы.",
+  "sec": 0.15
+ },
+ "ru00_snr0": {
+  "text": "",
+  "sec": 0.15
+ },
+ "ru00_snr-5": {
+  "text": "",
+  "sec": 0.15
+ },
+ "ru00_bgonly": {
+  "text": "",
+  "sec": 0.14
+ },
+ "ru01_clean": {
+  "text": "Встреча перенесена на 3:30, там посмотрим бюджет.",
+  "sec": 0.16
+ },
+ "ru01_snr10": {
+  "text": "Встреча перенесена на 3:30, там посмотрим бюджет.",
+  "sec": 0.15
+ },
+ "ru01_snr0": {
+  "text": "",
+  "sec": 0.15
+ },
+ "ru01_snr-5": {
+  "text": "",
+  "sec": 0.15
+ },
+ "ru01_bgonly": {
+  "text": "",
+  "sec": 0.15
+ },
+ "ru02_clean": {
+  "text": "Напомним мне купить молоко в лепеде кейтс по дороге домой.",
+  "sec": 0.15
+ },
+ "ru02_snr10": {
+  "text": "Напомним мне купить молоко в лепе десяток яиц по дороге домой.",
+  "sec": 0.15
+ },
+ "ru02_snr0": {
+  "text": "",
+  "sec": 0.15
+ },
+ "ru02_snr-5": {
+  "text": "",
+  "sec": 0.15
+ },
+ "ru02_bgonly": {
+  "text": "",
+  "sec": 0.15
+ },
+ "ru03_clean": {
+  "text": "В новой версии исправлена ошибка при открытии пустого файла.",
+  "sec": 0.15
+ },
+ "ru03_snr10": {
+  "text": "В новой версии исправлена ошибка при открытии пустого файла.",
+  "sec": 0.15
+ },
+ "ru03_snr0": {
+  "text": "",
+  "sec": 0.15
+ },
+ "ru03_snr-5": {
+  "text": "",
+  "sec": 0.15
+ },
+ "ru03_bgonly": {
+  "text": "",
+  "sec": 0.15
+ },
+ "ru04_clean": {
+  "text": "Сделай отопление потише и закрой окно на кухне.",
+  "sec": 0.15
+ },
+ "ru04_snr10": {
+  "text": "Сделай отопление потише и закрой окно на кухне.",
+  "sec": 0.14
+ },
+ "ru04_snr0": {
+  "text": "",
+  "sec": 0.15
+ },
+ "ru04_snr-5": {
+  "text": "",
+  "sec": 0.14
+ },
+ "ru04_bgonly": {
+  "text": "",
+  "sec": 0.14
+ },
+ "ru05_clean": {
+  "text": "Скажи Ане, что поезд приходит в 9.15 на четвертый путь.",
+  "sec": 0.16
+ },
+ "ru05_snr10": {
+  "text": "Скажи Ане, что поезд приходит в 9.15 на четвертый путь.",
+  "sec": 0.16
+ },
+ "ru05_snr0": {
+  "text": "",
+  "sec": 0.15
+ },
+ "ru05_snr-5": {
+  "text": "",
+  "sec": 0.15
+ },
+ "ru05_bgonly": {
+  "text": "",
+  "sec": 0.15
+ },
+ "noise0_noise": {
+  "text": "",
+  "sec": 0.15
+ },
+ "noise1_noise": {
+  "text": "",
+  "sec": 0.15
+ },
+ "noise2_noise": {
+  "text": "",
+  "sec": 0.15
+ },
+ "noise3_noise": {
+  "text": "",
+  "sec": 0.15
+ },
+ "noise4_noise": {
+  "text": "",
+  "sec": 0.15
+ }
+}

@@ -1,0 +1,342 @@
+{
+ "en00_clean": {
+  "text": "Please send the invoice to the finance team by Friday afternoon.",
+  "sec": 2.04
+ },
+ "en00_snr10": {
+  "text": "Please send the invoice to the finance team by Friday afternoon.",
+  "sec": 1.87
+ },
+ "en00_snr0": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this summer.",
+  "sec": 3.02
+ },
+ "en00_snr-5": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this summer.",
+  "sec": 1.92
+ },
+ "en00_bgonly": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this summer.",
+  "sec": 3.76
+ },
+ "en01_clean": {
+  "text": "The meeting moved to 3.30 so we can review the budget together.",
+  "sec": 2.67
+ },
+ "en01_snr10": {
+  "text": "The meeting moved to 3.30 so we can review the budget together.",
+  "sec": 2.36
+ },
+ "en01_snr0": {
+  "text": "So then the waiting came back and told us the kitchen was closed, which was strange because...",
+  "sec": 2.32
+ },
+ "en01_snr-5": {
+  "text": "So then the waiter came back and told us the kitchen was closed together, which was strange because...",
+  "sec": 5.33
+ },
+ "en01_bgonly": {
+  "text": "So then the waiter came back and told us the kitchen was closed, which was strange because...",
+  "sec": 4.49
+ },
+ "en02_clean": {
+  "text": "remind me to buy milk bread and two dozen eggs on the way home",
+  "sec": 2.07
+ },
+ "en02_snr10": {
+  "text": "Remind me to buy milk bread and two dozen eggs on the way home.",
+  "sec": 1.75
+ },
+ "en02_snr0": {
+  "text": "Yesterday we talked about the government how the tomatoes are growing so slowly this",
+  "sec": 1.7
+ },
+ "en02_snr-5": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this",
+  "sec": 1.7
+ },
+ "en02_bgonly": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this",
+  "sec": 1.86
+ },
+ "en03_clean": {
+  "text": "Our new release fixes the crash that happened when the file was empty.",
+  "sec": 2.79
+ },
+ "en03_snr10": {
+  "text": "Our new release fixes the crash that happened when the file was empty.",
+  "sec": 1.96
+ },
+ "en03_snr0": {
+  "text": "So then the way it came back and told us the pitch and when the file was empty, which was strange because",
+  "sec": 2.83
+ },
+ "en03_snr-5": {
+  "text": "So then the wager came back and told us the kitchen was closed, which was strange because...",
+  "sec": 1.81
+ },
+ "en03_bgonly": {
+  "text": "So then the waiter came back and told us the kitchen was closed, which was strange because",
+  "sec": 2.87
+ },
+ "en04_clean": {
+  "text": "Turn the heating down a little and close the window in the kitchen.",
+  "sec": 2.65
+ },
+ "en04_snr10": {
+  "text": "Turn the heating down a little and close the window in the kitchen.",
+  "sec": 3.47
+ },
+ "en04_snr0": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly",
+  "sec": 2.82
+ },
+ "en04_snr-5": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly",
+  "sec": 3.48
+ },
+ "en04_bgonly": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly that",
+  "sec": 2.56
+ },
+ "en05_clean": {
+  "text": "Tel Anav that the train arrives at 9.15 on platform 4.",
+  "sec": 2.49
+ },
+ "en05_snr10": {
+  "text": "Tell Anna that the train arrives at 9.15 on platform 4.",
+  "sec": 2.29
+ },
+ "en05_snr0": {
+  "text": "So then the waiter came back and told us 9.15 on platform 4 which was strange because",
+  "sec": 4.18
+ },
+ "en05_snr-5": {
+  "text": "So then the waiter came back and told us the kitchen was closed which was strange because",
+  "sec": 5.88
+ },
+ "en05_bgonly": {
+  "text": "So then the waiter came back and told us the kitchen was closed, which was strange because",
+  "sec": 2.75
+ },
+ "en06_clean": {
+  "text": "I would like to book a table for six people tomorrow evening.",
+  "sec": 1.76
+ },
+ "en06_snr10": {
+  "text": "I would like to book a table for six people tomorrow evening.",
+  "sec": 3.03
+ },
+ "en06_snr0": {
+  "text": "Yesterday we talked about the government how the tomatoes are growing so slowly this",
+  "sec": 1.88
+ },
+ "en06_snr-5": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this",
+  "sec": 1.84
+ },
+ "en06_bgonly": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this",
+  "sec": 1.77
+ },
+ "en07_clean": {
+  "text": "The quarterly report shows revenue grew by 12% this year.",
+  "sec": 2.08
+ },
+ "en07_snr10": {
+  "text": "The quarterly report shows revenue grew by 12% this year.",
+  "sec": 1.75
+ },
+ "en07_snr0": {
+  "text": "So then the way to pay back and told Revenue Kitchen was closed, which was strange because",
+  "sec": 2.51
+ },
+ "en07_snr-5": {
+  "text": "So then the waiter came back and told us the kitchen was closed, which was strange because...",
+  "sec": 1.79
+ },
+ "en07_bgonly": {
+  "text": "So then the waiter came back and told us the kitchen was closed, which was strange because",
+  "sec": 2.22
+ },
+ "en08_clean": {
+  "text": "Write a short note thanking the team for the great work last week.",
+  "sec": 2.34
+ },
+ "en08_snr10": {
+  "text": "Write a short note thanking the team for the great work last week.",
+  "sec": 2.43
+ },
+ "en08_snr0": {
+  "text": "Yesterday we talked about the government, how the Tabato's are growing so slowly this",
+  "sec": 2.85
+ },
+ "en08_snr-5": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this",
+  "sec": 4.62
+ },
+ "en08_bgonly": {
+  "text": "Yesterday we talked about the garden and how the tomatoes are growing so slowly this",
+  "sec": 2.16
+ },
+ "en09_clean": {
+  "text": "Can you check whether the package was delivered to the front door?",
+  "sec": 1.72
+ },
+ "en09_snr10": {
+  "text": "Can you check whether the package was delivered to the front door?",
+  "sec": 2.48
+ },
+ "en09_snr0": {
+  "text": "So then the way to get back the package was delivered to the front door which was",
+  "sec": 2.73
+ },
+ "en09_snr-5": {
+  "text": "So then the waiter came back and told us the kitchen was closed, which was",
+  "sec": 3.54
+ },
+ "en09_bgonly": {
+  "text": "So then the waiter came back and told us the kitchen was closed, which was",
+  "sec": 1.96
+ },
+ "ru00_clean": {
+  "text": "Пожалуйста отправь счет в буналтерию до пятницы.",
+  "sec": 2.31
+ },
+ "ru00_snr10": {
+  "text": "Пожалуйста, отпрощедуем в алкере до пятницы.",
+  "sec": 1.9
+ },
+ "ru00_snr0": {
+  "text": "Пожалуйста, отпрощенную на пелью декардуйте.",
+  "sec": 5.21
+ },
+ "ru00_snr-5": {
+  "text": "Vichyra Maidolga Gavoreli pro-dachu Cyrillic letter E-pro-tochet",
+  "sec": 2.95
+ },
+ "ru00_bgonly": {
+  "text": "vchera mai dolgo gavorili pro dachu sirillik letteri pro tochut",
+  "sec": 3.91
+ },
+ "ru01_clean": {
+  "text": "Встреча перенесена на 3.30, там посмотрим бюджет.",
+  "sec": 2.12
+ },
+ "ru01_snr10": {
+  "text": "Встреча перенесена на 3.30, там посмотрим бюджет.",
+  "sec": 2.59
+ },
+ "ru01_snr0": {
+  "text": "Cyrillic lettery Tom Durkitsy and Via Nullsire Cyrillic lettery Basil Chtokut",
+  "sec": 2.03
+ },
+ "ru01_snr-5": {
+  "text": "Cyrillic Letteree, Togner, Fitchsee and Via Nullsire Cyrillic Letteree, Spassel, Chitokha",
+  "sec": 3.16
+ },
+ "ru01_bgonly": {
+  "text": "Cyrillic Letter E. Togda Fitch. C. and Via Nalsire Cyrillic Letter E. Scasal C. Tocca",
+  "sec": 2.09
+ },
+ "ru02_clean": {
+  "text": "Напомним мне купить молоко хлеб и десяток яиц по дороге домой.",
+  "sec": 2.33
+ },
+ "ru02_snr10": {
+  "text": "Напомним мне, купить молоко в лет пятьдесятых кейтс по дороге домой.",
+  "sec": 2.04
+ },
+ "ru02_snr0": {
+  "text": "Вчера мой долго гавороли-про дачу-сирилит-литери-про точ-то-помидори-с",
+  "sec": 7.76
+ },
+ "ru02_snr-5": {
+  "text": "vchera mai dolgo gavorili pro dachu sirillik letteri pro toch to pomidaris",
+  "sec": 3.19
+ },
+ "ru02_bgonly": {
+  "text": "Vichyra Mai Dolgo Gavoreli Pro Dachu Cyrillic Letter E Pro Toche Toe Pomodores",
+  "sec": 4.49
+ },
+ "ru03_clean": {
+  "text": "В новой версии исправлена ошибка при открытии пустого файла.",
+  "sec": 5.61
+ },
+ "ru03_snr10": {
+  "text": "В новой версии исправлена ошибка при открытии пустого файла.",
+  "sec": 4.19
+ },
+ "ru03_snr0": {
+  "text": "Cyrillic Lettery, Tom Dove, Fidgetsy, and by the Nullsire Cyrillic Lettery, Skazel, Chitok...",
+  "sec": 4.69
+ },
+ "ru03_snr-5": {
+  "text": "Cyrillic Letter E. Togner, Fitch, Sian, Baian, Alsauer, Cyrillic Letter E. Skazel, Chitok,",
+  "sec": 2.37
+ },
+ "ru03_bgonly": {
+  "text": "Cyrillic Letter E. Togdov Fitsy and Vyanalsaya Cyrillic Letter E. Skazel C. Togdov",
+  "sec": 2.11
+ },
+ "ru04_clean": {
+  "text": "Сделай отопление потише и закрой окно на кухне.",
+  "sec": 1.88
+ },
+ "ru04_snr10": {
+  "text": "Сделаю отопление потише и закрою окно на кухне.",
+  "sec": 2.22
+ },
+ "ru04_snr0": {
+  "text": "The chair and my dog are going to be a patissiere that you should really let her eat pro tochita",
+  "sec": 5.08
+ },
+ "ru04_snr-5": {
+  "text": "Vichyra Mai Dolgo Gavoreli pro Dachu Cyrillic lettery pro Tochita",
+  "sec": 1.99
+ },
+ "ru04_bgonly": {
+  "text": "Vichyra Mai Dolgo Gavoreli Pro Dachu Cyrillic Letter E Pro Toche Toe",
+  "sec": 2.9
+ },
+ "ru05_clean": {
+  "text": "Скажи они что поезд приходит в 9-15 на четвертый путь.",
+  "sec": 3.32
+ },
+ "ru05_snr10": {
+  "text": "Скажи, а не что поиск приходит в 9-15 на четвертый путь?",
+  "sec": 3.22
+ },
+ "ru05_snr0": {
+  "text": "Cyrillic Letter E. Tomber, Fitch, C. and by the Nullsire Cyrillic Letter E. Skazel, C.",
+  "sec": 2.33
+ },
+ "ru05_snr-5": {
+  "text": "Cyrillic lettery tov de fitch see and by the nullsire Cyrillic lettery scasul chto cuckna",
+  "sec": 2.39
+ },
+ "ru05_bgonly": {
+  "text": "Cyrillic letter E. Togda Fitchhse and Via Nalsauer Cyrillic letter E. Skazel Chto Kutna",
+  "sec": 2.5
+ },
+ "noise0_noise": {
+  "text": "",
+  "sec": 24.6
+ },
+ "noise1_noise": {
+  "text": "",
+  "sec": 39.89
+ },
+ "noise2_noise": {
+  "text": "",
+  "sec": 1.81
+ },
+ "noise3_noise": {
+  "text": "Thanks for watching!",
+  "sec": 2.63
+ },
+ "noise4_noise": {
+  "text": "Thank you.",
+  "sec": 2.53
+ }
+}
