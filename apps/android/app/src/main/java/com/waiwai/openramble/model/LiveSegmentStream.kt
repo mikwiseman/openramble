@@ -40,8 +40,18 @@ internal suspend fun recoverPiece(
         if (result.status != "ok") return result
         val boundary = (cut - at) * 1000L / rate
         val crossing = if (at < short && previous.isNotBlank()) {
-            result.words.lastOrNull { it.t0Ms < boundary && it.t1Ms > boundary }
-                ?.takeIf { key(it.text) != key(previous.trim().substringAfterLast(' ')) }
+            val index = result.words.indexOfLast { it.t0Ms < boundary && it.t1Ms > boundary }
+            result.words.getOrNull(index)?.takeUnless {
+                // It already ends the text: the same word, perhaps cut off, or
+                // the one before a last word that was only half heard.
+                val end = previous.trim().split(Regex("\\s+")).takeLast(3).map(::key)
+                val word = key(it.text)
+                val last = end.last()
+                last == word ||
+                    minOf(last.length, word.length) >= 3 && (last.startsWith(word) || word.startsWith(last)) ||
+                    end.size == 3 && end[1] == word &&
+                    end[0] == key(result.words.getOrNull(index - 1)?.text.orEmpty())
+            }
         } else null
         val words = result.words.filter { it.t0Ms >= boundary || it === crossing }.map {
             it.copy(t0Ms = maxOf(0L, it.t0Ms - boundary), t1Ms = it.t1Ms - boundary)

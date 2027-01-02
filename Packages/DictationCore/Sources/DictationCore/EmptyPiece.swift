@@ -94,9 +94,9 @@ public enum EmptyPiece {
                 // A word already written can finish a little late. A different
                 // word straddling the cut belongs to the recovered phrase.
                 if context > short,
-                   let crossing = read.words.last(where: { $0.start < boundary && $0.end > boundary }),
-                   let last = text.split(whereSeparator: \.isWhitespace).last,
-                   LeadingEar.letters(of: String(last)) != LeadingEar.letters(of: crossing.text) {
+                   let at = read.words.lastIndex(where: { $0.start < boundary && $0.end > boundary }),
+                   case let crossing = read.words[at],
+                   !isWritten(crossing.text, after: at > 0 ? read.words[at - 1].text : "", at: text) {
                     kept.insert(.init(text: crossing.text, start: 0, end: crossing.end - boundary,
                                       confidence: crossing.confidence), at: 0)
                 }
@@ -112,6 +112,18 @@ public enum EmptyPiece {
             processingDuration: processing, engineDispatchDuration: dispatch,
             usedSpeakerConditioning: conditioned
         )
+    }
+
+    /// The word at the cut already ends the text: the same word, perhaps cut
+    /// off, or the one before a last word that was only half heard.
+    static func isWritten(_ word: String, after before: String, at text: String) -> Bool {
+        let end = text.split(whereSeparator: \.isWhitespace).suffix(3).map { LeadingEar.letters(of: String($0)) }
+        let word = LeadingEar.letters(of: word)
+        guard let last = end.last else { return true }
+        if last == word || min(last.count, word.count) >= 3 && (last.starts(with: word) || word.starts(with: last)) {
+            return true
+        }
+        return end.count == 3 && end[1] == word && end[0] == LeadingEar.letters(of: before)
     }
 
     /// Without a clock, only a shared run of words locates the cut. Match the

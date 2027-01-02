@@ -36,6 +36,28 @@ class StreamedResultTest {
     }
 
     @Test
+    fun theWordAtTheCutComesOnce() = runTest {
+        for ((written, heard, added) in listOf(
+            Triple("a wide yellow beard.", listOf("wide", "yellow", "band."), "band."),
+            Triple("ideas about the rainbows.", listOf("the", "rainbow", "have"), "have"),
+            Triple("I want to go", listOf("go", "to", "the"), "to the"),
+        )) {
+            val result = recoverPiece(
+                previous = written, from = 0, cut = 80000, end = 112000,
+                read = { a, b -> FloatArray(b - a) },
+                hasSpeech = { _, _ -> true },
+            ) { samples ->
+                if (samples.size < 112000) RecognizeResult("ok") else {
+                    RecognizeResult("ok", heard.joinToString(" "), heard.mapIndexed { i, word ->
+                        NativeTimedWord(word, 4600L + 300 * i, 4900L + 300 * i)
+                    })
+                }
+            }
+            assertEquals(added, result?.text)
+        }
+    }
+
+    @Test
     fun onlyBlankUnfilteredPiecesNeedTheDetector() = runTest {
         for (locked in listOf(false, true)) {
             val pieces = StreamedResult(

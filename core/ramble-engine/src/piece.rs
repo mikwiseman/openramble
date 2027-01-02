@@ -46,18 +46,14 @@ impl<'a> PieceRetry<'a> {
                 heard.text = suffix(previous, &heard.text);
             } else {
                 if context > self.probe().0 {
-                    if let Some(word) = heard
+                    if let Some(at) = heard
                         .words
-                        .iter_mut()
-                        .rev()
-                        .find(|w| w.start_ms < boundary && w.end_ms > boundary)
+                        .iter()
+                        .rposition(|w| w.start_ms < boundary && w.end_ms > boundary)
                     {
-                        if previous
-                            .split_whitespace()
-                            .last()
-                            .is_some_and(|last| key(last) != key(&word.text))
-                        {
-                            word.start_ms = boundary;
+                        let before = at.checked_sub(1).map_or("", |i| &heard.words[i].text);
+                        if !is_written(&heard.words[at].text, before, previous) {
+                            heard.words[at].start_ms = boundary;
                         }
                     }
                 }
@@ -92,6 +88,20 @@ fn key(s: &str) -> String {
         .replace('ё', "е")
 }
 
+/// The word at the cut already ends the text: the same word, perhaps cut
+/// off, or the one before a last word that was only half heard.
+fn is_written(word: &str, before: &str, text: &str) -> bool {
+    let mut end = text.split_whitespace().rev().map(key);
+    let word = key(word);
+    let Some(last) = end.next() else {
+        return true;
+    };
+    let short = last.chars().count().min(word.chars().count());
+    last == word
+        || short >= 3 && (last.starts_with(&word) || word.starts_with(&last))
+        || end.next() == Some(word) && end.next() == Some(key(before))
+}
+
 fn suffix(previous: &str, combined: &str) -> String {
     let left: Vec<_> = previous.split_whitespace().map(key).collect();
     let words: Vec<_> = combined.split_whitespace().collect();
@@ -117,6 +127,20 @@ mod tests {
         assert_eq!(suffix("go go", "go go go"), "go");
         assert_eq!(suffix("First part.", "changed part and the rest"), "");
         assert_eq!(suffix("First part.", "part."), "");
+    }
+
+    #[test]
+    fn the_word_at_the_cut_comes_once() {
+        for (word, before, text, written) in [
+            ("yellow", "wide", "a wide yellow beard.", true),
+            ("rainbow", "the", "ideas about the rainbows.", true),
+            ("версия", "новая", "Это новая верс", true),
+            ("to", "go", "I want to go", false),
+            ("tomorrow", "said", "we said", false),
+            ("word", "", "", true),
+        ] {
+            assert_eq!(is_written(word, before, text), written, "{text}");
+        }
     }
 
     #[test]
