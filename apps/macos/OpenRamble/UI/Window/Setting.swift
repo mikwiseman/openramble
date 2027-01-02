@@ -248,7 +248,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// The short line shown under the setting on the Settings page.
-    private func searchHints(language: AppLanguage?) -> [String] {
+    private func searchHints(language: AppLanguage?, atRest: Set<String>) -> [String] {
         switch self {
         case .whoIsHeard:
             [L10n.mac("In a café", language: language)]
@@ -302,7 +302,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         case .tryEarly:
             // What has no row there is no answer: a whisper is explained at "Only me".
             [EarlyAccess().hint(rows: [], language: language)]
-                + EarlyAccess(atRest: Experiment.atRest).rows().map { $0.title(language) }
+                + EarlyAccess(atRest: atRest).rows().map { $0.title(language) }
         case .problemLog:
             [L10n.mac("Only on this Mac, and never your words", language: language)]
         case .report:
@@ -345,7 +345,9 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
     }
 
     /// Builds the searchable record for this setting in the requested (or active) language.
-    func searchEntry(language: AppLanguage? = nil) -> SettingsFinder.Entry<Setting> {
+    func searchEntry(
+        language: AppLanguage? = nil, atRest: Set<String> = Experiment.atRest
+    ) -> SettingsFinder.Entry<Setting> {
         let selected = language ?? L10n.shared.language
         let extra = SettingsSearchWords.extraWords(for: searchKey, language: selected)
             + localizedMacExtraWords(language: selected)
@@ -354,7 +356,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
             title: title(language: selected),
             choices: choices(language: selected),
             oldNames: oldNames(language: selected),
-            hints: searchHints(language: selected),
+            hints: searchHints(language: selected, atRest: atRest),
             keywords: extra
         )
     }
@@ -366,6 +368,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
         showsLearnMyLips: Bool = true,
         showsForgetLips: Bool = false,
         hasAudioProcesses: Bool = SystemAudioAvailability.isSupported,
+        atRest: Set<String> = Experiment.atRest,
         language: AppLanguage? = nil
     ) -> [Setting] {
         let entries = allCases.compactMap { setting -> SettingsFinder.Entry<Setting>? in
@@ -375,7 +378,7 @@ enum Setting: String, CaseIterable, Identifiable, Sendable {
                 showsForgetLips: showsForgetLips,
                 hasAudioProcesses: hasAudioProcesses
             ) else { return nil }
-            return setting.searchEntry(language: language)
+            return setting.searchEntry(language: language, atRest: atRest)
         }
         return SettingsFinder.matching(query, in: entries)
     }
