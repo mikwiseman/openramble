@@ -1254,6 +1254,42 @@ final class StreamedDictationTests: XCTestCase {
         await checkMissingPiece(cancel: true)
     }
 
+    func testMissingPieceUsesAtMostThirtySecondsAndKeepsANewWordAcrossTheCut() async {
+        let prefix = 18 * 16_000, gap = 15 * 16_000, end = 4 * 16_000
+        for repeated in [true, false] {
+            let capture = StreamingCapture(
+                samples: [Float](repeating: 0.2, count: prefix + gap + end),
+                segments: [prefix, gap], fileBacked: true
+            )
+            let calls = UncheckedBox<[Int]>([])
+            let inserter = FakeInserter()
+            let controller = DictationController(
+                capture: capture, transcribe: { _ in throw CancellationError() },
+                transcribeSamples: { samples in
+                    calls.value.append(samples.count)
+                    let words: [ASRResult.Word] = switch samples.count {
+                    case prefix: [.init(text: "Call", start: 17.5, end: 17.9)]
+                    case 30 * 16_000: [
+                        .init(text: repeated ? "call" : "me", start: 14.94, end: 15.18),
+                        .init(text: "tomorrow", start: 15.2, end: 16),
+                    ]
+                    case end: [.init(text: "please", start: 0, end: 0.5)]
+                    default: []
+                    }
+                    return ASRResult(text: words.map(\.text).joined(separator: " "), words: words,
+                                     audioDuration: Double(samples.count) / 16_000, processingDuration: 0)
+                },
+                readSamples: { _ in await capture.readSamples() },
+                inserter: inserter, overlay: FakeOverlay(), sounds: FakeSounds(),
+                pipeline: { _ in TextPipeline() }, hasSpeechAfter: { _, _ in true }
+            )
+            await run(controller)
+            let actual = await inserter.insertedTexts
+            XCTAssertEqual(calls.value, [prefix, gap, end, gap + 32_000, 30 * 16_000])
+            XCTAssertEqual(actual, [repeated ? "Call tomorrow please" : "Call me tomorrow please"])
+        }
+    }
+
     private func checkMissingPiece(
         overlap: Bool = false, middle: Bool = false, timed: Bool = true,
         ordinary: Bool = false, locked: Bool = false, speech: Bool? = true,
