@@ -1250,13 +1250,14 @@ final class StreamedDictationTests: XCTestCase {
         await checkMissingPiece(speech: false)
         await checkMissingPiece(speech: nil)
         await checkMissingPiece(neverHeard: true)
+        await checkMissingPiece(neverHeard: true, temporary: true)
         await checkMissingPiece(cancel: true)
     }
 
     private func checkMissingPiece(
         overlap: Bool = false, middle: Bool = false, timed: Bool = true,
         ordinary: Bool = false, locked: Bool = false, speech: Bool? = true,
-        neverHeard: Bool = false, cancel: Bool = false, line: UInt = #line
+        neverHeard: Bool = false, temporary: Bool = false, cancel: Bool = false, line: UInt = #line
     ) async {
         let prefix = 228_000, missing = 63_591, rest = middle ? 52_000 : 0
         let shared = overlap ? (middle ? 32_000 : OverlappedStreamPolicy.before(last: missing)) : 0
@@ -1304,6 +1305,9 @@ final class StreamedDictationTests: XCTestCase {
             }
         )
         holder.value = controller
+        var archived: [FinishedTake] = []
+        controller.historyEndsWithApp = { temporary }
+        controller.onFinishedTake = { archived.append($0); return true }
         var notices: [DictationNotice] = []
         controller.onNotice = { notices.append($0) }
         await run(controller)
@@ -1322,6 +1326,17 @@ final class StreamedDictationTests: XCTestCase {
         if middle { expected += " After." }
         XCTAssertEqual(actual, cancel ? [] : [TextPipeline().process(expected).text], line: line)
         XCTAssertEqual(notices.contains { $0.topic == .nothingRecognized }, neverHeard, line: line)
+        if neverHeard {
+            XCTAssertEqual(archived.map(\.text), temporary ? [""] : actual, line: line)
+        } else if recovered && !cancel {
+            let words = archived.first?.words ?? []
+            if timed {
+                XCTAssertEqual(words.first?.start ?? -1, 13.5, accuracy: 0.001, line: line)
+                XCTAssertEqual(words.first { $0.text == "tomorrow" }?.start ?? -1, 14.26, accuracy: 0.001, line: line)
+            } else {
+                XCTAssertTrue(words.isEmpty, line: line)
+            }
+        }
     }
 
     func testBlankSpeechRetryCannotAuthorizeReturn() async {
@@ -1390,6 +1405,9 @@ final class StreamedDictationTests: XCTestCase {
                     return speech
                 }
             )
+            if speech != false {
+                controller.isForRamble = { _, _ in XCTFail("uncertain speech cannot issue a command"); return nil }
+            }
             await run(controller)
             let actual = await inserter.insertedTexts
             let returns = await inserter.returnPresses
