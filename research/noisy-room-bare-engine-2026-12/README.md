@@ -9,7 +9,7 @@ Scripts and raw outputs behind [issue #149](https://github.com/mikwiseman/openra
 - Apple M4 Max, macOS. All speech is synthetic (`say`): target `Samantha` (10 EN sentences) and `Milena` (6 RU), bystanders `Daniel`, `Karen`, `Yuri`.
 - 85 clips: clean, target-to-bystander SNR +10 / 0 / -5 dB, bystander only (target silent), and 5 non-speech noise clips.
 
-**Voice v5.1, with or without `--owner-wav`, was not run.** Nothing here says anything about it.
+Voice v5.1, with and without `--owner-wav`, was run later on the same set: see [V5.md](V5.md). The tables below are Voice v3 and Whisper only.
 
 ## Reproduce
 
