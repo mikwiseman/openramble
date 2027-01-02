@@ -428,6 +428,41 @@ mod tests {
     }
 
     #[test]
+    fn missing_piece_is_heard_with_its_neighbour_on_the_file_clock() {
+        struct Whisper;
+        impl Recognize for Whisper {
+            fn recognize(&self, samples: &[f32]) -> Result<Recognized, EngineError> {
+                let word = |text: &str, start_ms| ramble_engine::Word {
+                    text: text.into(),
+                    start_ms,
+                    end_ms: start_ms + 100,
+                };
+                let words = match samples.len() {
+                    228_000 => vec![word("First", 20)],
+                    291_591 => vec![word("Changed", 20), word("last", 14_300)],
+                    _ => vec![],
+                };
+                Ok(Recognized {
+                    text: words.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" "),
+                    words,
+                    ..Default::default()
+                })
+            }
+            fn shutdown(self: Box<Self>) {}
+        }
+        let pool = Pool::start(vec![Box::new(Whisper)]);
+        let job = pool.open().unwrap();
+        pool.admit(job, pcm(20), vec![0..228_000, 228_000..291_591], 0.0, 180.0)
+            .unwrap();
+        let heard = pool.wait(job, &|| false).unwrap().unwrap();
+        pool.close(job);
+        pool.stop();
+        assert_eq!(heard[0].text, "First");
+        assert_eq!(heard[1].text, "last");
+        assert_eq!(heard[1].words[0].start_ms, 50);
+    }
+
+    #[test]
     fn a_voice_note_behind_a_long_track_starts_within_one_piece() {
         let probe = Probe::default();
         let pool = Pool::start(probe.fakes(1, Duration::from_millis(20)));

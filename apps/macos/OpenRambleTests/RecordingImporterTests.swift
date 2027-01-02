@@ -159,6 +159,20 @@ final class RecordingImporterTests: XCTestCase {
         XCTAssertTrue(importer.activity.isIdle)
     }
 
+    func testMissingPieceInTheLibraryKeepsTheFirstReading() async throws {
+        let file = root.appending(path: "Whisper.wav")
+        try SpeechLikeAudio.write(to: file, seconds: 35) { $0 < 24 }
+        await engine.hearSpeech()
+        await engine.script(["First part.", "", "", "first part and the rest."])
+        importer.add([file], language: .automatic)
+        try await wait("the transcript") { self.finished.count == 1 }
+        let recording = try XCTUnwrap(store.list().first)
+        let lines = try XCTUnwrap(store.transcript(for: recording.id)?.utterances)
+        XCTAssertTrue(lines.contains { $0.text.contains("rest") })
+        let calls = await engine.decodes
+        XCTAssertEqual(calls, 4)
+    }
+
     func testAShortFileIsOnePiece() async throws {
         let file = root.appending(path: "Note.wav")
         try SpeechLikeAudio.write(to: file, seconds: 5)

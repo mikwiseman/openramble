@@ -131,6 +131,24 @@ final class LiveWritingTests: XCTestCase {
         XCTAssertEqual(page.tentative, "", "a look that gave way shows nothing")
     }
 
+    func testMissingPieceAtTheEndUsesThePreviousAudio() async {
+        let page = LiveWriting(listen: { samples, _ in
+            let text = switch samples.count {
+            case 320_000: "the first part and the rest"
+            case 250_000...270_000: "The first part."
+            default: ""
+            }
+            return ASRResult(text: text, audioDuration: Double(samples.count) / 16_000, processingDuration: 0)
+        }, hasSpeech: { _, _ in true })
+        page.hasReader = false
+        page.hear(speech(seconds: 16))
+        page.hear(quiet(seconds: 1))
+        await page.idle()
+        page.hear(speech(seconds: 3))
+        let heard = await page.finish()
+        XCTAssertEqual(heard?.text, "The first part. and the rest")
+    }
+
     func testALongTakeIsKeptPieceByPiece() async throws {
         let ear = Ear()
         let page = page(ear)

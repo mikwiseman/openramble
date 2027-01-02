@@ -1,13 +1,39 @@
 package com.waiwai.openramble
 
 import com.waiwai.openramble.engine.NativeTimedWord
+import com.waiwai.openramble.engine.RecognizeResult
 import com.waiwai.openramble.model.StreamedResult
+import com.waiwai.openramble.model.recoverPiece
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class StreamedResultTest {
+    @Test
+    fun aWhisperNeedsTheWholePreviousPiece() = runTest {
+        val calls = mutableListOf<Int>()
+        val result = recoverPiece(
+            previous = "First part.", from = 0, cut = 228000, end = 291591,
+            read = { a, b -> FloatArray(b - a) },
+            hasSpeech = { _, after -> after == 32000 },
+        ) { samples ->
+            calls.add(samples.size)
+            if (samples.size == 291591) {
+                RecognizeResult("ok", "changed words last", listOf(
+                    NativeTimedWord("changed", 1000, 1200),
+                    NativeTimedWord("words", 1300, 1600),
+                    NativeTimedWord("last", 14300, 14600),
+                ))
+            } else {
+                RecognizeResult("ok")
+            }
+        }
+        assertEquals(listOf(95591, 291591), calls)
+        assertEquals("last", result?.text)
+        assertEquals(50L, result?.words?.single()?.t0Ms)
+    }
+
     @Test
     fun blankRetryPreservesCommittedWordsButRespectsVoiceLock() = runTest {
         val stream = StreamedResult(

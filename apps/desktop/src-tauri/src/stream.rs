@@ -1109,6 +1109,34 @@ mod tests {
     }
 
     #[test]
+    fn missing_middle_piece_keeps_both_neighbours() {
+        let rate = 16_000;
+        let outcome = StreamOutcome::Recognized {
+            texts: vec!["First".into(), String::new()],
+            words: vec![fake_recognized("First", 0, 100).words, vec![]],
+            sample_counts: vec![12 * rate, 5 * rate],
+            conditioned: vec![false, false],
+            early: None,
+        };
+        let heard = finish_streamed(
+            outcome,
+            &vec![0.1; 21 * rate],
+            rate as u32,
+            |_| false,
+            |samples| match samples.len() / rate {
+                4 => Ok(fake_recognized("last", 100, 300)),
+                7 => Ok(Recognized::default()),
+                17 => Ok(fake_recognized("middle", 12_200, 12_800)),
+                _ => panic!("unexpected window"),
+            },
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(heard.text, "First middle last");
+        assert_eq!(heard.words[1].start_ms, 12_200);
+    }
+
+    #[test]
     fn blank_retry_preserves_committed_words_but_respects_voice_lock() {
         let rate = 16_000;
         for locked in [false, true] {
