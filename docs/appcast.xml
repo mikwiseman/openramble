@@ -6,13 +6,13 @@
     <description>OpenRamble updates</description>
     <language>en</language>
     <item>
-      <title>0.85.0</title>
-      <pubDate>Sat, 02 Jan 2027 05:32:02 +0300</pubDate>
-      <sparkle:version>167</sparkle:version>
-      <sparkle:shortVersionString>0.85.0</sparkle:shortVersionString>
+      <title>0.86.0</title>
+      <pubDate>Sat, 02 Jan 2027 15:22:14 +0300</pubDate>
+      <sparkle:version>168</sparkle:version>
+      <sparkle:shortVersionString>0.86.0</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description>&lt;h2&gt;Ramble 0.85.0&lt;/h2&gt;&lt;p&gt;Your MacBook can aim its microphones at you, and an AI app can know what you whispered.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Only me aims your microphones.&lt;/strong&gt; A MacBook with Apple silicon has three microphones. With &lt;strong&gt;Only me&lt;/strong&gt; on, Ramble now uses all three to hear more of you and less of the room when you dictate again within five minutes. You can switch it off in &lt;strong&gt;Settings → Advanced&lt;/strong&gt;: &lt;strong&gt;Aim the microphones at me&lt;/strong&gt;, under &lt;strong&gt;Try new things early&lt;/strong&gt;. With &lt;strong&gt;Only me&lt;/strong&gt; off, with a headset or on another Mac, nothing changes.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Mark whispers in AI apps.&lt;/strong&gt; Choose Claude, ChatGPT, Cursor, Antigravity or Windsurf in &lt;strong&gt;Settings → Advanced&lt;/strong&gt;. Say one sentence aloud and whisper the next: Ramble adds a line under your text with the words you whispered. It’s off until you choose an app.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Only that app gets the line.&lt;/strong&gt; Your list of dictations and &lt;strong&gt;Copy&lt;/strong&gt; keep just your words. If Ramble isn’t sure which words you whispered, it adds no line.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;You send it yourself.&lt;/strong&gt; With the line, Ramble leaves the draft open, even if you said “Send it”.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Everything happens on your Mac. No sound leaves it.&lt;/p&gt;</description>
-      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.85.0/OpenRamble-0.85.0.dmg" length="42288582" type="application/octet-stream" sparkle:edSignature="VdbMABXW2CUYjHO0AWTEKRUt736m1df+iT1C3z+/5NWjIdYm6TRt9J+wGm9UKB9eB7e++n7V8DWaIgOLodHQBA==" />
+      <description>&lt;h2&gt;Ramble 0.86.0&lt;/h2&gt;&lt;p&gt;Long whispers arrive whole.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;No lost sentence.&lt;/strong&gt; When you whispered for a long time and paused, Ramble could leave out the words after a pause without telling you. Now it notices that you spoke there and listens again, together with the words before. If it still can’t make them out, it says so and keeps the sound, so you can try again.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Everywhere you use sound.&lt;/strong&gt; The same goes for recordings and for files you give to Ramble.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Room for more of your names.&lt;/strong&gt; Ramble now listens for up to 256 names and words from your dictionary. Before, it was 120.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Everything happens on your Mac. No sound leaves it.&lt;/p&gt;</description>
+      <enclosure url="https://github.com/mikwiseman/openramble/releases/download/v0.86.0/OpenRamble-0.86.0.dmg" length="42320146" type="application/octet-stream" sparkle:edSignature="3y3klaG156gv2iMzgXJWNALJ4zbtCyYOlct/3dr8PJ5i4PSHwtGI07SfefiJ8dlXa0ajJA7oqCvsXy/QJJ2sBg==" />
     </item>
   </channel>
 </rss>
