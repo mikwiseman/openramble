@@ -112,6 +112,7 @@ public struct FileTranscriber: Sendable {
         var dispatchSeconds = 0.0
         var allConditioned = true
         var decodedChunks = 0
+        var previous: EmptyPiece.Previous?
         // File transcription never receives Eyes encoder hints (`en75/FOR-APP.md`).
         // A >30 s live dictation (`isDictation == true`) running the Eyes second
         // reading may still carry take-scoped hints sliced per chunk.
@@ -133,13 +134,23 @@ public struct FileTranscriber: Sendable {
             let cut = RecognitionCut.piece(
                 before: chunk.startFrame > 0, after: Double(chunk.endFrame) < chunks.duration * 16_000 - 0.5
             )
-            let result = try await RecognitionCut.$current.withValue(cut) {
+            let first = try await RecognitionCut.$current.withValue(cut) {
                 try await RecognitionHints.$current.withValue(chunkHints) {
                     try await decode(
                         samples, generation: generation, isDictation: isDictation, speakerConditioning: chunkCond
                     )
                 }
             }
+            let result = try await EmptyPiece.checked(
+                first, samples: samples, at: chunk.startFrame, after: cut.after,
+                previous: speakerConditioning == nil ? previous : nil,
+                hasSpeechAfter: { try await transcriber.hasSpeechAfter(cutSample: $0, in: $1) }
+            ) { audio in
+                try await RecognitionHints.$current.withValue(nil) {
+                    try await decode(audio, generation: generation, isDictation: isDictation)
+                }
+            }
+            previous = EmptyPiece.Previous(samples, result)
             decodedChunks += 1
             allConditioned = allConditioned && result.usedSpeakerConditioning
             let beforeCount = joiner.words.count

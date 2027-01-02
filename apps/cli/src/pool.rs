@@ -24,6 +24,9 @@ use crate::schedule::{Class, JobError, JobId, Refusal, Scheduler};
 /// Something that turns 16 kHz samples into words: the engine, or a fake.
 pub trait Recognize: Send {
     fn recognize(&self, samples: &[f32]) -> Result<Recognized, EngineError>;
+    fn has_speech_after(&self, _cut: usize, _samples: &[f32]) -> bool {
+        false
+    }
     /// Drop the model; called once, on the engine's own thread.
     fn shutdown(self: Box<Self>);
 }
@@ -31,6 +34,10 @@ pub trait Recognize: Send {
 impl Recognize for Engine {
     fn recognize(&self, samples: &[f32]) -> Result<Recognized, EngineError> {
         Engine::recognize(self, samples)
+    }
+
+    fn has_speech_after(&self, cut: usize, samples: &[f32]) -> bool {
+        matches!(Engine::has_speech_after(self, cut, samples), Ok(Some(true)))
     }
 
     fn shutdown(self: Box<Self>) {
@@ -274,13 +281,7 @@ fn work(shared: &Shared, recognizer: Box<dyn Recognize>) {
         };
         let Some(task) = task else { break };
         let started = Instant::now();
-        let outcome = read_piece(&task.source, &task.range)
-            .map_err(|error| format!("reading the decoded audio failed: {error}"))
-            .and_then(|samples| {
-                recognizer
-                    .recognize(&samples)
-                    .map_err(|error| error.to_string())
-            });
+        let outcome = recognize_piece(shared, &task, &*recognizer);
         let compute_s = started.elapsed().as_secs_f64();
         if let Ok(recognized) = &outcome {
             note_oddities(recognized, &task.range);
@@ -289,6 +290,39 @@ fn work(shared: &Shared, recognizer: Box<dyn Recognize>) {
         shared.changed.notify_all();
     }
     recognizer.shutdown();
+}
+
+fn recognize_piece(
+    shared: &Shared,
+    task: &crate::schedule::Task<Pcm>,
+    engine: &dyn Recognize,
+) -> Result<Recognized, String> {
+    let read = |range| {
+        read_piece(&task.source, &range)
+            .map_err(|error| format!("reading the decoded audio failed: {error}"))
+    };
+    let recognize = |samples: &[f32]| engine.recognize(samples).map_err(|e| e.to_string());
+    let samples = read(task.range.clone())?;
+    let mut result = recognize(&samples)?;
+    if result.text.trim().is_empty() && !result.used_speaker_conditioning {
+        let previous = shared.lock().scheduler.previous(task);
+        if let Some((before, text)) = previous {
+            let room = (30usize * 16_000).saturating_sub(samples.len()) as u64;
+            let start = before.start.max(before.end.saturating_sub(room));
+            let mut audio = read(start..before.end)?;
+            let cut = audio.len();
+            audio.extend_from_slice(&samples);
+            let pair = ramble_engine::PieceRetry::new(&audio, cut, 16_000);
+            let (cut, probe) = pair.probe();
+            if engine.has_speech_after(cut, probe) {
+                result = pair.read(&text, recognize)?;
+            }
+        }
+    }
+    if result.truncated {
+        return Err("speech was missing from a piece".into());
+    }
+    Ok(result)
 }
 
 /// Counts only, never words.
@@ -300,9 +334,6 @@ fn note_oddities(recognized: &Recognized, range: &Range<u64>) {
             "piece of {seconds:.1} s came back with {} words ({rate:.1} per second): possible loop",
             recognized.words.len()
         );
-    }
-    if recognized.truncated {
-        eprintln!("piece of {seconds:.1} s hit the output budget and was truncated");
     }
 }
 
@@ -443,10 +474,17 @@ mod tests {
                     _ => vec![],
                 };
                 Ok(Recognized {
-                    text: words.iter().map(|w| w.text.as_str()).collect::<Vec<_>>().join(" "),
+                    text: words
+                        .iter()
+                        .map(|w| w.text.as_str())
+                        .collect::<Vec<_>>()
+                        .join(" "),
                     words,
                     ..Default::default()
                 })
+            }
+            fn has_speech_after(&self, cut: usize, samples: &[f32]) -> bool {
+                cut == 32_000 && samples.len() == 95_591
             }
             fn shutdown(self: Box<Self>) {}
         }
