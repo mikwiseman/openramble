@@ -8637,6 +8637,7 @@ public final class AppState {
         // meeting it is something a person said about their own words.
         let pipeline = makePipeline(spokenCorrections: false)
         let arbiter = engineArbiter
+        let readings = RecordingPieces()
         let queue = MeetingTranscriptionQueue(
             read: { segment in
                 // The file moves out of .incomplete/ when the recording ends;
@@ -8662,8 +8663,11 @@ public final class AppState {
                 if solo {
                     guard let self else { return "" }
                     let decision = await self.noteDecision(for: id, segment: segment, words: result.words, samples: samples)
+                    // The Lock's decision belongs to this piece alone.
+                    if decision != nil { await readings.forget(segment.channel) }
                     switch decision {
-                    case nil, .passThrough(.speakerMatched): break
+                    case nil: break
+                    case .passThrough(.speakerMatched): return pipeline.run(result.text).output.text
                     case let .keepSubset(indices):
                         let words = indices.compactMap { result.words.indices.contains($0) ? result.words[$0].text : nil }
                         return pipeline.run(words.joined(separator: " ")).output.text
@@ -8675,10 +8679,15 @@ public final class AppState {
                 // The same dictionary and typography as dictation; the
                 // trailing command a dictation may end with is not a thing a
                 // meeting says.
-                return pipeline.run(result.text).output.text
+                let checked = try await readings.checked(
+                    result, segment: segment, samples: samples, recognizer: transcriber,
+                    shouldYield: { arbiter.isDictationActiveNow }
+                )
+                return pipeline.run(checked.text).output.text
             },
             awaitTurn: { await arbiter.awaitMeetingTurn() },
             emit: { [weak self] segment, outcome in
+                if case .failed = outcome { await readings.forget(segment.channel) }
                 await self?.segmentDecoded(segment, outcome, for: id)
             },
             shouldRetry: { error in

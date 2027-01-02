@@ -2258,10 +2258,7 @@ impl Dictation {
                             return false;
                         };
                         let cut = (cut as u64 * 16_000 / u64::from(rate)) as usize;
-                        let slot = self.engine.lock().unwrap_or_else(|e| e.into_inner());
-                        slot.as_ref().is_some_and(|(_, loaded)| {
-                            matches!(loaded.words.has_speech_after(cut, &samples), Ok(Some(true)))
-                        })
+                        self.has_speech_after(cut, &samples)
                     },
                     if take_policy.enabled() && !truncated {
                         Some(&mut verify)
@@ -4734,9 +4731,20 @@ impl Dictation {
             .and_then(|(_, loaded)| loaded.words.score_span(text, t0, t1))
     }
 
+    /// Only an affirmative answer allows a blank piece to be read again.
+    pub(crate) fn has_speech_after(&self, cut: usize, samples: &[f32]) -> bool {
+        let slot = self.engine.lock().unwrap_or_else(|e| e.into_inner());
+        slot.as_ref().is_some_and(|(_, loaded)| {
+            matches!(loaded.words.has_speech_after(cut, samples), Ok(Some(true)))
+        })
+    }
+
     /// Transcribe one 16 kHz mono meeting segment using the shared offline
     /// engine, while no dictation wants it.
-    pub(crate) fn transcribe_meeting_segment(&self, samples: &[f32]) -> Result<String, String> {
+    pub(crate) fn transcribe_meeting_segment(
+        &self,
+        samples: &[f32],
+    ) -> Result<ramble_engine::Recognized, String> {
         let directory = self.active_store().engine_directory();
         let heard = self.engine_use.when_free(|watch| {
             Self::recognize_slot(
@@ -4749,10 +4757,9 @@ impl Dictation {
                 watch,
             )
         });
-        match heard {
-            Ok(heard) => Ok(heard.recognized.text),
-            Err(error) => Err(error.to_string()),
-        }
+        heard
+            .map(|answer| answer.recognized)
+            .map_err(|error| error.to_string())
     }
 
     /// Build a Clean Verbatim text pipeline configured for meeting transcripts
