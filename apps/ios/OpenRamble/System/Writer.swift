@@ -303,6 +303,7 @@ actor Writer {
         var processedFrames = 0
         var allConditioned = true
         var decodedSegments = 0
+        var previous: EmptyPiece.Previous?
         var ended = false
 
         while !ended {
@@ -328,7 +329,7 @@ actor Writer {
                 )
                 let cancelled = OSAllocatedUnfairLock(initialState: false)
                 let cut = RecognitionCut.piece(before: piece.start > 0, after: !ended || piece.end < processedFrames)
-                let result = try await withTaskCancellationHandler {
+                let first = try await withTaskCancellationHandler {
                     try await RecognitionCut.$current.withValue(cut) {
                         try await transcriber.transcribeTimed(
                             samples: piece.samples,
@@ -339,6 +340,14 @@ actor Writer {
                 } onCancel: {
                     cancelled.withLock { $0 = true }
                 }
+                let result = try await EmptyPiece.checked(
+                    first, samples: piece.samples, at: piece.start, after: cut.after,
+                    previous: speakerConditioning == nil ? previous : nil, limit: cappedSeconds * 16_000,
+                    hasSpeechAfter: { [transcriber] in try await transcriber.hasSpeechAfter(cutSample: $0, in: $1) }
+                ) { [transcriber] audio in
+                    try await transcriber.transcribeTimed(samples: audio, shouldYield: { Task.isCancelled })
+                }
+                previous = EmptyPiece.Previous(piece.samples, result)
                 decodedSegments += 1
                 allConditioned = allConditioned && result.usedSpeakerConditioning
 

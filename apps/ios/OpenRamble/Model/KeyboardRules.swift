@@ -316,6 +316,7 @@ enum Stretches {
     static func hear(
         _ samples: [Float],
         maxSeconds: Int = longest,
+        hasSpeechAfter: EmptyPiece.Detector? = nil,
         shouldYield: @escaping @Sendable () -> Bool,
         with listen: LiveWriting.Listen
     ) async throws -> ASRResult {
@@ -326,11 +327,18 @@ enum Stretches {
         var texts: [String] = []
         var words: [ASRResult.Word] = []
         var processing = 0.0
+        var previous: EmptyPiece.Previous?
         for piece in FilePiecePlanner.pieces(of: samples, atMost: maxSeconds) {
             let cut = RecognitionCut.piece(before: piece.lowerBound > 0, after: piece.upperBound < samples.count)
-            let heard = try await RecognitionCut.$current.withValue(cut) {
-                try await listen(Array(samples[piece]), shouldYield)
+            let audio = Array(samples[piece])
+            let first = try await RecognitionCut.$current.withValue(cut) {
+                try await listen(audio, shouldYield)
             }
+            let heard = try await EmptyPiece.checked(
+                first, samples: audio, at: piece.lowerBound, after: cut.after, previous: previous,
+                limit: maxSeconds * rate, hasSpeechAfter: hasSpeechAfter
+            ) { try await listen($0, shouldYield) }
+            previous = EmptyPiece.Previous(audio, heard)
             let shift = Double(piece.lowerBound) / Double(rate)
             let text = heard.text.trimmingCharacters(in: .whitespacesAndNewlines)
             if !text.isEmpty { texts.append(text) }

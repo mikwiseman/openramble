@@ -235,7 +235,8 @@ final class InPlaceDictation {
             marks, samples, shouldYield in
             try await ready.value
             return try await Stretches.hear(
-                quiet.raised(samples), maxSeconds: seconds, shouldYield: shouldYield
+                quiet.raised(samples), maxSeconds: seconds,
+                hasSpeechAfter: { try await writer.hasSpeech(after: $0, in: $1) }, shouldYield: shouldYield
             ) {
                 try await writer.hear($0, marks: marks, shouldYield: $1)
             }
@@ -244,7 +245,7 @@ final class InPlaceDictation {
             listen: { try await hear(true, $0, $1) },
             look: { try await hear(false, $0, $1) },
             hasSpeech: { try await writer.hasSpeech(after: $0, in: $1) },
-            polish: polish
+            maxSeconds: seconds, polish: polish
         )
         self.live = live
         take = Running(
